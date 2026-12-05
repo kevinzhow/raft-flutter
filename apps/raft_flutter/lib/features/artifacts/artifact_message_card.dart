@@ -13,6 +13,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../icu_message.dart';
 import 'artifact_models.dart';
+import 'artifact_settled.dart';
 import 'artifact_text.dart';
 
 /// Web MessageEmbed size `item`: at most 400 px wide off a phone.
@@ -166,12 +167,16 @@ class ArtifactMessageCard extends StatelessWidget {
     required this.onOpen,
     this.onOpenInBrowser,
     this.serverName,
+    this.readerId,
   });
 
   final ArtifactCard card;
   final VoidCallback onOpen;
   final VoidCallback? onOpenInBrowser;
   final String? serverName;
+
+  /// Who is reading, for naming their own settle "You".
+  final String? readerId;
 
   @override
   Widget build(BuildContext context) {
@@ -285,6 +290,13 @@ class ArtifactMessageCard extends StatelessWidget {
                               card.version,
                               card.pinned ? card.latestVersion : null,
                             ),
+                          ),
+                          // Web ArtifactMessageCard: after the version, before
+                          // the new sticker.
+                          ?artifactSettledTag(
+                            context,
+                            card,
+                            readerId: readerId,
                           ),
                           if (marks.isNotEmpty)
                             Semantics(
@@ -482,12 +494,13 @@ class ArtifactMessageRefs extends StatelessWidget {
     required this.onOpen,
     this.onOpenInBrowser,
     this.serverName,
+    this.readerId,
   });
 
   final List<ArtifactLinkState> links;
   final void Function(ArtifactLinkTarget target, ArtifactCard card) onOpen;
   final void Function(ArtifactCard card)? onOpenInBrowser;
-  final String? serverName;
+  final String? serverName, readerId;
 
   @override
   Widget build(BuildContext context) {
@@ -503,6 +516,7 @@ class ArtifactMessageRefs extends StatelessWidget {
             child: ArtifactMessageCard(
               card: card,
               serverName: serverName,
+              readerId: readerId,
               onOpen: () => onOpen(link.target, card),
               onOpenInBrowser: onOpenInBrowser == null
                   ? null

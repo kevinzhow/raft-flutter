@@ -129,6 +129,7 @@ class _ArtifactLinkCardsState extends State<ArtifactLinkCards> {
     return ArtifactMessageRefs(
       links: states,
       serverName: w.server?.name,
+      readerId: w.client.user?.id,
       onOpen: (target, card) =>
           unawaited(openWorkspaceArtifact(context, w, target, seed: card)),
       onOpenInBrowser: (card) {

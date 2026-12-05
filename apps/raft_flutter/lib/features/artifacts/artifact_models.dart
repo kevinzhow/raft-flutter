@@ -273,6 +273,7 @@ class ArtifactCard {
     this.home = const ArtifactHome.server(),
     this.fromAnotherServer = false,
     this.unseen,
+    this.settlement,
   });
 
   static ArtifactCard? fromJson(Object? json) {
@@ -304,6 +305,9 @@ class ArtifactCard {
               newComments: _int(unseen['newComments']),
             )
           : null,
+      settlement: map.containsKey('settled')
+          ? ArtifactSettlement(ArtifactSettled.fromJson(map['settled']))
+          : null,
     );
   }
 
@@ -321,7 +325,19 @@ class ArtifactCard {
   final bool fromAnotherServer;
   final ArtifactUnseen? unseen;
 
-  ArtifactCard copyWith({String? title, ArtifactHome? home}) => ArtifactCard(
+  /// What the card says of Settled, or null where it says nothing of it.
+  final ArtifactSettlement? settlement;
+
+  /// Web `withSettled`: the card as this reader's own settle or unsettle left
+  /// it. Only for a card that says Settled at all.
+  ArtifactCard withSettled(ArtifactSettled? settled) =>
+      copyWith(settlement: ArtifactSettlement(settled));
+
+  ArtifactCard copyWith({
+    String? title,
+    ArtifactHome? home,
+    ArtifactSettlement? settlement,
+  }) => ArtifactCard(
     id: id,
     url: url,
     title: title ?? this.title,
@@ -339,7 +355,39 @@ class ArtifactCard {
     home: home ?? this.home,
     fromAnotherServer: fromAnotherServer,
     unseen: unseen,
+    settlement: settlement ?? this.settlement,
   );
+}
+
+/// ArtifactCard `settled`: who settled it, when, and the version that was
+/// current then (shared `ArtifactSettled`).
+class ArtifactSettled {
+  const ArtifactSettled({required this.by, this.at, required this.version});
+
+  static ArtifactSettled? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final map = _map(json);
+    return ArtifactSettled(
+      by: ArtifactActor.fromJson(map['by']),
+      at: DateTime.tryParse(_string(map['at'])),
+      version: _int(map['version'], 1),
+    );
+  }
+
+  final ArtifactActor by;
+  final DateTime? at;
+  final int version;
+}
+
+/// What a card says of Settled (#334). Absent — this object null — exactly
+/// where the card has no `settled` at all: a reader outside the Artifact's
+/// server, or a server without Settled. Then nothing of it is shown or
+/// offered anywhere (Web `settledShown`).
+class ArtifactSettlement {
+  const ArtifactSettlement(this.settled);
+
+  /// Null: Working (never settled, unsettled, or a new version came since).
+  final ArtifactSettled? settled;
 }
 
 /// A deleted Artifact as a viewer who could see it before sees a reference
