@@ -225,12 +225,19 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         _commentsIntent = null;
         report = null;
         _removeReportSheet();
-        _removeDetailsSheet();
         review?.dispose();
         review = null;
         discussion?.dispose();
         discussion = null;
       }
+      // The Details stays: it is not a composer. [reportSheet] is one, so it
+      // goes with the session; the Details' Status prose and its presence
+      // list are as true without a comment session as with one, and taking
+      // the surface out from under the reader would say they are not. What
+      // the loss does change is its one authority — settling needs the
+      // session — so the open surface is told, and its pill falls back to the
+      // plain label form a reader who may not comment already sees (R3).
+      _tellDetails();
     });
   }
 
@@ -859,8 +866,11 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
               settlement: settlement,
               readerId: shown!.viewer?.id,
               busy: settling,
-              // Only a reader who may comment may settle it, as in ⋯.
-              onToggle: shown.capabilities.comment
+              // Only a reader who may comment may settle it, as in ⋯, and
+              // only while this presentation has Artifacts at all: losing the
+              // session loses the settle route with it, so the pill goes back
+              // to being a plain label rather than a button that would fail.
+              onToggle: shown.capabilities.comment && widget.session.enabled
                   ? () => unawaited(_toggleSettled())
                   : null,
             ),
@@ -915,12 +925,18 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   /// "2 viewing" (Web `artifacts.presence.metaCount`), or null where nobody
   /// else is here now.
-  String? _hereCount(BuildContext context, ArtifactPresenceModel? here) {
-    final others = here?.othersHereNow ?? 0;
-    return others <= 0
-        ? null
-        : raftFormat(context, '{count} viewing', {'count': others});
-  }
+  ///
+  /// The number is everyone here, the reader among them; what it is drawn at
+  /// all for is somebody *else* being here. Those are two different counts in
+  /// Web too: `othersHereNow` decides (`ArtifactDetailsTitle.tsx:97,104`) and
+  /// `here.length` is the number both of its triggers format (`:104`,
+  /// `ArtifactPresence.tsx:150,170`). So with you
+  /// and one other person in it, the head says "2 viewing", and alone you see
+  /// no count at all.
+  String? _hereCount(BuildContext context, ArtifactPresenceModel? here) =>
+      here == null || here.othersHereNow <= 0
+      ? null
+      : raftFormat(context, '{count} viewing', {'count': here.here.length});
 
   /// Opens that person or agent, and closes the Details first, as Web's rows
   /// do (its `onOpened`).
@@ -1615,7 +1631,13 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         foldComments || RaftAdaptiveWorkspace.compactOf(context);
     final showDetails = _detailsOffered;
     final hereNow = _presence(data);
-    final othersHereNow = hereNow?.othersHereNow ?? 0;
+    // Everyone here, the reader among them, or null where nobody else is:
+    // the trigger's count slot and [_hereCount]'s words are one number said
+    // two ways, so they are counted once (Web's `model.here.length` behind
+    // its `others > 0`).
+    final headCount = (hereNow?.othersHereNow ?? 0) <= 0
+        ? null
+        : hereNow!.here.length;
     final openActionInHeader =
         !widget.page &&
         (widget.inCollection || (widget.inline && !foldComments));
@@ -1769,11 +1791,11 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             // number says more than a dot and takes the same room as the
             // comments count beside it (Kirby, `ArtifactPresence.tsx`: never
             // a number alone, so the button's name carries the word).
-            child: othersHereNow <= 0
+            child: headCount == null
                 ? null
                 : RaftChrome(
                     child: Text(
-                      numbers.formatDecimal(othersHereNow),
+                      numbers.formatDecimal(headCount),
                       key: const ValueKey('artifact-details-presence-count'),
                       style: t.scale(
                         RaftTypeScale.monoMeta,
