@@ -40,12 +40,12 @@ void main() {
         final header = find.byType(RaftConversationHeader);
         expect(t.getSize(header).height, 56);
         expect(find.byType(RaftMobilePageHeader), findsNothing);
-        final back = find.byType(RaftPanelAction);
+        final back = find.bySemanticsLabel('Back');
         expect(t.getSize(back), const Size(44, 44));
         // panelHeadEdges: pl-4 plus the leading -ml-[13px].
         expect(t.getTopLeft(back).dx, 3);
         for (final label in ['Search This Channel', 'Channel Settings']) {
-          expect(t.getSize(find.bySemanticsLabel(label)), const Size(32, 32));
+          expect(t.getSize(find.bySemanticsLabel(label)), const Size(44, 44));
         }
         // PanelMeta is `truncate`: ChannelDescription's line clamp never
         // wraps; the one line is clipped at the content edge.
@@ -206,4 +206,40 @@ void main() {
       },
     );
   }
+
+  testWidgets('wide touch channel bar uses the 36px panel action role', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(
+          body: RaftInteractionScope(
+            interaction: RaftInteraction.touchMode,
+            child: Column(
+              children: [
+                RaftChannelHeader(
+                  name: 'design',
+                  onSearch: () {},
+                  onSettings: () {},
+                  settingsPressed: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final label in ['Search This Channel', 'Channel Settings']) {
+      final action = find.bySemanticsLabel(label);
+      expect(t.getSize(action), const Size.square(36));
+      expect(
+        t.getSize(find.descendant(of: action, matching: find.byType(RaftIcon))),
+        const Size.square(20),
+      );
+    }
+  });
 }
