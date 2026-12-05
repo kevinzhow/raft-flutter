@@ -346,70 +346,79 @@ class _AccountDeviceSignOutDialogState
       locale: Localizations.localeOf(context).toLanguageTag(),
     );
     final computers = preview?.computers;
-    return SecondFactorStepDialog(
-      key: const ValueKey('signed-in-devices-dialog'),
-      title: signOutTitle(context, target, widget.reach, widget.leftovers),
-      busy: busy,
-      actions: [
-        secondFactorCancel(context, busy: busy),
-        secondFactorCommit(
-          context,
-          key: const ValueKey('signed-in-devices-confirm'),
-          label: widget.leftovers
-              ? 'Disconnect'
-              : lost
-              ? 'Sign out and disconnect'
-              : 'Sign out',
-          variant: lost
-              ? RaftButtonRecipeVariant.danger
-              : RaftButtonRecipeVariant.warning,
-          busy: busy,
-          onPressed: commit,
-        ),
-      ],
-      children: [
-        if (date != null && active.isNotEmpty)
-          RaftDialogDescription(
-            raftFormat(context, 'Signed in {date}, last active {time}.', {
-              'date': secondFactorCompactDate(context, widget.client, date),
-              'time': active,
-            }),
+    return PopScope(
+      canPop: !busy,
+      child: RaftDialog(
+        key: const ValueKey('signed-in-devices-dialog'),
+        title: signOutTitle(context, target, widget.reach, widget.leftovers),
+        closeEnabled: !busy,
+        onClose: () => Navigator.of(context).pop(),
+        actions: [
+          secondFactorCancel(context, busy: busy),
+          secondFactorCommit(
+            context,
+            key: const ValueKey('signed-in-devices-confirm'),
+            label: widget.leftovers
+                ? 'Disconnect'
+                : lost
+                ? 'Sign out and disconnect'
+                : 'Sign out',
+            variant: lost
+                ? RaftButtonRecipeVariant.danger
+                : RaftButtonRecipeVariant.warning,
+            busy: busy,
+            onPressed: commit,
           ),
-        if (widget.leftovers)
-          RaftDialogDescription(lostConsequence(context))
-        else if (showChoice)
-          choices(context)
-        else
-          RaftDialogDescription(
-            raftText(
-              context,
-              target.isOthers
-                  ? "They have to sign in again. If one of them might be in someone else's hands, change your password too."
-                  : "It has to sign in again. If it might be in someone else's hands, change your password too.",
-            ),
-          ),
-        if (lost && computers != null && computers.isNotEmpty)
-          AccountDisconnectComputerList(
-            computers: [
-              for (final computer in computers)
-                (
-                  id: computer.id,
-                  name: computer.name,
-                  serverName: computer.serverName,
-                  agentCount: computer.agentCount,
+        ],
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: RaftSpace.x4,
+          children: [
+            if (date != null && active.isNotEmpty)
+              RaftDialogDescription(
+                raftFormat(context, 'Signed in {date}, last active {time}.', {
+                  'date': secondFactorCompactDate(context, widget.client, date),
+                  'time': active,
+                }),
+              ),
+            if (widget.leftovers)
+              RaftDialogDescription(lostConsequence(context))
+            else if (showChoice)
+              choices(context)
+            else
+              RaftDialogDescription(
+                raftText(
+                  context,
+                  target.isOthers
+                      ? "They have to sign in again. If one of them might be in someone else's hands, change your password too."
+                      : "It has to sign in again. If it might be in someone else's hands, change your password too.",
                 ),
-            ],
-            style: RaftTokens.of(context).scale(RaftTypeScale.subhead),
-          ),
-        if (offerPasswordOnly)
-          RaftTextLink(
-            label: raftText(context, 'Sign it out now with your password'),
-            variant: RaftTextLinkVariant.strong,
-            onPressed: busy ? null : () => commit(signOutInstead: true),
-          ),
-        if (failure case final message?)
-          RaftBanner(size: RaftBannerRecipeSize.sm, description: message),
-      ],
+              ),
+            if (lost && computers != null && computers.isNotEmpty)
+              AccountDisconnectComputerList(
+                computers: [
+                  for (final computer in computers)
+                    (
+                      id: computer.id,
+                      name: computer.name,
+                      serverName: computer.serverName,
+                      agentCount: computer.agentCount,
+                    ),
+                ],
+                style: RaftTokens.of(context).scale(RaftTypeScale.subhead),
+              ),
+            if (offerPasswordOnly)
+              RaftTextLink(
+                label: raftText(context, 'Sign it out now with your password'),
+                variant: RaftTextLinkVariant.strong,
+                onPressed: busy ? null : () => commit(signOutInstead: true),
+              ),
+            if (failure case final message?)
+              RaftBanner(size: RaftBannerRecipeSize.sm, description: message),
+          ],
+        ),
+      ),
     );
   }
 }

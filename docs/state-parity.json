@@ -58015,6 +58015,16 @@
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
+      "screen:settings.account.signed-in-devices": {
+        "owner": "Account Settings",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "settings.account.signed-in-devices",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/account_signed_in_devices.dart#class:AccountSignedInDevices"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Mounted in Account after the security sections. The device test exercises rows, retry, confirmation and proof."
+      },
       "screen:settings.account.app-logins": {
         "owner": "design-system alignment",
         "kind": "route_or_panel_candidate",

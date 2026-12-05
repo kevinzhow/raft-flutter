@@ -306,8 +306,8 @@ void main() {
   ) async {
     final transport = await mount(
       tester,
-      size: const Size(1280, 800),
-      interaction: RaftInteraction.pointerMode,
+      size: const Size(390, 844),
+      interaction: RaftInteraction.touchMode,
       requireProof: true,
     );
     final totp = find.byKey(const ValueKey('step-up-totp'));
@@ -322,6 +322,7 @@ void main() {
 
     await tap(tester, find.byKey(_android));
     await tap(tester, find.text('I no longer have it'));
+    expect(confirm.hitTestable(), findsOneWidget);
     await tester.tap(confirm);
     await settleProof();
     expect(password, findsOneWidget);
