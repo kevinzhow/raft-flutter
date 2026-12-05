@@ -261,9 +261,9 @@ class RaftSettingsProfileCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: RaftSettingsProfileRecipe.gap),
-            RaftSeparator(
-              thickness: RaftSettingsProfileRecipe.dividerWidth,
-              color: recipe.divider,
+            RaftSurfaceBackgroundScope(
+              color: surface.color,
+              child: const RaftSeparator(),
             ),
             const SizedBox(height: RaftSettingsProfileRecipe.gap),
             RaftSurfaceBackgroundScope(color: surface.color, child: child),
