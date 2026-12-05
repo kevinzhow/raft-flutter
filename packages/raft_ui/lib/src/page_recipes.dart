@@ -6,6 +6,7 @@ import 'raft/ui_tokens.dart';
 import 'raft_underline.dart';
 import 'settings_layout.dart';
 import 'separator.dart';
+import 'surface_background_scope.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 import 'tooltip.dart' show RaftTooltip;
@@ -210,9 +211,10 @@ class RaftSettingsProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final recipe = RaftSettingsProfileRecipe(RaftTokens.of(context));
+    final surface = recipe.surface;
     return Container(
       padding: RaftSettingsProfileRecipe.inset,
-      decoration: recipe.surface,
+      decoration: surface,
       child: Material(
         type: MaterialType.transparency,
         child: Column(
@@ -264,7 +266,7 @@ class RaftSettingsProfileCard extends StatelessWidget {
               color: recipe.divider,
             ),
             const SizedBox(height: RaftSettingsProfileRecipe.gap),
-            child,
+            RaftSurfaceBackgroundScope(color: surface.color, child: child),
           ],
         ),
       ),

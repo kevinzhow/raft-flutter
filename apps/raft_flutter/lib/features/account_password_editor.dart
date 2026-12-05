@@ -212,6 +212,7 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
         key: key,
         status: RaftBannerRecipeStatus.info,
         size: RaftBannerRecipeSize.sm,
+        browserFillBlend: true,
         description: preview == null
             ? "Changing your password signs you out everywhere. Computers and agent credentials set up through a device login (Raft Computer, the raft CLI) stop working too, so you'll need to log in on them again."
             : everywhere,
