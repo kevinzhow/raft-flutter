@@ -118,7 +118,9 @@ class _CreateTaskMessageDialogState extends State<CreateTaskMessageDialog> {
 
   Future<void> submit() async {
     final draft = taskFromMessage(text.text);
-    if (submitting || draft == null) return;
+    // A form the page closed (an authority change) keeps its callbacks: a
+    // retained Send neither sends nor touches the state it left behind.
+    if (!mounted || submitting || draft == null) return;
     final w = widget.controller;
     final channelId = widget.channelId ?? pickedChannel;
     if (channelId == null) {

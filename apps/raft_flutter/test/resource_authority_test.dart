@@ -138,6 +138,21 @@ void _taskRoutes(_Workspace w, _Adapter a) {
         ? []
         : [task],
   );
+  // The channel's Tasks tab reads the channel's own list (ResourceView
+  // `taskPath`); the server-wide page is the v2 TasksPage.
+  a.routes['GET /tasks/channel/c1'] = (o) {
+    final rows = w.server?.string('role') == 'guest' || w.channels.isEmpty
+        ? <Map<String, dynamic>>[]
+        : [task];
+    final status = o.queryParameters['status'] as String?;
+    return {
+      'tasks': [
+        for (final row in rows)
+          if (status == null || status.split(',').contains(row['status'])) row,
+      ],
+      'next_cursor': null,
+    };
+  };
   a.routes['GET /tasks/channel/c1/number/1'] = (_) => {'task': task};
   a.routes['GET /tasks/t1/history'] = (_) => {'events': <dynamic>[]};
 }
@@ -318,7 +333,9 @@ void main() {
       final (w, a) = (await tester.runAsync(_fixture))!;
       addTearDown(w.dispose);
       _taskRoutes(w, a);
-      await tester.pumpWidget(_host(w, 'tasks'));
+      // The task filter menus are the channel Tasks tab's toolbar; the
+      // server-wide page has the v2 toolbar (tasks_page_toolbar_test).
+      await tester.pumpWidget(_host(w, 'tasks', channelId: 'c1'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Filter tasks by creator'));
       await tester.pumpAndSettle();
@@ -420,7 +437,7 @@ void main() {
       addTearDown(w.dispose);
       _taskRoutes(w, a);
       final page = Completer<dynamic>();
-      a.routes['GET /tasks/server'] = (o) {
+      a.routes['GET /tasks/channel/c1'] = (o) {
         if (o.queryParameters['cursor'] != null) return page.future;
         final visible =
             w.server?.string('role') == 'owner' &&
@@ -433,7 +450,7 @@ void main() {
               : null,
         };
       };
-      await tester.pumpWidget(_host(w, 'tasks'));
+      await tester.pumpWidget(_host(w, 'tasks', channelId: 'c1'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Board'));
       await tester.pumpAndSettle();
@@ -505,7 +522,7 @@ void main() {
       _taskRoutes(w, a);
       final details = Completer<dynamic>();
       a.routes['GET /tasks/channel/c1/number/1'] = (_) => details.future;
-      await tester.pumpWidget(_host(w, 'tasks'));
+      await tester.pumpWidget(_host(w, 'tasks', channelId: 'c1'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Private task'));
       await tester.pump();
@@ -558,11 +575,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('New task'));
       await tester.pumpAndSettle();
+      // Without a source message a task is a message the person sends (Web
+      // CreateTaskDialog.tsx:45-52 picks CreateTaskMessageDialog).
+      final form = find.byType(RaftCreateTaskMessageDialogView);
       final submit = tester
-          .widget<RaftCreateTaskDialogView>(
-            find.byType(RaftCreateTaskDialogView),
-          )
+          .widget<RaftCreateTaskMessageDialogView>(form)
           .onSubmit;
+      await tester.enterText(
+        find.descendant(of: form, matching: find.byType(EditableText)).first,
+        'Private task from the form',
+      );
+      await tester.pump();
       w.channels = [
         RaftChannel({
           'id': 'c1',
@@ -573,8 +596,12 @@ void main() {
       ];
       w.notifyListeners();
       await tester.pumpAndSettle();
-      expect(find.byType(RaftCreateTaskDialogView), findsNothing);
-      await expectLater(Future.sync(submit), throwsA(isA<RaftApiException>()));
+      expect(form, findsNothing);
+      // The form is gone, so its Send has nothing to send with: it neither
+      // posts nor raises (Web CreateTaskMessageDialog.tsx:66 leaves a submit
+      // it cannot complete alone).
+      await Future.sync(submit);
+      await tester.pumpAndSettle();
       expect(
         a.calls.where(
           (o) => o.method == 'POST' && o.path.startsWith('/tasks/'),

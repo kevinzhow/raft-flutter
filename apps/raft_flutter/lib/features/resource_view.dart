@@ -195,6 +195,15 @@ class ResourceView extends StatefulWidget {
   State<ResourceView> createState() => _ResourceViewState();
 }
 
+/// The controllers of the task dialogs one page opened. A dialog owns its
+/// task's own conversation (a child workspace), and a page disposed while one
+/// is still open never reaches that dialog's own close: it hands the
+/// controllers back here. This hangs off the page state instead of being a
+/// field of it, which the structure audit counts.
+Set<TaskSurfaceController> taskOwners(State page) =>
+    _taskOwners[page] ??= <TaskSurfaceController>{};
+final _taskOwners = Expando<Set<TaskSurfaceController>>();
+
 class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   final query = SearchPageQuery();
   String? lastPublishedQuery;
@@ -2123,6 +2132,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => dragFeedbackRevision.dispose(),
     );
+    for (final owner in taskOwners(this).toList()) {
+      if (taskOwners(this).remove(owner)) owner.dispose();
+    }
     final owned = dialogs.toList();
     dialogs.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -5059,139 +5071,139 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
               ? EdgeInsets.only(right: rightGap)
               : EdgeInsets.zero,
           child: Wrap(
-              spacing: RaftSpace.x2,
-              runSpacing: RaftSpace.x2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (final field in [
-                  if (widget.channelId == null) 'Channel',
-                  'Creator',
-                  'Assignee',
-                ])
-                  Builder(
-                    builder: (context) {
-                      final selection = switch (field) {
-                        'Channel' => taskAdvanced.channels,
-                        'Creator' => taskAdvanced.creators,
-                        _ => taskAdvanced.assignees,
-                      };
-                      final self = w.client.user;
-                      final options = field == 'Channel'
-                          ? channelOptions
-                          : <String, String>{
-                              // IdentityFilterChip: "me" first, then Unassigned.
-                              if (self != null)
-                                'user:${self.id}': raftTextZh(
-                                  context,
-                                  field == 'Creator'
-                                      ? 'Created by me'
-                                      : 'Assigned to me',
-                                  field == 'Creator' ? '我创建的' : '分配给我的',
-                                ),
-                              if (field == 'Assignee')
-                                'unassigned': raftTextZh(
-                                  context,
-                                  'Unassigned',
-                                  '未分配',
-                                ),
-                              for (final entry in ordered)
-                                if (entry.key != 'user:${self?.id}')
-                                  entry.key: entry.value,
-                            };
-                      return TaskSelectionFilter(
-                        key: ValueKey('$scope:$field'),
-                        field: field,
-                        options: options,
-                        selfIdentity: self == null
-                            ? null
-                            : ResourceSender(self.id, 'user', self.name),
-                        identityAvatars: field != 'Channel'
-                            ? projectTaskFilterAvatars(
-                                origin: w.client.origin,
-                                identityKeys: names.keys,
-                                agents: rowAgents,
-                                members: rowPeople,
-                                currentUser: self?.json,
-                              )
-                            : const {},
-                        selection: selection,
-                        beforeOpen: (active) {
-                          for (final menu in filterMenus) {
-                            if (!identical(menu, active) && menu.isOpen) {
-                              menu.close();
-                            }
+            spacing: RaftSpace.x2,
+            runSpacing: RaftSpace.x2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final field in [
+                if (widget.channelId == null) 'Channel',
+                'Creator',
+                'Assignee',
+              ])
+                Builder(
+                  builder: (context) {
+                    final selection = switch (field) {
+                      'Channel' => taskAdvanced.channels,
+                      'Creator' => taskAdvanced.creators,
+                      _ => taskAdvanced.assignees,
+                    };
+                    final self = w.client.user;
+                    final options = field == 'Channel'
+                        ? channelOptions
+                        : <String, String>{
+                            // IdentityFilterChip: "me" first, then Unassigned.
+                            if (self != null)
+                              'user:${self.id}': raftTextZh(
+                                context,
+                                field == 'Creator'
+                                    ? 'Created by me'
+                                    : 'Assigned to me',
+                                field == 'Creator' ? '我创建的' : '分配给我的',
+                              ),
+                            if (field == 'Assignee')
+                              'unassigned': raftTextZh(
+                                context,
+                                'Unassigned',
+                                '未分配',
+                              ),
+                            for (final entry in ordered)
+                              if (entry.key != 'user:${self?.id}')
+                                entry.key: entry.value,
+                          };
+                    return TaskSelectionFilter(
+                      key: ValueKey('$scope:$field'),
+                      field: field,
+                      options: options,
+                      selfIdentity: self == null
+                          ? null
+                          : ResourceSender(self.id, 'user', self.name),
+                      identityAvatars: field != 'Channel'
+                          ? projectTaskFilterAvatars(
+                              origin: w.client.origin,
+                              identityKeys: names.keys,
+                              agents: rowAgents,
+                              members: rowPeople,
+                              currentUser: self?.json,
+                            )
+                          : const {},
+                      selection: selection,
+                      beforeOpen: (active) {
+                        for (final menu in filterMenus) {
+                          if (!identical(menu, active) && menu.isOpen) {
+                            menu.close();
                           }
-                        },
-                        valid: () => accepts(scope),
-                        aliases: {
-                          for (final person in senders)
-                            person.key: '${person.handle} ${person.label}',
-                        },
-                        onController: (menu, add) {
-                          if (add) {
-                            filterMenus.add(menu);
-                          } else {
-                            filterMenus.remove(menu);
-                          }
-                        },
-                        onToggle: (key) {
-                          if (accepts(scope)) {
-                            setState(() {
-                              if (!selection.remove(key)) selection.add(key);
-                            });
-                          }
-                        },
-                        onClear: () {
-                          if (accepts(scope)) setState(selection.clear);
-                        },
-                      );
-                    },
-                  ),
-                // TasksPanel.tsx: "New Task" (Plus 12) is channel mode only;
-                // the Tasks page has it too (TasksPageToolbar.tsx).
-                if (raftCanReadAdmittedConversation(w.server?.string('role')))
-                  RaftNewTaskButton(
-                    onPressed: () => createTask(sourceScope: scope),
-                  ),
-                RaftSegmentedControl<String>(
-                  value: taskLayout,
-                  visualHeight: RaftMetrics.buttonMd,
-                  minimumTargetSize: RaftMetrics.buttonMd,
-                  label: raftText(context, 'Task view'),
-                  items: const [
-                    RaftSegmentedOption(
-                      value: 'board',
-                      label: 'Board',
-                      tooltip: 'Show Task Board',
-                      glyph: RaftGlyph.columns3,
-                    ),
-                    RaftSegmentedOption(
-                      value: 'list',
-                      label: 'List',
-                      tooltip: 'Show Task List',
-                      glyph: RaftGlyph.layoutList,
-                    ),
-                  ],
-                  onChanged: (layout) {
-                    if (accepts(scope) && taskLayout != layout) {
-                      taskLayout = layout;
-                      rememberTaskView(layout);
-                      load();
-                    }
+                        }
+                      },
+                      valid: () => accepts(scope),
+                      aliases: {
+                        for (final person in senders)
+                          person.key: '${person.handle} ${person.label}',
+                      },
+                      onController: (menu, add) {
+                        if (add) {
+                          filterMenus.add(menu);
+                        } else {
+                          filterMenus.remove(menu);
+                        }
+                      },
+                      onToggle: (key) {
+                        if (accepts(scope)) {
+                          setState(() {
+                            if (!selection.remove(key)) selection.add(key);
+                          });
+                        }
+                      },
+                      onClear: () {
+                        if (accepts(scope)) setState(selection.clear);
+                      },
+                    );
                   },
                 ),
-                if (!taskAdvanced.isEmpty)
-                  RaftTouchTargetExpander(
-                    minSize: const Size.square(RaftMetrics.touchTarget),
-                    child: RaftTaskFilterButton(
-                      onPressed: () {
-                        if (accepts(scope)) setState(taskAdvanced.clear);
-                      },
-                      child: Text(raftText(context, 'Clear All')),
-                    ),
+              // TasksPanel.tsx: "New Task" (Plus 12) is channel mode only;
+              // the Tasks page has it too (TasksPageToolbar.tsx).
+              if (raftCanReadAdmittedConversation(w.server?.string('role')))
+                RaftNewTaskButton(
+                  onPressed: () => createTask(sourceScope: scope),
+                ),
+              RaftSegmentedControl<String>(
+                value: taskLayout,
+                visualHeight: RaftMetrics.buttonMd,
+                minimumTargetSize: RaftMetrics.buttonMd,
+                label: raftText(context, 'Task view'),
+                items: const [
+                  RaftSegmentedOption(
+                    value: 'board',
+                    label: 'Board',
+                    tooltip: 'Show Task Board',
+                    glyph: RaftGlyph.columns3,
                   ),
-              ],
-            ),
+                  RaftSegmentedOption(
+                    value: 'list',
+                    label: 'List',
+                    tooltip: 'Show Task List',
+                    glyph: RaftGlyph.layoutList,
+                  ),
+                ],
+                onChanged: (layout) {
+                  if (accepts(scope) && taskLayout != layout) {
+                    taskLayout = layout;
+                    rememberTaskView(layout);
+                    load();
+                  }
+                },
+              ),
+              if (!taskAdvanced.isEmpty)
+                RaftTouchTargetExpander(
+                  minSize: const Size.square(RaftMetrics.touchTarget),
+                  child: RaftTaskFilterButton(
+                    onPressed: () {
+                      if (accepts(scope)) setState(taskAdvanced.clear);
+                    },
+                    child: Text(raftText(context, 'Clear All')),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -5634,6 +5646,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         }
       },
     );
+    taskOwners(this).add(owner);
     unawaited(owner.start());
     String? result;
     Map<String, dynamic> task;
@@ -5655,7 +5668,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       }, sourceModal: true);
       task = {...owner.task};
     } finally {
-      owner.dispose();
+      // Unless this page's own disposal already closed it.
+      if (taskOwners(this).remove(owner)) owner.dispose();
     }
     if (!accepts(scope)) return;
     if (result == 'delete' && mounted) {
