@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/cause_notice.dart';
 import '../data/workspace_controller.dart';
 import 'account_security_answer.dart';
 import 'agent_detail_view.dart' show agentTimeFormatter;
@@ -168,8 +169,9 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
   // The personal scope step.
   bool allServers = true, includeFiles = false, includeContext = false;
   final chosen = <String>{};
-  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared as soon as a server is chosen or the choice changes; the dialog's state goes with the dialog.
-  String? scopeError;
+
+  /// "Choose at least one server.", while that is still so.
+  final scopeError = CauseNotice();
   final search = TextEditingController();
   final searchFocus = FocusNode();
 
@@ -227,7 +229,10 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
         !allServers &&
         chosen.isEmpty) {
       setState(
-        () => scopeError = raftText(context, 'Choose at least one server.'),
+        () => scopeError.raise(
+          raftText(context, 'Choose at least one server.'),
+          whileTrue: () => !allServers && chosen.isEmpty,
+        ),
       );
       return false;
     }
@@ -421,7 +426,6 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
                     ? null
                     : (value) => setState(() {
                         allServers = value;
-                        scopeError = null;
                       }),
                 children: [
                   RaftRadioGroupItem<bool>(
@@ -443,7 +447,7 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
               RaftField(
                 key: const ValueKey('data-export-servers'),
                 label: raftText(context, 'Servers'),
-                error: scopeError,
+                error: scopeError.message,
                 // Nothing matches what was typed (Web `ChoiceList`
                 // `noMatchLabel`).
                 hint: matching(servers).isEmpty
@@ -470,7 +474,6 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
                         onChanged: working
                             ? null
                             : (on) => setState(() {
-                                scopeError = null;
                                 if (on == true) {
                                   chosen.add(server.id);
                                 } else {

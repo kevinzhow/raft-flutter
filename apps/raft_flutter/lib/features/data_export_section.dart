@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/cause_notice.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../platform/attachment_files.dart';
@@ -334,12 +335,15 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
   /// It stops the request, the zip a server streams, and a signed link's
   /// transfer alike.
   final cancellation = UploadCancellation();
-  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next download or delete starts; the row's state goes with the row.
-  String? failure;
+
+  /// Why the last download or delete failed. It ends with the export's
+  /// status (a part that could not be downloaded says nothing once the
+  /// export has expired), and when the next download or delete starts.
+  late final failure = CauseNotice(scope: () => item.status);
 
   Future<void> download(DataExportVolume volume) async {
     if (!saving.add(volume.index)) return;
-    setState(() => failure = null);
+    setState(failure.clear);
     final name = dataExportFileName(widget.mount, item, volume.index);
     // The part is the account's (or the server's) it was asked under: once
     // the row is gone, the download stopped, or another account or server is
@@ -400,12 +404,14 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
           DataExportRefusal.of(error).kind ==
           DataExportRefusalKind.sessionTooNew;
       setState(
-        () => failure = tooNew
-            ? raftText(
-                context,
-                "You signed in on this device less than a day ago. To keep your data safe, download from a device you've been signed in on for at least a day, or try again tomorrow.",
-              )
-            : raftText(context, "Couldn't download it. Try again."),
+        () => failure.raise(
+          tooNew
+              ? raftText(
+                  context,
+                  "You signed in on this device less than a day ago. To keep your data safe, download from a device you've been signed in on for at least a day, or try again tomorrow.",
+                )
+              : raftText(context, "Couldn't download it. Try again."),
+        ),
       );
     } finally {
       saving.remove(volume.index);
@@ -432,7 +438,7 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
       confirmKey: ValueKey('data-export-delete-confirm-${item.id}'),
       onConfirm: () async {
         // The row may be gone by now: a re-read saw it deleted elsewhere.
-        if (mounted) setState(() => failure = null);
+        if (mounted) setState(failure.clear);
         try {
           await w.client.deleteDataExport(widget.mount, item.id);
         } catch (error) {
@@ -442,8 +448,9 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
           logUserError(error, where: 'data export delete');
           if (mounted) {
             setState(
-              () =>
-                  failure = raftText(context, "Couldn't delete it. Try again."),
+              () => failure.raise(
+                raftText(context, "Couldn't delete it. Try again."),
+              ),
             );
           }
         }
@@ -474,7 +481,7 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
                   dataExportStatusLine(context, times, widget.mount, item),
                   wrap: true,
                 ),
-                if (failure case final text?)
+                if (failure.message case final text?)
                   RaftErrorBanner(text, small: true, bold: true),
               ],
             ),
