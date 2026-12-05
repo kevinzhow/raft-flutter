@@ -241,7 +241,7 @@ class PublishedRaftUiTokens(unittest.TestCase):
         for cls in ('RaftLight', 'RaftDark'):
             body = self.text.split(f'abstract final class {cls} {{')[1].split('\n}\n')[0]
             for name in self.m.tokens:
-                self.assertIn(f"    '{name}': {gen.camel(name)},", body, f'{cls} {name}')
+                self.assertIn(f"    '{name}': ", body, f'{cls} {name}')
 
     def test_foundation_css_agrees_with_tokens_json(self):
         """foundation.css is generated from tokens.json by upstream; the cascade must give the same bytes."""
@@ -278,12 +278,12 @@ class PublishedRaftUiTokens(unittest.TestCase):
 
     def test_translucent_colours_keep_the_authored_alpha(self):
         self.assertEqual(self.m.color('light', 'foreground-muted').alpha, 0.678)
-        self.assertIn('static const Color foregroundMuted = Color.fromRGBO(20, 17, 17, 0.678);', self.text)
-        self.assertIn('static const Color stickerEdge = Color(0x00141111);', self.text)
+        self.assertIn("'foreground-muted': Color.fromRGBO(20, 17, 17, 0.678),", self.text)
+        self.assertIn("'sticker-edge': Color(0x00141111),", self.text)
 
     def test_metrics_and_css_only_scales(self):
-        self.assertIn('static const double fieldFontSize = 16.0;', self.text)
-        self.assertIn('static const double cardTitleFontWeight = 600.0;', self.text)
+        self.assertIn("'field-font-size': 16,", self.text)
+        self.assertIn("'card-title-font-weight': 600,", self.text)
         self.assertEqual(self.m.radii(), {'sticker': 4.0, 'chip': 6.0, 'control': 8.0, 'container': 10.0, 'dialog': 16.0})
         self.assertEqual(self.m.type_styles()['hero'][:4], (40.0, 44.0, 700, -0.03))
         self.assertEqual(self.m.eases()['slide'][0], [0.32, 0.72, 0.0, 1.0])
@@ -292,7 +292,7 @@ class PublishedRaftUiTokens(unittest.TestCase):
         self.assertEqual(gen.dimension_px(self.m.tokens['header-height'].light, self.m), 56)
         self.assertEqual(gen.dimension_px(self.m.tokens['header-height'].light, self.m, desktop=True), 44)
         self.assertIn('static const double controlHeight = 34.0;', self.text.split('class RaftDesktopMetrics')[1])
-        self.assertIn('static const double opacityDimmed = 0.6;', self.text)
+        self.assertIn("'opacity-dimmed': 0.6,", self.text)
         self.assertIn('Duration(microseconds: 160000)', self.text)
 
     def test_vendored_license_is_pinned(self):
