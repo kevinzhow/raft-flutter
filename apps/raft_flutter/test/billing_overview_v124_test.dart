@@ -15,7 +15,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/data/billing_plans.dart';
 import 'package:raft_flutter/features/billing_view.dart';
+import 'package:raft_flutter/features/seats_breakdown.dart';
 import 'package:raft_flutter/platform/web_billing.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -516,6 +518,29 @@ void main() {
       expect(find.text('5 agents'), findsNothing);
       expect(find.textContaining('per 10 agents'), findsNothing);
     });
+
+    // Like ProPricing.agentSeats: a count the server got wrong is never a
+    // negative or fractional number of people.
+    for (final (humans, people, seats) in [
+      (-2, '0 people', '0 seats'),
+      (2.5, '3 people', '3 seats'),
+      (double.nan, '0 people', '0 seats'),
+    ]) {
+      testWidgets('people $humans read as $people', (t) async {
+        _surface(t);
+        await t.pumpWidget(
+          _host(
+            SeatsBreakdown(
+              humans: humans,
+              agents: 0,
+              pricing: ProPricing.seatV1,
+            ),
+          ),
+        );
+        expect(find.text(people), findsOneWidget);
+        expect(find.text(seats), findsOneWidget);
+      });
+    }
 
     Map<String, dynamic> unsubscribed(String pricing) => {
       ..._pro(),

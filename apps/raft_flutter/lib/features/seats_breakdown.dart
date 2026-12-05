@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -28,13 +30,15 @@ class SeatsBreakdown extends StatelessWidget {
     String seats(num value, String one, String other) =>
         fmt(value == 1 ? one : other, {'seats': seatNumber.format(value)});
     final agentSeats = pricing.agentSeats(agents);
+    // A person takes a whole seat, like an agent its tenth (agentSeats).
+    final people = humans.isFinite ? math.max(0, humans.ceil()) : 0;
     return RaftDescriptionList(
       entries: [
         RaftDescriptionEntry(
-          humans == 1
+          people == 1
               ? raftText(context, '1 person')
-              : fmt('{count} people', {'count': count.format(humans)}),
-          seats(humans, '{seats} seat', '{seats} seats'),
+              : fmt('{count} people', {'count': count.format(people)}),
+          seats(people, '{seats} seat', '{seats} seats'),
         ),
         if (agents > 0 && pricing.agentsTakeSeats)
           RaftDescriptionEntry(
