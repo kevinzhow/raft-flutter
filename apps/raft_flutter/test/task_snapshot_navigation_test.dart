@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/resource_snapshot_cache.dart';
-import 'package:raft_flutter/data/server_task_window.dart';
 import 'package:raft_flutter/data/task_board_reconcile.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/resource_view.dart';
@@ -38,7 +37,7 @@ class _TaskWorkspace extends WorkspaceController {
   Future<void> refreshUnread() async {}
   @override
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
-    if (path != '/tasks/server') return [];
+    if (path != '/tasks/channel/c1') return [];
     taskQueries.add({...?query});
     final gate = hold;
     if (gate != null) await gate.future;
@@ -57,6 +56,12 @@ class _TaskWorkspace extends WorkspaceController {
   }
 }
 
+// A channel's own tasks: the workspace Tasks page reads through the new page's
+// store now (tasks_page_test "the new page, and the old loader reads nothing",
+// tasks_page_store_test), so this board, its lanes and its held snapshot are a
+// channel tab's. The workspace page's live session window went with that
+// loader; what it did for a page that is away is the new store's business
+// (tasks_page_store_test, tasks_page_workspace_regression_test).
 void main() {
   late ActivityClient client;
   late _TaskWorkspace w;
@@ -88,6 +93,7 @@ void main() {
         body: ResourceView(
           controller: w,
           section: 'tasks',
+          channelId: 'c1',
           onMessage: (_, _) async {},
         ),
       ),
@@ -99,10 +105,10 @@ void main() {
   );
   List lane(dynamic state, String status) => state.lanes[status] as List;
   final spinner = find.byType(RaftSpinner);
-  ServerTaskWindow? window() {
-    final slot = w.resourceSnapshots.serverPage(serverTasksPage);
-    return slot is ServerTaskWindow ? slot : null;
-  }
+
+  /// The board this tab left behind, in its own snapshot slot.
+  TaskSnapshot? held(String identity) =>
+      w.resourceSnapshots.read<TaskSnapshot>('tasks:c1', identity);
 
   Future<dynamic> mountBoard(WidgetTester tester) async {
     await tester.pumpWidget(page());
@@ -124,12 +130,8 @@ void main() {
       final cached = lane(state, 'todo')[45];
       await tester.pumpWidget(away());
       await tester.pumpAndSettle();
-      // The workspace page leaves its board on the session, not in the tasks slot.
-      expect(
-        w.resourceSnapshots.read('tasks', state.identityAuthority),
-        isNull,
-      );
-      expect(window(), isNotNull);
+      // The tab leaves its board in its own slot, with the pages it loaded.
+      expect(held(state.identityAuthority)?.lanes['todo'], hasLength(60));
       final requests = w.taskQueries.length;
       w.hold = Completer<void>();
       await tester.pumpWidget(page());
@@ -310,73 +312,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(lane(state, 'todo'), hasLength(30));
     await tester.pumpWidget(away());
-    expect(w.resourceSnapshots.read('tasks', state.identityAuthority), isNull);
-    expect(window()?.snapshot.identity, state.identityAuthority);
+    expect(held(state.identityAuthority)?.identity, state.identityAuthority);
     unawaited(w.selectServer(RaftRecord({'id': 's2', 'role': 'owner'})));
     w.server = RaftRecord({'id': 's1', 'role': 'member'});
     client.selectServer('s1');
-    expect(w.resourceSnapshots.read('tasks', state.identityAuthority), isNull);
-    expect(w.resourceSnapshots.serverPage(serverTasksPage), isNull);
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets(
-    'a task event while the page is away patches one card and does not fetch',
-    (tester) async {
-      await mountBoard(tester);
-      await tester.pumpWidget(away());
-      await tester.pumpAndSettle();
-      final requests = w.taskQueries.length;
-      client.emit('task:updated', {
-        'channelId': 'c1',
-        'task': {...taskRow(80, 'todo'), 'title': 'Patched away'},
-      });
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(w.taskQueries, hasLength(requests));
-      expect(window()?.needsRevalidate, isFalse);
-      w.hold = Completer<void>();
-      await tester.pumpWidget(page());
-      expect(find.text('Patched away'), findsOneWidget);
-      expect(spinner, findsNothing);
-      expect(w.taskQueries, hasLength(requests + raftTaskStatuses.length));
-      w.hold!.complete();
-      w.hold = null;
-      await tester.pumpAndSettle();
-    },
-  );
-
-  testWidgets('reconnect and an unnamed task while away only mark the window', (
-    tester,
-  ) async {
-    await mountBoard(tester);
-    await tester.pumpWidget(away());
-    await tester.pumpAndSettle();
-    final requests = w.taskQueries.length;
-    client.emit('connected', null);
-    client.emit('task:updated', {'channelId': 'c1'});
-    client.emit('task:updated', {
-      'serverId': 'other',
-      'task': {...taskRow(80, 'todo'), 'title': 'Other server'},
-    });
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(w.taskQueries, hasLength(requests));
-    expect(window()?.needsRevalidate, isTrue);
-    expect(find.text('Other server'), findsNothing);
-    w.hold = Completer<void>();
-    await tester.pumpWidget(page());
-    expect(find.text('Task 80'), findsOneWidget);
-    expect(find.text('Other server'), findsNothing);
-    expect(window()?.needsRevalidate, isFalse);
-    expect(w.taskQueries, hasLength(requests + raftTaskStatuses.length));
-    w.hold!.complete();
-    w.hold = null;
+    // Another server's visit is another identity: nothing of this one is
+    // served to it.
+    expect(held(state.identityAuthority), isNull);
     await tester.pumpAndSettle();
   });
 
   testWidgets(
     'a late revalidation cannot rewrite the board after the page leaves',
     (tester) async {
-      await mountBoard(tester);
+      final dynamic state = await mountBoard(tester);
+      final String identity = state.identityAuthority;
       await tester.pumpWidget(away());
       await tester.pumpAndSettle();
       w.hold = Completer<void>();
@@ -389,7 +339,7 @@ void main() {
       w.hold = null;
       await tester.pumpAndSettle();
       expect(
-        window()?.snapshot.rows.any((row) => row['title'] == 'Should not land'),
+        held(identity)?.rows.any((row) => row['title'] == 'Should not land'),
         isFalse,
       );
       w.hold = Completer<void>();
@@ -490,41 +440,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(lane(state, 'todo'), hasLength(30));
     expect(state.laneCursors['todo'], '30');
-  });
-
-  testWidgets('the task list keeps its loaded lane pages across a task event', (
-    tester,
-  ) async {
-    await tester.pumpWidget(page());
-    await tester.pumpAndSettle();
-    final dynamic state = tester.state(find.byType(ResourceView));
-    await tester.tap(find.text('List'));
-    await tester.pumpAndSettle();
-    // Source serverTaskPages: the server-wide list walks one cursor per status
-    // lane (a first page each), exactly like the board.
-    expect(lane(state, 'todo'), hasLength(30));
-    expect(lane(state, 'in_progress'), hasLength(5));
-    expect(state.laneCursors['todo'], '30');
-    expect(state.laneCursors['in_progress'], isNull);
-    await state.moreLane('todo');
-    await tester.pumpAndSettle();
-    expect(state.rows, hasLength(65));
-    final requests = w.taskQueries.length;
-    client.emit('task:updated', {
-      'channelId': 'c1',
-      'task': {...taskRow(79, 'in_review'), 'title': 'Listed 79'},
-    });
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(state.rows, hasLength(65));
-    expect(state.rows.firstWhere((t) => t['id'] == 't78')['status'], 'todo');
-    expect(w.taskQueries, hasLength(requests));
-    // Revalidation spans each lane's loaded window.
-    await state.load(keep: true);
-    await tester.pumpAndSettle();
-    final todoQuery = w.taskQueries.lastWhere((q) => q['status'] == 'todo');
-    // t79 moved to In Review: the Todo window is now 59 tasks.
-    expect(todoQuery['limit'], 59);
-    expect(lane(state, 'in_progress'), hasLength(5));
   });
 
   testWidgets('each status lane of the list has its own Load more', (

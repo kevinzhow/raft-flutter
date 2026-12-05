@@ -7,8 +7,9 @@ import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/task_surface_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Task discussion is a borrowed workspace. Web marks that thread read while
-/// the task modal is on screen, and the main channel stays where it was.
+/// A task's discussion is a borrowed workspace: its own conversation channel
+/// (Web useOpenTask, `conversationChannelId`). Web marks that conversation
+/// read while the task is on screen, and the main channel stays where it was.
 class _Client extends RaftClient {
   _Client()
     : super(
@@ -61,8 +62,8 @@ class _Client extends RaftClient {
     BigInt? after,
   }) async {
     calls.add('messages:$id');
-    final rows = id == 'task-thread'
-        ? [message('reply-1', 1, channelId: 'task-thread')]
+    final rows = id == 'task-conv'
+        ? [message('reply-1', 1, channelId: 'task-conv')]
         : [message('m', 1)];
     return {'messages': rows, 'threadSummariesByParentMessageId': {}};
   }
@@ -113,7 +114,10 @@ final _task = <String, dynamic>{
   'title': 'Scoped actual task',
   'channelId': 'c1',
   'messageId': 'task-parent',
-  'threadChannelId': 'task-thread',
+  // The task owns its conversation; its discussion is that channel, not the
+  // thread of the message it hangs under.
+  'conversationAnchored': true,
+  'conversationChannelId': 'task-conv',
   'status': 'todo',
   'createdByType': 'user',
   'createdById': 'alice',
@@ -138,13 +142,13 @@ openTaskDiscussion() async {
   expect(discussion, isNotNull, reason: 'the task discussion opened');
   final deadline = DateTime.now().add(const Duration(seconds: 5));
   while (DateTime.now().isBefore(deadline)) {
-    if (discussion!.threadChannelId == 'task-thread' &&
+    if (discussion!.threadChannelId == 'task-conv' &&
         !discussion.messageDomain.state.threadLoading) {
       break;
     }
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
-  expect(discussion!.threadChannelId, 'task-thread');
+  expect(discussion!.threadChannelId, 'task-conv');
   expect(discussion.messageDomain.state.threadLoading, isFalse);
   expect(
     parent.location.thread,
@@ -194,19 +198,19 @@ void main() {
     showDiscussion(opened.surface);
     await turn();
     final discussion = opened.surface.discussion!;
-    final threadReads = opened.client.reads('task-thread');
+    final threadReads = opened.client.reads('task-conv');
     final mainReads = opened.client.reads('c1');
     RaftUserActivity.mark();
-    discussion.conversationReads.setTimelineAtBottom('task-thread', true);
+    discussion.conversationReads.setTimelineAtBottom('task-conv', true);
     opened.client.stream.add(
       RaftEvent(
         'message:new',
-        _Client.message('live', 2, channelId: 'task-thread'),
+        _Client.message('live', 2, channelId: 'task-conv'),
       ),
     );
     await turn();
     expect(
-      opened.client.reads('task-thread'),
+      opened.client.reads('task-conv'),
       threadReads + 1,
       reason: 'the visible discussion sends a thread read',
     );
@@ -227,18 +231,18 @@ void main() {
     });
     final discussion = opened.surface.discussion!;
     await turn();
-    final threadReads = opened.client.reads('task-thread');
+    final threadReads = opened.client.reads('task-conv');
     final mainReads = opened.client.reads('c1');
     RaftUserActivity.mark();
-    discussion.conversationReads.setTimelineAtBottom('task-thread', true);
+    discussion.conversationReads.setTimelineAtBottom('task-conv', true);
     opened.client.stream.add(
       RaftEvent(
         'message:new',
-        _Client.message('hidden', 2, channelId: 'task-thread'),
+        _Client.message('hidden', 2, channelId: 'task-conv'),
       ),
     );
     await turn();
-    expect(opened.client.reads('task-thread'), threadReads);
+    expect(opened.client.reads('task-conv'), threadReads);
     expect(opened.client.reads('c1'), mainReads);
   });
 
@@ -252,18 +256,18 @@ void main() {
     showDiscussion(opened.surface);
     await turn();
     final discussion = opened.surface.discussion!;
-    final threadReads = opened.client.reads('task-thread');
+    final threadReads = opened.client.reads('task-conv');
     final mainReads = opened.client.reads('c1');
     RaftUserActivity.mark();
-    discussion.conversationReads.setTimelineAtBottom('task-thread', false);
+    discussion.conversationReads.setTimelineAtBottom('task-conv', false);
     opened.client.stream.add(
       RaftEvent(
         'message:new',
-        _Client.message('above', 2, channelId: 'task-thread'),
+        _Client.message('above', 2, channelId: 'task-conv'),
       ),
     );
     await turn();
-    expect(opened.client.reads('task-thread'), threadReads);
+    expect(opened.client.reads('task-conv'), threadReads);
     expect(opened.client.reads('c1'), mainReads);
   });
 }

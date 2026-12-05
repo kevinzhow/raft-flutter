@@ -36,7 +36,7 @@ class TaskPageWorkspace extends WorkspaceController {
   Future<void> refreshUnread() async {}
   @override
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
-    if (path != '/tasks/server') return [];
+    if (path != '/tasks/channel/c1') return [];
     final status = query?['status'];
     return {
       'tasks': [
@@ -78,7 +78,10 @@ void main() {
     );
   });
 
-  group('server Tasks page', () {
+  // The workspace Tasks page is the new page now (tasks_page_test; its board
+  // is tasks_board_view_test): a channel's own tasks are where this board
+  // reads and writes, with the same claim rule above.
+  group("a channel's tasks", () {
     late ActivityClient client;
     late TaskPageWorkspace w;
     setUp(() {
@@ -107,6 +110,7 @@ void main() {
           body: ResourceView(
             controller: w,
             section: 'tasks',
+            channelId: 'c1',
             onMessage: (_, _) async {},
           ),
         ),
@@ -161,9 +165,11 @@ void main() {
         addTearDown(tester.view.reset);
         await tester.pumpWidget(page());
         await tester.pumpAndSettle();
-        await drag(tester, 'Task free', 'in_review');
+        // Not In review: no task v2 task is offered it (Web
+        // taskStatusUi.ts:86-94 `retiredInReview`).
+        await drag(tester, 'Task free', 'done');
         expect(client.posts, ['PATCH /tasks/free/status']);
-        expect(client.bodies.single, {'status': 'in_review'});
+        expect(client.bodies.single, {'status': 'done'});
       },
     );
 
