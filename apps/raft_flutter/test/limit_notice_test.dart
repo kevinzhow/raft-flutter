@@ -33,9 +33,22 @@ class _Client extends RaftClient {
   Object billing = 403;
   Object pricing = 404;
   final uploaded = <String>[];
+
+  /// The server each GET /billing/pricing was addressed to.
+  final pricingServers = <String?>[];
   @override
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
+  Future<dynamic> getForServer(
+    String server,
+    String path, {
+    Map<String, dynamic>? query,
+  }) => _answer(path, server);
+  @override
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
+      _answer(path, serverId);
+
+  Future<dynamic> _answer(String path, String? server) async {
     if (path == '/attachments/upload-capabilities') return capabilities;
+    if (path == '/billing/pricing') pricingServers.add(server);
     final answer = switch (path) {
       '/billing/subscription' => billing,
       '/billing/pricing' => pricing,
@@ -626,6 +639,50 @@ void main() {
       expect(inNotice(r'$8.80'), findsOneWidget);
       expect(find.textContaining('In use on this server'), findsNothing);
       expect(find.textContaining('ran into this'), findsNothing);
+    });
+
+    // Web useServerProPricing: one more try 1.5 s after a failure, cancelled
+    // when the notice goes and addressed to the server it was opened on.
+    testWidgets('closing during the retry cancels it', (t) async {
+      final rig = await _boot(t, capabilities: fileSizeCaps);
+      rig.client.pricing = 500;
+      await _select(t, rig, [_file('demo.mov', 63 * mb)]);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(rig.client.pricingServers, ['s']);
+      await t.tap(find.text('Close'));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.pump(const Duration(seconds: 2));
+      expect(rig.client.pricingServers, ['s']);
+    });
+
+    testWidgets('the retry never asks another server', (t) async {
+      final rig = await _boot(t, capabilities: fileSizeCaps);
+      rig.client.pricing = 500;
+      await _select(t, rig, [_file('demo.mov', 63 * mb)]);
+      await t.pump(const Duration(milliseconds: 100));
+      // Off to server b during the wait, and back to s before it ends.
+      rig.client.serverId = 'b';
+      rig.w.server = RaftRecord({
+        'id': 'b',
+        'name': 'Beta',
+        'slug': 'beta',
+        'role': 'owner',
+        'plan': 'free',
+      });
+      await t.pump(const Duration(seconds: 1));
+      rig.client.pricing = {'pricing': 'person_v2'};
+      await t.pump(const Duration(seconds: 1));
+      rig.client.serverId = 's';
+      rig.w.server = RaftRecord({
+        'id': 's',
+        'name': 'Acme',
+        'slug': 'acme',
+        'role': 'owner',
+        'plan': 'free',
+      });
+      await t.pump(const Duration(seconds: 2));
+      expect(rig.client.pricingServers, everyElement('s'));
+      expect(find.text(r'$17.60'), findsNothing);
     });
 
     testWidgets('a server without the pricing route is on seat_v1', (t) async {

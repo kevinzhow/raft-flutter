@@ -400,17 +400,22 @@ class _LimitNoticeBody extends StatefulWidget {
 
 class _LimitNoticeBodyState extends State<_LimitNoticeBody> {
   ProOfferFacts? facts;
+  late final ProOfferRead _read = ProOfferRead(widget.controller);
 
   @override
   void initState() {
     super.initState();
-    final w = widget.controller;
-    final server = w.server?.id;
     unawaited(
-      loadProOfferFacts(w).then((value) {
-        if (mounted && w.server?.id == server) setState(() => facts = value);
+      _read.load().then((value) {
+        if (mounted && value != null) setState(() => facts = value);
       }),
     );
+  }
+
+  @override
+  void dispose() {
+    _read.cancel();
+    super.dispose();
   }
 
   @override

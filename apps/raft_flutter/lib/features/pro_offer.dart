@@ -2,6 +2,7 @@
 // the price under the server's own pricing, what Pro adds over Free, and for
 // whoever buys it, the seats the server already uses. The onboarding Pro step
 // and the limit notice both show it; buying it happens on the Web.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -23,38 +24,77 @@ typedef ProOfferFacts = ({ProPricing? pricing, BillingInfo? billing});
 /// (UpgradeDialog `GATE_HIGHLIGHT`).
 enum ProHighlightKey { history, files, joint, migration }
 
-/// Reads [ProOfferFacts] for the current server: the billing summary, else
-/// (members can't read billing) GET /billing/pricing, asked once more after
-/// 1.5 s on a failure. A 404 there is an older server without the route, so
-/// seat_v1.
-Future<ProOfferFacts> loadProOfferFacts(WorkspaceController w) async {
-  if (w.server == null) return (pricing: null, billing: null);
-  try {
-    final value = await w.query('/billing/subscription');
-    if (value is Map) {
-      final billing = BillingInfo.fromJson(Map<String, dynamic>.from(value));
-      return (pricing: billing.pricing, billing: billing);
-    }
-  } catch (_) {
-    // A member, or no answer: the pricing route below.
+/// One read of [ProOfferFacts] for the server current when it was made (Web
+/// useServerProPricing): the billing summary, else (members can't read
+/// billing) GET /billing/pricing, asked once more 1.5 s after a failure. A
+/// 404 there is an older server without the route, so seat_v1. Every request
+/// is addressed to that server, and the read gives up (null) once [cancel]
+/// was called or the account or server moved on, so a closed notice or a
+/// left step never sends the retry and never quotes another server's price.
+class ProOfferRead {
+  ProOfferRead(this.w)
+    : _server = w.server?.id,
+      _generation = w.client.generation;
+  final WorkspaceController w;
+  final String? _server;
+  final int _generation;
+  bool _cancelled = false;
+  Timer? _retry;
+  Completer<void>? _wait;
+
+  bool get _current =>
+      !_cancelled &&
+      w.client.generation == _generation &&
+      w.server?.id == _server;
+
+  void cancel() {
+    _cancelled = true;
+    _retry?.cancel();
+    _retry = null;
+    final wait = _wait;
+    if (wait != null && !wait.isCompleted) wait.complete();
   }
-  for (var tries = 2; tries > 0; tries--) {
+
+  Future<ProOfferFacts?> load() async {
+    final server = _server;
+    if (server == null) return (pricing: null, billing: null);
     try {
-      final value = await w.query('/billing/pricing');
-      return (
-        pricing: value is Map ? ProPricing.parse(value['pricing']) : null,
-        billing: null,
+      final value = await w.client.getForServer(
+        server,
+        '/billing/subscription',
       );
-    } on RaftApiException catch (e) {
-      if (e.status == 404) return (pricing: ProPricing.seatV1, billing: null);
+      if (!_current) return null;
+      if (value is Map) {
+        final billing = BillingInfo.fromJson(Map<String, dynamic>.from(value));
+        return (pricing: billing.pricing, billing: billing);
+      }
     } catch (_) {
-      // Asked once more below.
+      // A member, or no answer: the pricing route below.
     }
-    if (tries > 1) {
-      await Future<void>.delayed(const Duration(milliseconds: 1500));
+    for (var tries = 2; tries > 0; tries--) {
+      if (!_current) return null;
+      try {
+        final value = await w.client.getForServer(server, '/billing/pricing');
+        if (!_current) return null;
+        return (
+          pricing: value is Map ? ProPricing.parse(value['pricing']) : null,
+          billing: null,
+        );
+      } on RaftApiException catch (e) {
+        if (!_current) return null;
+        if (e.status == 404) return (pricing: ProPricing.seatV1, billing: null);
+      } catch (_) {
+        if (!_current) return null;
+      }
+      if (tries > 1) {
+        final wait = _wait = Completer<void>();
+        _retry = Timer(const Duration(milliseconds: 1500), wait.complete);
+        await wait.future;
+        _retry = null;
+      }
     }
+    return _current ? (pricing: null, billing: null) : null;
   }
-  return (pricing: null, billing: null);
 }
 
 /// Web `HIGHLIGHT_VALUES`.

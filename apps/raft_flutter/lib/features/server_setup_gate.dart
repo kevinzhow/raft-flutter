@@ -267,6 +267,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     _runtimeAuth.dispose();
     _recheck.dispose();
     surveyOther.dispose();
+    _proRead?.cancel();
     super.dispose();
   }
 
@@ -298,7 +299,8 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     createdAgentId = null;
     notice = null;
     proFacts = null;
-    _proFactsAsked = false;
+    _proRead?.cancel();
+    _proRead = null;
     _surveyPrefilled = false;
     // What the steps watched belongs to the server or account just left.
     _recheck.reset();
@@ -690,15 +692,14 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
 
   /// The price and seats the step quotes, read once per server.
   ProOfferFacts? proFacts;
-  bool _proFactsAsked = false;
+  ProOfferRead? _proRead;
 
   Widget proStep() {
-    if (!_proFactsAsked) {
-      _proFactsAsked = true;
-      final serverId = w.server?.id;
+    if (_proRead == null) {
+      final read = _proRead = ProOfferRead(w);
       unawaited(
-        loadProOfferFacts(w).then((facts) {
-          if (mounted && w.server?.id == serverId) {
+        read.load().then((facts) {
+          if (mounted && facts != null && identical(_proRead, read)) {
             setState(() => proFacts = facts);
           }
         }),
