@@ -55919,6 +55919,14 @@
         "owner": "WP-SIDEBAR",
         "reason": "The mounted channel form composes shared form, member picker and confirmation controls."
       },
+      "apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState.initState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "WP-SIDEBAR",
+        "reason": "The channel form registers one draft change check with the shared discard confirmation while details and members mount in separate steps."
+      },
       "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#function:showNewExternalChannelInvites": {
         "role": "entry_composition",
         "familyRefs": [],
