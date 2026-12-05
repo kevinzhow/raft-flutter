@@ -1,9 +1,63 @@
-// The Tasks page's store lasts as long as its workspace session.
+// The Tasks page's store lasts as long as its workspace session and is shared
+// by every Tasks page mounted at once: a page that goes neither hides the
+// store from the page that replaces it nor outlives the session.
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/features/tasks_page/tasks_page.dart';
 
 import 'support/tasks_page_harness.dart';
 
 void main() {
+  testWidgets('a layout change while the numbers refresh hands the page over '
+      'and the numbers stay live', (t) async {
+    final (w, server) = (await t.runAsync(
+      () => tasksFixture(tasks: [pageTask('a1')]),
+    ))!;
+    sizeWindow(t, const Size(1280, 900));
+    Future<void> showIn(int layout) => t.pumpWidget(
+      tasksApp(
+        KeyedSubtree(
+          key: ValueKey(layout),
+          child: TasksPage(
+            controller: w,
+            onOpenTask: (_) {},
+            currentTaskId: null,
+          ),
+        ),
+      ),
+    );
+    await showIn(0);
+    await settleTasks(t);
+    // Leave Tasks and come back: the page reads the numbers again at a new
+    // done-since cutoff, and they don't answer yet.
+    await t.pumpWidget(const SizedBox());
+    final counts = server.holds['GET /tasks/server/counts'] = Completer();
+    await showIn(1);
+    await settleTasks(t);
+
+    // The layout class changes: the next page mounts before this one goes.
+    await showIn(2);
+    expect(t.takeException(), isNull);
+
+    server.holds.remove('GET /tasks/server/counts');
+    counts.complete();
+    await settleTasks(t);
+    final read = server.countReads.length;
+    server.tasks.add(pageTask('a2'));
+    (w.client as TasksClient).emit('task:created', {
+      'serverId': 's1',
+      'task': server.tasks.last,
+    });
+    await t.pump(const Duration(seconds: 10));
+    await settleTasks(t);
+    expect(server.countReads.length, greaterThan(read));
+
+    await t.pumpWidget(const SizedBox());
+    w.dispose();
+  });
+
   testWidgets('the store ends with its session even while the client lives '
       'on: a counts retry does not outlive it', (t) async {
     final (w, server) = (await t.runAsync(

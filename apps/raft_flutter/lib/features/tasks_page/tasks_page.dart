@@ -173,7 +173,7 @@ class _TasksPageState extends State<TasksPage> {
       params.removeListener(_paramsChanged);
       selection.removeListener(_changed);
     }
-    history.hide();
+    history.leave();
     TasksSelectionEscape.active = false;
     TasksSelectionEscape.consumed = false;
     selection.dispose();

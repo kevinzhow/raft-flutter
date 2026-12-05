@@ -142,11 +142,19 @@ class TasksPageParams extends ChangeNotifier {
   }
 }
 
-/// The cutoff and toolbar scope of a Tasks page within a workspace session.
+/// The cutoff and toolbar scope of a Tasks page within a workspace session,
+/// shared by every Tasks page mounted at once (a layout change mounts the next
+/// page before the last one goes).
 class TasksPageVisitState {
   TasksPageVisitState(this.params, this.doneSince);
 
   final TasksPageParams params;
   String doneSince;
   bool visited = false;
+
+  /// The newer cutoff being read before it replaces [doneSince].
+  String? refreshing;
+
+  /// The Tasks pages mounted now.
+  int pages = 0;
 }
