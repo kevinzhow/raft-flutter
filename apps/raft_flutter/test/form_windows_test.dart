@@ -127,11 +127,16 @@ final _forms = <_Form>[
     ),
     submitted: (api, _) => _posted(api, 'POST', '/channels'),
   ),
+  // With no source message the form is the one that sends a task as a
+  // message (Web CreateTaskDialog.tsx:49-51 renders CreateTaskMessageDialog).
   _Form(
     'create task',
     open: (t, context, w, _) =>
         CreateTaskDialog.show(context, controller: w, channelId: 'c1'),
-    field: () => _key('create-task-title-0'),
+    field: () => find.descendant(
+      of: _key('create-task-message'),
+      matching: find.byType(EditableText),
+    ),
     routes: (api) =>
         api.routes['POST /tasks/channel/c1'] = (_) => {'tasks': <dynamic>[]},
     submit: () => _key('create-task-submit'),
