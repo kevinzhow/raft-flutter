@@ -24,6 +24,7 @@ class RaftLintsPlugin extends Plugin {
     registry.registerLintRule(AvoidFixedHeightText());
     registry.registerLintRule(AvoidPixelTextHeight());
     registry.registerLintRule(OffGridSpacing());
+    registry.registerLintRule(AvoidPreviewInLib());
     for (final api in bannedApis) {
       registry.registerLintRule(BannedApiRule(api));
     }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/appearance_section.dart';
-import 'package:raft_flutter/features/public_appearance_previews.dart';
+import 'package:raft_app_previews/public_appearance_previews.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
 

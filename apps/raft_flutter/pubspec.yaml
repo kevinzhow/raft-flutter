@@ -75,6 +75,8 @@ dependencies:
   flutter_timezone: ^5.1.1
 dev_dependencies:
   package_info_plus: ^10.2.2
+  raft_previews: ^0.1.0
+  raft_app_previews: ^0.1.0
   fake_async: ^1.3.3
   flutter_driver:
     sdk: flutter

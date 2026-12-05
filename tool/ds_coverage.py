@@ -20,6 +20,10 @@ ROLES = {'canonical_component', 'internal_wrapper', 'internal_part', 'entry_comp
 APPLICABILITY = {'required', 'not_applicable', 'unknown'}
 DELEGATION_REFERENCE_KINDS = {'constructor_call', 'function_call'}
 DERIVED_L10N = 'packages/raft_ui/lib/src/l10n/zh_index.g.dart'
+# The dev-only widget-preview packages. Nothing the client ships depends on
+# them, so their previews are not runtime source; the `avoid_preview_in_lib`
+# lint (tool/raft_lints) keeps preview code out of the shipped lib/ trees.
+DEV_ONLY = ('packages/raft_previews/', 'packages/raft_app_previews/')
 
 
 def digest(data):
@@ -36,7 +40,8 @@ def runtime_sources(root):
         ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=root,
     ).decode().split('\0')
     files = sorted({n for n in names if n.endswith('.dart') and '/lib/' in n and
-                    n.startswith(('apps/', 'packages/', 'third_party/')) and not (
+                    n.startswith(('apps/', 'packages/', 'third_party/')) and
+                    not n.startswith(DEV_ONLY) and not (
                         n.startswith('third_party/') and pathlib.PurePosixPath(n).parts[2] in
                         {'build', '.dart_tool', 'cache', '.cache', '.local', '.pub-cache'})})
     if (root / DERIVED_L10N).is_file():

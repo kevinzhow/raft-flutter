@@ -3,7 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
-import 'package:raft_ui/activity_selected_previews.dart';
+import 'package:raft_previews/ui/activity_selected_previews.dart';
 import 'package:raft_ui/test_themes.dart';
 
 import 'panel_header_content_test.dart' show fonts;

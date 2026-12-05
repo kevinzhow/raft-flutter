@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_ui/channel_management_previews.dart';
+import 'package:raft_previews/ui/channel_management_previews.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 /// Owner decision 2026-10-12: phone pages draw no left edge line (an intended

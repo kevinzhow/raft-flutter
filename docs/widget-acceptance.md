@@ -29,7 +29,7 @@
 
 发布前需要执行清单覆盖检查：固定 Web 清单中的每个必需 ID 必须对应实现或明确缺失记录，并对应状态结果；不能以单张首页截图、已存在的测试数或旧源码平台通过解除缺失项。当前全量外观验收仍未通过。
 
-使用 Flutter SDK 的 `package:flutter/widget_previews.dart`，`@Preview` 顶层无必填参数函数，并用 `flutter widget-preview start`。不以普通静态截图站替代 Widget Preview。
+使用 Flutter SDK 的 `package:flutter/widget_previews.dart`，`@Preview` 顶层无必填参数函数，并在仓库根目录跑 `python3 tool/flutter widget-preview start`。preview 代码放两个只供开发、客户端不依赖的包：raft_ui 组件放 `packages/raft_previews/lib/ui`（共用的 `@MultiPreview` 包装在 `lib/previews.dart`），app 页面放 `packages/raft_app_previews/lib`（分成两个是因为 raft_ui 的 dev_dependency 指向 raft_previews，所以那个包不能依赖 `package:raft_flutter`）。SDK 只在各包的 `lib/` 下找 preview，放 `test/` 它看不到；在成员包里启动则解析不到同级包，必须从根目录启动，从根目录它会读所有 workspace 包的 `lib/`。发布包的 `lib/` 里不放 preview（`avoid_preview_in_lib` lint 会拦住）。不以普通静态截图站替代 Widget Preview。
 
 每个组件为 Raft light、Raft dark 建立独立 preview。覆盖日/英/中长文本、文本缩放、窄/宽尺寸及 default、hover、focus、pressed、disabled、loading、error；组件适用哪些状态需明列。
 

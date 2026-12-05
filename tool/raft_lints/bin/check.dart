@@ -35,6 +35,7 @@ import 'package:raft_lints/src/checks.dart';
 import 'package:raft_lints/src/error_leak.dart';
 import 'package:raft_lints/src/notice_state.dart';
 import 'package:raft_lints/src/off_grid_spacing.dart';
+import 'package:raft_lints/src/preview_location.dart';
 import 'package:raft_lints/src/resource_release.dart';
 import 'package:raft_lints/src/text_scale.dart';
 import 'package:raft_lints/src/ignores.dart';
@@ -89,8 +90,14 @@ Future<void> main(List<String> args) async {
   for (final entry in targets.entries) {
     final path = entry.key;
     if (!path.endsWith('.dart') || path.endsWith('.g.dart')) continue;
-    // Cheap textual pre-filter: every rule needs one of these tokens.
-    if (!_mayMatch.hasMatch(File(path).readAsStringSync())) continue;
+    final source = File(path).readAsStringSync();
+    // Cheap textual pre-filter: every rule needs one of these tokens, except
+    // the preview-location rule, which also reads the file name.
+    if (!isPreviewCatalogName(path) &&
+        !mayHavePreviewCode(source) &&
+        !_mayMatch.hasMatch(source)) {
+      continue;
+    }
     final result = await entry.value.currentSession.getResolvedUnit(path);
     if (result is! ResolvedUnitResult) continue;
     files++;
@@ -156,5 +163,6 @@ String _message(String rule) => switch (rule) {
   fixedHeightTextRule => fixedHeightTextMessage,
   pixelTextHeightRule => pixelTextHeightMessage,
   offGridSpacingRule => offGridSpacingMessage,
+  previewInLibRule => previewInLibMessage,
   _ => bannedApis.firstWhere((a) => a.rule == rule).message,
 };

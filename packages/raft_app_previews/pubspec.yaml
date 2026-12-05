@@ -1,0 +1,19 @@
+name: raft_app_previews
+description: Dev-only SDK Widget Previews of the app's own features.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: ^3.13.5
+resolution: workspace
+# Nothing the client ships may depend on this package. It is separate from
+# raft_previews because it reaches into the app: raft_ui dev-depends on
+# raft_previews, so that package must stay app-free. Only apps/raft_flutter
+# dev-depends on this one. `tool/flutter widget-preview start` at the repo root
+# reads both (docs/development.md).
+dependencies:
+  flutter:
+    sdk: flutter
+  raft_previews: ^0.1.0
+  raft_ui: ^0.1.0
+  raft_client: ^0.1.0
+  raft_flutter: ^1.24.0
