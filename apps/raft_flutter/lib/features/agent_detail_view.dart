@@ -1009,6 +1009,10 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             !external &&
             widget.actions.onEditRuntime != null,
         runtimeName: sourceRuntimeDisplayNames[runtime] ?? runtime,
+        machineRuntimes: switch (machine?['runtimes']) {
+          final List ids => ids.whereType<String>(),
+          _ => null,
+        },
         modelLabel: (model) => runtimeModelLabel(runtime, model),
         errorCode: agentActivityErrorCode(
           a,
@@ -1247,7 +1251,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           ? AgentToolStuck.parse(live['toolStuck'])
           : agentRowToolStuck(a),
       isOnline: online,
-      blocked: agentBlockedStateOf(a['blockedReason']),
+      blocked: agentBlockedStateOf(a['blockedReason'], runtime: a['runtime']),
     );
     final role = a['serverRole'];
     final roleChip = agentServerRoleChip(role, deletedAt: a['deletedAt']);

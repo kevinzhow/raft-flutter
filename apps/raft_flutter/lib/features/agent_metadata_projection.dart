@@ -8,6 +8,9 @@ import '../data/runtime_error.dart'
         spawnFailureCarrier,
         spawnLookupReason;
 import 'agent_metadata_catalog.dart';
+// One rule for the held states and their words, shared with the profile's
+// status chip (Web `agentBlockedState` / `BLOCKED_STATUS_TEXT_IDS`).
+import 'agent_status_state.dart' show agentBlockedStateOf, agentBlockedText;
 
 /// Only the adapter constructs this from the current authorized workspace.
 /// Account/origin/server and authority revision must all be retained.
@@ -209,19 +212,18 @@ AgentAmbientDisplay agentRowAmbientDisplay(
   // Web resolveAgentDisplayState: a paused assistant first; an external agent
   // is never held or "likely online"; then the server's blockedReason; then
   // an active agent with no activity state yet.
+  final blocked = external
+      ? null
+      : agentBlockedStateOf(row['blockedReason'], runtime: row['runtime']);
   final held = row['assistantPausedAt'] != null
       ? 'Paused'
       : external
       ? null
-      : switch (row['blockedReason']) {
-          'computer_access_revoked' => 'Computer access revoked: move the agent to another computer (re-attaching adds a new one)',
-          'computer_version_unsupported' ||
-          'computer_version_unknown' => 'Computer update required',
-          _ =>
-            !known(live) && !known(row) && status == 'active'
-                ? 'Likely online'
-                : null,
-        };
+      : blocked != null
+      ? agentBlockedText(blocked)
+      : !known(live) && !known(row) && status == 'active'
+      ? 'Likely online'
+      : null;
   final code = row['activityErrorCode'] ?? row['errorCode'];
   final liveCode =
       live != null &&

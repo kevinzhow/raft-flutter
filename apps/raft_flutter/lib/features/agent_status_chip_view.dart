@@ -143,7 +143,7 @@ class _AgentStatusChipViewState extends State<AgentStatusChipView> {
     final readiness = chip.readiness;
     if (readiness != null) return _readinessRow(context, chip, readiness);
     final text = agentStatusDescriptorText(context, chip.text);
-    return RaftAgentStatusRow(
+    final row = RaftAgentStatusRow(
       text: text,
       tooltip: widget.tooltip == null
           ? null
@@ -160,6 +160,46 @@ class _AgentStatusChipViewState extends State<AgentStatusChipView> {
       detail: chip.detail == null
           ? null
           : agentStatusDescriptorText(context, chip.detail!),
+    );
+    if (!chip.showRetiredDetail) return row;
+    // Web `AgentRuntimeRetiredNotice`: why it can't start, where to switch and
+    // what is kept, with the way out for whoever may edit the agent. A
+    // Computer too old for the suggested replacement opens that Computer's
+    // page, where its update is.
+    final openComputer = chip.computerUpdateFirst ? widget.onOpenComputer : null;
+    final changeRuntime = chip.computerUpdateFirst
+        ? null
+        : widget.onChangeModel;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        const SizedBox(height: RaftSpace.x1),
+        RaftBanner(
+          key: const ValueKey('agent-runtime-retired-notice'),
+          status: RaftBannerRecipeStatus.warning,
+          size: RaftBannerRecipeSize.sm,
+          live: false,
+          description: chip.tooltip == null
+              ? ''
+              : agentStatusDescriptorText(context, chip.tooltip!),
+          action: switch ((openComputer, changeRuntime)) {
+            (final VoidCallback open, _) => RaftButton(
+              key: const ValueKey('agent-runtime-retired-open-computer'),
+              label: raftText(context, 'Open computer'),
+              size: RaftButtonRecipeSize.md,
+              onPressed: open,
+            ),
+            (_, final VoidCallback change) => RaftButton(
+              key: const ValueKey('agent-runtime-retired-change-runtime'),
+              label: raftText(context, 'Change runtime'),
+              size: RaftButtonRecipeSize.md,
+              onPressed: change,
+            ),
+            _ => null,
+          },
+        ),
+      ],
     );
   }
 }
