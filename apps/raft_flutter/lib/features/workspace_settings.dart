@@ -28,6 +28,7 @@ import 'desktop_links_settings.dart';
 import 'web_link_open.dart' show HowWebLinksOpenSetting;
 import 'administration_view.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
+import 'app_authorizations.dart';
 import 'appearance_section.dart';
 import 'composer_send_key_setting.dart';
 import 'billing_view.dart';
@@ -334,6 +335,19 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
               {'serverName': w.server!.name},
             ),
             trailingText: w.server!.flag('serverPushMuted') ? 'Muted' : null,
+          ),
+        // useSidebarRoute: what the member gave Apps here (the accounts they
+        // connected, their link previews). A guest's link previews stay on
+        // its Apps row below.
+        if (w.server != null && !guest)
+          RaftSettingsDestination(
+            'app-authorizations',
+            'App authorizations',
+            RaftGlyph.keyRound,
+            (_) => AppAuthorizationsView(controller: w),
+            group: raftFormat(context, 'On {serverName}', {
+              'serverName': w.server!.name,
+            }),
           ),
         if (w.server != null) ...[
           RaftSettingsDestination(

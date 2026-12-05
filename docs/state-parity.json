@@ -3398,6 +3398,45 @@
       ]
     },
     {
+      "id": "settings.app-authorizations",
+      "title": "Settings: On {server} › App authorizations",
+      "webEntry": "packages/web/src/features/settings/appAuthorizations/AppAuthorizationsTab.tsx#AppAuthorizationsTab",
+      "flutterEntry": "apps/raft_flutter/lib/features/app_authorizations.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-10-03: a spinner while GET /mcp/accounts is read (Web authorized-accounts-loading); covered by app_authorizations_test.dart, no parity case yet."
+        },
+        {
+          "state": "empty",
+          "variant": "no account connected",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-10-03: Accounts you connected says where to connect one when no part has an account (Web connected-accounts-empty); covered by app_authorizations_test.dart, no parity case yet."
+        },
+        {
+          "state": "error",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-10-03: a failed read is a Retry, never an empty page (Web authorized-accounts-load-failed); covered by app_authorizations_test.dart, no parity case yet."
+        }
+      ]
+    },
+    {
       "id": "settings.server",
       "title": "Settings: Server profile and public visibility",
       "webEntry": "packages/web/src/components/settings/SettingsPanel.tsx (ProfileSection, PublicVisibilitySection)",
@@ -6023,6 +6062,9 @@
       ],
       "server-notifications": [
         "settings.server-notifications"
+      ],
+      "app-authorizations": [
+        "settings.app-authorizations"
       ]
     }
   },
@@ -6031,6 +6073,161 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/app_authorizations.dart#class:AppAuthorizationsView": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "button",
+          "menu",
+          "spinner",
+          "banner"
+        ],
+        "owner": "W45-10-03",
+        "reason": "Web 1.45 AppAuthorizationsTab: Settings › App authorizations, the connected accounts' parts then the viewer's link previews."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#class:_AppAuthorizationsState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "button",
+          "menu",
+          "spinner",
+          "banner"
+        ],
+        "owner": "W45-10-03",
+        "reason": "Reads GET /mcp/accounts under the page identity; Disconnect, Sign out and Edit agents write only after their confirmation or dialog."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#method:AppAuthorizationsView.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-03",
+        "reason": "Creates the page's accounts state."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "spinner",
+          "banner"
+        ],
+        "owner": "W45-10-03",
+        "reason": "Composes the loading spinner, the load-failure Retry or the accounts' parts, then LinkPreviewConsents."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._parts": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-03",
+        "reason": "Web AuthorizedAccountsSections: Accounts you connected, Team accounts and Members' accounts, an empty part left out."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._section": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-10-03",
+        "reason": "One part: its described header, then its accounts in a ListRowGroup (or the where-to-connect row)."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._row": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "button",
+          "menu"
+        ],
+        "owner": "W45-10-03",
+        "reason": "Web AuthorizedAccountRow: App logo and name with a status Badge, the account line, its agents, then Sign in again, Edit agents, Disconnect and the ⋯ menu."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._disconnect": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-03",
+        "reason": "Disconnect's confirmation (the member's own wording for another member's account); DELETE /mcp/connections/:id only on confirm."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._signOut": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-03",
+        "reason": "A team account's Sign out confirmation; DELETE …/connections/:id/oauth only on confirm."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._editAgents": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-03",
+        "reason": "Opens McpAccountAgentsDialog as a scoped form and toasts Saved."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#class:_Section": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-03",
+        "reason": "Web FormSection composed from RaftDescribedSectionHeader and the part's list (FormSection's own family is unresolved)."
+      },
+      "apps/raft_flutter/lib/features/app_authorizations.dart#method:_Section.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-03",
+        "reason": "Lays out the header and the list with the FormSection gap."
+      },
+      "apps/raft_flutter/lib/features/mcp_account_agents_dialog.dart#class:McpAccountAgentsDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "list_row",
+          "checkbox",
+          "button",
+          "search",
+          "spinner",
+          "banner"
+        ],
+        "owner": "W45-10-03",
+        "reason": "Web McpAccountEditAgentsDialog with McpAccountAgentPicker: who uses one account."
+      },
+      "apps/raft_flutter/lib/features/mcp_account_agents_dialog.dart#class:_McpAccountAgentsState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "list_row",
+          "checkbox",
+          "button",
+          "search",
+          "spinner",
+          "banner"
+        ],
+        "owner": "W45-10-03",
+        "reason": "Reads GET /mcp/apps/:id/account-agents, saves PUT /mcp/connections/:id/agents then turns the App on for a team account's new agents; answers under another identity are dropped."
+      },
+      "apps/raft_flutter/lib/features/mcp_account_agents_dialog.dart#method:McpAccountAgentsDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-03",
+        "reason": "Creates the picker state."
+      },
+      "apps/raft_flutter/lib/features/mcp_account_agents_dialog.dart#method:_McpAccountAgentsState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "list_row",
+          "search",
+          "spinner",
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-03",
+        "reason": "Composes the dialog card: subtitle, default note, error, search from nine agents, the agent rows and what saving also does."
+      },
+      "apps/raft_flutter/lib/features/mcp_account_agents_dialog.dart#method:_McpAccountAgentsState._row": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "checkbox"
+        ],
+        "owner": "W45-10-03",
+        "reason": "One agent: name, In external channels Badge, description, what choosing it does, and its (half-)checked Checkbox."
+      },
       "apps/raft_flutter/lib/features/app_update_review.dart#class:AppUpdateReviewSections": {
         "role": "entry_composition",
         "familyRefs": [
@@ -54925,6 +55122,44 @@
       }
     },
     "entries": {
+      "screen:settings.app-authorizations": {
+        "owner": "W45-10-03",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "settings.app-authorizations",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_authorizations.dart#class:AppAuthorizationsView"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Mounted by WorkspaceSettings as the 'app-authorizations' destination in the On {server} group (not for a guest). Widget evidence only (app_authorizations_test.dart); no visual PASS is asserted."
+      },
+      "surface:apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._editAgents": {
+        "owner": "W45-10-03",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "scopedRaftModal (form) mounts McpAccountAgentsDialog from an account row's Edit agents; source review only.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._editAgents",
+          "apps/raft_flutter/lib/features/mcp_account_agents_dialog.dart#class:McpAccountAgentsDialog"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._disconnect": {
+        "owner": "W45-10-03",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "ManagementState.confirm mounts the Disconnect confirmation from an account row; source review only.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._disconnect"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._signOut": {
+        "owner": "W45-10-03",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "ManagementState.confirm mounts a team account's Sign out confirmation from its ⋯ menu; source review only.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._signOut"
+        ]
+      },
       "surface:apps/raft_flutter/lib/features/app_detail_host.dart#function:presentAppDetail": {
         "owner": "W45-10-02",
         "kind": "surface_factory",

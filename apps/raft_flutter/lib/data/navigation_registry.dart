@@ -119,6 +119,7 @@ abstract final class NavigationRegistry {
     ),
     NavigationSettingsTab('server'),
     NavigationSettingsTab('server-notifications'),
+    NavigationSettingsTab('app-authorizations'),
     NavigationSettingsTab('raftbench'),
     NavigationSettingsTab('billing'),
     NavigationSettingsTab('administration'),
