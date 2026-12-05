@@ -15,6 +15,7 @@ import 'message_context_transition_test.dart' show row;
 import 'mounted_message_navigation_test.dart' show pageFixture;
 import 'support/activity_row_harness.dart';
 import 'support/app_services_fixture.dart';
+import 'support/server_tasks_wire.dart';
 
 void main() {
   final auditModes =
@@ -202,22 +203,22 @@ void main() {
       ],
       'hasMore': false,
     };
-    api.routes['GET /tasks/server'] = (_) => {
-      'tasks': [
-        {
-          'id': 'task-1',
-          'number': 1,
-          'title': 'Verify gjpqy glyph clipping 测试吞字笔画高度裁剪',
-          'status': 'in_progress',
-          'channelId': 'c1',
-          'channelName': 'android-artifacts',
-          'createdAt': '2026-10-08T00:00:00Z',
-          'updatedAt': '2026-10-08T00:00:00Z',
-        },
-      ],
+    final task = {
+      'id': 'task-1',
+      'number': 1,
+      'title': 'Verify gjpqy glyph clipping 测试吞字笔画高度裁剪',
+      'status': 'in_progress',
+      'channelId': 'c1',
+      'channelName': 'android-artifacts',
+      'createdAt': '2026-10-08T00:00:00Z',
+      'updatedAt': '2026-10-08T00:00:00Z',
+    };
+    // The Tasks page reads its lanes and the numbers beside them.
+    serveServerTasks(api.routes, () => [task]);
+    api.routes['GET /tasks/channel/c1'] = (_) => {
+      'tasks': [task],
       'nextCursor': null,
     };
-    api.routes['GET /tasks/channel/c1'] = api.routes['GET /tasks/server']!;
     api.routes['GET /messages/saved'] = (_) => {
       'messages': [messages[4]],
       'hasMore': false,
