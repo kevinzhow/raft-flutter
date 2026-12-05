@@ -49,6 +49,8 @@ class _Transport implements HttpClientAdapter {
   var failNextList = false;
   var previewAvailable = true;
   var requireProof = false;
+  var identityReads = 0;
+  var failNextOrdinarySignOut = false;
   var passwordVerified = false;
   var secondFactorVerified = false;
 
@@ -108,12 +110,17 @@ class _Transport implements HttpClientAdapter {
         });
       case ('DELETE', '/me/sessions/android'):
         revokes.add(options);
+        final lostDevice = (options.data as Map)['reason'] == 'lost_device';
+        if (!lostDevice && failNextOrdinarySignOut) {
+          failNextOrdinarySignOut = false;
+          return json({}, 503);
+        }
         if (requireProof) {
           proofSequence.add(options);
           if (!passwordVerified) {
             return json({'code': 'reauth_required'}, 403);
           }
-          if (!secondFactorVerified) {
+          if (lostDevice && !secondFactorVerified) {
             return json({
               'code': 'second_factor_step_up_required',
               'methods': ['totp'],
@@ -121,8 +128,9 @@ class _Transport implements HttpClientAdapter {
           }
         }
         sessions.removeWhere((row) => row['id'] == 'android');
-        return json({'cascade': requireProof ? 'done' : 'none'});
+        return json({'cascade': lostDevice ? 'done' : 'none'});
       case ('GET', '/auth/identities') when requireProof:
+        identityReads++;
         return json({'passwordConfigured': true, 'identities': []});
       case ('POST', '/auth/second-factor/reauth/password') when requireProof:
         proofSequence.add(options);
@@ -302,30 +310,26 @@ void main() {
     expect(find.text('This device'), findsOneWidget);
   });
 
-  testWidgets('lost-device sign-out keeps its reason through both proofs', (
-    tester,
-  ) async {
-    final transport = await mount(
-      tester,
-      size: const Size(390, 844),
-      interaction: RaftInteraction.touchMode,
-      requireProof: true,
-    );
-    final totp = find.byKey(const ValueKey('step-up-totp'));
-    final password = find.byKey(const ValueKey('second-factor-field-password'));
-    final confirm = find.byKey(_confirm);
-    Future<void> settleProof() async {
-      // The original confirmation keeps its busy spinner while proof is open.
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
+  final totp = find.byKey(const ValueKey('step-up-totp'));
+  final password = find.byKey(const ValueKey('second-factor-field-password'));
+  final confirm = find.byKey(_confirm);
 
+  Future<void> settleProof(WidgetTester tester) async {
+    // The original confirmation keeps its busy spinner while proof is open.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> cancelSecondFactorAfterPassword(
+    WidgetTester tester,
+    _Transport transport,
+  ) async {
     await tap(tester, find.byKey(_android));
     await tap(tester, find.text('I no longer have it'));
     expect(confirm.hitTestable(), findsOneWidget);
     await tester.tap(confirm);
-    await settleProof();
+    await settleProof(tester);
     expect(password, findsOneWidget);
     expect(totp, findsNothing);
     expect(transport.revokes, hasLength(1));
@@ -336,10 +340,22 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('second-factor-step-commit')));
-    await settleProof();
+    await settleProof(tester);
     expect(totp, findsOneWidget);
     await tester.tap(find.descendant(of: totp, matching: find.text('Cancel')));
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('lost-device sign-out keeps its reason through both proofs', (
+    tester,
+  ) async {
+    final transport = await mount(
+      tester,
+      size: const Size(390, 844),
+      interaction: RaftInteraction.touchMode,
+      requireProof: true,
+    );
+    await cancelSecondFactorAfterPassword(tester, transport);
     expect(totp, findsNothing);
     expect(find.text('Sign out and disconnect'), findsOneWidget);
     expect(transport.revokes, hasLength(2));
@@ -347,7 +363,7 @@ void main() {
     expect(transport.lists, hasLength(1));
 
     await tester.tap(confirm);
-    await settleProof();
+    await settleProof(tester);
     await tester.enterText(
       find.descendant(of: totp, matching: find.byType(EditableText)),
       '123 456',
@@ -370,6 +386,52 @@ void main() {
       for (var i = 0; i < 4; i++) {'reason': 'lost_device'},
     ]);
     expect(transport.lists, hasLength(2));
+    expect(find.byKey(_android), findsNothing);
+    expect(find.text('This device'), findsOneWidget);
+  });
+
+  testWidgets('password-only sign-out reuses proof and can retry', (
+    tester,
+  ) async {
+    final transport = await mount(
+      tester,
+      size: const Size(390, 844),
+      interaction: RaftInteraction.touchMode,
+      requireProof: true,
+    );
+    await cancelSecondFactorAfterPassword(tester, transport);
+    final fallback = find.text('Sign it out now with your password');
+    final identityReads = transport.identityReads;
+    transport.failNextOrdinarySignOut = true;
+
+    await tester.ensureVisible(fallback);
+    await tester.pumpAndSettle();
+    await tester.tap(fallback);
+    await settleProof(tester);
+    expect(transport.revokes.last.data, {'reason': 'sign_out'});
+    expect(transport.identityReads, identityReads);
+    expect(password, findsNothing);
+    expect(totp, findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(_dialog),
+        matching: find.byType(RaftBanner),
+      ),
+      findsOneWidget,
+    );
+    expect(fallback, findsOneWidget);
+    expect(transport.lists, hasLength(1));
+
+    await tap(tester, fallback);
+    expect(transport.revokes.map((request) => request.data), [
+      {'reason': 'lost_device'},
+      {'reason': 'lost_device'},
+      {'reason': 'sign_out'},
+      {'reason': 'sign_out'},
+    ]);
+    expect(transport.identityReads, identityReads);
+    expect(transport.lists, hasLength(2));
+    expect(find.byKey(_dialog), findsNothing);
     expect(find.byKey(_android), findsNothing);
     expect(find.text('This device'), findsOneWidget);
   });

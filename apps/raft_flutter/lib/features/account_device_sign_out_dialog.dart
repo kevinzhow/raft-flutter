@@ -178,15 +178,9 @@ class _AccountDeviceSignOutDialogState
     setState(() {
       busy = true;
       failure = null;
-      offerPasswordOnly = false;
     });
     try {
-      if (signOutInstead) {
-        final configured = await widget.passwordConfigured();
-        if (!mounted || !accepts || configured != true) return;
-        if (!await widget.onReauthenticate(context, true)) return;
-      }
-      final result = await send(choice, reauthenticated: signOutInstead);
+      final result = await send(choice);
       if (result != null) finish(result, didSignOut: true);
     } on SecondFactorStepUpCancelled {
       if (!accepts ||
@@ -221,10 +215,7 @@ class _AccountDeviceSignOutDialogState
     }
   }
 
-  Future<DeviceSignOutResult?> send(
-    DeviceSignOutReason choice, {
-    required bool reauthenticated,
-  }) async {
+  Future<DeviceSignOutResult?> send(DeviceSignOutReason choice) async {
     final source = widget.client;
     Future<DeviceSignOutResult?> write() async {
       if (!accepts) return null;
@@ -244,8 +235,7 @@ class _AccountDeviceSignOutDialogState
     try {
       return await withProof();
     } catch (error) {
-      if (reauthenticated ||
-          SecondFactorFailure.of(error).code != 'reauth_required') {
+      if (SecondFactorFailure.of(error).code != 'reauth_required') {
         rethrow;
       }
       final hasPassword = await widget.passwordConfigured();
