@@ -153,8 +153,10 @@ void main() {
 
     // "alice joined the channel": a system line whose causal actor is the
     // reader. The server never counts it for her (THE unread rule,
-    // packages/server/src/services/inboxUnreadEligibility.ts), so Web's badge
-    // never moves: it is the server's activityUnreadCount and nothing else
+    // packages/server/src/services/inboxUnreadEligibility.ts), so no local
+    // patch may count it either, and the number the icon shows stays the
+    // served one. Web reaches the same badge from the other side: it is the
+    // server's activityUnreadCount and nothing else
     // (packages/web/src/notifications/badge.ts computeNotificationBadge).
     api.ingress.add(
       const RaftEvent('message:new', {
@@ -176,8 +178,8 @@ void main() {
       writes,
       isNot(contains(1)),
       reason:
-          'the OS badge is the served count; a live patch may move the '
-          'in-app Activity total but never the icon',
+          'a system line the server does not count leaves the Activity '
+          'total alone, so the badge stays on the served number',
     );
     expect(writes.last, 0);
   });
