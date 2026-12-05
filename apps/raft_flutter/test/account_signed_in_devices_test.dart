@@ -140,12 +140,15 @@ void main() {
     final transport = _Transport()
       ..failNextList = failNextList
       ..previewAvailable = previewAvailable;
-    final client = RaftClient(
-      origin: 'https://fixture.invalid',
-      sessionStore: MemorySessionStore(),
-      transport: Dio()..httpClientAdapter = transport,
-    );
-    await client.login('fixture@example.invalid', 'fixture');
+    final client = (await tester.runAsync(() async {
+      final client = RaftClient(
+        origin: 'https://fixture.invalid',
+        sessionStore: MemorySessionStore(),
+        transport: Dio()..httpClientAdapter = transport,
+      );
+      await client.login('fixture@example.invalid', 'fixture');
+      return client;
+    }))!;
     client.selectServer('active-workspace');
     final controller = WorkspaceController(client);
     final view = tester.view;
@@ -156,7 +159,7 @@ void main() {
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();
-      await client.dispose();
+      await tester.runAsync(client.dispose);
     });
 
     await tester.pumpWidget(
