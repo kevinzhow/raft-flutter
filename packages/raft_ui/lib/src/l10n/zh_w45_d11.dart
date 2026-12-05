@@ -10,6 +10,14 @@ const Map<String, String> zhCatalogW45D11 = {
       '一条都没有发出。改掉或删掉标出的那条，再发送。',
   "This draft can't be posted as it is. Edit or delete it.":
       '这条草稿现在发不出去。请编辑或删除它。',
+  "Nothing was sent: you can't see this Artifact any more.":
+      '什么都没发出：你已看不到这个 Artifact。',
+  "Nothing was sent: you can't comment on this Artifact any more.":
+      '什么都没发出：你已不能评论这个 Artifact。',
+  "Nothing was sent: the review can't be posted as it is.":
+      '什么都没发出：这次评审现在发不出去。',
+  'The version this draft was written on is gone. Delete the draft.':
+      '这条草稿写在的版本已经没有了，删掉这条。',
   // apps/artifacts/{artifactSettled.ts,ArtifactSettledParts.tsx}.
   'Settled': '已定稿',
   ': {line}': '：{line}',

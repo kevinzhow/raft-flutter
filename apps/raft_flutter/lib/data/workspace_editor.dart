@@ -255,7 +255,7 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
       !composer.sends.queued(entrypoints.draftScope(thread: thread)) &&
       entrypoints
           .uploads(thread: thread)
-          .every((u) => u.id != null || u.queued && u.error == null);
+          .every((u) => u.error == null && (u.id != null || u.queued));
 
   String? composerErrorFor({bool thread = false}) {
     final scope = entrypoints.draftScope(thread: thread);
@@ -435,8 +435,7 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
       composer.uploads.remove(
         draft,
         saveDraftScope,
-        discard: (attachmentId) =>
-            discardDraftAttachment(client, attachmentId),
+        discard: (attachmentId) => discardDraftAttachment(client, attachmentId),
       );
 
   Future<bool> send(

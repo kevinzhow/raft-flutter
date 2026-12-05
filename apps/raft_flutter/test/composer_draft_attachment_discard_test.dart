@@ -141,53 +141,61 @@ _committed() async {
   return (client: client, w: w, draft: draft);
 }
 
-RaftApiException _refusal(int status, String code) =>
-    RaftApiException.response('refused', status: status, body: {
-      'error': 'refused',
-      'code': code,
-    });
+RaftApiException _refusal(int status, String code) => RaftApiException.response(
+  'refused',
+  status: status,
+  body: {'error': 'refused', 'code': code},
+);
 
 void main() {
-  test('removing a committed attachment frees its server reservation', () async {
-    final (client: client, w: w, draft: draft) = await _committed();
-    try {
-      final removal = w.removeUpload(draft);
-      expect(
-        client.deletes.single.path,
-        '/attachments/file-1/draft',
-        reason: 'Web DELETE /attachments/:id/draft',
-      );
-      expect(client.receiveTimeouts.single, draftAttachmentDiscardTimeout);
-      client.deletes.single.answer.complete(null);
-      await removal;
-      expect(w.uploads(), isEmpty);
-    } finally {
-      w.dispose();
-      await client.dispose();
-    }
-  });
+  test(
+    'removing a committed attachment frees its server reservation',
+    () async {
+      final (client: client, w: w, draft: draft) = await _committed();
+      try {
+        final removal = w.removeUpload(draft);
+        expect(
+          client.deletes.single.path,
+          '/attachments/file-1/draft',
+          reason: 'Web DELETE /attachments/:id/draft',
+        );
+        expect(client.receiveTimeouts.single, draftAttachmentDiscardTimeout);
+        client.deletes.single.answer.complete(null);
+        await removal;
+        expect(w.uploads(), isEmpty);
+      } finally {
+        w.dispose();
+        await client.dispose();
+      }
+    },
+  );
 
-  test('the attachment stays and blocks Send until the server answers', () async {
-    final (client: client, w: w, draft: draft) = await _committed();
-    try {
-      final removal = w.removeUpload(draft);
-      await Future<void>.delayed(Duration.zero);
-      expect(w.uploads(), [draft], reason: 'the reservation is still held');
-      expect(draft.error, 'Removing attachment…');
-      expect(draft.canRetry, isFalse);
-      expect(draft.progress, 0);
-      expect(composerSendBlockOf(w.uploads()), ComposerSendBlock.failed);
-      // A second Remove retries nothing while the first is unresolved.
-      await w.removeUpload(draft);
-      expect(client.deletes, hasLength(1));
-      client.deletes.single.answer.complete(null);
-      await removal;
-      expect(w.uploads(), isEmpty);
-    } finally {
-      w.dispose();
-      await client.dispose();
-    }
-  });
+  test(
+    'the attachment stays and blocks Send until the server answers',
+    () async {
+      final (client: client, w: w, draft: draft) = await _committed();
+      try {
+        final removal = w.removeUpload(draft);
+        await Future<void>.delayed(Duration.zero);
+        expect(w.uploads(), [draft], reason: 'the reservation is still held');
+        expect(draft.error, 'Removing attachment…');
+        expect(draft.canRetry, isFalse);
+        expect(draft.progress, 0);
+        expect(composerSendBlockOf(w.uploads()), ComposerSendBlock.failed);
+        expect(w.uploadsReady(), isFalse, reason: 'Send waits for the answer');
+        expect(await w.send('hi'), isFalse, reason: 'nothing names it');
+        // A second Remove retries nothing while the first is unresolved.
+        await w.removeUpload(draft);
+        expect(client.deletes, hasLength(1));
+        client.deletes.single.answer.complete(null);
+        await removal;
+        expect(w.uploads(), isEmpty);
+      } finally {
+        w.dispose();
+        await client.dispose();
+      }
+    },
+  );
 
   test('a failed removal keeps the attachment for another Remove', () async {
     final (client: client, w: w, draft: draft) = await _committed();
@@ -202,6 +210,8 @@ void main() {
       expect(draft.error, 'Removal failed. Choose Remove to try again.');
       expect(draft.canRetry, isFalse);
       expect(composerSendBlockOf(w.uploads()), ComposerSendBlock.failed);
+      expect(w.uploadsReady(), isFalse);
+      expect(await w.send('hi'), isFalse);
 
       final again = w.removeUpload(draft);
       expect(client.deletes, hasLength(2));
