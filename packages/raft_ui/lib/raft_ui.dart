@@ -195,6 +195,7 @@ export 'src/meter.dart';
 export 'src/app_card.dart';
 export 'src/settings_applications.dart';
 export 'src/app_detail_panel.dart';
+export 'src/mcp_app_tools.dart';
 export 'src/settings_app_editor.dart';
 export 'src/settings_app_profile.dart';
 export 'src/settings_app_setup.dart';

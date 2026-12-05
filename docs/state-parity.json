@@ -6031,6 +6031,105 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState._openMcpDetail": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-06",
+        "reason": "Opens a connected service's read-only details for a member, beside the list or as a dialog."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#class:McpAppDetail": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "button"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web 1.45 McpAppDetail as a member reads it: the App's details with Overview alone and nothing to edit."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#class:_McpAppDetailState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "button"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Reads GET /mcp/apps/:id for the member's view."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:McpAppDetail.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-06",
+        "reason": "Creates the detail's read state."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "button"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Composes RaftConnectedAppDetailCard: the head, the description, RaftMcpAppTools and Basic information."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._information": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web McpAppServerInformation for a member: MCP server, Sign-in and Category rows."
+      },
+      "packages/raft_ui/lib/src/mcp_app_tools.dart#class:RaftMcpAppTools": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web 1.45 McpAppServerOverview for a member: the server's status line or Banner, and its tools in groups."
+      },
+      "packages/raft_ui/lib/src/mcp_app_tools.dart#class:_RaftMcpAppToolsState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Holds Show all / Show fewer for the tool groups."
+      },
+      "packages/raft_ui/lib/src/mcp_app_tools.dart#method:RaftMcpAppTools.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-06",
+        "reason": "Creates the tools' expand state."
+      },
+      "packages/raft_ui/lib/src/mcp_app_tools.dart#method:_RaftMcpAppToolsState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Composes the section, the Status dot line or warning Banner, the group cards and the ghost Show all Button."
+      },
+      "packages/raft_ui/lib/src/mcp_app_tools.dart#class:_ToolGroup": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web McpAppToolGroups: one group's card, its name and count, a row per tool."
+      },
+      "packages/raft_ui/lib/src/mcp_app_tools.dart#method:_ToolGroup.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Lays out the group's head strip and its tool rows with hairlines."
+      },
       "apps/raft_flutter/lib/features/app_detail_host.dart#class:AppDetailFrame": {
         "role": "entry_composition",
         "familyRefs": [

@@ -87,12 +87,19 @@ class AppInstallExpectation {
 /// IntegrationsSection `promptTextConsent`). Off when it can't be read, as
 /// Web's flag store before it loads; a server that needs the revision then
 /// answers 400, which [appInstallRefusal] words.
-Future<bool> appPromptTextConsent(RaftClient client, String serverId) async {
-  const key = RaftFeatureFlags.appPromptTextConsent;
+Future<bool> appPromptTextConsent(RaftClient client, String serverId) =>
+    serverFlagOn(client, serverId, RaftFeatureFlags.appPromptTextConsent);
+
+/// Whether the Server's flag [key] is on; off when it can't be read.
+Future<bool> serverFlagOn(
+  RaftClient client,
+  String serverId,
+  String key,
+) async {
   try {
     final flags = await client.post(
       '/feature-flags/evaluate',
-      data: featureFlagEvaluateBody(keys: const [key], serverId: serverId),
+      data: featureFlagEvaluateBody(keys: [key], serverId: serverId),
     );
     return flags is Map &&
         flags['evaluations'] is List &&

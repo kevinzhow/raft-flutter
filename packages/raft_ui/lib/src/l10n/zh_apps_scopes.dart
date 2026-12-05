@@ -25,6 +25,16 @@ const Map<String, String> zhCatalogAppsScopes = <String, String>{
   "Listed by": "上架方",
   "Website": "网站",
   "Remove from {server}": "从 {server} 移除",
-  "Agents can’t use it anymore. You can add it again later.": "Agent 马上不能再用它。以后可以重新添加。",
+  "Agents can’t use it anymore. You can add it again later.":
+      "Agent 马上不能再用它。以后可以重新添加。",
   "Remove {app}": "移除 {app}",
+  "Listed as {name}'s MCP server reports them, in its own words.":
+      "按 {name} 的 MCP 服务器报的原样列出，说明也是它自己写的。",
+  "Can't reach the server": "連不上這個伺服器",
+  "Agents can't use its tools until it answers. An admin can check it again.":
+      "连上之前，Agent 用不了它的工具。管理员可以重新检查。",
+  "checked {when}": "上次检查 {when}",
+  "Basic information": "基础信息",
+  "Makes changes": "会改动",
+  "Not marked by the server": "服务没标",
 };

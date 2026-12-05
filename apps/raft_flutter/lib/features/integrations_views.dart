@@ -6,6 +6,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/app_install_expectation.dart';
+import '../data/feature_flag_client_facts.dart' show RaftFeatureFlags;
 import '../data/cause_notice.dart';
 import '../data/managed_mcp_apps.dart';
 import '../data/raft_location.dart' show RaftProfileKind;
@@ -30,6 +31,7 @@ import 'installed_app_detail.dart';
 import 'connected_app_prompt_text_panel.dart';
 import 'installed_app_permissions.dart';
 import 'link_preview_consents.dart';
+import 'mcp_app_detail.dart';
 import 'mcp_app_editor.dart';
 import 'second_factor_step_up.dart';
 import 'yours_apps.dart';
@@ -217,6 +219,12 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   String? savingId;
   bool get canManage => w.can('manageIntegrations');
 
+  /// Whether this Server's MCP App accounts are on (Web
+  /// `mcpPersonalAccounts`): a member then opens a connected service's
+  /// details; off, only App managers open it (its editor).
+  bool mcpAccounts = false;
+  Future<bool>? mcpAccountsFlag;
+
   @override
   void initState() {
     super.initState();
@@ -257,6 +265,8 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     appActionNotice.clear();
     installTextFlag = null;
     promptTextConsent = false;
+    mcpAccountsFlag = null;
+    mcpAccounts = false;
     serviceAdds.clear();
     apps = [];
     marketplace = [];
@@ -299,6 +309,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   Future<void> _loadData(int request, int generation) async {
     unawaited(mcpLoad ??= _loadMcpApps());
     unawaited(_readInstallTextFlag());
+    if (!canManage) unawaited(_readMcpAccountsFlag());
     if (widget.standalone) {
       unawaited(_loadMarketplaceTotal(request, generation));
     }
@@ -542,6 +553,37 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               return value;
             });
   }
+
+  Future<bool> _readMcpAccountsFlag() {
+    final serverId = w.server?.id;
+    return mcpAccountsFlag ??=
+        (serverId == null
+                ? Future.value(false)
+                : serverFlagOn(
+                    w.client,
+                    serverId,
+                    RaftFeatureFlags.mcpPersonalAccounts,
+                  ))
+            .then((value) {
+              if (mounted && value != mcpAccounts) {
+                setState(() => mcpAccounts = value);
+              }
+              return value;
+            });
+  }
+
+  /// A connected service's details, read-only (a member's).
+  Future<void> _openMcpDetail(Map<String, dynamic> app) => presentAppDetail(
+    context,
+    detailSlot,
+    OpenAppDetail(AppDetailKind.mcp, '${app['id']}'),
+    (modal, close) => McpAppDetail(
+      key: ValueKey(('mcp-app-detail', authority, app['id'])),
+      controller: w,
+      listItem: app,
+      onClose: close,
+    ),
+  );
 
   Future<void> _loadListings({bool next = false}) async {
     final source = authority;
@@ -1478,14 +1520,16 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
   /// What a Yours card opens for this viewer, and its state's step: an
   /// installed App's detail (everyone; its review is there), a connected
-  /// service's editor (App managers; a member's read-only detail is not
-  /// built yet), an App built here's editor (App managers).
+  /// service's editor (App managers) or its read-only details (members,
+  /// while MCP App accounts are on), an App built here's editor (App
+  /// managers).
   RaftAppCard _yoursCard(BuildContext context, YoursApp entry) {
     final VoidCallback? open = switch (entry) {
       YoursInstalledApp(:final app) => () => openInstalled(app),
       YoursServiceApp(:final app) when canManage => () => _openMcpEditor(
         '${app['id']}',
       ),
+      YoursServiceApp(:final app) when mcpAccounts => () => _openMcpDetail(app),
       YoursBuiltApp(:final app)
           when canManage &&
               _canEditSourceOwned(app['publishStatus'] as String?) =>

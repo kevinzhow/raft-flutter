@@ -1,5 +1,6 @@
 import 'package:raft_client/raft_client.dart';
-import 'package:raft_ui/raft_ui.dart' show RaftUserError;
+import 'package:raft_ui/raft_ui.dart'
+    show RaftMcpHealth, RaftMcpAppTool, RaftMcpToolKind, RaftUserError;
 
 typedef McpJson = Map<String, dynamic>;
 
@@ -53,6 +54,32 @@ class ManagedMcpApp {
       (server['requiredHeaderNames'] as List? ?? const [])
           .whereType<String>()
           .toList();
+
+  RaftMcpHealth get health => switch (mcpObject(server['health'])['status']) {
+    'reachable' => RaftMcpHealth.reachable,
+    'unreachable' => RaftMcpHealth.unreachable,
+    _ => RaftMcpHealth.unknown,
+  };
+
+  /// Its tools as the server reports them, by what each says it does (Web
+  /// `toolGroupOf`); a tool's description, else its title.
+  List<RaftMcpAppTool> get tools => [
+    for (final tool in mcpRows(server['tools']))
+      (
+        name: '${tool['name']}',
+        description: switch (tool['description']) {
+          final String text when text.trim().isNotEmpty => text,
+          _ => tool['title'] as String?,
+        },
+        kind: switch (mcpObject(tool['annotations'])) {
+          {'readOnlyHint': true} => RaftMcpToolKind.readOnly,
+          {'readOnlyHint': false} => RaftMcpToolKind.writes,
+          final hints when hints.containsKey('destructiveHint') =>
+            RaftMcpToolKind.writes,
+          _ => RaftMcpToolKind.unmarked,
+        },
+      ),
+  ];
 }
 
 class McpConnection {

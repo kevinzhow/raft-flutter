@@ -87,6 +87,10 @@ abstract final class RaftFeatureFlags {
   /// featureFlags.ts:67.
   static const appPromptTextConsent = 'app_prompt_text_consent';
 
+  /// featureFlags.ts:144. Members read a connected service's details and
+  /// keep their own accounts for it.
+  static const mcpPersonalAccounts = 'mcp_personal_accounts';
+
   /// featureFlags.ts:77.
   static const workspaceArtifacts = 'workspace_artifacts_v0';
 
