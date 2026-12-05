@@ -67,43 +67,46 @@ Future<void> run(Future<void> Function() action) => action();
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('Windows tray uses accepted Activity plus other member servers and clears on logout', () async {
-    final (w, api) = fixture();
-    w.servers = [
-      w.server!,
-      RaftRecord({'id': 's2', 'role': 'member'}),
-    ];
-    api.summaryRead = () => [
-      summary('s1', 10),
-      summary('s2', 3),
-      summary('revoked', 90),
-    ];
-    final writes = <int>[];
-    final badge = MacOSDockUnread(
-      platform: TargetPlatform.windows,
-      write: (count) async => writes.add(count),
-    );
-    addTearDown(badge.dispose);
-    expect(badge.supported, isTrue);
-    badge.bind(w);
-    await badge.refresh();
-    await badge.settled;
-    expect(writes.last, 13);
-    w.activityUnread.acceptWindow({
-      'items': [],
-      'totalUnreadCount': 2,
-    }, scope: w.activityUnread.scope);
-    await badge.settled;
-    expect(writes.last, 5);
-    w.servers.removeWhere((server) => server.id == 's2');
-    w.notifyListeners();
-    await badge.settled;
-    expect(writes.last, 2);
-    api.user = null;
-    w.notifyListeners();
-    await badge.settled;
-    expect(writes.last, 0);
-  });
+  test(
+    'Windows tray sums the member servers\' summary and clears on logout',
+    () async {
+      final (w, api) = fixture();
+      w.servers = [
+        w.server!,
+        RaftRecord({'id': 's2', 'role': 'member'}),
+      ];
+      api.summaryRead = () => [
+        summary('s1', 10),
+        summary('s2', 3),
+        summary('revoked', 90),
+      ];
+      final writes = <int>[];
+      final badge = MacOSDockUnread(
+        platform: TargetPlatform.windows,
+        write: (count) async => writes.add(count),
+      );
+      addTearDown(badge.dispose);
+      expect(badge.supported, isTrue);
+      badge.bind(w);
+      await badge.refresh();
+      await badge.settled;
+      expect(writes.last, 13);
+      w.activityUnread.acceptWindow({
+        'items': [],
+        'totalUnreadCount': 2,
+      }, scope: w.activityUnread.scope);
+      await badge.settled;
+      expect(writes.last, 13, reason: 'the open server\'s window is in-app');
+      w.servers.removeWhere((server) => server.id == 's2');
+      w.notifyListeners();
+      await badge.settled;
+      expect(writes.last, 10);
+      api.user = null;
+      w.notifyListeners();
+      await badge.settled;
+      expect(writes.last, 0);
+    },
+  );
   test('the icon badge counts what the server counted, not a live system '
       'line the reader caused', () async {
     final (w, api) = fixture();
@@ -316,24 +319,22 @@ void main() {
         await badge.settled;
       });
       expect(writes.last, 13);
-      // Same shared accepted inbox used by Activity; the old summary's 10 is
-      // replaced, while arbitrary Chat counts never get added to the app badge.
+      // Neither Chat counts nor the open server's Activity window reach the
+      // app badge: it is the server's summary only.
       w.conversationReads.unread['c1'] = 999;
       w.activityUnread.acceptWindow({
         'items': [],
         'totalUnreadCount': 2,
       }, scope: w.activityUnread.scope);
       await badge.settled;
-      expect(writes.last, 5);
+      expect(writes.last, 13);
       w.setForeground(false);
       w.setForeground(true);
       w.notifyListeners();
       await badge.settled;
-      expect(writes.last, 5, reason: 'activation is not a read receipt');
-      w.activityUnread.acceptWindow({
-        'items': [],
-        'totalUnreadCount': 0,
-      }, scope: w.activityUnread.scope);
+      expect(writes.last, 13, reason: 'activation is not a read receipt');
+      api.summaryRead = () => [summary('s1', 0), summary('s2', 3)];
+      await badge.refresh();
       await badge.settled;
       expect(writes.last, 3);
       w.servers.removeWhere((server) => server.id == 's2');

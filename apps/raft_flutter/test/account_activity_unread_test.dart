@@ -75,11 +75,10 @@ void main() {
     badge.bind(w);
     await badge.refresh();
     await badge.settled;
-    expect(writes.last, 7);
+    expect(writes.last, 6, reason: 'the live window never stands in for s1');
     badge.bind(null);
     await badge.settled;
-    expect(writes.last, 7);
-    // The next account summary replaces the detached subtotal, without retaining w.
+    expect(writes.last, 6);
     await badge.refresh();
     await badge.settled;
     expect(writes.last, 6);
@@ -324,7 +323,7 @@ void main() {
     ]);
     await badge.refresh();
     await badge.settled;
-    expect(written.last, 7);
+    expect(written.last, 6, reason: 'the summary, not the live window');
     expect(written, isNot(contains(3)));
   });
 

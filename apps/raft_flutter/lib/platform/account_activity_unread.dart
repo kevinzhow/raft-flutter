@@ -8,11 +8,12 @@ import '../data/activity_attention.dart';
 import '../data/activity_object_rows.dart';
 import '../data/notification_levels.dart';
 import '../data/notification_settings_store.dart';
-import '../data/source_activity_unread_store.dart';
+import '../data/server_summary_read_refresh.dart';
 import '../data/workspace_controller.dart';
 
 /// Account lifetime, independent of which workspace the root is displaying.
-/// Borrows a selected Activity projection; it never creates or starts one.
+/// The total is the server's summary only (Web `notifications/badge.ts`); the
+/// open server's live Activity window never stands in for it.
 class AccountActivityUnread extends ChangeNotifier {
   AccountActivityUnread({this.refreshInterval = const Duration(seconds: 30)});
 
@@ -23,7 +24,6 @@ class AccountActivityUnread extends ChangeNotifier {
   RaftClient? _client;
   Object? _account, _workspaceAuthority;
   WorkspaceController? _workspace;
-  SourceActivityUnreadStore? _activity;
   Set<String> _members = {}, _revoked = {};
   Map<String, int?> _counts = {};
   bool _known = false, _closed = false, _directoryKnown = false;
@@ -32,6 +32,7 @@ class AccountActivityUnread extends ChangeNotifier {
   int _revision = 0;
   Future<void>? _pending;
   Timer? _periodic, _debounce;
+  ServerSummaryReadRefresh? _afterRead;
   StreamSubscription<RaftEvent>? _events;
   Interceptor? _reads;
 
@@ -52,10 +53,7 @@ class AccountActivityUnread extends ChangeNotifier {
         _accountDirectoryRequired && !_directoryKnown) {
       return null;
     }
-    final id = _workspace?.server?.id;
     return knownActivityBadgeTotal(
-      currentServerId: _members.contains(id) ? id : null,
-      currentTotal: _activity?.totalUnreadCount,
       memberServerIds: _members,
       summary: _counts,
       silencedServerIds: _silenced(),
@@ -105,6 +103,8 @@ class AccountActivityUnread extends ChangeNotifier {
     unawaited(_events?.cancel());
     _periodic?.cancel();
     _debounce?.cancel();
+    _afterRead?.dispose();
+    _afterRead = null;
     _pending = null;
     ++_revision;
     _client = next;
@@ -118,6 +118,7 @@ class AccountActivityUnread extends ChangeNotifier {
     _accountDirectoryRequired = refreshNow;
     notifyListeners();
     if (key == null || next == null) return;
+    _afterRead = ServerSummaryReadRefresh(() => unawaited(refresh()));
     _events = next.events.listen(_event);
     _reads = InterceptorsWrapper(
       onResponse: (response, handler) {
@@ -139,7 +140,6 @@ class AccountActivityUnread extends ChangeNotifier {
 
   void bindWorkspace(WorkspaceController? next) {
     if (_closed || identical(next, _workspace)) return;
-    _stash();
     ++_revision;
     _pending = null;
     _detachWorkspace();
@@ -153,24 +153,12 @@ class AccountActivityUnread extends ChangeNotifier {
     }
   }
 
-  void _stash() {
-    final id = _workspace?.server?.id, count = _activity?.totalUnreadCount;
-    if (id != null && _members.contains(id) && count != null) {
-      _counts[id] = count;
-    }
-  }
-
   void _workspaceChanged() {
     final w = _workspace;
     if (_closed || w == null) return;
     if (_identity(w.client) != _account) {
       bindClient(w.client);
       return;
-    }
-    final activity = w.services.activityUnreadIfBound;
-    if (!identical(activity, _activity)) {
-      _activity?.removeListener(_activityChanged);
-      _activity = activity?..addListener(_activityChanged);
     }
     final authority = (
       w.client.generation,
@@ -195,11 +183,6 @@ class AccountActivityUnread extends ChangeNotifier {
       _known = true;
       unawaited(refresh());
     }
-    _activityChanged();
-  }
-
-  void _activityChanged() {
-    _stash();
     notifyListeners();
   }
 
@@ -240,6 +223,13 @@ class AccountActivityUnread extends ChangeNotifier {
           'server:member-updated',
         }.contains(event.name)) {
       _schedule();
+    }
+    // Web serverUnreadSummaryRefresh: a read saved on this device or another
+    // one reads the summary again 300 ms later, a burst as one request.
+    if (event.name == 'read_state:updated' &&
+            ServerSummaryReadRefresh.acceptsSingle(payload) ||
+        event.name == 'read_state:updated_bulk') {
+      _afterRead?.afterRead();
     }
   }
 
@@ -284,14 +274,8 @@ class AccountActivityUnread extends ChangeNotifier {
       var members = {..._members};
       final counts = activitySummaryCounts(await client.accountUnreadSummary());
       if (!current()) return;
-      final selected = _workspace?.server?.id;
-      final selectedKnown = _activity?.totalUnreadCount != null;
       final omitted =
-          counts != null &&
-          members.any(
-            (id) =>
-                !counts.containsKey(id) && !(id == selected && selectedKnown),
-          );
+          counts != null && members.any((id) => !counts.containsKey(id));
       if (_accountDirectoryRequired ||
           _workspace == null ||
           _revoked.isNotEmpty ||
@@ -309,7 +293,6 @@ class AccountActivityUnread extends ChangeNotifier {
       final previous = _counts;
       _counts = {for (final id in members) id: counts[id] ?? previous[id]};
       _known = true;
-      _stash();
       if (!mapEquals(previous, _counts)) notifyListeners();
       if (current() && total != null) successfulRefresh.value++;
     } catch (_) {
@@ -320,9 +303,7 @@ class AccountActivityUnread extends ChangeNotifier {
   void _detachWorkspace() {
     _workspace?.removeListener(_workspaceChanged);
     _workspace?.foregroundChanges.removeListener(_foregroundChanged);
-    _activity?.removeListener(_activityChanged);
     _workspace = null;
-    _activity = null;
     _workspaceAuthority = null;
     _workspaceDirectory = null;
   }
@@ -339,10 +320,7 @@ class AccountActivityUnread extends ChangeNotifier {
 
 /// A headless delivery cannot replace a known global badge with a subtotal.
 /// null keeps the OS's existing badge when the account summary is unavailable.
-Future<int?> backgroundActivityBadge(
-  RaftClient client, {
-  int? selectedTotal,
-}) async {
+Future<int?> backgroundActivityBadge(RaftClient client) async {
   try {
     final counts = activitySummaryCounts(await client.accountUnreadSummary());
     if (counts == null) return null;
@@ -351,8 +329,6 @@ Future<int?> backgroundActivityBadge(
     final ids = {for (final server in servers) server.id};
     final store = NotificationSettingsStore.peek(client);
     return knownActivityBadgeTotal(
-      currentServerId: client.serverId,
-      currentTotal: selectedTotal,
       memberServerIds: ids,
       summary: counts,
       silencedServerIds: {

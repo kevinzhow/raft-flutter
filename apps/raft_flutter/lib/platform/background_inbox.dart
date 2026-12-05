@@ -358,13 +358,7 @@ class BackgroundInboxPoller {
       },
     );
     if (!await current() || page is! Map || page['items'] is! List) return true;
-    final total = page['totalUnreadCount'];
-    totalUnread = await backgroundActivityBadge(
-      client,
-      selectedTotal: mode == 'all' && total is num && total >= 0
-          ? total.toInt()
-          : null,
-    );
+    totalUnread = await backgroundActivityBadge(client);
     if (!await current()) return true;
     var count = 0;
     for (final row in (page['items'] as List).whereType<Map>()) {
