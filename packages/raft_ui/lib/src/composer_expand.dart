@@ -39,6 +39,7 @@ class RaftComposerExpandable extends StatelessWidget {
     required this.onExpand,
     required this.builder,
     this.editorInset,
+    this.canExpand = true,
   });
 
   /// Lines at which the expand button appears ("more than two lines").
@@ -46,6 +47,7 @@ class RaftComposerExpandable extends StatelessWidget {
 
   final String text;
   final RaftComposerRecipe recipe;
+  final bool canExpand;
 
   /// The authored input inset after allocating a CSS negative action margin.
   /// Counting lines and placing the input must use the same available width.
@@ -83,6 +85,7 @@ class RaftComposerExpandable extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth - base.horizontal - _slot;
         final show =
+            canExpand &&
             lineCount(text, recipe.editorText, width, scaler) >= expandAtLines;
         final inset = show ? base.copyWith(right: base.right + _slot) : base;
         return Stack(
