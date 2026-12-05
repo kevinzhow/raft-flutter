@@ -15,7 +15,11 @@ import 'package:raft_ui/raft_ui.dart' show raftChinese;
 /// reaches the user through one of the translating widgets above.
 const _sources = [
   'lib/data/managed_mcp_apps.dart',
+  'lib/data/mcp_accounts.dart',
   'lib/features/agent_mcp_access.dart',
+  'lib/features/app_authorizations.dart',
+  'lib/features/mcp_account_agents_dialog.dart',
+  'lib/features/mcp_agent_account_choices.dart',
   'lib/features/mcp_app_connections.dart',
   'lib/features/mcp_app_editor.dart',
   'lib/features/mcp_app_facts.dart',

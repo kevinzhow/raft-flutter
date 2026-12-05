@@ -94,4 +94,6 @@ const Map<String, String> zhCatalogMcpAccounts = <String, String>{
       "还没有人把自己的 {app} 账号给 {agent}。",
   "API-key connections are added in the App's settings.": "API 密钥连接需要在应用设置中添加。",
   "Sign in with {app}": "用 {app} 登录",
+  "A personal account can only be given by the person who signed in to it.":
+      "个人账号只能由登录它的人给出。",
 };
