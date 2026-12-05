@@ -349,8 +349,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       );
 
   double distanceFromLatest(ScrollPosition p) => p.maxScrollExtent - p.pixels;
-  // MessageTimeline.tsx AT_BOTTOM_THRESHOLD.
-  bool atLatestEnd(ScrollPosition p) => distanceFromLatest(p) <= 100;
   int newMessageCount = 0;
   Timer? highlightTimer;
 
@@ -845,7 +843,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     MessageHistoryMemory.sample(w, this, () {
       if (mounted && sampledId == scope) saveReadingAnchor();
     }, sampleWithoutStorage: widget.thread);
-    final next = atLatestEnd(position);
+    final next = timelineAtLatestEnd(position);
     if (next != atBottom || (next && newMessageCount != 0)) {
       final arrived = next && !atBottom;
       if (next != atBottom) reportBottom(next);
@@ -1123,10 +1121,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     adapter.setMessages(next, animated: false);
     timelineKeys.discardBoundary();
     ++windowRevision;
-    // Whether the window gained a row at its latest end. Counting forward
-    // from the previous latest row misses the case where that row is the one
-    // the window dropped (an idle body release at the live end), which left
-    // the reader behind their own message.
+    // A new latest row, even when the previous one was released at the end.
     final latest = next.lastOrNull;
     if (latest != null && !current.any((m) => m.id == latest.id)) {
       if (latest.authorId == w.client.user?.id) {
@@ -1259,24 +1254,14 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                       !optimisticOnly(projected)))) {
         final enteringScope = scope != id;
         if (enteringScope) {
-          // The rows of the conversation being left are still laid out: write
-          // down where its reader was before this one takes the viewport.
-          // Only a conversation that showed rows of its own has a place to
-          // write: one still waiting for its first page, or visited while the
-          // pane was hidden, never had a frame that read the reader's place,
-          // so it would spend the previous conversation's place on itself and
-          // erase the one it was holding.
-          if (scope case final leaving?
-              when adapter.messages.isNotEmpty &&
-                  !revealPending &&
-                  viewport.hasClients &&
-                  viewport.positions.length == 1 &&
-                  viewport.position.hasContentDimensions) {
+          // The rows of the conversation being left are still laid out.
+          if (scope case final leaving?) {
             saveLeftTimelineReadingAnchor(
               w,
               context,
               scope: leaving,
-              atBottom: atLatestEnd(viewport.position),
+              viewport: viewport,
+              shown: adapter.messages.isNotEmpty && !revealPending,
             );
           }
           alsoCreateTask = false;
@@ -1379,7 +1364,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         final bottom =
             position == null ||
             !position.hasContentDimensions ||
-            atLatestEnd(position);
+            timelineAtLatestEnd(position);
         if (bottom != atBottom) reportBottom(bottom);
         atBottom = bottom;
       });
