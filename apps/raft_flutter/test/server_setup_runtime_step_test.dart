@@ -131,10 +131,11 @@ Widget _host(Widget child) => MaterialApp(
 
 Future<WorkspaceController> _mount(
   WidgetTester t,
-  WorkspaceController w,
-) async {
+  WorkspaceController w, {
+  Size size = const Size(1280, 1000),
+}) async {
   t.view.devicePixelRatio = 1;
-  t.view.physicalSize = const Size(1280, 1000);
+  t.view.physicalSize = size;
   addTearDown(t.view.reset);
   await t.pumpWidget(
     _host(ServerSetupGate(controller: w, child: const Text('Conversation'))),
@@ -451,6 +452,7 @@ void main() {
       required Map<String, dynamic> start,
       Map<String, dynamic> auth = const {},
       Completer<void>? holdHandoff,
+      Size size = const Size(1280, 1000),
     }) async {
       final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
       addTearDown(w.dispose);
@@ -498,7 +500,7 @@ void main() {
           w.services.entityDirectory.refresh(WorkspaceEntityKind.computers),
         ]),
       );
-      return (await _mount(t, w), a);
+      return (await _mount(t, w, size: size), a);
     }
 
     testWidgets('a signed-out runtime makes Sign in the next step', (t) async {
@@ -628,6 +630,52 @@ void main() {
       );
       expect(_callsTo(a, 'POST', '/agents/cindy/start', mark: mark), 0);
     });
+
+    // At 1.0x in the test font (every glyph a full em, wider than any real
+    // locale): the footer stacks below Web's md (768), and from there its
+    // row wraps instead of overflowing.
+    for (final width in const [360.0, 390.0, 640.0, 768.0, 1024.0]) {
+      for (final (runtime, start) in [
+        ('claude', {'spawnFailureReason': 'runtime_login_required'}),
+        ('codex', {'spawnFailureReason': 'model_unsupported'}),
+      ]) {
+        testWidgets('the failed-start handoff fits at ${width.toInt()} '
+            '($runtime)', (t) async {
+          await handoff(
+            t,
+            runtime: runtime,
+            start: {
+              'activity': 'offline',
+              'activityDetailKind': 'runtime_unavailable',
+              'lastRuntimeError': start,
+            },
+            // Codex is signed in: its next step is another runtime.
+            auth: {
+              runtime: {
+                'kind': runtime == 'claude' ? 'logged_out' : 'logged_in',
+              },
+            },
+            size: Size(width, 844),
+          );
+          expect(find.text('One more step'), findsOneWidget);
+          expect(t.takeException(), isNull);
+          final skip = t.getRect(find.text('Skip for now'));
+          final primary = t.getRect(
+            find.text(
+              runtime == 'claude' ? 'Sign in to Claude Code' : 'Switch runtime',
+            ),
+          );
+          // ServerSetupHandoffStep: `flex-col-reverse md:flex-row`. Below
+          // md the pink action is on top; from md it comes last (beside
+          // Skip for now, or under it when the row is too narrow).
+          if (width < 768) {
+            expect(primary.bottom, lessThan(skip.top));
+          } else {
+            expect(primary.top, greaterThanOrEqualTo(skip.top));
+          }
+        });
+      }
+    }
 
     testWidgets('after Skip for now nothing watches her Computer any more', (
       t,
@@ -776,5 +824,35 @@ void main() {
         findsNothing,
       );
     });
+  });
+
+  group('PR #796 review: signed-out rows at 1.0x', () {
+    for (final width in const [360.0, 390.0]) {
+      testWidgets('signed-out runtime rows fit at ${width.toInt()}', (t) async {
+        final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+        addTearDown(w.dispose);
+        _setup(
+          a,
+          runtimeStatus: 'ready_recommended',
+          options: [
+            _option('claude', available: true),
+            _option('codex', available: true),
+          ],
+        );
+        a.routes['GET /servers/s1/machines/m1/runtime-auth'] = (_) => {
+          'availability': 'ok',
+          'canAct': true,
+          'status': {
+            'runtimes': {
+              'claude': {'kind': 'logged_out'},
+              'codex': {'kind': 'logged_out'},
+            },
+          },
+        };
+        await _mount(t, w, size: Size(width, 844));
+        expect(find.text('Detected · not signed in'), findsNWidgets(2));
+        expect(t.takeException(), isNull);
+      });
+    }
   });
 }

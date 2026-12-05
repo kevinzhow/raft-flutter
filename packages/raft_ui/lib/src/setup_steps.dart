@@ -104,6 +104,10 @@ Widget _setupStepFooter(
   required bool wide,
   required Widget session,
   required Widget action,
+
+  /// The session links and the action share one row (Web `md:flex-row`
+  /// on the handoff; the other steps keep `sm`).
+  bool? row,
 }) => Container(
   padding: EdgeInsets.symmetric(horizontal: wide ? 36 : 20, vertical: 12),
   decoration: BoxDecoration(
@@ -114,12 +118,16 @@ Widget _setupStepFooter(
       ),
     ),
   ),
-  child: wide
+  child: row ?? wide
       ? Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(child: session),
-            action,
+            const SizedBox(width: 16),
+            // Bounded, so a wide action wraps instead of overflowing.
+            Flexible(
+              flex: 2,
+              child: Align(alignment: Alignment.centerRight, child: action),
+            ),
           ],
         )
       : Column(
@@ -507,6 +515,8 @@ class RaftSetupHandoffCard extends StatelessWidget {
     String tr(String s) => raftText(context, s);
     final size = MediaQuery.sizeOf(context);
     final wide = _wide(context, available), md = size.width >= 768;
+    // ServerSetupHandoffStep's actions: `flex-col-reverse md:flex-row`.
+    final row = md && wide;
     final frameHeight = md ? math.min(520.0, size.height - 48.0) : null;
     final failure = startFailure;
     // She could not start: this only skips past the next step, so it is the
@@ -520,7 +530,7 @@ class RaftSetupHandoffCard extends StatelessWidget {
           ? RaftButtonRecipeVariant.default_
           : RaftButtonRecipeVariant.accent,
       size: RaftButtonRecipeSize.lg,
-      expand: !wide,
+      expand: !row,
       onPressed: starting ? null : onDone,
     );
     final primary = failure == null
@@ -534,7 +544,7 @@ class RaftSetupHandoffCard extends StatelessWidget {
             glyph: RaftGlyph.logIn,
             tone: RaftButtonRecipeVariant.accent,
             size: RaftButtonRecipeSize.lg,
-            expand: !wide,
+            expand: !row,
             onPressed: starting ? null : failure.onSignIn,
           )
         : !failure.signInNext && failure.onSwitchRuntime != null
@@ -543,7 +553,7 @@ class RaftSetupHandoffCard extends StatelessWidget {
             label: tr('Switch runtime'),
             tone: RaftButtonRecipeVariant.accent,
             size: RaftButtonRecipeSize.lg,
-            expand: !wide,
+            expand: !row,
             onPressed: starting ? null : failure.onSwitchRuntime,
           )
         : null;
@@ -551,10 +561,11 @@ class RaftSetupHandoffCard extends StatelessWidget {
     // the footer stacks.
     final actions = primary == null
         ? done
-        : wide
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
+        : row
+        ? Wrap(
+            alignment: WrapAlignment.end,
             spacing: 12,
+            runSpacing: 12,
             children: [done, primary],
           )
         : Column(
@@ -634,6 +645,7 @@ class RaftSetupHandoffCard extends StatelessWidget {
             context,
             t,
             wide: wide,
+            row: row,
             session: _SessionFooter(
               onSwitchServer: onSwitchServer,
               onDeleteServer: onDeleteServer,
@@ -1447,26 +1459,30 @@ class _RuntimeRow extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    // Signed out is something to fix: warning.
-                    RaftBadge(
-                      label: signedOut
-                          ? tr('Detected · not signed in')
-                          : runtime.detected
-                          ? tr('Detected')
-                          : tr('Not detected'),
-                      appearance: RaftBadgeRecipeAppearance.soft,
-                      variant: signedOut
-                          ? RaftBadgeRecipeVariant.warning
-                          : runtime.detected
-                          ? RaftBadgeRecipeVariant.success
-                          : RaftBadgeRecipeVariant.muted,
-                      leading: RaftStatus(
-                        size: RaftStatusSize.xs,
-                        variant: signedOut
-                            ? RaftStatusVariant.warning
+                    // Signed out is something to fix: warning. On a narrow
+                    // phone the chip takes at most half the row and wraps.
+                    Flexible(
+                      child: RaftBadge(
+                        wrap: true,
+                        label: signedOut
+                            ? tr('Detected · not signed in')
                             : runtime.detected
-                            ? RaftStatusVariant.success
-                            : RaftStatusVariant.default_,
+                            ? tr('Detected')
+                            : tr('Not detected'),
+                        appearance: RaftBadgeRecipeAppearance.soft,
+                        variant: signedOut
+                            ? RaftBadgeRecipeVariant.warning
+                            : runtime.detected
+                            ? RaftBadgeRecipeVariant.success
+                            : RaftBadgeRecipeVariant.muted,
+                        leading: RaftStatus(
+                          size: RaftStatusSize.xs,
+                          variant: signedOut
+                              ? RaftStatusVariant.warning
+                              : runtime.detected
+                              ? RaftStatusVariant.success
+                              : RaftStatusVariant.default_,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
