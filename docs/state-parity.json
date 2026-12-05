@@ -5444,7 +5444,7 @@
           "flutter": "yes",
           "parityCase": [],
           "status": "intentional",
-          "justification": "The surface's two reads of its own: both clients draw nothing at all while either is out. No heading, no skeleton, no spinner — the 'Who's seen it' and 'Linked from' sections are simply not there yet, and the sections drawn from the viewer data the surface already had (Status) are untouched (ArtifactPresence.tsx:118-119, 'Shows nothing while it loads, fails, or no one else is here'; ArtifactBacklinks.tsx:25-26, 'Nothing at all while loading, on a failure, or when nothing links it'). Here both reads start when the surface opens, so the only difference a reader can see is that a section appears a moment later."
+          "justification": "The surface's two reads of its own: both clients draw nothing at all while either is out. No heading, no skeleton, no spinner — the 'Who's seen it' and 'Linked from' sections are simply not there yet, and the sections drawn from the viewer data the surface already had (Status) are untouched (ArtifactPresence.tsx:118-119, 'Shows nothing while it loads, fails, or no one else is here'; ArtifactBacklinks.tsx:25-26, 'Nothing at all while loading, on a failure, or when nothing links it'). Here both reads start when the surface opens, so the only difference a reader can see is that a section appears a moment later. 'Recent Artifacts' never has this state in either client: it is read from this device, not from the server (localStorage there, the device preferences here), so it is drawn in the surface's first frame or not at all."
         },
         {
           "state": "empty",
@@ -5453,7 +5453,7 @@
           "flutter": "yes",
           "parityCase": [],
           "status": "intentional",
-          "justification": "A reader outside the Artifact's server, or an older Server, gets no `settled` key and then nothing of Settled is shown or offered (artifactSettled.ts:15 settledShown). Status is absent rather than empty, and with no other section the head does not offer the surface at all. 'Linked from' is absent the same way where nothing links the Artifact, and where the reader's own channel list can name none of the discussions on the page (artifactBacklinksModel.ts:59 backlinksShown): never an empty heading, and never a count of what the list cannot show."
+          "justification": "A reader outside the Artifact's server, or an older Server, gets no `settled` key and then nothing of Settled is shown or offered (artifactSettled.ts:15 settledShown). Status is absent rather than empty. 'Linked from' is absent the same way where nothing links the Artifact, and where the reader's own channel list can name none of the discussions on the page (artifactBacklinksModel.ts:59 backlinksShown): never an empty heading, and never a count of what the list cannot show. Whether the head offers the surface at all is decided by the two sections that cannot be empty once they are there: Status, and the Artifacts opened lately beside this conversation from two on (artifactRecentStore.ts:53 isRecentTitleTrigger, where one is the Artifact shown and there is nothing to switch to). So the Artifact of another server that says nothing of Settled is still offered the surface where this reader has opened another Artifact here, and is offered nothing where they have not. Web needs no such rule: its popover always holds the version and the scope, which this app shows at rest in the head instead."
         },
         {
           "state": "error",
@@ -5462,7 +5462,7 @@
           "flutter": "yes",
           "parityCase": [],
           "status": "intentional",
-          "justification": "A refused settle changes nothing on the pill and says who may in a toast (artifactSettled.ts:134 settleRefusal), as Web does. A failed or refused read — an Artifact of another server answers 404 to both presence and backlinks — leaves that section out entirely in both clients: no error row and no empty heading (ArtifactPresence.tsx:53-57, 118-119; useArtifactBacklinks.ts:25-27, where a refusal, a failure and an answer not of its shape are all 'Nothing is said'). The surface itself still cannot fail to open, since its first section comes from the viewer data."
+          "justification": "A refused settle changes nothing on the pill and says who may in a toast (artifactSettled.ts:134 settleRefusal), as Web does. A failed or refused read — an Artifact of another server answers 404 to both presence and backlinks — leaves that section out entirely in both clients: no error row and no empty heading (ArtifactPresence.tsx:53-57, 118-119; useArtifactBacklinks.ts:25-27, where a refusal, a failure and an answer not of its shape are all 'Nothing is said'). The surface itself still cannot fail to open, since the section the head gated on comes from the viewer data or from this device's own store (the Artifacts opened lately here), never from a read."
         },
         {
           "state": "partial",
@@ -5471,7 +5471,7 @@
           "flutter": "yes",
           "parityCase": [],
           "status": "intentional",
-          "justification": "'Linked from' lists each group's first five rows and then 'Show all N' in place, the same fold and the same number — the rows it would show, not the rest — as Web (artifactBacklinksModel.ts:12 BACKLINKS_FIRST_ROWS, :83 backlinksRows; ArtifactBacklinksList.tsx:112-117). The original message's group is never folded in either client. What this surface does not draw is Web's reply tree under a discussion, so it has no 'N more replies': a row here is one discussion and the one message it opens."
+          "justification": "'Linked from' lists each group's first five rows and then 'Show all N' in place, the same fold and the same number — the rows it would show, not the rest — as Web (artifactBacklinksModel.ts:12 BACKLINKS_FIRST_ROWS, :83 backlinksRows; ArtifactBacklinksList.tsx:112-117). The original message's group is never folded in either client. What this surface does not draw is Web's reply tree under a discussion, so it has no 'N more replies': a row here is one discussion and the one message it opens. 'Recent Artifacts' is capped rather than folded in both clients — the five most recently opened here, the Artifact in front among them (artifactRecentStore.ts:22 ARTIFACT_RECENT_MAX) — and ends with the conversation's Files card, where all of its Artifacts are, instead of a 'Show all'."
         }
       ]
     },
@@ -40412,6 +40412,18 @@
         "familyRefs": [],
         "owner": "Artifact viewer",
         "reason": "W45-11-04 what links to this Artifact, in the Details (Web v1.45 `ArtifactBacklinksList`); a composition of raft_ui ListRow, SectionEyebrow, Badge, Icon, Avatar and TextLink parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_recent.dart#class:ArtifactRecentRows": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-11 the Artifacts opened lately beside this conversation, in the Details (Web v1.45 `ArtifactRecentTitle`'s `ArtifactRecentRows`); a composition of raft_ui ListRow and Icon parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_recent.dart#method:ArtifactRecentRows.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-11 the Artifacts opened lately beside this conversation, in the Details (Web v1.45 `ArtifactRecentTitle`'s `ArtifactRecentRows`); a composition of raft_ui ListRow and Icon parts, real-entry mapping stays with the viewer owner."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._detailsSections": {
         "role": "unresolved",

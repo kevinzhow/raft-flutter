@@ -11,6 +11,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:raft_client/raft_client.dart' show RaftChannel;
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/recipes.dart' show CssNum;
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart'
@@ -19,6 +20,9 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 import '../../data/raft_location.dart';
 import '../../data/workspace_controller.dart';
 import '../../platform/macos_voice_over.dart';
+import '../channel_artifact_place.dart' show ChannelArtifactPlace;
+import '../channel_side_cards.dart' show ChannelSideCards;
+import '../channel_side_store.dart' show ChannelSideCard, ChannelSideStore;
 import '../icu_message.dart';
 import '../private_route_guard.dart'
     show channelSearchPageAuthority, workspaceAuthority;
@@ -42,6 +46,7 @@ import 'artifact_open_in_browser.dart';
 // the viewer itself is, so the state needs the name in scope as well.
 import 'artifact_place.dart' show openWorkspaceArtifact;
 import 'artifact_presence.dart';
+import 'artifact_recent.dart';
 import 'artifact_review_batch_bar.dart';
 import 'artifact_review_store.dart';
 import 'artifact_scope_chip.dart';
@@ -144,9 +149,15 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// read that lands while it is open — the reader picked another version
   /// before opening it — must change what its Status says, as Web's popover
   /// re-renders from the viewer's store.
+  ///
+  /// It is also what remembers the Artifact beside its conversation
+  /// ([_rememberRecent]): Web's `RecentArtifactRecord` is mounted by the
+  /// loaded viewer with the title and the version shown, so a version the
+  /// reader picks replaces them.
   ArtifactViewerData? get data => _data;
   set data(ArtifactViewerData? value) {
     _data = value;
+    _rememberRecent();
     _tellDetails();
   }
 
@@ -207,6 +218,16 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// (R2). Web asks once per Artifact and not per version shown — what links
   /// to it is the Artifact's, not a version's — and so does this.
   ArtifactBacklinks? backlinks;
+
+  /// The Artifacts this person opened lately beside the conversation the
+  /// viewer stands in, this one among them, read back from the device store
+  /// each time it is written ([_rememberRecent]). Empty where there is no
+  /// conversation to list them beside, and then there is no section (R5).
+  List<ArtifactRecentEntry> recent = const [];
+
+  /// When this viewer came up, for an Artifact whose place cannot say when it
+  /// was opened (Web's `mountedAt` behind `useArtifactViewerStore.openedAt`).
+  final int _cameUp = DateTime.now().millisecondsSinceEpoch;
 
   void _mountDiscussion() {
     final shown = data?.card;
@@ -822,11 +843,18 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   }
 
   /// R7: the head offers the Details only where the surface is certain to
-  /// hold a section. Status is the only one built so far, so the gate is the
-  /// card saying anything of Settled at all (Web `settledShown`); a read can
-  /// never be the reason the trigger is there, only add a section to a
+  /// hold a section — Status is there, or there are Artifacts opened lately
+  /// here to switch between. Presence and backlinks are reads, so they can
+  /// never be the reason the trigger is shown, only add a section to a
   /// surface that already had one.
-  bool get _detailsOffered => data?.card.settlement != null;
+  ///
+  /// The recent list widens it to the one case Status cannot reach: an
+  /// Artifact of another server carries no `settled`, and its presence and
+  /// backlinks reads answer nothing, so until this it could never be opened
+  /// at all.
+  bool get _detailsOffered =>
+      data != null &&
+      (data!.card.settlement != null || ArtifactRecentShown.switchable(recent));
 
   /// The signed-in reader as one actor of the presence list.
   ///
@@ -867,6 +895,69 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     return model.someoneElse ? model : null;
   }
 
+  /// The conversation this Artifact is open beside, or null everywhere else
+  /// (the Artifacts home, a `thread` channel, a conversation this reader has
+  /// lost): then nothing is remembered and there is no section (R5, Web's
+  /// `ArtifactConversationContext` of null).
+  ///
+  /// Web provides that context around the conversation's side card alone, so
+  /// its viewer over a **dialog** lists nothing. This judgement is the route's
+  /// (§3e names it), and a dialog over a conversation keeps its channel, so
+  /// one opened there is remembered beside it. The design says this call is
+  /// null "over a dialog", which the code it names is not: `_channelColumn`
+  /// (`artifact_place.dart:80-83`) pairs it with `insideChannelSideArea` to
+  /// mean the side card. Left as designed — a dialog over #design is beside
+  /// #design — and recorded here rather than silently narrowed.
+  RaftChannel? get _recentPlace => ChannelSideCards.conversation(w);
+
+  /// Keeps this Artifact in its conversation's list and reads the list back,
+  /// so the head's gate (R7) and the section see the same rows the store
+  /// holds. Beside no conversation nothing is written and the list is empty.
+  void _rememberRecent() {
+    final shown = data;
+    final place = _recentPlace;
+    if (shown == null || place == null) {
+      recent = const [];
+      return;
+    }
+    // Web's `openedAt`: when the Artifact's place was opened, which this app
+    // already stamps in epoch milliseconds (`DesktopBrowserTabs.nextPlacement`).
+    final opened =
+        ChannelArtifactPlace.of(w).forConversation(place.id)?.openedAt ?? 0;
+    rememberArtifactRecent(
+      w,
+      place.id,
+      ArtifactRecentEntry(
+        id: artifactLinkId(shown.card.id),
+        title: shown.card.title,
+        version: shown.card.version,
+        openedAt: opened > 0 ? opened : _cameUp,
+      ),
+    );
+    recent = recallArtifactRecent(w, place.id);
+  }
+
+  /// The Artifacts opened lately here, or null where there is no section:
+  /// beside no conversation, or fewer than two entries — one is the Artifact
+  /// in front and there is nothing to switch to (R5).
+  ArtifactRecentShown? _recent(ArtifactViewerData? shown) {
+    final place = _recentPlace;
+    if (shown == null ||
+        place == null ||
+        !ArtifactRecentShown.switchable(recent)) {
+      return null;
+    }
+    return ArtifactRecentShown(
+      items: recent,
+      current: artifactLinkId(shown.card.id),
+      where: artifactRecentWhere(place),
+      // Web's "All Artifacts in …" opens the conversation's Files card and is
+      // offered only where the conversation has cards at all
+      // (`ChatPanel.tsx:2211`'s `supportsSideCards`).
+      showAll: ChannelSideCards.enabled(w),
+    );
+  }
+
   /// Everything the Details shows of [shown] now.
   ArtifactDetails _details(ArtifactViewerData? shown) {
     final settlement = shown?.card.settlement;
@@ -889,13 +980,14 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       backlinks: shown == null
           ? null
           : ArtifactBacklinksShown.of(backlinks, w.channelById),
+      recent: _recent(shown),
     );
   }
 
   /// Tells the open Details what it shows now. The [data] setter calls this,
-  /// and so does every write of [settling], of [presence] and of [backlinks]:
-  /// those are everything the surface reads, and it cannot see a [setState] of
-  /// its own host.
+  /// and so does every write of [settling], of [presence], of [backlinks] and
+  /// of [recent]: those are everything the surface reads, and it cannot see a
+  /// [setState] of its own host.
   void _tellDetails() => _detailsModel?.value = _details(data);
 
   /// Reads who is here, once, for a Details that is opening. A failure or a
@@ -1024,6 +1116,31 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     );
   }
 
+  /// Opens another Artifact the recent list names, where this viewer itself
+  /// is, and closes the Details first (§4.C step 4). The Artifact in front is
+  /// not pressable, so nothing here opens what is already open.
+  void _openRecent(String linkId) {
+    final id = parseArtifactId(linkId);
+    if (id == null) return;
+    _closeDetails();
+    unawaited(openWorkspaceArtifact(context, w, ArtifactLinkTarget(id)));
+  }
+
+  /// Web's "All Artifacts in …": the conversation's Files card, where all of
+  /// its Artifacts are (`ChatPanel.tsx:1109 showFilesCard`). Not the
+  /// Artifacts home, which §3e expected and which this app cannot open
+  /// filtered to one conversation anyway (its "By conversation" filter is the
+  /// dashboard's own state, `artifact_dashboard.dart:49`, not an address).
+  void _openAllArtifacts() {
+    final place = _recentPlace;
+    if (place == null) return;
+    _closeDetails();
+    // Web opens the card and leaves it where it is in the stack; already
+    // open, this focuses it.
+    ChannelSideStore.of(w)
+        .setCardOpen(ChannelSideCard.files, true, conversationId: place.id);
+  }
+
   /// The Details' sections, in Web's order (`ArtifactDetailsTitle`'s
   /// `sections`), built with the surface's own context.
   List<ArtifactDetailsSection> _detailsSections(
@@ -1054,6 +1171,22 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         id: 'presence',
         title: raftText(context, "Who's seen it"),
         body: ArtifactPresenceRows(rows: here.rows, onOpen: _openActor),
+      ),
+    if (details.recent case final recent?)
+      ArtifactDetailsSection(
+        id: 'recent',
+        // Web's own two labels (`artifacts.viewer.recent.menuLabel` and
+        // `…menuLabelPlain`), never an invented heading.
+        title: recent.where.isEmpty
+            ? raftText(context, 'Recent Artifacts')
+            : raftFormat(context, 'Recent Artifacts in {conversation}', {
+                'conversation': recent.where,
+              }),
+        body: ArtifactRecentRows(
+          shown: recent,
+          onOpen: _openRecent,
+          onShowAll: recent.showAll ? _openAllArtifacts : null,
+        ),
       ),
   ];
 

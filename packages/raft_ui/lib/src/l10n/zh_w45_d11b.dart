@@ -22,4 +22,10 @@ const Map<String, String> zhCatalogW45D11B = {
   'Original message': '原消息',
   'Shared the link': '发了链接',
   'Shared a file': '发了文件',
+  // apps/artifacts/ArtifactRecentTitle.tsx, artifacts.viewer.recent.*.
+  'Recent Artifacts in {conversation}': '最近在 {conversation} 打开的 Artifact',
+  'Recent Artifacts': '最近打开的 Artifact',
+  '{title}, version {version}, opened {time}': '{title}，版本 {version}，{time}打开',
+  'v{version} · {time}': 'v{version} · {time}',
+  'All Artifacts in {conversation}': '{conversation} 里的所有 Artifact',
 };
