@@ -12,6 +12,10 @@ import 'package:flutter/widgets.dart';
 /// no displaced frame is painted. Works in scroll space, for either direction.
 class RaftReadingAnchorController {
   RenderBox? _row;
+
+  /// The declared key of the held row, when it was captured by one: the row
+  /// is found again by it at each layout ([_heldRow]).
+  String? _rowKey;
   double? _offset;
   ScrollPosition? _position;
   int _layouts = 0;
@@ -24,6 +28,19 @@ class RaftReadingAnchorController {
   final _declared = <String, RenderBox>{};
 
   bool get pending => _row != null;
+
+  /// The list child the hold keeps in place. A row captured by its key is
+  /// looked up by that key: its list item can be rebuilt under it (a card
+  /// that moves on to the next row of a grid of cards lands in another item)
+  /// and it is still the row the reader is reading from. Null when that row
+  /// is not laid out in its list.
+  RenderBox? _heldRow() {
+    final key = _rowKey;
+    if (key == null) return _row;
+    final declared = _declared[key];
+    if (declared == null || !declared.attached) return null;
+    return listChildOf(declared);
+  }
 
   static double? scrollOffsetOf(RenderBox row) {
     final data = row.parentData;
@@ -64,10 +81,15 @@ class RaftReadingAnchorController {
   /// Rows declare themselves, so this needs to know nothing about how the list
   /// builds them: how many lazy slivers it has, whether they carry separators,
   /// or where a row sits inside its own sliver.
+  ///
+  /// Several rows can share one list item (the cards of one row of a grid);
+  /// [order] then picks the first of them in the list's own order, the one a
+  /// reader reads from, as a browser's scroll anchoring picks the first.
   void captureVisibleRow(
     ScrollPosition position,
-    bool Function(String rowKey) holdable,
-  ) {
+    bool Function(String rowKey) holdable, {
+    int Function(String rowKey)? order,
+  }) {
     final anchor = host;
     if (anchor == null || !anchor.attached || !position.hasViewportDimension) {
       return;
@@ -75,7 +97,15 @@ class RaftReadingAnchorController {
     final low = position.pixels,
         high = position.pixels + position.viewportDimension;
     RenderBox? whole, partial;
+    String? wholeKey, partialKey;
     var wholeAt = double.infinity, partialAt = double.infinity;
+    // Whether [rowKey], at [offset], comes before the row held at [at].
+    bool before(String rowKey, double offset, double at, String? held) =>
+        offset < at ||
+        offset == at &&
+            held != null &&
+            order != null &&
+            order(rowKey) < order(held);
     for (final MapEntry(key: rowKey, value: declared) in _declared.entries) {
       if (!declared.attached || !holdable(rowKey)) continue;
       final row = listChildOf(declared);
@@ -85,16 +115,19 @@ class RaftReadingAnchorController {
       final end = offset + row.size.height;
       if (end <= low || offset >= high) continue;
       if (offset >= low && end <= high) {
-        if (offset >= wholeAt) continue;
+        if (!before(rowKey, offset, wholeAt, wholeKey)) continue;
         whole = row;
+        wholeKey = rowKey;
         wholeAt = offset;
-      } else if (offset < partialAt) {
+      } else if (before(rowKey, offset, partialAt, partialKey)) {
         partial = row;
+        partialKey = rowKey;
         partialAt = offset;
       }
     }
-    final row = whole ?? partial;
-    if (row != null) capture(row, position);
+    if (whole ?? partial case final row?) {
+      capture(row, position, rowKey: whole != null ? wholeKey : partialKey);
+    }
   }
 
   void _declare(String rowKey, RenderBox row) => _declared[rowKey] = row;
@@ -103,10 +136,11 @@ class RaftReadingAnchorController {
     if (identical(_declared[rowKey], row)) _declared.remove(rowKey);
   }
 
-  void capture(RenderBox row, ScrollPosition position) {
+  void capture(RenderBox row, ScrollPosition position, {String? rowKey}) {
     final offset = scrollOffsetOf(row);
     if (offset == null) return;
     _row = row;
+    _rowKey = rowKey;
     // The row stays put while (its offset in the list - scroll pixels) holds.
     _offset = offset - position.pixels;
     _position = position;
@@ -118,6 +152,7 @@ class RaftReadingAnchorController {
 
   void clear() {
     _row = null;
+    _rowKey = null;
     _offset = null;
     _position = null;
   }
@@ -192,7 +227,7 @@ class _AnchoredScrollPosition extends ScrollPositionWithSingleContext {
 
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
-    final row = anchor._row, gap = anchor._offset;
+    final row = anchor._heldRow(), gap = anchor._offset;
     if (row != null &&
         gap != null &&
         identical(anchor._position, this) &&
@@ -408,7 +443,12 @@ class RaftListAnchor {
     final unmoved = raftUnmovedRows(keys, {
       for (var i = 0; i < previous.length; i++) previous[i]: i,
     });
-    controller.captureVisibleRow(position, unmoved.contains);
+    final places = {for (var i = 0; i < keys.length; i++) keys[i]: i};
+    controller.captureVisibleRow(
+      position,
+      unmoved.contains,
+      order: (key) => places[key] ?? keys.length,
+    );
   }
 }
 
@@ -490,10 +530,14 @@ class _RenderReadingAnchor extends RenderProxyBox {
   @override
   void performLayout() {
     super.performLayout();
-    final c = controller, row = c._row, before = c._offset;
+    final c = controller, hold = c._row, before = c._offset;
     final position = c._position;
-    if (row == null || before == null || position == null) return;
-    if (!row.attached || !position.hasPixels || ++c._layouts > 8) {
+    if (hold == null || before == null || position == null) return;
+    final row = c._heldRow();
+    if (row == null ||
+        !row.attached ||
+        !position.hasPixels ||
+        ++c._layouts > 8) {
       c.clear();
       return;
     }
@@ -521,7 +565,7 @@ class _RenderReadingAnchor extends RenderProxyBox {
     // Rows below the anchor can settle their height a frame later (grouping,
     // measured content). Keep checking for a few frames, then release.
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (identical(c._row, row) && attached) markNeedsLayout();
+      if (identical(c._row, hold) && attached) markNeedsLayout();
     });
   }
 }
