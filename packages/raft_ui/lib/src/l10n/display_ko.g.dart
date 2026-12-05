@@ -5170,6 +5170,7 @@ const koDisplayCatalog = <String, String>{
   "Withdrew the invite to {email}": "{email}에게 보낸 초대를 철회했어요",
   "Won't notify anyone.": "아무에게도 알리지 않아요.",
   "Workbook sheets": "통합 문서 시트",
+  "Working again since v{version}, a new version since it was settled. Before that, {was}.": "v{version}부터 다시 작업 중이에요. 확정한 뒤에 나온 새 버전이에요. 그전에는 {was}.",
   "Working now": "작업 중",
   "Working...": "처리 중…",
   "Working…": "처리 중…",

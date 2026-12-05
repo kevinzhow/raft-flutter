@@ -5199,6 +5199,7 @@ const jaDisplayCatalog = <String, String>{
   "Withdrew the invite to {email}": "{email} への招待を取り消しました",
   "Won't notify anyone.": "誰にも通知されません。",
   "Workbook sheets": "ワークブックのシート",
+  "Working again since v{version}, a new version since it was settled. Before that, {was}.": "確定後に新しいバージョンが公開されたため、v{version} から再び作業中です。それ以前は、{was}。",
   "Working now": "作業中",
   "Working...": "処理中…",
   "Working…": "処理中…",

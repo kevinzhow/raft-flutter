@@ -306,7 +306,10 @@ class ArtifactCard {
             )
           : null,
       settlement: map.containsKey('settled')
-          ? ArtifactSettlement(ArtifactSettled.fromJson(map['settled']))
+          ? ArtifactSettlement(
+              ArtifactSettled.fromJson(map['settled']),
+              reopened: ArtifactReopened.fromJson(map['reopened']),
+            )
           : null,
     );
   }
@@ -329,7 +332,8 @@ class ArtifactCard {
   final ArtifactSettlement? settlement;
 
   /// Web `withSettled`: the card as this reader's own settle or unsettle left
-  /// it. Only for a card that says Settled at all.
+  /// it. Only for a card that says Settled at all. Either act ends "Working
+  /// again since vN" (the server clears `reopened` on both).
   ArtifactCard withSettled(ArtifactSettled? settled) =>
       copyWith(settlement: ArtifactSettlement(settled));
 
@@ -379,15 +383,37 @@ class ArtifactSettled {
   final int version;
 }
 
+/// ArtifactCard `reopened`: the version that took a settled Artifact back to
+/// Working, and the settle it ended (shared `ArtifactReopened`).
+class ArtifactReopened {
+  const ArtifactReopened({required this.version, required this.was});
+
+  static ArtifactReopened? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final map = _map(json);
+    final was = ArtifactSettled.fromJson(map['was']);
+    return was == null
+        ? null
+        : ArtifactReopened(version: _int(map['version'], 1), was: was);
+  }
+
+  final int version;
+  final ArtifactSettled was;
+}
+
 /// What a card says of Settled (#334). Absent — this object null — exactly
 /// where the card has no `settled` at all: a reader outside the Artifact's
 /// server, or a server without Settled. Then nothing of it is shown or
 /// offered anywhere (Web `settledShown`).
 class ArtifactSettlement {
-  const ArtifactSettlement(this.settled);
+  const ArtifactSettlement(this.settled, {this.reopened});
 
   /// Null: Working (never settled, unsettled, or a new version came since).
   final ArtifactSettled? settled;
+
+  /// Working again: it was settled and a new version took it back to Working.
+  /// Null otherwise, and absent exactly where [settled] is.
+  final ArtifactReopened? reopened;
 }
 
 /// A deleted Artifact as a viewer who could see it before sees a reference

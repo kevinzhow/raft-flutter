@@ -5432,6 +5432,52 @@
       ]
     },
     {
+      "id": "artifact.details",
+      "title": "Workspace Artifact details",
+      "webEntry": "packages/web/src/apps/artifacts/ArtifactDetailsTitle.tsx (Web 1.45.0)",
+      "flutterEntry": "apps/raft_flutter/lib/features/artifacts/artifact_details.dart",
+      "states": [
+        {
+          "state": "loading",
+          "variant": "the surface opens",
+          "web": "no",
+          "flutter": "missing",
+          "parityCase": [],
+          "status": "na",
+          "justification": "Status is drawn at once from the viewer data the surface already has, and the surface has no read of its own, so neither client shows a pending state for it."
+        },
+        {
+          "state": "empty",
+          "variant": "the card says nothing of Settled",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "A reader outside the Artifact's server, or an older Server, gets no `settled` key and then nothing of Settled is shown or offered (artifactSettled.ts:15 settledShown). Status is absent rather than empty, and with no other section the head does not offer the surface at all."
+        },
+        {
+          "state": "error",
+          "variant": "the server refuses a settle",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "A refused settle changes nothing on the pill and says who may in a toast (artifactSettled.ts:134 settleRefusal), as Web does; the surface itself cannot fail to load."
+        },
+        {
+          "state": "partial",
+          "variant": "a list longer than the section shows",
+          "web": "yes",
+          "flutter": "missing",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "impl-diff",
+          "size": "M",
+          "justification": "Web's details folds its longer sections behind 'Show all N'. This surface draws Status only, which is one pill and at most one line, so it has no partly-filled state to compare yet."
+        }
+      ]
+    },
+    {
       "id": "artifact.delete",
       "title": "Delete Artifact confirmation",
       "webEntry": "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx",
@@ -40285,6 +40331,42 @@
         "owner": "Artifact viewer",
         "reason": "WP-ART1 Artifact viewer, cards and attachment save (Web v1.24); compositions of raft_ui parts, real-entry mapping stays with the viewer owner."
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#class:ArtifactDetailsSections": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#class:ArtifactStatusSection": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#function:showArtifactDetails": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#method:ArtifactDetailsSections.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#method:ArtifactStatusSection.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._openDetails": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_settled.dart#class:ArtifactSettledTag": {
         "role": "unresolved",
         "familyRefs": [],
@@ -56822,6 +56904,16 @@
         ],
         "mountStatus": "unresolved",
         "reason": "WP-ART1 entry of the Artifact viewer (Web v1.24); widget tests cover it, no real-entry capture acceptance is inferred."
+      },
+      "screen:artifact.details": {
+        "owner": "Artifact viewer",
+        "kind": "dialog",
+        "lifecycleScreenId": "artifact.details",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#function:showArtifactDetails"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "W45-11-05 Artifact details surface of the viewer (Web v1.45 `ArtifactDetailsTitle`); a sheet below 768 and a dialog card from 768 through showRaftForm, widget tests cover it, no real-entry capture acceptance is inferred."
       },
       "surface:ArtifactViewerActions.setSettled": {
         "owner": "Artifact viewer",

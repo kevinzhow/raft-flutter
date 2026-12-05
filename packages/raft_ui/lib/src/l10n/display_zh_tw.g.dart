@@ -5192,6 +5192,7 @@ const zhTwDisplayCatalog = <String, String>{
   "Withdrew the invite to {email}": "已撤回傳給 {email} 的邀請",
   "Won't notify anyone.": "不會通知任何人。",
   "Workbook sheets": "活頁簿工作表",
+  "Working again since v{version}, a new version since it was settled. Before that, {was}.": "自 v{version} 起又回到進行中：這是定稿後的新版本。在此之前，{was}。",
   "Working now": "工作中",
   "Working...": "處理中…",
   "Working…": "處理中…",
