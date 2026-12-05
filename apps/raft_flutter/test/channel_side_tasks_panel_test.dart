@@ -19,6 +19,8 @@ import 'package:raft_flutter/features/composer_task_mode.dart';
 import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'support/live_frame_stability.dart';
+
 class _Adapter implements HttpClientAdapter {
   final calls = <RequestOptions>[];
   final routes = <String, (int, Object?) Function(RequestOptions)>{};
@@ -581,6 +583,123 @@ void main() {
       first();
       expect(ComposerTaskModeTargets.request('c1'), isFalse);
       expect(calls, ['b', 'a']);
+    });
+  });
+
+  // The idle-push rule (#396): the reader has scrolled down the card's lanes
+  // and touches nothing. A task event moves a task into a lane above them, or
+  // lists a new one above them, or removes one above them. The card's order is
+  // the server's, so the rows may move; the ones under the reader's eyes must
+  // keep their painted place, and keep their elements.
+  group('push while idle', () {
+    final many = [
+      _task(1, 'in_progress'),
+      _task(2, 'in_progress'),
+      for (var n = 3; n <= 42; n++) _task(n, 'todo'),
+    ];
+    bool isRow(String key) => RegExp(r'^message-task-chip-t\d+$').hasMatch(key);
+    Finder panel() => find.byType(ChannelSideTasksPanel);
+    ScrollPosition position(WidgetTester t) => t
+        .state<ScrollableState>(
+          find.descendant(
+            of: panel(),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Scrollable &&
+                  widget.axisDirection == AxisDirection.down,
+            ),
+          ),
+        )
+        .position;
+
+    /// The reader rests part-way down the Todo lane, near enough to the In
+    /// Progress lane above that the list has laid it out.
+    Future<ListSurface> rest(WidgetTester t, WorkspaceController w) async {
+      await _pump(t, w, size: const Size(400, 640));
+      position(t).jumpTo(300);
+      await t.pumpAndSettle();
+      final surface = ListSurface(
+        position: () => position(t),
+        rows: () => paintedRows(t, of: panel(), where: isRow),
+      );
+      final resting = surface.rows();
+      expect(
+        resting.length,
+        greaterThan(3),
+        reason: 'the reader must be resting on a lane of rows',
+      );
+      expect(
+        resting.keys.contains('message-task-chip-t42'),
+        false,
+        reason: 'the reader must have scrolled past the top of the Todo lane',
+      );
+      return surface;
+    }
+
+    for (final (name, push) in [
+      (
+        'a task from below the reader moves to a lane above them',
+        (WorkspaceController w) => (w.client as _Client).emit('task:updated', {
+          'task': _task(3, 'in_progress'),
+        }),
+      ),
+      (
+        'a new task is listed above the reader',
+        (WorkspaceController w) => (w.client as _Client).emit('task:created', {
+          'task': _task(43, 'todo'),
+        }),
+      ),
+      (
+        'a task above the reader is deleted',
+        (WorkspaceController w) =>
+            (w.client as _Client).emit('task:deleted', {'taskId': 't42'}),
+      ),
+    ]) {
+      testWidgets('$name: their rows keep their place', (t) async {
+        final (w, _) = (await t.runAsync(() => _fixture(many)))!;
+        addTearDown(w.dispose);
+        final surface = await rest(t, w);
+        final held = surface.rows().keys.last;
+        final element = t.element(find.byKey(ValueKey(held)));
+        final scroll = position(t);
+
+        final watch = LiveFrameWatch(t, surface);
+        await watch.land(name, Pinning.rows, () => push(w));
+        watch.expectSteady();
+        expect(
+          identical(position(t), scroll),
+          true,
+          reason: 'the card keeps its scroll position, not a new one',
+        );
+        expect(
+          identical(t.element(find.byKey(ValueKey(held))), element),
+          true,
+          reason: 'a row that did not change keeps its element',
+        );
+      });
+    }
+
+    // The other side of the rule: a reader at the top is watching the lanes'
+    // first rows, so a task that lands there is theirs to see.
+    testWidgets('a task that lands at the top while the reader is there is '
+        'shown to them', (t) async {
+      final (w, _) = (await t.runAsync(() => _fixture(many)))!;
+      addTearDown(w.dispose);
+      await _pump(t, w, size: const Size(400, 640));
+      expect(position(t).pixels, position(t).minScrollExtent);
+      (w.client as _Client).emit('task:created', {
+        'task': _task(44, 'in_progress'),
+      });
+      await t.pumpAndSettle();
+      expect(position(t).pixels, position(t).minScrollExtent);
+      final rows = paintedRows(t, of: panel(), where: isRow);
+      final arrived = rows['message-task-chip-t44'];
+      expect(arrived, isNotNull, reason: 'the new task is in view');
+      expect(
+        rows.values.every((row) => row.top >= arrived!.top),
+        true,
+        reason: 'the new task is the first row the reader sees',
+      );
     });
   });
 }
