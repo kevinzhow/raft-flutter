@@ -4,12 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/test_themes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_global_server_selector_test.dart' show RootFixture;
+import 'source_feedback_store_test.dart' as feedback;
 
 const betaMemory = '/s/beta/settings/account?opaque=keep#resume';
-const betaMemoryKey =
-    'raft.server-surface.https%3A%2F%2Ffixture.invalid.alice.b';
+const _surfaceMemory =
+    'raft.server-surface.https%3A%2F%2Ffixture.invalid.alice';
+const betaMemoryKey = '$_surfaceMemory.b';
+const alphaMemoryKey = '$_surfaceMemory.a';
+const feedbackTicket = '/settings/feedback/ticket/${feedback.first}';
 
 Future<void> openMenu(WidgetTester t, double width) async {
   // Wide layout (>= 768, the Raft pack's `shell.browserTopBar: shown`, no
@@ -33,6 +38,83 @@ Future<void> openMenu(WidgetTester t, double width) async {
 }
 
 void main() {
+  testWidgets('cold start restores an old feedback ticket slot as the list', (
+    t,
+  ) async {
+    final f = RootFixture();
+    f.overrides['GET /product-feedback/tickets'] = (_) => feedback.page([]);
+    try {
+      await f.mount(
+        t,
+        'light',
+        1280,
+        cachedSession: true,
+        preferences: {
+          '$_surfaceMemory.last': 'alpha',
+          alphaMemoryKey: '/s/alpha$feedbackTicket?platform=android#resume',
+        },
+      );
+      expect(
+        f.router(t).currentConfiguration.toString(),
+        '/s/alpha/settings/feedback',
+      );
+      expect(find.byKey(const Key('feedback-new')), findsOneWidget);
+      expect(
+        f.adapter.calls.any((c) => c.path.endsWith('/${feedback.first}')),
+        isFalse,
+      );
+    } finally {
+      await f.close(t);
+    }
+  });
+
+  testWidgets(
+    'the server switch recalls the feedback list but explicit links open tickets',
+    (t) async {
+      final f = RootFixture();
+      final id = feedback.first;
+      f.overrides['GET /product-feedback/tickets'] = (_) =>
+          feedback.page([feedback.ticket(id, unread: false)], unread: 0);
+      f.overrides['GET /product-feedback/tickets/$id'] = (_) =>
+          feedback.detail(id);
+      try {
+        await f.mount(
+          t,
+          'light',
+          1280,
+          uri: Uri.parse('/s/alpha$feedbackTicket'),
+          preferences: {betaMemoryKey: '/s/beta/settings/feedback/new#resume'},
+        );
+        expect(
+          f.router(t).currentConfiguration.toString(),
+          '/s/alpha$feedbackTicket',
+        );
+        final detail = find.byKey(ValueKey('feedback-detail-$id'));
+        expect(detail, findsOneWidget);
+
+        await openMenu(t, 1280);
+        await t.tap(find.byKey(const ValueKey('server-menu-row-b')));
+        await f.flush(t);
+        final beta = f.router(t).currentConfiguration.toString();
+        final betaList = t.any(find.byKey(const Key('feedback-new')));
+
+        await openMenu(t, 1280);
+        await t.tap(find.byKey(const ValueKey('server-menu-row-a')));
+        await f.flush(t);
+        final alpha = f.router(t).currentConfiguration.toString();
+        final alphaList = t.any(find.byKey(const Key('feedback-new')));
+        final prefs = (await t.runAsync(SharedPreferences.getInstance))!;
+        expect(beta, '/s/beta/settings/feedback');
+        expect(betaList, isTrue);
+        expect(alpha, '/s/alpha/settings/feedback');
+        expect(alphaList, isTrue);
+        expect(prefs.getString(alphaMemoryKey), '/s/alpha/settings/feedback');
+      } finally {
+        await f.close(t);
+      }
+    },
+  );
+
   for (final theme in raftThemeMatrix(['light', 'dark'])) {
     testWidgets(
       '[K08m] actual RaftApp $theme invalid server memory PUSHes accepted desktop root then REPLACEs the first real channel',

@@ -125,36 +125,40 @@ void main() {
     },
   );
 
-  testWidgets(
-    'the Settings rail returns to the feedback list after reading a ticket',
-    (t) async {
-      final (w, api) = await pageFixture(t, section: 'chat');
-      final id = feedback.first;
-      api.routes['GET /agents'] = (_) => [];
-      api.routes['GET /servers/s1/members'] = (_) => [];
-      api.routes['GET /product-feedback/tickets'] = (_) =>
-          feedback.page([feedback.ticket(id, unread: false)], unread: 0);
-      api.routes['GET /product-feedback/tickets/$id'] = (_) =>
-          feedback.detail(id);
-      w.navigation.navigate(at('/settings/feedback/ticket/$id'));
-      await mountShell(t, w, false);
-      final detail = find.byKey(ValueKey('feedback-detail-$id'));
-      expect(detail, findsOneWidget);
+  for (final leaveSettings in [false, true]) {
+    testWidgets(
+      'the Settings rail returns to the feedback list (leave first: $leaveSettings)',
+      (t) async {
+        final (w, api) = await pageFixture(t, section: 'chat');
+        final id = feedback.first;
+        api.routes['GET /agents'] = (_) => [];
+        api.routes['GET /servers/s1/members'] = (_) => [];
+        api.routes['GET /product-feedback/tickets'] = (_) =>
+            feedback.page([feedback.ticket(id, unread: false)], unread: 0);
+        api.routes['GET /product-feedback/tickets/$id'] = (_) =>
+            feedback.detail(id);
+        w.navigation.navigate(at('/settings/feedback/ticket/$id'));
+        await mountShell(t, w, false);
+        final detail = find.byKey(ValueKey('feedback-detail-$id'));
+        expect(detail, findsOneWidget);
 
-      await t.tap(find.byKey(const Key('rail-activity')));
-      await t.pumpAndSettle();
-      expect(w.location.route, RaftRoute.activity);
-      await t.tap(find.byKey(const Key('rail-settings')));
-      await t.pumpAndSettle();
-      final returned = w.location.toString();
-      final listVisible = t.any(find.byKey(const Key('feedback-new')));
-      final detailVisible = t.any(detail);
-      await retire(t);
-      expect(returned, '/s/demo/settings/feedback');
-      expect(listVisible, isTrue);
-      expect(detailVisible, isFalse);
-    },
-  );
+        if (leaveSettings) {
+          await t.tap(find.byKey(const Key('rail-activity')));
+          await t.pumpAndSettle();
+          expect(w.location.route, RaftRoute.activity);
+        }
+        await t.tap(find.byKey(const Key('rail-settings')));
+        await t.pumpAndSettle();
+        final returned = w.location.toString();
+        final listVisible = t.any(find.byKey(const Key('feedback-new')));
+        final detailVisible = t.any(detail);
+        await retire(t);
+        expect(returned, '/s/demo/settings/feedback');
+        expect(listVisible, isTrue);
+        expect(detailVisible, isFalse);
+      },
+    );
+  }
 
   testWidgets(
     'the wide rail reopens the last member, and Chat the open conversation',
