@@ -17,6 +17,8 @@ import 'package:path/path.dart' as p;
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/account_data_privacy_section.dart';
+import 'package:raft_flutter/features/data_export_section.dart'
+    show dataExportFiles;
 import 'package:raft_flutter/platform/attachment_files.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -211,7 +213,7 @@ class _SlowStoreAdapter implements HttpClientAdapter {
 AttachmentFiles _androidFiles({
   required HttpClientAdapter store,
   required Directory staging,
-}) => AttachmentFiles(
+}) => dataExportFiles(
   androidSave: true,
   dio: Dio()..httpClientAdapter = store,
   stagingDirectory: () async => staging,
@@ -1106,7 +1108,50 @@ void main() {
     });
   });
 
-  group('what a download answer may be', () {});
+  group('what a download answer may be', () {
+    testWidgets('on Android, a part cut off on the way leaves no empty or '
+        'half file where the person chose to save it', (t) async {
+      final channel = <String>[];
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        AttachmentFiles.channel,
+        (call) async {
+          channel.add(call.method);
+          if (call.method == 'chooseSave') {
+            final args = call.arguments as Map;
+            return args['trackIncomplete'] == true
+                ? {'uri': 'content://saved/one.zip', 'saveToken': 't1'}
+                : 'content://saved/one.zip';
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          AttachmentFiles.channel,
+          null,
+        ),
+      );
+      final store = _SlowStoreAdapter();
+      addTearDown(store.body.close);
+      final dir = Directory.systemTemp.createTempSync('raft-export-android');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) =>
+            (200, {'url': 'https://store.invalid/one.zip'}),
+      });
+      await _pump(
+        t,
+        w,
+        files: _androidFiles(store: store, staging: dir),
+      );
+      await t.tap(_download(1));
+      await _until(t, () => store.asked);
+      await t.pumpWidget(const SizedBox());
+      await _until(t, () => channel.contains('discardSave'));
+      expect(channel, contains('discardSave'));
+    });
+  });
 
   group('the dialog, step by step', () {});
 
