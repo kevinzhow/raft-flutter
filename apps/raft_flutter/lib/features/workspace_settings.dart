@@ -268,6 +268,7 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
           RaftGlyph.user,
           (_) => AccountSettings(controller: w, onLogout: widget.onLogout),
           labelKey: 'settings.tabs.account',
+          desktopContentTop: RaftDesktopMetrics.pageTop,
         ),
         RaftSettingsDestination(
           'language-region',
