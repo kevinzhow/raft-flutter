@@ -1,0 +1,311 @@
+// An installed app's update that waits on an admin (Web 1.45
+// features/apps/AppUpdateReviewDialog.tsx, appUpdateReview.ts): the review
+// shows a section per kind of change (login scopes, data groups, the agent
+// text, the card buttons' address) at once, and Approve update sends every
+// expectation Web sends (components/settings/AppNotificationsControls.tsx
+// `save`: expected_scopes, expected_groups, expected_text_revision_id and
+// expected_action_endpoint, lib/appPermissionExpectation.ts
+// `expectedActionEndpointBody`).
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/app_install_expectation.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/installed_app_permissions.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+import 'parity/cases/screens/screen_fixture.dart';
+
+const _path = '/integrations/marketplace/app-1/install/app-notifications';
+const _old = 'https://garden.example/actions';
+const _new = 'https://garden.example/actions/v2';
+const _newer = 'https://garden.example/actions/v3';
+
+class _Client extends ScreenFixtureClient {
+  _Client(super.route) : super(user: const {'id': 'owner'}, server: 'server');
+
+  final approvals = <Object?>[];
+  Object? refusal;
+
+  @override
+  Future<dynamic> request(
+    String method,
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? query,
+    bool authorized = true,
+    bool retried = false,
+    UploadCancellation? cancellation,
+    void Function(int, int)? onSendProgress,
+    Map<String, dynamic>? headers,
+    bool acceptServerExit = false,
+    Duration? receiveTimeout,
+  }) {
+    if (method == 'PUT' && path == '$_path/grant') {
+      approvals.add(data);
+      final error = refusal;
+      if (error != null) {
+        refusal = null;
+        return Future<dynamic>.error(error);
+      }
+    }
+    return super.request(method, path, data: data, query: query);
+  }
+}
+
+Map<String, Object?> _state({
+  bool approved = false,
+  String endpoint = _new,
+}) => {
+  'approval_required': !approved,
+  'requested_scopes': ['openid', 'agent:read'],
+  'approved_scopes': approved
+      ? ['openid', 'agent:read']
+      : ['openid', 'profile'],
+  'requested_groups': ['server', 'computer'],
+  'approved_groups': approved ? ['server', 'computer'] : ['server', 'channel'],
+  'prompt_text': {
+    'confirmation_required': !approved,
+    'confirmed': {
+      'id': 'garden-old',
+      'name': 'Garden',
+      'when_to_use': 'Answer questions about plants.',
+    },
+    'current': {
+      'id': 'garden-revision',
+      'name': 'Garden',
+      'when_to_use': 'Answer questions about the greenhouse.',
+    },
+  },
+  'action_endpoint': {
+    'current': endpoint,
+    'allowed': approved ? endpoint : _old,
+    'state': approved ? 'allowed' : 'endpoint_changed',
+  },
+};
+
+Future<_Client> _mount(
+  WidgetTester tester,
+  Map<String, Object?> Function() state, {
+  List<String?>? errors,
+}) async {
+  final client = _Client((method, path, _) {
+    if (path == '/feature-flags/evaluate') {
+      return {
+        'evaluations': [
+          {'key': 'app_prompt_text_consent', 'enabled': true},
+        ],
+      };
+    }
+    if (path == _path) return state();
+    return const <String, Object?>{};
+  });
+  final workspace = WorkspaceController(client)
+    ..server = RaftRecord({'id': 'server', 'role': 'owner'});
+  addTearDown(workspace.dispose);
+  addTearDown(client.dispose);
+  tester.view.physicalSize = const Size(1000, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: InstalledAppPermissions(
+            controller: workspace,
+            clientId: 'app-1',
+            appName: 'Garden',
+            service: 'garden',
+            topInset: 0,
+            groupLabel: (group) => group,
+            onError: (message) => errors?.add(message),
+            onUpdated: () async {},
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return client;
+}
+
+/// The endpoint to check, in its copyable box (which breaks it anywhere).
+Finder _address(String url) => find.byWidgetPredicate(
+  (widget) => widget is RaftCopyableCode && widget.command == url,
+);
+
+void main() {
+  group('Approve update expectation', () {
+    test('carries the changed card-button address shown, beside the set and '
+        'the text revision', () {
+      expect(
+        const AppInstallExpectation(
+          scopes: ['openid'],
+          groups: ['server'],
+          textRevisionId: 'garden-revision',
+          actionEndpoint: _new,
+        ).body,
+        {
+          'expected_scopes': ['openid'],
+          'expected_groups': ['server'],
+          'expected_text_revision_id': 'garden-revision',
+          'expected_action_endpoint': _new,
+        },
+      );
+      expect(const AppInstallExpectation(scopes: ['openid'], groups: []).body, {
+        'expected_scopes': ['openid'],
+        'expected_groups': <String>[],
+      });
+    });
+
+    test('re-allows an address only while the app changed it', () {
+      expect(
+        changedActionEndpoint({
+          'current': _new,
+          'allowed': _old,
+          'state': 'endpoint_changed',
+        }),
+        (current: _new, allowed: _old),
+      );
+      expect(
+        changedActionEndpoint({
+          'current': _new,
+          'allowed': null,
+          'state': 'endpoint_changed',
+        }),
+        (current: _new, allowed: null),
+      );
+      for (final raw in [
+        {'current': _new, 'allowed': _new, 'state': 'allowed'},
+        {'current': _new, 'allowed': null, 'state': 'not_allowed'},
+        {'current': null, 'allowed': _old, 'state': 'endpoint_changed'},
+        {'current': _new, 'state': 'something_new'},
+        null,
+        'endpoint_changed',
+      ]) {
+        expect(changedActionEndpoint(raw), isNull, reason: '$raw');
+      }
+    });
+  });
+
+  testWidgets('the review shows every kind of change at once and Approve '
+      'update sends all of it', (tester) async {
+    var approved = false;
+    final client = await _mount(tester, () => _state(approved: approved));
+
+    for (final section in ['scopes', 'groups', 'text', 'endpoint']) {
+      expect(
+        find.byKey(ValueKey('app-update-review-$section')),
+        findsOneWidget,
+        reason: section,
+      );
+    }
+    final scopes = find.byKey(const ValueKey('app-update-review-scopes'));
+    final groups = find.byKey(const ValueKey('app-update-review-groups'));
+    Finder change(Finder section, String value, String mark) => find.descendant(
+      of: section,
+      matching: find.byKey(ValueKey('app-update-item-$mark-$value')),
+    );
+    expect(change(scopes, 'agent:read', 'added'), findsOneWidget);
+    expect(change(scopes, 'profile', 'removed'), findsOneWidget);
+    expect(change(groups, 'computer', 'added'), findsOneWidget);
+    expect(change(groups, 'channel', 'removed'), findsOneWidget);
+    expect(find.text('Newly requested'), findsNWidgets(2));
+    expect(find.text('Dropped'), findsNWidgets(2));
+    // What it keeps is folded behind one row per kind.
+    expect(change(scopes, 'openid', 'unchanged'), findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey('app-update-review-scopes-unchanged-toggle')),
+    );
+    await tester.pumpAndSettle();
+    expect(change(scopes, 'openid', 'unchanged'), findsOneWidget);
+
+    expect(
+      find.textContaining('Answer questions about the greenhouse.'),
+      findsOneWidget,
+    );
+    final endpoint = find.byKey(const ValueKey('app-update-review-endpoint'));
+    expect(
+      find.descendant(of: endpoint, matching: _address(_new)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: endpoint, matching: find.text(_old)),
+      findsOneWidget,
+    );
+    expect(find.text('New address'), findsOneWidget);
+    expect(
+      find.text(
+        'Removed permissions take effect now, without approval. Until you '
+        'approve, agents keep using the current version.',
+      ),
+      findsOneWidget,
+    );
+
+    final approve = find.byKey(const ValueKey('app-update-review-approve'));
+    approved = true;
+    await tester.tap(approve);
+    await tester.pumpAndSettle();
+    expect(client.approvals, [
+      {
+        'expected_scopes': ['openid', 'agent:read'],
+        'expected_groups': ['server', 'computer'],
+        'expected_text_revision_id': 'garden-revision',
+        'expected_action_endpoint': _new,
+      },
+    ]);
+    expect(approve, findsNothing);
+    expect(
+      find.byKey(const ValueKey('app-update-review-endpoint')),
+      findsNothing,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('an address the app changed again after it was shown says so '
+      'and the next approval sends the new one', (tester) async {
+    var endpoint = _new;
+    final errors = <String?>[];
+    final client = await _mount(
+      tester,
+      () => _state(endpoint: endpoint),
+      errors: errors,
+    );
+    client.refusal = RaftApiException.response(
+      'Conflict',
+      status: 409,
+      body: {
+        'error': "This app's permissions changed",
+        'code': 'APP_PERMISSIONS_CHANGED',
+        'current_scopes': ['openid', 'agent:read'],
+        'current_groups': ['server', 'computer'],
+        'current_text_revision_id': 'garden-revision',
+        'current_action_endpoint': {
+          'current': _newer,
+          'allowed': _old,
+          'state': 'endpoint_changed',
+        },
+      },
+    );
+    endpoint = _newer;
+    await tester.tap(find.byKey(const ValueKey('app-update-review-approve')));
+    await tester.pumpAndSettle();
+    expect(
+      errors.last,
+      'This app changed its card button address just now. Check the new '
+      'address, then approve again.',
+    );
+    expect(_address(_newer), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('app-update-review-approve')));
+    await tester.pumpAndSettle();
+    expect(
+      [
+        for (final body in client.approvals)
+          (body! as Map)['expected_action_endpoint'],
+      ],
+      [_new, _newer],
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}

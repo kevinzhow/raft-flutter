@@ -178,6 +178,9 @@ Map<String, dynamic> _errorDetails(Map? body, int? status) {
     'current_groups',
     'current_text_revision_id',
     'current_text',
+    // Approve update's 409: the card-button endpoint as it stands now
+    // (`{current, allowed, state}`, Web `appActionEndpointChangedCurrent`).
+    'current_action_endpoint',
     // Account deletion (routes/accountDeletion.ts): the 403 `scheduledFor`,
     // and the 409 `sole_owner_servers` list of servers to hand over first.
     'scheduledFor',

@@ -22,9 +22,10 @@ List<String> effectiveAllowedOAuthScopes(Object? allowedScopes) {
   return scopes.isEmpty ? [...raftOAuthDefaultAllowedScopes] : scopes;
 }
 
-/// What installing a Marketplace app confirms: the login scopes and data
-/// groups the person was shown, and the prompt-text revision while
-/// app_prompt_text_consent is on.
+/// What installing a Marketplace app or approving its update confirms: the
+/// login scopes and data groups the person was shown, the prompt-text revision
+/// while app_prompt_text_consent is on, and (Approve update only) the changed
+/// card-button endpoint shown.
 ///
 /// Server v1.24.0 routes/integrations.ts:1242-1246 refuses an install without
 /// `expected_scopes` and `expected_groups` (400 EXPECTED_PERMISSIONS_REQUIRED,
@@ -37,6 +38,7 @@ class AppInstallExpectation {
     required this.scopes,
     required this.groups,
     this.textRevisionId,
+    this.actionEndpoint,
   });
 
   /// From an app record's `allowedScopes`, `appNotificationGroups` and
@@ -55,12 +57,30 @@ class AppInstallExpectation {
   final List<String> scopes, groups;
   final String? textRevisionId;
 
+  /// The changed card-button endpoint Approve update shows and re-allows
+  /// (Web `expectedActionEndpointBody`, lib/appPermissionExpectation.ts:106).
+  final String? actionEndpoint;
+
   Map<String, Object?> get body => {
     'expected_scopes': scopes,
     'expected_groups': groups,
     'expected_text_revision_id': ?textRevisionId,
+    'expected_action_endpoint': ?actionEndpoint,
   };
 }
+
+/// `action_endpoint` of GET .../install/app-notifications, while the app
+/// changed it after this Server allowed it (`endpoint_changed`, part of
+/// `approval_required`): the endpoint Approve update re-allows and the one
+/// allowed before. Null in any other state or shape (Web
+/// `changedActionEndpoint(readAppActionEndpoint(raw))`).
+({String current, String? allowed})? changedActionEndpoint(Object? raw) =>
+    switch (raw) {
+      {'state': 'endpoint_changed', 'current': final String current}
+          when current.isNotEmpty =>
+        (current: current, allowed: _text(raw['allowed'])),
+      _ => null,
+    };
 
 /// Web reads app_prompt_text_consent for the installing server
 /// (HumanLoginSetupPage `readServerFeatureFlag(entry.server.id, …)`,
@@ -88,10 +108,13 @@ Future<bool> appPromptTextConsent(RaftClient client, String serverId) async {
 /// not current, else null. A 409 whose text revision differs from the one
 /// sent ([sentTextRevisionId], Web `appTextChangedCurrent`) is a text change;
 /// any other 409 a permission change, worded per surface ([permissionsChanged]).
+/// Before both, a 409 whose card-button endpoint changed again after the one
+/// sent ([sentActionEndpoint], Web `appActionEndpointChangedCurrent`).
 String? appInstallRefusal(
   Object error, {
   required String? sentTextRevisionId,
   required String permissionsChanged,
+  String? sentActionEndpoint,
 }) {
   if (error is! RaftApiException) return null;
   final code = error.details['code'];
@@ -100,6 +123,15 @@ String? appInstallRefusal(
         'permissions, then try again.';
   }
   if (error.status != 409 || code != 'APP_PERMISSIONS_CHANGED') return null;
+  final endpoint = changedActionEndpoint(
+    error.details['current_action_endpoint'],
+  )?.current;
+  if (sentActionEndpoint != null &&
+      endpoint != null &&
+      endpoint != sentActionEndpoint) {
+    return 'This app changed its card button address just now. Check the new '
+        'address, then approve again.';
+  }
   final revision = _text(error.details['current_text_revision_id']);
   return sentTextRevisionId != null &&
           revision != null &&

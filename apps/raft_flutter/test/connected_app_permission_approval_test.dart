@@ -133,6 +133,7 @@ void main() {
           return {
             'approval_required': !approved,
             'requested_scopes': ['openid', 'agent:read'],
+            'approved_scopes': ['openid', if (approved) 'agent:read'],
             'new_scopes': approved ? [] : ['agent:read'],
             'requested_groups': ['server', 'computer'],
             'approved_groups': ['server', if (approved) 'computer'],
@@ -171,25 +172,19 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(listingReads, 1);
-      expect(
-        find.text('Approving the update approves all of this:'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Approve Update also confirms this text.'),
-        findsOneWidget,
-      );
-      expect(find.text('Login scopes'), findsOneWidget);
-      expect(find.text('New in this update'), findsNWidgets(2));
+      expect(find.text('Update waiting for approval.'), findsOneWidget);
+      expect(find.text('Sign-in and agent permissions'), findsOneWidget);
+      expect(find.text('Server data it reads on its own'), findsOneWidget);
+      expect(find.text('Newly requested'), findsNWidgets(2));
       final newBadges = tester.widgetList<RaftBadge>(
         find.ancestor(
-          of: find.text('New in this update'),
+          of: find.text('Newly requested'),
           matching: find.byType(RaftBadge),
         ),
       );
       expect(newBadges.map((badge) => badge.appearance), [
-        RaftBadgeRecipeAppearance.outline,
-        RaftBadgeRecipeAppearance.outline,
+        RaftBadgeRecipeAppearance.soft,
+        RaftBadgeRecipeAppearance.soft,
       ]);
       expect(
         tester.getTopLeft(find.text('App permissions')).dy,
@@ -216,10 +211,7 @@ void main() {
         },
       ]);
       expect(approve, findsNothing);
-      expect(
-        find.text('Approve Update also confirms this text.'),
-        findsNothing,
-      );
+      expect(find.text('Update waiting for approval.'), findsNothing);
       await tester.tap(find.text('Close').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Garden'));

@@ -14,6 +14,17 @@ const _groupSummary = {
   'agent_reminder_write': 'Write due reminders (official apps only)',
 };
 
+/// What a login scope lets an app do, in plain words (English catalog source).
+String connectedAppScopeDescription(String scope) =>
+    integrationScopeCopy[scope] ??
+    (scope == 'agent:action_request:write'
+        ? "Lets the app ask the one agent you authorize to take an action. Reserved: Raft doesn't use it yet."
+        : 'Raft has no description for this scope.');
+
+/// What a data group covers (English catalog source).
+String connectedAppGroupSummary(String group) =>
+    _groupSummary[group] ?? 'Raft has no description for this data group.';
+
 class ConnectedAppPermissionSet extends StatelessWidget {
   const ConnectedAppPermissionSet({
     super.key,
@@ -90,41 +101,30 @@ class ConnectedAppPermissionSet extends StatelessWidget {
             permissions.scopes,
             newScopes,
             code,
-            (scope) =>
-                integrationScopeCopy[scope] ??
-                (scope == 'agent:action_request:write'
-                    ? "Lets the app ask the one agent you authorize to take an action. Reserved: Raft doesn't use it yet."
-                    : 'Raft has no description for this scope.'),
+            connectedAppScopeDescription,
           ),
         ),
         RaftDescriptionEntry(
           tr('Data access'),
           '',
-          detailsChild: lines(
-            permissions.groups,
-            newGroups,
-            (group) {
-              final label = appNotificationGroupLabels[group];
-              if (label == null) {
-                return code(group);
-              }
-              return Text(
-                group == 'agent_reminder_write'
-                    ? tr(label)
-                    : raftFormat(context, '{resource} · read', {
-                        'resource': tr(label),
-                      }),
-                style: tokens.scale(
-                  RaftTypeScale.callout,
-                  weight: FontWeight.w600,
-                  color: tokens.ui.foreground,
-                ),
-              );
-            },
-            (group) =>
-                _groupSummary[group] ??
-                'Raft has no description for this data group.',
-          ),
+          detailsChild: lines(permissions.groups, newGroups, (group) {
+            final label = appNotificationGroupLabels[group];
+            if (label == null) {
+              return code(group);
+            }
+            return Text(
+              group == 'agent_reminder_write'
+                  ? tr(label)
+                  : raftFormat(context, '{resource} · read', {
+                      'resource': tr(label),
+                    }),
+              style: tokens.scale(
+                RaftTypeScale.callout,
+                weight: FontWeight.w600,
+                color: tokens.ui.foreground,
+              ),
+            );
+          }, connectedAppGroupSummary),
         ),
       ],
     );
