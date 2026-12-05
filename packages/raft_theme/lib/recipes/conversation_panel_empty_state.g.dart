@@ -1,96 +1,40 @@
-// GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
-// tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `conversationPanelEmptyState`.
+// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `conversationPanelEmptyState`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
+// dart format off
 /// Resolved slots of [RaftConversationPanelEmptyStateRecipe].
 class RaftConversationPanelEmptyStateRecipeStyle {
   const RaftConversationPanelEmptyStateRecipeStyle({
-    required this.root,
-    required this.brand,
-    required this.brandMark,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `brand`.
-  final RaftSlotStyle brand;
-
-  /// Slot `brandMark`.
-  final RaftSlotStyle brandMark;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'brand': brand,
-    'brandMark': brandMark,
-  };
+    required this.root, required this.brand, required this.brandMark});
+  final RaftSlotStyle root, brand, brandMark;
+  Map<String, RaftSlotStyle> get slots => {'root': root, 'brand': brand, 'brandMark': brandMark};
 }
 
 /// raft-ui recipe `conversationPanelEmptyState` (`dist/components/conversation-panel/conversation-panel-empty-state.mjs`, index.mjs:6014).
 ///
 /// Used by: ConversationPanelEmptyState, ConversationPanelEmptyStateBrand, ConversationPanelEmptyStateBrandMark.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftConversationPanelEmptyStateRecipe {
   static const String recipeName = 'conversationPanelEmptyState';
   static const List<String> slotNames = ['root', 'brand', 'brandMark'];
   static const List<RaftRecipeAxis> axes = [];
-
-  static const _recipe = RaftGeneratedRecipe(
-    raftRecipeEngine,
-    recipeName,
-    slotNames,
-    axes,
-    _lists,
-    _combos,
-  );
+  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos);
 
   static RaftConversationPanelEmptyStateRecipeStyle resolve({
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
+    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens
   }) {
     final s = _recipe.resolveSlots([], states, tokens);
-    return RaftConversationPanelEmptyStateRecipeStyle(
-      root: s[0],
-      brand: s[1],
-      brandMark: s[2],
-    );
+    return RaftConversationPanelEmptyStateRecipeStyle(root: s[0], brand: s[1], brandMark: s[2]);
   }
 
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
-  static Map<String, RaftSlotStyle> resolveProps(
-    Map<String, String?> props, {
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
-  }) => _recipe.resolveNamedSlots(props, states, tokens);
+  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);
 
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
+  /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [
-      1442,
-      1730,
-      2166,
-      2188,
-      1443,
-      1446,
-      1926,
-      1931,
-      2672,
-      1508,
-      2471,
-      2499,
-      1498,
-      2690,
-      1491,
-      2237,
-      2684,
-    ],
+    [1442, 1730, 2166, 2188, 1443, 1446, 1926, 1931, 2672, 1508, 2471, 2499, 1498, 2690, 1491, 2237, 2684],
     [2579, 2054, 1908, 2545, 2335, 2681],
     [2511, 1442, 1926, 1931, 346, 366, 2604, 2328, 2545, 356, 358],
   ];

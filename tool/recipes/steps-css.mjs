@@ -78,12 +78,45 @@ const v=n=>{
  }
 };
 const axisDart=axes.map(a=>`    RaftRecipeAxis(${quote(a.name)}, [${a.values.map(quote)}], ${quote(a.defaultValue)}, false),`).join('\n');
-let dart=`// GENERATED from published raft-ui ${pkg.version} Steps CSS; do not edit.\n// Source SHA256 ${sha(css)}\n// Regenerate with tool/recipes/run. No tv recipe or global utility indices.\n// ignore_for_file: type=lint\nimport 'recipe_runtime.dart';\n\nenum RaftStepsCssStatus { wait, process, finish, error }\nenum RaftStepsCssOrientation { horizontal, vertical }\n\nabstract final class RaftStepsCssRecipe {\n  // Registry metadata describes CSS model axes, not a tailwind-variants recipe.\n  static const String recipeName = 'stepsCss';\n  static const List<RaftRecipeAxis> axes = [\n${axisDart}\n  ];\n  static const sourceSha256 = '${sha(css)}';\n  static const slotNames = ${JSON.stringify(STEPS_SLOTS).replaceAll('"',"'")};\n  static Map<String, RaftSlotStyle> resolve({\n    RaftStepsCssStatus status = RaftStepsCssStatus.${defaults.status},\n    RaftStepsCssOrientation orientation = RaftStepsCssOrientation.${defaults.orientation},\n    bool last = ${defaults.last}, bool clickable = ${defaults.clickable}, bool disabled = ${defaults.disabled},\n    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens,\n  }) {\n    final index = ((((orientation.index * 4 + status.index) * 2 + (last ? 1 : 0)) * 2 + (clickable ? 1 : 0)) * 2 + (disabled ? 1 : 0));\n    final list = _lists[index];\n    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: _engine.resolveSlot([list[i]], states, tokens)};\n  }\n}\n\n`;
+let dart=`// GENERATED from published raft-ui ${pkg.version} Steps CSS; do not edit.\n// Source SHA256 ${sha(css)}\n// Regenerate with tool/recipes/run. No tv recipe or global utility indices.\n// ignore_for_file: type=lint\nimport 'recipe_runtime.dart';\n\n// The tables below are laid out by this generator, one row per line.\n// dart format off\nenum RaftStepsCssStatus { wait, process, finish, error }\nenum RaftStepsCssOrientation { horizontal, vertical }\n\nabstract final class RaftStepsCssRecipe {\n  // Registry metadata describes CSS model axes, not a tailwind-variants recipe.\n  static const String recipeName = 'stepsCss';\n  static const List<RaftRecipeAxis> axes = [\n${axisDart}\n  ];\n  static const sourceSha256 = '${sha(css)}';\n  static const slotNames = ${JSON.stringify(STEPS_SLOTS).replaceAll('"',"'")};\n  static Map<String, RaftSlotStyle> resolve({\n    RaftStepsCssStatus status = RaftStepsCssStatus.${defaults.status},\n    RaftStepsCssOrientation orientation = RaftStepsCssOrientation.${defaults.orientation},\n    bool last = ${defaults.last}, bool clickable = ${defaults.clickable}, bool disabled = ${defaults.disabled},\n    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens,\n  }) {\n    final index = ((((orientation.index * 4 + status.index) * 2 + (last ? 1 : 0)) * 2 + (clickable ? 1 : 0)) * 2 + (disabled ? 1 : 0));\n    final list = _lists[index];\n    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: _engine.resolveSlot([list[i]], states, tokens)};\n  }\n}\n\n`;
+// The published CSS repeats a slot's whole condition and declaration block in
+// every configuration that differs from it only by a state, so the same
+// literals would otherwise be written out thousands of times. Anything used
+// more than once shares a constant, as the tv utility table does:
+//   _vN  a CSS value          _dN  one declaration
+//   _sN  a declaration set    _cN  a condition set
+// The type names say nothing per row either, so they use the same aliases the
+// tv utility table does: _U = RaftUtility, _S = RaftUtilityStatus,
+// _L = RaftLayer, _D = RaftDecl.
+// gen_dart.mjs pools values and sets but not single declarations, because its
+// declarations are nearly all distinct; here 1242 declaration writes come from
+// 150 distinct declarations, so pooling them pays.
+const declText=([p,n])=>`_D(${quote(p)}, _v${n})`;
+const shared=(keyOf,prefix,render)=>{
+ const counts=new Map(),names=new Map(),declarations=[];
+ const keys=utility.flatMap(u=>u.layers.flatMap(keyOf));
+ for(const key of keys)counts.set(key,(counts.get(key)??0)+1);
+ for(const key of keys){
+  const text=render(key);
+  if(counts.get(key)>1&&text.length>8&&!names.has(key)){
+   const name=`_${prefix}${names.size}`;names.set(key,name);
+   declarations.push(`const ${name} = ${text};`);
+  }
+ }
+ return{reference:key=>names.get(key)??render(key),declarations};
+};
+const sharedDecls=shared(l=>l.decls.map(declText),'d',key=>key);
+const sharedSets=shared(l=>[JSON.stringify(l.decls)],'s',
+ key=>`<_D>[${JSON.parse(key).map(d=>sharedDecls.reference(declText(d))).join(',')}]`);
+const sharedConditions=shared(l=>[JSON.stringify(l.atoms)],'c',
+ key=>`<String>[${JSON.parse(key).map(quote).join(',')}]`);
 for(const [i,value]of pool.entries())dart+=`const _v${i} = ${v(value)};\n`;
+for(const group of [sharedDecls,sharedSets,sharedConditions])dart+='\n'+group.declarations.join('\n')+'\n';
+dart+='\ntypedef _U = RaftUtility;\ntypedef _S = RaftUtilityStatus;\ntypedef _L = RaftLayer;\ntypedef _D = RaftDecl;\n';
 dart+='\nconst _utilities = <RaftUtility>[\n';
 for(const [i,u]of utility.entries()){
- dart+=`  RaftUtility(${quote(u.name)}, ${i}, RaftUtilityStatus.resolved, [\n`;
- for(const l of u.layers)dart+=`    RaftLayer('self', [${l.atoms.map(quote)}], 0, [${l.decls.map(([p,n])=>`RaftDecl(${quote(p)}, _v${n})`).join(',')}]),\n`;
+ dart+=`  _U(${quote(u.name)}, ${i}, _S.resolved, [\n`;
+ for(const l of u.layers)dart+=`    _L('self', ${sharedConditions.reference(JSON.stringify(l.atoms))}, 0, ${sharedSets.reference(JSON.stringify(l.decls))}),\n`;
  dart+='  ]),\n';
 }
 dart+='];\nconst _engine = RaftRecipeEngine(_utilities, {});\nconst _lists = <List<int>>[\n'+lists.map(l=>'  ['+l.join(',')+'],').join('\n')+'\n];\n';

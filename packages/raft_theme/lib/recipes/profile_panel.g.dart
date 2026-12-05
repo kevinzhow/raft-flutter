@@ -1,87 +1,39 @@
-// GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
-// tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `profilePanel`.
+// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `profilePanel`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
+// dart format off
 /// Resolved slots of [RaftProfilePanelRecipe].
 class RaftProfilePanelRecipeStyle {
   const RaftProfilePanelRecipeStyle({
-    required this.root,
-    required this.header,
-    required this.headerContent,
-    required this.section,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `header`.
-  final RaftSlotStyle header;
-
-  /// Slot `headerContent`.
-  final RaftSlotStyle headerContent;
-
-  /// Slot `section`.
-  final RaftSlotStyle section;
-
+    required this.root, required this.header, required this.headerContent, required this.section});
+  final RaftSlotStyle root, header, headerContent, section;
   Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'header': header,
-    'headerContent': headerContent,
-    'section': section,
-  };
+    'root': root, 'header': header, 'headerContent': headerContent, 'section': section};
 }
 
 /// raft-ui recipe `profilePanel` (`dist/components/profile-panel/profile-panel.recipe.mjs`, index.mjs:21854).
 ///
 /// Used by: ProfilePanel, ProfilePanelHeader, ProfilePanelHeaderContent, ProfilePanelSection.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftProfilePanelRecipe {
   static const String recipeName = 'profilePanel';
-  static const List<String> slotNames = [
-    'root',
-    'header',
-    'headerContent',
-    'section',
-  ];
+  static const List<String> slotNames = ['root', 'header', 'headerContent', 'section'];
   static const List<RaftRecipeAxis> axes = [];
-
-  static const _recipe = RaftGeneratedRecipe(
-    raftRecipeEngine,
-    recipeName,
-    slotNames,
-    axes,
-    _lists,
-    _combos,
-  );
+  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos);
 
   static RaftProfilePanelRecipeStyle resolve({
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
+    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens
   }) {
     final s = _recipe.resolveSlots([], states, tokens);
-    return RaftProfilePanelRecipeStyle(
-      root: s[0],
-      header: s[1],
-      headerContent: s[2],
-      section: s[3],
-    );
+    return RaftProfilePanelRecipeStyle(root: s[0], header: s[1], headerContent: s[2], section: s[3]);
   }
 
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
-  static Map<String, RaftSlotStyle> resolveProps(
-    Map<String, String?> props, {
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
-  }) => _recipe.resolveNamedSlots(props, states, tokens);
+  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);
 
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
+  /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [1442, 1730, 2166, 2188, 1443, 1446, 569, 2511, 922, 1498, 2679],
     [],

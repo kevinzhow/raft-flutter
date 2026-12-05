@@ -3,6 +3,18 @@
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Barrel and registry.
 // ignore_for_file: type=lint
 
+/// The Raft component recipe set.
+///
+/// One `<recipe>.g.dart` per `tv()` recipe of the pinned raft-ui release.
+/// Each holds the exact tailwind-variants + tailwind-merge class list of
+/// every variant combination of every slot; `resolve` applies the CSS
+/// cascade for the states it is given. The tables are laid out by
+/// tool/recipes/gen_dart.mjs with `dart format` off, one row per line.
+///
+/// Every recipe also carries `resolveProps`, which resolves by raw
+/// tailwind-variants props; [raftRecipes] maps a recipe name to it.
+library;
+
 import 'recipe_runtime.dart';
 import 'spinner.g.dart';
 import 'button_variants.g.dart';
@@ -344,6 +356,7 @@ typedef RaftRecipeResolver = Map<String, RaftSlotStyle> Function(
 });
 
 /// tailwind-variants recipe name -> resolver.
+// dart format off
 const Map<String, RaftRecipeResolver> raftRecipes = {
   'spinner': RaftSpinnerRecipe.resolveProps,
   'buttonVariants': RaftButtonRecipe.resolveProps,
@@ -375,8 +388,7 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'sidebarSectionRecipe': RaftSidebarSectionRecipe.resolveProps,
   'sidebarMenuRecipe': RaftSidebarMenuRecipe.resolveProps,
   'conversationPanel': RaftConversationPanelRecipe.resolveProps,
-  'conversationPanelEmptyState':
-      RaftConversationPanelEmptyStateRecipe.resolveProps,
+  'conversationPanelEmptyState': RaftConversationPanelEmptyStateRecipe.resolveProps,
   'kbd': RaftKbdRecipe.resolveProps,
   'contextMenu': RaftContextMenuRecipe.resolveProps,
   'dropdownMenu': RaftDropdownMenuRecipe.resolveProps,
@@ -424,10 +436,8 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'messageAttachment': RaftMessageAttachmentRecipe.resolveProps,
   'messageImageGallery': RaftMessageImageGalleryRecipe.resolveProps,
   'messageForwardedBundle': RaftMessageForwardedBundleRecipe.resolveProps,
-  'messageForwardedBundleItem':
-      RaftMessageForwardedBundleItemRecipe.resolveProps,
-  'messageForwardedBundleGallery':
-      RaftMessageForwardedBundleGalleryRecipe.resolveProps,
+  'messageForwardedBundleItem': RaftMessageForwardedBundleItemRecipe.resolveProps,
+  'messageForwardedBundleGallery': RaftMessageForwardedBundleGalleryRecipe.resolveProps,
   'messageVideoPreview': RaftMessageVideoPreviewRecipe.resolveProps,
   'progress': RaftProgressRecipe.resolveProps,
   'messageTranslation': RaftMessageTranslationRecipe.resolveProps,

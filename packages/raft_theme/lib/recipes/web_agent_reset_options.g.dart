@@ -1,101 +1,42 @@
-// GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
-// tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `webAgentResetOptions`.
+// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webAgentResetOptions`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
+// dart format off
 /// Resolved slots of [RaftWebAgentResetOptionsRecipe].
 class RaftWebAgentResetOptionsRecipeStyle {
   const RaftWebAgentResetOptionsRecipeStyle({
-    required this.root,
-    required this.row,
-    required this.indicator,
-    required this.content,
-    required this.title,
-    required this.description,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `row`.
-  final RaftSlotStyle row;
-
-  /// Slot `indicator`.
-  final RaftSlotStyle indicator;
-
-  /// Slot `content`.
-  final RaftSlotStyle content;
-
-  /// Slot `title`.
-  final RaftSlotStyle title;
-
-  /// Slot `description`.
-  final RaftSlotStyle description;
-
+    required this.root, required this.row, required this.indicator, required this.content,
+    required this.title, required this.description});
+  final RaftSlotStyle root, row, indicator, content, title, description;
   Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'row': row,
-    'indicator': indicator,
-    'content': content,
-    'title': title,
-    'description': description,
-  };
+    'root': root, 'row': row, 'indicator': indicator, 'content': content, 'title': title,
+    'description': description};
 }
 
 /// raft-ui recipe `webAgentResetOptions` (`Web src/components/agent/ResetAgentDialog.tsx sha256:98d774a5ff4dfe780462523c6c693de92e62da3700514cf6d396c5927522f903`, index.mjs:1).
 ///
 /// Used by: ResetAgentDialogRadioOptions.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftWebAgentResetOptionsRecipe {
   static const String recipeName = 'webAgentResetOptions';
-  static const List<String> slotNames = [
-    'root',
-    'row',
-    'indicator',
-    'content',
-    'title',
-    'description',
-  ];
+  static const List<String> slotNames = ['root', 'row', 'indicator', 'content', 'title', 'description'];
   static const List<RaftRecipeAxis> axes = [];
-
-  static const _recipe = RaftGeneratedRecipe(
-    raftRecipeEngine,
-    recipeName,
-    slotNames,
-    axes,
-    _lists,
-    _combos,
-  );
+  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos);
 
   static RaftWebAgentResetOptionsRecipeStyle resolve({
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
+    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens
   }) {
     final s = _recipe.resolveSlots([], states, tokens);
     return RaftWebAgentResetOptionsRecipeStyle(
-      root: s[0],
-      row: s[1],
-      indicator: s[2],
-      content: s[3],
-      title: s[4],
-      description: s[5],
-    );
+      root: s[0], row: s[1], indicator: s[2], content: s[3], title: s[4], description: s[5]);
   }
 
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
-  static Map<String, RaftSlotStyle> resolveProps(
-    Map<String, String?> props, {
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
-  }) => _recipe.resolveNamedSlots(props, states, tokens);
+  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);
 
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
+  /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [1504],
     [1442, 2168, 1928, 1510, 2495],
