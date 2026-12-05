@@ -582,6 +582,7 @@ class _MembersPageState extends State<MembersPage>
         ),
     ];
     final named = _groupKeys(groups);
+    final bands = <String, List<String>>{};
     for (final (index, (heading, entries)) in groups.indexed) {
       final group = named[index];
       items.add(
@@ -605,11 +606,18 @@ class _MembersPageState extends State<MembersPage>
               ),
       );
       if (layout == MembersEntryLayout.cards) {
+        // A row of cards is one item, and its cards are the rows the anchor
+        // holds: a card moves on to the next row of cards when cards land
+        // before it, and it is the card the reader reads from.
         for (var start = 0; start < entries.length; start += columns) {
-          items.add((
-            '$group-band-${start ~/ columns}',
-            _tileBand(entries, start, columns),
-          ));
+          // Keyed by its first card: a whole row of cards landing above
+          // moves every row of cards on intact, and each keeps its element.
+          final band = 'members-band-${_rowKey(entries[start])}';
+          bands[band] = [
+            for (final entry in entries.skip(start).take(columns))
+              _rowKey(entry),
+          ];
+          items.add((band, _tileBand(entries, start, columns)));
         }
       } else {
         for (final (index, entry) in entries.indexed) {
@@ -637,7 +645,10 @@ class _MembersPageState extends State<MembersPage>
     }
     final keys = [for (final (key, _) in items) key];
     final indexes = {for (final (index, key) in keys.indexed) key: index};
-    _observe(view, keys);
+    // The anchor holds the cards of a row of cards, not the row itself.
+    _observe(view, [
+      for (final key in keys) ...(bands[key] ?? [key]),
+    ]);
     final touch = RaftInteraction.of(context).touch;
     Widget list = ListView.builder(
       key: const PageStorageKey('desktop-directory-list'),
@@ -652,7 +663,9 @@ class _MembersPageState extends State<MembersPage>
           key is ValueKey<String> ? indexes[key.value] : null,
       itemBuilder: (context, index) {
         final (key, build) = items[index];
-        return _anchored(key, build(context));
+        return bands.containsKey(key)
+            ? KeyedSubtree(key: ValueKey(key), child: build(context))
+            : _anchored(key, build(context));
       },
     );
     if (layout == MembersEntryLayout.list) {
@@ -814,15 +827,22 @@ class _MembersPageState extends State<MembersPage>
           : CrossAxisAlignment.center,
       children: [
         for (var offset = 0; offset < columns; offset++)
-          Expanded(
-            child: start + offset < entries.length
-                ? widget.buildEntry(
-                    entries[start + offset],
-                    MembersEntryLayout.cards,
-                    null,
-                  )
-                : const SizedBox.shrink(),
-          ),
+          if (start + offset < entries.length)
+            // Keyed, so a card keeps its element when it moves along its row.
+            Expanded(
+              key: ValueKey(_rowKey(entries[start + offset])),
+              child: RaftAnchoredRow(
+                controller: _anchor.controller,
+                rowKey: _rowKey(entries[start + offset]),
+                child: widget.buildEntry(
+                  entries[start + offset],
+                  MembersEntryLayout.cards,
+                  null,
+                ),
+              ),
+            )
+          else
+            const Expanded(child: SizedBox.shrink()),
       ],
     );
     return Padding(

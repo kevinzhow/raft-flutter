@@ -163,6 +163,32 @@ void _agentCreated(_DirectoryClient client) {
   client.stream.add(RaftEvent('agent:created', {'agent': agent}));
 }
 
+/// [count] agents created by someone else, every one listed above the
+/// reader's agents (`Aardvark …` sorts before `Bot …`).
+void _agentsCreated(_DirectoryClient client, int count) {
+  for (var i = 0; i < count; i++) {
+    final agent = {'id': 'a$i', 'name': 'Aardvark $i'};
+    client.agents.add(agent);
+    client.stream.add(RaftEvent('agent:created', {'agent': agent}));
+  }
+}
+
+/// The card a reader of the cards grid reads from: the first card of the
+/// topmost row of cards wholly in view.
+String _firstCard(WidgetTester t) {
+  final view = _surface(t).position().viewportDimension;
+  final rows = _surface(t).rows().entries.where(
+    (row) => row.value.top >= 0 && row.value.top + row.value.height <= view,
+  );
+  final top = rows.map((row) => row.value.top).reduce((a, b) => a < b ? a : b);
+  return (rows
+          .where((row) => row.value.top == top)
+          .map((row) => row.key)
+          .toList()
+        ..sort())
+      .first;
+}
+
 void main() {
   testWidgets('phone list: an agent created above a resting reader keeps '
       'their rows in place', (t) async {
@@ -199,6 +225,54 @@ void main() {
       );
     });
   });
+
+  // In the same group as the reader. With one card per row the cards are a
+  // list, and with a whole row of new cards every card moves down exactly one
+  // row: either way every card can keep its painted place.
+  for (final (width, columns, count) in [(480.0, 1, 1), (1040.0, 4, 4)]) {
+    testWidgets('desktop cards, $columns per row: $count agents created above '
+        'a resting reader in the Agents section keep their cards in place', (
+      t,
+    ) async {
+      final client = await _mount(t, size: Size(width, 760));
+      await _rest(t, 600, 'desktop-directory-agent-b10');
+      await _land(
+        t,
+        '$count agents created and listed first in Agents',
+        () => _agentsCreated(client, count),
+      );
+    });
+  }
+
+  // Fewer new cards than a row holds reflow the grid: every card after them
+  // moves one place on, and the last card of each row goes down to the next.
+  // A browser grid with scroll anchoring keeps the card the reader reads from
+  // at its height and lets the cards beside it move sideways; so does this.
+  // One new card keeps it in its row; five carry it on to the next row.
+  for (final count in [1, 5]) {
+    testWidgets('desktop cards, 4 per row: $count agents created above a '
+        'resting reader keep the card they read from at its height', (t) async {
+      final client = await _mount(t, size: const Size(1040, 760));
+      await _rest(t, 600, 'desktop-directory-agent-b10');
+      final first = _firstCard(t);
+      final watch = LiveFrameWatch(
+        t,
+        ListSurface(
+          position: () => _position(t),
+          rows: () => {
+            for (final row in _surface(t).rows().entries)
+              if (row.key == first) row.key: row.value,
+          },
+        ),
+      );
+      await watch.land(
+        '$count agents created and listed first in Agents',
+        Pinning.rows,
+        () => _agentsCreated(client, count),
+      );
+      watch.expectSteady();
+    });
+  }
 
   testWidgets('computers: a computer attached above a resting reader keeps '
       'their rows in place', (t) async {
