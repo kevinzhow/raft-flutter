@@ -5,6 +5,7 @@ export 'src/account_link.dart';
 export 'src/app_logins.dart';
 export 'src/client.dart';
 export 'src/client_config.dart';
+export 'src/data_export.dart';
 export 'src/hidden_history.dart';
 export 'src/legal_acceptance.dart';
 export 'src/models.dart';

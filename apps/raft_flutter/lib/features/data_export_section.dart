@@ -1,0 +1,458 @@
+// Settings › Data & privacy › the exports (Web v1.45.0
+// features/settings/dataExport/dataExportHooks.ts, DataExportRow.tsx): the
+// mount's list, read again every 5 s while an export is being prepared and
+// the page is in view; Export while nothing is in flight and the wait is
+// over; each export's row, with Download for each part and Delete.
+import 'dart:async';
+
+import 'package:dio/dio.dart' show CancelToken;
+import 'package:flutter/widgets.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+import '../data/user_error.dart';
+import '../data/workspace_controller.dart';
+import '../platform/attachment_files.dart';
+import 'administration_support.dart' show adminConfirm;
+import 'agent_detail_view.dart' show agentTimeFormatter;
+import 'data_export_presentation.dart';
+import 'data_export_request_dialog.dart';
+import 'management_support.dart' show pageIdentity;
+
+/// While an export is being prepared, the list is read again this often
+/// (Web `DATA_EXPORT_POLL_MS`).
+const _pollEvery = Duration(seconds: 5);
+
+/// What a read belongs to, so a read that outlives it is dropped. The
+/// person's own exports are the account's: they carry no workspace, and
+/// opening another server while the list is in flight does not make the
+/// answer stale. A server's exports are the server's, and its role decides
+/// who may ask.
+String _fence(WorkspaceController w, DataExportMount mount) =>
+    mount.kind == DataExportKind.personal
+    ? '${w.client.authenticationGeneration}|${w.client.user?.id}'
+    : pageIdentity(w);
+
+/// The list as the section shows it, with the way to read it again.
+class DataExportView {
+  const DataExportView({required this.list, required this.reload});
+  final DataExportList list;
+  final Future<void> Function() reload;
+}
+
+/// Reads [mount]'s list and hands it to [builder]: null while data export is
+/// off here (the 404 every one of its routes answers then, or `available`
+/// false for someone who may not ask), so the section shows what it shows
+/// without data export (Web `useDataExportList`).
+class DataExportLoad extends StatefulWidget {
+  const DataExportLoad({
+    super.key,
+    required this.controller,
+    required this.mount,
+    required this.builder,
+  });
+
+  final WorkspaceController controller;
+  final DataExportMount mount;
+  final Widget Function(BuildContext context, DataExportView? view) builder;
+
+  @override
+  State<DataExportLoad> createState() => _DataExportLoadState();
+}
+
+class _DataExportLoadState extends State<DataExportLoad> {
+  WorkspaceController get w => widget.controller;
+  DataExportList? list;
+  RaftForegroundPeriodic? poll;
+  int _ticket = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(reload());
+    w.foregroundChanges.addListener(resumed);
+  }
+
+  @override
+  void didUpdateWidget(DataExportLoad old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.foregroundChanges.removeListener(resumed);
+      w.foregroundChanges.addListener(resumed);
+    }
+    if (old.mount.base != widget.mount.base) {
+      list = null;
+      unawaited(reload());
+    }
+    syncPoll();
+  }
+
+  /// Back in view with an export being prepared: read it now, so the row is
+  /// current as soon as the person looks (Web reloads on `visibilitychange`).
+  void resumed() {
+    if (w.foregroundChanges.value && (list?.preparing ?? false)) {
+      unawaited(reload());
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPoll();
+  }
+
+  @override
+  void dispose() {
+    w.foregroundChanges.removeListener(resumed);
+    poll?.dispose();
+    super.dispose();
+  }
+
+  /// The re-read runs only while an export is being prepared and this page is
+  /// in view: a hidden tab or route mutes [TickerMode], and the timer itself
+  /// stops while the app is in the background.
+  void syncPoll() {
+    final wanted =
+        (list?.preparing ?? false) && TickerMode.valuesOf(context).enabled;
+    if (wanted && poll == null) {
+      poll = RaftForegroundPeriodic(_pollEvery, () => unawaited(reload()));
+    } else if (!wanted) {
+      poll?.dispose();
+      poll = null;
+    }
+  }
+
+  Future<void> reload() async {
+    final fence = _fence(w, widget.mount), ticket = ++_ticket;
+    DataExportList? read;
+    var failed = false;
+    try {
+      read = await w.client.listDataExports(widget.mount);
+    } catch (_) {
+      // A list that cannot be read keeps what is shown, and shows nothing
+      // when there was nothing (Web fails closed to `off`).
+      failed = true;
+    }
+    if (!mounted || ticket != _ticket || fence != _fence(w, widget.mount)) {
+      return;
+    }
+    if (!failed || list == null) {
+      final next = read != null && read.available ? read : null;
+      setState(() => list = next);
+    }
+    syncPoll();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = list;
+    return widget.builder(
+      context,
+      shown == null ? null : DataExportView(list: shown, reload: reload),
+    );
+  }
+}
+
+/// The export rows and the Export button of one mount. Web writes this card
+/// once per mount (`DataExportCard` for the person, `ExportCard` for the
+/// server); [title] and [description] are what each mount calls itself.
+class DataExportCard extends StatefulWidget {
+  const DataExportCard({
+    super.key,
+    required this.controller,
+    required this.mount,
+    required this.view,
+    required this.title,
+    required this.description,
+    required this.cooldownNotice,
+    required this.scope,
+    this.keyPrefix = 'data-export',
+    this.files,
+    this.now,
+  });
+
+  final WorkspaceController controller;
+  final DataExportMount mount;
+  final DataExportView view;
+
+  /// The row's own words, localized by the caller: "Export my data",
+  /// "Export server data".
+  final String title;
+  final String description;
+
+  /// What it says while the wait is on, with `{date}` for its end.
+  final String cooldownNotice;
+
+  /// The dialog that asks for the scope and the proof.
+  final DataExportScopeStep scope;
+
+  /// `data-export` or `server-data-export`, the Web test ids.
+  final String keyPrefix;
+  final AttachmentFiles? files;
+  final DateTime Function()? now;
+
+  @override
+  State<DataExportCard> createState() => _DataExportCardState();
+}
+
+class _DataExportCardState extends State<DataExportCard> {
+  WorkspaceController get w => widget.controller;
+  RaftForegroundPeriodic? tick;
+
+  @override
+  void initState() {
+    super.initState();
+    // The wait ends while the page stays open (Web `useNow`).
+    tick = RaftForegroundPeriodic(const Duration(minutes: 1), () {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    tick?.dispose();
+    super.dispose();
+  }
+
+  Future<void> ask() async {
+    final created = await showDataExportRequest(
+      context,
+      controller: w,
+      mount: widget.mount,
+      title: widget.title,
+      scope: widget.scope,
+    );
+    if (created == true) await widget.view.reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.view.list;
+    final rows = dataExportRowsOf(list);
+    final until = dataExportCooldownUntil(
+      list.nextAllowedAt,
+      (widget.now ?? DateTime.now)(),
+    );
+    final preparing = list.preparing;
+    return RaftListRowGroup(
+      children: [
+        RaftListRow(
+          variant: RaftListRowVariant.plain,
+          interactive: false,
+          children: [
+            Expanded(
+              child: RaftListRowBody(
+                children: [
+                  RaftListRowTitle(widget.title),
+                  RaftListRowDescription(widget.description, wrap: true),
+                  if (until != null && !preparing)
+                    RaftListRowDescription(
+                      key: ValueKey('${widget.keyPrefix}-cooldown'),
+                      raftFormat(context, widget.cooldownNotice, {
+                        'date': dataExportDay(
+                          agentTimeFormatter(context, w),
+                          until,
+                        ),
+                      }),
+                      wrap: true,
+                    ),
+                ],
+              ),
+            ),
+            RaftButton(
+              key: ValueKey('${widget.keyPrefix}-request'),
+              label: raftText(context, 'Export'),
+              tone: RaftButtonRecipeVariant.outline,
+              // One in flight at a time, and not until the wait is over.
+              onPressed: preparing || until != null ? null : () => unawaited(ask()),
+            ),
+          ],
+        ),
+        for (final item in rows)
+          DataExportRowTile(
+            key: ValueKey('data-export-row-${item.id}'),
+            controller: w,
+            mount: widget.mount,
+            item: item,
+            reload: widget.view.reload,
+            files: widget.files,
+          ),
+      ],
+    );
+  }
+}
+
+/// One export: what it is doing, Download for each part, and Delete.
+class DataExportRowTile extends StatefulWidget {
+  const DataExportRowTile({
+    super.key,
+    required this.controller,
+    required this.mount,
+    required this.item,
+    required this.reload,
+    this.files,
+  });
+
+  final WorkspaceController controller;
+  final DataExportMount mount;
+  final DataExportItem item;
+  final Future<void> Function() reload;
+  final AttachmentFiles? files;
+
+  @override
+  State<DataExportRowTile> createState() => _DataExportRowTileState();
+}
+
+class _DataExportRowTileState extends State<DataExportRowTile> {
+  WorkspaceController get w => widget.controller;
+  DataExportItem get item => widget.item;
+
+  /// The parts being saved. A large export comes in several, and Web offers
+  /// each on its own: one being written does not take the others away.
+  final saving = <int>{};
+  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next download or delete starts; the row's state goes with the row.
+  String? failure;
+
+  Future<void> download(DataExportVolume volume) async {
+    if (!saving.add(volume.index)) return;
+    setState(() => failure = null);
+    final name = dataExportFileName(widget.mount, item, volume.index);
+    try {
+      final answer = await w.client.downloadDataExportVolume(
+        widget.mount,
+        item.id,
+        volume.index,
+      );
+      final files = widget.files ?? AttachmentFiles();
+      final saved = switch (answer) {
+        // Object storage signed a link that works for five minutes: the file
+        // is written from it, as any other download the person asked for.
+        DataExportDownloadLink(:final url) => await files.save(
+          url: url,
+          filename: name,
+          mimeType: 'application/zip',
+          cancel: CancelToken(),
+          authorized: () => mounted,
+          onProgress: (_, _) {},
+        ),
+        // A server that keeps files on its own disk streamed the zip itself.
+        DataExportDownloadBytes(:final bytes) => await files.saveBytes(
+          bytes: bytes,
+          filename: name,
+          mimeType: 'application/zip',
+          authorized: () => mounted,
+        ),
+      };
+      if (!mounted) return;
+      // Null is the save dialog closed: nothing downloaded, nothing to say.
+      if (saved != null) {
+        showRaftToast(
+          context,
+          raftFormat(context, 'Saved {name}', {'name': name}),
+          tone: RaftToastRecipeTone.success,
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      // A sign-in under a day old may not download either: say that, not
+      // "try again" (Web `dataExport.downloadSessionTooNew`).
+      final tooNew =
+          DataExportRefusal.of(error).kind ==
+          DataExportRefusalKind.sessionTooNew;
+      setState(
+        () => failure = tooNew
+            ? raftText(
+                context,
+                "You signed in on this device less than a day ago. To keep your data safe, download from a device you've been signed in on for at least a day, or try again tomorrow.",
+              )
+            : raftText(context, "Couldn't download it. Try again."),
+      );
+    } finally {
+      saving.remove(volume.index);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> confirmDelete() async {
+    await adminConfirm(
+      context,
+      title: raftText(context, 'Delete this export?'),
+      message: raftText(
+        context,
+        "The archive is deleted now, and can't be downloaded again.",
+      ),
+      confirmLabel: raftText(context, 'Delete'),
+      loadingLabel: raftText(context, 'Deleting…'),
+      confirmKey: ValueKey('data-export-delete-confirm-${item.id}'),
+      onConfirm: () async {
+        setState(() => failure = null);
+        try {
+          await w.client.deleteDataExport(widget.mount, item.id);
+        } catch (error) {
+          // The row's own sentence, never the server's: Web shows
+          // `dataExport.deleteFailed` whatever the refusal says, and a server
+          // sentence would reach a Chinese reader in English.
+          logUserError(error, where: 'data export delete');
+          if (mounted) {
+            setState(
+              () =>
+                  failure = raftText(context, "Couldn't delete it. Try again."),
+            );
+          }
+        }
+        await widget.reload();
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = item.volumes;
+    final times = agentTimeFormatter(context, w);
+    return RaftListRow(
+      variant: RaftListRowVariant.plain,
+      interactive: false,
+      topRule: true,
+      children: [
+        Expanded(
+          child: RaftListRowBody(
+            children: [
+              RaftListRowTitle(
+                raftFormat(context, 'Export of {date}', {
+                  'date': dataExportDay(times, item.createdAt),
+                }),
+              ),
+              RaftListRowDescription(
+                dataExportStatusLine(context, times, widget.mount, item),
+                wrap: true,
+              ),
+              if (failure case final text?)
+                RaftErrorBanner(text, small: true, bold: true),
+            ],
+          ),
+        ),
+        if (item.status == DataExportStatus.ready)
+          for (final volume in parts)
+            RaftButton(
+              key: ValueKey('data-export-download-${item.id}-${volume.index}'),
+              label: parts.length > 1
+                  ? raftFormat(context, 'Part {n}', {'n': '${volume.index}'})
+                  : raftText(context, 'Download'),
+              tone: RaftButtonRecipeVariant.outline,
+              size: RaftButtonRecipeSize.sm,
+              busy: saving.contains(volume.index),
+              onPressed: saving.contains(volume.index)
+                  ? null
+                  : () => unawaited(download(volume)),
+            ),
+        RaftButton(
+          key: ValueKey('data-export-delete-${item.id}'),
+          label: raftText(context, 'Delete'),
+          tone: RaftButtonRecipeVariant.ghost,
+          size: RaftButtonRecipeSize.sm,
+          onPressed: () => unawaited(confirmDelete()),
+        ),
+      ],
+    );
+  }
+}

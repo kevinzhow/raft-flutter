@@ -5924,6 +5924,113 @@
           "justification": "A failed mutation shows the cause with the pending text or in the reason dialog."
         }
       ]
+    },
+    {
+      "id": "settings.account.data-export",
+      "title": "Settings: Account › Data & privacy (Export my data)",
+      "webEntry": "packages/web/src/features/settings/account/DataExportSection.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/account_data_privacy_section.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "no",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "Both render nothing until GET /me/data-exports answers, and the 404 the route gives while the feature is off keeps the card away for good (dataExportHooks.ts useDataExportList, dataExportApi.ts listDataExports; test/data_export_section_test.dart \"off for this person\")."
+        },
+        {
+          "state": "error",
+          "variant": "the list read failed",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "Both fail closed with no message: Web sets the view to `off` (dataExportHooks.ts catch), Flutter keeps the list it already had and shows nothing when there was none (data_export_section.dart reload)."
+        },
+        {
+          "state": "empty",
+          "variant": "no export yet",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "The card with Export and no rows under it. Web renders it from the empty list; Flutter the same (test/data_export_section_test.dart \"on: one Data & privacy section with both of them\"). No parity case drives the data export routes yet.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "partial",
+          "variant": "preparing / ready / failed / expired / several parts / the wait is on",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "One row per export with its own line (DataExportRow.tsx), Download per volume, and Export off while one is being prepared or the 7 days have not passed. Flutter has every one (test/data_export_section_test.dart); no parity case renders them.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "error",
+          "variant": "the request, the download or the delete was refused",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "The dialog banner (dataExportRefusalOf: in flight, cooldown, session too new, sign in again, a server left), the row banner for a refused download, and the delete failure line. Flutter has each string and test; no parity case drives a refusal.",
+          "size": "S",
+          "gapKind": "case-missing"
+        }
+      ]
+    },
+    {
+      "id": "settings.administration.data-export",
+      "title": "Settings: Administration › Data & privacy (Export server data)",
+      "webEntry": "packages/web/src/features/settings/administration/ServerDataPrivacySection.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/server_data_privacy_section.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "no",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "Both render nothing until GET /servers/:id/data-exports answers, and keep the section away on its 404 or on `available` false for anyone but an owner (test/server_data_export_test.dart)."
+        },
+        {
+          "state": "loading",
+          "variant": "counting what the export will hold",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "The request dialog shows \"Counting what the export will hold…\" until GET <mount>/summary answers (ServerDataPrivacySection.tsx summaryLines); Flutter the same. No parity case opens the dialog.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "error",
+          "variant": "the count could not be read / owners only / the window is over / the switch did not save",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "The dialog keeps Request export with \"Couldn't count what the export will hold. You can still ask for it.\", the owner-only and window-over refusals show in its banner, and a failed context switch shows the save line. Each has a widget test; no parity case drives them.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "partial",
+          "variant": "a closed server / the 24 hours have not passed / several parts",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "A closed server offers only its full history, the wait says when the server may be exported again, and a large export comes in parts. Flutter has each (test/server_data_export_test.dart); no parity case renders them.",
+          "size": "S",
+          "gapKind": "case-missing"
+        }
+      ]
     }
   ],
   "navigationCoverage": {
@@ -11796,6 +11903,126 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
+      },
+      "apps/raft_flutter/lib/features/data_export_request_dialog.dart#class:_DataExportRequestDialog": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_request_dialog.dart#class:_DataExportRequestDialogState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_request_dialog.dart#function:showDataExportRequest": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_request_dialog.dart#method:_DataExportRequestDialog.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_request_dialog.dart#method:_DataExportRequestDialogState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_request_dialog.dart#method:_DataExportRequestDialogState.scopeChildren": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#class:DataExportCard": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#class:DataExportLoad": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#class:DataExportRowTile": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#class:_DataExportCardState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#class:_DataExportLoadState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#class:_DataExportRowTileState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#method:DataExportCard.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#method:DataExportLoad.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#method:DataExportRowTile.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#method:_DataExportCardState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#method:_DataExportLoadState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#method:_DataExportLoadState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#method:_DataExportRowTileState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#method:_DataExportRowTileState.download": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/delete_server_confirm.dart#class:_DeleteServerConfirm": {
         "role": "unresolved",
@@ -38288,6 +38515,42 @@
         "owner": "Cody",
         "reason": "Private App invitation composes existing canonical Card/Banner/Select/Button families and the shared requested-scope consent. Root-flow and SDK state tests are functional evidence; Web comparison is recorded separately."
       },
+      "apps/raft_flutter/lib/features/server_data_privacy_section.dart#class:ServerContextExportSwitch": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/server_data_privacy_section.dart#class:ServerDataPrivacyBody": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/server_data_privacy_section.dart#class:_ServerContextExportSwitchState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/server_data_privacy_section.dart#method:ServerContextExportSwitch.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/server_data_privacy_section.dart#method:ServerDataPrivacyBody.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/server_data_privacy_section.dart#method:_ServerContextExportSwitchState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
       "apps/raft_flutter/lib/features/server_invite_home.dart#function:buildServerInviteHome": {
         "role": "entry_composition",
         "familyRefs": [
@@ -48646,6 +48909,18 @@
         "owner": "WP-CHAN",
         "reason": "Member ChoiceList input, grouping and row composition. Exact family placement and state-specific visual acceptance are pending."
       },
+      "apps/raft_flutter/lib/features/account_data_privacy_section.dart#class:AccountDataPrivacySection": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/account_data_privacy_section.dart#method:AccountDataPrivacySection.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
       "apps/raft_flutter/lib/features/account_deletion_agent_row.dart#class:AccountDeletionAgentRow": {
         "role": "unresolved",
         "familyRefs": [],
@@ -55890,6 +56165,31 @@
         "mountStatus": "unresolved",
         "reason": "Existing lifecycle screen record; exact builder/family composition and current mounted state are not yet established."
       },
+      "surface:apps/raft_flutter/lib/features/data_export_section.dart#method:_DataExportRowTileState.download": {
+        "owner": "WP-W45-DATA-EXPORT",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "An export row's Download writes the archive through the platform save picker and tells the person through the shared toast host (Web DataExportRow DownloadButton).",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/data_export_section.dart#method:_DataExportRowTileState.download"
+        ]
+      },
+      "screen:settings.account.data-export": {
+        "owner": "WP-W45-DATA-EXPORT",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "settings.account.data-export",
+        "declarationRefs": [],
+        "mountStatus": "unresolved",
+        "reason": "New lifecycle screen record (Web v1.45.0 DataExportSection.tsx); the card is composed of raft_ui list rows, buttons and dialogs, and its family composition is not yet established."
+      },
+      "screen:settings.administration.data-export": {
+        "owner": "WP-W45-DATA-EXPORT",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "settings.administration.data-export",
+        "declarationRefs": [],
+        "mountStatus": "unresolved",
+        "reason": "New lifecycle screen record (Web v1.45.0 ServerDataPrivacySection.tsx); the switch card and the export card are composed of raft_ui components, and its family composition is not yet established."
+      },
       "screen:settings.account.two-step": {
         "owner": "design-system alignment",
         "kind": "route_or_panel_candidate",
@@ -59835,6 +60135,18 @@
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Review the real entry and applicable theme/input/state dimensions; historical case names do not establish current visual coverage."
+      },
+      "screen:settings.account.data-export:applicability": {
+        "entryId": "screen:settings.account.data-export",
+        "applicability": "unknown",
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "Review the real entry and applicable theme/input/state dimensions; the widget tests establish behaviour, not visual coverage."
+      },
+      "screen:settings.administration.data-export:applicability": {
+        "entryId": "screen:settings.administration.data-export",
+        "applicability": "unknown",
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "Review the real entry and applicable theme/input/state dimensions; the widget tests establish behaviour, not visual coverage."
       },
       "screen:settings.language:applicability": {
         "entryId": "screen:settings.language",
