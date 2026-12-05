@@ -122,7 +122,16 @@ class SessionScope {
       binding.messageWindows.threadGeneration++;
       binding.messageWindows.switchServer(event.serverId);
     });
-    onReset(ServerResetStage.readState, (_) => binding.readState.reset());
+    // Read cursors are keyed by identity, so they outlive a selection that
+    // selects what is already selected; only a real change of server or
+    // principal retires them.
+    onReset(
+      ServerResetStage.readState,
+      (event) => binding.readState.switchIdentity(
+        serverId: event.serverId,
+        principalId: binding.client.user?.id,
+      ),
+    );
     onReset(
       ServerResetStage.resources,
       (_) => binding.resourceSnapshots.clear(),
