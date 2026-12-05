@@ -99,7 +99,18 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
     if (SidebarDrag.active) return;
     final joinedOnly = sidebarDisclosure.joinedChannelsOnly;
     sidebarAnchor.observe(
-      view: (w.server?.id, joinedOnly),
+      view: (
+        w.server?.id,
+        // The reader's own choices decide which rows are listed and in what
+        // order, and none of them is a push: the disclosure store counts its
+        // own changes (a collapsed section, joined-only), and each section
+        // reports the sort it is listed in.
+        sidebarDisclosure.revision,
+        [
+          for (final group in sidebarGroups)
+            '${group.id}=${sidebarGroupSortMode(group, w.sidebarOrder)}',
+        ].join(','),
+      ),
       keys: [
         for (final group in sidebarGroups)
           if (sidebarDisclosure.collapsed[group.id] != true)

@@ -25,6 +25,19 @@ Map<String, dynamic> _task(int number) => pageTask(
   ).add(Duration(minutes: number)).toIso8601String(),
 );
 
+/// Task [number] of someone else's, newer than every task of the reader's, so
+/// the All tab lists it above all of theirs.
+Map<String, dynamic> _othersTask(int number) => pageTask(
+  'task-90$number',
+  claimedBy: 'u2',
+  createdBy: 'u2',
+  activityAt: DateTime.utc(
+    2026,
+    11,
+    2,
+  ).add(Duration(minutes: number)).toIso8601String(),
+);
+
 bool _isCardKey(String key) => key.startsWith('task-board-draggable-task-');
 
 void main() {
@@ -92,5 +105,91 @@ void main() {
       },
     );
     watch.expectSteady();
+  });
+
+  // The other side of the rule: a column must not hold a card across a change
+  // of view the reader asked for. Switching Mine/All lists other tasks, as a
+  // filter or the sort does; read as a live push it would scroll the reader to
+  // wherever the card they were level with has gone.
+  testWidgets('switching the tab does not hold a card in place', (t) async {
+    final (w, _) = (await t.runAsync(
+      () => tasksFixture(
+        tasks: [
+          for (var n = _first; n < _last; n++) _task(n),
+          for (var n = 0; n < 6; n++) _othersTask(n),
+        ],
+      ),
+    ))!;
+    addTearDown(w.dispose);
+    await mountPage(t, w, size: const Size(1600, 900));
+    addTearDown(() async {
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(const Duration(seconds: 1));
+    });
+    await t.tap(find.byKey(const Key('tasks-page-view-board')));
+    await settleTasks(t);
+
+    final column = find.byKey(const ValueKey('task-drop-todo'));
+    expect(column, findsOneWidget);
+    // Re-read each time: the column's scroll state outlives a rebuild, the
+    // `Scrollable` widget holding it does not. The lane's own list, not the
+    // column shell around it, is the one the reader scrolls.
+    double offset() => t
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byKey(const PageStorageKey(('task-board-lane', 'todo'))),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position
+        .pixels;
+
+    // The two tabs list different cards: All adds six of other people's,
+    // every one newer than the reader's, so they land at the top of the
+    // column. Reading All once also means switching to it again lists it from
+    // the store instead of emptying the column while it reads, and an empty
+    // column clamps the scroll to the top.
+    final othersCard = find.byKey(
+      const ValueKey('task-board-draggable-task-900'),
+    );
+    await t.tap(find.byKey(const ValueKey('tasks-page-tab-all')));
+    await settleTasks(t);
+    expect(
+      othersCard,
+      findsOneWidget,
+      reason: "All lists the newest of the other people's tasks first",
+    );
+    await t.tap(find.byKey(const ValueKey('tasks-page-tab-mine')));
+    await settleTasks(t);
+    expect(
+      othersCard,
+      findsNothing,
+      reason: "Mine lists only the reader's own tasks",
+    );
+
+    // The reader scrolls down the column and stops.
+    final anyCard = find
+        .byKey(const ValueKey('task-board-draggable-task-${_last - 2}'))
+        .first;
+    Scrollable.of(t.element(anyCard)).position.jumpTo(400);
+    await t.pumpAndSettle();
+    expect(offset(), 400);
+    expect(
+      paintedRows(t, of: column, where: _isCardKey).length,
+      greaterThan(1),
+      reason: 'the reader must be resting on a column of cards',
+    );
+
+    // All lists six tasks of other people's, every one newer than the
+    // reader's, so the cards they were looking at all move down the column.
+    await t.tap(find.byKey(const ValueKey('tasks-page-tab-all')));
+    await settleTasks(t);
+    expect(
+      offset(),
+      400,
+      reason:
+          'the reader asked for another tab, so the column lists it from '
+          'where they are: holding a card would scroll them away',
+    );
   });
 }
