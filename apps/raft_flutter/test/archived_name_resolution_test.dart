@@ -118,7 +118,7 @@ void main() {
         }
         final submit = joint
             ? find.byKey(const ValueKey('joint-create-submit'))
-            : find.text('Create Channel').last;
+            : find.text('Create').last;
         await tester.ensureVisible(submit);
         await tester.tap(submit);
         await tester.pumpAndSettle();

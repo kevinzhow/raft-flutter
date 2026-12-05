@@ -111,7 +111,7 @@ class RaftCreateChannelDialogView extends StatelessWidget {
     final next = twoStep && !people || visibility == 'external';
     final submitLabel = next
         ? 'Next'
-        : sheet
+        : people || sheet
         ? 'Create'
         : 'Create Channel';
     // Web keeps the form's direct children in a responsive vertical stack.
