@@ -29,6 +29,10 @@ import '../support/fake_artifact_webview.dart';
 //  - R6 while a settle is in flight the pill is disabled, so a second press
 //    starts nothing.
 //
+// The head's count is everyone here, the reader among them, and it is drawn
+// only while somebody else is. Losing the comment session is not losing the
+// Details: the surface stays and only its pill's authority goes.
+//
 // What the pill says, and the line under it: Settled with who settled it,
 // when and at which version; Working again since vN where a new version took
 // a settled Artifact back to Working; nothing at all for plain Working.
@@ -491,14 +495,92 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.widget<Text>(hereCount).data,
-      '2',
-      reason: 'U2 and A1, not the reader',
+      '3',
+      reason: 'U2, A1 and the reader: everyone here, as Web counts them',
     );
     expect(
       tester.widget<RaftButton>(trigger).semanticLabel,
-      '2 viewing · Details · 2 have seen the latest · 1 hasn\'t seen v2',
+      '3 viewing · Details · 2 have seen the latest · 1 hasn\'t seen v2',
       reason: 'the words it shows first, then what it opens, then the counts',
     );
+  });
+
+  testWidgets('somebody who has only read it is nobody here: the section is '
+      'there and the head says no number', (tester) async {
+    reads(settled());
+    readsPresence(readCurrent: [(who('u3'), '2026-11-20T09:00:00.000Z')]);
+    await open(tester);
+    await openDetails(tester);
+
+    expect(presence, findsOneWidget, reason: 'U3 has read it');
+    expect(
+      tester
+          .widgetList<RaftListRowTitle>(
+            find.descendant(
+              of: presence,
+              matching: find.byType(RaftListRowTitle),
+            ),
+          )
+          .map((row) => row.text),
+      ['You', 'U3'],
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(
+      hereCount,
+      findsNothing,
+      reason: 'the reader alone is here, so there is no count to show',
+    );
+    expect(
+      tester.widget<RaftButton>(trigger).semanticLabel,
+      startsWith('Details'),
+    );
+  });
+
+  testWidgets('losing the comment session leaves the Details standing, with '
+      'the pill as a plain label', (tester) async {
+    reads(settled());
+    readsPresence(
+      viewing: [(who('u2'), 'viewing')],
+      readCurrent: [(who('u3'), '2026-11-20T09:00:00.000Z')],
+    );
+    await open(tester);
+    await openDetails(tester);
+    expect(pill, findsOneWidget);
+    Iterable<String> rowNames() => tester
+        .widgetList<RaftListRowTitle>(
+          find.descendant(
+            of: presence,
+            matching: find.byType(RaftListRowTitle),
+          ),
+        )
+        .map((row) => row.text);
+    expect(rowNames(), ['U2', 'You', 'U3']);
+
+    // The session's flag goes off under the open surface. The comment
+    // composer's sheet goes with it; the Details does not.
+    ArtifactSession.of(w).debugSetEnabled(false);
+    await tester.pumpAndSettle();
+
+    expect(section, findsOneWidget, reason: 'the Status prose is still true');
+    expect(presence, findsOneWidget);
+    expect(rowNames(), ['U2', 'You', 'U3'], reason: 'and so are the rows');
+    expect(pill, findsNothing, reason: 'nothing to press without a session');
+    final label = find.descendant(
+      of: section,
+      matching: find.byType(RaftBadge),
+    );
+    expect(tester.widget<RaftBadge>(label).onPressed, isNull);
+    expect(
+      find.descendant(of: section, matching: find.text('Settled')),
+      findsOneWidget,
+      reason: 'the same words, as a plain label',
+    );
+
+    await tester.tap(label);
+    await tester.pumpAndSettle();
+    expect(client.requests, isNot(contains(settleRoute)));
   });
 
   testWidgets('R4: the reader alone gets no "Who\'s seen it" at all', (
