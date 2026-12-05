@@ -113,6 +113,7 @@ class InstalledApps extends ValueNotifier<InstalledAppOrigins> {
     final authority = channelSearchPageAuthority(_workspace);
     if (authority != _authority) {
       _authority = authority;
+      _asked = null;
       _readAt = null;
       _ticket++;
       value = InstalledAppOrigins.none;

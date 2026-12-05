@@ -212,5 +212,30 @@ void main() {
         'https://board.example.test',
       );
     }, variant: linux);
+
+    testWidgets(
+      'coming back to the Server after a moment without one reads them again',
+      (tester) async {
+        final (w, api) = await mount(tester);
+        final apps = InstalledApps.of(w);
+        await settle(tester, null, () => apps.value.appFor(_notes) != null);
+        expect(reads(api), 1);
+        final server = w.server;
+        // No Server on screen: nothing to read.
+        await settle(tester, () {
+          w.server = null;
+          w.notifyListeners();
+        });
+        expect(reads(api), 1);
+        expect(apps.value.appFor(_notes), isNull);
+        await settle(tester, () {
+          w.server = server;
+          w.notifyListeners();
+        }, () => apps.value.appFor(_notes) != null);
+        expect(reads(api), 2);
+        expect(apps.value.appFor('$_notes/doc')?.origin, _notes);
+      },
+      variant: linux,
+    );
   });
 }
