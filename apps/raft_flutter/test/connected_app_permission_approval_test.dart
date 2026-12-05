@@ -233,4 +233,51 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('an update that only changes the agent text waits for approval '
+      'too', (tester) async {
+    final client = _PermissionClient((method, path, _) {
+      if (path == '/feature-flags/evaluate') {
+        return {
+          'evaluations': [
+            {'key': 'app_prompt_text_consent', 'enabled': true},
+          ],
+        };
+      }
+      if (path == '/integrations/marketplace') {
+        return [
+          {
+            'id': 'app-1',
+            'clientId': 'garden',
+            'name': 'Garden',
+            'installedAt': '2026-11-01T00:00:00Z',
+            'permissionApprovalRequired': false,
+            'promptTextConfirmationRequired': true,
+          },
+        ];
+      }
+      if (path == '/integrations/marketplace/listings') {
+        return {'items': [], 'total': 0};
+      }
+      return const <Object>[];
+    });
+    final workspace = WorkspaceController(client)
+      ..server = RaftRecord({'id': 'server', 'role': 'owner'});
+    addTearDown(workspace.dispose);
+    addTearDown(client.dispose);
+    tester.view.physicalSize = const Size(1000, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+        home: Scaffold(body: IntegrationsView(controller: workspace)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('connected-apps-tab-discover')));
+    await tester.pumpAndSettle();
+    expect(find.text('View updates'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

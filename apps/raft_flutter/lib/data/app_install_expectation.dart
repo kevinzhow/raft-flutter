@@ -130,12 +130,7 @@ String? appInstallRefusal(
         'permissions, then try again.';
   }
   if (error.status != 409 || code != 'APP_PERMISSIONS_CHANGED') return null;
-  final endpoint = changedActionEndpoint(
-    error.details['current_action_endpoint'],
-  )?.current;
-  if (sentActionEndpoint != null &&
-      endpoint != null &&
-      endpoint != sentActionEndpoint) {
+  if (appActionEndpointChangedCurrent(error, sentActionEndpoint) != null) {
     return 'This app changed its card button address just now. Check the new '
         'address, then approve again.';
   }
@@ -146,6 +141,16 @@ String? appInstallRefusal(
       ? 'The text this app adds to agent prompts just changed. Review the '
             'current text, then try again.'
       : permissionsChanged;
+}
+
+/// The `current_action_endpoint` of a 409 APP_PERMISSIONS_CHANGED whose
+/// card-button endpoint changed again after the one sent ([sent]), else null
+/// (Web `appActionEndpointChangedCurrent`).
+Object? appActionEndpointChangedCurrent(Object error, String? sent) {
+  if (sent == null || !isAppPermissionsChanged(error)) return null;
+  final raw = (error as RaftApiException).details['current_action_endpoint'];
+  final current = changedActionEndpoint(raw)?.current;
+  return current != null && current != sent ? raw : null;
 }
 
 /// 409 APP_PERMISSIONS_CHANGED: what was shown is no longer the app's set

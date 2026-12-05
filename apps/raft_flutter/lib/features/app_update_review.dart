@@ -101,7 +101,10 @@ class AppUpdateReview {
       approval: AppInstallExpectation(
         scopes: requestedScopes,
         groups: requestedGroups,
-        textRevisionId: current['id'] is String ? current['id'] : null,
+        textRevisionId: switch (current['id']) {
+          final String id when id.isNotEmpty => id,
+          _ => null,
+        },
         actionEndpoint: endpoint?.current,
       ),
     );

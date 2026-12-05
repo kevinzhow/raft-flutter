@@ -1339,12 +1339,15 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     filterListings();
   }
 
-  bool _awaitsApproval(InstalledConnectedApp app) =>
-      app.source['permissionApprovalRequired'] == true ||
-      marketplace.any(
-        (row) =>
-            row['id'] == app.id && row['permissionApprovalRequired'] == true,
-      );
+  /// Its permissions or, with app_prompt_text_consent, its agent text
+  /// (Web `appView.ts` updateNeedsApproval).
+  bool _awaitsApproval(InstalledConnectedApp app) {
+    bool waits(Map<String, dynamic> row) =>
+        row['permissionApprovalRequired'] == true ||
+        promptTextConsent && row['promptTextConfirmationRequired'] == true;
+    return waits(app.source) ||
+        marketplace.any((row) => row['id'] == app.id && waits(row));
+  }
 
   void _updateBot(String id, Map<String, dynamic> bot) {
     if (!mounted) return;

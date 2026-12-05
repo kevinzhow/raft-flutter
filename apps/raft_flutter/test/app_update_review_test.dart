@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/app_install_expectation.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/app_update_review.dart';
 import 'package:raft_flutter/features/installed_app_permissions.dart';
 import 'package:raft_flutter/features/management_support.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -23,6 +24,27 @@ const _path = '/integrations/marketplace/app-1/install/app-notifications';
 const _old = 'https://garden.example/actions';
 const _new = 'https://garden.example/actions/v2';
 const _newer = 'https://garden.example/actions/v3';
+
+/// The server's 409: the card-button address changed again, to [_newer].
+final _addressChangedAgain = RaftApiException.response(
+  'Conflict',
+  status: 409,
+  body: {
+    'error': "This app's permissions changed",
+    'code': 'APP_PERMISSIONS_CHANGED',
+    'current_scopes': ['openid', 'agent:read'],
+    'current_groups': ['server', 'computer'],
+    'current_text_revision_id': 'garden-revision',
+    'current_action_endpoint': {
+      'current': _newer,
+      'allowed': _old,
+      'state': 'endpoint_changed',
+    },
+  },
+);
+const _addressChangedText =
+    'This app changed its card button address just now. Check the new '
+    'address, then approve again.';
 
 class _Client extends ScreenFixtureClient {
   _Client(super.route) : super(user: const {'id': 'owner'}, server: 'server');
@@ -173,6 +195,21 @@ void main() {
       });
     });
 
+    test('sends no text revision the server gave no id for', () {
+      final review = AppUpdateReview.read({
+        ..._state(),
+        'prompt_text': {
+          'confirmation_required': true,
+          'current': {'id': '', 'name': 'Garden', 'when_to_use': 'Plants.'},
+        },
+      }, textConsent: true);
+      expect(review!.approval.textRevisionId, isNull);
+      expect(
+        review.approval.body,
+        isNot(contains('expected_text_revision_id')),
+      );
+    });
+
     test('re-allows an address only while the app changed it', () {
       expect(
         changedActionEndpoint({
@@ -286,30 +323,11 @@ void main() {
       () => _state(endpoint: endpoint),
       errors: errors,
     );
-    client.refusal = RaftApiException.response(
-      'Conflict',
-      status: 409,
-      body: {
-        'error': "This app's permissions changed",
-        'code': 'APP_PERMISSIONS_CHANGED',
-        'current_scopes': ['openid', 'agent:read'],
-        'current_groups': ['server', 'computer'],
-        'current_text_revision_id': 'garden-revision',
-        'current_action_endpoint': {
-          'current': _newer,
-          'allowed': _old,
-          'state': 'endpoint_changed',
-        },
-      },
-    );
+    client.refusal = _addressChangedAgain;
     endpoint = _newer;
     await tester.tap(find.byKey(const ValueKey('app-update-review-approve')));
     await tester.pumpAndSettle();
-    expect(
-      errors.last,
-      'This app changed its card button address just now. Check the new '
-      'address, then approve again.',
-    );
+    expect(errors.last, _addressChangedText);
     expect(_address(_newer), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('app-update-review-approve')));
     await tester.pumpAndSettle();
@@ -344,6 +362,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(waiting, findsNothing);
     expect(approve, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('when the read after a changed address fails, the address the '
+      'server answered with is shown', (tester) async {
+    var down = false;
+    final errors = <String?>[];
+    final client = await _mount(
+      tester,
+      () => down
+          ? Future<Object?>.error(
+              RaftApiException.response(
+                'Down',
+                status: 503,
+                body: {'error': 'Down'},
+              ),
+            )
+          : _state(),
+      errors: errors,
+    );
+    client.refusal = _addressChangedAgain;
+    down = true;
+    await tester.tap(find.byKey(const ValueKey('app-update-review-approve')));
+    await tester.pumpAndSettle();
+    expect(errors.last, _addressChangedText);
+    expect(_address(_newer), findsOneWidget);
+    expect(_address(_new), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

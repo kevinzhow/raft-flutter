@@ -127,7 +127,17 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
       // Nothing changed.
     } catch (e) {
       if (mounted && identity == pageIdentity(widget.controller)) {
-        if (isAppPermissionsChanged(e)) await load();
+        if (isAppPermissionsChanged(e)) {
+          // Shown if the read fails (Web AppNotificationsControls `save`).
+          final endpoint = appActionEndpointChangedCurrent(
+            e,
+            reviewed.actionEndpoint,
+          );
+          if (endpoint != null) {
+            setState(() => state = {...?state, 'action_endpoint': endpoint});
+          }
+          await load();
+        }
         if (!mounted || identity != pageIdentity(widget.controller)) return;
         widget.onError(
           appInstallRefusal(
