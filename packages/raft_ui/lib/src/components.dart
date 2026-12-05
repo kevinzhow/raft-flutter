@@ -3411,7 +3411,6 @@ class _RaftComposerState extends State<RaftComposer> {
     required bool expanded,
     required bool fillsHeight,
     String? hint,
-    Key? key,
   }) {
     final field = Focus(
       onKeyEvent: composerKey,
@@ -3481,7 +3480,6 @@ class _RaftComposerState extends State<RaftComposer> {
               color: recipe.editorText.color!,
               enabled: widget.enabled,
               child: TextField(
-                key: key,
                 autofillHints: null,
                 autofocus: autofocus,
                 controller: fieldController,
@@ -3552,6 +3550,7 @@ class _RaftComposerState extends State<RaftComposer> {
           MediaQuery.sizeOf(context).width >=
           RaftLayoutMetrics.desktopBreakpoint,
       variant: widget.variant,
+      quoteBlocks: quoteDraft != null,
       bottomSafeInset: widget.bottomSafeInset ?? raftBottomInset(context),
       devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
     );

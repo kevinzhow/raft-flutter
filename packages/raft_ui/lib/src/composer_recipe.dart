@@ -8,10 +8,12 @@ import 'tap_slop.dart';
 import 'icons.dart';
 import 'localization.dart';
 import 'recipe_surface.dart';
+import 'space.dart';
 import 'recipes/composer.g.dart' as generated;
 import 'recipes/composer_suggestion_list.g.dart';
 import 'recipes/recipe_runtime.dart' show RaftSlotStyle;
 import 'theme.dart';
+import 'tokens/tokens.dart' show RaftTypeScale;
 import 'raft/css_box.dart';
 import 'raft/ui_tokens.dart';
 import 'raft/button.dart';
@@ -31,6 +33,7 @@ class RaftComposerRecipe {
     this.tokens, {
     required this.desktop,
     this.variant = RaftComposerVariant.normal,
+    this.quoteBlocks = false,
     this.bottomSafeInset = 0,
     this.devicePixelRatio = 1,
   }) : assert(bottomSafeInset >= 0);
@@ -45,19 +48,24 @@ class RaftComposerRecipe {
   );
 
   final RaftTokens tokens;
-  final bool desktop;
+  final bool desktop, quoteBlocks;
   final RaftComposerVariant variant;
   final double bottomSafeInset, devicePixelRatio;
   bool get compact => variant == RaftComposerVariant.compact;
 
   // MessageInput2490; index.css755. The recipe stays pure: RaftComposer passes
   // raftBottomInset (MediaQuery.paddingOf, 0 while the keyboard is up).
+  // Web quote blocks use 16px inline host padding with a fine pointer.
+  double get _hostInline => quoteBlocks && desktop
+      ? RaftSpace.x4
+      : tokens.size('space.composerHostInline', fallback: 12);
+
   EdgeInsets get hostInset => compact
       ? EdgeInsets.zero
       : EdgeInsets.fromLTRB(
-          tokens.size('space.composerHostInline', fallback: 12),
+          _hostInline,
           tokens.size('space.composerHostTop', fallback: 12),
-          tokens.size('space.composerHostInline', fallback: 12),
+          _hostInline,
           16 + bottomSafeInset,
         );
   BoxDecoration get hostDecoration => BoxDecoration(
@@ -124,17 +132,21 @@ class RaftComposerRecipe {
       : tokens.size('type.composerInput.line', fallback: 24);
   double get editorMaximum => 128;
   EdgeInsets get editorInset => EdgeInsets.fromLTRB(
-    tokens.size('space.composerEditorInline', fallback: 2),
+    quoteBlocks ? 0 : tokens.size('space.composerEditorInline', fallback: 2),
     tokens.size('space.composerEditorTop', fallback: 0),
-    tokens.size('space.composerEditorInline', fallback: 2),
+    quoteBlocks ? 0 : tokens.size('space.composerEditorInline', fallback: 2),
     0,
   );
   TextStyle get editorText => RaftTypography.heading(
     tokens,
-    size: desktop
+    size: desktop && quoteBlocks
+        ? RaftTypeScale.callout.fontSize
+        : desktop
         ? tokens.size('type.composerInputDesktop.size', fallback: 14)
         : 16,
-    line: tokens.size('type.composerInput.line', fallback: 20),
+    line: desktop && quoteBlocks
+        ? RaftTypeScale.callout.fontSize * 1.5
+        : tokens.size('type.composerInput.line', fallback: 20),
     weight: FontWeight.w400,
   ).copyWith(color: tokens.strong);
   TextStyle get placeholder =>

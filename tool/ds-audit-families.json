@@ -34,6 +34,19 @@
         }
       }
     },
+    "composer-quote-chip": {
+      "canonical": [
+        "RaftComposerQuoteChip"
+      ],
+      "note": "The editable quote chip in the conversation composer. Text-field and draft ownership stay with RaftComposer.",
+      "deprecated": {},
+      "canonicalBindings": {
+        "RaftComposerQuoteChip": {
+          "declarationId": "packages/raft_ui/lib/src/composer_quote_chip.dart#class:RaftComposerQuoteChip",
+          "role": "placement_part"
+        }
+      }
+    },
     "comment-card": {
       "canonical": [
         "RaftCommentCard"
