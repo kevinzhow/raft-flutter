@@ -1,6 +1,7 @@
 // MCP App accounts (Web 1.45 settings.tabs.appAuthorizations,
 // settings.authorizedAccounts.*, settings.mcpApp.accounts.*,
-// settings.mcpApp.accountPicker.*), zh-cn as Web writes it.
+// settings.mcpApp.accountPicker.*, agent.mcpApps.accounts.*,
+// actionCard.mcp.accounts.*), zh-cn as Web writes it.
 const Map<String, String> zhCatalogMcpAccounts = <String, String>{
   "App authorizations": "应用授权",
   "Former member": "已离开的成员",
@@ -64,4 +65,33 @@ const Map<String, String> zhCatalogMcpAccounts = <String, String>{
   "Members can connect their own account": "成员可以连接自己的账号",
   "Each member chooses which agents use it. Admins can always connect their own account and a team account.":
       "每位成员自行选择哪些 Agent 使用它。管理员始终可以连接自己的账号和团队账号。",
+  "Team account": "团队账号",
+  "Your account": "你的账号",
+  "{owner}'s account": "{owner} 的账号",
+  "{agent} already uses it": "{agent} 已在使用",
+  "Default for all agents": "所有 Agent 的默认账号",
+  "Chosen by an admin": "由管理员选择",
+  "{owner} gave it to {agent}": "{owner} 把它给了 {agent}",
+  "Sign in with another {app} account": "用另一个 {app} 账号登录",
+  "Sign in with your {app} account": "用你的 {app} 账号登录",
+  "Connect a new team account": "连接新的团队账号",
+  "Opens {app}'s sign-in page": "会打开 {app} 的登录页面",
+  "{owner}'s account comes first. Only {owner} can take it back from {agent}.":
+      "{owner} 的账号优先。只有 {owner} 可以从 {agent} 收回。",
+  "Another member's account comes first. Only they can take it back from {agent}.":
+      "另一位成员的账号优先。只有他们可以从 {agent} 收回。",
+  "No team account yet.": "还没有团队账号。",
+  "The team account an admin chose for {agent} can't be used now. Ask an admin.":
+      "管理员为 {agent} 选择的团队账号现在无法使用。请联系管理员。",
+  "Only an admin can choose which team account {agent} uses.":
+      "只有管理员可以选择 {agent} 使用哪个团队账号。",
+  "No account it can use": "没有可用的账号",
+  "{who} · {account}": "{who} · {account}",
+  "Uses now: {account}": "当前使用：{account}",
+  "No one has given {agent} their own {app} account. A member can give theirs from App authorizations.":
+      "还没有人把自己的 {app} 账号给 {agent}。成员可以在“应用授权”里给出自己的账号。",
+  "No one has given {agent} their own {app} account.":
+      "还没有人把自己的 {app} 账号给 {agent}。",
+  "API-key connections are added in the App's settings.": "API 密钥连接需要在应用设置中添加。",
+  "Sign in with {app}": "用 {app} 登录",
 };

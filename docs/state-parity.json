@@ -6073,6 +6073,23 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/mcp_agent_account_choices.dart#class:McpAgentAccountChoices": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "radio_group",
+          "banner"
+        ],
+        "owner": "W45-10-05",
+        "reason": "Web 1.45 McpAgentAccountPanel's body: which account one Agent uses for an App, what it uses now, then the choices and why a choice is blocked."
+      },
+      "apps/raft_flutter/lib/features/mcp_agent_account_choices.dart#method:McpAgentAccountChoices.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "radio_group"
+        ],
+        "owner": "W45-10-05",
+        "reason": "Composes Uses now, the RadioGroup of team, own and new-sign-in choices with their blocked reasons, and the footnotes."
+      },
       "apps/raft_flutter/lib/features/app_authorizations.dart#class:AppAuthorizationsView": {
         "role": "entry_composition",
         "familyRefs": [

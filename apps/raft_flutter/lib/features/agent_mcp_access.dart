@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/managed_mcp_apps.dart';
+import '../data/mcp_accounts.dart';
 import '../data/cause_notice.dart';
 import '../data/workspace_controller.dart';
 import 'management_support.dart';
+import 'mcp_agent_account_choices.dart';
 import 'mcp_web_sign_in.dart';
 
 class AgentMcpAccess extends StatefulWidget {
@@ -35,6 +37,11 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
   late final String scope;
   McpJson? view;
   String? choice;
+
+  /// While the Server's MCP App accounts are on (the view carries
+  /// `options`), which account this Agent uses; the grant flow keeps the
+  /// connection choices below.
+  McpAgentAccountModel? accounts;
   late final _notice = CauseNotice(scope: () => pageIdentity(widget.workspace));
   String? get error => _notice.message;
   set error(String? message) => _notice.raise(message);
@@ -79,7 +86,16 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
       if (!live) return;
       setState(() {
         view = result;
-        if (widget.granting) {
+        accounts = !widget.granting && result['options'] is Map
+            ? McpAgentAccountModel(
+                result,
+                agentId: widget.agentId,
+                viewerUserId: widget.workspace.client.user?.id,
+              )
+            : null;
+        if (accounts case final model?) {
+          choice = model.initial;
+        } else if (widget.granting) {
           final ready = candidates.where((row) => row['status'] == 'ready');
           final candidate =
               ready
@@ -107,6 +123,7 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
 
   Future<void> _save() async {
     if (!live || saving) return;
+    if (accounts case final model?) return _saveAccount(model);
     if (choice == _new) {
       try {
         await openMcpWebSignIn(widget.workspace);
@@ -116,6 +133,61 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
       return;
     }
     await _write(choice == _default ? null : choice);
+  }
+
+  McpAgentChoice? _picked(McpAgentAccountModel model) =>
+      model.choices.where((item) => item.key == choice).firstOrNull;
+
+  bool _canSave(McpAgentAccountModel model) => switch (_picked(model)) {
+    final McpAgentChoiceNew item => model.block(item) == null,
+    final item? =>
+      item.key != model.initial &&
+          model.block(item) == null &&
+          model.steps(item).isNotEmpty,
+    null => false,
+  };
+
+  /// McpAgentAccountPanel `save`: a new sign-in opens Raft Web and writes
+  /// nothing; any other choice runs its steps in order, each only while the
+  /// drawer still shows the server and session it was opened for.
+  Future<void> _saveAccount(McpAgentAccountModel model) async {
+    final picked = _picked(model);
+    if (picked == null || !_canSave(model)) return;
+    if (picked is McpAgentChoiceNew) {
+      try {
+        await openMcpWebSignIn(widget.workspace);
+      } catch (_) {
+        if (live) setState(() => error = 'Could not open this address.');
+      }
+      return;
+    }
+    final accounts = McpAccountsApi(api);
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      for (final step in model.steps(picked)) {
+        if (!live) return;
+        switch (step) {
+          case McpAgentAssign(:final body):
+            await api.request(
+              'PUT',
+              '/mcp/agents/$agentId/assignments/$appId',
+              data: body,
+            );
+          case McpAgentGive(:final connectionId):
+            await accounts.addAgent(connectionId, widget.agentId);
+          case McpAgentTakeBack(:final connectionId):
+            await accounts.removeAgent(connectionId, widget.agentId);
+        }
+      }
+      if (live) widget.onSaved();
+    } catch (failure) {
+      if (live) setState(() => error = mcpAppError(failure));
+    } finally {
+      if (live) setState(() => saving = false);
+    }
   }
 
   Future<void> _write(String? id) async {
@@ -147,7 +219,13 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
     final title = raftFormat(context, '{name} for this agent', {
       'name': widget.app.name,
     });
-    final submit = choice == _new
+    final model = accounts;
+    final picked = model == null ? null : _picked(model);
+    final submit = picked is McpAgentChoiceNew
+        ? raftFormat(context, 'Sign in with {app}', {'app': widget.app.name})
+        : model != null
+        ? 'Save'
+        : choice == _new
         ? 'Open in web'
         : widget.granting
         ? 'Grant Access'
@@ -164,7 +242,21 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
           )
         else ...[
           if (error case final message?) RaftConnectedAppsError(message),
-          if (noAuth)
+          if (model != null)
+            McpAgentAccountChoices(
+              model: model,
+              appName: widget.app.name,
+              agentName: _agentName(),
+              viewerUserId: widget.workspace.client.user?.id,
+              choice: choice,
+              onChanged: saving
+                  ? null
+                  : (value) => setState(() {
+                      choice = value;
+                      error = null;
+                    }),
+            )
+          else if (noAuth)
             const RaftAppEditorFootnote('No connection needed')
           else ...[
             if (!widget.granting &&
@@ -221,7 +313,7 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
                 ),
               ),
           ],
-          if (readOnly)
+          if (readOnly && model == null)
             const RaftAppEditorFootnote(
               "You can see how this Agent uses the App, but you can't change it.",
             ),
@@ -232,8 +324,9 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
       key: const ValueKey('mcp-agent-commit'),
       label: submit,
       busy: saving,
-      onPressed:
-          view != null && !readOnly && !saving && (noAuth || choice != null)
+      onPressed: model != null
+          ? (!saving && _canSave(model) ? _save : null)
+          : view != null && !readOnly && !saving && (noAuth || choice != null)
           ? _save
           : null,
     );
@@ -260,6 +353,16 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
         ),
       ),
     );
+  }
+
+  String _agentName() {
+    final agent = widget.workspace.services.entityDirectory.agent(
+      widget.agentId,
+    );
+    final name = agent?['displayName'] ?? agent?['name'];
+    return name is String && name.isNotEmpty
+        ? name
+        : raftText(context, 'this agent');
   }
 
   Widget _radio(

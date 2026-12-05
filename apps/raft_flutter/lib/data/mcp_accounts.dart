@@ -2,6 +2,9 @@
 // mcpAccountsApi.ts (the `/api/mcp` account calls), mcpAppApi.ts (their
 // views), authorizedAccountsView.ts and mcpAccountAgentRows.ts (how a row and
 // an account's agent picker read them). Pure apart from [McpAccountsApi].
+import 'package:raft_client/raft_client.dart' show RaftApiException;
+import 'package:raft_ui/raft_ui.dart' show RaftUserError;
+
 import 'managed_mcp_apps.dart';
 
 /// `shared` (the admins') or `personal` (a member's own). An older server
@@ -318,6 +321,27 @@ class McpAccountsApi {
         data: {'agentIds': agentIds},
       );
 
+  /// Gives the account to one more Agent, taking nobody away.
+  Future<McpJson> addAgent(String connectionId, String agentId) => api.request(
+    'PUT',
+    '${_connection(connectionId)}/agents/${Uri.encodeComponent(agentId)}',
+  );
+
+  /// Takes one Agent off the account, every other Agent left as it is. A
+  /// 404 is that account (or its Agent) gone: nothing left to take back.
+  Future<void> removeAgent(String connectionId, String agentId) async {
+    try {
+      await api.client.request(
+        'DELETE',
+        '${_connection(connectionId)}/agents/${Uri.encodeComponent(agentId)}',
+      );
+    } on RaftApiException catch (error) {
+      if (error.status == 404) return;
+      if (error.status == 401 || error.status == 403) rethrow;
+      throw RaftUserError(mcpAppError(error));
+    }
+  }
+
   Future<void> disconnect(String connectionId) =>
       api.request('DELETE', _connection(connectionId));
 
@@ -339,5 +363,239 @@ class McpAccountsApi {
         data: {'enabled': true},
       );
     }
+  }
+}
+
+/// One choice of which account ONE Agent uses for an App, while the Server's
+/// accounts are on (Web 1.45 mcpAgentAccountChoices.ts `McpAgentAccountChoice`).
+sealed class McpAgentChoice {
+  const McpAgentChoice(this.key);
+
+  /// Stable across reads of the view: the radio value.
+  final String key;
+}
+
+/// A server manager's team account: the App's default ([allAgents], the
+/// Agent follows it) or another one (the Agent is pinned to it).
+final class McpAgentChoiceShared extends McpAgentChoice {
+  McpAgentChoiceShared(this.option)
+    : super(
+        option['allAgents'] == true
+            ? 'default'
+            : 'pin:${option['connectionId']}',
+      );
+  final McpJson option;
+  bool get allAgents => option['allAgents'] == true;
+}
+
+/// Anyone else's team account: whatever the admins set, never named.
+final class McpAgentChoiceTeam extends McpAgentChoice {
+  const McpAgentChoiceTeam() : super('shared');
+}
+
+/// The viewer's own account, given to this Agent.
+final class McpAgentChoicePersonal extends McpAgentChoice {
+  McpAgentChoicePersonal(this.option)
+    : super('personal:${option['connectionId']}');
+  final McpJson option;
+}
+
+/// Someone else's own account the Agent uses now: shown, never offered.
+final class McpAgentChoiceCurrent extends McpAgentChoice {
+  const McpAgentChoiceCurrent() : super('current');
+}
+
+/// A new sign-in of one kind (opens Raft Web).
+final class McpAgentChoiceNew extends McpAgentChoice {
+  McpAgentChoiceNew(this.kind) : super('new:${kind.name}');
+  final McpAccountKind kind;
+}
+
+/// What saving a choice writes, in order (`McpAgentAccountStep`).
+sealed class McpAgentStep {
+  const McpAgentStep();
+}
+
+/// `PUT /mcp/agents/:agentId/assignments/:appId`.
+final class McpAgentAssign extends McpAgentStep {
+  const McpAgentAssign(this.body);
+  final McpJson body;
+}
+
+/// Gives the account to this Agent, taking nobody away.
+final class McpAgentGive extends McpAgentStep {
+  const McpAgentGive(this.connectionId);
+  final String connectionId;
+}
+
+/// Takes this Agent off the viewer's own account, nothing else.
+final class McpAgentTakeBack extends McpAgentStep {
+  const McpAgentTakeBack(this.connectionId);
+  final String connectionId;
+}
+
+/// Why a choice can't be picked now (`McpAgentAccountBlock`), as words on
+/// the row.
+enum McpAgentBlock { notReady, ownerFirst, noShared, sharedBroken, noChange }
+
+/// Which account an Agent uses and what the viewer may give it, from
+/// `GET /mcp/servers/:id/connection-authorization` while it carries
+/// `options` (`mcpAgentAccountModel`). For an Agent that has the App: the
+/// grant flow keeps its own choices.
+class McpAgentAccountModel {
+  factory McpAgentAccountModel(
+    McpJson view, {
+    required String agentId,
+    required String? viewerUserId,
+  }) {
+    final options = mcpObject(view['options']);
+    final personal = mcpObject(options['personal']);
+    final shared = options['shared'] is Map
+        ? mcpObject(options['shared'])
+        : null;
+    final account = view['account'] is Map ? mcpObject(view['account']) : null;
+    final oauth = (mcpObject(view['app'])['authKind'] ?? 'oauth') == 'oauth';
+    final canPin = view['viewerRole'] == 'server_manager' && shared != null;
+    final own = mcpRows(personal['connections']);
+    final ownCurrent = own
+        .where(
+          (option) => (option['agentIds'] as List? ?? []).contains(agentId),
+        )
+        .firstOrNull;
+    final otherPersonalCurrent =
+        account?['kind'] == 'personal' &&
+        ownCurrent == null &&
+        !(viewerUserId != null && account?['ownerUserId'] == viewerUserId);
+    final choices = <McpAgentChoice>[
+      if (canPin)
+        for (final option in mcpRows(shared['connections']))
+          McpAgentChoiceShared(option)
+      else
+        const McpAgentChoiceTeam(),
+      if (otherPersonalCurrent) const McpAgentChoiceCurrent(),
+      for (final option in own) McpAgentChoicePersonal(option),
+      if (oauth && personal['canConnectPersonal'] == true)
+        McpAgentChoiceNew(McpAccountKind.personal),
+      if (oauth && canPin && shared['canConnectShared'] == true)
+        McpAgentChoiceNew(McpAccountKind.shared),
+    ];
+    String? initial() {
+      if (ownCurrent != null) return 'personal:${ownCurrent['connectionId']}';
+      if (otherPersonalCurrent) return 'current';
+      if (account?['kind'] != 'shared') return null;
+      if (!canPin) return 'shared';
+      bool has(String key) => choices.any((choice) => choice.key == key);
+      final binding = mcpObject(view['binding']);
+      if (binding['present'] != true) return has('default') ? 'default' : null;
+      final pin = 'pin:${binding['connectionId']}';
+      return binding['connectionId'] != null && has(pin) ? pin : null;
+    }
+
+    return McpAgentAccountModel._(
+      view,
+      choices: choices,
+      initial: initial(),
+      canEnable: view['viewerRole'] != 'observer',
+      canPin: canPin,
+      ownCurrent: ownCurrent,
+      otherPersonalCurrent: otherPersonalCurrent,
+    );
+  }
+
+  McpAgentAccountModel._(
+    this.view, {
+    required this.choices,
+    required this.initial,
+    required this.canEnable,
+    required this.canPin,
+    required this.ownCurrent,
+    required this.otherPersonalCurrent,
+  });
+
+  final McpJson view;
+  final List<McpAgentChoice> choices;
+  final String? initial;
+
+  /// May turn the App on (its creator or an admin): every shared write says
+  /// `enabled: true`, so an Agent with the App only through a personal grant
+  /// keeps it.
+  final bool canEnable;
+
+  /// May choose a team account (a server manager).
+  final bool canPin;
+
+  /// The viewer's own account given to the Agent.
+  final McpJson? ownCurrent;
+
+  /// Someone else's own account is what the Agent uses now.
+  final bool otherPersonalCurrent;
+
+  /// What saving [choice] writes: a shared write first and the viewer's own
+  /// account taken back after, so a refused write leaves the Agent on the
+  /// account it had (`mcpAgentAccountSteps`, the App on).
+  List<McpAgentStep> steps(McpAgentChoice choice) {
+    final enable = {if (canEnable) 'enabled': true};
+    final takeBack = [
+      if (ownCurrent?['connectionId'] case final String id)
+        McpAgentTakeBack(id),
+    ];
+    return switch (choice) {
+      McpAgentChoiceShared(:final option, :final allAgents) => [
+        McpAgentAssign({
+          'connectionId': allAgents ? null : option['connectionId'],
+          ...enable,
+        }),
+        ...takeBack,
+      ],
+      McpAgentChoiceTeam() => [
+        if (canEnable) const McpAgentAssign({'enabled': true}),
+        ...takeBack,
+      ],
+      McpAgentChoicePersonal(:final option) => [
+        McpAgentGive('${option['connectionId']}'),
+      ],
+      McpAgentChoiceCurrent() || McpAgentChoiceNew() => const [],
+    };
+  }
+
+  /// Why [choice] can't be picked now (`mcpAgentAccountBlock`).
+  McpAgentBlock? block(McpAgentChoice choice) {
+    if (choice is McpAgentChoiceCurrent) return null;
+    final sharedChoice = switch (choice) {
+      McpAgentChoiceShared() || McpAgentChoiceTeam() => true,
+      McpAgentChoiceNew(:final kind) => kind == McpAccountKind.shared,
+      _ => false,
+    };
+    if (sharedChoice && otherPersonalCurrent) return McpAgentBlock.ownerFirst;
+    final option = switch (choice) {
+      McpAgentChoiceShared(:final option) ||
+      McpAgentChoicePersonal(:final option) => option,
+      _ => null,
+    };
+    if (option != null &&
+        option['status'] != 'ready' &&
+        choice.key != initial) {
+      return McpAgentBlock.notReady;
+    }
+    if (choice is McpAgentChoiceTeam &&
+        view['viewerRole'] != 'observer' &&
+        ownCurrent == null) {
+      final defaultCandidate = mcpRows(view['candidates'])
+          .where((row) => row['isServerDefault'] == true)
+          .firstOrNull;
+      if (mcpObject(view['binding'])['present'] == true) {
+        if (view['account'] == null) return McpAgentBlock.sharedBroken;
+      } else if (defaultCandidate == null) {
+        return McpAgentBlock.noShared;
+      } else if (defaultCandidate['status'] != 'ready') {
+        return McpAgentBlock.notReady;
+      }
+    }
+    if (choice is! McpAgentChoiceNew &&
+        choice.key != initial &&
+        steps(choice).isEmpty) {
+      return McpAgentBlock.noChange;
+    }
+    return null;
   }
 }
