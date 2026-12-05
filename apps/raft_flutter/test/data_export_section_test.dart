@@ -869,6 +869,7 @@ void main() {
 
       await t.tap(find.byKey(const ValueKey('data-export-server-s1')));
       await t.pumpAndSettle();
+      expect(find.text('Choose at least one server.'), findsNothing);
       await t.tap(find.byKey(const ValueKey('data-export-submit')));
       await t.pumpAndSettle();
       expect(adapter.of('POST /me/data-exports').single.data, {
@@ -1317,7 +1318,40 @@ void main() {
     });
   });
 
-  group('what a row keeps saying', () {});
+  group('what a row keeps saying', () {
+    testWidgets("a download that failed is not still said once the export "
+        'has expired', (t) async {
+      const other = '55555555-5555-4555-8555-555555555555';
+      var expired = false;
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(
+            exports: [
+              _item(status: expired ? 'expired' : 'ready'),
+              // Being prepared, so the list is read again every 5 s.
+              _item(id: other, status: 'running'),
+            ],
+          ),
+        ),
+        'POST /me/data-exports/$_exportId/download': (_) =>
+            (500, {'error': 'Broken.', 'code': 'internal'}),
+      });
+      await _pump(t, w);
+      await t.tap(_download(1));
+      await _until(
+        t,
+        () =>
+            find.text("Couldn't download it. Try again.").evaluate().isNotEmpty,
+      );
+      expect(find.text("Couldn't download it. Try again."), findsOne);
+      expired = true;
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Expired'), findsOne);
+      expect(find.text("Couldn't download it. Try again."), findsNothing);
+    });
+  });
 
   group('what it looks like', () {
     // One PNG per state, for the comparison against Web's own screen. Off
