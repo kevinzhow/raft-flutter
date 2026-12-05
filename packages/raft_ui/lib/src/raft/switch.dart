@@ -10,7 +10,8 @@ import '../hover_region.dart';
 import '../primitive_tokens.dart';
 import '../recipe_surface.dart'
     show RaftRecipeBinding, RaftSlotPaint, raftCssColorLerp;
-import '../recipes/recipe_runtime.dart' show RaftSlotStyle, RaftTokenResolver;
+import '../recipes/recipe_runtime.dart'
+    show CssVar, RaftSlotStyle, RaftTokenResolver;
 import '../recipes/switch_recipe.g.dart' as generated;
 import '../theme.dart';
 import 'css_box.dart';
@@ -239,6 +240,10 @@ class _RecipeSwitch extends StatelessWidget {
     final on = resolve(true);
     final root = value ? on.root : off.root;
     final thumb = value ? on.thumb : off.thumb;
+    final opacity = switch (root['opacity']) {
+      CssVar(:final token?) => (rt.number(token) ?? 1).clamp(0.0, 1.0),
+      _ => root.opacity ?? 1,
+    };
     final geometry = tokens.themeOverrides?.geometry;
     final sizeName = size.name;
     final customWidth = geometry?['size.switch.width.$sizeName'];
@@ -324,7 +329,6 @@ class _RecipeSwitch extends StatelessWidget {
               ),
             ),
           );
-          final opacity = root.opacity ?? 1;
           return opacity < 1
               ? Opacity(opacity: opacity, child: control)
               : control;
