@@ -257,15 +257,17 @@ class TasksClient extends RaftClient {
   }
 }
 
+/// [ownsClient] false: the client outlives the workspace (the test ends it).
 Future<(WorkspaceController, TasksServer)> tasksFixture({
   List<Map<String, dynamic>>? tasks,
   String role = 'owner',
+  bool ownsClient = true,
 }) async {
   final server = TasksServer(tasks: tasks);
   final client = TasksClient(transport: Dio()..httpClientAdapter = server);
   await client.login('fixture', 'fixture');
   client.selectServer('s1');
-  final w = WorkspaceController(client);
+  final w = WorkspaceController(client, ownsClient: ownsClient);
   w.server = RaftRecord({'id': 's1', 'role': role});
   w.channel = RaftChannel({
     'id': 'c1',
