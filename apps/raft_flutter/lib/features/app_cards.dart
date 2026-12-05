@@ -91,12 +91,14 @@ String appsOriginLabel(BuildContext context, AppOrigin? origin) =>
     };
 
 /// One App under Yours. [onOpen] is what its card opens for this viewer
-/// (null: nothing); [onAction] the state's step, for App managers.
+/// (null: nothing); [onAction] the state's step, for App managers;
+/// [selected] while its details are open beside the list.
 RaftAppCard yoursAppCard(
   BuildContext context,
   YoursApp entry, {
   required VoidCallback? onOpen,
   required VoidCallback? onAction,
+  bool selected = false,
 }) {
   final view = entry.view;
   final attention = _attention(context, view.state);
@@ -112,6 +114,7 @@ RaftAppCard yoursAppCard(
     actionLabel: attention?.action,
     onAction: onOpen == null ? null : onAction,
     onOpen: onOpen,
+    selected: selected,
   );
 }
 
@@ -126,6 +129,7 @@ RaftAppCard discoverAppCard(
   bool adding = false,
   bool addDisabled = false,
   String? addError,
+  bool selected = false,
 }) => RaftAppCard(
   key: key,
   variant: RaftAppCardVariant.discover,
@@ -141,4 +145,5 @@ RaftAppCard discoverAppCard(
   addDisabled: addDisabled,
   addError: addError,
   onOpen: onOpen,
+  selected: selected,
 );

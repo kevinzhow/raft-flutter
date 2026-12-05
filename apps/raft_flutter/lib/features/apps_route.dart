@@ -72,24 +72,27 @@ class AppsRoute extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canvas = RaftTokens.of(context).canvas;
+    final header = RaftPanelHeaderBar(
+      title: raftText(context, 'Apps'),
+      background: canvas,
+      onBack: onBack,
+      backKey: const Key('apps-mobile-back'),
+    );
     return ColoredBox(
       key: const Key('apps-page'),
       color: canvas,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RaftPanelHeaderBar(
-            title: raftText(context, 'Apps'),
-            background: canvas,
-            onBack: onBack,
-            backKey: const Key('apps-mobile-back'),
-          ),
-          if (workspace.canVisitSection('apps'))
-            Expanded(
-              child: IntegrationsView(controller: workspace, standalone: true),
+      // The page's head is the list's: an App's details beside the list run
+      // the page's full height.
+      child: workspace.canVisitSection('apps')
+          ? IntegrationsView(
+              controller: workspace,
+              standalone: true,
+              header: header,
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [header],
             ),
-        ],
-      ),
     );
   }
 }

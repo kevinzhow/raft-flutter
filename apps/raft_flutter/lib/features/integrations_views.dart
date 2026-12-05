@@ -18,6 +18,7 @@ import 'app_notifications_catalog.dart';
 import 'app_permission_request_summary.dart';
 import 'app_permission_updates.dart';
 import 'app_cards.dart';
+import 'app_detail_host.dart';
 import 'app_view.dart';
 import 'app_setup.dart';
 import 'connected_app_editor.dart';
@@ -164,9 +165,15 @@ class IntegrationsView extends StatefulWidget {
     super.key,
     required this.controller,
     this.standalone = false,
+    this.header,
   });
   final WorkspaceController controller;
+
+  /// The Apps page: an App's details beside or over the list.
   final bool standalone;
+
+  /// The page's head, over the list (the details beside it run full height).
+  final Widget? header;
   @override
   State<IntegrationsView> createState() => _IntegrationsState();
 }
@@ -191,6 +198,11 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   /// Discover's connected-service Adds, one at a time.
   final serviceAdds = DiscoverServiceAdds();
 
+  /// The Apps page's open App; none in Settings, whose details are dialogs.
+  late final AppDetailSlot? detailSlot = widget.standalone
+      ? AppDetailSlot()
+      : null;
+
   /// Whether this Server shows Apps' agent text with its consent (Web
   /// `installTextFlag`), once known.
   bool promptTextConsent = false;
@@ -210,6 +222,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     super.initState();
     createdSecret.addListener(refreshPage);
     serviceAdds.addListener(refreshPage);
+    detailSlot?.addListener(refreshPage);
     startManagement();
   }
 
@@ -233,6 +246,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     search.dispose();
     createdSecret.dispose();
     serviceAdds.dispose();
+    detailSlot?.dispose();
     super.dispose();
   }
 
@@ -491,31 +505,23 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   /// or before this Server has it (Web `DiscoverServiceDetail`).
   Future<void> _openServiceListing(Map<String, dynamic> row) async {
     final id = '${row['id']}';
-    await showRaftDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (modal) => ListenableBuilder(
+    await presentAppDetail(
+      context,
+      detailSlot,
+      OpenAppDetail(AppDetailKind.serviceListing, id),
+      (modal, close) => ListenableBuilder(
         listenable: serviceAdds,
         builder: (context, _) => DiscoverServiceDetail(
           listing: row,
           view: listingView(row, _viewContext),
           adding: serviceAdds.addingId == id,
           error: serviceAdds.detailError(id),
-          onClose: () => Navigator.of(modal).pop(),
+          onClose: close,
           onAdd: canManage && serviceAdds.addingId == null
-              ? () {
+              ? () => unawaited(
                   // Its editor takes the listing's place.
-                  final navigator = Navigator.of(modal);
-                  unawaited(
-                    _addService(
-                      row,
-                      fromCard: false,
-                      beforeEditor: () {
-                        if (navigator.mounted) navigator.pop();
-                      },
-                    ),
-                  );
-                }
+                  _addService(row, fromCard: false, beforeEditor: close),
+                )
               : null,
         ),
       ),
@@ -735,15 +741,15 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     Map<String, dynamic>? reviewedOverride;
     // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the install retry starts; the local variable dies with the app detail modal.
     String? modalError;
-    await showRaftDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (modal) => FutureBuilder<bool>(
+    await presentAppDetail(
+      context,
+      detailSlot,
+      OpenAppDetail(AppDetailKind.listing, '${opened['id']}'),
+      (modal, close) => FutureBuilder<bool>(
         future: promptTextFlag,
         builder: (modal, flag) => StatefulBuilder(
           builder: (modal, setModal) {
             String tr(String s) => raftText(modal, s);
-            void close() => Navigator.of(modal).pop();
             if (source != authority) {
               WidgetsBinding.instance.addPostFrameCallback((_) => close());
             }
@@ -1121,15 +1127,15 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                     ),
                   ),
               ],
+              dismiss: RaftConnectedAppButton(
+                label: canManage ? tr('Cancel') : tr('Close'),
+                variant: canManage && !installed
+                    ? RaftButtonRecipeVariant.ghost
+                    : RaftButtonRecipeVariant.outline,
+                size: RaftButtonRecipeSize.lg,
+                onPressed: close,
+              ),
               footer: [
-                RaftConnectedAppButton(
-                  label: canManage ? tr('Cancel') : tr('Close'),
-                  variant: canManage && !installed
-                      ? RaftButtonRecipeVariant.ghost
-                      : RaftButtonRecipeVariant.outline,
-                  size: RaftButtonRecipeSize.lg,
-                  onPressed: close,
-                ),
                 if (canManage && !installed)
                   RaftConnectedAppButton(
                     key: const ValueKey('connected-app-install'),
@@ -1167,12 +1173,12 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     final source = authority;
     setState(appActionNotice.clear);
     final modalError = CauseNotice(scope: () => authority);
-    await showRaftDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (modal) => StatefulBuilder(
+    await presentAppDetail(
+      context,
+      detailSlot,
+      OpenAppDetail(AppDetailKind.installed, app.id),
+      (modal, close) => StatefulBuilder(
         builder: (modal, setModal) {
-          void close() => Navigator.of(modal).pop();
           if (source != authority) {
             WidgetsBinding.instance.addPostFrameCallback((_) => close());
           }
@@ -1251,14 +1257,12 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                     }
                   : null,
             ),
-            footer: [
-              RaftConnectedAppButton(
-                label: tr('Close'),
-                variant: RaftButtonRecipeVariant.outline,
-                size: RaftButtonRecipeSize.lg,
-                onPressed: close,
-              ),
-            ],
+            dismiss: RaftConnectedAppButton(
+              label: tr('Close'),
+              variant: RaftButtonRecipeVariant.outline,
+              size: RaftButtonRecipeSize.lg,
+              onPressed: close,
+            ),
           );
         },
       ),
@@ -1417,8 +1421,20 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.standalone) {
-      return section(context, shownTab, scrollable: true);
+    if (detailSlot case final slot?) {
+      final list = section(context, shownTab, scrollable: true);
+      return AppDetailFrame(
+        slot: slot,
+        list: widget.header == null
+            ? list
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  widget.header!,
+                  Expanded(child: list),
+                ],
+              ),
+      );
     }
     Widget page(BuildContext context, RaftConnectedAppsTab value) =>
         KeyedSubtree(
@@ -1481,6 +1497,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       entry,
       onOpen: open,
       onAction: canManage ? open : null,
+      selected: detailSlot?.showsYours(entry) ?? false,
     );
   }
 
@@ -1552,6 +1569,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       key: ValueKey('apps-marketplace-row-$id'),
       onOpen: () => _openListingRow(row),
       onAdd: canManage ? () => _addListingRow(row) : null,
+      selected: detailSlot?.showsListingRow(row) ?? false,
       adding: adding == id,
       addDisabled: adding != null,
       addError: serviceAdds.cardError(id),
@@ -1758,6 +1776,12 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             key: ValueKey('apps-recommended-${recommended['clientId']}'),
             onOpen: () => openListing(recommended),
             onAdd: canManage ? () => openListing(recommended) : null,
+            selected:
+                detailSlot?.isOpen(
+                  AppDetailKind.listing,
+                  '${recommended['id']}',
+                ) ??
+                false,
             addDisabled: serviceAdds.addingId != null,
           ),
       ],

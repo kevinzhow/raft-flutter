@@ -104,7 +104,8 @@ void main() {
     expect(workspace.location.uri.queryParameters, {'from': 'app'});
     expect(workspace.location.uri.fragment, 'apps');
 
-    await tester.tap(find.text('Close').last);
+    // On a phone the details cover the list: Back closes them.
+    await tester.tap(find.byKey(const ValueKey('app-detail-panel-back')));
     await fixture.flush(tester);
     expect(find.byKey(_details), findsNothing);
     expect(find.byKey(_unavailable), findsNothing);

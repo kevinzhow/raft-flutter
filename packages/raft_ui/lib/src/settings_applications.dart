@@ -7,6 +7,7 @@ import 'raft/segmented_control.dart'
 import 'raft/button.dart';
 import 'raft/fit_toolbar.dart';
 import 'banner.dart';
+import 'app_detail_panel.dart';
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -1548,9 +1549,11 @@ class RaftConnectedAppDetailHead extends StatelessWidget {
   }
 }
 
-/// An App's detail `Card` (`w-full max-w-2xl space-y-4 p-5`) in the Web
-/// `Modal` layer: its [head] and close button, then [sections] and the
-/// `border-t-2 pt-4` footer when it has one.
+/// An App's details (Web 1.45 ConnectedAppDetail): under a page's
+/// [RaftAppDetailHost], its panel beside or over the list; elsewhere the
+/// `Card` (`w-full max-w-2xl space-y-4 p-5`) in the Web `Modal` layer: its
+/// [head] and close button, then [sections] and the `border-t-2 pt-4` footer
+/// when it has one.
 class RaftConnectedAppDetailCard extends StatelessWidget {
   const RaftConnectedAppDetailCard({
     super.key,
@@ -1559,6 +1562,7 @@ class RaftConnectedAppDetailCard extends StatelessWidget {
     required this.closeLabel,
     required this.sections,
     this.footer = const [],
+    this.dismiss,
     this.error,
   });
   final RaftConnectedAppDetailHead head;
@@ -1569,8 +1573,28 @@ class RaftConnectedAppDetailCard extends StatelessWidget {
 
   /// Footer buttons (`flex items-center justify-end gap-2`).
   final List<Widget> footer;
+
+  /// The dialog's Close (or Cancel), first in its footer; the panel has its
+  /// own Close or Back in its head instead.
+  final Widget? dismiss;
   @override
   Widget build(BuildContext context) {
+    final placement = RaftAppDetailHost.placementOf(context);
+    if (placement != null && placement != RaftAppDetailPlacement.dialog) {
+      return RaftAppDetailPanel(
+        placement: placement,
+        head: head,
+        onClose: onClose,
+        closeLabel: closeLabel,
+        footer: this.footer,
+        children: [
+          if (error != null && error!.isNotEmpty)
+            RaftConnectedAppsError(error!),
+          ...sections,
+        ],
+      );
+    }
+    final footer = [?dismiss, ...this.footer];
     final t = RaftTokens.of(context);
     final footerInset = t.desktop ? RaftSpace.x4 : RaftSpace.x5;
     return RaftDialog(

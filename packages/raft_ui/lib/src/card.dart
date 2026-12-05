@@ -35,8 +35,8 @@ class RaftCard extends StatefulWidget {
     this.onTap,
     this.semanticLabel,
     this.linkUrl,
+    this.selected = false,
   }) : _item = false,
-       selected = false,
        selectedBackground = null,
        interactive = null;
 
@@ -88,7 +88,8 @@ class RaftCard extends StatefulWidget {
   /// its layout space) but paints nothing.
   final bool transparentBorder;
 
-  /// Item only: marks the row selected.
+  /// Marks the row (an item) or the card selected: `info-soft`, and a
+  /// card's press shows no hover.
   final bool selected;
 
   /// Item only: hover affordance; defaults to `onTap != null`.
@@ -128,6 +129,7 @@ class _RaftCardState extends State<RaftCard> {
     if (widget.onTap == null) return _plainSurface(context);
     return Semantics(
       container: true,
+      selected: widget.selected,
       link: widget.linkUrl != null,
       linkUrl: widget.linkUrl,
       child: RaftInteractive(
@@ -154,8 +156,10 @@ class _RaftCardState extends State<RaftCard> {
       root = resolveRecipeClasses(
         [
           ...root.classes,
-          'hover:overlay-subtle',
-          'active:overlay-medium',
+          if (!widget.selected) ...[
+            'hover:overlay-subtle',
+            'active:overlay-medium',
+          ],
           'focus-visible:shadow-focus',
         ],
         t.recipeStates(
@@ -166,8 +170,10 @@ class _RaftCardState extends State<RaftCard> {
         tokens,
       );
     }
-    final fill =
-        widget.background ?? (widget.dialog ? t.colors['layer-dialog'] : null);
+    final fill = widget.selected
+        ? t.ui['info-soft']
+        : widget.background ??
+              (widget.dialog ? t.colors['layer-dialog'] : null);
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: widget.maxWidth ?? double.infinity),
       child: RaftRecipeBox(

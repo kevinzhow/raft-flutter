@@ -119,7 +119,8 @@ void main() {
       find.byKey(const Key('connected-app-installed-detail')),
       findsOneWidget,
     );
-    await tap(find.text('Close').last);
+    // On a phone the details cover the list: Back closes them.
+    await tap(find.byKey(const ValueKey('app-detail-panel-back')));
     // The App's Yours card says the update waits and offers Review.
     final card = find.byKey(const Key('connected-app-item-garden'));
     final appDot = find.descendant(
@@ -158,7 +159,7 @@ void main() {
         'expected_groups': ['server', 'agent'],
       },
     );
-    await tap(find.text('Close').last);
+    await tap(find.byKey(const ValueKey('app-detail-panel-back')));
     expect(appDot, findsNothing);
     expect(status, findsNothing);
     expect(review, findsNothing);

@@ -72,6 +72,7 @@ class RaftAppCard extends StatelessWidget {
     this.addDisabled = false,
     this.addError,
     this.onOpen,
+    this.selected = false,
   });
 
   final RaftAppCardVariant variant;
@@ -107,6 +108,9 @@ class RaftAppCard extends StatelessWidget {
 
   /// Opens the App's detail; null when nothing opens for this viewer.
   final VoidCallback? onOpen;
+
+  /// The App whose details are open beside the list: `info-soft`, no hover.
+  final bool selected;
 
   bool get _attention => variant == RaftAppCardVariant.yours && status != null;
 
@@ -274,6 +278,7 @@ class RaftAppCard extends StatelessWidget {
           child: RaftCard(
             onTap: onOpen,
             semanticLabel: name,
+            selected: selected,
             child: const SizedBox.expand(),
           ),
         ),

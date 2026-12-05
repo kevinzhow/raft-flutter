@@ -6031,6 +6031,103 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/app_detail_host.dart#class:AppDetailFrame": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "side-panel-frame"
+        ],
+        "owner": "W45-10-02",
+        "reason": "The Apps page's list and its open App's details, placed by the window's and the page's widths."
+      },
+      "apps/raft_flutter/lib/features/app_detail_host.dart#method:AppDetailFrame.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "side-panel-frame"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Chooses beside or cover for RaftAppDetailLayout from the page's region."
+      },
+      "apps/raft_flutter/lib/features/app_detail_host.dart#method:AppDetailSlot._build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Builds the open App's details, keyed per opening."
+      },
+      "apps/raft_flutter/lib/features/app_detail_host.dart#function:presentAppDetail": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Opens an App's details in the page's slot, or as the centred raft-ui Dialog without a page."
+      },
+      "packages/raft_ui/lib/src/app_detail_panel.dart#class:RaftAppDetailHost": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Tells a detail card under the Apps page to draw the panel instead of its dialog."
+      },
+      "packages/raft_ui/lib/src/app_detail_panel.dart#method:RaftAppDetailHost.placementOf": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Reads the page's placement for a detail card."
+      },
+      "packages/raft_ui/lib/src/app_detail_panel.dart#method:RaftAppDetailHost.updateShouldNotify": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Rebuilds the details when beside turns to cover."
+      },
+      "packages/raft_ui/lib/src/app_detail_panel.dart#class:RaftAppDetailLayout": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "side-panel-frame"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 IntegrationsSection page: the list and the details' column beside it, or the details over it."
+      },
+      "packages/raft_ui/lib/src/app_detail_panel.dart#method:RaftAppDetailLayout.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "side-panel-frame"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Lays out the list and the details in a RaftSidePanelFrame, docked beside or overlaid."
+      },
+      "packages/raft_ui/lib/src/app_detail_panel.dart#class:RaftAppDetailPanel": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "panel-header",
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 ConnectedAppDetailPanel: the App's head with Close or Back, then its scrolling details."
+      },
+      "packages/raft_ui/lib/src/app_detail_panel.dart#class:_RaftAppDetailPanelState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "panel-header",
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Holds the panel's focus: in on open, Escape closes."
+      },
+      "packages/raft_ui/lib/src/app_detail_panel.dart#method:RaftAppDetailPanel.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Creates the panel's focus state."
+      },
+      "packages/raft_ui/lib/src/app_detail_panel.dart#method:_RaftAppDetailPanelState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "panel-header",
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Composes PanelHeader (logo, name, Close or Back) over the identity, sections and footer actions."
+      },
       "packages/raft_ui/lib/src/settings_applications.dart#method:_AppsHeading.build": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -54618,6 +54715,15 @@
       }
     },
     "entries": {
+      "surface:apps/raft_flutter/lib/features/app_detail_host.dart#function:presentAppDetail": {
+        "owner": "W45-10-02",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Opens an App's details beside or over the Apps page's list, or as a centred dialog in Settings.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_detail_host.dart#function:presentAppDetail"
+        ]
+      },
       "surface:apps/raft_flutter/lib/features/document_preview_download_fallback.dart#method:DocumentPreviewDownloadFallback.run": {
         "owner": "WP-GAPS-1",
         "kind": "surface_factory",
