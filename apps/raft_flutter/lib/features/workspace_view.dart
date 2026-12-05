@@ -124,7 +124,7 @@ import '../data/feature_flag_client_facts.dart';
 import 'chinese_community.dart';
 import 'public_avatar_url.dart';
 import 'public_page_live.dart';
-import 'message_task_actions.dart' show taskSurfaceItemFor;
+import 'task_v2_mode.dart' show taskSurfaceItemId;
 
 export 'workspace_host_scope.dart' show WorkspaceHostScope;
 part 'sidebar_workspace_groups.dart';
@@ -279,7 +279,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       return;
     }
     final channelId = row['channelId'];
-    final itemId = taskSurfaceItemFor(w, row);
+    final itemId = taskSurfaceItemId(row);
     if (channelId is! String || itemId is! String || itemId.isEmpty) return;
     taskSeed = TaskSurfaceSeed(
       {...row},

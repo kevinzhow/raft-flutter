@@ -13,7 +13,6 @@ import 'composer_task_mode.dart';
 import '../data/message_task_cache.dart';
 import '../data/workspace_controller.dart';
 import 'create_task_dialog.dart';
-import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 import 'channel_side_store.dart' show ChannelTasksFilter;
 import 'message_task_list.dart' show messageTaskChipRow;
 import 'reading_anchor.dart';
@@ -43,9 +42,9 @@ bool channelTaskIsOnViewer(Map<String, dynamic> task, String? viewerId) =>
     task['claimedByType'] == 'user' &&
     task['claimedById'] == viewerId;
 
-/// "+ New task" (Web ChannelTasksPanel `openCreate`): with task v2, not
-/// [covering] the conversation and a composer of the channel mounted, "As
-/// task" turns on there; otherwise the New task dialog opens. No request is
+/// "+ New task" (Web ChannelTasksPanel `openCreate`): not [covering] the
+/// conversation and a composer of the channel mounted, "As task" turns on
+/// there; otherwise the New task dialog opens. No request is
 /// made here: the dialog's own submit creates the task, and the task event
 /// puts it in the card.
 void openChannelTaskCreate(
@@ -54,10 +53,7 @@ void openChannelTaskCreate(
   required String channelId,
   required bool covering,
 }) {
-  final taskV2 = TaskV2ConversationsFlag.of(controller).enabled;
-  if (taskV2 && !covering && ComposerTaskModeTargets.request(channelId)) {
-    return;
-  }
+  if (!covering && ComposerTaskModeTargets.request(channelId)) return;
   unawaited(
     CreateTaskDialog.show(
       context,

@@ -149,15 +149,18 @@ void main() {
           find.byType(RaftTaskCard).evaluate().length,
           inInclusiveRange(1, 15),
         );
-        final retainedChip = t.widget<RaftMountedMessageTaskChip>(
-          find.byKey(const ValueKey('message-task-m1'), skipOffstage: false),
+        final retainedChip = t.widget<RaftTaskChipList>(
+          find.byKey(
+            const ValueKey('message-task-list-m1'),
+            skipOffstage: false,
+          ),
         );
         expect(
           retainedChip.onOpen,
           isNotNull,
           reason: 'A retained section must keep the enabled paint; the pager gates input.',
         );
-        retainedChip.onOpen!();
+        retainedChip.onOpen!(retainedChip.tasks.single);
         expect(
           taskOpens,
           0,

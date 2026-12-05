@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/create_task_dialog.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 class _Adapter implements HttpClientAdapter {
@@ -43,7 +42,7 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Future<(WorkspaceController, _Adapter)> _fixture({required bool v2}) async {
+Future<(WorkspaceController, _Adapter)> _fixture() async {
   final a = _Adapter();
   final client = RaftClient(
     origin: 'https://example.invalid',
@@ -71,11 +70,14 @@ Future<(WorkspaceController, _Adapter)> _fixture({required bool v2}) async {
       'canPost': false,
     }),
   ];
-  if (v2) TaskV2ConversationsFlag.of(w).markEnabled();
   return (w, a);
 }
 
-Future<void> _open(WidgetTester t, WorkspaceController w) async {
+Future<void> _open(
+  WidgetTester t,
+  WorkspaceController w, {
+  CreateTaskSourceMessage? sourceMessage,
+}) async {
   t.view
     ..devicePixelRatio = 1
     ..physicalSize = const Size(1280, 900);
@@ -88,6 +90,7 @@ Future<void> _open(WidgetTester t, WorkspaceController w) async {
           controller: w,
           channelId: null,
           defaultChannelId: null,
+          sourceMessage: sourceMessage,
         ),
       ),
     ),
@@ -116,9 +119,9 @@ Future<void> _pick(WidgetTester t, String id) async {
 }
 
 void main() {
-  testWidgets('task v2, no channel: Post in field, none picked is refused '
+  testWidgets('no channel: Post in field, none picked is refused '
       'under the field, a pick sends status and sourceRandomId', (t) async {
-    final (w, a) = (await t.runAsync(() => _fixture(v2: true)))!;
+    final (w, a) = (await t.runAsync(() => _fixture()))!;
     addTearDown(w.dispose);
     await _open(t, w);
     expect(find.byKey(const ValueKey('create-task-message-dialog')), findsOne);
@@ -169,14 +172,18 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('flag off, no channel: titles dialog with a Channel field and '
-      'no status; Enter in a title row submits', (t) async {
-    final (w, a) = (await t.runAsync(() => _fixture(v2: false)))!;
+  testWidgets('from a message, no channel: titles dialog with a Channel '
+      'field; Enter in a title row submits', (t) async {
+    final (w, a) = (await t.runAsync(() => _fixture()))!;
     addTearDown(w.dispose);
-    await _open(t, w);
+    await _open(
+      t,
+      w,
+      sourceMessage: (id: 'm1', senderName: 'Bob', text: 'Ship it'),
+    );
     expect(find.byKey(const ValueKey('create-task-dialog')), findsOneWidget);
     expect(find.text('Channel'), findsOneWidget);
-    expect(find.byKey(const ValueKey('create-task-status')), findsNothing);
+    expect(find.byKey(const ValueKey('create-task-status')), findsOneWidget);
     await t.enterText(
       find.byKey(const ValueKey('create-task-title-0')),
       'First',
@@ -195,8 +202,9 @@ void main() {
     expect(post.path, '/tasks/channel/c1');
     expect(post.data, {
       'tasks': [
-        {'title': 'First'},
+        {'title': 'First', 'sourceMessageId': 'm1'},
       ],
+      'status': 'todo',
     });
     await t.pumpWidget(const SizedBox());
   });

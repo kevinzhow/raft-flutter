@@ -22,7 +22,6 @@ import 'package:raft_flutter/data/personal_presentation.dart';
 import 'package:raft_flutter/data/source_time_formatter.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/data/workspace_entity_directory.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_flutter/platform/app_services.dart';
 import 'package:raft_flutter/platform/native_sharing.dart';
@@ -165,9 +164,6 @@ class _HostState extends State<_Host> {
     final id = _selected(widget.ctx);
     if (id == null) return;
     final channel = [...w.channels, ...w.dms].firstWhere((c) => c.id == id);
-    if (widget.ctx.props['sidePanels'] == true) {
-      TaskV2ConversationsFlag.of(w).markEnabled();
-    }
     await w.selectChannel(channel);
     if (mounted && widget.ctx.props['sidePanels'] == true) {
       // The fixture owns this session. Retire its cached Files notifier with

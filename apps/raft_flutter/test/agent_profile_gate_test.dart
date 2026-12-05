@@ -324,16 +324,16 @@ void main() {
       ) async {
         await openMenu(tester, role: role, senderType: 'external_projection');
         expect(find.text('Copy link'), findsOneWidget);
-        expect(find.text('Convert to task'), findsNothing);
+        expect(find.text('Create task from message'), findsNothing);
         expect(find.text('Reopen task'), findsNothing);
         expect(find.text('Mark as Done'), findsNothing);
       });
 
-      testWidgets('$role can still convert an ordinary message', (
+      testWidgets('$role can still make a task from an ordinary message', (
         tester,
       ) async {
         await openMenu(tester, role: role, senderType: 'user');
-        expect(find.text('Convert to task'), findsOneWidget);
+        expect(find.text('Create task from message'), findsOneWidget);
       });
     }
   });

@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/features/task_surface_controller.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -18,7 +17,6 @@ void main() {
       () => tasksFixture(role: 'guest'),
     ))!;
     addTearDown(workspace.dispose);
-    await tester.runAsync(() => TaskV2ConversationsFlag.of(workspace).ensure());
     server.routes['POST /tasks/channel/c1'] = (_) => (
       200,
       {

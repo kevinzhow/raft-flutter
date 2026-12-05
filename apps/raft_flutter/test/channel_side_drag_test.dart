@@ -18,7 +18,6 @@ import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_layout.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
 import 'package:raft_flutter/features/channel_side_web_preview.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -99,7 +98,6 @@ Future<Rig> pump(
     ChannelSideFlags.of(w);
     await Future<void>.delayed(const Duration(milliseconds: 20));
   });
-  TaskV2ConversationsFlag.of(w).markEnabled();
   final store = ChannelSideStore.of(w);
   final announced = <String>[];
   t.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<dynamic>(

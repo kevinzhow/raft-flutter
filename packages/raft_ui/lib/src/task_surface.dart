@@ -483,8 +483,8 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
             ? RaftThreadPresentation.mobileModal
             : RaftThreadPresentation.modal,
         threadLabel: raftText(context, 'Thread'),
-        backLabel: raftText(context, 'Close Task'),
-        closeLabel: raftText(context, 'Close Task'),
+        backLabel: raftText(context, 'Close task'),
+        closeLabel: raftText(context, 'Close task'),
         jumpLabel: raftText(context, 'Jump to Beginning'),
         onBack: widget.onBack ?? widget.onClose,
         onClose: widget.onClose,
@@ -523,7 +523,9 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                     : 0,
               ),
               child: RaftTooltip(
-                message: raftText(context, 'Close Task'),
+                // Web task.modal.close: one label for this surface and the
+                // task conversation's own bar (TaskConversationDialog.tsx:263).
+                message: raftText(context, 'Close task'),
                 excludeFromSemantics: true,
                 child: RaftRecipeButton(
                   key: const ValueKey('task-back'),
@@ -533,7 +535,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                   size: RaftButtonRecipeSize.iconSm,
                   glyph: RaftGlyph.arrowLeft,
                   glyphSize: 14,
-                  tooltip: 'Close Task',
+                  tooltip: 'Close task',
                   onPressed: widget.legacy
                       ? widget.onClose
                       : widget.onBack ?? widget.onClose,
@@ -589,11 +591,11 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
             // Web `CloseButton` (brutal: bordered, white, shadow-brutal-sm);
             // icon-only, so it carries its name as a tooltip.
             RaftTooltip(
-              message: raftText(context, 'Close Task'),
+              message: raftText(context, 'Close task'),
               excludeFromSemantics: true,
               child: RaftCloseButton(
                 key: const ValueKey('task-close'),
-                tooltip: 'Close Task',
+                tooltip: 'Close task',
                 onPressed: widget.onClose,
               ),
             ),

@@ -10,7 +10,6 @@ import '../data/task_discussion_read.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_message_ingress.dart';
-import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 import 'task_status_request.dart';
 import 'task_v2_mode.dart';
 
@@ -170,12 +169,9 @@ class TaskSurfaceController extends ChangeNotifier {
 
   bool get legacy => task['isLegacy'] == true;
 
-  TaskV2ConversationsFlag get taskV2 => TaskV2ConversationsFlag.of(parent);
-
-  /// Task v2: the task opens on its own conversation (Web
-  /// opensAsTaskConversation), not its host message's thread.
-  bool get conversation =>
-      !legacy && (taskKeyed || opensAsTaskConversation(task, taskV2.enabled));
+  /// The task opens on its own conversation (Web useOpenTask), not its host
+  /// message's thread. Only a legacy task (no message at all) does not.
+  bool get conversation => !legacy;
 
   /// Whether the reader follows the task's conversation.
   bool get followed => followOverride ?? task['conversationFollowed'] == true;
@@ -237,10 +233,10 @@ class TaskSurfaceController extends ChangeNotifier {
       historyError == null &&
       error == null;
 
-  /// Web v1.24 getTaskStatusOptions: every status from any status, for
-  /// members and admins alike (the server has no transition table).
+  /// Web getTaskStatusOptions: every status from any status, for members and
+  /// admins alike (the server has no transition table).
   List<String> get statusOptions =>
-      cleanup ? ['done', 'closed'] : taskV2StatusOptions(task, taskV2.enabled);
+      cleanup ? ['done', 'closed'] : taskStatusOptions(task);
   void changed() {
     if (current) notifyListeners();
   }

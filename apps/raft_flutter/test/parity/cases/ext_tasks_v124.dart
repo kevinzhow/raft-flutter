@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/source_time_formatter.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/tasks_page/tasks_page_store.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -66,7 +65,6 @@ Widget _build(ParityContext ctx) {
     ]
     ..dms = const [];
   workspace.messageDomain.ledger.switchServer('visual-server');
-  TaskV2ConversationsFlag.of(workspace).markEnabled();
   final tasks = TasksPageStore.of(workspace);
   ctx.onDispose(() {
     tasks.dispose();

@@ -46,7 +46,7 @@ void main() {
           // The extended touch area is the semantics rect of the Back button.
           SemanticsNode? node;
           void visit(SemanticsNode n) {
-            if (n.label == 'Close Task') node = n;
+            if (n.label == 'Close task') node = n;
             n.visitChildren((c) {
               visit(c);
               return true;

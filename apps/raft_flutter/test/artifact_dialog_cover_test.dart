@@ -33,7 +33,7 @@ Future<Ctx> mountTaskDialog(WidgetTester t, [TapHost? host]) async {
     ],
   };
   ArtifactSession.of(c.w).debugSetEnabled(true);
-  await t.tap(find.byKey(const ValueKey('message-task-task-parent')));
+  await t.tap(find.byKey(const ValueKey('message-task-chip-task-1')));
   await flush(t);
   await t.pumpAndSettle();
   return c;

@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
+
+import 'support/server_tasks_wire.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_flutter/features/task_surface.dart';
@@ -130,16 +132,12 @@ final task = <String, dynamic>{
 void _taskRoutes(_Workspace w, _Adapter a) {
   a.routes['GET /servers/s1/members'] = (_) => <dynamic>[];
   a.routes['GET /agents'] = (_) => <dynamic>[];
-  a.routes['GET /tasks/server'] = (request) => {
-    'tasks':
-        w.server?.string('role') == 'guest' ||
-            w.channels.isEmpty ||
-            request.queryParameters['status'] != null &&
-                request.queryParameters['status'] != task['status']
-        ? <dynamic>[]
+  serveServerTasks(
+    a.routes,
+    () => w.server?.string('role') == 'guest' || w.channels.isEmpty
+        ? []
         : [task],
-    'next_cursor': null,
-  };
+  );
   a.routes['GET /tasks/channel/c1/number/1'] = (_) => {'task': task};
   a.routes['GET /tasks/t1/history'] = (_) => {'events': <dynamic>[]};
 }
@@ -209,7 +207,7 @@ void main() {
         await tester.tap(find.text('Private task'));
         await tester.pump();
         expect(find.byType(SourceTaskSurface), findsOneWidget);
-        await tester.tap(find.byTooltip('Close Task'));
+        await tester.tap(find.byTooltip('Close task'));
         await tester.pumpAndSettle();
         details.complete({'task': task});
         await tester.pumpAndSettle();
@@ -300,7 +298,7 @@ void main() {
         await tester.tap(find.text('Private task'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 1));
-        await tester.tap(find.byTooltip('Close Task'));
+        await tester.tap(find.byTooltip('Close task'));
         await tester.pumpAndSettle();
         history.complete({'error': 'Late history failed'});
         await tester.pumpAndSettle();

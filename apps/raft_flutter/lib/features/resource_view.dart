@@ -76,8 +76,7 @@ import 'search_app_results.dart';
 import 'search_sections.dart';
 import 'search_snapshot.dart';
 import 'task_content_slot.dart';
-import 'message_task_actions.dart' show TaskV2ConversationsFlag;
-import 'task_v2_mode.dart' show taskV2StatusOptions;
+import 'task_v2_mode.dart' show taskStatusOptions;
 import 'tasks_page/tasks_page.dart';
 import 'task_surface.dart';
 import 'task_status_request.dart';
@@ -2176,7 +2175,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       reloadWhenActive = true;
       return;
     }
-    if (tasksPageV2) return;
+    // The server Tasks page is its own page (Web TasksRoute shows TasksPage):
+    // it reads through its own store, so this loader stays quiet.
+    if (serverTaskPage) return;
     final acceptActivityWindow = widget.onActivityWindowAccepted;
     saveSearchState();
     final request = ++requestGeneration, scope = authority;
@@ -2677,27 +2678,16 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         : t.sidebar;
   }
 
-  /// The server Tasks page with task v2 on is its own page (Web TasksRoute
-  /// shows TasksPage, else TasksPanel): it reads through its own store, so
-  /// this loader stays quiet. The flag still loading (or off): this page.
-  bool get tasksPageV2 =>
-      serverTaskPage && TaskV2ConversationsFlag.of(w).enabled;
-
   @override
   Widget build(BuildContext context) => serverTaskPage
       ? TasksPageDetailDock(
-          child: TaskV2FlagBuilder(
+          child: TasksPage(
             controller: w,
-            builder: (context, v2) => v2
-                ? TasksPage(
-                    controller: w,
-                    scroll: taskListScroll,
-                    currentTaskId: TaskSlotScope.maybeOf(context)?.taskId,
-                    onOpenTask: (row) => widget.onTask != null
-                        ? widget.onTask!(row, () async {})
-                        : unawaited(taskDetails(row)),
-                  )
-                : buildResource(context),
+            scroll: taskListScroll,
+            currentTaskId: TaskSlotScope.maybeOf(context)?.taskId,
+            onOpenTask: (row) => widget.onTask != null
+                ? widget.onTask!(row, () async {})
+                : unawaited(taskDetails(row)),
           ),
         )
       : buildResource(context);
@@ -5089,9 +5079,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           padding: rightGap != null
               ? EdgeInsets.only(right: rightGap)
               : EdgeInsets.zero,
-          child: TaskV2FlagBuilder(
-            controller: w,
-            builder: (_, v2) => Wrap(
+          child: Wrap(
               spacing: RaftSpace.x2,
               runSpacing: RaftSpace.x2,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -5181,9 +5169,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                     },
                   ),
                 // TasksPanel.tsx: "New Task" (Plus 12) is channel mode only;
-                // task v2's Tasks page has it too (TasksPageToolbar.tsx).
-                if ((widget.channelId != null || v2) &&
-                    raftCanReadAdmittedConversation(w.server?.string('role')))
+                // the Tasks page has it too (TasksPageToolbar.tsx).
+                if (raftCanReadAdmittedConversation(w.server?.string('role')))
                   RaftNewTaskButton(
                     onPressed: () => createTask(sourceScope: scope),
                   ),
@@ -5226,7 +5213,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                   ),
               ],
             ),
-          ),
         ),
       ),
     );
@@ -5309,10 +5295,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         current != null &&
         current['status'] != next &&
         taskWritable(current) &&
-        taskV2StatusOptions(
-          current,
-          TaskV2ConversationsFlag.of(w).enabled,
-        ).contains(next);
+        taskStatusOptions(current).contains(next);
   }
 
   Widget draggableTask(Map<String, dynamic> row, String scope) {
@@ -5516,10 +5499,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         return const SizedBox.shrink();
       }
       final status = rowStatus;
-      final allowed = taskV2StatusOptions(
-        row,
-        TaskV2ConversationsFlag.of(w).enabled,
-      );
+      final allowed = taskStatusOptions(row);
       final card = RaftTaskCard(
         key: ValueKey('task-${row['id']}'),
         title: name,
