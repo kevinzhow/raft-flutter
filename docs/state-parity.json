@@ -46375,11 +46375,11 @@
         "owner": "design-system alignment",
         "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/channel_side_tasks_panel.dart#class:_Lane": {
-        "role": "unresolved",
+      "apps/raft_flutter/lib/features/channel_side_tasks_panel.dart#class:_LaneHeading": {
+        "role": "entry_composition",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
+        "owner": "Channel side area",
+        "reason": "The heading of one status lane in the channel Tasks card (Web CompactStatusGroup): composes RaftInteractive, the status icon and type-scale text; its rows are separate items of the card's list."
       },
       "apps/raft_flutter/lib/features/channel_side_tasks_panel.dart#function:openChannelTaskCreate": {
         "role": "unresolved",
@@ -46392,6 +46392,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/channel_side_tasks_panel.dart#method:_ChannelSideTasksPanelState._lanes": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Channel side area",
+        "reason": "Lays the lane headings and RaftTaskCardRow rows out as one lazy keyed list on the card's anchored scroller; adds no visual of its own."
       },
       "apps/raft_flutter/lib/features/channel_side_tasks_panel.dart#method:_ChannelSideTasksPanelState.build": {
         "role": "unresolved",
@@ -46411,11 +46417,11 @@
         "owner": "design-system alignment",
         "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/channel_side_tasks_panel.dart#method:_Lane.build": {
-        "role": "unresolved",
+      "apps/raft_flutter/lib/features/channel_side_tasks_panel.dart#method:_LaneHeading.build": {
+        "role": "entry_composition",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
+        "owner": "Channel side area",
+        "reason": "Composes the lane heading from RaftInteractive, RaftMessageTaskStatusIcon, type-scale text and RaftIcon with token colours."
       },
       "apps/raft_flutter/lib/features/channel_side_web_preview_panel.dart#class:_NotShowingLine": {
         "role": "unresolved",
@@ -46633,29 +46639,29 @@
         "owner": "design-system alignment",
         "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/task_chip_list.dart#class:RaftTaskCardList": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/task_chip_list.dart#class:_InsetDivider": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/task_chip_list.dart#method:RaftTaskCardList.build": {
-        "role": "unresolved",
+      "packages/raft_ui/lib/src/task_chip_list.dart#class:RaftTaskCardRow": {
+        "role": "entry_composition",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
+        "owner": "Channel side area",
+        "reason": "One row of the channel Tasks card (the plain variant of Web TaskChipList): delegates to the shared task chip row with the card's inset and divider."
       },
       "packages/raft_ui/lib/src/task_chip_list.dart#method:_InsetDivider.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/task_chip_list.dart#method:RaftTaskCardRow.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Channel side area",
+        "reason": "Delegates to the shared plain task chip row with the compact row inset; adds no visual of its own."
       },
       "packages/raft_ui/lib/src/selection_bar.dart#class:RaftSelectionBar": {
         "role": "unresolved",

@@ -16,6 +16,7 @@ import 'create_task_dialog.dart';
 import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 import 'channel_side_store.dart' show ChannelTasksFilter;
 import 'message_task_list.dart' show messageTaskChipRow;
+import 'reading_anchor.dart';
 
 /// Work that is moving first (In Progress, In Review), then what waits (Todo,
 /// Backlog), then what is over. Web STATUS_ORDER.
@@ -184,36 +185,79 @@ class _ChannelSideTasksPanelState extends State<ChannelSideTasksPanel> {
                       ),
                     ),
                   )
-                : ListView(
-                    primary: false,
-                    padding: raftScrollPadding(
-                      context,
-                      const EdgeInsets.only(bottom: RaftSpace.x4),
-                    ),
-                    children: [
-                      for (var i = 0; i < groups.length; i++)
-                        _Lane(
-                          key: ValueKey(
-                            'channel-tasks-lane-${groups[i].status}',
-                          ),
-                          status: groups[i].status,
-                          first: i == 0,
-                          folded: folded.contains(groups[i].status),
-                          onToggle: () => toggle(groups[i].status),
-                          tasks: groups[i].tasks,
-                          rows: [
-                            for (final task in groups[i].tasks)
-                              messageTaskChipRow(w, task),
-                          ],
-                          onOpen: widget.onOpenTask,
-                        ),
-                    ],
+                : RaftAnchoredScroller(
+                    builder: (context, controller, anchor) =>
+                        _lanes(context, groups, controller, anchor),
                   ),
           ),
         ],
       );
     },
   );
+
+  /// The lanes as one lazy list: each heading and each task row is its own
+  /// item, keyed by what it shows, so a task event that adds, moves or removes
+  /// a row above the reader leaves their rows where they are (Web: the
+  /// browser's scroll anchoring). A change of channel or filter is the
+  /// reader's own and lists other tasks from where they are.
+  Widget _lanes(
+    BuildContext context,
+    List<({String status, List<Map<String, dynamic>> tasks})> groups,
+    ScrollController controller,
+    RaftListAnchor anchor,
+  ) {
+    final items = <(String, WidgetBuilder)>[
+      for (final (i, group) in groups.indexed) ...[
+        (
+          'channel-tasks-lane-${group.status}',
+          (_) => _LaneHeading(
+            status: group.status,
+            count: group.tasks.length,
+            first: i == 0,
+            folded: folded.contains(group.status),
+            onToggle: () => toggle(group.status),
+          ),
+        ),
+        if (!folded.contains(group.status))
+          for (final (j, task) in group.tasks.indexed)
+            (
+              'channel-tasks-task-${task['id']}',
+              (_) => RaftTaskCardRow(
+                task: messageTaskChipRow(w, task),
+                divider: j > 0,
+                onOpen: () => widget.onOpenTask(task),
+              ),
+            ),
+      ],
+    ];
+    final keys = [for (final (key, _) in items) key];
+    final indexes = {for (final (i, key) in keys.indexed) key: i};
+    anchor.observe(
+      view: (widget.channelId, widget.filter),
+      keys: keys,
+      position: controller.hasClients ? controller.position : null,
+    );
+    return ListView.builder(
+      controller: controller,
+      primary: false,
+      padding: raftScrollPadding(
+        context,
+        const EdgeInsets.only(bottom: RaftSpace.x4),
+      ),
+      itemCount: items.length,
+      findChildIndexCallback: (key) =>
+          key is ValueKey<String> ? indexes[key.value] : null,
+      itemBuilder: (context, index) {
+        final (key, build) = items[index];
+        return RaftAnchoredRow(
+          key: ValueKey(key),
+          controller: anchor.controller,
+          rowKey: key,
+          child: build(context),
+        );
+      },
+    );
+  }
 }
 
 /// Web `TasksPanelToolbar` with its one segmented control: 20px in (16 on a
@@ -232,7 +276,7 @@ class _FilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final inset = RaftTaskCardList.insetOf(context);
+    final inset = RaftTaskCardRow.insetOf(context);
     final touch = RaftInteraction.of(context).touch;
     return Padding(
       // 12 above; 12 below by touch, none with a mouse (the lanes start
@@ -268,120 +312,99 @@ class _FilterBar extends StatelessWidget {
   }
 }
 
-/// Web `CompactStatusGroup`: the heading (the status's mark, its name, how
-/// many, a chevron) over the rows, unless folded. The heading is a label over
-/// its rows, not a row: hover darkens its words and lays no fill.
-class _Lane extends StatelessWidget {
-  const _Lane({
-    super.key,
+/// The heading of Web `CompactStatusGroup` (the status's mark, its name, how
+/// many, a chevron); its rows follow it as items of the same list, unless
+/// folded. The heading is a label over its rows, not a row: hover darkens its
+/// words and lays no fill.
+class _LaneHeading extends StatelessWidget {
+  const _LaneHeading({
     required this.status,
+    required this.count,
     required this.first,
     required this.folded,
     required this.onToggle,
-    required this.tasks,
-    required this.rows,
-    required this.onOpen,
   });
   final String status;
+  final int count;
   final bool first;
   final bool folded;
   final VoidCallback onToggle;
 
-  /// The lane's tasks, and the same as rows (by index).
-  final List<Map<String, dynamic>> tasks;
-  final List<RaftTaskChipRow> rows;
-  final void Function(Map<String, dynamic> task) onOpen;
-
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final inset = RaftTaskCardList.insetOf(context);
+    final inset = RaftTaskCardRow.insetOf(context);
     final fine = !RaftInteraction.of(context).touch;
     final label = raftText(context, raftTaskStatusLabel(status));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RaftInteractive(
-          key: ValueKey('channel-tasks-group-$status'),
-          onPressed: onToggle,
-          semanticLabel: raftFormat(
-            context,
-            folded ? 'Show {status}' : 'Hide {status}',
-            {'status': label},
-          ),
-          checked: null,
-          builder: (context, state) {
-            final ink = state.hovered ? t.ui.foreground : t.ui.foregroundMuted;
-            return ExcludeSemantics(
-              child: ConstrainedBox(
-                // A 40px box, the words 6px above its bottom: 16px of room
-                // above them; with a mouse the first heading is 7px under the
-                // filter. A minimum, so larger text grows it.
-                // ds-allow: Web ChannelTasksPanel CompactStatusGroup heading box h-10 (40px), no token
-                constraints: BoxConstraints(minHeight: first && fine ? 0 : 40),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    inset,
-                    first && fine ? RaftSpace.x2 : RaftSpace.x4,
-                    inset,
-                    RaftSpace.x1_5,
-                  ),
-                  child: Align(
-                    alignment: AlignmentDirectional.bottomStart,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: RaftSpace.x1_5,
-                      children: [
-                        RaftMessageTaskStatusIcon(
-                          status: raftTaskStatusOf(status),
-                          color: RaftMessageTaskChipRecipe(
-                            t,
-                            raftTaskStatusOf(status),
-                          ).iconForeground,
-                          size: 10,
-                        ),
-                        Flexible(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.scale(RaftTypeScale.footnote, color: ink),
-                          ),
-                        ),
-                        Text(
-                          '${tasks.length}',
-                          style: t.scale(
-                            RaftTypeScale.monoMeta,
-                            mono: true,
-                            color: t.ui.foregroundHint,
-                          ),
-                        ),
-                        RaftIcon(
-                          folded
-                              ? RaftGlyph.chevronRight
-                              : RaftGlyph.chevronDown,
-                          size: 14,
-                          color: state.hovered
-                              ? t.ui.foreground
-                              : t.ui.foregroundHint,
-                        ),
-                      ],
+    return RaftInteractive(
+      key: ValueKey('channel-tasks-group-$status'),
+      onPressed: onToggle,
+      semanticLabel: raftFormat(
+        context,
+        folded ? 'Show {status}' : 'Hide {status}',
+        {'status': label},
+      ),
+      checked: null,
+      builder: (context, state) {
+        final ink = state.hovered ? t.ui.foreground : t.ui.foregroundMuted;
+        return ExcludeSemantics(
+          child: ConstrainedBox(
+            // A 40px box, the words 6px above its bottom: 16px of room
+            // above them; with a mouse the first heading is 7px under the
+            // filter. A minimum, so larger text grows it.
+            // ds-allow: Web ChannelTasksPanel CompactStatusGroup heading box h-10 (40px), no token
+            constraints: BoxConstraints(minHeight: first && fine ? 0 : 40),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                inset,
+                first && fine ? RaftSpace.x2 : RaftSpace.x4,
+                inset,
+                RaftSpace.x1_5,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.bottomStart,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: RaftSpace.x1_5,
+                  children: [
+                    RaftMessageTaskStatusIcon(
+                      status: raftTaskStatusOf(status),
+                      color: RaftMessageTaskChipRecipe(
+                        t,
+                        raftTaskStatusOf(status),
+                      ).iconForeground,
+                      size: 10,
                     ),
-                  ),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.scale(RaftTypeScale.footnote, color: ink),
+                      ),
+                    ),
+                    Text(
+                      '$count',
+                      style: t.scale(
+                        RaftTypeScale.monoMeta,
+                        mono: true,
+                        color: t.ui.foregroundHint,
+                      ),
+                    ),
+                    RaftIcon(
+                      folded ? RaftGlyph.chevronRight : RaftGlyph.chevronDown,
+                      size: 14,
+                      color: state.hovered
+                          ? t.ui.foreground
+                          : t.ui.foregroundHint,
+                    ),
+                  ],
                 ),
               ),
-            );
-          },
-        ),
-        if (!folded)
-          RaftTaskCardList(
-            tasks: rows,
-            onOpen: (row) {
-              final task = tasks.where((task) => task['id'] == row.id);
-              if (task.isNotEmpty) onOpen(task.first);
-            },
+            ),
           ),
-      ],
+        );
+      },
     );
   }
 }

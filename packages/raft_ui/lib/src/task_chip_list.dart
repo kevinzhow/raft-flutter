@@ -144,44 +144,38 @@ class RaftTaskChipList extends StatelessWidget {
   }
 }
 
-/// The `plain` variant of Web v1.24 `TaskChipList`: the rows of the channel
-/// Tasks card (ChannelTasksPanel's CompactStatusGroup). Full width with no
-/// box of its own, hairlines inset like the content (`--compact-row-inset`:
-/// 20px, 16px on a phone), no status badge (the lane names it) and a chevron
-/// at the end of each row.
-class RaftTaskCardList extends StatelessWidget {
-  const RaftTaskCardList({
+/// One row of the `plain` variant of Web v1.24 `TaskChipList`, the rows of
+/// the channel Tasks card (ChannelTasksPanel's CompactStatusGroup). Full width
+/// with no box of its own, its hairline inset like the content
+/// (`--compact-row-inset`: 20px, 16px on a phone), no status badge (the lane
+/// names it) and a chevron at the end. One row per item of the card's lazy
+/// list, so each row keeps its own place in it.
+class RaftTaskCardRow extends StatelessWidget {
+  const RaftTaskCardRow({
     super.key,
-    required this.tasks,
+    required this.task,
+    required this.divider,
     required this.onOpen,
   });
-  final List<RaftTaskChipRow> tasks;
-  final ValueChanged<RaftTaskChipRow>? onOpen;
+  final RaftTaskChipRow task;
+
+  /// The hairline above the row: every row of a lane but its first.
+  final bool divider;
+  final VoidCallback? onOpen;
 
   /// `--compact-row-inset`: `1rem` on a phone, `md:1.25rem`.
   static double insetOf(BuildContext context) =>
       raftBreakpointWidth(context) >= 768 ? 20 : 16;
 
   @override
-  Widget build(BuildContext context) {
-    if (tasks.isEmpty) return const SizedBox.shrink();
-    final inset = insetOf(context);
-    return Column(
-      key: const ValueKey('channel-tasks-list'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < tasks.length; i++)
-          _TaskChipListRow(
-            key: ValueKey('message-task-chip-${tasks[i].id}'),
-            task: tasks[i],
-            divider: i > 0,
-            inset: inset,
-            plain: true,
-            onOpen: onOpen == null ? null : () => onOpen!(tasks[i]),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => _TaskChipListRow(
+    key: ValueKey('message-task-chip-${task.id}'),
+    task: task,
+    divider: divider,
+    inset: insetOf(context),
+    plain: true,
+    onOpen: onOpen,
+  );
 }
 
 class _TaskChipListRow extends StatelessWidget {
