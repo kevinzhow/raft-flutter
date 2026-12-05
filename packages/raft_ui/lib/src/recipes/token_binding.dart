@@ -1,9 +1,12 @@
 import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:raft_theme/raft_theme.dart' show RaftModeValues;
 import 'package:raft_theme/recipes.dart' show RaftThemeRecipeTokens;
 
+import '../interaction.dart';
 import '../theme.dart';
 import '../tokens/raft_tokens.g.dart' show RaftDesktopMetrics, RaftLight;
+import '../viewport_breakpoints.dart' show raftBreakpointWidth;
 
 /// Binds generated recipes to the generated foundation tokens of one theme.
 ///
@@ -14,6 +17,14 @@ import '../tokens/raft_tokens.g.dart' show RaftDesktopMetrics, RaftLight;
 class RaftRecipeTokens extends RaftThemeRecipeTokens {
   RaftRecipeTokens(this.tokens)
     : super(tokens.themeValues ?? const RaftModeValues());
+
+  factory RaftRecipeTokens.panelAction(BuildContext context) =>
+      _PanelActionRecipeTokens(
+        RaftTokens.of(context),
+        wideTouch:
+            raftBreakpointWidth(context) >= 768 &&
+            RaftInteraction.of(context).touch,
+      );
 
   /// Frozen source component values with the current foundation lookups.
   RaftRecipeTokens.source(this.tokens)
@@ -106,4 +117,27 @@ class RaftRecipeTokens extends RaftThemeRecipeTokens {
   @override
   List<String>? fontStack(String name) =>
       fontFamily(name) == null ? null : tokens.fontFallback;
+}
+
+/// The responsive foundation aliases used by PanelAction and its toggle.
+class _PanelActionRecipeTokens extends RaftRecipeTokens {
+  _PanelActionRecipeTokens(super.tokens, {required this.wideTouch});
+
+  final bool wideTouch;
+
+  @override
+  double? number(String name) {
+    final geometry = tokens.themeOverrides?.geometry;
+    return switch (name) {
+      'barButtonSize' when tokens.desktop =>
+        geometry?['css.bar-button-size'] ?? RaftDesktopMetrics.barButtonSize,
+      'barButtonSize' when wideTouch =>
+        geometry?['css.bar-button-size'] ?? super.number('frameItemHeight'),
+      'barButtonRadius' when tokens.desktop =>
+        geometry?['css.bar-button-radius'] ??
+            RaftDesktopMetrics.barButtonRadius,
+      'barIconSize' when wideTouch => geometry?['css.bar-icon-size'] ?? 20,
+      _ => super.number(name),
+    };
+  }
 }

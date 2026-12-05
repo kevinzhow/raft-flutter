@@ -29,6 +29,7 @@ import 'text_measure.dart';
 import 'theme.dart';
 import 'text_scaling.dart' show RaftScaled;
 import 'tooltip.dart';
+import 'viewport_breakpoints.dart' show raftBreakpointWidth;
 import 'working_agents.dart';
 import 'raft/blink_snap.dart';
 import 'tokens/raft_tokens.g.dart' show RaftDesktopMetrics;
@@ -306,8 +307,7 @@ class RaftConversationHeader extends StatelessWidget {
   }
 }
 
-/// ChannelOverflowMenu's two topbar triggers (OverflowMenuTrigger:
-/// Button icon-sm outline + tooltip): Search this channel, Settings.
+/// The conversation's PanelAction Search and PanelToggleAction Settings.
 List<Widget> raftConversationHeaderActions({
   required String searchLabel,
   required String settingsLabel,
@@ -363,7 +363,7 @@ Widget raftConversationHeaderToggle({
   required RaftGlyph glyph,
   required String label,
   required bool pressed,
-  RaftButtonSize size = RaftButtonSize.iconSm,
+  RaftButtonSize? size,
   bool desktopBar = false,
   VoidCallback? onPressed,
 }) => _ConversationHeaderToggle(
@@ -389,7 +389,7 @@ class _ConversationHeaderToggle extends StatelessWidget {
   final RaftGlyph glyph;
   final String label;
   final bool pressed;
-  final RaftButtonSize size;
+  final RaftButtonSize? size;
   final bool desktopBar;
   final VoidCallback? onPressed;
 
@@ -404,27 +404,32 @@ class _ConversationHeaderToggle extends StatelessWidget {
       tooltip: label,
       toggled: pressed,
       builder: (context, state) {
-        final t = RaftTokens.of(context), rt = RaftRecipeTokens(t);
+        final rt = RaftRecipeTokens.panelAction(context);
+        final t = rt.tokens;
         final s = RaftPanelToggleActionRecipe.resolve(
-          states: RaftRecipeStates({
-            if (pressed) 'data-pressed',
-            if (state.hovered) RaftRecipeStates.hover,
-            if (state.pressed) RaftRecipeStates.active,
-            if (state.focusVisible) RaftRecipeStates.focusVisible,
-            if (!state.enabled) RaftRecipeStates.disabled,
-            if (t.dark) RaftRecipeStates.dark,
-          }),
+          states: t
+              .recipeStates(
+                responsive: true,
+                pointerCoarse: RaftInteraction.of(context).touch,
+                hovered: state.hovered,
+                pressed: state.pressed,
+                focusVisible: state.focusVisible,
+                disabled: !state.enabled,
+                extra: {if (pressed) 'data-pressed'},
+              )
+              .copyWith(viewportWidth: raftBreakpointWidth(context)),
           tokens: rt,
         ).base;
-        // The head's Search and Settings are ghost icon-sm buttons
-        // (_ConversationHeaderAction): the toggle takes their square.
-        final source = RaftButtonMetrics.of(size, RaftButtonVariant.ghost, t);
+        final buttonSize = size;
+        final button = buttonSize == null
+            ? null
+            : RaftButtonMetrics.of(buttonSize, RaftButtonVariant.ghost, t);
         final extent = desktopBar
             ? RaftDesktopMetrics.barButtonSize
-            : source.height;
+            : button?.height ?? s.height!;
         final glyphSize = desktopBar
             ? RaftDesktopMetrics.controlIconSize
-            : source.icon;
+            : button?.icon ?? s.target('& > svg')!.width!;
         final control = CustomPaint(
           foregroundPainter: RaftCssFocusOutline(
             enabled: state.focusVisible,
@@ -479,13 +484,11 @@ class _ConversationHeaderAction extends StatelessWidget {
   Widget build(BuildContext context) =>
       RaftTokens.of(context).option('panelAction.surface', or: 'outline') ==
           'ghost'
-      ? RaftButton(
-          label: '',
+      ? RaftPanelAction(
           glyph: glyph,
           tooltip: tooltip,
-          semanticLabel: tooltip,
-          uiVariant: RaftButtonVariant.ghost,
-          uiSize: RaftButtonSize.iconSm,
+          responsiveRecipe: true,
+          minHitExtent: RaftMetrics.touchTarget,
           onPressed: onPressed,
         )
       : RaftPanelIconButton(
