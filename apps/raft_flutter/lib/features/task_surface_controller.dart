@@ -171,7 +171,16 @@ class TaskSurfaceController extends ChangeNotifier {
 
   /// The task opens on its own conversation (Web useOpenTask), not its host
   /// message's thread. Only a legacy task (no message at all) does not.
-  bool get conversation => !legacy;
+  ///
+  /// An older message-keyed link (`task=<channel>:<message>`) names no task:
+  /// its sheet borrows that message's thread until the task is known, then
+  /// moves onto the task's own conversation, as Web's `taskModal` slot does
+  /// (MainLayout.tsx:1443-1457 `redirectToTaskConversation`).
+  bool get conversation => !legacy && (taskKeyed || hydrated);
+
+  /// Which discussion [discussion] shows: the task's own conversation, or the
+  /// thread of the message a message-keyed link named.
+  bool discussionIsConversation = false;
 
   /// Whether the reader follows the task's conversation.
   bool get followed => followOverride ?? task['conversationFollowed'] == true;
@@ -359,7 +368,9 @@ class TaskSurfaceController extends ChangeNotifier {
     }
     String? acceptedConversationId;
     final conversationId = focusedConversationId;
-    if (conversationId != null && conversation && canViewParent) {
+    // The hint is about one task: it can only be authorized once the task's
+    // identity is known.
+    if (conversationId != null && conversation && hydrated && canViewParent) {
       try {
         await authorizeTaskConversation(
           parent.client,
@@ -381,8 +392,18 @@ class TaskSurfaceController extends ChangeNotifier {
 
   void openDiscussion({String? conversationId}) {
     if (!current || legacy || !canViewParent) return;
-    if (discussion != null) {
-      if (conversationId != null) bindConversation(conversationId);
+    final open = discussion;
+    if (open != null) {
+      // The task a message-keyed link named is known now: its dialog leaves
+      // the borrowed message thread for the task's own conversation.
+      if (conversation && !discussionIsConversation) {
+        openConversation(
+          open,
+          conversationId ?? directTaskConversationChannelId(task),
+        );
+      } else if (conversationId != null) {
+        bindConversation(conversationId);
+      }
       return;
     }
     if (conversation
@@ -435,6 +456,7 @@ class TaskSurfaceController extends ChangeNotifier {
         conversationId ?? directTaskConversationChannelId(task),
       );
     } else {
+      discussionIsConversation = false;
       unawaited(
         c.openThreadIdentity(
           parentChannelId: '${task['channelId']}',
@@ -453,6 +475,7 @@ class TaskSurfaceController extends ChangeNotifier {
   /// creates a conversation.
   void openConversation(WorkspaceController c, String? channelId) {
     final id = '${task['id']}';
+    discussionIsConversation = true;
     unawaited(
       c.messageDomain.windowReceiver.threads.openThreadLocal(
         '${task['channelId']}',

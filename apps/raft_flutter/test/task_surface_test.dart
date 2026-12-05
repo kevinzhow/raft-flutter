@@ -445,7 +445,12 @@ void main() {
             'Scoped task draft',
           );
           await t.pump();
-          expect(child.drafts['thread:task-parent'], 'Scoped task draft');
+          // The draft belongs to the task's own conversation, not to the
+          // thread of the message the task hangs under (Web
+          // draftPlaces.ts:1-9 "a thread's or a task's own conversation id",
+          // keyed `task:<id>` by AuthenticatedThreadPanel.tsx:131).
+          expect(child.drafts['thread:task:task-1'], 'Scoped task draft');
+          expect(child.drafts['thread:task-parent'], isNull);
           expect(w.drafts['c1'], 'Main draft');
           expect(w.drafts['thread:side-parent'], 'Side draft');
           api.routes['POST /v2/messages'] = (r) {
