@@ -1,33 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
-import 'package:raft_flutter/features/resource_view.dart';
-
-import 'activity_incremental_refresh_test.dart' show ActivityClient;
-import 'task_claim_flow_test.dart' show TaskPageWorkspace, row;
 
 void main() {
   // Web TaskCard: `TaskCardLegacy` ("Legacy", task.badge.legacy) follows the
-  // number of a pre-thread task and appears on no other card.
+  // number of a pre-thread task and appears on no other card. The card is
+  // asked for directly: the workspace Tasks page builds it through the new
+  // page's board and list now (tasks_page_test), and a channel's tasks list
+  // builds the same card.
   testWidgets('only a pre-thread task card carries the Legacy badge', (
     tester,
   ) async {
-    final client = ActivityClient()..user = RaftRecord({'id': 'alice'});
-    client.selectServer('s1');
-    final w = TaskPageWorkspace(client)
-      ..server = RaftRecord({'id': 's1', 'role': 'member'})
-      ..channels = [
-        RaftChannel({'id': 'c1', 'name': 'General', 'joined': true}),
-      ]
-      ..tasks = [
-        {...row('old', 'todo', number: 2), 'isLegacy': true},
-        row('new', 'todo', number: 3),
-      ];
-    addTearDown(() async {
-      w.dispose();
-      await client.dispose();
-    });
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -35,10 +18,27 @@ void main() {
       MaterialApp(
         theme: raftTheme(),
         home: Scaffold(
-          body: ResourceView(
-            controller: w,
-            section: 'tasks',
-            onMessage: (_, _) async {},
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 360,
+              child: Column(
+                children: [
+                  for (final task in [
+                    (number: '2', legacy: true),
+                    (number: '3', legacy: false),
+                  ])
+                    RaftTaskCard(
+                      key: ValueKey('card-${task.number}'),
+                      title: 'Task ${task.number}',
+                      number: task.number,
+                      status: 'todo',
+                      legacy: task.legacy,
+                      onTap: () {},
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

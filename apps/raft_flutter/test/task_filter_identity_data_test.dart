@@ -10,11 +10,15 @@ import 'package:raft_ui/raft_ui.dart';
 class _DirectoryWorkspace extends WorkspaceController {
   _DirectoryWorkspace(super.client);
 
+  /// The page reads, so a picked filter can be read off the wire.
+  final taskQueries = <Map<String, dynamic>>[];
+
   @override
   Future<void> refreshUnread() async {}
 
   @override
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
+    if (path.startsWith('/tasks/server')) taskQueries.add({...?query});
     if (path.endsWith('/members')) {
       return [
         {'userId': 'self', 'name': 'viewer', 'displayName': 'Viewer'},
@@ -96,6 +100,12 @@ Future<_DirectoryWorkspace> _open(
     ),
   );
   await tester.pumpAndSettle();
+  await _show(tester, field);
+  return workspace;
+}
+
+/// Opens the [field] filter's menu.
+Future<void> _show(WidgetTester tester, String field) async {
   final filter = find.byWidgetPredicate(
     (w) => w is TaskSelectionFilter && w.field == field,
   );
@@ -104,7 +114,6 @@ Future<_DirectoryWorkspace> _open(
     find.descendant(of: filter, matching: find.byType(RaftPickerTriggerButton)),
   );
   await tester.pumpAndSettle();
-  return workspace;
 }
 
 RaftSelectionOption _option(WidgetTester tester, String field, String key) {
@@ -151,11 +160,16 @@ void main() {
               find.byKey(ValueKey('task-filter-$field-user:self')),
             );
             await tester.pumpAndSettle();
-            final dynamic state = tester.state(find.byType(ResourceView));
-            final Set<String> selection = field == 'Creator'
-                ? state.taskAdvanced.creators
-                : state.taskAdvanced.assignees;
-            expect(selection, {'user:self'});
+            // What the page reads by is the filter the person picked (Web
+            // tasksPageApi `creator` / `assignee`).
+            expect(
+              workspace.taskQueries.last[field == 'Creator'
+                  ? 'creator'
+                  : 'assignee'],
+              'user:self',
+            );
+            // Picking closes the menu; opening it again says what is picked.
+            await _show(tester, field);
             expect(_option(tester, field, 'user:self').checked, isTrue);
           } finally {
             await _retire(tester, workspace);

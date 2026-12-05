@@ -37,6 +37,9 @@ class _Tasks extends WorkspaceController {
 }
 
 void main() {
+  // A channel's own tasks: the workspace Tasks page is the new page now
+  // (tasks_page_test), and this list is the one Web sorts by number within
+  // each status (ChannelTasksPanel.tsx:88).
   test(
     'sortedLane orders newest task number first and reuses sorted lanes',
     () {
@@ -77,6 +80,7 @@ void main() {
             body: ResourceView(
               controller: w,
               section: 'tasks',
+              channelId: 'c1',
               onMessage: (_, _) async {},
             ),
           ),
@@ -92,7 +96,7 @@ void main() {
       expect(cards.evaluate().length, lessThan(30));
       expect(find.text('Task 0'), findsNothing);
       final laneScroll = find.descendant(
-        of: find.byKey(const PageStorageKey(('task-lane', 'tasks', 'todo'))),
+        of: find.byKey(const PageStorageKey(('task-lane', 'tasks:c1', 'todo'))),
         matching: find.byType(Scrollable),
       );
       await tester.scrollUntilVisible(
@@ -137,6 +141,7 @@ void main() {
               body: ResourceView(
                 controller: w,
                 section: 'tasks',
+                channelId: 'c1',
                 onMessage: (_, _) async {},
               ),
             ),
