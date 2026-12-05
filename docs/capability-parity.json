@@ -17710,9 +17710,9 @@
    "capability": "Re-selecting a rail tab (Chat/Tasks/Members/Computers/Settings) returns to the last location visited in that tab",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/hooks/useTabRouteMemory.ts readTabMemory/writeTabMemory (localStorage slock:tabMemory:v2:{slug}:{mode}) used by packages/web/src/hooks/useSidebarTab.ts and packages/web/src/components/layout/LeftRail.tsx",
+   "webEntry": "packages/web/src/hooks/useTabRouteMemory.ts readTabMemory/writeTabMemory (localStorage slock:tabMemory:v2:{slug}:{mode}) used by packages/web/src/hooks/useSidebarTab.ts and packages/web/src/components/layout/LeftRail.tsx. Web 1.45 packages/web/src/navigation/surfaces.ts maps feedback ticket and new-form locations to /settings/feedback.",
    "gate": "Desktop rail (wide layout)",
-   "flutterEntry": "features/rail_location_memory.dart RailLocationMemory: recorded with every accepted location (quick_switcher_host.dart changed()), one slot per account, server and mode (chat, tasks, members, computers, settings), kept across restarts; workspace_view.dart select(fromRail: true) returns the wide rail to the slot. Search and Activity always start at their landing and never write a slot. The phone's tab bar always opens the tab root (docs/source-navigation-contract.md, PUSH rule 7, owner decision 2026-10-11).",
+   "flutterEntry": "features/rail_location_memory.dart RailLocationMemory: recorded with every accepted location (quick_switcher_host.dart changed()), one slot per account, server and mode (chat, tasks, members, computers, settings), kept across restarts; workspace_view.dart select(fromRail: true) returns the wide rail to the slot. Feedback ticket and new-form addresses resolve to the Feedback list when recording or restoring a Settings slot. Search and Activity always start at their landing and never write a slot. The phone's tab bar always opens the tab root (docs/source-navigation-contract.md, PUSH rule 7, owner decision 2026-10-11).",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/rail_location_memory.dart",

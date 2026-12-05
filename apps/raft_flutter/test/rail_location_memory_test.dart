@@ -146,10 +146,13 @@ void main() {
       expect(w.location.route, RaftRoute.activity);
       await t.tap(find.byKey(const Key('rail-settings')));
       await t.pumpAndSettle();
-      expect(w.location.toString(), '/s/demo/settings/feedback');
-      expect(find.byKey(const Key('feedback-new')), findsOneWidget);
-      expect(detail, findsNothing);
+      final returned = w.location.toString();
+      final listVisible = t.any(find.byKey(const Key('feedback-new')));
+      final detailVisible = t.any(detail);
       await retire(t);
+      expect(returned, '/s/demo/settings/feedback');
+      expect(listVisible, isTrue);
+      expect(detailVisible, isFalse);
     },
   );
 
