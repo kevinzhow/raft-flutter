@@ -151,12 +151,14 @@ class RaftCreateChannelDialogView extends StatelessWidget {
                 label: 'Name',
                 child: Semantics(
                   isRequired: true,
-                  child: RaftDialogTextInput(
-                    fieldKey: const ValueKey('create-channel-name'),
-                    controller: name,
-                    placeholder: 'e.g. ai-research',
-                    autofocus: true,
-                    onSubmitted: submit == null ? null : (_) => submit(),
+                  child: RaftUnsavedGuardIgnore(
+                    child: RaftDialogTextInput(
+                      fieldKey: const ValueKey('create-channel-name'),
+                      controller: name,
+                      placeholder: 'e.g. ai-research',
+                      autofocus: true,
+                      onSubmitted: submit == null ? null : (_) => submit(),
+                    ),
                   ),
                 ),
               ),
@@ -164,10 +166,12 @@ class RaftCreateChannelDialogView extends StatelessWidget {
               RaftProductFormField(
                 label: 'Description',
                 optional: true,
-                child: RaftDialogTextInput(
-                  controller: description,
-                  placeholder: 'What is this channel about?',
-                  multiline: true,
+                child: RaftUnsavedGuardIgnore(
+                  child: RaftDialogTextInput(
+                    controller: description,
+                    placeholder: 'What is this channel about?',
+                    multiline: true,
+                  ),
                 ),
               ),
               gap,
@@ -424,18 +428,20 @@ class _MemberPickerContentState extends State<RaftMemberPickerContent> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.hasCandidates) ...[
-          RaftInputGroup(
-            controller: widget.search,
-            focusNode: focus,
-            enabled: widget.onToggle != null,
-            semanticLabel: raftText(context, 'Search'),
-            hintText: raftText(context, widget.searchPlaceholder),
-            leading: const RaftInputGroupAddon.icon(RaftGlyph.search),
-            clearLabel: raftText(context, 'Clear search'),
-            onClear: () {
-              widget.search.clear();
-              focus.requestFocus();
-            },
+          RaftUnsavedGuardIgnore(
+            child: RaftInputGroup(
+              controller: widget.search,
+              focusNode: focus,
+              enabled: widget.onToggle != null,
+              semanticLabel: raftText(context, 'Search'),
+              hintText: raftText(context, widget.searchPlaceholder),
+              leading: const RaftInputGroupAddon.icon(RaftGlyph.search),
+              clearLabel: raftText(context, 'Clear search'),
+              onClear: () {
+                widget.search.clear();
+                focus.requestFocus();
+              },
+            ),
           ),
           SizedBox(height: recipe.root.rowGap ?? 0),
         ],

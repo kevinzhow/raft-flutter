@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
+import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart' show RaftButton, RaftSheetPanel;
 
 import 'mounted_message_navigation_test.dart' show mountPage, pageFixture;
@@ -308,5 +311,121 @@ void main() {
     } finally {
       semantics.dispose();
     }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  for (final atLimit in [false, true]) {
+    testWidgets('prefilled External waits for availability (limit: $atLimit)', (
+      tester,
+    ) async {
+      final (workspace, api) = await pageFixture(tester);
+      final availability = Completer<Map<String, bool>>();
+      addTearDown(() {
+        if (!availability.isCompleted) {
+          availability.complete({'freeLimitReached': atLimit});
+        }
+      });
+      api.routes['GET /channels/external-availability'] = (_) =>
+          availability.future;
+      api.routes['GET /channels/external-connect-servers'] = (_) => {
+        'servers': [],
+      };
+      await mountPage(tester, workspace, false, width: 390, height: 844);
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      unawaited(
+        CreateChannelDialog.show(
+          tester.element(find.byType(WorkspaceView)),
+          controller: workspace,
+          prefilledVisibility: 'external',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final next = find.widgetWithText(RaftButton, 'Next');
+      final name = _key('create-channel-name');
+      await tester.enterText(name, 'partner-race');
+      await tester.pump();
+      expect(tester.widget<RaftButton>(next).onPressed, isNull);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(name, findsOneWidget);
+      expect(find.text('Add people to #partner-race'), findsNothing);
+
+      availability.complete({'freeLimitReached': atLimit});
+      await tester.pumpAndSettle();
+      if (atLimit) {
+        expect(find.textContaining('already has a channel'), findsOneWidget);
+        expect(tester.widget<RaftButton>(next).onPressed, isNull);
+        expect(name, findsOneWidget);
+      } else {
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        expect(find.text('Add people to #partner-race'), findsOneWidget);
+        expect(_key('external-invite-emails'), findsOneWidget);
+      }
+      expect(
+        api.calls.where(
+          (call) => call.method == 'POST' && call.path == '/channels',
+        ),
+        isEmpty,
+      );
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
+  testWidgets('keeping edits through both steps retains the discard guard', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    final (workspace, api) = await pageFixture(tester);
+    workspace
+      ..mobileNavigation = true
+      ..channel = null
+      ..section = 'home';
+    api.routes['GET /channels/external-availability'] = (_) => {
+      'freeLimitReached': false,
+    };
+    await mountPage(tester, workspace, false, width: 390, height: 844);
+    addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+    await tester.tap(find.bySemanticsLabel('Create Channel').hitTestable());
+    await tester.pumpAndSettle();
+
+    final name = _key('create-channel-name');
+    final form = find.byType(CreateChannelDialog);
+    final description = find
+        .descendant(of: form, matching: find.byType(EditableText))
+        .at(1);
+    final close = find.descendant(
+      of: _key('raft-form-sheet-head'),
+      matching: find.bySemanticsLabel('Close'),
+    );
+    final keep = find.text('Keep Editing');
+    await tester.enterText(name, 'unsaved-room');
+    await tester.enterText(description, 'An unsaved description');
+    await tester.tap(find.widgetWithText(RaftButton, 'Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add people to #unsaved-room'), findsOneWidget);
+
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(keep, findsOneWidget);
+    await tester.tap(keep);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Back').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('unsaved-room'), findsOneWidget);
+    expect(find.text('An unsaved description'), findsOneWidget);
+
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(keep, findsOneWidget);
+    await tester.tap(keep);
+    await tester.pumpAndSettle();
+    await tester.enterText(name, '');
+    await tester.enterText(description, '');
+    await tester.pumpAndSettle();
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(keep, findsNothing);
+    expect(form, findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }
