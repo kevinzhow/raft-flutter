@@ -13,6 +13,7 @@ import 'package:raft_ui/raft_ui.dart';
 import 'activity_incremental_refresh_test.dart' show channelRow;
 import 'app_global_server_selector_test.dart' show RootFixture;
 import 'support/server_tab.dart';
+import 'support/server_tasks_wire.dart';
 
 // Web v1.24 `retapTabRoot` / `useTabRootScroll`: tapping the selected bottom
 // bar tab scrolls its root to the top, smoothly, and does nothing else. At the
@@ -48,8 +49,10 @@ RootFixture fixture() {
         'latestSeq': '1',
       },
   ];
-  f.overrides['GET /tasks/server'] = (_) => {
-    'tasks': [
+  // The Tasks page reads its lanes and the numbers beside them.
+  serveServerTasks(
+    f.overrides,
+    () => [
       for (var n = 1; n <= 40; n++)
         {
           'id': 'task-$n',
@@ -64,8 +67,7 @@ RootFixture fixture() {
           'createdByName': 'Alice',
         },
     ],
-    'next_cursor': null,
-  };
+  );
   return f;
 }
 
