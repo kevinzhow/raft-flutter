@@ -1,6 +1,7 @@
 // Web components/channel/CreateChannelDialog.tsx ordinary channel adapter.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -349,14 +350,31 @@ class CreateChannelDialog extends StatefulWidget {
 
 class _CreateChannelDialogState extends State<CreateChannelDialog> {
   WorkspaceController get w => widget.controller;
-  late final name = TextEditingController(text: widget.prefilledName ?? '');
+  late final _initialDraft = (
+    name: widget.prefilledName ?? '',
+    description: widget.prefilledDescription ?? '',
+    visibility: widget.prefilledVisibility,
+    agents: widget.prefilledAgentIds.toSet(),
+    humans: widget.prefilledHumanIds.toSet(),
+  );
+  late final name = TextEditingController(text: _initialDraft.name);
   late final description = TextEditingController(
-    text: widget.prefilledDescription ?? '',
+    text: _initialDraft.description,
   );
   final search = TextEditingController();
   final _problem = GlobalKey();
-  late String visibility = widget.prefilledVisibility;
+  late String visibility = _initialDraft.visibility;
   late final authority = pageIdentity(w);
+  RaftUnsavedGuardState? _guard;
+
+  // The details and members fields mount on different steps. Keep their
+  // original values for as long as the form is open.
+  bool _draftChanged() =>
+      name.text != _initialDraft.name ||
+      description.text != _initialDraft.description ||
+      visibility != _initialDraft.visibility ||
+      !setEquals(agentIds, _initialDraft.agents) ||
+      !setEquals(humanIds, _initialDraft.humans);
 
   /// Web `canCreatePublic` / `canCreatePrivate` (CreateChannelDialog.tsx:172).
   bool get canCreatePublic => w.can('createPublicChannels');
@@ -368,6 +386,11 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       w.server != null &&
       const {'owner', 'admin'}.contains(w.server?.string('role')) &&
       canCreatePrivate;
+
+  bool get canContinue =>
+      visibility != 'external' ||
+      !externalAvailable ||
+      externalAtLimit == false;
 
   /// What a submit actually asks for.
   String get chosenVisibility => channelCreateVisibility(
@@ -383,8 +406,8 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       channelCreateHumanIds(humanIds, candidates);
   bool? externalAtLimit;
   bool people = false;
-  late final Set<String> agentIds = {...widget.prefilledAgentIds};
-  late final Set<String> humanIds = {...widget.prefilledHumanIds};
+  late final Set<String> agentIds = {..._initialDraft.agents};
+  late final Set<String> humanIds = {..._initialDraft.humans};
   late final ChannelCandidateFeed _feed = ChannelCandidateFeed(w);
   List<ChannelMemberCandidate> get candidates => channelCreateCandidates(
     _feed.value,
@@ -416,9 +439,14 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   @override
   void initState() {
     super.initState();
+    _guard = RaftUnsavedGuard.maybeOf(context)?..watch(_draftChanged);
     search.addListener(() => setState(() {}));
     // The name rule is re-read on every edit, so its message ends with it.
-    name.addListener(() => setState(() {}));
+    name.addListener(() {
+      setState(() {});
+      _guard?.recheck();
+    });
+    description.addListener(() => _guard?.recheck());
     _feed.addListener(() {
       if (mounted) setState(() {});
     });
@@ -449,6 +477,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
 
   @override
   void dispose() {
+    _guard?.unwatch(_draftChanged);
     slack.dispose();
     _feed.dispose();
     name.dispose();
@@ -511,6 +540,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       setState(() => error = 'Server access changed. Reopen this form.');
       return;
     }
+    if (!canContinue) return;
     final trimmed = name.text.trim();
     // `validateNameReason` + `formatNameValidationError`.
     final invalid = channelNameError(context, trimmed);
@@ -528,7 +558,6 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
     }
     if (!people) {
       final external = chosenVisibility == 'external';
-      if (external && externalAtLimit != false) return;
       setState(() {
         error = null;
         nameInvalid.clear();
@@ -556,7 +585,9 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
                   'name': trimmed,
                   if (description.text.trim().isNotEmpty)
                     'description': description.text.trim(),
-                  'visibility': chosenVisibility,
+                  'visibility': chosenVisibility == 'public'
+                      ? 'public'
+                      : 'private',
                   'type': 'channel',
                   'agentIds': [...agentIds],
                   'userIds': chosenHumanIds,
@@ -701,6 +732,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
     final set = key.startsWith('agent:') ? agentIds : humanIds;
     final id = key.substring(6);
     if (!set.remove(id)) set.add(id);
+    _guard?.recheck();
   }
 
   Widget _externalMembers() => StatefulBuilder(
@@ -750,14 +782,14 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       twoStep: true,
       people: people,
       externalReady: externalAtLimit != null,
-      canContinue: chosenVisibility != 'external' || externalAtLimit == false,
+      canContinue: canContinue,
       onBack: createdForBridge == null
           ? () => setState(() {
               people = false;
               error = null;
             })
           : null,
-      visibilityHint: switch ((visibility, externalAtLimit)) {
+      visibilityHint: switch ((chosenVisibility, externalAtLimit)) {
         ('external', true) => raftFormat(
           context,
           'Free plan: {server} already has a channel with people outside it.',
@@ -769,14 +801,18 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
         ),
         _ => null,
       },
-      visibilityNotice: visibility == 'external' && externalAtLimit == true
+      visibilityNotice:
+          chosenVisibility == 'external' && externalAtLimit == true
           ? RaftTextLink(
               label: 'Upgrade for more',
               variant: RaftTextLinkVariant.strong,
               onPressed: () => showExternalChannelLimit(context, w, ''),
             )
           : null,
-      onVisibilityChanged: (v) => setState(() => visibility = v),
+      onVisibilityChanged: (v) {
+        setState(() => visibility = v);
+        _guard?.recheck();
+      },
       agents: [
         for (final c in candidates)
           if (c.kind == 'agent') _memberItem(context, c),
