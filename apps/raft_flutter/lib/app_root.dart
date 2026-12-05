@@ -175,28 +175,14 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   WorkspaceCache? cache;
   DesktopWindows? get desktopWindows => widget.services.desktopWindows;
 
-  /// Set when stored credentials may exist but the session could not be
-  /// confirmed. Choosing [signInInstead] opens the form with credentials saved.
-  SessionRestoreException? restoreFailure;
-  bool restoreRetrying = false, signInInstead = false;
-  Timer? restoreRetry;
-  int restoreAttempt = 0;
-  static const restoreBackoff = <Duration>[
-    Duration(seconds: 3),
-    Duration(seconds: 6),
-    Duration(seconds: 12),
-    Duration(seconds: 30),
-    Duration(seconds: 60),
-  ];
+  /// Choosing [signInInstead] over a failed restore opens the form with the
+  /// credentials saved.
+  bool signInInstead = false;
   StreamSubscription<RaftEvent>? sessionEvents;
   // Known before the first build: the deferred first frame is not the only
   // guard against painting the default mode before the stored one.
   final appearance = DeviceDisplayPreferences();
-  bool restoring = true;
-
-  /// The restore attempt that may still land: Try again and Sign out on the
-  /// restoring page abandon the one in flight (Web reloads the page).
-  int restoreGeneration = 0;
+  final restoring = SessionRestoreRun();
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when a new sign-in succeeds (new client installed).
   String? bootError;
   String origin = const String.fromEnvironment(
@@ -220,12 +206,8 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     InviteRequests.instance.addListener(inviteRequested);
     if (invite == null) inviteRequested();
     appRouter = RaftAppRouter(
-      home: (_) => restoring
-          ? SessionRestoringView(
-              key: ValueKey(restoreGeneration),
-              onRetry: restartRestore,
-              onSignOut: signOutWhileRestoring,
-            )
+      home: (_) => restoring.active
+          ? SessionRestoringView(onRetry: restore, onSignOut: restoreSignOut)
           : sessionHome(),
       onLocation: receiveAppLocation,
       onRootBack: returnFromSelector,
@@ -337,7 +319,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         shareDrainScheduled ||
         sharePickerOpen ||
         pendingShares.isEmpty ||
-        restoring ||
+        restoring.active ||
         client?.user == null ||
         workspace == null ||
         // Only a device with no saved directory has nothing to show yet.
@@ -644,13 +626,10 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   }
 
   Future<void> restore() async {
-    final generation = ++restoreGeneration;
-    bool superseded() => generation != restoreGeneration;
+    final superseded = restoring.begin();
     // The foreground owns the session from its first instruction: this is
     // synchronous and never waits for or fails because of a background guest.
     final guestSettled = sessionOwner.claim();
-    restoreRetry?.cancel();
-    restoreRetry = null;
     var restored = false;
     try {
       final p = await SharedPreferences.getInstance();
@@ -704,10 +683,8 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         await created.dispose();
         return;
       }
-      // Abandoned: whoever replaced or signed out [client] disposes it.
       if (superseded()) return;
-      restoreFailure = null;
-      restoreAttempt = 0;
+      restoring.succeeded();
       if (!restored) {
         // Either nothing is stored, or the server said the credentials are
         // dead (already recorded by the client). Only these show the form.
@@ -733,18 +710,15 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       );
       return;
     } finally {
-      if (mounted && !superseded() && restoreFailure == null) {
-        setState(() {
-          restoring = false;
-          restoreRetrying = false;
-        });
+      if (mounted && !superseded() && restoring.failure == null) {
+        setState(restoring.settle);
       }
       finishStartup();
     }
     final c = client;
     if (restored && c != null && !superseded()) {
       watchSession(c);
-      setState(() => restoring = false);
+      setState(restoring.settle);
       try {
         await finishOnboarding(c);
       } catch (e) {
@@ -770,45 +744,23 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
           ? failure.cause?.runtimeType.toString()
           : 'status=${failure.status}',
     );
-    restoreFailure = failure;
-    restoreRetrying = false;
-    restoring = false;
-    final delay =
-        restoreBackoff[restoreAttempt.clamp(0, restoreBackoff.length - 1)];
-    restoreAttempt++;
-    restoreRetry?.cancel();
-    restoreRetry = failure.refusalReason == null
-        ? Timer(delay, retryRestore)
-        : null;
-    setState(() {});
+    setState(() => restoring.fail(failure, retryRestore));
   }
 
-  /// The restoring page's Try again: start the restore over.
-  void restartRestore() {
-    if (!mounted) return;
-    setState(() {});
-    unawaited(restore());
-  }
-
-  /// The restoring page's Sign out (Web `logout("explicit_user_logout")`,
-  /// then a fresh page): the restore in flight is abandoned, so a late
-  /// answer cannot bring the session back, and the stored credentials go.
-  Future<void> signOutWhileRestoring() async {
-    restoreGeneration++;
-    restoreRetry?.cancel();
-    restoreFailure = null;
-    setState(() => restoring = false);
+  /// The restoring page's Sign out (Web logout, then a fresh page).
+  Future<void> restoreSignOut() async {
+    restoring.abandon();
     if (client == null) {
-      // The client was not made yet: nothing to revoke, only the record.
+      // Not made yet: nothing to revoke, only the stored record.
       await sessionPersistence.clearAfter(origin, sessionOwner.claim());
     }
     await logout();
   }
 
   void retryRestore() {
-    if (!mounted || restoreFailure == null || restoreRetrying) return;
+    if (!mounted || restoring.failure == null || restoring.retrying) return;
     setState(() {
-      restoreRetrying = true;
+      restoring.retrying = true;
       signInInstead = false;
     });
     unawaited(restore());
@@ -905,8 +857,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       client = c;
       origin = base.trim();
       bootError = null;
-      restoreRetry?.cancel();
-      restoreFailure = null;
+      restoring.clearFailure();
       signInInstead = false;
       watchSession(c);
       rebuildRoot();
@@ -1796,15 +1747,16 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         onClose: () => unawaited(returnFromSelector()),
       );
     }
-    if (restoreFailure != null && !signInInstead && active?.user == null) {
+    final failure = restoring.failure;
+    if (failure != null && !signInInstead && active?.user == null) {
       workspaceRootInputs = null;
       return SessionRecoveryView(
-        failure: restoreFailure!,
-        busy: restoreRetrying,
+        failure: failure,
+        busy: restoring.retrying,
         onRetry: retryRestore,
         onSignInAgain: () {
           // The stored credentials stay until a new sign-in replaces them.
-          restoreRetry?.cancel();
+          restoring.cancelRetry();
           setState(() => signInInstead = true);
         },
       );
@@ -2123,7 +2075,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     content.bindWorkspace(null);
     serverSurfaces.clear();
     showServerSelector = true;
-    setState(() => restoring = true);
+    setState(() => restoring.active = true);
     await restore();
     old?.dispose();
   }
@@ -2150,7 +2102,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     );
     if (state == AppLifecycleState.resumed) {
       // A transient outage may clear when the app returns to the foreground.
-      if (restoreFailure?.refusalReason == null) retryRestore();
+      if (restoring.failure?.refusalReason == null) retryRestore();
       final held = client;
       if (held != null && (held.sessionDegraded || held.restoredOffline)) {
         unawaited(held.retrySession());
@@ -2182,7 +2134,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    restoreRetry?.cancel();
+    restoring.cancelRetry();
     finishStartup();
     InviteRequests.instance.removeListener(inviteRequested);
     unawaited(inviteClient?.dispose());
