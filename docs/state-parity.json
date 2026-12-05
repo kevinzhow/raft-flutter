@@ -6031,6 +6031,60 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "packages/raft_ui/lib/src/app_card.dart#method:RaftAppCardSkeleton.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Lays out the card skeleton's logo square, text bars and optional button box."
+      },
+      "packages/raft_ui/lib/src/app_card.dart#method:RaftAppCard.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Composes the AppCard grid: logo with the attention Status, title, description, source or state line, and its Button."
+      },
+      "packages/raft_ui/lib/src/app_card.dart#method:RaftAppCard._trailing": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "The card's one Button: the state's step, Discover's Add, or the Added note."
+      },
+      "packages/raft_ui/lib/src/app_card.dart#local-function:CLASS:RaftAppCardSkeleton/METHOD:build/FUNCTION:bar": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "One skeleton bar one Text.Sans line tall."
+      },
+      "packages/raft_ui/lib/src/app_card.dart#function:_sans": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Reads Text.Sans sizes for the card's description and source lines from the generated sans recipe."
+      },
+      "packages/raft_ui/lib/src/app_card.dart#class:RaftAppCardSkeleton": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 AppCardSkeleton: the card's box with skeleton bars while the Apps list loads."
+      },
+      "packages/raft_ui/lib/src/app_card.dart#class:RaftAppCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 AppCard: the Apps page's one card, a Card with its cover press, the App's logo and text and at most one Button."
+      },
       "packages/raft_ui/lib/src/setup_steps.dart#class:_FirstAgentStartFailureNotice": {"role": "entry_composition", "familyRefs": ["banner"], "owner": "W45-14", "reason": "Handoff step's FirstAgentStartFailureNotice: the warning Banner (no button) whose text carries the 'switch to another runtime' TextLink."},
       "packages/raft_ui/lib/src/setup_steps.dart#method:_FirstAgentStartFailureNotice.build": {"role": "entry_composition", "familyRefs": ["banner"], "owner": "W45-14", "reason": "Composes the Banner title and the sign-in / other / no-switch sentence with the inline TextLink."},
       "packages/raft_ui/lib/src/setup_steps.dart#class:_RuntimesNotReportedHint": {"role": "entry_composition", "familyRefs": ["banner", "button"], "owner": "W45-14", "reason": "Setup step's RuntimesNotReportedHint: the warning Banner with Check again (ghost sm) and the Start over TextLink."},
@@ -61697,6 +61751,11 @@
       "iconInlineEnd": "has:data-icon=inline-end"
     },
     "stateUses": {
+      "packages/raft_ui/lib/src/app_card.dart#method:RaftAppCard.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:responsive": {
+        "owner": "W45-10-02",
+        "applicability": "required",
+        "reason": "The card content uses the generated responsive Card padding."
+      },
       "packages/raft_ui/lib/src/design_primitives.dart#method:RaftDropdownMenuLabel.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:responsive": {
         "owner": "DropdownMenu",
         "applicability": "required",

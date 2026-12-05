@@ -192,6 +192,7 @@ export 'src/raftbench/raftbench_findings.dart'
 export 'src/raftbench/raftbench_page_view.dart';
 export 'src/raftbench/raftbench_date_field.dart';
 export 'src/meter.dart';
+export 'src/app_card.dart';
 export 'src/settings_applications.dart';
 export 'src/settings_app_editor.dart';
 export 'src/settings_app_profile.dart';

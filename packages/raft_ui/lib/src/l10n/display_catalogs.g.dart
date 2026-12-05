@@ -2994,6 +2994,7 @@ const displayCatalog = <String, List<String?>>{
   "OS": ["Sistema operativo", "SO", "ОС", "OS", "OS", "作業系統"],
   "Off": [null, null, null, "꺼짐", "オフ", "已關閉"],
   "Off: a reply in a thread or task you follow notifies you only when it @mentions you. The thread stays in Activity.": ["Desactivado: una respuesta en un hilo o tarea que sigues solo te notifica si te @menciona. El hilo sigue en Actividad.", "Desligado: uma resposta em uma thread ou tarefa que você segue só notifica quando @menciona você. A thread continua em Atividade.", "Если выключить, ответ в ветке или задаче, на которую вы подписаны, придёт уведомлением, только если в нём есть @упоминание вас. Ветка остаётся в Активности.", "끄면 팔로우한 스레드나 작업의 답글은 나를 @멘션할 때만 알려요. 스레드는 활동에 그대로 남아요.", "オフにすると、フォロー中のスレッドやタスクへの返信は、あなたへの @メンションがあるときだけ通知されます。スレッドはアクティビティに残ります。", "關閉後，你追蹤的討論串或任務裡的回覆只有 @你 時才通知。討論串仍會出現在動態裡。"],
+  "Official": ["Oficial", "Oficial", "Официальное", "공식", "公式", "官方"],
   "Offline pending": ["Retirada pendiente", "Retirada em revisão", "Ожидает снятия", "게시 중단 심사 중", "掲載停止の審査待ち", "下架審核中"],
   "Offline · last seen {time}": ["Sin conexión · última vez en línea {time}", "Offline · visto por último {time}", "Не в сети · последняя активность {time}", "오프라인 · 마지막 접속 {time}", "オフライン · 最終接続 {time}", "離線 · 上次上線 {time}"],
   "Offline · last seen {when}": ["Sin conexión · última conexión {when}", "Offline · visto pela última vez {when}", "Не в сети · последняя активность: {when}", "오프라인 · 마지막 접속 {when}", "オフライン · 最終オンライン：{when}", "離線 · 上次上線 {when}"],
