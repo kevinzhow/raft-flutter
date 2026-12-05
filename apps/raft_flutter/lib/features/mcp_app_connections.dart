@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/cause_notice.dart';
 import '../data/managed_mcp_apps.dart';
+import '../data/mcp_accounts.dart';
 import '../data/workspace_controller.dart';
 import 'management_support.dart';
 import 'mcp_connection_fields.dart';
@@ -32,6 +34,11 @@ class _McpAppConnectionsState extends ManagementState<McpAppConnections> {
   late final String scope;
   late final api = ManagedMcpAppsApi(w.client);
   (_ConnectionEdit, McpConnection?)? edit;
+
+  /// "Members can connect their own account" while its write is under way
+  /// (the value being saved), and why the last one failed.
+  bool? membersPending;
+  late final _membersNotice = CauseNotice(scope: () => authority);
 
   String get base => ManagedMcpAppsApi.app(app.id);
   bool get live => mounted && scope == authority;
@@ -91,6 +98,24 @@ class _McpAppConnectionsState extends ManagementState<McpAppConnections> {
   }
 
   Future<void> _openWeb() => run(() => openMcpWebSignIn(w), refresh: false);
+
+  /// McpMembersCanConnectRow: applies at once; on a failure the switch goes
+  /// back and says why under it. A re-read App is the truth after a save.
+  Future<void> _setMembersCanConnect(bool enabled) async {
+    if (!live || !canEdit || membersPending != null) return;
+    setState(() {
+      membersPending = enabled;
+      _membersNotice.clear();
+    });
+    try {
+      await McpAccountsApi(api).setMembersCanConnect(app.id, enabled);
+      if (live) await widget.onReload();
+    } catch (failure) {
+      if (live) _membersNotice.raise(mcpAppError(failure));
+    } finally {
+      if (mounted) setState(() => membersPending = null);
+    }
+  }
 
   Future<void> _setDefault(McpConnection connection) => run(() async {
     final impact = await api.request(
@@ -253,6 +278,22 @@ class _McpAppConnectionsState extends ManagementState<McpAppConnections> {
                               setState(() => edit = (_ConnectionEdit.add, null))
                   : null,
             ),
+          ),
+        // Personal accounts sign in with OAuth only: an API-key App has no
+        // members' accounts to allow.
+        if (app.auth == McpAuthKind.oauth && app.personalAccounts)
+          RaftAdminImmediateSwitchRow(
+            switchKey: const ValueKey('mcp-members-can-connect'),
+            title: raftText(context, 'Members can connect their own account'),
+            description: raftText(
+              context,
+              'Each member chooses which agents use it. Admins can always connect their own account and a team account.',
+            ),
+            checked: membersPending ?? app.membersCanConnect,
+            failure: _membersNotice.message,
+            onChanged: canEdit && membersPending == null
+                ? _setMembersCanConnect
+                : null,
           ),
         if (app.auth == McpAuthKind.headers && app.headerNames.isEmpty)
           const RaftAppEditorFootnote(

@@ -302,6 +302,14 @@ class McpAccountsApi {
     ))['agents'],
   ).map(McpAccountAgent.new).toList();
 
+  /// "Members can connect their own account" (admins). Answers the App view.
+  Future<McpJson> setMembersCanConnect(String appId, bool enabled) =>
+      api.request(
+        'PUT',
+        '${ManagedMcpAppsApi.app(appId)}/members-can-connect',
+        data: {'enabled': enabled},
+      );
+
   /// Gives the account to exactly these Agents (replace).
   Future<McpJson> setAgents(String connectionId, List<String> agentIds) =>
       api.request(

@@ -39,12 +39,20 @@ class ManagedMcpApp {
       connections = mcpRows(json['connections'])
           .map(McpConnection.new)
           .toList(),
-      canManage = mcpObject(json['viewer'])['canManage'] == true;
+      canManage = mcpObject(json['viewer'])['canManage'] == true,
+      personalAccounts = json['personalAccounts'] == true,
+      membersCanConnect = json['membersCanConnect'] == true;
 
   final String id;
   final McpJson profile, server, source, agents;
   final List<McpConnection> connections;
   final bool canManage;
+
+  /// The Server's MCP App accounts are on (`mcp_personal_accounts`).
+  final bool personalAccounts;
+
+  /// Members may connect their own account for this App.
+  final bool membersCanConnect;
 
   String get name => profile['name'] as String? ?? '';
   String get endpoint => server['endpointUrl'] as String? ?? '';

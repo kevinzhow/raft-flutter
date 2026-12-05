@@ -61,4 +61,7 @@ const Map<String, String> zhCatalogMcpAccounts = <String, String>{
   "No agents match": "没有匹配的 Agent",
   "Also turns {app} on for {names}.": "同时为 {names} 开启 {app}。",
   "{names} will move to this account.": "{names} 将改用这个账号。",
+  "Members can connect their own account": "成员可以连接自己的账号",
+  "Each member chooses which agents use it. Admins can always connect their own account and a team account.":
+      "每位成员自行选择哪些 Agent 使用它。管理员始终可以连接自己的账号和团队账号。",
 };
