@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'banner.dart';
 import 'localization.dart';
+import 'name_description_row.dart';
 import 'raft/button.dart';
 import 'raft/status.dart';
 import 'raft/ui_tokens.dart';
@@ -237,23 +238,24 @@ class _ToolGroup extends StatelessWidget {
               decoration: index == tools.length - 1
                   ? null
                   : BoxDecoration(border: Border(bottom: hairline)),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                spacing: RaftSpace.x3,
-                children: [
-                  Text(tool.name, style: mono),
-                  Expanded(
-                    child: Text(
-                      _firstLine(tool.description) ?? '',
+              child: switch (_firstLine(tool.description)) {
+                null => Text(tool.name, style: mono),
+                final description => RaftNameDescriptionRow(
+                  hasTag: false,
+                  gap: RaftSpace.x3,
+                  stackGap: RaftSpace.x1,
+                  children: [
+                    Text(tool.name, style: mono),
+                    Text(
+                      description,
                       textAlign: TextAlign.end,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: note,
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              },
             ),
         ],
       ),

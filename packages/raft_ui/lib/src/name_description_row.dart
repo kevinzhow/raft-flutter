@@ -15,19 +15,24 @@ import 'package:flutter/widgets.dart';
 /// [children] are the name, the description and, when [hasTag], the chip
 /// (`shrink-0`, between the two). Without a chip the line is
 /// baseline-aligned, with one every child is centred (`self-center`).
+///
+/// With [stackGap] and no chip, a name that needs more than half the line
+/// puts the description under it, [stackGap] below, at its own width.
 class RaftNameDescriptionRow extends MultiChildRenderObjectWidget {
   const RaftNameDescriptionRow({
     super.key,
     required this.hasTag,
     required super.children,
     this.gap = 4,
+    this.stackGap,
   });
   final bool hasTag;
   final double gap;
+  final double? stackGap;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderNameDescriptionRow(hasTag: hasTag, gap: gap);
+      _RenderNameDescriptionRow(hasTag: hasTag, gap: gap, stackGap: stackGap);
 
   @override
   void updateRenderObject(
@@ -36,7 +41,8 @@ class RaftNameDescriptionRow extends MultiChildRenderObjectWidget {
   ) {
     renderObject
       ..hasTag = hasTag
-      ..gap = gap;
+      ..gap = gap
+      ..stackGap = stackGap;
   }
 }
 
@@ -46,9 +52,13 @@ class _RenderNameDescriptionRow extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _RowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _RowParentData> {
-  _RenderNameDescriptionRow({required bool hasTag, required double gap})
-    : _hasTag = hasTag,
-      _gap = gap;
+  _RenderNameDescriptionRow({
+    required bool hasTag,
+    required double gap,
+    required double? stackGap,
+  }) : _hasTag = hasTag,
+       _gap = gap,
+       _stackGap = stackGap;
 
   bool _hasTag;
   set hasTag(bool value) {
@@ -61,6 +71,13 @@ class _RenderNameDescriptionRow extends RenderBox
   set gap(double value) {
     if (_gap == value) return;
     _gap = value;
+    markNeedsLayout();
+  }
+
+  double? _stackGap;
+  set stackGap(double? value) {
+    if (_stackGap == value) return;
+    _stackGap = value;
     markNeedsLayout();
   }
 
@@ -97,6 +114,10 @@ class _RenderNameDescriptionRow extends RenderBox
     // The name takes its natural width up to the whole line ...
     final nameConstraints = loose.copyWith(maxWidth: available);
     final nameSize = layout(_name, nameConstraints);
+    if (_stackGap case final stackGap?
+        when tag == null && bounded && nameSize.width > available / 2) {
+      return _stack(constraints, stackGap, layout, baseline);
+    }
     // ... and the description the rest.
     final descriptionWidth = bounded
         ? math.max(0.0, available - nameSize.width)
@@ -150,6 +171,29 @@ class _RenderNameDescriptionRow extends RenderBox
       description: Offset(descriptionLeft, descriptionTop),
       tag: tag == null ? null : Offset(tagLeft, tagTop),
       baseline: rowBaseline,
+    );
+  }
+
+  /// The name on its own line, the description under it.
+  ({Size size, Offset name, Offset description, Offset? tag, double? baseline})
+  _stack(
+    BoxConstraints constraints,
+    double stackGap,
+    Size Function(RenderBox child, BoxConstraints constraints) layout,
+    double? Function(RenderBox child, BoxConstraints constraints) baseline,
+  ) {
+    final line = BoxConstraints(maxWidth: constraints.maxWidth);
+    final nameSize = layout(_name, line);
+    final descriptionSize = layout(_description, line);
+    final descriptionTop = nameSize.height + stackGap;
+    return (
+      size: constraints.constrain(
+        Size(constraints.maxWidth, descriptionTop + descriptionSize.height),
+      ),
+      name: Offset.zero,
+      description: Offset(0, descriptionTop),
+      tag: null,
+      baseline: baseline(_name, line),
     );
   }
 
