@@ -34,6 +34,22 @@ String? railModeOfLocation(RaftLocation location) => switch (location.route) {
   _ => null,
 };
 
+// Web 1.45 navigation/surfaces.ts remembers feedback tickets and the new form
+// as the Feedback list. Apply it to old stored locations as well as new ones.
+RaftLocation _railPage(RaftLocation location) {
+  final path = location.settingsPath;
+  if (location.route != RaftRoute.settings ||
+      path.length < 2 ||
+      path.first != 'feedback') {
+    return location;
+  }
+  return RaftLocation.at(
+    serverSlug: location.serverSlug,
+    route: RaftRoute.settings,
+    settingsPath: const ['feedback'],
+  );
+}
+
 /// Web `useTabRouteMemory` + `useRailMode.selectRailMode`: selecting a rail
 /// mode returns to the last location visited in it (a profile, a computer, a
 /// settings page, the open conversation and its thread) instead of its root.
@@ -63,7 +79,7 @@ class RailLocationMemory {
     final mode = railModeOfLocation(location);
     final key = mode == null ? null : _key(w, slug, mode);
     if (key == null) return;
-    final value = location.toString();
+    final value = _railPage(location).toString();
     if (_last[key] == value) return;
     _last[key] = value;
     unawaited(
@@ -98,7 +114,7 @@ class RailLocationMemory {
       unawaited(prefs?.remove(key).catchError((_) => false));
       return null;
     }
-    return location;
+    return _railPage(location);
   }
 
   /// A rail press on [section]: returns true when it went to the remembered
