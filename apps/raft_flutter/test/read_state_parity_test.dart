@@ -521,6 +521,67 @@ void main() {
     );
   });
 
+  test(
+    'a read from another device keeps the @ of a notice it did not cover',
+    () async {
+      final c = _Client();
+      final w = WorkspaceController(c);
+      addTearDown(() async {
+        w.dispose();
+        await c.stream.close();
+      });
+      await w.bootstrap();
+      w.setForeground(true);
+      await w.selectChannel(w.channels.single);
+      w.conversationReads.setTimelineAtBottom('c', false);
+      // One ordinary unread, then a notice the server does not count that
+      // names her.
+      c.stream.add(
+        RaftEvent('message:new', {
+          ..._Client.message('m2', 2),
+          'senderId': 'bob',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      c.stream.add(
+        RaftEvent(
+          'message:new',
+          systemLine('notice', 3, {
+            'messageType': 'system',
+            'systemSubtype': 'channel.human_membership',
+            'causalActorType': 'user',
+            'causalActorId': 'bob',
+            'countsUnread': false,
+            'mentions': [
+              {'type': 'user', 'id': 'alice'},
+            ],
+          }),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(w.conversationReads.unread['c'], 1);
+      expect(w.conversationReads.mentions, contains('c'));
+      // She reads through m2 elsewhere. The notice is still above her cursor,
+      // and the server's @ rule is not the count's: `inboxPersonalMentionSql`
+      // takes the cursor and nothing else, so the @ stays lit.
+      c.stream.add(
+        const RaftEvent('read_state:updated', {
+          'serverId': 's',
+          'scopeId': 'c',
+          'maxReadSeq': 2,
+          'readStateVersion': 2,
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(w.conversationReads.unread['c'], 0);
+      expect(
+        w.conversationReads.mentions,
+        contains('c'),
+        reason: 'the notice she has not reached still names her',
+      );
+    },
+  );
+
   test('[BP-READ-078] a gap sync page takes numeric and decimal-string seq alike (v1.21.2 leaked strings from /messages/sync)', () async {
     final c = _Client();
     final w = WorkspaceController(c);
