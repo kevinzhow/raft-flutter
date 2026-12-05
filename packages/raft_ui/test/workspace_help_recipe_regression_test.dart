@@ -8,9 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
 
-// Product contract: Web LeftRail Help uses a 320px Popover with zero content
-// inset and MenuItem rows. The row metrics come from the pinned Web MenuItem,
-// not from the old Flutter RaftMenuRecipe (31.5px / 13px regular labels).
+// Pinned Web HelpMenu uses DropdownMenuContent with a 320px minimum width
+// and the shared dropdown label and item.
 const _captureKey = ValueKey('help-contract-capture');
 const _documentation = 'Documentation';
 const _unavailable = 'Unavailable action';
@@ -182,12 +181,11 @@ void main() {
               'iconInk': actualInk,
             },
             {
-              'rowHeight': compact ? 32.0 : 34.0,
+              'rowHeight': 34.0,
               'fontSize': 14.0,
-              // Desktop `text-control` is 14/22.
               'lineHeight': closeTo(22 / 14, .0001),
               'fontWeight': FontWeight.w500,
-              // Web v1.24 MenuItem fixes the leading SVG to size-4 (16px).
+              // DropdownMenuItem fixes the leading SVG to 16px.
               'iconSize': const Size.square(16),
               'iconInk': tokens.ui.foregroundMuted,
             },
@@ -209,10 +207,13 @@ void main() {
       expect(popup.bottom, trigger.bottom);
       expect(
         tester.getTopLeft(find.text('Help & resources')).dx - popup.left,
-        12,
-        reason:
-            'The source header inset is 12px; the outer ring adds no border.',
+        14,
+        reason: 'The panel and label contribute 4px and 10px of padding.',
       );
+      final labelStyle = _paintedLabelStyle(tester, 'Help & resources');
+      expect(labelStyle.fontSize, 12);
+      expect(labelStyle.height, closeTo(18 / 12, .0001));
+      expect(labelStyle.fontWeight, FontWeight.w700);
       final tokens = Theme.of(tester.element(_popup)).extension<RaftTokens>()!;
       final samples = await _pixels(tester, [
         Offset(popup.left + 12, popup.bottom - 3),

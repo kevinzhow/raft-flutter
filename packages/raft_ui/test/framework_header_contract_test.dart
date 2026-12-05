@@ -63,7 +63,7 @@ void main() {
         for (final label in ['Search This Channel', 'Channel Settings']) {
           expect(
             t.getSize(find.bySemanticsLabel(label)),
-            Size.square(width >= 768 ? 34 : 32), // Button md:pointer-fine
+            Size.square(width >= 768 ? 28 : 44), // Web --bar-button-size
           );
           await t.tap(find.bySemanticsLabel(label));
         }

@@ -14,7 +14,7 @@ void main() {
       ('channel', channelSettingsPagePreview, '#general'),
       ('dm', dmSettingsPagePreview, 'Alice'),
     ]) {
-      testWidgets('current settings preview $name ${dark ? 'dark' : 'light'}', (
+      testWidgets('legacy settings preview $name ${dark ? 'dark' : 'light'}', (
         t,
       ) async {
         t.view.physicalSize = const Size(390, 844);
@@ -34,15 +34,15 @@ void main() {
           await t.pumpAndSettle();
           expect(find.byType(RaftOverflowSheet), findsOneWidget);
           expect(find.byType(RaftChannelSettingsSheet), findsNothing);
-          // Web's Drawer header below md: `h-panel-header` (56px on phone) with
-          // px-4 and the icon-sm Back, `size-8` in raft-ui 0.7.0 (32px).
+          // The legacy fixture still uses icon-sm, the 28px row action
+          // in the pinned pack. The app opens the shared Details page.
           expect(find.byType(RaftMobilePageHeader), findsNothing);
           final back = find.byKey(const ValueKey('channel-overflow-back'));
-          expect(t.getSize(back), const Size.square(32));
+          expect(t.getSize(back), const Size.square(28));
           // No left edge line on the phone (owner decision 2026-10-12).
-          expect(t.getCenter(back).dx, 16 + 16);
+          expect(t.getCenter(back).dx, 16 + 14);
           // Centred in the border-box less its bottom edge (1px).
-          expect(t.getTopLeft(back).dy, (56 - 1 - 32) / 2);
+          expect(t.getTopLeft(back).dy, (56 - 1 - 28) / 2);
           expect(
             t.getSemantics(find.text(title)).flagsCollection.isHeader,
             isTrue,
@@ -88,9 +88,9 @@ void main() {
           await t.tap(toggle);
           await t.pump();
           expect(t.widget<RaftSwitch>(toggle).value, isTrue);
-          await t.pumpWidget(const SizedBox.shrink());
         } finally {
           semantics.dispose();
+          await t.pumpWidget(const SizedBox.shrink());
         }
       });
     }

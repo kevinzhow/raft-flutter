@@ -848,7 +848,7 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
             key: const Key('create-agent-random-name'),
             glyph: RaftGlyph.dices,
             glyphSize: 12,
-            size: RaftButtonRecipeSize.iconSm,
+            size: RaftButtonRecipeSize.iconMd,
             variant: RaftButtonRecipeVariant.ghost,
             tooltip: 'Suggest a random name',
             onPressed: busy ? null : suggestName,

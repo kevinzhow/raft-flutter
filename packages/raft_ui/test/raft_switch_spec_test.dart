@@ -8,7 +8,7 @@ import 'package:raft_ui/src/recipes/recipe_runtime.dart' show RaftSlotStyle;
 import 'package:raft_ui/src/recipes/switch_recipe.g.dart';
 import 'package:raft_ui/test_themes.dart';
 
-// raft-ui 0.95.3 `Switch` (recipe `switchRecipe`): every expectation below is read from the generated recipe, resolved
+// raft-ui 0.107.0 `Switch` (recipe `switchRecipe`): every expectation below is read from the generated recipe, resolved
 // for the state the control is in, and compared with what the mounted switch paints. The anchors at the end pin the
 // recipe itself to the raft-ui source class list, so a regeneration that drifts shows up here.
 Widget _app(bool dark, Widget child) => MaterialApp(
@@ -105,7 +105,6 @@ void main() {
         expect(boxes[0].padding, r.root.padding, reason: why);
         expect(boxes[1].fill, _fill(dark, r.thumb), reason: why);
         expect(boxes[1].rings, _rings(dark, r.thumb), reason: why);
-        expect(find.byType(Opacity), findsNothing, reason: why);
       }
 
       await tester.pumpWidget(
@@ -133,11 +132,29 @@ void main() {
           _recipe(dark, on: on, disabled: true),
           'disabled on=$on',
         );
-        // Disabled reads `foreground-disabled` ink on `fill-muted` for both values.
-        expect(_boxes(tester)[0].fill, ui.fillMuted);
-        expect(_boxes(tester)[0].borderColor, ui.foregroundDisabled);
-        expect(_boxes(tester)[1].fill, ui.fillMuted);
-        expect(_boxes(tester)[1].rings.single.color, ui.foregroundDisabled);
+        final boxes = _boxes(tester);
+        final opacity = find.descendant(
+          of: find.byType(RaftSwitch),
+          matching: find.byType(Opacity),
+        );
+        if (on) {
+          expect(boxes[0].fill, ui['selected']);
+          expect(boxes[0].borderColor, ui.stickerInk);
+          expect(boxes[1].fill, ui.stickerPaper);
+          expect(boxes[1].rings.single.color, ui.stickerInk);
+          expect(opacity, findsOneWidget);
+          expect(tester.widget<Opacity>(opacity).opacity, .6);
+          expect(
+            find.descendant(of: opacity, matching: find.byType(RaftCssBox)),
+            findsNWidgets(2),
+          );
+        } else {
+          expect(boxes[0].fill, ui.fillMuted);
+          expect(boxes[0].borderColor, ui.foregroundDisabled);
+          expect(boxes[1].fill, ui.fillMuted);
+          expect(boxes[1].rings.single.color, ui.foregroundDisabled);
+          expect(opacity, findsNothing);
+        }
       }
     });
 
@@ -244,7 +261,7 @@ void main() {
       ]);
     });
 
-    test('$mode the recipe is the raft-ui 0.95.3 switch', () {
+    test('$mode the recipe is the raft-ui 0.107.0 switch', () {
       // dist/components/switch/switch.mjs: size comes from --switch-width/--switch-height (foundation.css 50x30).
       final r = _recipe(dark, on: true);
       expect(

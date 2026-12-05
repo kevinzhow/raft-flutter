@@ -40,6 +40,7 @@ import 'space.dart';
 import 'text_scaling.dart' show RaftChrome, RaftScaled;
 import 'large_content_viewer.dart';
 import 'theme.dart';
+import 'viewport_breakpoints.dart' show raftBreakpointWidth;
 import 'tooltip.dart';
 
 /// The panel ink: the semantic token (the Web `theme-brutal:text-black/<n>`
@@ -285,21 +286,25 @@ class RaftPanelAction extends StatelessWidget {
     tooltip: tooltip,
     toggled: pressed,
     builder: (context, state) {
-      final tokens = RaftTokens.of(context);
+      final recipeTokens = RaftRecipeTokens.panelAction(context);
+      final tokens = recipeTokens.tokens;
       final recipe = RaftPanelActionRecipe.resolve(
-        tokens: tokens.recipeTokens,
-        states: tokens.recipeStates(
-          responsive: true,
-          hovered: state.hovered,
-          pressed: pressed == true || state.pressed,
-          focusVisible: state.focusVisible,
-          disabled: !state.enabled,
-        ),
+        tokens: recipeTokens,
+        states: tokens
+            .recipeStates(
+              responsive: true,
+              pointerCoarse: RaftInteraction.of(context).touch,
+              hovered: state.hovered,
+              pressed: pressed == true || state.pressed,
+              focusVisible: state.focusVisible,
+              disabled: !state.enabled,
+            )
+            .copyWith(viewportWidth: raftBreakpointWidth(context)),
       ).base;
       final icon = recipe.target('& > svg');
       return RaftRecipeBox(
         style: recipe,
-        tokens: tokens.recipeTokens,
+        tokens: recipeTokens,
         width: recipe.minWidth,
         alignment: Alignment.center,
         decorationOverride: (decoration) => raftSnapBorder(context, decoration),
@@ -307,8 +312,7 @@ class RaftPanelAction extends StatelessWidget {
           glyph,
           size: icon?.width ?? RaftDesktopMetrics.controlIconSize,
           color:
-              icon?.foreground(tokens.recipeTokens) ??
-              recipe.foreground(tokens.recipeTokens),
+              icon?.foreground(recipeTokens) ?? recipe.foreground(recipeTokens),
         ),
       );
     },
