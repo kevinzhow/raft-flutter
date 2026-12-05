@@ -45,6 +45,7 @@ Future<AccountDeviceSignOutOutcome?> showAccountDeviceSignOut(
       if (!accepts()) {
         return SecondFactorStepDialog(
           title: 'Account changed',
+          actions: [secondFactorDone(context)],
           children: [
             RaftDialogDescription(
               raftText(
@@ -53,7 +54,6 @@ Future<AccountDeviceSignOutOutcome?> showAccountDeviceSignOut(
               ),
             ),
           ],
-          actions: [secondFactorDone(context)],
         );
       }
       return _AccountDeviceSignOutDialog(
@@ -183,7 +183,7 @@ class _AccountDeviceSignOutDialogState
     try {
       if (signOutInstead) {
         final configured = await widget.passwordConfigured();
-        if (!accepts || configured != true) return;
+        if (!mounted || !accepts || configured != true) return;
         if (!await widget.onReauthenticate(context, true)) return;
       }
       final result = await send(choice, reauthenticated: signOutInstead);
@@ -249,7 +249,9 @@ class _AccountDeviceSignOutDialogState
         rethrow;
       }
       final hasPassword = await widget.passwordConfigured();
-      if (!accepts || !await widget.onReauthenticate(context, hasPassword)) {
+      if (!mounted ||
+          !accepts ||
+          !await widget.onReauthenticate(context, hasPassword)) {
         return null;
       }
       return withProof();
@@ -408,12 +410,19 @@ class _AccountDeviceSignOutDialogState
                 ],
                 style: RaftTokens.of(context).scale(RaftTypeScale.subhead),
               ),
-            if (offerPasswordOnly)
+            if (offerPasswordOnly) ...[
+              RaftDialogDescription(
+                raftText(
+                  context,
+                  'You can still sign it out now with your password alone. What it approved keeps working until you disconnect it with your second step.',
+                ),
+              ),
               RaftTextLink(
                 label: raftText(context, 'Sign it out now with your password'),
                 variant: RaftTextLinkVariant.strong,
                 onPressed: busy ? null : () => commit(signOutInstead: true),
               ),
+            ],
             if (failure case final message?)
               RaftBanner(size: RaftBannerRecipeSize.sm, description: message),
           ],

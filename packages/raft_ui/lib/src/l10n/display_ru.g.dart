@@ -5202,6 +5202,7 @@ const ruDisplayCatalog = <String, String>{
   "You can remind again {time}": "Напомнить снова можно {time}",
   "You can remind once every 24 hours": "Напоминать можно раз в 24 часа",
   "You can see how this Agent uses the App, but you can't change it.": "Вы можете посмотреть, как этот агент использует приложение, но не можете это изменить.",
+  "You can still sign it out now with your password alone. What it approved keeps working until you disconnect it with your second step.": "Выйти на нём можно и сейчас — только по паролю. То, что было одобрено с него, продолжит работать, пока вы не отключите это со вторым шагом.",
   "You can withdraw this invite once its server finishes connecting.": "Отозвать это приглашение можно будет, когда завершится подключение его сервера.",
   "You can't change who can see this Artifact.": "У вас нет прав менять доступ к этому Artifact.",
   "You can't connect servers to {channel} anymore.": "Вы больше не можете подключать серверы к каналу {channel}.",

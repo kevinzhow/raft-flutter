@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
@@ -264,10 +265,11 @@ void main() {
     expect(find.text('Sign out and disconnect'), findsOneWidget);
     expect(find.text(_lostWarning), findsOneWidget);
     expect(find.text('Studio workstation'), findsNothing);
-    await tap(
-      tester,
-      find.descendant(of: find.byKey(_dialog), matching: find.text('Cancel')),
-    );
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(find.byKey(_dialog), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     expect(find.byKey(_dialog), findsNothing);
     expect(transport.revokes, isEmpty);
 

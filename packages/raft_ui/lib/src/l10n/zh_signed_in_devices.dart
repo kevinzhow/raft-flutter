@@ -60,6 +60,8 @@ const Map<String, String> zhCatalogSignedInDevices = {
       "断开你之前已退出的设备批准的内容。",
   "Disconnected what signed-out devices approved": "已断开已退出设备批准的内容",
   "Sign it out now with your password": "现在用密码让它退出登录",
+  "You can still sign it out now with your password alone. What it approved keeps working until you disconnect it with your second step.":
+      "你仍可以现在只用密码让它退出登录。它批准的内容会继续可用，直到你用第二步验证断开。",
   "Signing out a lost device and disconnecting what it approved needs a fresh second step. It lasts 10 minutes.":
       "让丢失的设备退出登录并断开它批准的内容，需要重新验证一次，10 分钟内有效。",
 };

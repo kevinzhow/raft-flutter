@@ -164,6 +164,7 @@ void main() {
       'agentAccess',
       'secret',
       'actionCard',
+      'signOutDevice',
       'other',
     ]);
     expect(
