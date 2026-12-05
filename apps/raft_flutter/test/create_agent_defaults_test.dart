@@ -296,8 +296,9 @@ void main() {
       await open(t);
       final first = nameValue(t);
       expect(agentClassicNames, contains(first));
-      expect(find.byKey(const Key('create-agent-random-name')), findsOneWidget);
-      await t.tap(find.byKey(const Key('create-agent-random-name')));
+      final dice = find.byKey(const Key('create-agent-random-name'));
+      expect(t.getSize(dice), const Size.square(32));
+      await t.tap(dice);
       await t.pump();
       final second = nameValue(t);
       expect(agentClassicNames, contains(second));

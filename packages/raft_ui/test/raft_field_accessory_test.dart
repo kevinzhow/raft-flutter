@@ -34,7 +34,7 @@ void main() {
                             key: const Key('accessory'),
                             glyph: RaftGlyph.dices,
                             glyphSize: 12,
-                            size: RaftButtonRecipeSize.iconSm,
+                            size: RaftButtonRecipeSize.iconMd,
                             variant: RaftButtonRecipeVariant.ghost,
                             onPressed: () => taps++,
                           ),
