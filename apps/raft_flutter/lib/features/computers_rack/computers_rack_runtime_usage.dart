@@ -167,6 +167,12 @@ class RackSummary {
   const RackSummary.limit(this.plan, this.resetsAt)
     : kind = 'limit',
       percent = 0;
+
+  /// A window used up on an account that keeps running on credits
+  /// (`usageOnCredits`): not used up, and no reset to wait for.
+  const RackSummary.credits(this.plan, this.resetsAt)
+    : kind = 'credits',
+      percent = 0;
   const RackSummary.attention(this.plan)
     : kind = 'attention',
       percent = 0,
@@ -307,10 +313,12 @@ RackSummary? _summarize(Map reported) {
       if (w['status'] == 'limit_reached') w,
   ];
   if (limited.isNotEmpty) {
-    return RackSummary.limit(
-      plan,
-      _usableAgainAt([for (final w in limited) w['resetsAt'] as String?]),
-    );
+    final resetsAt = _usableAgainAt([
+      for (final w in limited) w['resetsAt'] as String?,
+    ]);
+    return usageOnCredits(account)
+        ? RackSummary.credits(plan, resetsAt)
+        : RackSummary.limit(plan, resetsAt);
   }
   if (account['health'] != 'ok') return RackSummary.attention(plan);
   final ratios = [
@@ -327,7 +335,7 @@ RackSummary? _summarize(Map reported) {
 
 int? _usedOf(RackSummary? s) => switch (s?.kind) {
   'used' => s!.percent,
-  'limit' => 100,
+  'limit' || 'credits' => 100,
   _ => null,
 };
 
@@ -563,6 +571,8 @@ String? _summaryText(BuildContext context, RackSummary? s, int nowMs) {
       });
     case 'attention':
       return raftFormat(context, '{plan} · needs attention', {'plan': plan});
+    case 'credits':
+      return raftFormat(context, '{plan} · Using credits', {'plan': plan});
     default:
       final reset = rackReset(_ms(s.resetsAt), nowMs);
       return reset == null
@@ -666,7 +676,9 @@ RaftRackUsage rackUsageCellData(
     if (model != null) _modelLabel(context, model, nowMs),
     attention,
   ].whereType<String>().join(' · ');
-  final text = !cell.usedUp
+  final text = summary.kind == 'credits'
+      ? raftText(context, 'On credits')
+      : !cell.usedUp
       ? raftFormat(context, '{percent}% used', {'percent': cell.used})
       : reset == null
       ? raftText(context, 'Used up')

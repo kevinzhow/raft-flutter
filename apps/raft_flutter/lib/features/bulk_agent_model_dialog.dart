@@ -375,6 +375,11 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
         .where((w) => w['status'] == 'limit_reached')
         .firstOrNull;
     if (limited != null) {
+      // The account keeps running on credits past a used-up window
+      // (usageOnCredits): not used up, and no reset to wait for.
+      if (usageOnCredits(account)) {
+        return raftFormat(context, '{plan} · Using credits', {'plan': plan});
+      }
       final reset = resourceRelativeTime(
         limited['resetsAt'] as String?,
         now: _now(),
