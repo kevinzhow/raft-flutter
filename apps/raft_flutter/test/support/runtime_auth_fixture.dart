@@ -141,6 +141,7 @@ Map<String, dynamic> usageSnapshot({
   int? resets,
   double used = .42,
   String windowStatus = 'ok',
+  Map<String, dynamic>? credits,
 }) => {
   'state': 'fresh',
   'snapshot': {
@@ -156,6 +157,7 @@ Map<String, dynamic> usageSnapshot({
         'maskedLabel': 'ali****@example.com',
         'health': health,
         'limitResetsAvailable': ?resets,
+        'credits': ?credits,
         'windows': [
           {
             'id': '5h',

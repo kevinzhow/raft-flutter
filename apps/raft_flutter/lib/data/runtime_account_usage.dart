@@ -32,6 +32,14 @@ Map<String, dynamic>? runtimeUsageSnapshotOf(Object? value) =>
     ? Map<String, dynamic>.from(value)
     : null;
 
+/// `usageOnCredits`: whether the account keeps running once a window is used
+/// up (Codex: its weekly limit reached, the work goes on and spends credits).
+/// Such a window still says `limit_reached`; the account is not used up.
+/// Credits the runtime did not report count as none, as before they were read.
+bool usageOnCredits(Map? account) =>
+    account?['credits'] is Map &&
+    (account!['credits'] as Map)['available'] == true;
+
 /// `{state: missing|unsupported|fresh|stale, snapshot}`.
 class RuntimeUsageRead {
   const RuntimeUsageRead(this.state, this.snapshot);
@@ -54,15 +62,20 @@ class RuntimeUsageRead {
   bool get missing => snapshot == null;
   bool get unsupported => state == 'unsupported';
 
-  /// isAttention: a stale snapshot, or an account / window not `ok`.
+  /// isAttention: a stale snapshot, or an account / window not `ok`
+  /// (`usageAccountNeedsAttention`). A window at its limit on an account that
+  /// runs on credits is not one: its agents keep working.
   bool get attention {
     if (missing) return false;
     if (state == 'stale') return true;
     for (final account in (snapshot!['accounts'] as List? ?? const [])) {
       if (account is! Map) continue;
       if (account['health'] != 'ok') return true;
+      final onCredits = usageOnCredits(account);
       for (final window in (account['windows'] as List? ?? const [])) {
-        if (window is Map && window['status'] != 'ok') return true;
+        if (window is! Map || window['status'] == 'ok') continue;
+        if (window['status'] == 'limit_reached' && onCredits) continue;
+        return true;
       }
     }
     return false;
