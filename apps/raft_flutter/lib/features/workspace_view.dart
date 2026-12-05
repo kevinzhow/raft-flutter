@@ -599,10 +599,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       serverId == w.server?.id && activityUnread.totalUnreadCount != null
       ? activityUnread.totalUnreadCount
       : serverUnread[serverId]?.activityUnreadCount;
-  bool get hasChatAttention => [
-    ...w.channels.where((c) => c.type != 'channel' || c.joined),
-    ...w.dms,
-  ].any((c) => (w.conversationReads.unread[c.id] ?? 0) > 0);
+  bool get hasChatAttention => SidebarRowReads.chatAttention(w);
 
   late DesktopActivityFlag activityFlag;
   void activityFlagChanged() {
