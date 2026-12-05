@@ -224,10 +224,19 @@ class _SourceFeedbackViewState extends State<SourceFeedbackView> {
     store.addListener(rememberInbox);
     widget.controller.addListener(changed);
     session = widget.controller.client.events.listen((_) => changed());
+    final boundStore = store;
+    final boundAuthority = authority();
     final ticket = widget.initialTicketId;
     unawaited(
-      store.loadList().then((_) {
-        if (mounted && ticket != null) return store.openTicket(ticket);
+      boundStore.loadList().then((_) {
+        if (mounted &&
+            identical(store, boundStore) &&
+            authority() == boundAuthority &&
+            ticket != null &&
+            widget.initialTicketId == ticket &&
+            store.selectedId != ticket) {
+          return store.openTicket(ticket);
+        }
       }),
     );
   }
@@ -257,6 +266,13 @@ class _SourceFeedbackViewState extends State<SourceFeedbackView> {
       store.removeListener(rememberInbox);
       store.dispose();
       bind();
+    } else if (oldWidget.initialTicketId != widget.initialTicketId) {
+      final ticket = widget.initialTicketId;
+      if (ticket == null) {
+        store.back();
+      } else {
+        unawaited(store.openTicket(ticket));
+      }
     }
   }
 

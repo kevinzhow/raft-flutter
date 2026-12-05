@@ -125,7 +125,7 @@ Uri? storedServerSurface(String? stored, String slug) {
           !uri.hasAuthority &&
           uri.pathSegments.firstOrNull == 's' &&
           uri.pathSegments.elementAtOrNull(1) == slug
-      ? uri
+      ? rememberedWorkspaceSurface(uri)
       : null;
 }
 

@@ -16802,7 +16802,7 @@
    "status": "covered",
    "webEntry": "packages/web/src/hooks/useLastLocationResume.ts (slock:last-location, 24h), packages/web/src/hooks/useTabRouteMemory.ts readServerSurfaceMemory (slock:serverSurface:v1:{slug}), packages/web/src/store/serverPersistenceRegistry.ts last server slug",
    "gate": "",
-   "flutterEntry": "app_root.dart persists and restores primary-window server surfaces; desktop_window_exit.dart builds the account/origin/window navigation namespace",
+   "flutterEntry": "app_root.dart persists and restores primary-window server surfaces; desktop_window_exit.dart builds the account/origin/window navigation namespace. Feedback item and new-form addresses resume at the Feedback list. Explicit feedback ticket links still open their ticket.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/platform/desktop_window_exit.dart",
