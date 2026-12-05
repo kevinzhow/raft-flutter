@@ -97,18 +97,22 @@ String messageTaskChannelAuthority(
   ]);
 }
 
-/// A complete channel task row that may be shown on its message.
-bool acceptedMessageTask(Object? raw, String channelId) =>
+/// A complete channel task row. A task hangs under no message of its own
+/// (a legacy task, or one created in the channel): Web keeps it in the
+/// channel's bucket all the same (taskStore.ts:450-462 takes the whole
+/// `/tasks/channel/:id` response), and its Tasks card lists it
+/// (ChannelTasksPanel.tsx:84-89 groups every task of the bucket).
+bool acceptedChannelTask(Object? raw, String channelId) =>
     raw is Map &&
     raw['channelId'] == channelId &&
-    raw['messageId'] is String &&
     raw['id'] is String &&
     raw['taskNumber'] is int &&
     raw['title'] is String &&
     messageTaskStatuses.contains(raw['status']);
 
 class _Bucket {
-  Map<String, Map<String, dynamic>> byMessage = const {};
+  /// The channel's accepted tasks by task id (Web `tasksByChannelId`).
+  Map<String, Map<String, dynamic>> byTask = const {};
   bool loaded = false, stale = true;
   DateTime? acceptedAt;
   int ticket = 0, inFlight = 0;
@@ -120,7 +124,7 @@ class _Bucket {
 
 final _caches = Expando<MessageTaskCache>();
 
-/// Channel task references by message, kept per client for the bound
+/// A channel's accepted tasks, kept per client for the bound
 /// principal/server/role identity (Source taskStore keeps channel buckets
 /// across navigation). Channel switches, thread opens, reconnects and task
 /// events never clear it: task:* events patch the single task in place and
@@ -176,8 +180,9 @@ class MessageTaskCache extends ChangeNotifier {
     return scope;
   }
 
-  /// Accepted tasks of [channelId] under [w]'s identity, or null when the
-  /// channel has not been loaded for it.
+  /// Accepted tasks of [channelId] by task id under [w]'s identity, or null
+  /// when the channel has not been loaded for it (Web
+  /// `selectChannelTaskBucket`, taskStore.ts:1003).
   Map<String, Map<String, dynamic>>? tasks(
     WorkspaceMessageHost host,
     String channelId,
@@ -185,7 +190,7 @@ class MessageTaskCache extends ChangeNotifier {
     final w = host.messageDomain;
     if (_principalKey != _principal(client)) return null;
     final bucket = _scopes[messageTaskIdentity(w)]?[channelId];
-    return bucket != null && bucket.loaded ? bucket.byMessage : null;
+    return bucket != null && bucket.loaded ? bucket.byTask : null;
   }
 
   bool needsRevalidation(WorkspaceMessageHost host, String channelId) {
@@ -274,7 +279,7 @@ class MessageTaskCache extends ChangeNotifier {
     }
     final byId = <String, Map<String, dynamic>>{};
     for (final raw in result['tasks'] as List) {
-      if (acceptedMessageTask(raw, channelId)) {
+      if (acceptedChannelTask(raw, channelId)) {
         byId[raw['id']] = Map<String, dynamic>.from(raw);
       }
     }
@@ -283,7 +288,7 @@ class MessageTaskCache extends ChangeNotifier {
         byId.remove(id);
       } else {
         final next = byId[id] == null ? fact : mergeTaskFields(byId[id]!, fact);
-        if (acceptedMessageTask(next, channelId)) {
+        if (acceptedChannelTask(next, channelId)) {
           byId[id] = next;
         } else if (fact['channelId'] != null &&
             fact['channelId'] != channelId) {
@@ -292,10 +297,10 @@ class MessageTaskCache extends ChangeNotifier {
       }
     }
     if (bucket.inFlight == 0) bucket.touched.clear();
-    final previous = bucket.byMessage;
+    final previous = bucket.byTask;
     final next = <String, Map<String, dynamic>>{};
     for (final task in byId.values) {
-      final id = task['messageId'] as String;
+      final id = task['id'] as String;
       final old = previous[id];
       next[id] = old != null && rowDeepEquals(old, task)
           ? old
@@ -306,7 +311,7 @@ class MessageTaskCache extends ChangeNotifier {
         next.length != previous.length ||
         next.entries.any((e) => !identical(previous[e.key], e.value));
     bucket
-      ..byMessage = Map.unmodifiable(next)
+      ..byTask = Map.unmodifiable(next)
       ..loaded = true
       ..stale = false
       ..acceptedAt = DateTime.now();
@@ -383,9 +388,7 @@ class MessageTaskCache extends ChangeNotifier {
           in <MapEntry<String, _Bucket>>[
             for (final scope in _scopes.values) ...scope.entries,
           ]) {
-        final existing = bucket.byMessage.values
-            .where((row) => row['id'] == id)
-            .firstOrNull;
+        final existing = bucket.byTask[id];
         final belongs =
             fact != null &&
             (fact['channelId'] ?? existing?['channelId']) == channelId;
@@ -404,26 +407,25 @@ class MessageTaskCache extends ChangeNotifier {
             : existing == null
             ? fact
             : mergeTaskFields(existing, fact);
-        final rows = <String, Map<String, dynamic>>{...bucket.byMessage};
-        if (existing != null) rows.remove(existing['messageId']);
-        if (next != null && acceptedMessageTask(next, channelId)) {
-          final key = next['messageId'] as String;
-          rows[key] = existing != null && rowDeepEquals(existing, next)
+        final rows = <String, Map<String, dynamic>>{...bucket.byTask};
+        if (existing != null) rows.remove(id);
+        if (next != null && acceptedChannelTask(next, channelId)) {
+          rows[id] = existing != null && rowDeepEquals(existing, next)
               ? existing
               : Map.unmodifiable(next);
         } else if (next != null && belongs) {
           // A partial new task: keep the known chip, read the full row.
-          if (existing != null) rows[existing['messageId']] = existing;
+          if (existing != null) rows[id] = existing;
           bucket.stale = true;
           stale = true;
         }
-        if (rows.length == bucket.byMessage.length &&
+        if (rows.length == bucket.byTask.length &&
             rows.entries.every(
-              (e) => identical(bucket.byMessage[e.key], e.value),
+              (e) => identical(bucket.byTask[e.key], e.value),
             )) {
           continue;
         }
-        bucket.byMessage = Map.unmodifiable(rows);
+        bucket.byTask = Map.unmodifiable(rows);
         changed = true;
       }
     }

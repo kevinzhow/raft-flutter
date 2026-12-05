@@ -192,7 +192,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       thread: widget.thread,
       scope: scope,
       revision: windowRevision,
-      taskRevision: taskProjection.byMessage,
+      taskRevision: taskProjection.bucket,
       references: referenceDirectory.references,
       taskByNumber: taskProjection.taskByNumber,
       onLink: link,

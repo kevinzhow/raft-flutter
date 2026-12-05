@@ -94,10 +94,18 @@ class MessageTaskProjection extends ChangeNotifier {
       w.channel!.json['readOnlyReason'] == null &&
       w.can('viewChannel', resource: w.channel);
 
-  /// The accepted tasks of the current channel by message id (empty when
-  /// not permitted or not yet loaded).
-  Map<String, Map<String, dynamic>> get byMessage =>
+  /// The accepted tasks of the current channel by task id (empty when not
+  /// permitted or not yet loaded), Web `selectChannelTaskBucket`.
+  Map<String, Map<String, dynamic>> get bucket =>
       permitted ? cache.tasks(w, w.channel!.id) ?? const {} : const {};
+
+  /// Those of them that hang under a message of this channel, by message id:
+  /// the one task a message's footer chip stands for. A task with no message
+  /// (a legacy one, or one created in the channel) is in [bucket] only.
+  Map<String, Map<String, dynamic>> get byMessage {
+    _index();
+    return _byMessage;
+  }
 
   /// Whether the current channel's task rows have been accepted.
   bool get loaded => permitted && cache.tasks(w, w.channel!.id) != null;
@@ -162,33 +170,47 @@ class MessageTaskProjection extends ChangeNotifier {
 
   /// Web MessageItem `taskByNumber` over the loaded channel tasks.
   Map<String, dynamic>? taskByNumber(int number) {
-    for (final task in byMessage.values) {
+    for (final task in bucket.values) {
       if (task['taskNumber'] == number) return task;
     }
     return null;
   }
 
-  Map<String, Map<String, dynamic>>? _listedFrom;
+  Map<String, Map<String, dynamic>>? _indexedFrom;
   Map<String, List<Map<String, dynamic>>> _lists = const {};
+  Map<String, Map<String, dynamic>> _byMessage = const {};
 
   /// Web ChatPanel `taskListsByMessageId` (ChatPanel.tsx:1129): the tasks
   /// hanging under each message (its source, or its host on a server without
   /// one), by task number.
   Map<String, List<Map<String, dynamic>>> get taskLists {
-    final rows = byMessage;
-    if (identical(rows, _listedFrom)) return _lists;
+    _index();
+    return _lists;
+  }
+
+  /// Indexes the channel's bucket by the message each task hangs under: the
+  /// lists under a message and the one task its footer chip stands for. The
+  /// answer is kept while the bucket is the same object, so a timeline row
+  /// may ask for it on every build.
+  void _index() {
+    final rows = bucket;
+    if (identical(rows, _indexedFrom)) return;
     final lists = <String, List<Map<String, dynamic>>>{};
+    final byMessage = <String, Map<String, dynamic>>{};
     for (final task in rows.values) {
       final anchor = taskAnchorMessageId(task);
       if (anchor != null) (lists[anchor] ??= []).add(task);
+      final message = task['messageId'];
+      if (message is String && message.isNotEmpty) byMessage[message] = task;
     }
     for (final list in lists.values) {
       list.sort(
         (a, b) => (a['taskNumber'] as int).compareTo(b['taskNumber'] as int),
       );
     }
-    _listedFrom = rows;
-    return _lists = lists;
+    _indexedFrom = rows;
+    _lists = lists;
+    _byMessage = byMessage;
   }
 
   /// The task list under [message] (task v2), or null when it has none and
@@ -209,7 +231,7 @@ class MessageTaskProjection extends ChangeNotifier {
     if (old?.revision == _revision) return old!.facts;
     final chip = presentFor(message);
     final references = <(int, Object?)>[];
-    if (byMessage.isNotEmpty) {
+    if (bucket.isNotEmpty) {
       final translated = w.services.translations
           .present(message)
           .translatedContent;
@@ -248,11 +270,10 @@ class MessageTaskProjection extends ChangeNotifier {
     RaftMessage message,
   ) {
     if (!owns(message)) return null;
-    // [owns] implies [permitted]: one cache read answers byMessage and loaded.
+    // [owns] implies [permitted]: one cache read answers the bucket and loaded.
     final channelId = w.channel!.id;
-    final tasks = cache.tasks(w, channelId);
-    final loaded = tasks != null;
-    final accepted = tasks?[message.id];
+    final loaded = cache.tasks(w, channelId) != null;
+    final accepted = loaded ? byMessage[message.id] : null;
     if (accepted != null) {
       // The footer chip gives way to the task list under the message.
       if (taskLists.containsKey(message.id)) return null;
