@@ -5258,6 +5258,7 @@ const zhTwDisplayCatalog = <String, String>{
   "You can remind again {time}": "{time}可以再提醒",
   "You can remind once every 24 hours": "每 24 小時只能提醒一次",
   "You can see how this Agent uses the App, but you can't change it.": "你可以檢視這個 Agent 如何使用此應用程式，但無法變更。",
+  "You can still sign it out now with your password alone. What it approved keeps working until you disconnect it with your second step.": "你仍可以現在只用密碼讓它登出。它核准的項目會繼續可用，直到你用第二步驟驗證中斷。",
   "You can withdraw this invite once its server finishes connecting.": "這個邀請的伺服器完成連結後，才能撤回邀請。",
   "You can't change who can see this Artifact.": "你不能變更這個 Artifact 的可見範圍。",
   "You can't connect servers to {channel} anymore.": "你已無法再將伺服器連結到 {channel}。",

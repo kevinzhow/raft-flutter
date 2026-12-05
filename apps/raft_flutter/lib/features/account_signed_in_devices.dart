@@ -13,7 +13,6 @@ import 'account_security_answer.dart';
 import 'account_security_dialogs.dart';
 import 'icu_message.dart';
 import 'resource_cards.dart';
-import 'second_factor_step_up.dart';
 import 'settings_anchor.dart';
 
 /// Account-owned sign-ins. The current one always signs out through Session.
@@ -96,6 +95,7 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
         if (hasPassword == false) {
           return SecondFactorStepDialog(
             title: "Verify it's you",
+            actions: [secondFactorDone(context)],
             children: [
               RaftDialogDescription(
                 raftText(
@@ -104,7 +104,6 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
                 ),
               ),
             ],
-            actions: [secondFactorDone(context)],
           );
         }
         return SecondFactorAnswerStep<bool>(
@@ -156,7 +155,7 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
     } finally {
       deviceDialogOpen = false;
     }
-    if (result == null || !accepts()) return;
+    if (!mounted || result == null || !accepts()) return;
     final (revocation, didSignOut) = result;
     if (didSignOut) {
       final message = signOutNotice(context, session, revocation, leftovers);

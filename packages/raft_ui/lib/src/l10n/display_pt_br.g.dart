@@ -5244,6 +5244,7 @@ const ptBrDisplayCatalog = <String, String>{
   "You can remind again {time}": "Você pode lembrar de novo {time}",
   "You can remind once every 24 hours": "Só dá para lembrar uma vez a cada 24 horas",
   "You can see how this Agent uses the App, but you can't change it.": "Você pode ver como este agente usa o app, mas não pode fazer alterações.",
+  "You can still sign it out now with your password alone. What it approved keeps working until you disconnect it with your second step.": "Você ainda pode desconectá-lo agora só com sua senha. O que ele aprovou continua funcionando até você desconectar com sua segunda etapa.",
   "You can withdraw this invite once its server finishes connecting.": "Você poderá revogar este convite quando o servidor dele terminar de se conectar.",
   "You can't change who can see this Artifact.": "Você não pode mudar quem pode ver este Artifact.",
   "You can't connect servers to {channel} anymore.": "Você não pode mais conectar servidores a {channel}.",

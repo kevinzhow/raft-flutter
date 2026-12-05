@@ -5265,6 +5265,7 @@ const jaDisplayCatalog = <String, String>{
   "You can remind again {time}": "{time}にもう一度知らせられます",
   "You can remind once every 24 hours": "知らせられるのは 24 時間に 1 回です",
   "You can see how this Agent uses the App, but you can't change it.": "このエージェントによるアプリの利用状況は確認できますが、変更はできません。",
+  "You can still sign it out now with your password alone. What it approved keeps working until you disconnect it with your second step.": "パスワードだけで、今すぐこのデバイスをログアウトできます。このデバイスが承認したものは、2 段階目の認証で切断するまで使えるままです。",
   "You can withdraw this invite once its server finishes connecting.": "この招待は、サーバーの接続が完了すると取り消せるようになります。",
   "You can't change who can see this Artifact.": "この Artifact の公開範囲を変更する権限がありません。",
   "You can't connect servers to {channel} anymore.": "{channel} にサーバーを接続できなくなりました。",

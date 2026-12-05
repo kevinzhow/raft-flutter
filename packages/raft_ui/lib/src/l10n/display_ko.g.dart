@@ -5236,6 +5236,7 @@ const koDisplayCatalog = <String, String>{
   "You can remind again {time}": "{time} 다시 알릴 수 있어요",
   "You can remind once every 24 hours": "24시간에 한 번만 알릴 수 있어요",
   "You can see how this Agent uses the App, but you can't change it.": "이 에이전트가 앱을 어떻게 사용하는지 볼 수 있지만, 변경할 수는 없어요.",
+  "You can still sign it out now with your password alone. What it approved keeps working until you disconnect it with your second step.": "비밀번호만으로 지금 이 기기를 로그아웃할 수 있어요. 이 기기가 승인한 항목은 2단계 인증으로 연결을 끊을 때까지 계속 작동해요.",
   "You can withdraw this invite once its server finishes connecting.": "이 초대로 서버 연결이 끝나야 초대를 철회할 수 있어요.",
   "You can't change who can see this Artifact.": "이 Artifact의 공개 범위를 바꿀 수 없어요.",
   "You can't connect servers to {channel} anymore.": "더 이상 {channel}에 서버를 연결할 수 없어요.",

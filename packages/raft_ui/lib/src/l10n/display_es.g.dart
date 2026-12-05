@@ -5246,6 +5246,7 @@ const esDisplayCatalog = <String, String>{
   "You can remind again {time}": "Podrás recordar de nuevo {time}",
   "You can remind once every 24 hours": "Solo puedes recordar una vez cada 24 horas",
   "You can see how this Agent uses the App, but you can't change it.": "Puedes ver cómo usa la app este agente, pero no puedes cambiarlo.",
+  "You can still sign it out now with your password alone. What it approved keeps working until you disconnect it with your second step.": "Aún puedes cerrar su sesión ahora solo con tu contraseña. Lo que aprobó sigue funcionando hasta que lo desconectes con tu segundo paso.",
   "You can withdraw this invite once its server finishes connecting.": "Podrás retirar esta invitación cuando su servidor termine de conectarse.",
   "You can't change who can see this Artifact.": "No puedes cambiar quién puede ver este Artifact.",
   "You can't connect servers to {channel} anymore.": "Ya no puedes conectar servidores a {channel}.",

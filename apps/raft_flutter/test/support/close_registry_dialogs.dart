@@ -398,6 +398,7 @@ const dialogSurfaces = <CloseSurface>[
     files: [
       'lib/features/second_factor_step_up.dart',
       'lib/features/account_security_dialogs.dart',
+      'lib/features/account_signed_in_devices.dart',
     ],
     status: 'fixed',
     fix:
@@ -405,6 +406,18 @@ const dialogSurfaces = <CloseSurface>[
         'dragDismissible false: a scrim press or a drag down on the phone '
         'sheet no longer throws away the backup codes shown once or a typed '
         'code (close_second_factor_test.dart)',
+  ),
+  CloseSurface(
+    'account-device-sign-out',
+    kind: SurfaceKind.dialog,
+    webOutside: WebOutside.stays,
+    web: 'SignOutDeviceDialog.tsx uses centered StepDialog with pointer dismissal disabled',
+    phone: {_x, _esc, _sys},
+    fold: {_x, _esc, _sys},
+    desktop: {_x, _esc, _sys},
+    files: ['lib/features/account_device_sign_out_dialog.dart'],
+    status: 'ok',
+    fix: 'account_signed_in_devices_test.dart covers Cancel and Escape while the scrim stays open',
   ),
   CloseSurface(
     'sos-dialog',
