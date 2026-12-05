@@ -74,11 +74,11 @@ class GenGlyphs(unittest.TestCase):
 
     def test_node_emission(self):
         rect = {'tag': 'rect', 'attrs': {'width': '18', 'height': '18', 'x': '3', 'y': '3', 'rx': '2'}}
-        self.assertEqual(gen.dart_node(rect), '_LucideNode(_LucideKind.rect, [3.0, 3.0, 18.0, 18.0, 2.0, 2.0])')
+        self.assertEqual(gen.dart_node(rect), '_N(.rect, [3, 3, 18, 18, 2, 2])')
         dot = {'tag': 'circle', 'attrs': {'cx': '13.5', 'cy': '6.5', 'r': '.5'}, 'fill': 'currentColor'}
-        self.assertEqual(gen.dart_node(dot), '_LucideNode(_LucideKind.circle, [13.5, 6.5, 0.5], fill: true)')
+        self.assertEqual(gen.dart_node(dot), '_N(.circle, [13.5, 6.5, 0.5], fill: true)')
         poly = {'tag': 'polyline', 'attrs': {'points': '22 12 16 12 14 15'}}
-        self.assertIn('[22.0, 12.0, 16.0, 12.0, 14.0, 15.0]', gen.dart_node(poly))
+        self.assertIn('[22, 12, 16, 12, 14, 15]', gen.dart_node(poly))
 
     def test_js_literal_reader(self):
         text = 'const __iconNode = [\n  ["path", { d: "M12 20h.01", key: "abc" }],\n  ["circle", { cx: "12", cy: "12", r: "1", fill: "currentColor", key: "x" }]\n];'

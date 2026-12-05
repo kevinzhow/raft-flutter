@@ -530,9 +530,11 @@ def build_model(doc):
 # ─── Dart emission ───────────────────────────────────────────────────────────
 
 def _num(v: str):
+    """A double literal; integral values drop `.0` (the `List<double>` context makes them doubles)."""
     f = float(v)
-    s = repr(f)
-    return s[:-2] + '.0' if s.endswith('.0') else s
+    if f.is_integer() and abs(f) < 2 ** 53 and repr(f) != '-0.0':
+        return str(int(f))
+    return repr(f)
 
 
 def _points(v: str):
@@ -552,8 +554,8 @@ def dart_node(node):
     stroke = f", strokeWidth: {node['strokeWidth']}" if 'strokeWidth' in node else ''
     if tag == 'path':
         if fill or stroke:
-            return f"_LucideNode(_LucideKind.path, [], d: {dart_str(a['d'])}{fill}{stroke})"
-        return f"_LucideNode.path({dart_str(a['d'])})"
+            return f"_N(.path, [], d: {dart_str(a['d'])}{fill}{stroke})"
+        return f"_N.path({dart_str(a['d'])})"
     if tag in ('polyline', 'polygon'):
         values = _points(a['points'])
     elif tag == 'rect':
@@ -565,13 +567,33 @@ def dart_node(node):
         order = {'circle': ('cx', 'cy', 'r'), 'ellipse': ('cx', 'cy', 'rx', 'ry'),
                  'line': ('x1', 'y1', 'x2', 'y2')}[tag]
         values = [_num(a.get(k, '0')) for k in order]
-    return f"_LucideNode(_LucideKind.{tag}, [{', '.join(values)}]{fill}{stroke})"
+    return f"_N(.{tag}, [{', '.join(values)}]{fill}{stroke})"
 
 
 def geometry_ident(key):
     icon, version = key.split('@')
     parts = re.split(r'[-_]', icon)
     return '_' + parts[0] + ''.join(p[:1].upper() + p[1:] for p in parts[1:]) + 'V' + version.replace('.', '_')
+
+
+def provenance(e):
+    """Where a glyph comes from and who imports it, for `--list`."""
+    out = []
+    if e['web']:
+        more = f" (+{len(e['web']) - 1} more)" if len(e['web']) > 1 else ''
+        out.append(f"Web: {e['web'][0].removeprefix('packages/web/src/')}{more}.")
+    if e['raftUi']:
+        more = f" (+{len(e['raftUi']) - 1} more)" if len(e['raftUi']) > 1 else ''
+        out.append(f"raft-ui: {e['raftUi'][0]}{more}.")
+    if e['legacy']:
+        out.append('Legacy Flutter name; no Web import uses it.')
+    if e['host']:
+        out.append('Flutter-only glyph drawn by the raft-ui 0.7.1 parity specimens (icon-tile); geometry from the parity host lucide-react.')
+    elif e['flutter']:
+        out.append('Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.')
+    if e['filled']:
+        out.append(f"Filled with currentColor as in {', '.join(c.removeprefix('packages/web/src/') for c in e['citations'])}.")
+    return out
 
 
 def render(doc):
@@ -590,28 +612,12 @@ def render(doc):
         '',
         '/// Every Lucide icon the Raft Web client renders (Web product code and the',
         '/// raft-ui components it mounts), plus legacy Flutter names. See',
-        '/// docs/glyph-mapping.md and `tool/gen-glyphs --list`.',
+        '/// docs/glyph-mapping.md; `tool/gen-glyphs --list` prints each glyph\'s lucide icon',
+        '/// and the Web / raft-ui files that import it.',
         'enum RaftGlyph {',
     ]
     for i, e in enumerate(entries):
         icon = doc['icons'][e['key']]
-        doc_lines = [f"lucide `{icon['icon']}` {icon['version']}."]
-        if e['web']:
-            more = f" (+{len(e['web']) - 1} more)" if len(e['web']) > 1 else ''
-            doc_lines.append(f"Web: {e['web'][0].removeprefix('packages/web/src/')}{more}.")
-        if e['raftUi']:
-            more = f" (+{len(e['raftUi']) - 1} more)" if len(e['raftUi']) > 1 else ''
-            doc_lines.append(f"raft-ui: {e['raftUi'][0]}{more}.")
-        if e['legacy']:
-            doc_lines.append('Legacy Flutter name; no Web import uses it.')
-        if e['host']:
-            doc_lines.append('Flutter-only glyph drawn by the raft-ui 0.7.1 parity specimens (icon-tile); geometry from the parity host lucide-react.')
-        elif e['flutter']:
-            doc_lines.append('Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.')
-        if e['filled']:
-            doc_lines.append(f"Filled with currentColor as in {', '.join(c.removeprefix('packages/web/src/') for c in e['citations'])}.")
-        for d in doc_lines:
-            lines.append(f'  /// {d}')
         args = [geometry_ident(e['key']), dart_str(icon['icon']), dart_str(icon['version'])]
         if e['filled']:
             args.append('filled: true')
@@ -633,18 +639,14 @@ def render(doc):
         '  final bool filled;',
         '}',
         '',
+        'typedef _N = _LucideNode;',
+        '',
     ]
     for key in used:
         icon = doc['icons'][key]
-        lines.append(f'// {icon["icon"]}.js lucide-react {icon["version"]} sha256 {icon["sha256"][:16]}')
-        lines.append(f'const {geometry_ident(key)} = <_LucideNode>[')
-        for node in icon['nodes']:
-            lines.append(f'  {dart_node(node)},')
-        lines.append('];')
+        lines.append(f"const {geometry_ident(key)} = <_N>[{', '.join(dart_node(n) for n in icon['nodes'])}];")
         if 'smallNodes' in icon:
-            lines.append(f'const {geometry_ident(key)}Small = <_LucideNode>[')
-            lines += [f'  {dart_node(node)},' for node in icon['smallNodes']]
-            lines.append('];')
+            lines.append(f"const {geometry_ident(key)}Small = <_N>[{', '.join(dart_node(n) for n in icon['smallNodes'])}];")
     return '\n'.join(lines) + '\n'
 
 
@@ -683,6 +685,8 @@ def main(argv=None):
                 src = ('web' if e['web'] else 'raft-ui' if e['raftUi'] else 'filled' if e['filled']
                        else 'host' if e['host'] else 'flutter' if e['flutter'] else 'legacy')
                 print(f"{e['name']:24} {icon['icon']:24} {icon['version']:8} {src:8} {len(e['web'])} web / {len(e['raftUi'])} raft-ui")
+                for line in provenance(e):
+                    print(f"{'':26}{line}")
             return 0
         text = render(doc)
         if args.check:
