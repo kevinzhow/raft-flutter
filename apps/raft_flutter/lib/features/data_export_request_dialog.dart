@@ -15,6 +15,7 @@ import 'account_security_answer.dart';
 import 'agent_detail_view.dart' show agentTimeFormatter;
 import 'account_security_dialogs.dart';
 import 'data_export_presentation.dart';
+import 'management_support.dart' show pageIdentity;
 import 'second_factor_step_up.dart';
 
 /// What the scope step of one kind of export shows.
@@ -45,7 +46,18 @@ class ServerDataExportScopeStep extends DataExportScopeStep {
   final bool closed;
 }
 
-/// Asks for an export. True when the server took the request (202).
+/// Whose exports [mount] holds right now. The person's own are the
+/// account's: they carry no workspace, and opening another server does not
+/// change them. A server's are the server's, and its role decides who may ask.
+String dataExportFence(WorkspaceController w, DataExportMount mount) =>
+    mount.kind == DataExportKind.personal
+    ? '${w.client.authenticationGeneration}|${w.client.user?.id}'
+    : pageIdentity(w);
+
+/// Asks for an export. True when the server took the request (202). The
+/// dialog belongs to the account (and, for a server's, the server and role)
+/// it was opened for: when that changes it closes, and nothing typed for the
+/// one before is sent for the next.
 Future<bool?> showDataExportRequest(
   BuildContext context, {
   required WorkspaceController controller,
@@ -54,16 +66,45 @@ Future<bool?> showDataExportRequest(
   /// Localized by the caller.
   required String title,
   required DataExportScopeStep scope,
-}) => showSecondFactorStep<bool>(
-  context,
-  label: title,
-  builder: (_) => _DataExportRequestDialog(
-    controller: controller,
-    mount: mount,
-    title: title,
-    scope: scope,
-  ),
-);
+}) async {
+  final fence = dataExportFence(controller, mount);
+  final client = controller.client;
+  BuildContext? routeContext;
+  void close() {
+    final current = routeContext;
+    if (current == null || !current.mounted) return;
+    final route = ModalRoute.of(current);
+    if (route != null && route.isActive) {
+      Navigator.of(current).removeRoute(route);
+    }
+  }
+
+  void changed() {
+    if (dataExportFence(controller, mount) != fence) close();
+  }
+
+  controller.addListener(changed);
+  try {
+    return await showSecondFactorStep<bool>(
+      context,
+      label: title,
+      builder: (context) {
+        routeContext = context;
+        return _DataExportRequestDialog(
+          controller: controller,
+          client: client,
+          fence: fence,
+          close: close,
+          mount: mount,
+          title: title,
+          scope: scope,
+        );
+      },
+    );
+  } finally {
+    controller.removeListener(changed);
+  }
+}
 
 /// The password and code failures the step-up copy words itself (a wrong
 /// password, a lock); anything else is this dialog's banner.
@@ -78,12 +119,22 @@ enum _Step { scope, password, emailCode }
 class _DataExportRequestDialog extends StatefulWidget {
   const _DataExportRequestDialog({
     required this.controller,
+    required this.client,
+    required this.fence,
+    required this.close,
     required this.mount,
     required this.title,
     required this.scope,
   });
 
   final WorkspaceController controller;
+
+  /// The client and [dataExportFence] the dialog was opened under.
+  final RaftClient client;
+  final String fence;
+
+  /// Takes the dialog away, as when the scope changes.
+  final VoidCallback close;
   final DataExportMount mount;
   final String title;
   final DataExportScopeStep scope;
@@ -96,7 +147,20 @@ class _DataExportRequestDialog extends StatefulWidget {
 class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
     with SecondFactorAnswerState {
   WorkspaceController get w => widget.controller;
-  RaftClient get client => w.client;
+  RaftClient get client => widget.client;
+
+  /// Still the account (and server) the dialog was opened for. Checked
+  /// before anything is sent and after every answer: a password typed for
+  /// one account is never sent for another.
+  bool get inScope => dataExportFence(w, widget.mount) == widget.fence;
+
+  /// Whether to go on: closes the dialog when the scope moved.
+  bool stay() {
+    if (!mounted) return false;
+    if (inScope) return true;
+    widget.close();
+    return false;
+  }
 
   _Step step = _Step.scope;
   bool codeSent = false, sending = false;
@@ -129,12 +193,13 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
   }
 
   Future<void> readSummary() async {
+    if (!stay()) return;
     try {
       final read = await client.serverDataExportSummary(widget.mount);
-      if (mounted) setState(() => summary = read);
+      if (stay()) setState(() => summary = read);
     } catch (_) {
       // It can still be asked for: the dialog says the count is missing.
-      if (mounted) setState(() => summaryFailed = true);
+      if (stay()) setState(() => summaryFailed = true);
     }
   }
 
@@ -184,7 +249,7 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
         ? SecondFactorAnswerKind.totp
         : SecondFactorAnswerKind.password,
     handled: (error) {
-      if (isSecondFactorStepUpCancelled(error)) return true;
+      if (isSecondFactorStepUpCancelled(error) || !stay()) return true;
       if (_answerFailures.contains(SecondFactorFailure.of(error).code)) {
         return false;
       }
@@ -223,17 +288,18 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
   );
 
   Future<void> sendCode() async {
+    if (!stay()) return;
     setState(() {
       sending = true;
       fieldError = bannerError = null;
     });
     try {
       await client.sendDataExportEmailCode(widget.mount);
-      if (!mounted) return;
+      if (!stay()) return;
       answer.clear();
       setState(() => codeSent = true);
     } catch (error) {
-      if (!mounted) return;
+      if (!stay()) return;
       // One went out a moment ago: it still works, so ask for it.
       if (SecondFactorFailure.of(error).code == 'email_code_recently_sent') {
         setState(() => codeSent = true);
@@ -251,6 +317,7 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
   }
 
   void commit() {
+    if (!stay()) return;
     switch (step) {
       case _Step.scope:
         if (validate()) unawaited(submit(const DataExportProof.none()));

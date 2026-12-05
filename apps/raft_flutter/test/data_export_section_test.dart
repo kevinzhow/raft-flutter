@@ -1024,7 +1024,51 @@ void main() {
     });
   });
 
-  group('while the account changes under it', () {});
+  group('while the account changes under it', () {
+    testWidgets('another account signs in while the dialog is open: the '
+        'password typed for the first is never sent, and the dialog goes', (
+      t,
+    ) async {
+      late final _Client client;
+      final (w, made, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list()),
+        'POST /me/data-exports': (_) => (
+          403,
+          {
+            'error': "Confirm it's you before exporting data.",
+            'code': 'reauth_required',
+            'details': {
+              'methods': ['password'],
+            },
+          },
+        ),
+      });
+      client = made;
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(RaftTextInput).last, 'account-a-secret');
+      await t.pumpAndSettle();
+
+      client.user = RaftRecord({'id': 'u-2', 'name': 'eli'});
+      await t.pump();
+      final submit = find.byKey(const ValueKey('data-export-submit'));
+      if (submit.evaluate().isNotEmpty) await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(
+        adapter
+            .of('POST /me/data-exports')
+            .where((call) => (call.data as Map).containsKey('password')),
+        isEmpty,
+      );
+      expect(
+        find.byKey(const ValueKey('data-export-dialog-password')),
+        findsNothing,
+      );
+    });
+  });
 
   group('what a download answer may be', () {});
 
