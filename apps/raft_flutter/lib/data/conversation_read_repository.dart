@@ -560,11 +560,17 @@ class ConversationReadRepository {
       // (`inboxPersonalMentionSql` takes the cursor and no exclusion).
       named = above.any(_mentionsMember);
     }
-    if (count == null || unread[id] == count) return;
-    unread = {...unread, id: count};
-    // A held @ holds the quiet new dot with it; the next snapshot replaces
-    // both.
-    if (count == 0 && !named) clearMention(id);
+    if (count == null) return;
+    if (unread[id] != count) unread = {...unread, id: count};
+    // The @ is answered whether or not the count moved: a read can pass the
+    // last mention without changing a count that was already 0. A held @
+    // holds the quiet new dot with it; the next snapshot replaces both.
+    if (named) return;
+    if (count == 0) {
+      clearMention(id);
+    } else if (mentions.contains(id)) {
+      mentions = {...mentions}..remove(id);
+    }
   }
 
   /// Drops receiver-local unread, mention, activity and pending read/unread
