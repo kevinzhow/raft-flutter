@@ -17,22 +17,28 @@ import 'sidebar_projection.dart';
 /// Sidebar.tsx `isSidebarDndContainerManual`: rows of a group can be dragged
 /// into a new order only while the group sorts manually (an absent or unknown
 /// mode is manual, as [projectSidebar] treats it).
+/// The sort [group] is listed in, as [preferences] records it.
+Object? sidebarGroupSortMode(
+  SidebarGroup group,
+  Map<String, dynamic> preferences,
+) => group.custom
+    ? [
+        for (final s in (preferences['customSections'] as List? ?? []))
+          if (s is Map && '${s['id']}' == group.id) s['sortMode'],
+      ].firstOrNull
+    : switch (group.id) {
+        'system:pinned' => preferences['pinnedSortMode'],
+        'system:joint' => preferences['jointChannelSortMode'],
+        'system:channels' => preferences['channelSortMode'],
+        'system:dms' => preferences['dmSortMode'],
+        _ => 'az',
+      };
+
 bool sidebarGroupReorderable(
   SidebarGroup group,
   Map<String, dynamic> preferences,
 ) {
-  final mode = group.custom
-      ? [
-          for (final s in (preferences['customSections'] as List? ?? []))
-            if (s is Map && '${s['id']}' == group.id) s['sortMode'],
-        ].firstOrNull
-      : switch (group.id) {
-          'system:pinned' => preferences['pinnedSortMode'],
-          'system:joint' => preferences['jointChannelSortMode'],
-          'system:channels' => preferences['channelSortMode'],
-          'system:dms' => preferences['dmSortMode'],
-          _ => 'az',
-        };
+  final mode = sidebarGroupSortMode(group, preferences);
   return mode != 'az' && mode != 'recent';
 }
 
