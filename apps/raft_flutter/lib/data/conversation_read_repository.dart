@@ -393,10 +393,35 @@ class ConversationReadRepository {
   /// Latest activity from snapshots and live rows, including own messages.
   final Map<String, BigInt> latestActivity = {};
 
+  /// Web channelStore `channelActivity` (channelDomain.ts
+  /// `touchChannelActivity`): the last-message stamp the sidebar's recency
+  /// sort reads for a conversation.
+  ///
+  /// Every `message:new` writes it, from the message ingress, as Web does from
+  /// `applyMessageChannelActivity`. Reading a conversation's history never
+  /// does, so opening one cannot move its sidebar row. The server's
+  /// `lastMessageAt` on the channel row is the other half of that projection
+  /// and stays there.
+  final Map<String, DateTime> channelActivity = {};
+
   /// Existing open-time receipt counter and per-receiver timeline position.
   /// Projection reset deliberately leaves both objects intact.
   final Map<String, int> readPosts = {};
   final scrolledAway = RaftTimelineBottoms();
+
+  /// Records a live message's [createdAt] in [channelId].
+  ///
+  /// Forward only: server-wide sequences are sparse within a channel, so a
+  /// later frame can arrive before an earlier one, and the earlier one must
+  /// not pull the row back down. A missing or unparsable stamp is ignored
+  /// rather than replaced with this device's clock (Web substitutes
+  /// `new Date()`; the sidebar sorts by server time only).
+  void noteChannelActivity(String channelId, Object? createdAt) {
+    final stamp = DateTime.tryParse('$createdAt');
+    if (stamp == null) return;
+    final held = channelActivity[channelId];
+    if (held == null || stamp.isAfter(held)) channelActivity[channelId] = stamp;
+  }
 
   /// A new identity: counts, flags and the read write path start empty.
   void resetProjection() {
@@ -405,6 +430,7 @@ class ConversationReadRepository {
     mentions = {};
     newFlags = {};
     latestActivity.clear();
+    channelActivity.clear();
     queue.reset();
     marks.reset();
   }
@@ -546,6 +572,7 @@ class ConversationReadRepository {
     unread.remove(scope);
     clearMention(scope);
     latestActivity.remove(scope);
+    channelActivity.remove(scope);
     queue
       ..dropReceipt(scope)
       ..forgetPending(scope)
