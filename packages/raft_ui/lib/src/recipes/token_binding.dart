@@ -3,7 +3,7 @@ import 'package:raft_theme/raft_theme.dart' show RaftModeValues;
 import 'package:raft_theme/recipes.dart' show RaftThemeRecipeTokens;
 
 import '../theme.dart';
-import '../tokens/raft_tokens.g.dart' show RaftLight;
+import '../tokens/raft_tokens.g.dart' show RaftDesktopMetrics, RaftLight;
 
 /// Binds generated recipes to the generated foundation tokens of one theme.
 ///
@@ -81,6 +81,11 @@ class RaftRecipeTokens extends RaftThemeRecipeTokens {
             ? RaftLight.metrics['card-title-line-height'] ??
                   m.cardTitleLineHeight
             : m.cardTitleLineHeight,
+      // The pack records base geometry. Desktop foundation.css makes this
+      // alias follow the 18px control icon used for bar actions and their inset.
+      'barIconSize' when tokens.desktop =>
+        tokens.themeOverrides?.geometry['css.bar-icon-size'] ??
+            RaftDesktopMetrics.barIconSize,
       _ => super.number(name) ?? RaftLight.metrics[cssName(name)],
     };
   }

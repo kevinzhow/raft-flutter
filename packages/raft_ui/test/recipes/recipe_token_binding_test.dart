@@ -144,6 +144,32 @@ void main() {
     expect(engine.number('controlHeight'), 58);
     expect(ui.number('controlHeight'), engine.number('controlHeight'));
   });
+  test('bar icon metric follows desktop input and honors a pack override', () {
+    final source = RaftTokens.theme();
+    expect(RaftRecipeTokens(source).number('barIconSize'), 22);
+    expect(
+      RaftRecipeTokens(source.withDesktop(1280)).number('barIconSize'),
+      18,
+    );
+
+    final pack = RaftThemePack.parse(
+      jsonEncode({
+        'format': 'raft-theme/1',
+        'id': 'bar-metric',
+        'name': {'en': 'Bar metric'},
+        'version': '1.0.0',
+        'extends': 'raft',
+        'modes': {
+          'light': {
+            'geometry': {'css.bar-icon-size': 24},
+          },
+          'dark': {},
+        },
+      }),
+    );
+    final custom = RaftTokens.theme(pack: pack).withDesktop(1280);
+    expect(RaftRecipeTokens(custom).number('barIconSize'), 24);
+  });
   final themes = {
     'light': RaftTokens.theme(),
     'dark': RaftTokens.theme(dark: true),
