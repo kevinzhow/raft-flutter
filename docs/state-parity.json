@@ -68668,6 +68668,11 @@
         "owner": "design-system alignment",
         "reason": "Current resolved state use is registered; per-entry applicability and matched-state execution remain unverified."
       },
+      "packages/raft_ui/lib/src/raft/list_row.dart#method:RaftListRow._recipeBody|state:pointer-fine": {
+        "applicability": "required",
+        "owner": "ListRow",
+        "reason": "Applies pointer density independently of viewport width to match the Web row."
+      },
       "packages/raft_ui/lib/src/raft/tabs.dart#method:RaftTabButton._recipeSurface|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:focusVisible": {
         "applicability": "unknown",
         "owner": "design-system alignment",
@@ -69363,32 +69368,37 @@
         "owner": "design-system alignment",
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
       },
-      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:active": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use (WP-SIDE); look/input/real-entry applicability remains unreviewed."
+      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:disabled": {
+        "applicability": "required",
+        "owner": "PanelHeader",
+        "reason": "Applies the disabled appearance to a toggle without an activation callback."
       },
-      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:dark": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use (WP-SIDE); look/input/real-entry applicability remains unreviewed."
+      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:focusVisible": {
+        "applicability": "required",
+        "owner": "PanelHeader",
+        "reason": "Applies the recipe when keyboard navigation focuses the toggle."
+      },
+      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:hovered": {
+        "applicability": "required",
+        "owner": "PanelHeader",
+        "reason": "Applies pointer-hover styling to the mounted toggle."
+      },
+      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:pointerCoarse": {
+        "applicability": "required",
+        "owner": "PanelHeader",
+        "reason": "Keeps the toggle at touch density in a wide window."
+      },
+      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:pressed": {
+        "applicability": "required",
+        "owner": "PanelHeader",
+        "reason": "Applies active styling during the press gesture."
+      },
+      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:responsive": {
+        "applicability": "required",
+        "owner": "PanelHeader",
+        "reason": "Resolves the source toggle size and padding for the active breakpoint."
       },
       "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:data-pressed": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use (WP-SIDE); look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:disabled": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use (WP-SIDE); look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:focus-visible": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use (WP-SIDE); look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/channel_header.dart#method:_ConversationHeaderToggle.build|state:hover": {
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Resolved state atom use (WP-SIDE); look/input/real-entry applicability remains unreviewed."
@@ -69573,6 +69583,11 @@
         "applicability": "required",
         "owner": "PanelHeader",
         "reason": "Paints the pointer-hover fill on the mounted action."
+      },
+      "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelAction._currentAction|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:pointerCoarse": {
+        "applicability": "required",
+        "owner": "PanelHeader",
+        "reason": "Keeps the panel action at touch density in a wide window."
       },
       "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelAction._currentAction|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:pressed": {
         "applicability": "required",
