@@ -167,27 +167,53 @@ void main() {
       return (w, a);
     }
 
-    testWidgets('marketplace tab: counts, badges, search and category', (
+    testWidgets('Discover: counts, card source lines, search and category', (
       t,
     ) async {
       await mount(t);
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-marketplace')));
+      await t.tap(find.byKey(const ValueKey('connected-apps-tab-discover')));
       await t.pumpAndSettle();
       expect(find.text('Apps'), findsOneWidget);
       expect(find.text('Third-party apps for this server'), findsNothing);
       // Settings does not fetch the unfiltered Marketplace total for its tab.
       expect(
         find.descendant(
-          of: find.byKey(const ValueKey('connected-apps-tab-marketplace')),
+          of: find.byKey(const ValueKey('connected-apps-tab-discover')),
           matching: find.text('2'),
         ),
         findsNothing,
       );
       expect(find.text('Shared App'), findsNothing);
-      expect(find.text('100+ installs'), findsOneWidget);
-      expect(find.text('Install'), findsOneWidget);
-      expect(find.text('Installed'), findsNWidgets(2)); // tab + state badge
-      expect(find.text('Developer tools · by Raft Labs'), findsOneWidget);
+      // A card's source line says who makes it and how widely it is used;
+      // Add for a listing not yet added here, Added for one that is.
+      final slack = find.byKey(const ValueKey('apps-marketplace-row-slack'));
+      final github = find.byKey(const ValueKey('apps-marketplace-row-github'));
+      expect(
+        find.descendant(
+          of: slack,
+          matching: find.text('By Raft Labs · 100+ servers'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: github, matching: find.text('By Raft Labs')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: slack,
+          matching: find.byKey(const ValueKey('app-card-add')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: github,
+          matching: find.byKey(const ValueKey('app-card-added')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('app-card-add')), findsOneWidget);
       await t.enterText(
         find.byKey(const ValueKey('connected-apps-search')),
         'github',
@@ -212,9 +238,9 @@ void main() {
       a.routes['POST /integrations/marketplace/slack/install'] = (_) => {
         'ok': true,
       };
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-marketplace')));
+      await t.tap(find.byKey(const ValueKey('connected-apps-tab-discover')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('connected-app-slack')));
+      await t.tap(find.byKey(const ValueKey('apps-marketplace-row-slack')));
       await t.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('connected-app-detail')),
@@ -236,24 +262,41 @@ void main() {
       );
     });
 
-    testWidgets('installed tab: access detail and confirmed uninstall', (
-      t,
-    ) async {
+    testWidgets('Yours: access detail and confirmed uninstall', (t) async {
       final (_, a) = await mount(t);
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-installed')));
+      await t.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
       await t.pumpAndSettle();
       expect(find.text('Local Tool'), findsOneWidget);
-      expect(find.text('This server'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('connected-app-installed-github')));
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('connected-app-item-local')),
+          matching: find.text('Built in-house'),
+        ),
+        findsOneWidget,
+      );
+      final detail = find.byKey(
+        const ValueKey('connected-app-installed-detail'),
+      );
+      await t.tap(find.byKey(const ValueKey('connected-app-item-github')));
       await t.pumpAndSettle();
-      expect(find.text('Installed app'), findsOneWidget);
+      expect(detail, findsOneWidget);
+      expect(find.text('Installed app'), findsNothing);
       expect(find.text('No data access'), findsOneWidget);
       await t.tap(find.text('Close').last);
       await t.pumpAndSettle();
+      expect(detail, findsNothing);
       a.routes['DELETE /integrations/marketplace/github/install'] = (_) => {
         'ok': true,
       };
-      await t.tap(find.byKey(const ValueKey('connected-app-action-github')));
+      // Uninstall is the installed detail's Remove.
+      await t.tap(find.byKey(const ValueKey('connected-app-item-github')));
+      await t.pumpAndSettle();
+      expect(find.text('Remove from Test workspace'), findsOneWidget);
+      final remove = find.byKey(
+        const ValueKey('connected-app-installed-uninstall'),
+      );
+      await t.ensureVisible(remove);
+      await t.tap(remove);
       await t.pumpAndSettle();
       expect(find.text('Uninstall GitHub Issues?'), findsOneWidget);
       await t.tap(
@@ -268,26 +311,47 @@ void main() {
         ),
         hasLength(1),
       );
+      expect(detail, findsNothing);
     });
 
-    testWidgets('members browse read-only', (t) async {
+    testWidgets('members see Yours read-only', (t) async {
       final (_, a) = await mount(t, role: 'member');
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-marketplace')));
-      await t.pumpAndSettle();
+      // Web 1.45: Discover is for the people who add Apps; a member has
+      // Yours alone, with no scope switch.
+      expect(
+        find.byKey(const ValueKey('connected-apps-tab-discover')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('connected-apps-tab-yours')),
+        findsNothing,
+      );
       expect(
         find.byKey(const ValueKey('connected-apps-register')),
         findsNothing,
       );
-      expect(find.text('Available'), findsOneWidget);
       expect(
         find.text(
           'Only server owners and admins can install, edit, or remove apps.',
         ),
         findsOneWidget,
       );
-      await t.tap(find.byKey(const ValueKey('connected-app-slack')));
+      expect(find.byKey(const ValueKey('app-card-action')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('connected-app-item-github')));
       await t.pumpAndSettle();
-      expect(find.text('Install to this server'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('connected-app-installed-detail')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('app-remove-section')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('connected-app-installed-uninstall')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('connected-app-installed-edit')),
+        findsNothing,
+      );
       expect(
         a.calls.where(
           (call) =>

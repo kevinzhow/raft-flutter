@@ -198,7 +198,7 @@ void main() {
   );
 
   testWidgets(
-    'Connected Apps swipes three locally projected sections without extra requests',
+    'Connected Apps swipes its two locally projected scopes without extra requests',
     (t) async {
       final (w, api) = (await t.runAsync(() => fixture('owner')))!;
       addTearDown(w.dispose);
@@ -210,26 +210,17 @@ void main() {
       await mount(t, IntegrationsView(controller: w));
       await t.tap(find.byKey(const ValueKey('connected-apps-scope-select')));
       await t.pumpAndSettle();
-      await t.tap(find.text('Marketplace').hitTestable());
+      await t.tap(find.text('Discover').hitTestable());
       await t.pumpAndSettle();
       final before = api.calls.length;
-      await swipe(t);
+      await swipe(t, back: true);
       expect(
         t
             .widget<RaftSectionPager<RaftConnectedAppsTab>>(
               find.byType(RaftSectionPager<RaftConnectedAppsTab>),
             )
             .value,
-        RaftConnectedAppsTab.installed,
-      );
-      await swipe(t);
-      expect(
-        t
-            .widget<RaftSectionPager<RaftConnectedAppsTab>>(
-              find.byType(RaftSectionPager<RaftConnectedAppsTab>),
-            )
-            .value,
-        RaftConnectedAppsTab.myApps,
+        RaftConnectedAppsTab.yours,
       );
       expect(find.text('Registered App'), findsOneWidget);
       expect(api.calls.length, before);

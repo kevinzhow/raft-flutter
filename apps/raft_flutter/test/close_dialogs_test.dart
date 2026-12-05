@@ -235,14 +235,14 @@ Future<SurfaceProbe> unsavedPrompt(WidgetTester t, Size size) async {
   );
 }
 
-/// The Applications settings page (marketplace + installed apps) with the
-/// control [tap] pressed (after switching to the installed tab if asked).
+/// The Apps page (Yours + Discover) with the control [tap] pressed (after
+/// switching to Discover for a Marketplace card; [yoursTab] stays on Yours).
 Future<SurfaceProbe> fromIntegrations(
   WidgetTester t,
   Size size, {
   required Key tap,
   required Key surface,
-  bool installedTab = false,
+  bool yoursTab = false,
 }) async {
   ignoreOverflow();
   await t.pumpWidget(const SizedBox.shrink());
@@ -294,14 +294,14 @@ Future<SurfaceProbe> fromIntegrations(
     ),
   );
   await frames(t, 30);
-  if (!installedTab && tap == const ValueKey('connected-app-slack')) {
+  if (!yoursTab && tap == const ValueKey('apps-marketplace-row-slack')) {
     final scope = find.byKey(const ValueKey('connected-apps-scope-select'));
     if (scope.hitTestable().evaluate().isNotEmpty) {
       await t.tap(scope);
       await frames(t, 20);
-      await t.tap(find.text('Marketplace').hitTestable());
+      await t.tap(find.text('Discover').hitTestable());
     } else {
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-marketplace')));
+      await t.tap(find.byKey(const ValueKey('connected-apps-tab-discover')));
     }
     await frames(t, 20);
   }
@@ -758,15 +758,15 @@ void registerCloseDialogTests(TestPart part) {
     'connected-app-detail': (t, size) => fromIntegrations(
       t,
       size,
-      tap: const ValueKey('connected-app-slack'),
+      tap: const ValueKey('apps-marketplace-row-slack'),
       surface: const ValueKey('connected-app-detail'),
     ),
     'connected-app-installed-detail': (t, size) => fromIntegrations(
       t,
       size,
-      tap: const ValueKey('connected-app-installed-github'),
+      tap: const ValueKey('connected-app-item-github'),
       surface: const ValueKey('connected-app-installed-detail'),
-      installedTab: true,
+      yoursTab: true,
     ),
     'connected-app-editor': (t, size) => fromIntegrations(
       t,

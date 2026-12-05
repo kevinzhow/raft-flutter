@@ -663,7 +663,7 @@ class _ListFixture {
       'search' => 'search-message:${feed.id}-',
       'files' => 'channel-file-file-',
       'directory' => 'desktop-directory-agent-',
-      'apps' => 'connected-app-',
+      'apps' => 'apps-marketplace-row-',
       'saved' => 'saved-${feed.id}-',
       'sidebar' => 'sidebar-channel-room-',
       _ => '',

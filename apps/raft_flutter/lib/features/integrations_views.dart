@@ -15,14 +15,17 @@ import '../data/web_error.dart';
 import '../data/workspace_controller.dart';
 import 'management_support.dart';
 import 'app_notifications_catalog.dart';
-import 'app_link_store.dart';
 import 'app_permission_request_summary.dart';
 import 'app_permission_updates.dart';
+import 'app_cards.dart';
+import 'app_view.dart';
 import 'app_setup.dart';
 import 'connected_app_editor.dart';
 import 'connected_app_marketplace.dart';
 import 'connected_app_consent.dart';
 import 'connected_app_bot.dart';
+import 'discover_apps.dart';
+import 'installed_app_detail.dart';
 import 'connected_app_prompt_text_panel.dart';
 import 'installed_app_permissions.dart';
 import 'link_preview_consents.dart';
@@ -127,32 +130,6 @@ bool _canEditSourceOwned(String? status) => const {
   'rejected',
 }.contains(status);
 
-/// `sourceOwnedConnectedAppStatusHint`.
-String? _statusHint(String? status) => switch (status) {
-  'publish_requested' || 'in_review' => 'Marketplace review is pending. You can edit this app while it waits, or withdraw the request.',
-  'unpublish_requested' => 'Marketplace offline review is pending. The app stays listed and installable until App Admin approves removal. Approval preserves the source Server’s installation and access, but removes them on other Servers.',
-  _ => null,
-};
-
-/// ConnectedAppDistributionBadge.
-RaftConnectedAppBadge? _distributionBadge(
-  BuildContext context,
-  String? status,
-) {
-  if (status == null) return null;
-  String tr(String s) => raftText(context, s);
-  return switch (status) {
-    'published' => RaftConnectedAppBadge.success(tr('Published')),
-    'publish_requested' ||
-    'in_review' => RaftConnectedAppBadge.warning(tr('Review pending')),
-    'unpublish_requested' => RaftConnectedAppBadge.warning(
-      tr('Offline requested'),
-    ),
-    'rejected' => RaftConnectedAppBadge.warning(tr('Rejected')),
-    _ => RaftConnectedAppBadge.muted(tr('Private')),
-  };
-}
-
 /// ConnectedAppMarketplaceInstallBadge.
 RaftConnectedAppBadge? _installBadge(BuildContext context, Object? raw) {
   final badge = managementMap(raw);
@@ -176,11 +153,11 @@ RaftConnectedAppBadge? _installBadge(BuildContext context, Object? raw) {
   };
 }
 
-/// Settings > Applications (SettingsPanel.tsx IntegrationsSection): the
-/// marketplace, the apps installed on this server and the apps it registered
-/// (GET /integrations/clients, /integrations/marketplace,
-/// /integrations/overview), with the listing and installed-app details,
-/// install / uninstall, and Register / Edit for managers. A revisit renders
+/// The Apps page (Web 1.45 IntegrationsSection): Yours, every App this
+/// Server has (GET /integrations/clients, /integrations/marketplace,
+/// /mcp/apps), and Discover, the Marketplace's listings (App managers), each
+/// card opening that App's details; install / remove, and Register / Edit
+/// for managers. A revisit renders
 /// the last accepted rows at once and revalidates in the background.
 class IntegrationsView extends StatefulWidget {
   const IntegrationsView({
@@ -203,10 +180,20 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   List<Map<String, dynamic>> mcpApps = [];
   Future<void>? mcpLoad;
   bool mcpFailed = false;
-  RaftConnectedAppsTab tab = RaftConnectedAppsTab.installed;
+  RaftConnectedAppsTab tab = RaftConnectedAppsTab.yours;
   final search = TextEditingController();
   final listingPage = ConnectedAppMarketplace();
-  String category = 'all', listingType = 'all', listingSort = 'installs';
+  String category = 'all';
+
+  /// Yours' Source filter (null: every source).
+  AppOrigin? origin;
+
+  /// Discover's connected-service Adds, one at a time.
+  final serviceAdds = DiscoverServiceAdds();
+
+  /// Whether this Server shows Apps' agent text with its consent (Web
+  /// `installTextFlag`), once known.
+  bool promptTextConsent = false;
   Timer? listingSearch;
   Future<bool>? installTextFlag;
   int? handledAppLink;
@@ -222,6 +209,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   void initState() {
     super.initState();
     createdSecret.addListener(refreshPage);
+    serviceAdds.addListener(refreshPage);
     startManagement();
   }
 
@@ -244,6 +232,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     listingSearch?.cancel();
     search.dispose();
     createdSecret.dispose();
+    serviceAdds.dispose();
     super.dispose();
   }
 
@@ -253,6 +242,8 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     listingSearch?.cancel();
     appActionNotice.clear();
     installTextFlag = null;
+    promptTextConsent = false;
+    serviceAdds.clear();
     apps = [];
     marketplace = [];
     access = [];
@@ -308,7 +299,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     apps = managementRows(data[0]);
     marketplace = managementRows(data[1]);
     access = managementRows(data[2]);
-    if (tab == RaftConnectedAppsTab.marketplace) {
+    if (tab == RaftConnectedAppsTab.discover) {
       await _loadListings();
     }
     if (accepts(generation, request)) _openLocationTarget();
@@ -337,7 +328,12 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     final listingId = w.location.query('marketplace_app')?.trim();
     final installedId = w.location.query('installed_app')?.trim();
     final botClientId = w.location.query('app_bot')?.trim();
-    final consumesLink = botClientId != null || installedId != null;
+    // `?tab=`: the scope a link names, the old tab names included (Web
+    // useAppsScopeLink), used once and removed.
+    final scopeParam = w.location.query(appsScopeParam);
+    final scope = appsScopeFromTab(scopeParam);
+    final consumesLink =
+        botClientId != null || installedId != null || scopeParam != null;
     if (!review && listingId == null && !consumesLink) return;
     final listing = projection.listings
         .where(
@@ -364,13 +360,18 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       }
       if (consumesLink) {
         w.navigation.navigate(
-          w.location.withQuery({'installed_app': null, 'app_bot': null}),
+          w.location.withQuery({
+            'installed_app': null,
+            'app_bot': null,
+            appsScopeParam: null,
+          }),
           kind: RaftNavigationKind.replace,
         );
         handledAppLink = w.navigation.revision;
       }
+      if (scope != null && scopes.contains(scope)) selectTab(scope);
       if (botClientId != null) {
-        selectTab(RaftConnectedAppsTab.installed);
+        selectTab(RaftConnectedAppsTab.yours);
         _clearFilters();
         setState(
           () => botLinkNotice.raise(
@@ -385,7 +386,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       } else if (review) {
         showUpdates();
       } else if (installed != null) {
-        selectTab(RaftConnectedAppsTab.installed);
+        selectTab(RaftConnectedAppsTab.yours);
         _clearFilters();
         unawaited(openInstalled(installed));
       } else if (listing != null) {
@@ -429,50 +430,111 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       onBrowse: () {
         Navigator.of(modal).pop();
         _clearFilters();
-        selectTab(RaftConnectedAppsTab.marketplace);
+        selectTab(RaftConnectedAppsTab.discover);
       },
     ),
   );
 
-  Future<void> _installMcpTemplate(Map<String, dynamic> row) async {
-    ManagedMcpApp? installed;
+  /// Makes the connected service from Raft's listing in one step (Web
+  /// `addFromListing`); its editor then opens on its accounts, after
+  /// [beforeEditor] (the listing's details close). A failure shows where its
+  /// Add was pressed.
+  Future<void> _addService(
+    Map<String, dynamic> row, {
+    required bool fromCard,
+    VoidCallback? beforeEditor,
+  }) async {
+    if (!canManage || row['templateKey'] is! String) return;
     final source = authority;
-    await run(() async {
-      if (!w.can('manageIntegrations') || row['templateKey'] is! String) return;
-      installed = ManagedMcpApp(
-        await ManagedMcpAppsApi(w.client).request(
-          'POST',
-          '/mcp/apps',
-          data: {
-            'source': {'kind': 'template', 'templateKey': row['templateKey']},
-            'profile': {
-              for (final key in [
-                'name',
-                'description',
-                'homepageUrl',
-                'category',
-              ])
-                key: row[key],
-              'whenToUse': null,
-            },
-          },
+    ManagedMcpApp? made;
+    final added = await serviceAdds.run(
+      '${row['id']}',
+      fromCard: fromCard,
+      add: () async {
+        try {
+          made = ManagedMcpApp(
+            await ManagedMcpAppsApi(w.client).request(
+              'POST',
+              '/mcp/apps',
+              data: {
+                'source': {
+                  'kind': 'template',
+                  'templateKey': row['templateKey'],
+                },
+                'profile': {
+                  for (final key in [
+                    'name',
+                    'description',
+                    'homepageUrl',
+                    'category',
+                  ])
+                    key: row[key],
+                  'whenToUse': null,
+                },
+              },
+            ),
+          );
+          return null;
+        } catch (error) {
+          return mcpAppError(error);
+        }
+      },
+    );
+    if (!added || !mounted || source != authority) return;
+    unawaited(mcpLoad = _loadMcpApps());
+    unawaited(_loadListings());
+    beforeEditor?.call();
+    if (made case final app?) unawaited(_openMcpEditor(app.id));
+  }
+
+  /// A connected service's listing, for a viewer who can't open its editor
+  /// or before this Server has it (Web `DiscoverServiceDetail`).
+  Future<void> _openServiceListing(Map<String, dynamic> row) async {
+    final id = '${row['id']}';
+    await showRaftDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (modal) => ListenableBuilder(
+        listenable: serviceAdds,
+        builder: (context, _) => DiscoverServiceDetail(
+          listing: row,
+          view: listingView(row, _viewContext),
+          adding: serviceAdds.addingId == id,
+          error: serviceAdds.detailError(id),
+          onClose: () => Navigator.of(modal).pop(),
+          onAdd: canManage && serviceAdds.addingId == null
+              ? () {
+                  // Its editor takes the listing's place.
+                  final navigator = Navigator.of(modal);
+                  unawaited(
+                    _addService(
+                      row,
+                      fromCard: false,
+                      beforeEditor: () {
+                        if (navigator.mounted) navigator.pop();
+                      },
+                    ),
+                  );
+                }
+              : null,
         ),
-      );
-      if (mounted && source == authority) {
-        unawaited(mcpLoad = _loadMcpApps());
-        unawaited(_loadListings());
-      }
-    }, refresh: false);
-    if (mounted && source == authority && installed != null) {
-      await _openMcpEditor(installed!.id);
-    }
+      ),
+    );
+    serviceAdds.closeDetail();
   }
 
   Future<bool> _readInstallTextFlag() {
     final serverId = w.server?.id;
-    return installTextFlag ??= serverId == null
-        ? Future.value(false)
-        : appPromptTextConsent(w.client, serverId);
+    return installTextFlag ??=
+        (serverId == null
+                ? Future.value(false)
+                : appPromptTextConsent(w.client, serverId))
+            .then((value) {
+              if (mounted && value != promptTextConsent) {
+                setState(() => promptTextConsent = value);
+              }
+              return value;
+            });
   }
 
   Future<void> _loadListings({bool next = false}) async {
@@ -481,8 +543,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     final operation = listingPage.fetch(
       w.client,
       {
-        'sort': listingSort,
-        if (listingType != 'all') 'type': listingType,
         if (category != 'all') 'category': category,
         if (query.isNotEmpty) 'q': query,
       },
@@ -496,7 +556,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
   void selectTab(RaftConnectedAppsTab next) {
     setState(() => tab = next);
-    if (next == RaftConnectedAppsTab.marketplace && !listingPage.loading) {
+    if (next == RaftConnectedAppsTab.discover && !listingPage.loading) {
       unawaited(_loadListings());
     }
   }
@@ -504,7 +564,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   void filterListings({bool debounce = false}) {
     listingSearch?.cancel();
     setState(listingPage.clear);
-    if (tab != RaftConnectedAppsTab.marketplace) return;
+    if (tab != RaftConnectedAppsTab.discover) return;
     if (debounce) {
       listingSearch = Timer(const Duration(milliseconds: 250), _loadListings);
     } else {
@@ -533,7 +593,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       if (mounted) setState(() => editorOpen = false);
     }
     if (!mounted || source != authority || openInstalledDetail != true) return;
-    selectTab(RaftConnectedAppsTab.installed);
+    selectTab(RaftConnectedAppsTab.yours);
     _clearFilters();
     final entry = projection.entries
         .where((entry) => entry.id == app?['id'])
@@ -570,7 +630,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       },
       onSaved: ({created}) async {
         if (created != null && mounted) {
-          setState(() => tab = RaftConnectedAppsTab.myApps);
+          setState(() => tab = RaftConnectedAppsTab.yours);
         }
         await reload();
       },
@@ -833,21 +893,23 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
             return RaftConnectedAppDetailCard(
               key: const ValueKey('connected-app-detail'),
-              eyebrow: 'App detail',
-              name: '${listing['name'] ?? ''}',
-              initials: integrationInitials(
-                '${listing['name'] ?? listing['clientId'] ?? ''}',
-              ),
-              logoUrl: listing['logoUrl'] as String?,
-              badge: _installBadge(modal, listing['marketplaceInstallBadge']),
-              byline: raftFormat(modal, '{category} · by {developer}', {
-                'category': tr(
-                  integrationCategoryDisplay(
-                    integrationCategoryLabel(listing['category']),
-                  ),
+              head: RaftConnectedAppDetailHead(
+                eyebrow: 'App detail',
+                name: '${listing['name'] ?? ''}',
+                initials: integrationInitials(
+                  '${listing['name'] ?? listing['clientId'] ?? ''}',
                 ),
-                'developer': developer,
-              }),
+                logoUrl: listing['logoUrl'] as String?,
+                badge: _installBadge(modal, listing['marketplaceInstallBadge']),
+                byline: raftFormat(modal, '{category} · by {developer}', {
+                  'category': tr(
+                    integrationCategoryDisplay(
+                      integrationCategoryLabel(listing['category']),
+                    ),
+                  ),
+                  'developer': developer,
+                }),
+              ),
               closeLabel: tr('Close app detail'),
               onClose: close,
               error: modalError,
@@ -1088,11 +1150,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     );
   }
 
-  VoidCallback? _homepageAction(Map<String, dynamic> app) {
-    final url = (app['homepageUrl'] as String?)?.trim();
-    return url == null || url.isEmpty ? null : () => managementLaunch(url);
-  }
-
   String _groupLabel(BuildContext context, String group) {
     final resource = raftText(
       context,
@@ -1120,7 +1177,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             WidgetsBinding.instance.addPostFrameCallback((_) => close());
           }
           String tr(String s) => raftText(modal, s);
-          final granted = app.grantedScopes;
           final awaitingApproval = _awaitsApproval(app);
           final permissions = canManage
               ? InstalledAppPermissions(
@@ -1146,77 +1202,55 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                   },
                 )
               : null;
-          final offeredBot = managementMap(app.source['bot']);
-          final hasBot =
-              offeredBot['offered'] != false &&
-              (offeredBot['handle'] as String?)?.isNotEmpty == true;
           return RaftConnectedAppDetailCard(
             key: const ValueKey('connected-app-installed-detail'),
-            eyebrow: 'Installed app',
-            name: app.name,
-            initials: integrationInitials(app.name),
-            logoUrl: app.logoUrl,
-            byline: app.developer,
+            head: installedAppHead(
+              modal,
+              app,
+              onEdit: canManage && app.editable
+                  ? () {
+                      close();
+                      unawaited(openEditor(app.source));
+                    }
+                  : null,
+            ),
             closeLabel: tr('Close installed app details'),
             onClose: close,
             error: modalError.message,
-            sections: [
-              if (awaitingApproval && !hasBot) ?permissions,
-              if (hasBot)
-                ConnectedAppBot(
-                  workspace: w,
-                  clientId: app.id,
-                  appName: app.name,
-                  logo: RaftAppLogo(
-                    initials: integrationInitials(app.name),
-                    logoUrl: app.logoUrl,
-                    size: RaftAppLogoSize.sm,
-                  ),
-                  offer: offeredBot,
-                  onChanged: (bot) => _updateBot(app.id, bot),
-                  fromBotLink: fromBotLink,
-                  pendingPermissions: awaitingApproval ? permissions : null,
-                  onFindAdmin: () {
-                    close();
-                    if (source == authority) w.setSection('members');
-                  },
-                  onViewProfile: (id) {
-                    close();
-                    if (source == authority) {
-                      w.openProfile(RaftProfileKind.agent, id);
+            sections: installedAppSections(
+              modal,
+              workspace: w,
+              app: app,
+              permissions: permissions,
+              awaitingApproval: awaitingApproval,
+              fromBotLink: fromBotLink,
+              onBotChanged: (bot) => _updateBot(app.id, bot),
+              onFindAdmin: () {
+                close();
+                if (source == authority) w.setSection('members');
+              },
+              onViewProfile: (id) {
+                close();
+                if (source == authority) {
+                  w.openProfile(RaftProfileKind.agent, id);
+                }
+              },
+              serverName: w.server?.name ?? '',
+              removing: savingId == app.id,
+              onRemove: canManage && !app.editable
+                  ? () async {
+                      final removed = await confirmUninstall(
+                        app.source,
+                        onError: (message) {
+                          if (modal.mounted) {
+                            setModal(() => modalError.raise(message));
+                          }
+                        },
+                      );
+                      if (removed && modal.mounted) close();
                     }
-                  },
-                ),
-              if (hasAppSetup(app.source))
-                AppSetupPanel(controller: w, clientId: app.id),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  RaftOAuthScopeSummary(
-                    title: tr('Login with Raft access'),
-                    description: tr(
-                      'OAuth scopes currently granted to this server connection.',
-                    ),
-                    scopes: granted,
-                    tooltips: {
-                      for (final scope in granted)
-                        scope: tr(
-                          integrationScopeCopy[scope] ??
-                              'Raft has no description for this scope.',
-                        ),
-                    },
-                    resourceScopes: integrationResourceScopes,
-                    emptyLabel: tr('No active grant scopes'),
-                  ),
-                  LinkPreviewAppChoice(
-                    store: AppLinkStore.of(w),
-                    appId: app.id,
-                    padding: const EdgeInsets.only(top: RaftSpace.x4),
-                  ),
-                  if (!awaitingApproval) ?permissions,
-                ],
-              ),
-            ],
+                  : null,
+            ),
             footer: [
               RaftConnectedAppButton(
                 label: tr('Close'),
@@ -1233,14 +1267,15 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
   void showUpdates() {
     final waiting = projection.installed.where(_awaitsApproval).firstOrNull;
-    selectTab(RaftConnectedAppsTab.installed);
+    selectTab(RaftConnectedAppsTab.yours);
     _clearFilters();
     if (waiting != null) unawaited(openInstalled(waiting));
   }
 
   void _clearFilters() {
     search.clear();
-    category = listingType = 'all';
+    category = 'all';
+    origin = null;
     filterListings();
   }
 
@@ -1373,9 +1408,18 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     );
   }
 
+  /// A member's page has Yours alone.
+  List<RaftConnectedAppsTab> get scopes =>
+      canManage ? RaftConnectedAppsTab.values : [RaftConnectedAppsTab.yours];
+
+  RaftConnectedAppsTab get shownTab =>
+      scopes.contains(tab) ? tab : scopes.first;
+
   @override
   Widget build(BuildContext context) {
-    if (widget.standalone) return section(context, tab, scrollable: true);
+    if (widget.standalone) {
+      return section(context, shownTab, scrollable: true);
+    }
     Widget page(BuildContext context, RaftConnectedAppsTab value) =>
         KeyedSubtree(
           key: PageStorageKey(('connected-apps', authority, value)),
@@ -1383,16 +1427,179 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
         );
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (!constraints.hasBoundedHeight) return section(context, tab);
+        if (!constraints.hasBoundedHeight) return section(context, shownTab);
         return RaftSectionPager<RaftConnectedAppsTab>(
-          key: ValueKey(authority),
-          sections: RaftConnectedAppsTab.values,
-          value: tab,
+          key: ValueKey((authority, scopes.length)),
+          sections: scopes,
+          value: shownTab,
           onChanged: selectTab,
           swipeEnabled: RaftInteraction.of(context).touch,
           builder: page,
         );
       },
+    );
+  }
+
+  AppViewContext get _viewContext => AppViewContext(
+    serverId: w.server?.id,
+    canManage: canManage,
+    promptTextConsent: promptTextConsent,
+  );
+
+  /// Yours: every App this Server has, once each, those that need someone
+  /// first.
+  List<YoursApp> get yoursApps {
+    final p = projection;
+    return buildYoursApps(
+      installed: p.installed,
+      entries: p.entries,
+      services: mcpApps,
+      clients: apps,
+      marketplace: marketplace,
+      context: _viewContext,
+    );
+  }
+
+  /// What a Yours card opens for this viewer, and its state's step: an
+  /// installed App's detail (everyone; its review is there), a connected
+  /// service's editor (App managers; a member's read-only detail is not
+  /// built yet), an App built here's editor (App managers).
+  RaftAppCard _yoursCard(BuildContext context, YoursApp entry) {
+    final VoidCallback? open = switch (entry) {
+      YoursInstalledApp(:final app) => () => openInstalled(app),
+      YoursServiceApp(:final app) when canManage => () => _openMcpEditor(
+        '${app['id']}',
+      ),
+      YoursBuiltApp(:final app)
+          when canManage &&
+              _canEditSourceOwned(app['publishStatus'] as String?) =>
+        () => openEditor(app),
+      _ => null,
+    };
+    return yoursAppCard(
+      context,
+      entry,
+      onOpen: open,
+      onAction: canManage ? open : null,
+    );
+  }
+
+  /// Discover's listing rows: the Marketplace's pages, or (a server older
+  /// than the listings) its App rows filtered here.
+  Iterable<Map<String, dynamic>> _listingRows(String query) =>
+      listingPage.legacy
+      ? [
+          for (final app in projection.listings)
+            if (matches(query, '${app['name'] ?? ''}', app['category'], [
+              app['description'],
+              app['publisherServerName'] ?? app['publisherName'],
+              app['clientId'],
+            ]))
+              {
+                'id': app['id'],
+                'kind': 'app',
+                'installed': app['installedAt'] != null,
+                'installBucket': managementMap(
+                  app['marketplaceInstallBadge'],
+                )['bucket'],
+                'app': app,
+              },
+        ]
+      : listingPage.rows.values;
+
+  /// A Discover card opens the App's details, whoever looks: a Raft App's
+  /// listing detail; a connected service this Server has, its editor (App
+  /// managers); otherwise what Raft's listing says.
+  void _openListingRow(Map<String, dynamic> row) {
+    if (row['kind'] == 'app') {
+      if (row['app'] case final Map<String, dynamic> app) {
+        unawaited(openListing(app));
+      }
+      return;
+    }
+    final added = row['installed'] == true && canManage
+        ? mcpApps
+              .where(
+                (app) =>
+                    managementMap(app['source'])['templateKey'] ==
+                    row['templateKey'],
+              )
+              .firstOrNull
+        : null;
+    if (added != null) {
+      unawaited(_openMcpEditor('${added['id']}'));
+    } else {
+      unawaited(_openServiceListing(row));
+    }
+  }
+
+  /// A card's Add: a Raft App opens its listing detail, where Install
+  /// confirms what it approves; a connected service is made at once.
+  void _addListingRow(Map<String, dynamic> row) {
+    if (row['kind'] == 'app') {
+      _openListingRow(row);
+    } else {
+      unawaited(_addService(row, fromCard: true));
+    }
+  }
+
+  RaftAppCard _discoverCard(BuildContext context, Map<String, dynamic> row) {
+    final id = '${row['id']}';
+    final adding = serviceAdds.addingId;
+    return discoverAppCard(
+      context,
+      listingView(row, _viewContext),
+      key: ValueKey('apps-marketplace-row-$id'),
+      onOpen: () => _openListingRow(row),
+      onAdd: canManage ? () => _addListingRow(row) : null,
+      adding: adding == id,
+      addDisabled: adding != null,
+      addError: serviceAdds.cardError(id),
+    );
+  }
+
+  /// "Recommended for {server}" (R26): Stamp, from the official registry,
+  /// while this Server hasn't installed it and no one here uninstalled it.
+  Map<String, dynamic>? get _recommended => projection.listings
+      .where(
+        (app) =>
+            app['clientId'] == 'stamp' &&
+            app['official'] == true &&
+            app['installedAt'] == null &&
+            app['uninstalledHereAt'] == null,
+      )
+      .firstOrNull;
+
+  /// What narrows the scope's list: the search, and its own filter.
+  bool _narrowed(RaftConnectedAppsTab scope) =>
+      search.text.trim().isNotEmpty ||
+      (scope == RaftConnectedAppsTab.yours
+          ? origin != null
+          : category != 'all');
+
+  RaftConnectedAppsEmpty _noMatch(
+    BuildContext context,
+    RaftConnectedAppsTab scope,
+    String title,
+  ) {
+    final query = search.text.trim();
+    final conditions = [
+      if (query.isNotEmpty) '“$query”',
+      if (scope == RaftConnectedAppsTab.yours && origin != null)
+        appsOriginLabel(context, origin),
+      if (scope == RaftConnectedAppsTab.discover && category != 'all')
+        raftText(context, integrationCategoryDisplay(category)),
+    ];
+    return RaftConnectedAppsEmpty(
+      title: raftText(context, title),
+      detail: conditions.isEmpty
+          ? null
+          : raftFormat(context, 'Nothing matches {conditions}.', {
+              'conditions': conditions.join(', '),
+            }),
+      actionLabel: raftText(context, 'Clear all'),
+      onAction: _clearFilters,
+      actionKey: const ValueKey('apps-no-match-clear-all'),
     );
   }
 
@@ -1403,342 +1610,66 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   }) {
     String tr(String s) => raftText(context, s);
     final p = projection;
-    final installedBots = {
-      for (final app in p.installed) app.id: managementMap(app.source['bot']),
-    };
     final updateCount = p.installed.where(_awaitsApproval).length;
-    final query = search.text.trim().toLowerCase();
-    final narrowed =
-        query.isNotEmpty || category != 'all' || listingType != 'all';
-    String byline(
-      Map<String, dynamic> app,
-    ) => raftFormat(context, '{category} · by {developer}', {
-      'category': tr(
-        integrationCategoryDisplay(integrationCategoryLabel(app['category'])),
-      ),
-      'developer':
-          '${app['publisherServerName'] ?? app['publisherName'] ?? tr('Third-party developer')}',
-    });
-    RaftMarketplaceAppTile appTile(
-      String id,
-      Map<String, dynamic> app, {
-      String? recommendation,
-    }) {
-      final installed = app['installedAt'] != null;
-      final bot = installedBots[id];
-      return RaftMarketplaceAppTile(
-        id: id,
-        name: '${app['name'] ?? ''}',
-        initials: integrationInitials('${app['name'] ?? app['clientId']}'),
-        logoUrl: app['logoUrl'] as String?,
-        byline: recommendation ?? byline(app),
-        botAction:
-            installed && recommendation == null && bot?['grant'] == 'pending'
-            ? ConnectedAppBot(
-                key: ValueKey(('marketplace-bot', id)),
-                workspace: w,
-                clientId: id,
-                appName: '${app['name'] ?? ''}',
-                offer: bot!,
-                marketplaceHint: true,
-                onChanged: (bot) => _updateBot(id, bot),
-                onViewProfile: (_) {},
-              )
-            : null,
-        description: recommendation == null
-            ? app['description'] as String?
-            : null,
-        badge: _installBadge(context, app['marketplaceInstallBadge']),
-        state: installed
-            ? RaftMarketplaceAppState.installed
-            : canManage
-            ? RaftMarketplaceAppState.install
-            : RaftMarketplaceAppState.available,
-        stateLabel: tr(
-          installed
-              ? 'Installed'
-              : canManage
-              ? 'Install'
-              : 'Available',
-        ),
-        onOpen: () => openListing(app),
-      );
-    }
-
-    final visibleListings = listingPage.legacy
-        ? [
-            for (final app in p.listings)
-              if (matches(query, '${app['name'] ?? ''}', app['category'], [
-                app['description'],
-                app['publisherServerName'] ?? app['publisherName'],
-                app['clientId'],
-              ]))
-                {'id': app['id'], 'kind': 'app', 'app': app},
-          ]
-        : listingPage.rows.values;
-    final listings = [
-      for (final row in visibleListings)
-        if (row['kind'] == 'mcp')
-          RaftMarketplaceAppTile(
-            id: row['id'] as String,
-            name: '${row['name'] ?? ''}',
-            initials: integrationInitials('${row['name'] ?? ''}'),
-            logoUrl: row['logoUrl'] as String?,
-            byline:
-                '${tr(integrationCategoryDisplay(integrationCategoryLabel(row['category'])))} · ${tr('Maintained by Raft')}',
-            description: row['description'] as String?,
-            badge: RaftConnectedAppBadge.outline(tr('MCP')),
-            state: row['installed'] == true
-                ? RaftMarketplaceAppState.installed
-                : canManage
-                ? RaftMarketplaceAppState.install
-                : RaftMarketplaceAppState.available,
-            stateLabel: tr(
-              row['installed'] == true
-                  ? 'Installed'
-                  : canManage
-                  ? 'Install'
-                  : 'Available',
-            ),
-            onOpen: canManage && !busy && row['installed'] != true
-                ? () => _installMcpTemplate(row)
-                : null,
-          )
-        else if (row case {'app': final Map<String, dynamic> app})
-          if (app['id'] case final String id) appTile(id, app),
-    ];
-    final recommended =
-        widget.standalone &&
-            shownTab == RaftConnectedAppsTab.installed &&
-            !loading &&
-            error == null &&
-            !narrowed
-        ? p.listings
-              .where(
-                (app) =>
-                    app['clientId'] == 'stamp' &&
-                    app['official'] == true &&
-                    app['installedAt'] == null,
-              )
-              .firstOrNull
-        : null;
-    final installedRows = [
-      for (final app in p.installed)
-        if (listingType != 'mcp' &&
-            matches(query, app.name, app.category, [
-              app.source['description'],
-              app.developer,
-              app.source['clientId'],
-            ]))
-          RaftConnectedAppRow(
-            id: app.id,
-            name: app.name,
-            initials: integrationInitials(app.name),
-            logoUrl: app.logoUrl,
-            meta: app.editable
-                ? '${tr(integrationCategoryDisplay(integrationCategoryLabel(app.category)))} · ${app.developer}'
-                : byline(app.source),
-            badges: [
-              ?_distributionBadge(
-                context,
-                app.source['publishStatus'] as String?,
-              ),
-              if (app.privateShared)
-                RaftConnectedAppBadge.outline(tr('Shared')),
-              if (app.editable)
-                RaftConnectedAppBadge.success(tr('This server')),
-              if (_awaitsApproval(app))
-                RaftConnectedAppBadge.warning(tr('Permission update')),
-            ],
-            description: app.source['description'] as String?,
-            homepageUrl: app.source['homepageUrl'] as String?,
-            homepageLabel: integrationDomain(app.source['homepageUrl']),
-            onOpenHomepage: _homepageAction(app.source),
-            needsAdminReview:
-                canManage &&
-                (app.source['needsAdminReview'] == true ||
-                    marketplace.any(
-                      (row) =>
-                          row['id'] == app.id &&
-                          row['needsAdminReview'] == true,
-                    )),
-            onOpenName: () => openInstalled(app),
-            onReviewPermissions: canManage && _awaitsApproval(app)
-                ? () => openInstalled(app)
-                : null,
-            actionLabel: !canManage
-                ? null
-                : app.editable
-                ? tr('Edit')
-                : savingId == app.id
-                ? tr('Uninstalling...')
-                : tr('Uninstall'),
-            actionGlyph: app.editable ? RaftGlyph.pencil : null,
-            onAction: !canManage || savingId == app.id
-                ? null
-                : app.editable
-                ? () => openEditor(app.source)
-                : () => confirmUninstall(app.source),
-          ),
-      for (final app in mcpApps)
-        if (app case {'id': final String id, 'name': final String name}
-            when listingType != 'app' &&
-                matches(query, name, app['category'] as String?, [
-                  app['description'],
-                  app['homepageUrl'],
-                ]))
-          RaftConnectedAppRow(
-            id: 'mcp-$id',
-            name: name,
-            initials: integrationInitials(name),
-            logoUrl: app['logoUrl'] as String?,
-            meta:
-                '${tr(integrationCategoryDisplay(integrationCategoryLabel(app['category'])))} · ${tr(managementMap(app['source'])['maintainedByRaft'] == true ? 'Maintained by Raft' : 'Custom')}',
-            badges: [
-              RaftConnectedAppBadge.outline(tr('MCP')),
-              RaftConnectedAppBadge.outline(tr('Private')),
-            ],
-            description: app['description'] as String?,
-            homepageUrl: app['homepageUrl'] as String?,
-            homepageLabel: integrationDomain(app['homepageUrl']),
-            onOpenHomepage: _homepageAction(app),
-            onOpenName: canManage ? () => _openMcpEditor(id) : null,
-            actionLabel: canManage ? tr('Edit') : null,
-            actionGlyph: RaftGlyph.pencil,
-            onAction: canManage ? () => _openMcpEditor(id) : null,
-          ),
-    ];
-    final registeredRows = [
-      for (final app in p.registered)
-        if (listingType != 'mcp' &&
-            matches(query, '${app['name'] ?? ''}', app['category'], [
-              app['description'],
-              app['clientId'],
-            ]))
-          RaftConnectedAppRow(
-            id: '${app['id']}',
-            name: '${app['name'] ?? ''}',
-            initials: integrationInitials('${app['name'] ?? app['clientId']}'),
-            logoUrl: app['logoUrl'] as String?,
-            meta: tr(
-              integrationCategoryDisplay(
-                integrationCategoryLabel(app['category']),
-              ),
-            ),
-            badges: [
-              ?_distributionBadge(context, app['publishStatus'] as String?),
-            ],
-            description: app['description'] as String?,
-            statusHint: _statusHint(app['publishStatus'] as String?) == null
-                ? null
-                : tr(_statusHint(app['publishStatus'] as String?)!),
-            homepageUrl: app['homepageUrl'] as String?,
-            homepageLabel: integrationDomain(app['homepageUrl']),
-            onOpenHomepage: _homepageAction(app),
-            actionLabel:
-                canManage &&
-                    _canEditSourceOwned(app['publishStatus'] as String?)
-                ? tr('Edit')
-                : null,
-            actionGlyph: RaftGlyph.pencil,
-            onAction: () => openEditor(app),
-          ),
-    ];
+    final discover = shownTab == RaftConnectedAppsTab.discover;
+    final narrowed = _narrowed(shownTab);
     final cold = loading;
-    final emptyDetail = cold || error != null
+    final yours = yoursApps;
+    final shownYours = filterYoursApps(yours, search.text, origin);
+    final listings = discover
+        ? _listingRows(search.text.trim().toLowerCase()).toList()
+        : const <Map<String, dynamic>>[];
+    final listingsLoaded = listingPage.loaded && !listingPage.failed;
+    final RaftConnectedAppsEmpty? empty = cold || error != null
         ? null
-        : switch (shownTab) {
-            RaftConnectedAppsTab.marketplace
-                when !narrowed &&
-                    listingPage.loaded &&
-                    !listingPage.failed &&
-                    listings.isEmpty =>
-              tr('Apps appear here once Raft has reviewed them.'),
-            RaftConnectedAppsTab.installed
-                when p.installed.isEmpty && mcpApps.isEmpty =>
-              tr(
-                canManage
-                    ? 'Install one from the Marketplace, or add your own with Add App.'
-                    : 'Server owners and admins install apps from the Marketplace.',
-              ),
-            RaftConnectedAppsTab.myApps when p.registered.isEmpty => tr(
-              canManage
-                  ? 'Create a Raft App with Add App to build your own for this server.'
-                  : 'Raft Apps this server builds appear here.',
-            ),
-            _ => null,
-          };
-    final empty = cold || error != null
-        ? null
-        : switch (shownTab) {
-            RaftConnectedAppsTab.marketplace
-                when listingPage.loaded &&
-                    !listingPage.failed &&
-                    listings.isEmpty =>
-              tr(
-                emptyDetail == null
-                    ? 'No marketplace apps match this view'
-                    : 'No apps in the Marketplace yet',
-              ),
-            RaftConnectedAppsTab.installed
-                when p.installed.isEmpty && mcpApps.isEmpty =>
-              tr('No apps installed yet'),
-            RaftConnectedAppsTab.installed when installedRows.isEmpty => tr(
-              'No installed apps match this view',
-            ),
-            RaftConnectedAppsTab.myApps when registeredRows.isEmpty =>
-              p.registered.isEmpty
-                  ? tr('No Raft Apps yet')
-                  : tr('No Raft Apps match this view'),
-            _ => null,
-          };
+        : discover
+        ? !listingsLoaded || listings.isNotEmpty
+              ? null
+              : narrowed
+              ? _noMatch(
+                  context,
+                  shownTab,
+                  'No marketplace apps match this view',
+                )
+              : RaftConnectedAppsEmpty(
+                  title: tr('No apps in the Marketplace yet'),
+                )
+        : yours.isEmpty
+        ? RaftConnectedAppsEmpty(
+            title: tr('No apps yet'),
+            detail: canManage
+                ? null
+                : tr('Server owners and admins add apps here.'),
+            actionLabel: canManage ? tr('Browse apps') : null,
+            actionKey: const ValueKey('apps-browse-discover'),
+            onAction: () {
+              _clearFilters();
+              selectTab(RaftConnectedAppsTab.discover);
+            },
+          )
+        : shownYours.isEmpty
+        ? _noMatch(context, shownTab, 'No apps match this view')
+        : null;
+    final recommended =
+        widget.standalone && discover && !cold && error == null && !narrowed
+        ? _recommended
+        : null;
     final actionError = appActionNotice.message;
     return RaftConnectedAppsSection(
       standalone: widget.standalone,
       scrollable: scrollable,
+      canManage: canManage,
       onRetry: actionError == null ? _refreshApps : null,
       announceRetry: hasAcceptedData,
       onRefresh: widget.standalone ? _refreshApps : null,
-      typeFilter: _toolbarFilter(
-        'apps-filter-type',
-        RaftGlyph.shapes,
-        listingType,
-        const [('all', 'All types'), ('app', 'Raft apps'), ('mcp', 'MCP apps')],
-        (type) => listingType = type,
-        20,
-      ),
-      sortFilter: shownTab == RaftConnectedAppsTab.marketplace
-          ? _toolbarFilter(
-              'apps-filter-sort',
-              RaftGlyph.arrowDownUp,
-              listingSort,
-              const [
-                ('installs', 'Most installed'),
-                ('published', 'Newest'),
-                ('name', 'Name'),
-              ],
-              (sort) => listingSort = sort,
-              10,
-            )
-          : null,
+      filter: discover ? _categoryFilter(context) : _originFilter(context),
       onClearFilters: narrowed ? _clearFilters : null,
-      onBrowseMarketplace:
-          canManage &&
-              shownTab == RaftConnectedAppsTab.installed &&
-              p.installed.isEmpty &&
-              mcpApps.isEmpty
-          ? () {
-              _clearFilters();
-              selectTab(RaftConnectedAppsTab.marketplace);
-            }
-          : null,
       adminNote: canManage
           ? null
           : tr(
               'Only server owners and admins can install, edit, or remove apps.',
             ),
-      loading: cold,
-      marketplaceLoading: !listingPage.loaded && !listingPage.failed,
+      loading: discover ? !listingPage.loaded && !listingPage.failed : cold,
       notice: updateCount == 0 && !botLinkNotice.isActive
           ? null
           : Column(
@@ -1782,27 +1713,17 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       onRegister: canManage ? openEditor : null,
       onRegisterMcp: canManage ? _openMcpEditor : null,
       tab: shownTab,
+      scopes: scopes,
       counts: (
-        marketplace: widget.standalone ? marketplaceTotal : null,
-        installed: p.installed.length + mcpApps.length,
-        myApps: p.registered.length,
+        yours: yours.length,
+        discover: widget.standalone ? marketplaceTotal : null,
       ),
       onTab: selectTab,
       searchController: search,
       onSearch: (_) => filterListings(debounce: true),
-      category: category,
-      categories: [
-        ('all', tr('All categories')),
-        for (final c in integrationCategories)
-          (c, tr(integrationCategoryDisplay(c))),
-      ],
-      onCategory: (next) {
-        category = next;
-        filterListings();
-      },
-      marketplaceFooter:
+      discoverFooter:
           listingPage.legacy ||
-              emptyDetail != null ||
+              (listingsLoaded && listings.isEmpty) ||
               (widget.standalone && !listingPage.loaded && !listingPage.failed)
           ? null
           : ConnectedAppMarketplaceFooter(
@@ -1811,40 +1732,36 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               loadMore: () => _loadListings(next: true),
               standalone: widget.standalone,
             ),
-      installedWarning: mcpFailed
+      yoursWarning: mcpFailed
           ? RaftBanner(
               description: tr("Couldn't load MCP Apps."),
               size: RaftBannerRecipeSize.sm,
             )
           : null,
-      installedFooter: LinkPreviewConsents(
+      yoursFooter: LinkPreviewConsents(
         key: ValueKey(('link-preview-consents', authority)),
         workspace: w,
       ),
       error: actionError ?? error,
-      marketplace: listings,
+      cards: [
+        if (discover)
+          for (final row in listings) _discoverCard(context, row)
+        else
+          for (final entry in shownYours) _yoursCard(context, entry),
+      ],
       recommendationServerName: w.server?.name,
-      recommendation: recommended != null && recommended['id'] is String
-          ? appTile(
-              recommended['id'] as String,
-              recommended,
-              recommendation: raftTextZh(
-                context,
-                'Connect GitHub: agents push code and open pull requests; you review and merge.',
-                '连接 GitHub：Agent 推代码、开 PR，你来审批和合并。',
-              ),
-            )
-          : null,
-      rows: shownTab == RaftConnectedAppsTab.installed
-          ? installedRows
-          : registeredRows,
-      emptyMessage: empty,
-      emptyDetail: emptyDetail,
-      myAppsIntro: tr(
-        canManage
-            ? 'Raft Apps this server builds. Edit one to change its details, get its client secret or request Marketplace review.'
-            : 'Raft Apps this server builds. Only server owners and admins can change them.',
-      ),
+      recommendations: [
+        if (recommended != null)
+          discoverAppCard(
+            context,
+            raftAppView(recommended, _viewContext),
+            key: ValueKey('apps-recommended-${recommended['clientId']}'),
+            onOpen: () => openListing(recommended),
+            onAdd: canManage ? () => openListing(recommended) : null,
+            addDisabled: serviceAdds.addingId != null,
+          ),
+      ],
+      empty: empty,
       secretReveal: canManage && !editorOpen ? secretReveal() : null,
       reviewNote: cold
           ? null
@@ -1854,36 +1771,54 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     );
   }
 
-  RaftFitSelect<String> _toolbarFilter(
-    String key,
-    RaftGlyph glyph,
-    String selected,
-    List<(String, String)> choices,
-    ValueChanged<String> onSelect,
-    int order,
-  ) => RaftFitSelect<String>(
-    key: ValueKey(key),
-    label: _filterTitle(
-      choices.firstWhere((choice) => choice.$1 == selected).$2,
-    ),
-    glyph: glyph,
-    applied: selected != choices.first.$1,
-    labelOrder: order,
-    selection: selected,
-    onChanged: (value) {
-      if (value == selected) return;
-      onSelect(value);
-      filterListings();
-    },
-    items: [
-      for (final (value, title) in choices)
-        RaftSelectItem(value: value, label: _filterTitle(title)),
-    ],
-  );
+  /// Yours' one filter: where this Server got the App.
+  RaftFitSelect<String> _originFilter(BuildContext context) {
+    final selected = origin?.name ?? 'all';
+    String label(String value) => appsOriginLabel(
+      context,
+      AppOrigin.values.where((o) => o.name == value).firstOrNull,
+    );
+    return RaftFitSelect<String>(
+      key: const ValueKey('apps-filter-origin'),
+      label: raftFormat(context, 'Source: {value}', {'value': label(selected)}),
+      glyph: RaftGlyph.listFilter,
+      applied: origin != null,
+      labelOrder: 20,
+      selection: selected,
+      onChanged: (value) => setState(
+        () =>
+            origin = AppOrigin.values.where((o) => o.name == value).firstOrNull,
+      ),
+      items: [
+        for (final value in ['all', ...AppOrigin.values.map((o) => o.name)])
+          RaftSelectItem(value: value, label: label(value)),
+      ],
+    );
+  }
 
-  String _filterTitle(String title) => title == 'Newest'
-      ? raftTextZh(context, 'Newest', '最新上架')
-      : raftText(context, title);
+  /// Discover's one filter: its Category, sent to the listings.
+  RaftFitSelect<String> _categoryFilter(BuildContext context) {
+    String label(String value) => value == 'all'
+        ? raftText(context, 'All categories')
+        : raftText(context, integrationCategoryDisplay(value));
+    return RaftFitSelect<String>(
+      key: const ValueKey('connected-apps-category-filter'),
+      label: label(category),
+      glyph: RaftGlyph.layoutList,
+      applied: category != 'all',
+      labelOrder: 20,
+      selection: category,
+      onChanged: (value) {
+        if (value == category) return;
+        category = value;
+        filterListings();
+      },
+      items: [
+        for (final value in ['all', ...integrationCategories])
+          RaftSelectItem(value: value, label: label(value)),
+      ],
+    );
+  }
 }
 
 List<String> parseIntegrationScopes(String input) =>

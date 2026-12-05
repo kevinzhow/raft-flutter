@@ -169,7 +169,7 @@ class _ProjectionReplay {
       'search' => ('search-message:$first', searchRead),
       'saved' => ('saved-$first', savedRead),
       'files' => ('channel-file-file-0', filesRead),
-      _ => ('connected-app-app-0', appsRead),
+      _ => ('apps-marketplace-row-app:app-0', appsRead),
     };
     await step(
       'load',
@@ -180,7 +180,7 @@ class _ProjectionReplay {
           touch: surface == 'files' || surface == 'apps',
         );
         if (surface == 'apps') {
-          final marketplace = key('connected-apps-tab-marketplace');
+          final marketplace = key('connected-apps-tab-discover');
           await visible(marketplace);
           await tester.tap(marketplace);
         }
@@ -261,7 +261,7 @@ class _ProjectionReplay {
             });
             await pull();
           },
-          key('connected-app-app-refresh'),
+          key('apps-marketplace-row-app:app-refresh'),
           [appsRead],
         );
         final confirm = key('connected-app-install');
@@ -275,7 +275,7 @@ class _ProjectionReplay {
           find
               .descendant(
                 of: find.byKey(ValueKey(initial)),
-                matching: find.text('Installed'),
+                matching: find.byKey(const ValueKey('app-card-added')),
               )
               .hitTestable(),
           [install, appsRead],

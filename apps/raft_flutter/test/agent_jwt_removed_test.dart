@@ -108,9 +108,9 @@ void main() {
     await t.pumpAndSettle();
 
     // Marketplace detail of an installed app.
-    await t.tap(find.byKey(const ValueKey('connected-apps-tab-marketplace')));
+    await t.tap(find.byKey(const ValueKey('connected-apps-tab-discover')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const ValueKey('connected-app-inst')));
+    await t.tap(find.byKey(const ValueKey('apps-marketplace-row-inst')));
     await t.pumpAndSettle();
     expect(find.byType(RaftConnectedAppDetailSection), findsWidgets);
     expect(find.text('Agent access JWT'), findsNothing);
@@ -118,11 +118,15 @@ void main() {
     await t.tap(find.text('Cancel').last);
     await t.pumpAndSettle();
 
-    // Installed tab detail.
-    await t.tap(find.byKey(const ValueKey('connected-apps-tab-installed')));
+    // Yours: the installed App's detail.
+    await t.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const ValueKey('connected-app-installed-inst')));
+    await t.tap(find.byKey(const ValueKey('connected-app-item-inst')));
     await t.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('connected-app-installed-detail')),
+      findsOneWidget,
+    );
     expect(find.text('Agent access JWT'), findsNothing);
     expect(find.byKey(const ValueKey('agent-jwt-settings')), findsNothing);
 

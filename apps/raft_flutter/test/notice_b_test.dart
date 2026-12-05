@@ -680,34 +680,50 @@ void main() {
       a.routes['GET /integrations/clients'] = (_) => <dynamic>[];
       a.routes['GET /integrations/overview'] = (_) => <dynamic>[];
       a.routes['GET /integrations/marketplace'] = (_) => [
-        for (final id in ['m1', 'm2'])
-          {
-            'id': id,
-            'clientId': id,
-            'name': 'App $id',
-            'category': 'Other',
-            'installedAt': '2026-10-01T00:00:00Z',
-          },
+        {
+          'id': 'm1',
+          'clientId': 'm1',
+          'name': 'App m1',
+          'category': 'Other',
+          'installedAt': '2026-10-01T00:00:00Z',
+        },
       ];
-      a.routes['DELETE /integrations/marketplace/m1/install'] = (_) => {
-        'error': 'Uninstall refused',
+      const remove = 'DELETE /integrations/marketplace/m1/install';
+      var attempts = 0;
+      a.routes[remove] = (_) {
+        attempts++;
+        if (attempts == 1) return {'error': 'Uninstall refused'};
+        a.statuses[remove] = 200;
+        return held.future;
       };
-      a.statuses['DELETE /integrations/marketplace/m1/install'] = 500;
-      a.routes['DELETE /integrations/marketplace/m2/install'] = (_) =>
-          held.future;
+      a.statuses[remove] = 500;
       await t.pumpWidget(
         _host(SingleChildScrollView(child: IntegrationsView(controller: w))),
       );
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-installed')));
+      await t.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
       await t.pumpAndSettle();
+      // Uninstall lives in the installed App's detail, as its Remove button.
+      await t.tap(find.byKey(const ValueKey('connected-app-item-m1')));
+      await t.pumpAndSettle();
+      final detail = find.byKey(
+        const ValueKey('connected-app-installed-detail'),
+      );
+      final button = find.byKey(
+        const ValueKey('connected-app-installed-uninstall'),
+      );
       const confirm = ValueKey('connected-app-uninstall-confirm-button');
-      await t.tap(find.text('Uninstall').first);
+      await t.ensureVisible(button);
+      await t.tap(button);
       await t.pumpAndSettle();
       await t.tap(find.byKey(confirm));
       await t.pumpAndSettle();
-      expect(find.text('Uninstall refused'), findsOneWidget);
-      await t.tap(find.text('Uninstall').last);
+      expect(
+        find.descendant(of: detail, matching: find.text('Uninstall refused')),
+        findsOneWidget,
+      );
+      await t.ensureVisible(button);
+      await t.tap(button);
       await t.pumpAndSettle();
       await t.tap(find.byKey(confirm));
       await t.pump();
@@ -715,6 +731,7 @@ void main() {
       expect(find.text('Uninstall refused'), findsNothing);
       held.complete({'ok': true});
       await t.pumpAndSettle();
+      expect(detail, findsNothing);
     });
 
     testWidgets('a regenerate failure ends when the retry succeeds', (t) async {
@@ -757,9 +774,10 @@ void main() {
         _host(SingleChildScrollView(child: IntegrationsView(controller: w))),
       );
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-my-apps')));
+      await t.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+      // An App built here and not installed opens its editor from its card.
+      await t.tap(find.byKey(const ValueKey('connected-app-item-app-1')));
       await t.pumpAndSettle();
       final button = find.byKey(
         const ValueKey('connected-app-regenerate-secret-button'),

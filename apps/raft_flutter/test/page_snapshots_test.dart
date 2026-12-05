@@ -143,14 +143,14 @@ void main() {
       a.routes['GET /integrations/overview'] = (_) => <dynamic>[];
     }
 
-    // Private (registered) apps live under the My apps tab.
-    Future<void> openMyApps(WidgetTester t) async {
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-my-apps')));
+    // Apps built here (registered) are listed under Yours.
+    Future<void> openYours(WidgetTester t) async {
+      await t.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
       await t.pump();
     }
 
     final placeholders = find.byKey(
-      const ValueKey('apps-installed-loading-collection'),
+      const ValueKey('apps-yours-loading-collection'),
     );
 
     testWidgets(
@@ -177,7 +177,7 @@ void main() {
         // First frame: accepted counts, no loading state, request in flight.
         expect(placeholders, findsNothing);
         expect(_anySpinner, findsNothing);
-        await openMyApps(t);
+        await openYours(t);
         expect(find.text('Alpha app'), findsOneWidget);
         expect(find.text('Beta app'), findsOneWidget);
         expect(_anySpinner, findsNothing);
@@ -195,7 +195,10 @@ void main() {
         await _settleStable(
           t,
           a,
-          _rects(t, [alpha, find.text('Marketplace')]),
+          _rects(t, [
+            alpha,
+            find.byKey(const ValueKey('connected-apps-tab-discover')),
+          ]),
           done: () => find.text('Beta app v2').evaluate().isNotEmpty,
         );
         expect(find.text('Beta app'), findsNothing);
@@ -236,7 +239,7 @@ void main() {
       await _leave(t);
       a.statuses['GET /integrations/clients'] = 500;
       await t.pumpWidget(_host(IntegrationsView(controller: w)));
-      await openMyApps(t);
+      await openYours(t);
       expect(find.text('Alpha app'), findsOneWidget);
       await t.pumpAndSettle();
       expect(find.text('Alpha app'), findsOneWidget);
@@ -271,7 +274,7 @@ void main() {
         };
         await t.pumpWidget(_host(IntegrationsView(controller: w)));
         await t.pumpAndSettle();
-        await openMyApps(t);
+        await openYours(t);
         await t.tap(find.byKey(const ValueKey('connected-apps-register')));
         await t.pumpAndSettle();
         await t.tap(find.text('Create a Raft app'));
@@ -291,7 +294,7 @@ void main() {
         expect(jsonEncode(snapshot.fields), isNot(contains('one-time-secret')));
         a.gate = Completer<void>();
         await t.pumpWidget(_host(IntegrationsView(controller: w)));
-        await openMyApps(t);
+        await openYours(t);
         expect(find.text('Created app'), findsOneWidget);
         expect(_anySpinner, findsNothing);
         a.gate!.complete();
@@ -324,7 +327,7 @@ void main() {
         expect(placeholders, findsNothing);
         await t.pump(const Duration(seconds: 1));
         expect(placeholders, findsOneWidget);
-        await openMyApps(t);
+        await openYours(t);
         expect(find.text('Alpha app'), findsNothing);
         a.gate!.complete();
         await t.pumpAndSettle();

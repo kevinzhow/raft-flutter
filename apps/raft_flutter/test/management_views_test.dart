@@ -152,9 +152,7 @@ void main() {
         host(SingleChildScrollView(child: IntegrationsView(controller: w))),
       );
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('connected-apps-tab-my-apps')),
-      );
+      await tester.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
       await tester.pumpAndSettle();
       expect(find.text('Private owned app'), findsOneWidget);
       await register(tester);
@@ -520,7 +518,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('connected-apps-scope-select')));
     await tester.pumpAndSettle();
-    expect(find.text('Developer').hitTestable(), findsOneWidget);
+    // The scope menu offers the other scope (Web 1.45: Yours and Discover).
+    expect(find.text('Discover').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -539,9 +538,7 @@ void main() {
         host(SingleChildScrollView(child: IntegrationsView(controller: w))),
       );
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('connected-apps-tab-my-apps')),
-      );
+      await tester.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
       await tester.pumpAndSettle();
       expect(find.text('Private app fixture'), findsOneWidget);
       a.statuses['GET /integrations/clients'] = 403;
@@ -942,9 +939,7 @@ void main() {
         {'id': 'old', 'name': 'Old private app'},
       ]);
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('connected-apps-tab-my-apps')),
-      );
+      await tester.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
       await tester.pumpAndSettle();
       expect(find.text('New workspace app'), findsOneWidget);
       expect(find.text('Old private app'), findsNothing);

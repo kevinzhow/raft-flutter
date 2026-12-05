@@ -137,7 +137,10 @@ void main() {
           'app_review_pending': true,
           'approval_required': false,
         };
-    await t.tap(find.byKey(const ValueKey('connected-app-installed-inst')));
+    await t.tap(
+      find.byKey(const ValueKey('connected-app-item-inst')),
+      warnIfMissed: false,
+    );
     await t.pumpAndSettle();
     final status = t.getRect(find.text('App Review pending'));
     final scopes = t.getRect(find.text('Approved data'));
@@ -164,11 +167,13 @@ void main() {
       testWidgets('shows the requested groups but no Approve update '
           '(canReviewAppNotifications: $reviewer)', (t) async {
         final (_, a) = await _mountApps(t, () => [pending(reviewer: reviewer)]);
-        await t.tap(
-          find.byKey(const ValueKey('connected-apps-tab-marketplace')),
-        );
+        await t.tap(find.byKey(const ValueKey('connected-apps-tab-discover')));
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const ValueKey('connected-app-rev')));
+        // Without the listings endpoint a card is keyed by the App's id.
+        await t.tap(
+          find.byKey(const ValueKey('apps-marketplace-row-rev')),
+          warnIfMissed: false,
+        );
         await t.pumpAndSettle();
         expect(find.text('Permission update pending review'), findsOneWidget);
         expect(find.text('Requested data groups'), findsOneWidget);

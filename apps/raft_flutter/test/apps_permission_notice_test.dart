@@ -120,9 +120,27 @@ void main() {
       findsOneWidget,
     );
     await tap(find.text('Close').last);
-    final appDot = find.bySemanticsLabel(RegExp('Needs your review'));
+    // The App's Yours card says the update waits and offers Review.
+    final card = find.byKey(const Key('connected-app-item-garden'));
+    final appDot = find.descendant(
+      of: card,
+      matching: find.byKey(const Key('app-card-attention-dot')),
+    );
+    final status = find.descendant(
+      of: card,
+      matching: find.text('Update needs your approval'),
+    );
+    final review = find.descendant(
+      of: card,
+      matching: find.byKey(const Key('app-card-action')),
+    );
     expect(appDot, findsOneWidget);
-    await tap(find.byKey(const Key('connected-app-review-permissions-garden')));
+    expect(status, findsOneWidget);
+    expect(
+      find.descendant(of: review, matching: find.text('Review')),
+      findsOneWidget,
+    );
+    await tap(review);
     expect(
       find.byKey(const Key('connected-app-installed-detail')),
       findsOneWidget,
@@ -142,10 +160,9 @@ void main() {
     );
     await tap(find.text('Close').last);
     expect(appDot, findsNothing);
-    expect(
-      find.byKey(const Key('connected-app-review-permissions-garden')),
-      findsNothing,
-    );
+    expect(status, findsNothing);
+    expect(review, findsNothing);
+    expect(card, findsOneWidget);
     await tap(find.byKey(const Key('apps-mobile-back')));
     await openServerPopover(tester, flush: fixture.flush);
     expect(find.byKey(dot), findsNothing);

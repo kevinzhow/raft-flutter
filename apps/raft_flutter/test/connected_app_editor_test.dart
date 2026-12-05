@@ -70,6 +70,8 @@ Future<(WorkspaceController, _Adapter)> _fixture() async {
   return (w, a);
 }
 
+const _card = ValueKey('connected-app-item-app-1');
+
 Widget _host(Widget child) => MaterialApp(
   theme: raftTheme(),
   home: Scaffold(body: child),
@@ -107,14 +109,14 @@ void _routes(_Adapter a, List<Map<String, dynamic>> apps) {
 Future<void> _mount(
   WidgetTester t,
   WorkspaceController w, {
-  bool openMyApps = true,
+  bool openYours = true,
 }) async {
   await t.pumpWidget(
     _host(SingleChildScrollView(child: IntegrationsView(controller: w))),
   );
   await t.pumpAndSettle();
-  if (openMyApps) {
-    await t.tap(find.byKey(const ValueKey('connected-apps-tab-my-apps')));
+  if (openYours) {
+    await t.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
     await t.pumpAndSettle();
   }
 }
@@ -176,7 +178,7 @@ void main() {
       apps.add(created);
       return {'client': created, 'clientSecret': 'shown-once-secret'};
     };
-    await _mount(t, w, openMyApps: false);
+    await _mount(t, w, openYours: false);
     await _openRegistration(t);
     expect(find.byKey(editor), findsOneWidget);
     expect(find.text('Create Raft app'), findsOneWidget);
@@ -219,7 +221,7 @@ void main() {
     expect(post.data['allowedScopes'], ['openid', 'profile', 'identity']);
     expect(post.data['category'], 'Other');
     expect(post.data.containsKey('clientId'), isFalse);
-    // The editor closed, My apps lists the app, the secret strip is shown.
+    // The editor closed, Yours lists the app, the secret strip is shown.
     expect(find.byKey(editor), findsNothing);
     expect(find.text('Brand new'), findsOneWidget);
     expect(find.text('shown-once-secret'), findsOneWidget);
@@ -235,7 +237,7 @@ void main() {
         'error': 'Client ID already exists',
       };
       a.statuses['POST /integrations/clients'] = 409;
-      await _mount(t, w, openMyApps: false);
+      await _mount(t, w, openYours: false);
       await _openRegistration(t);
       await t.enterText(find.byKey(const ValueKey('connected-app-name')), 'X');
       await t.tap(find.byKey(submit));
@@ -254,15 +256,16 @@ void main() {
     _routes(a, [Map<String, dynamic>.from(_app)]);
     a.routes['PATCH /integrations/clients/app-1'] = (o) => {..._app, ...o.data};
     await _mount(t, w);
-    final intro = find.textContaining('Raft Apps this server builds.');
-    final introStyle = t.widget<Text>(intro).style!;
-    expect(introStyle.fontSize! * introStyle.height!, 18);
-    final visibility = find.widgetWithText(RaftBadge, 'Private');
+    // Web 1.45: an App built here and not installed is a Yours card that
+    // says where it came from; the card opens its editor.
     expect(
-      t.widget<RaftBadge>(visibility).appearance,
-      RaftBadgeRecipeAppearance.soft,
+      find.descendant(
+        of: find.byKey(_card),
+        matching: find.text('Built in-house'),
+      ),
+      findsOneWidget,
     );
-    await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+    await t.tap(find.byKey(_card));
     await t.pumpAndSettle();
     expect(find.byKey(editor), findsOneWidget);
     expect(find.text('Edit db9 Drive'), findsOneWidget);
@@ -279,7 +282,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(editor), findsNothing);
     expect(a.calls.where((call) => call.method == 'PATCH'), isEmpty);
-    await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+    await t.tap(find.byKey(_card));
     await t.pumpAndSettle();
     await t.enterText(
       find.byKey(const ValueKey('connected-app-name')),
@@ -347,7 +350,7 @@ void main() {
       _,
     ) => {'ok': true};
     await _mount(t, w);
-    await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+    await t.tap(find.byKey(_card));
     await t.pumpAndSettle();
     final input = find.byKey(
       const ValueKey('connected-app-share-target-input'),
@@ -441,7 +444,7 @@ void main() {
     final (w, a) = (await t.runAsync(_fixture))!;
     addTearDown(w.dispose);
     _routes(a, []);
-    await _mount(t, w, openMyApps: false);
+    await _mount(t, w, openYours: false);
     await _openRegistration(t);
     expect(t.getSize(find.byType(RaftDialogHeader)).height, closeTo(44, 1));
     final profileItem = find.widgetWithText(RaftSettingsSidebarItem, 'Profile');
@@ -474,12 +477,12 @@ void main() {
     final (w, a) = (await t.runAsync(_fixture))!;
     addTearDown(w.dispose);
     _routes(a, [Map<String, dynamic>.from(_app)]);
-    await _mount(t, w, openMyApps: false);
+    await _mount(t, w, openYours: false);
     await t.tap(find.byKey(const ValueKey('connected-apps-scope-select')));
     await t.pumpAndSettle();
-    await t.tap(find.text('Developer'));
+    await t.tap(find.text('Yours').last);
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+    await t.tap(find.byKey(_card));
     await t.pumpAndSettle();
 
     final close = find.bySemanticsLabel('Close app form');
@@ -521,7 +524,7 @@ void main() {
       'clientSecret': 'rotated-secret',
     };
     await _mount(t, w);
-    await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+    await t.tap(find.byKey(_card));
     await t.pumpAndSettle();
     final button = find.byKey(
       const ValueKey('connected-app-regenerate-secret-button'),
@@ -564,7 +567,7 @@ void main() {
       return {'ok': true};
     };
     await _mount(t, w);
-    await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+    await t.tap(find.byKey(_card));
     await t.pumpAndSettle();
     final card = find.byKey(const ValueKey('connected-app-delete-card'));
     await t.ensureVisible(card);
@@ -589,7 +592,7 @@ void main() {
     );
     expect(copyInset, 0);
     expect(find.byKey(editor), findsNothing);
-    expect(find.text('No Raft Apps yet'), findsOneWidget);
+    expect(find.text('No apps yet'), findsOneWidget);
   });
 
   testWidgets('a revoked permission closes the editor and drops private rows', (
@@ -603,7 +606,7 @@ void main() {
     };
     a.statuses['PATCH /integrations/clients/app-1'] = 403;
     await _mount(t, w);
-    await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+    await t.tap(find.byKey(_card));
     await t.pumpAndSettle();
     await t.tap(find.byKey(submit));
     await t.pumpAndSettle();
@@ -636,7 +639,7 @@ void main() {
           return {'signing_secret': 'whsec_once'};
         };
     await _mount(t, w);
-    await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+    await t.tap(find.byKey(_card));
     await t.pumpAndSettle();
     final toggle = find.byKey(const ValueKey('app-notifications-enabled'));
     await t.ensureVisible(toggle);
@@ -695,7 +698,7 @@ void main() {
       return <String, dynamic>{};
     };
     await _mount(t, w);
-    await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+    await t.tap(find.byKey(_card));
     await t.pumpAndSettle();
     final toggle = find.byKey(const ValueKey('app-notifications-enabled'));
     await t.ensureVisible(toggle);
@@ -732,7 +735,7 @@ void main() {
       return {'signing_secret': 'rotated-once'};
     };
     await _mount(t, w);
-    await t.tap(find.byKey(const ValueKey('connected-app-action-app-1')));
+    await t.tap(find.byKey(_card));
     await t.pumpAndSettle();
     final rotate = find.text('Rotate secret');
     await t.ensureVisible(rotate);

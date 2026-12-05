@@ -53,9 +53,7 @@ Future<SurfaceProbe> _open(WidgetTester tester, Size size, String id) async {
   );
   await tap(
     tester,
-    agent
-        ? find.text('Change connection')
-        : key('connected-app-action-mcp-$appId'),
+    agent ? find.text('Change connection') : key('connected-app-item-$appId'),
   );
   if (menu) {
     await tap(tester, key('mcp-connection-actions-primary'));

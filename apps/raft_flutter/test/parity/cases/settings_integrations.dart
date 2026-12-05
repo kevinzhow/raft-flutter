@@ -165,14 +165,15 @@ final Map<String, ParityCase> settingsIntegrationsCases = {
       if (scope.hitTestable().evaluate().isNotEmpty) {
         await t.tap(scope);
         await t.pumpAndSettle();
-        await t.tap(find.text('Marketplace').hitTestable());
+        await t.tap(find.text('Discover').hitTestable());
       } else {
-        await t.tap(
-          find.byKey(const ValueKey('connected-apps-tab-marketplace')),
-        );
+        await t.tap(find.byKey(const ValueKey('connected-apps-tab-discover')));
       }
       await t.pump(const Duration(milliseconds: 400));
-      await t.tap(find.byKey(const ValueKey('connected-app-market_slack')));
+      await t.tap(
+        find.byKey(const ValueKey('apps-marketplace-row-app:market_slack')),
+        warnIfMissed: false,
+      );
       await t.pump(const Duration(milliseconds: 400));
       expect(
         find.byKey(const ValueKey('connected-app-detail')),

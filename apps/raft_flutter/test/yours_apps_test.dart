@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/app_view.dart';
 import 'package:raft_flutter/features/yours_apps.dart';
+import 'package:raft_ui/raft_ui.dart' show RaftConnectedAppsTab;
 
 const _manager = AppViewContext(
   serverId: 'here',
@@ -180,5 +181,17 @@ void main() {
     expect(ids(AppOrigin.url), ['feishu']);
     expect(ids(AppOrigin.marketplace), ['waiting', 'notion', 'market']);
     expect(ids(AppOrigin.shared), isEmpty);
+  });
+
+  test("a link's ?tab= names a scope, the old tab names included", () {
+    for (final value in ['yours', 'installed', ' MyApps ']) {
+      expect(appsScopeFromTab(value), RaftConnectedAppsTab.yours);
+    }
+    for (final value in ['discover', 'Marketplace']) {
+      expect(appsScopeFromTab(value), RaftConnectedAppsTab.discover);
+    }
+    for (final value in ['constructor', '', null]) {
+      expect(appsScopeFromTab(value), isNull);
+    }
   });
 }

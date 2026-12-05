@@ -72,14 +72,13 @@ void main() {
     await tester.pumpAndSettle();
     if (calls.isEmpty) {
       await tester.tap(
-        find.byKey(const ValueKey('connected-apps-tab-marketplace')),
+        find.byKey(const ValueKey('connected-apps-tab-discover')),
       );
       await tester.pumpAndSettle();
     }
 
-    expect(calls, [
-      {'sort': 'installs'},
-    ]);
+    // Web 1.45 discoverListingParams: category, q and cursor only; no sort.
+    expect(calls, [<String, dynamic>{}]);
     expect(find.text('Garden Planner'), findsOneWidget);
     final more = find.text('Load more');
     await tester.ensureVisible(more);
@@ -97,8 +96,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calls.skip(1), [
-      {'sort': 'installs', 'cursor': 'next-page'},
-      {'sort': 'installs', 'cursor': 'next-page'},
+      {'cursor': 'next-page'},
+      {'cursor': 'next-page'},
     ]);
     expect(find.text('Garden Planner'), findsOneWidget);
     expect(find.text('Garden Journal'), findsOneWidget);

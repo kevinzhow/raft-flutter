@@ -229,6 +229,8 @@ void main() {
   });
 
   group('app details', () {
+    /// Opens [listing]'s detail: its Discover card's listing detail, or for
+    /// an installed App its Yours card's installed detail.
     Future<IntegAdapter> openIntegrations(
       WidgetTester t,
       Map<String, dynamic> listing,
@@ -264,9 +266,20 @@ void main() {
       addTearDown(t.view.reset);
       await t.pumpWidget(integHost(IntegrationsView(controller: w)));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-marketplace')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('connected-app-app1')));
+      if (installed) {
+        await t.tap(
+          find.byKey(const ValueKey('connected-app-item-app1')),
+          warnIfMissed: false,
+        );
+      } else {
+        await t.tap(find.byKey(const ValueKey('connected-apps-tab-discover')));
+        await t.pumpAndSettle();
+        // Without the listings endpoint a card is keyed by the App's id.
+        await t.tap(
+          find.byKey(const ValueKey('apps-marketplace-row-app1')),
+          warnIfMissed: false,
+        );
+      }
       await t.pumpAndSettle();
       return a;
     }
@@ -360,8 +373,15 @@ void main() {
       t,
     ) async {
       await openIntegrations(t, _listing(installedAt: 'x'));
+      final detail = find.byKey(
+        const ValueKey('connected-app-installed-detail'),
+      );
+      expect(detail, findsOneWidget);
       expect(
-        find.byKey(const ValueKey('app-installation-setup')),
+        find.descendant(
+          of: detail,
+          matching: find.byKey(const ValueKey('app-installation-setup')),
+        ),
         findsOneWidget,
       );
     });

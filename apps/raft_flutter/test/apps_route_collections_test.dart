@@ -13,9 +13,11 @@ import 'package:raft_ui/raft_ui.dart';
 import 'parity/cases/screens/screen_fixture.dart';
 
 void main() {
-  for (final (viewport, toolbarHeight, nameSize, bylineSize) in [
-    (const Size(390, 844), 72.0, 16.0, 13.0),
-    (const Size(1280, 900), 34.0, 14.0, 12.0),
+  // Web 1.45 AppCard: the name is CardTitle (16/24, 14/22 on a desktop);
+  // the source line is Text.Sans caption (text-xs/4) at every width.
+  for (final (viewport, toolbarHeight, nameSize) in [
+    (const Size(390, 844), 72.0, 16.0),
+    (const Size(1280, 900), 34.0, 14.0),
   ]) {
     testWidgets('Apps toolbar and card text match the Web at $viewport', (
       tester,
@@ -23,7 +25,17 @@ void main() {
       final client = ScreenFixtureClient(
         (method, path, _) => switch (path) {
           '/mcp/apps' => {'apps': <Object?>[]},
-          '/integrations/marketplace' => [_installed('Garden Journal')],
+          '/integrations/marketplace' => [
+            {
+              ..._installed('Garden Journal'),
+              'privateShared': false,
+              'publisherName': 'Octo Labs',
+              'marketplaceInstallBadge': {
+                'kind': 'bucket',
+                'bucket': '100_plus',
+              },
+            },
+          ],
           '/integrations/marketplace/listings' => {'items': [], 'total': 0},
           _ => const <Object?>[],
         },
@@ -51,22 +63,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.getSize(find.byType(RaftFitToolbar)).height, toolbarHeight);
-      final card = find.ancestor(
-        of: find.text('Garden Journal'),
-        matching: find.byType(RaftCard),
+      final card = find.byKey(
+        const ValueKey('connected-app-item-garden-journal'),
       );
-      final byline = find.descendant(
+      final source = find.descendant(
         of: card,
-        matching: find.text('Other · by Third-party developer'),
+        matching: find.byKey(const ValueKey('app-card-source')),
       );
-      final nameStyle = tester
-          .widget<RaftUnderlinedText>(find.byType(RaftUnderlinedText))
-          .style!;
-      final bylineStyle = tester.widget<Text>(byline).style!;
+      expect(tester.widget<Text>(source).data, 'By Octo Labs · 100+ servers');
+      final nameStyle = _drawn(
+        tester,
+        find.descendant(of: card, matching: find.text('Garden Journal')),
+      );
+      final sourceStyle = _drawn(tester, source);
       await tester.pumpWidget(const SizedBox.shrink());
       expect(nameStyle.fontSize, nameSize);
-      expect(bylineStyle.fontSize, bylineSize);
-      expect(bylineStyle.height! * bylineStyle.fontSize!, 18);
+      expect(sourceStyle.fontSize, 12);
+      expect(sourceStyle.height! * sourceStyle.fontSize!, 16);
     });
   }
 
@@ -114,7 +127,7 @@ void main() {
       tester.widget<Text>(count).style!.fontFamily,
       RaftTokens.of(tester.element(count)).monoFont,
     );
-    await tester.tap(find.text('Marketplace'));
+    await tester.tap(find.text('Discover'));
     await tester.pumpAndSettle();
     expect(find.byKey(scope), findsOneWidget);
     expect(find.text('No apps in the Marketplace yet'), findsOneWidget);
@@ -163,9 +176,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Garden Journal'), findsOneWidget);
-      final app = find.ancestor(
-        of: find.text('Garden Journal'),
-        matching: find.byType(RaftCard),
+      final app = find.byKey(
+        const ValueKey('connected-app-item-garden-journal'),
       );
       expect(tester.getTopLeft(app).dx, 20);
       expect(reads, 1);
@@ -239,9 +251,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(listingsReads, 1);
-    final browse = find.ancestor(
-      of: find.text('Browse marketplace'),
-      matching: find.byType(RaftButton),
+    final browse = find.byKey(const ValueKey('apps-browse-discover'));
+    expect(
+      find.descendant(of: browse, matching: find.text('Browse apps')),
+      findsOneWidget,
     );
     expect(
       tester.widget<RaftButton>(browse).uiVariant,
@@ -252,19 +265,15 @@ void main() {
 
     expect(listingsReads, 2);
     expect(find.text('No apps in the Marketplace yet'), findsOneWidget);
-    expect(
-      find.text('Apps appear here once Raft has reviewed them.'),
-      findsOneWidget,
-    );
-    expect(find.text('Browse marketplace'), findsNothing);
+    expect(find.text('Browse apps'), findsNothing);
 
-    final type = find.byKey(const ValueKey('apps-filter-type'));
+    // Web 1.45 Discover has one filter, its Category (no Type); Clear all
+    // follows it once it narrows the list.
+    expect(find.byKey(const ValueKey('apps-filter-type')), findsNothing);
+    const clearAll = ValueKey('apps-filter-clear-all');
+    expect(find.byKey(clearAll), findsNothing);
     final category = find.byKey(
       const ValueKey('connected-apps-category-filter'),
-    );
-    expect(
-      tester.getTopLeft(type).dx,
-      lessThan(tester.getTopLeft(category).dx),
     );
     await tester.tap(category);
     await tester.pumpAndSettle();
@@ -284,9 +293,12 @@ void main() {
     } finally {
       semantics.dispose();
     }
+    expect(listingsReads, 3);
+    expect(find.text('No marketplace apps match this view'), findsOneWidget);
+    expect(find.text('Nothing matches Communication.'), findsOneWidget);
     expect(
       tester.getTopLeft(category).dx,
-      lessThan(tester.getTopLeft(type).dx),
+      lessThan(tester.getTopLeft(find.byKey(clearAll)).dx),
     );
   });
 
@@ -322,7 +334,7 @@ void main() {
         home: Scaffold(body: AppsRoute(workspace: workspace)),
       ),
     );
-    const placeholders = ValueKey('apps-installed-loading-collection');
+    const placeholders = ValueKey('apps-yours-loading-collection');
     await tester.pump(const Duration(milliseconds: 999));
     expect(find.byKey(placeholders), findsNothing);
     await tester.pump(const Duration(milliseconds: 1));
@@ -331,7 +343,7 @@ void main() {
     clients.complete([]);
     await tester.pumpAndSettle();
     expect(find.byKey(placeholders), findsNothing);
-    expect(find.text('No apps installed yet'), findsOneWidget);
+    expect(find.text('No apps yet'), findsOneWidget);
   });
 
   testWidgets('Marketplace Retry reads listings and replaces the error', (
@@ -351,14 +363,10 @@ void main() {
                 {
                   'kind': 'app',
                   'id': 'app:garden-journal',
-                  'app': {
-                    ..._installed('Garden Journal'),
-                    'installedAt': null,
-                    'marketplaceInstallBadge': {
-                      'kind': 'bucket',
-                      'bucket': '100_plus',
-                    },
-                  },
+                  'installed': false,
+                  'installBucket': '100_plus',
+                  'publisherName': 'Octo Labs',
+                  'app': {..._installed('Garden Journal'), 'installedAt': null},
                 },
               ],
               'total': 1,
@@ -391,7 +399,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Browse marketplace'));
+    await tester.tap(find.byKey(const ValueKey('apps-browse-discover')));
     await tester.pumpAndSettle();
 
     const failure = ValueKey('apps-marketplace-load-failed');
@@ -405,19 +413,27 @@ void main() {
     expect(listingQueries, hasLength(3));
     expect(listingQueries.last, listingQueries[1]);
     expect(find.byKey(failure), findsNothing);
-    final card = find.byKey(const ValueKey('connected-app-garden-journal'));
+    final card = find.byKey(
+      const ValueKey('apps-marketplace-row-app:garden-journal'),
+    );
     final count = find.text('Showing 1 / 1');
     expect(card, findsOneWidget);
     expect(tester.getTopLeft(count).dy - tester.getBottomLeft(card).dy, 12);
     final countStyle = tester.widget<Text>(count).style!;
-    final nameStyle = tester.widget<Text>(find.text('Garden Journal')).style!;
-    final installs = find.text('100+ installs');
-    expect(installs, findsOneWidget);
-    final badgeStyle = tester.widget<Text>(installs).style!;
-    final monoFamily = RaftTokens.of(tester.element(installs)).monoFont;
+    final nameStyle = _drawn(tester, find.text('Garden Journal'));
+    // Web 1.45 AppCard: how widely it is used is part of the sans source
+    // line, no longer a mono installs badge.
+    final source = find.descendant(
+      of: card,
+      matching: find.text('By Octo Labs · 100+ servers'),
+    );
+    expect(source, findsOneWidget);
+    expect(find.text('100+ installs'), findsNothing);
+    final sourceStyle = _drawn(tester, source);
+    final monoFamily = RaftTokens.of(tester.element(source)).monoFont;
     await tester.pumpWidget(const SizedBox.shrink());
     expect(nameStyle.fontSize, 14);
-    expect(badgeStyle.fontFamily, monoFamily);
+    expect(sourceStyle.fontFamily, isNot(monoFamily));
     expect(countStyle.fontFamily, monoFamily);
   });
 }
@@ -429,3 +445,11 @@ Map<String, Object?> _installed(String name) => {
   'publishStatus': 'published',
   'installedAt': '2026-11-20T00:00:00Z',
 };
+
+/// The style a text is drawn with, its theme's included.
+TextStyle _drawn(WidgetTester tester, Finder text) => tester
+    .widget<RichText>(
+      find.descendant(of: text, matching: find.byType(RichText)),
+    )
+    .text
+    .style!;

@@ -164,7 +164,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(
-        find.byKey(const ValueKey('connected-apps-tab-marketplace')),
+        find.byKey(const ValueKey('connected-apps-tab-discover')),
       );
       await tester.pumpAndSettle();
       expect(listingReads, 1);
@@ -214,8 +214,21 @@ void main() {
       expect(find.text('Update waiting for approval.'), findsNothing);
       await tester.tap(find.text('Close').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Garden'));
+      final card = find.byKey(const ValueKey('connected-app-item-app-1'));
+      // Approved: the card no longer says the update waits.
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.byKey(const ValueKey('app-card-status')),
+        ),
+        findsNothing,
+      );
+      await tester.tap(card);
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('connected-app-installed-detail')),
+        findsOneWidget,
+      );
       expect(approve, findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },

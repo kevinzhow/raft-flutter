@@ -1,6 +1,8 @@
 // Web 1.45 features/apps/yoursApps.ts: every App this Server has under
 // Yours, once each, as the card's view plus the record its detail or editor
 // takes. Pure: the page hands in what it read.
+import 'package:raft_ui/raft_ui.dart' show RaftConnectedAppsTab;
+
 import 'app_view.dart';
 
 /// An App this Server uses or builds, as IntegrationsSection's
@@ -185,3 +187,17 @@ List<YoursApp> filterYoursApps(
         app,
   ];
 }
+
+/// The address parameter a link names the Apps scope with (Web
+/// `APPS_SCOPE_PARAM`).
+const appsScopeParam = 'tab';
+
+/// The scope a `?tab=` value names, the old tab names included (Installed
+/// and Developer are Yours, the Marketplace is Discover), or null when it
+/// names none (Web appsScope.ts).
+RaftConnectedAppsTab? appsScopeFromTab(String? value) =>
+    switch (value?.trim().toLowerCase()) {
+      'yours' || 'installed' || 'myapps' => RaftConnectedAppsTab.yours,
+      'discover' || 'marketplace' => RaftConnectedAppsTab.discover,
+      _ => null,
+    };

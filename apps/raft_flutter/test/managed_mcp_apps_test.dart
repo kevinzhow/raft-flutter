@@ -174,7 +174,7 @@ void main() {
     );
 
     await mount(tester, client);
-    final edit = key('connected-app-action-mcp-$appId');
+    final edit = key('connected-app-item-$appId');
     await tap(tester, edit);
     expect(find.text('Something went wrong. Try again.'), findsOneWidget);
     await tester.binding.handlePopRoute();

@@ -79,10 +79,12 @@ void main() {
                   context: context,
                   barrierDismissible: false,
                   builder: (modal) => RaftConnectedAppDetailCard(
-                    eyebrow: 'App detail',
-                    name: 'Garden',
-                    initials: 'G',
-                    byline: 'By Garden Team',
+                    head: const RaftConnectedAppDetailHead(
+                      eyebrow: 'App detail',
+                      name: 'Garden',
+                      initials: 'G',
+                      byline: 'By Garden Team',
+                    ),
                     onClose: () => Navigator.of(modal).pop(),
                     closeLabel: 'Close app detail',
                     sections: [

@@ -400,9 +400,11 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-marketplace')));
+      await t.tap(find.byKey(const ValueKey('connected-apps-tab-discover')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('connected-app-app-record-1')));
+      await t.tap(
+        find.byKey(const ValueKey('apps-marketplace-row-app-record-1')),
+      );
       await t.pumpAndSettle();
       expect(client.user, isNotNull);
       return server;

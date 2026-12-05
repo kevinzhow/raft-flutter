@@ -111,7 +111,8 @@ Future<void> verifyManagementFlow(
     appId = ownApps.cast<Map>().singleWhere(
       (a) => a['name'] == 'Native app $marker',
     )['id'];
-    await _tap(tester, find.byKey(ValueKey('connected-app-action-$appId')));
+    // An App built here and not installed here: its card opens its editor.
+    await _tap(tester, find.byKey(ValueKey('connected-app-item-$appId')));
     await _until(
       tester,
       () => find
@@ -137,7 +138,8 @@ Future<void> verifyManagementFlow(
         .singleWhere((a) => a['id'] == appId);
     expect(saved['description'], 'Native app metadata updated');
     await capture('linux-app-management');
-    await _tap(tester, find.byKey(ValueKey('connected-app-action-$appId')));
+    // An App built here and not installed here: its card opens its editor.
+    await _tap(tester, find.byKey(ValueKey('connected-app-item-$appId')));
     await _tap(
       tester,
       find.descendant(

@@ -41,23 +41,20 @@ class _AppsPreviewState extends State<_AppsPreview> {
   @override
   Widget build(BuildContext context) => RaftConnectedAppsSection(
     scrollable: true,
-    tab: RaftConnectedAppsTab.myApps,
-    counts: (marketplace: 0, installed: 0, myApps: 1000),
+    tab: RaftConnectedAppsTab.yours,
+    counts: (yours: 1000, discover: 0),
     onTab: (_) {},
     searchController: search,
     onSearch: (_) => setState(() {}),
-    category: 'all',
-    categories: const [('all', 'All categories')],
-    onCategory: (_) {},
-    rows: [
+    cards: [
       for (var i = 0; i < 1000; i++)
         if ('Application $i'.toLowerCase().contains(search.text.toLowerCase()))
-          RaftConnectedAppRow(
-            id: '$i',
+          RaftAppCard(
             name: 'Application $i',
             initials: 'AP',
-            meta: 'Workspace application',
+            source: 'Built in-house',
             description: i.isEven ? 'One short description.' : 'A longer description that wraps at narrow widths and keeps each grid pair the same height.',
+            onOpen: () {},
           ),
     ],
   );

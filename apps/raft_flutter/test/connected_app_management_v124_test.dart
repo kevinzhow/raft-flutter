@@ -88,7 +88,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('the installed card homepage opens in the external browser', (
+  testWidgets('the installed detail homepage opens in the external browser', (
     tester,
   ) async {
     const homepage = 'https://app.example.invalid/';
@@ -115,6 +115,12 @@ void main() {
       return const <Object>[];
     });
     await _mount(tester, client);
+    // The card has no homepage; the installed detail's head links it.
+    await _tap(tester, find.byKey(const ValueKey('connected-app-item-garden')));
+    expect(
+      find.byKey(const ValueKey('connected-app-detail-tagline')),
+      findsOneWidget,
+    );
     await _tap(tester, find.text('app.example.invalid'));
     await tester.pumpWidget(const SizedBox.shrink());
     expect(launches, [homepage]);
@@ -130,7 +136,8 @@ void main() {
               'name': 'Garden Calendar',
               'category': 'Productivity & Collaboration',
               'description': 'Plans garden work',
-              'source': {'kind': 'official', 'maintainedByRaft': true},
+              // Server wire: a service Raft maintains is a template.
+              'source': {'kind': 'template', 'maintainedByRaft': true},
             },
           ],
         };
@@ -138,13 +145,19 @@ void main() {
       return const <Object>[];
     });
     await _mount(tester, client);
-    expect(find.text('Garden Calendar'), findsOneWidget);
-    expect(find.textContaining('Maintained by Raft'), findsOneWidget);
-    expect(find.text('MCP'), findsOneWidget);
+    final card = find.byKey(const ValueKey('connected-app-item-calendar-mcp'));
+    expect(
+      find.descendant(of: card, matching: find.text('Garden Calendar')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('Listed by Raft')),
+      findsOneWidget,
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('an app built here appears in Installed after installation', (
+  testWidgets('an app built here opens as installed after installation', (
     tester,
   ) async {
     final client = _AppsClient((method, path, _) {
@@ -162,14 +175,24 @@ void main() {
       return const <Object>[];
     });
     await _mount(tester, client);
+    // Yours holds both: the installed one and the one only built here.
     expect(find.text('Garden Irrigation'), findsOneWidget);
-    expect(find.text('Garden Notes'), findsNothing);
+    expect(find.text('Garden Notes'), findsOneWidget);
+    final detail = find.byKey(const ValueKey('connected-app-installed-detail'));
+    final editor = find.byKey(const ValueKey('connected-app-editor'));
     await _tap(
       tester,
-      find.byKey(const ValueKey('connected-apps-tab-my-apps')),
+      find.byKey(const ValueKey('connected-app-item-irrigation')),
     );
-    expect(find.text('Garden Notes'), findsOneWidget);
-    expect(find.text('Garden Irrigation'), findsOneWidget);
+    expect(detail, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('connected-app-installed-edit')),
+      findsOneWidget,
+    );
+    await _tap(tester, find.text('Close').last);
+    await _tap(tester, find.byKey(const ValueKey('connected-app-item-garden')));
+    expect(detail, findsNothing);
+    expect(editor, findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -197,15 +220,15 @@ void main() {
       return const <Object>[];
     });
     await _mount(tester, client);
-    final myApps = find.byKey(const ValueKey('connected-apps-tab-my-apps'));
-    final edit = find.byKey(const ValueKey('connected-app-action-garden'));
+    final yours = find.byKey(const ValueKey('connected-apps-tab-yours'));
+    // Built here and not installed: its card opens its editor.
+    final edit = find.byKey(const ValueKey('connected-app-item-garden'));
     final editor = find.byKey(const ValueKey('connected-app-editor'));
     final enabled = find.text('Post as the app');
     final installedLink = find.byKey(
       const ValueKey('connected-app-bot-editor-installed'),
     );
-    expect(find.text('Garden Notes'), findsNothing);
-    await _tap(tester, myApps);
+    await _tap(tester, yours);
     await _tap(tester, edit);
     expect(enabled, findsOneWidget);
     final description = find.textContaining('Allow this app to post');
@@ -223,8 +246,11 @@ void main() {
     expect(client.patches[path], isNull);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.text('Garden Notes'), findsNothing);
-    await _tap(tester, myApps);
+    expect(
+      find.byKey(const ValueKey('connected-app-installed-detail')),
+      findsNothing,
+    );
+    await _tap(tester, yours);
     await _tap(tester, edit);
     await _tap(tester, enabled);
     expect(installedLink, findsNothing);
@@ -262,7 +288,13 @@ void main() {
       return const <Object>[];
     });
     await _mount(tester, client);
-    final uninstall = find.byKey(const ValueKey('connected-app-action-garden'));
+    final card = find.byKey(const ValueKey('connected-app-item-garden'));
+    final detail = find.byKey(const ValueKey('connected-app-installed-detail'));
+    final uninstall = find.byKey(
+      const ValueKey('connected-app-installed-uninstall'),
+    );
+    await _tap(tester, card);
+    expect(find.text('Remove from Garden'), findsOneWidget);
     await _tap(tester, uninstall);
     final confirmation = find.byKey(
       const ValueKey('connected-app-uninstall-dialog'),
@@ -296,8 +328,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(confirmation, findsNothing);
+    // The failure shows in the detail, which stays open; no Retry.
     final failure = find.text('Failed to uninstall marketplace app');
-    expect(failure, findsOneWidget);
+    expect(find.descendant(of: detail, matching: failure), findsOneWidget);
     expect(
       find.descendant(
         of: find.ancestor(of: failure, matching: find.byType(RaftBanner)),
@@ -305,7 +338,11 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.text('Garden Notes'), findsOneWidget);
+    expect(card, findsOneWidget);
+    expect(
+      tester.widget<RaftConnectedAppButton>(uninstall).onPressed,
+      isNotNull,
+    );
 
     await _tap(tester, uninstall);
     expect(failure, findsNothing);
@@ -318,6 +355,8 @@ void main() {
     succeeded.complete(null);
     await tester.pumpAndSettle();
     expect(confirmation, findsNothing);
+    expect(detail, findsNothing);
+    expect(card, findsNothing);
     expect(find.text('Garden Notes'), findsNothing);
     expect(requests, 2);
     expect(failure, findsNothing);
@@ -350,9 +389,12 @@ void main() {
     await _mount(tester, client);
     await _tap(
       tester,
-      find.byKey(const ValueKey('connected-apps-tab-marketplace')),
+      find.byKey(const ValueKey('connected-apps-tab-discover')),
     );
-    await _tap(tester, find.byKey(const ValueKey('connected-app-garden')));
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('apps-marketplace-row-app:garden')),
+    );
     final detail = find.byKey(const ValueKey('connected-app-detail'));
     tester.view.physicalSize = const Size(600, 944);
     await tester.pumpAndSettle();
@@ -428,9 +470,12 @@ void main() {
       await _mount(tester, client);
       await _tap(
         tester,
-        find.byKey(const ValueKey('connected-apps-tab-marketplace')),
+        find.byKey(const ValueKey('connected-apps-tab-discover')),
       );
-      await _tap(tester, find.text('Garden Notes'));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('apps-marketplace-row-app:garden')),
+      );
       final live = tester.getTopLeft(find.text('Live now'));
       final submitted = tester.getTopLeft(find.text('Submitted for review'));
       expect(submitted.dy, live.dy);
@@ -479,9 +524,12 @@ void main() {
     await _mount(tester, client);
     await _tap(
       tester,
-      find.byKey(const ValueKey('connected-apps-tab-marketplace')),
+      find.byKey(const ValueKey('connected-apps-tab-discover')),
     );
-    await _tap(tester, find.text('Garden Notes'));
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('apps-marketplace-row-app:garden')),
+    );
     expect(find.byKey(const ValueKey('connected-app-detail')), findsOneWidget);
     final install = find.byKey(const ValueKey('connected-app-install'));
     expect(tester.widget<RaftConnectedAppButton>(install).onPressed, isNull);
@@ -529,7 +577,10 @@ void main() {
       return const <Object>[];
     });
     await _mount(tester, client);
-    await _tap(tester, find.text('Irrigation'));
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('connected-app-item-irrigation')),
+    );
     final pending = find.ancestor(
       of: find.text('Don’t add'),
       matching: find.byType(RaftBanner),
@@ -597,7 +648,10 @@ void main() {
       return const <Object>[];
     });
     await _mount(tester, client);
-    await _tap(tester, find.text('Irrigation'));
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('connected-app-item-irrigation')),
+    );
     const failure = 'Permission details could not be loaded';
     final notice = find.descendant(
       of: find.byKey(const ValueKey('connected-app-installed-detail')),
@@ -607,7 +661,12 @@ void main() {
     expect(tester.getTopLeft(notice).dy, lessThan(tester.getTopLeft(bot).dy));
     final login = find.text('Login with Raft access');
     expect(tester.getTopLeft(bot).dx, tester.getTopLeft(login).dx);
-    final section = find.byType(RaftOAuthScopeSummary);
+    // Another Server's App ends with its Remove section, then the footer.
+    final section = find.byKey(const ValueKey('app-remove-section'));
+    expect(
+      tester.getTopLeft(section).dy,
+      greaterThan(tester.getBottomLeft(find.byType(RaftOAuthScopeSummary)).dy),
+    );
     final footer = find.byType(RaftSeparator).last;
     final footerGap =
         tester.getTopLeft(footer).dy - tester.getBottomLeft(section).dy;
@@ -615,7 +674,10 @@ void main() {
     await _tap(tester, find.text('Close').last);
     expect(find.text(failure), findsOneWidget);
     failPermissions = false;
-    await _tap(tester, find.text('Irrigation'));
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('connected-app-item-irrigation')),
+    );
     expect(find.text(failure, skipOffstage: false), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -654,20 +716,32 @@ void main() {
     await _mount(tester, client);
     await _tap(
       tester,
-      find.byKey(const ValueKey('connected-apps-tab-marketplace')),
+      find.byKey(const ValueKey('connected-apps-tab-discover')),
     );
     expect(find.text('Irrigation'), findsOneWidget);
     final reviewNote = find.textContaining('Raft reviews every third-party');
     expect(tester.widget<Text>(reviewNote).style?.fontSize, 13);
-    expect(find.text('Add @sprinkler to Garden'), findsOneWidget);
-    await _tap(tester, find.text('Add @sprinkler to Garden'));
+    // Web 1.45: the card offers no bot; the listing detail does.
+    final add = find.text('Add @sprinkler to Garden');
+    expect(add, findsNothing);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('apps-marketplace-row-app:irrigation')),
+    );
+    final detail = find.byKey(const ValueKey('connected-app-detail'));
+    expect(detail, findsOneWidget);
+    expect(find.descendant(of: detail, matching: add), findsOneWidget);
+    await _tap(tester, add);
     expect(client.posts[botPath], [
       {'action': 'grant'},
     ]);
-    expect(find.byKey(const ValueKey('connected-app-detail')), findsNothing);
-    expect(find.text('Add @sprinkler to Garden'), findsNothing);
-    await _tap(tester, find.text('Irrigation'));
-    expect(find.byKey(const ValueKey('connected-app-detail')), findsOneWidget);
+    // The bot's Add is its own: no install, and the listing stays open.
+    expect(
+      client.posts.keys.where((path) => path.endsWith('/install')),
+      isEmpty,
+    );
+    expect(detail, findsOneWidget);
+    expect(add, findsNothing);
     final handle = tester.widget<RichText>(
       find.descendant(
         of: find.byType(RaftConnectedAppMonoValue),
@@ -693,14 +767,8 @@ void main() {
       return const <Object>[];
     });
     await _mount(tester, client);
-    await _tap(
-      tester,
-      find.byKey(const ValueKey('connected-apps-tab-my-apps')),
-    );
-    await _tap(
-      tester,
-      find.byKey(const ValueKey('connected-app-action-garden')),
-    );
+    await _tap(tester, find.byKey(const ValueKey('connected-apps-tab-yours')));
+    await _tap(tester, find.byKey(const ValueKey('connected-app-item-garden')));
     final input = find.descendant(
       of: find.byKey(const ValueKey('connected-app-name')),
       matching: find.byType(EditableText),
@@ -749,14 +817,8 @@ void main() {
       return const <Object>[];
     });
     await _mount(tester, client);
-    await _tap(
-      tester,
-      find.byKey(const ValueKey('connected-apps-tab-my-apps')),
-    );
-    await _tap(
-      tester,
-      find.byKey(const ValueKey('connected-app-action-garden')),
-    );
+    await _tap(tester, find.byKey(const ValueKey('connected-apps-tab-yours')));
+    await _tap(tester, find.byKey(const ValueKey('connected-app-item-garden')));
     await _tap(tester, find.text('Confirm text'));
     expect(find.textContaining('New Garden Notes'), findsWidgets);
     expect(confirmations, 1);
@@ -799,20 +861,8 @@ void main() {
       platform: TargetPlatform.linux,
       size: const Size(390, 844),
     );
-    final scope = find.byKey(const ValueKey('connected-apps-scope-select'));
-    if (scope.evaluate().isNotEmpty) {
-      await _tap(tester, scope);
-      await _tap(tester, find.text('Developer'));
-    } else {
-      await _tap(
-        tester,
-        find.byKey(const ValueKey('connected-apps-tab-my-apps')),
-      );
-    }
-    await _tap(
-      tester,
-      find.byKey(const ValueKey('connected-app-action-garden')),
-    );
+    // Yours, the page's first scope, holds an App built here.
+    await _tap(tester, find.byKey(const ValueKey('connected-app-item-garden')));
     await _tap(tester, find.text('Withdraw request'));
     expect(client.posts[path], [null]);
     expect(find.byKey(const ValueKey('connected-app-editor')), findsOneWidget);

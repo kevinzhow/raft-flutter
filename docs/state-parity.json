@@ -6031,6 +6031,36 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "packages/raft_ui/lib/src/settings_applications.dart#method:_AppsHeading.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Draws the group heading as a header in the hint footnote style."
+      },
+      "packages/raft_ui/lib/src/settings_applications.dart#method:RaftConnectedAppDetailHead.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Composes the app detail head's identity column and its action Buttons."
+      },
+      "packages/raft_ui/lib/src/settings_applications.dart#class:_AppsHeading": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "The Apps list's group heading (Recommended for {server}, All apps)."
+      },
+      "packages/raft_ui/lib/src/settings_applications.dart#class:RaftConnectedAppDetailHead": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "The app detail head (logo, eyebrow, name, badge, tagline, byline, link, actions), built apart from the card that hosts it."
+      },
       "packages/raft_ui/lib/src/app_card.dart#class:_RenderAppCardLayout": {
         "role": "entry_composition",
         "familyRefs": [
@@ -6046,6 +6076,96 @@
         ],
         "owner": "W45-10-02",
         "reason": "Lays out AppCard's logo, text and button: beside the text from 360px of card, else under it (@[360px]/app-card)."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState._yoursCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Builds one Yours card with what it opens for this viewer."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState._openServiceListing": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Opens DiscoverServiceDetail in the Raft dialog route."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState._discoverCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Builds one Discover listing card with this viewer's open and Add."
+      },
+      "apps/raft_flutter/lib/features/installed_app_detail.dart#function:installedAppSections": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "The installed App detail body, separable from its dialog: permissions, bot, setup, scopes and the Remove section's danger Button."
+      },
+      "apps/raft_flutter/lib/features/installed_app_detail.dart#function:installedAppHead": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 installed App detail head: name, whenToUse tagline, developer, homepage link and Edit Button."
+      },
+      "apps/raft_flutter/lib/features/discover_apps.dart#method:DiscoverServiceDetail.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Hosts the listing's head and sections in RaftConnectedAppDetailCard."
+      },
+      "apps/raft_flutter/lib/features/discover_apps.dart#function:discoverServiceSections": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "W45-10-02",
+        "reason": "The listing detail body: the Add failure Banner, About and Information rows."
+      },
+      "apps/raft_flutter/lib/features/discover_apps.dart#function:discoverServiceHead": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "The listing detail head: name, source byline and the Add Button for managers."
+      },
+      "apps/raft_flutter/lib/features/discover_apps.dart#class:DiscoverServiceDetail": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 DiscoverServiceDetail: a connected service's listing in the shared app detail card."
+      },
+      "apps/raft_flutter/lib/features/app_cards.dart#function:yoursAppCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 YoursAppsList's card: a Yours entry as the RaftAppCard with its source or state line and the state's step."
+      },
+      "apps/raft_flutter/lib/features/app_cards.dart#function:discoverAppCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "button"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 DiscoverAppsList's card: an AppView as the Discover RaftAppCard, with Add, Adding… or Added."
       },
       "packages/raft_ui/lib/src/app_card.dart#method:RaftAppCardSkeleton.build": {
         "role": "entry_composition",
@@ -12055,18 +12175,6 @@
         "owner": "Choice9 design-system alignment",
         "reason": "Reviewed production choice composition/delegation, not a thin-wrapper/no-paint claim or a visual PASS."
       },
-      "apps/raft_flutter/lib/features/integrations_views.dart#class:_InstalledAppPermissions": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/integrations_views.dart#class:_InstalledAppPermissionsState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "apps/raft_flutter/lib/features/integrations_views.dart#class:_IntegrationsState": {
         "role": "entry_composition",
         "familyRefs": [
@@ -12082,18 +12190,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/integrations_views.dart#method:_InstalledAppPermissions.createState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/integrations_views.dart#method:_InstalledAppPermissionsState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState._showEditor": {
         "role": "unresolved",
@@ -32993,12 +33089,6 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
-      "packages/raft_ui/lib/src/settings_applications.dart#class:_AppRowCard": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/settings_applications.dart#class:_Badge": {
         "role": "unresolved",
         "familyRefs": [],
@@ -33017,34 +33107,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/settings_applications.dart#class:_EmptyBox": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#class:_InstallPill": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#class:_LayoutToggle": {
-        "role": "entry_composition",
-        "familyRefs": [
-          "segmented",
-          "select",
-          "toggle_group"
-        ],
-        "owner": "Choice9 design-system alignment",
-        "reason": "Reviewed production choice composition/delegation, not a thin-wrapper/no-paint claim or a visual PASS."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#class:_MarketplaceCard": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/settings_applications.dart#class:_RaftOAuthScopeSummaryState": {
         "role": "unresolved",
         "familyRefs": [],
@@ -33052,12 +33114,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/settings_applications.dart#class:_SliverCollection": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#class:_Summary": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -33157,12 +33213,6 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_AppRowCard.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/settings_applications.dart#method:_Badge.build": {
         "role": "unresolved",
         "familyRefs": [],
@@ -33175,34 +33225,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_EmptyBox.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_InstallPill.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_LayoutToggle.build": {
-        "role": "entry_composition",
-        "familyRefs": [
-          "segmented",
-          "select",
-          "toggle_group"
-        ],
-        "owner": "Choice9 design-system alignment",
-        "reason": "Reviewed production choice composition/delegation, not a thin-wrapper/no-paint claim or a visual PASS."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_MarketplaceCard.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/settings_applications.dart#method:_RaftOAuthScopeSummaryState.build": {
         "role": "unresolved",
         "familyRefs": [],
@@ -33210,12 +33232,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/settings_applications.dart#method:_SliverCollection.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_Summary.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -52302,12 +52318,6 @@
         "owner": "WP-APPS",
         "reason": "Apps mount or composition of existing Raft controls."
       },
-      "packages/raft_ui/lib/src/settings_applications.dart#class:_AppCardSkeleton": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Apps mount or composition of existing Raft controls."
-      },
       "packages/raft_ui/lib/src/settings_applications.dart#class:_AppsLoading": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -52332,30 +52342,6 @@
         "owner": "WP-APPS",
         "reason": "Apps mount or composition of existing Raft controls."
       },
-      "packages/raft_ui/lib/src/settings_applications.dart#local-function:CLASS:RaftConnectedAppsSection/METHOD:build/FUNCTION:heading": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Apps mount or composition of existing Raft controls."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#local-function:CLASS:_AppCardSkeleton/METHOD:build/FUNCTION:block": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Apps mount or composition of existing Raft controls."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#local-function:CLASS:_AppCardSkeleton/METHOD:build/FUNCTION:line": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Apps mount or composition of existing Raft controls."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#local-function:CLASS:_AppsLoadingState/METHOD:build/FUNCTION:placeholder": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Apps mount or composition of existing Raft controls."
-      },
       "packages/raft_ui/lib/src/settings_applications.dart#local-function:CLASS:_RaftOAuthScopeSummaryState/METHOD:build/FUNCTION:chip": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -52374,12 +52360,6 @@
         "owner": "WP-APPS",
         "reason": "Apps mount or composition of existing Raft controls."
       },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_AppCardSkeleton.build": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Apps mount or composition of existing Raft controls."
-      },
       "packages/raft_ui/lib/src/settings_applications.dart#method:_AppsLoading.createState": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -52393,12 +52373,6 @@
         "reason": "Apps mount or composition of existing Raft controls."
       },
       "packages/raft_ui/lib/src/settings_applications.dart#method:_AppsScope.buildForm": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Apps mount or composition of existing Raft controls."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_LayoutToggle.buildForm": {
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "WP-APPS",
@@ -52626,18 +52600,6 @@
         "familyRefs": [],
         "owner": "WP-APPS",
         "reason": "Opens the webhook signing-secret warning from the Apps editor; a mounted behavior test checks its confirm action."
-      },
-      "apps/raft_flutter/lib/features/integrations_views.dart#local-function:CLASS:_IntegrationsState/METHOD:section/FUNCTION:appTile": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Projects an Apps Marketplace tile with its independent bot action."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#local-function:CLASS:_MarketplaceCard/METHOD:build/FUNCTION:label": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Keeps passive Marketplace card content outside its interactive cover."
       },
       "packages/raft_ui/lib/src/raft/fit_toolbar.dart#method:RaftFitPicker.buildPopup": {
         "role": "entry_composition",
@@ -56400,6 +56362,16 @@
         ],
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
+      },
+      "surface:apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState._openServiceListing": {
+        "owner": "W45-10-02",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState._openServiceListing",
+          "apps/raft_flutter/lib/features/discover_apps.dart#class:DiscoverServiceDetail"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "showRaftDialog mounts DiscoverServiceDetail (Web 1.45 DiscoverServiceDetail) from a Discover service card for a viewer without its editor or before this Server has it. Source review records the factory and its builder; it is not a current visual claim."
       },
       "surface:apps/raft_flutter/lib/features/management_support.dart#method:ManagementState._scopedRoute": {
         "owner": "design-system alignment",
@@ -62634,31 +62606,6 @@
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
       },
       "packages/raft_ui/lib/src/settings_administration.dart#method:RaftAdminDateTimeField.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:focusVisible": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_LayoutToggle.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:focusVisible": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_LayoutToggle.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:hovered": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_LayoutToggle.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:pressed": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_LayoutToggle.build|state:data-pressed": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/settings_applications.dart#method:_LayoutToggle.build|state:not-data-pressed": {
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
