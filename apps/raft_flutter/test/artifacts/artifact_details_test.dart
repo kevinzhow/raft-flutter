@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -1095,5 +1096,42 @@ void main() {
 
     expect(eyebrow('Recent Artifacts'), findsOneWidget);
     expect(recentAll, findsNothing, reason: 'the row has no name to say');
+  });
+
+  testWidgets('a long name gives way and when they read it survives whole', (
+    tester,
+  ) async {
+    // Web puts `min-w-0 truncate` on the name and `shrink-0` on the meta
+    // (`ArtifactPresence.tsx:212-219`): the row loses the name, never when
+    // they read it.
+    const longName = 'Alexandrina Konstantinopoulos-Wintersmith the Third';
+    reads(settled());
+    readsPresence(
+      viewing: [(who('u2'), 'viewing')],
+      readCurrent: [
+        ({...who('u3'), 'displayName': longName}, '2026-11-18T09:00:00.000Z'),
+      ],
+    );
+    await open(tester, size: const Size(390, 844));
+    await openDetails(tester);
+
+    expect(
+      tester
+          .renderObject<RenderParagraph>(
+            find.byKey(const ValueKey('artifact-presence-when-user:u3')),
+          )
+          .didExceedMaxLines,
+      isFalse,
+      reason: 'when they read it is laid out at its own width',
+    );
+    expect(
+      tester
+          .renderObject<RenderParagraph>(
+            find.descendant(of: presence, matching: find.text(longName)),
+          )
+          .didExceedMaxLines,
+      isTrue,
+      reason: 'the name is the half that gives way',
+    );
   });
 }
