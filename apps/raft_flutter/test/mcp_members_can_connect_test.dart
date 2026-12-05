@@ -128,9 +128,13 @@ void main() {
   testWidgets('a refused save goes back and says why', (tester) async {
     final client = Recorder((method, path, _) {
       if (method == 'PUT') {
-        throw const RaftApiException(
+        throw RaftApiException.response(
           "Members' own accounts are off on this server.",
           status: 409,
+          body: {
+            'error': "Members' own accounts are off on this server.",
+            'code': 'managed_mcp_personal_accounts_off',
+          },
         );
       }
       return appView();
@@ -140,7 +144,27 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(on(tester), isFalse);
-    expect(find.textContaining('Something went wrong'), findsOneWidget);
+    expect(
+      find.text("Members' own accounts are off on this server."),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a saved switch stays on when the re-read fails', (tester) async {
+    final client = Recorder((method, path, _) {
+      if (method == 'PUT') return appView(membersCanConnect: true);
+      if (path == '/mcp/apps/app-notion') {
+        throw const RaftApiException('down', status: 500);
+      }
+      return null;
+    });
+    await mount(tester, client, appView());
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(on(tester), isTrue, reason: 'the server saved it');
+    expect(find.textContaining('Something went wrong'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

@@ -295,8 +295,19 @@ class McpAccountsApi {
   static String _connection(String id) =>
       '/mcp/connections/${Uri.encodeComponent(id)}';
 
-  Future<McpAccounts> accounts() async =>
-      McpAccounts(await api.request('GET', '/mcp/accounts'));
+  /// The viewer's accounts. A server older than 1.45 has no such route (404):
+  /// that is accounts off, not a failure.
+  Future<McpAccounts> accounts() async {
+    try {
+      return McpAccounts(
+        mcpObject(await api.client.request('GET', '/mcp/accounts')),
+      );
+    } on RaftApiException catch (error) {
+      if (error.status == 404) return McpAccounts(const {});
+      if (error.status == 401 || error.status == 403) rethrow;
+      throw RaftUserError(mcpAppError(error));
+    }
+  }
 
   Future<List<McpAccountAgent>> accountAgents(String appId) async => mcpRows(
     (await api.request(

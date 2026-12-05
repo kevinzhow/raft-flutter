@@ -333,13 +333,14 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
     return RaftDialog.card(
       title: title,
       onClose: widget.onClose,
+      closeEnabled: !saving,
       contentKey: const ValueKey('agent-mcp-access'),
       footer: RaftButtonWrap(
         children: [
           RaftButton(
             label: 'Cancel',
             uiVariant: RaftButtonVariant.ghost,
-            onPressed: widget.onClose,
+            onPressed: saving ? null : widget.onClose,
           ),
           button,
         ],

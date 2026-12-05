@@ -38,6 +38,10 @@ class _McpAppConnectionsState extends ManagementState<McpAppConnections> {
   /// "Members can connect their own account" while its write is under way
   /// (the value being saved), and why the last one failed.
   bool? membersPending;
+
+  /// What the write answered, for the App it was made on: shown until a
+  /// re-read App replaces that one, so a failed re-read can't undo a save.
+  ({ManagedMcpApp from, bool value})? membersSaved;
   late final _membersNotice = CauseNotice(scope: () => authority);
 
   String get base => ManagedMcpAppsApi.app(app.id);
@@ -57,6 +61,7 @@ class _McpAppConnectionsState extends ManagementState<McpAppConnections> {
   @override
   void clearData() {
     edit = null;
+    membersSaved = null;
   }
 
   @override
@@ -108,8 +113,20 @@ class _McpAppConnectionsState extends ManagementState<McpAppConnections> {
       _membersNotice.clear();
     });
     try {
-      await McpAccountsApi(api).setMembersCanConnect(app.id, enabled);
-      if (live) await widget.onReload();
+      final answer = await McpAccountsApi(api)
+          .setMembersCanConnect(app.id, enabled);
+      if (!live) return;
+      final saved = answer['membersCanConnect'];
+      setState(
+        () =>
+            membersSaved = (from: app, value: saved is bool ? saved : enabled),
+      );
+      try {
+        await widget.onReload();
+      } catch (_) {
+        // Saved already: a failed re-read leaves the rest of the App as it
+        // was, and the switch on the server's answer.
+      }
     } catch (failure) {
       if (live) _membersNotice.raise(mcpAppError(failure));
     } finally {
@@ -289,7 +306,13 @@ class _McpAppConnectionsState extends ManagementState<McpAppConnections> {
               context,
               'Each member chooses which agents use it. Admins can always connect their own account and a team account.',
             ),
-            checked: membersPending ?? app.membersCanConnect,
+            checked:
+                membersPending ??
+                switch (membersSaved) {
+                  (:final from, :final value) when identical(from, app) =>
+                    value,
+                  _ => app.membersCanConnect,
+                },
             failure: _membersNotice.message,
             onChanged: canEdit && membersPending == null
                 ? _setMembersCanConnect

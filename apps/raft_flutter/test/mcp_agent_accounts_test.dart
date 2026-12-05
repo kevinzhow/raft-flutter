@@ -3,6 +3,8 @@
 // giving it the viewer's own account adds just this Agent
 // (`PUT /mcp/connections/:id/agents/:agentId`), and moving it back to the
 // team account takes just this Agent off (`DELETE …/agents/:agentId`).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -18,16 +20,18 @@ const authorization = '/mcp/servers/app-notion/connection-authorization';
 
 Map<String, Object?> view({
   String role = 'agent_manager',
+  String authKind = 'oauth',
+  String defaultName = 'Team Notion',
   List<String> mineAgents = const [],
   Map<String, Object?>? account,
   Map<String, Object?>? shared,
 }) => {
   'viewerRole': role,
-  'app': {'name': 'Notion', 'authKind': 'oauth'},
+  'app': {'name': 'Notion', 'authKind': authKind},
   'candidates': [
     {
       'connectionId': 'c-team',
-      'name': 'Team Notion',
+      'name': defaultName,
       'isServerDefault': true,
       'status': 'ready',
     },
@@ -279,6 +283,107 @@ void main() {
     await tap(tester, key('mcp-agent-account-shared'));
     await tap(tester, key('mcp-agent-commit'));
     expect(client.writes, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('a default team account without a name says Unnamed', (
+    tester,
+  ) async {
+    final client = Recorder(
+      (method, path, _) =>
+          path == authorization ? view(defaultName: '  ') : <String, Object?>{},
+    );
+    await mount(tester, client);
+    expect(
+      find.text(
+        'Unnamed connection · Default for all agents · Ada already uses it',
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('an owner with an empty name is a member, not a former one', (
+    tester,
+  ) async {
+    final client = Recorder(
+      (method, path, _) => path == authorization
+          ? view(
+              account: {
+                'kind': 'personal',
+                'connectionId': 'c-bob',
+                'label': 'bob@acme.com',
+                'ownerUserId': 'bob',
+                'ownerDisplayName': '',
+              },
+            )
+          : <String, Object?>{},
+    );
+    await mount(tester, client);
+    expect(
+      find.text("Uses now: A member's account · bob@acme.com"),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('only an API-key App points admins to its settings', (
+    tester,
+  ) async {
+    const note = "API-key connections are added in the App's settings.";
+    Map<String, Object?> admin(String authKind) => view(
+      role: 'server_manager',
+      authKind: authKind,
+      shared: {
+        'connections': [
+          {
+            'connectionId': 'c-team',
+            'label': 'ops@acme.com',
+            'status': 'ready',
+            'agentIds': <String>[],
+            'allAgents': true,
+          },
+        ],
+        'canConnectShared': false,
+      },
+    );
+    await mount(
+      tester,
+      Recorder(
+        (method, path, _) =>
+            path == authorization ? admin('headers') : <String, Object?>{},
+      ),
+    );
+    expect(find.text(note), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await mount(
+      tester,
+      Recorder(
+        (method, path, _) =>
+            path == authorization ? admin('none') : <String, Object?>{},
+      ),
+    );
+    expect(find.text(note), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('the drawer stays open while a choice is saving', (tester) async {
+    final pending = Completer<Object?>();
+    final client = Recorder((method, path, _) {
+      if (path == authorization) return view();
+      if (method == 'PUT') return pending.future;
+      return <String, Object?>{};
+    });
+    final events = await mount(tester, client);
+
+    await tap(tester, key('mcp-agent-account-personal:c-mine'));
+    await tester.tap(key('mcp-agent-commit'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(RaftButton, 'Cancel'));
+    await tester.pump();
+    expect(events, isEmpty, reason: 'Cancel waits for the save');
+    pending.complete(<String, Object?>{});
+    await tester.pumpAndSettle();
+    expect(events, ['saved']);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

@@ -37,7 +37,10 @@ class McpAgentAccountChoices extends StatelessWidget {
   String _owner(BuildContext context, McpJson account) {
     final name = (account['ownerDisplayName'] as String?)?.trim();
     if (name != null && name.isNotEmpty) return name;
-    final left = account.containsKey('ownerDisplayName');
+    // null is a deleted owner; absent (an older server) or blank is not.
+    final left =
+        account.containsKey('ownerDisplayName') &&
+        account['ownerDisplayName'] == null;
     return raftText(context, left ? 'Former member' : 'A member');
   }
 
@@ -107,7 +110,10 @@ class McpAgentAccountChoices extends StatelessWidget {
             if (mcpObject(model.view['binding'])['present'] == true)
               f('Chosen by an admin')
             else if (defaultCandidate != null) ...[
-              (defaultCandidate['name'] as String?)?.trim() ?? unnamed,
+              switch ((defaultCandidate['name'] as String?)?.trim()) {
+                final String name when name.isNotEmpty => name,
+                _ => unnamed,
+              },
               f('Default for all agents'),
               if (defaultCandidate['status'] != 'ready')
                 f(_status(defaultCandidate['status'])),
@@ -201,8 +207,9 @@ class McpAgentAccountChoices extends StatelessWidget {
           });
     final options = mcpObject(model.view['options']);
     final personal = mcpObject(options['personal']);
-    final oauth =
-        (mcpObject(model.view['app'])['authKind'] ?? 'oauth') == 'oauth';
+    // The panel's footnotes read the App's kind as sent (Web
+    // McpAgentAccountPanel); only the choices assume OAuth when it's absent.
+    final authKind = mcpObject(model.view['app'])['authKind'];
     final noPersonal =
         !model.otherPersonalCurrent &&
         model.ownCurrent == null &&
@@ -258,7 +265,7 @@ class McpAgentAccountChoices extends StatelessWidget {
           RaftAppEditorFootnote(
             raftFormat(
               context,
-              oauth
+              authKind == 'oauth'
                   ? 'No one has given {agent} their own {app} account. A member can give theirs from App authorizations.'
                   : 'No one has given {agent} their own {app} account.',
               {'agent': agentName, 'app': appName},
@@ -272,7 +279,7 @@ class McpAgentAccountChoices extends StatelessWidget {
               {'agent': agentName},
             ),
           )
-        else if (!oauth)
+        else if (authKind == 'headers')
           const RaftAppEditorFootnote(
             "API-key connections are added in the App's settings.",
           ),

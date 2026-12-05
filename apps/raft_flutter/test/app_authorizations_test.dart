@@ -502,6 +502,23 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('a server without accounts (404) shows only link previews', (
+    tester,
+  ) async {
+    final client = _Server((method, path, _) {
+      if (consents(method, path) case final answer?) return answer;
+      if (path == '/mcp/accounts') {
+        throw const RaftApiException('Not found', status: 404);
+      }
+      return null;
+    });
+    await mount(tester, client);
+    expect(find.text("Couldn't load the accounts."), findsNothing);
+    expect(find.text('Accounts you connected'), findsNothing);
+    expect(find.text('No link previews yet'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('a failed read offers Retry', (tester) async {
     var fail = true;
     final client = _Server((method, path, _) {
