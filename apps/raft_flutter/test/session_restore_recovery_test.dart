@@ -255,6 +255,31 @@ void main() {
       await f.close(t);
     });
 
+    // Dynamic Type on a phone: the two buttons wrap instead of overflowing.
+    for (final scale in const [2.0, 3.1]) {
+      testWidgets('Sign out and Try again fit at ${scale}x text on a phone', (
+        t,
+      ) async {
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        final f = await stalled(t);
+        await t.pump(const Duration(seconds: 30));
+        expect(find.byKey(const Key('auth-restore-retry')), findsOneWidget);
+        expect(t.takeException(), isNull);
+        for (final key in const [
+          'auth-restore-sign-out',
+          'auth-restore-retry',
+        ]) {
+          final box = t.getRect(find.byKey(Key(key)));
+          expect(box.left, greaterThanOrEqualTo(0));
+          expect(box.right, lessThanOrEqualTo(390));
+        }
+        f.holds['GET /auth/me']!.complete(null);
+        await f.flush(t);
+        await f.close(t);
+      });
+    }
+
     testWidgets('Try again starts the restore over', (t) async {
       final f = await stalled(t);
       await t.pump(const Duration(seconds: 30));

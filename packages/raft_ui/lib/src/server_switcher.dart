@@ -578,30 +578,50 @@ class RaftServerResolutionBody extends StatelessWidget {
             color: t.semantic.foreground,
           ),
           child: Padding(
-            padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-            // `flex flex-col items-center justify-center gap-4`.
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 16,
-                children: [
-                  Text(raftText(context, label), style: t.splashLabel()),
-                  if (detail != null)
-                    Text(
-                      detail!,
-                      textAlign: TextAlign.center,
-                      style: t.scale(
-                        RaftTypeScale.body,
-                        color: t.ui.foregroundMuted,
-                      ),
-                    ),
-                  if (actions.isNotEmpty)
-                    Row(
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top,
+              left: 24,
+              right: 24,
+            ),
+            // `flex flex-col items-center justify-center gap-4`; it scrolls
+            // when large text makes it taller than the screen.
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: box.hasBoundedHeight ? box.maxHeight : 0,
+                  ),
+                  child: Center(
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      spacing: 8,
-                      children: actions,
+                      spacing: 16,
+                      children: [
+                        Text(
+                          raftText(context, label),
+                          textAlign: TextAlign.center,
+                          style: t.splashLabel(),
+                        ),
+                        if (detail != null)
+                          Text(
+                            detail!,
+                            textAlign: TextAlign.center,
+                            style: t.scale(
+                              RaftTypeScale.body,
+                              color: t.ui.foregroundMuted,
+                            ),
+                          ),
+                        // Large text: the buttons wrap onto lines of their own.
+                        if (actions.isNotEmpty)
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: actions,
+                          ),
+                      ],
                     ),
-                ],
+                  ),
+                ),
               ),
             ),
           ),
