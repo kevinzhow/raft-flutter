@@ -36,6 +36,16 @@ void main() {
             'createdAt': '2026-10-02T00:00:00Z',
           },
         ], expectedGeneration: w.messageDomain.ledger.generation);
+        // Web channelStore `channelActivity` holds what each row sorts by.
+        // A delivered message writes it. The held history above does not.
+        w.conversationReads.noteChannelActivity(
+          'activity-a',
+          '2026-10-01T09:59:00Z',
+        );
+        w.conversationReads.noteChannelActivity(
+          'activity-b',
+          '2026-10-02T00:00:00Z',
+        );
         await mountPage(t, w, dark);
         final a = find.byKey(const ValueKey('sidebar-channel-activity-a'));
         final b = find.byKey(const ValueKey('sidebar-channel-activity-b'));
@@ -54,6 +64,8 @@ void main() {
         }
         w.conversationReads.unread['activity-a'] = 3;
         w.drafts['activity-b'] = 'unsent draft';
+        // An edit is not activity (Web's `message:updated` never touches the
+        // slice), so a restamped row does not jump the section.
         w.messageDomain.ledger.ingestUpdate({
           'id': 'activity-599',
           'channelId': 'activity-a',
@@ -61,13 +73,23 @@ void main() {
         }, expectedGeneration: w.messageDomain.ledger.generation);
         w.notifyListeners();
         await t.pump();
+        expect(t.getTopLeft(b).dy, lessThan(t.getTopLeft(a).dy));
+        // A delivered message is, and it lifts its row above the other.
+        w.conversationReads.noteChannelActivity(
+          'activity-a',
+          '2026-10-03T00:00:00Z',
+        );
+        w.notifyListeners();
+        await t.pump();
         expect(t.getTopLeft(a).dy, lessThan(t.getTopLeft(b).dy));
         expect(t.widget<RaftNavItem>(a).unread, 3);
         expect(t.widget<RaftNavItem>(b).hasDraft, true);
+        // Losing a held message, or the whole held history, leaves the order
+        // alone. Web's `channelActivity` keeps its stamp either way.
         w.messageDomain.ledger.remove('activity-a', 'activity-599');
         w.notifyListeners();
         await t.pump();
-        expect(t.getTopLeft(b).dy, lessThan(t.getTopLeft(a).dy));
+        expect(t.getTopLeft(a).dy, lessThan(t.getTopLeft(b).dy));
         w.messageDomain.ledger.revokeChannel('activity-b');
         w.notifyListeners();
         await t.pump();

@@ -3203,25 +3203,19 @@ class _WorkspaceViewState extends State<WorkspaceView>
   Widget hiddenConversation(Widget Function() build) =>
       conversationInstance ??= build();
 
-  List<SidebarGroup> get sidebarGroups {
-    final activity = <String, DateTime>{};
-    for (final c in [...w.channels, ...w.dms]) {
-      final stamp = w.messageDomain.ledger.latestCreatedAt(c.id);
-      if (stamp != null) activity[c.id] = stamp;
-    }
-    return projectSidebar(
-      channels: w.channels,
-      dms: w.dms,
-      preferences: w.sidebarOrder,
-      agents: sidebarAgents,
-      activity: activity,
-      unread: w.conversationReads.unread,
-      mentions: w.conversationReads.mentions,
-      externalEnabled: sidebarExternalEnabled,
-      loungesEnabled: AgentLoungeFlag.of(w).enabled,
-      loungeLabel: (channel) => loungeTitle(context, w, channel),
-    );
-  }
+  List<SidebarGroup> get sidebarGroups => projectSidebar(
+    channels: w.channels,
+    dms: w.dms,
+    preferences: w.sidebarOrder,
+    agents: sidebarAgents,
+    // Web useSidebarItems reads the `channelActivity` slice, not held history.
+    activity: w.conversationReads.channelActivity,
+    unread: w.conversationReads.unread,
+    mentions: w.conversationReads.mentions,
+    externalEnabled: sidebarExternalEnabled,
+    loungesEnabled: AgentLoungeFlag.of(w).enabled,
+    loungeLabel: (channel) => loungeTitle(context, w, channel),
+  );
 
   Future<void> chooseSidebarAgent(SidebarEntry entry) async {
     if (entry.channel != null) {

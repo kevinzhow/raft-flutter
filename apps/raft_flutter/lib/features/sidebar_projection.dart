@@ -1,7 +1,8 @@
 import 'package:raft_client/raft_client.dart';
 
 /// A display projection of the server's sidebar preferences. Activity values
-/// come from channel projections or retained server messages, never local time.
+/// come from the channel row's own `lastMessageAt` and from live messages
+/// (Web's `channelActivity` slice), never from held history or local time.
 class SidebarEntry {
   const SidebarEntry({
     required this.key,
@@ -123,6 +124,11 @@ List<SidebarGroup> projectSidebar({
         (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
       );
     } else if (mode == 'recent') {
+      // Web holds one `channelActivity` entry per channel, so its last writer
+      // wins; here the server's own stamp stays on the row, so the later of
+      // the two stands in for that. The two differ only when the server lowers
+      // `lastMessageAt` (its last message was deleted): Web's row falls, ours
+      // keeps the live stamp until the next identity change.
       DateTime? time(SidebarEntry entry) {
         final c = entry.channel;
         if (c == null) return null;

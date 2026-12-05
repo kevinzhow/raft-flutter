@@ -157,6 +157,16 @@ bool consumeWorkspaceMessageEvent(
       // may arrive before an earlier one. The ledger owns identity de-duplication.
       presentation.storeMessage(row);
       ledger.ingest([row], expectedGeneration: ledger.generation);
+      // Web applyMessageChannelActivity: every delivery stamps its channel for
+      // the sidebar's recency sort, a row the ledger already holds included.
+      // The sender's own echo is such a row whenever the send's answer landed
+      // first, and `duplicate` below withholds only the unread count.
+      if (channelId is String) {
+        messages.channels.reads.noteChannelActivity(
+          channelId,
+          row['createdAt'],
+        );
+      }
     }
     final id = row['channelId'];
     if (id == presentation.channel?.id && !presentation.hasNewer ||
