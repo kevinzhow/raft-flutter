@@ -8,9 +8,8 @@ import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/recipes.dart';
 import 'package:raft_ui/src/surface_background_scope.dart';
 
-// Actual pinned Web Help divider, y34, safe x12..308, not a Dart blend formula:
-// light default SHA6d18cc71a1c30210, dark default SHA1c3ecdb9c8b16c26.
-// Source/pixel manifests accompany this test in help-header-border-regression.
+// The pinned Web DropdownMenuContent uses layer-popover. The label has
+// padding below its text and no border or separator.
 const _webDarkBase = Color(0xff292927);
 const _capture = ValueKey('help-border-raster');
 const _raw = ValueKey('help-border-raw');
@@ -43,7 +42,7 @@ Future<void> _mount(
   tester.view.physicalSize = Size(900, height);
   await tester.pumpWidget(
     MaterialApp(
-      theme: raftTheme(dark: dark, platform: TargetPlatform.linux),
+      theme: raftTheme(dark: dark).copyWith(platform: TargetPlatform.linux),
       builder: (context, navigator) =>
           RepaintBoundary(key: _capture, child: navigator!),
       home: Scaffold(body: child),
@@ -84,13 +83,17 @@ Future<List<List<int>>> _pixels(
   }))!;
 }
 
-RaftSlotStyle _header(BuildContext context) {
-  final t = RaftTokens.of(context);
-  return RaftWebHelpMenuRecipe.resolve(
-    states: t.recipeStates(),
-    tokens: t.recipeTokens,
-  ).header;
-}
+RaftSlotStyle _borderFixture(RaftTokenResolver tokens) => RaftSlotStyle(
+  const {
+    'height': CssNum(36, 'px'),
+    'border-bottom-width': CssNum(1, 'px'),
+    'border-bottom-style': CssKeyword('solid'),
+    'border-bottom-color': CssVar('--line-hairline', null, 'lineHairline'),
+  },
+  const {},
+  const [],
+  tokens,
+);
 
 Widget _paint(
   RaftSlotStyle style,
@@ -116,9 +119,7 @@ Widget _paint(
 
 void main() {
   for (final dark in [false, true]) {
-    testWidgets('actual Help divider retains exact Web RGBA; dark=$dark', (
-      tester,
-    ) async {
+    testWidgets('actual Help label has no divider; dark=$dark', (tester) async {
       await _loadFonts(tester);
       try {
         for (final height in [844.0, 568.0]) {
@@ -152,16 +153,17 @@ void main() {
             final firstRow = tester.getRect(
               find.widgetWithText(RaftMenuItem, 'Documentation'),
             );
-            expect(popup.size, Size(320, height <= 600 ? 163 : 179));
-            expect(firstRow.top - popup.top, 35);
+            expect(popup.size, const Size(320, 174));
+            expect(firstRow.top - popup.top, 34);
             final line = await _pixels(tester, [
               for (var x = 12; x <= 308; x++)
                 Offset(popup.left + x, firstRow.top - 1),
             ]);
             expect(
               line,
-              everyElement(dark ? [61, 61, 60, 255] : [220, 220, 220, 255]),
-              reason: 'Recorded full-width Web border at y34, including red61.',
+              everyElement(dark ? [41, 41, 39, 255] : [255, 255, 255, 255]),
+              reason:
+                  'The label bottom padding paints only the popup background.',
             );
             expect(tester.takeException(), isNull);
           } finally {
@@ -184,11 +186,10 @@ void main() {
           Builder(
             builder: (context) {
               final rt = RaftTokens.of(context).recipeTokens;
-              final header = _header(context);
-              final style = header.copyWith(
+              final border = _borderFixture(rt);
+              final style = border.copyWith(
                 properties: {
-                  ...header.properties,
-                  'height': const CssNum(36, 'px'),
+                  ...border.properties,
                   for (final side in ['top', 'right', 'left']) ...{
                     'border-$side-width': const CssNum(1, 'px'),
                     'border-$side-style': const CssKeyword('solid'),
@@ -275,11 +276,10 @@ void main() {
           Builder(
             builder: (context) {
               final rt = RaftTokens.of(context).recipeTokens;
-              final header = _header(context);
-              final style = header.copyWith(
+              final border = _borderFixture(rt);
+              final style = border.copyWith(
                 properties: {
-                  ...header.properties,
-                  'height': const CssNum(36, 'px'),
+                  ...border.properties,
                   if (condition == 'own-fill')
                     'background-color': const CssColor(0xff34445a),
                   if (condition == 'own-translucent-fill')
@@ -298,7 +298,7 @@ void main() {
                     ]),
                 },
                 targets: {
-                  ...header.targets,
+                  ...border.targets,
                   if (condition == 'before' || condition == 'after')
                     '::$condition': {
                       'background-color': const CssColor(0x33000000),

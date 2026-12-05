@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 
 import 'design_primitives.dart';
 import 'icons.dart';
-import 'list_items.dart';
-import 'menu_action_row.dart';
 import 'recipe_surface.dart';
 import 'rail_attention.dart';
 import 'recipes/app_rail.g.dart';
@@ -327,29 +325,23 @@ class _RaftWorkspaceHelpMenuState extends State<RaftWorkspaceHelpMenu> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final tokens = t.recipeTokens;
     final composition = RaftWebHelpMenuRecipe.resolve(
-      tokens: tokens,
+      tokens: t.recipeTokens,
       states: t.recipeStates(),
     );
     return RaftDropdownMenu(
       label: widget.label,
+      kind: RaftMenuKind.dropdownMenu,
       surfaceKey: const ValueKey('workspace-help-popup'),
-      width: composition.root.width ?? 320,
+      width: composition.root.minWidth ?? 320,
       side: RaftDropdownSide.right,
       align: RaftDropdownAlign.end,
       sideOffset: 8,
       controller: controller,
       entries: widget.entries,
-      panelInset: composition.root.padding,
       openOnHover: true,
       closeDelay: const Duration(milliseconds: 120),
-      header: RaftMenuItemSurface(
-        style: composition.header,
-        tokens: tokens,
-        applyText: false,
-        child: RaftSectionEyebrow(widget.heading),
-      ),
+      header: RaftDropdownMenuLabel(label: widget.heading),
       triggerBuilder: (context, focus, action) => RaftWorkspaceRailAction(
         label: widget.label,
         glyph: RaftGlyph.circleHelp,
