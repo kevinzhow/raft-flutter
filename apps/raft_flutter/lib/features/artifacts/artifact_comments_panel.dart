@@ -694,6 +694,8 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     ];
   }
 
+  static final _whitespaceRun = RegExp(r'\s+');
+
   /// Web `draftExcerpt`: the start of a draft's own words, so the Edit, Send
   /// and Delete of a list of drafts can be told apart by their names.
   String _draftExcerpt(BuildContext context, ArtifactReviewDraft draft) {
@@ -701,7 +703,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     final text = draft.body
         .map((part) => part.display)
         .join()
-        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(_whitespaceRun, ' ')
         .trim();
     if (text.isNotEmpty) {
       final chars = text.characters;
