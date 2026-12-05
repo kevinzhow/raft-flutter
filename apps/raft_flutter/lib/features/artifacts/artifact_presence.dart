@@ -238,6 +238,11 @@ ArtifactPresenceModel artifactPresenceModel(
   );
 }
 
+/// The most of a presence row's width its trailing meta may take. Not a
+/// dimension and not a token: a share, the Flutter-only backstop for the one
+/// thing Web's `shrink-0` does that a Flutter row cannot (see the rows below).
+const _metaShare = 2 / 3;
+
 /// Web `ArtifactPresenceRows`: here now first, then who has read it, the most
 /// recent first, each with the time, and "Updated since" on whoever stopped
 /// before the latest version (here now too, beside "Viewing"). No lead line:
@@ -261,6 +266,19 @@ class ArtifactPresenceRows extends StatelessWidget {
     // Web `text-footnote text-foreground-muted`.
     final meta = t.scale(RaftTypeScale.footnote, color: t.ui.foregroundMuted);
     final open = onOpen;
+    // The list's own width, so the trailing meta can be held to a share of it
+    // (see the rows below). One builder for the list, not one per row.
+    return LayoutBuilder(
+      builder: (context, box) => _rows(context, meta, open, box.maxWidth),
+    );
+  }
+
+  Widget _rows(
+    BuildContext context,
+    TextStyle meta,
+    void Function(ArtifactActor actor)? open,
+    double width,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -281,9 +299,24 @@ class ArtifactPresenceRows extends StatelessWidget {
         };
         // Web marks "Updated since" beside the name and puts the time at the
         // row's end, both `text-footnote text-foreground-muted`, each
-        // `shrink-0`. One shrinking line here, joined as this app joins its
-        // meta: two fixed spans cannot give way, and the sheet is 348px wide
-        // before a long locale or a large text scale is counted.
+        // `shrink-0`. One line here, joined as this app joins its meta: two
+        // fixed spans cannot give way, and the sheet is 348px wide before a
+        // long locale or a large text scale is counted.
+        //
+        // Which half gives way is Web's, not this join's: the **name** is
+        // `min-w-0 truncate` and the meta is `shrink-0 whitespace-nowrap`
+        // (`ArtifactPresence.tsx:212-219`), so a long name is cut and when
+        // they read it survives whole. The trailing text is therefore laid
+        // out at its own width and [RaftListRowBody] — the row's one
+        // `Expanded` child — takes what is left, instead of the two halving
+        // the row between them and cutting the time with the name's share
+        // left empty.
+        //
+        // The one thing Web's `shrink-0` can do that this cannot is overrun
+        // the row: a browser clips, Flutter has no box left to give. So the
+        // meta is held to [_metaShare] of the list's width, which no real
+        // locale reaches at any text scale this app draws, and past which a
+        // name reduced to nothing would say less than a cut time does.
         final trailing = [
           if (row.updatedSince) raftText(context, 'Updated since'),
           if (when.isNotEmpty) when,
@@ -311,7 +344,8 @@ class ArtifactPresenceRows extends StatelessWidget {
               ),
             ),
             RaftListRowBody(children: [RaftListRowTitle(name)]),
-            Flexible(
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: width * _metaShare),
               child: Text(
                 trailing,
                 key: ValueKey('artifact-presence-when-${_key(row.actor)}'),

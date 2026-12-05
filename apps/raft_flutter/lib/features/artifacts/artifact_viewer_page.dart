@@ -900,14 +900,21 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// lost): then nothing is remembered and there is no section (R5, Web's
   /// `ArtifactConversationContext` of null).
   ///
-  /// Web provides that context around the conversation's side card alone, so
-  /// its viewer over a **dialog** lists nothing. This judgement is the route's
-  /// (§3e names it), and a dialog over a conversation keeps its channel, so
-  /// one opened there is remembered beside it. The design says this call is
-  /// null "over a dialog", which the code it names is not: `_channelColumn`
-  /// (`artifact_place.dart:80-83`) pairs it with `insideChannelSideArea` to
-  /// mean the side card. Left as designed — a dialog over #design is beside
-  /// #design — and recorded here rather than silently narrowed.
+  /// **A deliberate divergence from Web, not a port of it.** Web's place is a
+  /// React context `ChatPanel` provides around the conversation's side card,
+  /// so an Artifact opened over a dialog renders outside that provider and is
+  /// remembered nowhere: "Absent everywhere else (the shell's card, over a
+  /// dialog, the Artifacts home): the title is plain there"
+  /// (`artifactRecentConversation.ts:21-22`). Here the judgement is the
+  /// **route's**, and a dialog over #design is still on #design, so an
+  /// Artifact opened there goes into #design's list and Web's never would.
+  /// Kept that way on purpose: it was opened beside that conversation and a
+  /// reader looking for it will look there. It changes what is stored, not
+  /// only what is drawn, and is recorded in `docs/state-parity.json` under
+  /// `artifact.details`.
+  ///
+  /// (`insideChannelSideArea` is what would narrow this to Web's rule, as
+  /// `_channelColumn` pairs the two at `artifact_place.dart:80-83`.)
   RaftChannel? get _recentPlace => ChannelSideCards.conversation(w);
 
   /// Keeps this Artifact in its conversation's list and reads the list back,

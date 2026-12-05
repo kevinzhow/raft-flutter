@@ -5447,6 +5447,16 @@
           "justification": "A reader outside the Artifact's server, or an older Server, gets no `settled` key and then nothing of Settled is shown or offered (artifactSettled.ts:15 settledShown). Status is absent rather than empty. 'Linked from' is absent the same way where nothing links the Artifact, and where the reader's own channel list can name none of the discussions on the page (artifactBacklinksModel.ts:59 backlinksShown): never an empty heading, and never a count of what the list cannot show. Whether the head offers the surface at all is decided by the two sections that cannot be empty once they are there: Status, and the Artifacts opened lately beside this conversation from two on (artifactRecentStore.ts:53 isRecentTitleTrigger, where one is the Artifact shown and there is nothing to switch to). So the Artifact of another server that says nothing of Settled is still offered the surface where this reader has opened another Artifact here, and is offered nothing where they have not. Web needs no such rule: its popover always holds the version and the scope, which this app shows at rest in the head instead."
         },
         {
+          "state": "empty",
+          "variant": "no conversation to list Artifacts opened lately beside",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "gapKind": "impl-diff",
+          "justification": "'Recent Artifacts' is absent where there is no conversation to list them beside, and nothing is remembered there either (ArtifactRecentTitle.tsx:49 `record && place`): never an empty heading and never a list kept under nothing. Which places count is a deliberate divergence. Web's place is a React context ChatPanel provides around the conversation's side card, so an Artifact opened over a dialog renders outside that provider and is remembered nowhere — 'Absent everywhere else (the shell's card, over a dialog, the Artifacts home): the title is plain there' (artifactRecentConversation.ts:21-22). Here the judgement is the route's (ChannelSideCards.conversation), so a dialog over #design is still on #design and an Artifact opened there joins #design's list, which Web's never would. Kept on purpose: it was opened beside that conversation and that is where a reader will look for it. The stored rows therefore differ between the clients, not only the frame they are drawn in; `_recentPlace` in artifact_viewer_page.dart names the one call (insideChannelSideArea) that would narrow it back to Web's rule. The Artifacts home and a `thread` channel are null in both."
+        },
+        {
           "state": "error",
           "variant": "a settle is refused, or a read fails",
           "web": "yes",
@@ -45336,6 +45346,12 @@
         "familyRefs": [],
         "owner": "Artifact viewer",
         "reason": "W45-11-07 who is here and who has read the Artifact, in the Details (Web v1.45 `ArtifactPresence`'s `ArtifactPresenceRows`); a composition of raft_ui ListRow and Avatar parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_presence.dart#method:ArtifactPresenceRows._rows": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-07 who is here and who has read the Artifact, in the Details (Web v1.45 `ArtifactPresence`'s `ArtifactPresenceRows`); the rows under the list's own LayoutBuilder, so the trailing meta can be held to a share of its width, a composition of raft_ui ListRow and Avatar parts, real-entry mapping stays with the viewer owner."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_backlinks.dart#class:ArtifactBacklinksBody": {
         "role": "unresolved",
