@@ -13796,11 +13796,23 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/reading_anchor.dart#class:RaftAnchoredRow": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Reading anchor",
+        "reason": "Declares a list row's key to the reading anchor so the row a reader is level with stays in place across pushed updates; paints nothing of its own."
+      },
       "apps/raft_flutter/lib/features/reading_anchor.dart#class:RaftReadingAnchor": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
+      },
+      "apps/raft_flutter/lib/features/reading_anchor.dart#class:_RenderAnchoredRow": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Reading anchor",
+        "reason": "Pass-through render box that registers its row with the reading anchor host; adds no paint or layout of its own."
       },
       "apps/raft_flutter/lib/features/reading_anchor.dart#class:_RenderReadingAnchor": {
         "role": "unresolved",
@@ -37054,6 +37066,12 @@
         "owner": "task289 menu/dialog source ownership",
         "reason": "Native non-anchored chooser presentation: current branch delegates to ChoiceDialog; non-Raft branch calls the real Frozen factory. It preserves callback/route authority and is not an identical anchored Web entry."
       },
+      "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.anchoredRow": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and saved lists",
+        "reason": "Wraps an already-composed resource row in RaftAnchoredRow; adds no visual of its own."
+      },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.assignTask": {
         "role": "unresolved",
         "familyRefs": [],
@@ -46806,6 +46824,12 @@
         "owner": "design-system alignment",
         "reason": "WP-TASKS (Web v1.24 Tasks page board / task card facts): resolved widget; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/tasks_page/tasks_board_view.dart#class:_ColumnBodyState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Tasks board",
+        "reason": "Holds the column's reading anchor and scroll position for the existing column body composition."
+      },
       "apps/raft_flutter/lib/features/tasks_page/tasks_board_view.dart#class:_LoadMoreEnd": {
         "role": "unresolved",
         "familyRefs": [],
@@ -46866,7 +46890,13 @@
         "owner": "design-system alignment",
         "reason": "WP-TASKS (Web v1.24 Tasks page board / task card facts): resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
-      "apps/raft_flutter/lib/features/tasks_page/tasks_board_view.dart#method:_ColumnBody.build": {
+      "apps/raft_flutter/lib/features/tasks_page/tasks_board_view.dart#method:_ColumnBody.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Tasks board",
+        "reason": "Creates the column body state that owns the reading anchor."
+      },
+      "apps/raft_flutter/lib/features/tasks_page/tasks_board_view.dart#method:_ColumnBodyState.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
