@@ -604,6 +604,7 @@ class TasksPageStore extends ChangeNotifier {
   }
 
   void _scheduleCounts() {
+    if (_disposed) return;
     final keys = {for (final f in _watched) f.key};
     for (final key in _timers.keys.toList()) {
       if (!keys.contains(key)) _timers.remove(key)?.cancel();
@@ -689,11 +690,15 @@ class TasksPageStore extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    // A read still in flight finds itself outdated, as after a reset.
+    _generation += 1;
     live?.sub.cancel().ignore();
     _visit?.params.dispose();
     for (final timer in [..._timers.values, ..._retries]) {
       timer.cancel();
     }
+    _timers.clear();
+    _retries.clear();
     super.dispose();
   }
 }
