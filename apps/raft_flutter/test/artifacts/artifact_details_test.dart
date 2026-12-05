@@ -41,6 +41,8 @@ void main() {
   const settleRoute = 'POST /artifacts/$artifactId/settle';
   const viewerRoute = 'GET /artifacts/$artifactId';
   const presenceRoute = 'GET /artifacts/$artifactId/presence';
+  const backlinksRoute = 'GET /artifacts/$artifactId/backlinks';
+  const otherArtifact = 'pt_1f0c2a6e-5f2f-4d0a-9b3a-2c7c1d8e4f55';
   late ArtifactFakeClient client;
   late WorkspaceController w;
 
@@ -137,6 +139,48 @@ void main() {
     };
   }
 
+  /// One message of the backlinks answer's `discussions`.
+  Map<String, Object?> links(
+    String id, {
+    String conversation = 'c1',
+    String? threadRootId,
+    String? threadRoot,
+    String excerpt = 'see this',
+    bool? isOrigin,
+    String createdAt = '2026-11-20T09:00:00.000Z',
+  }) => {
+    'messageId': id,
+    'conversationId': conversation,
+    'threadRootId': ?threadRootId,
+    'threadRoot': threadRoot == null ? null : {'excerpt': threadRoot},
+    'author': {...artifactActor('Remy'), 'id': 'u2'},
+    'createdAt': createdAt,
+    'excerpt': excerpt,
+    'isOrigin': ?isOrigin,
+  };
+
+  /// What `GET /artifacts/<id>/backlinks` answers. No call to this leaves the
+  /// route unanswered, which the fake client fails with a 404.
+  void readsBacklinks({
+    List<Map<String, Object?>> discussions = const [],
+    int? discussionTotal,
+    List<Map<String, Object?>> documents = const [],
+    int? documentTotal,
+  }) {
+    client.answers[backlinksRoute] = (_) => {
+      'documents': {
+        'items': documents,
+        'total': documentTotal ?? documents.length,
+        'capped': false,
+      },
+      'discussions': {
+        'items': discussions,
+        'total': discussionTotal ?? discussions.length,
+        'capped': false,
+      },
+    };
+  }
+
   Future<void> open(
     WidgetTester tester, {
     Size size = const Size(1280, 900),
@@ -171,6 +215,7 @@ void main() {
   final pill = find.byKey(const ValueKey('artifact-details-settle'));
   final reopenedLine = find.byKey(const ValueKey('artifact-details-reopened'));
   final presence = find.byKey(const ValueKey('artifact-details-presence'));
+  final backlinks = find.byKey(const ValueKey('artifact-details-backlinks'));
   final hereCount = find.byKey(
     const ValueKey('artifact-details-presence-count'),
   );
@@ -656,4 +701,140 @@ void main() {
       },
     );
   }
+
+  /// The reader's own channel list: what names a discussion's conversation,
+  /// and so what is listed and counted.
+  void namesChannels() => w.channels = [
+    RaftChannel({'id': 'c1', 'name': 'design', 'joined': true}),
+  ];
+
+  testWidgets('what links to this Artifact, in Web\'s order: the original '
+      'message, then Documents, then Discussions', (tester) async {
+    reads(settled());
+    namesChannels();
+    readsBacklinks(
+      documents: [artifactCardJson(id: otherArtifact, title: 'the brief')],
+      discussions: [
+        links('m1', excerpt: 'saved it here', isOrigin: true),
+        links('m2', excerpt: 'linked it again'),
+      ],
+    );
+    await open(tester);
+    await openDetails(tester);
+
+    expect(backlinks, findsOneWidget);
+    expect(
+      find.descendant(
+        of: backlinks,
+        matching: find.byWidgetPredicate(
+          (w) => w is RaftSectionEyebrow && w.label == 'Linked from 3',
+        ),
+      ),
+      findsOneWidget,
+      reason: 'one document and two discussions',
+    );
+    final origin = find.byKey(const ValueKey('artifact-backlinks-origin'));
+    final documents = find.byKey(
+      const ValueKey('artifact-backlinks-documents'),
+    );
+    final discussions = find.byKey(
+      const ValueKey('artifact-backlinks-discussions'),
+    );
+    expect(
+      tester.getTopLeft(origin).dy,
+      lessThan(tester.getTopLeft(documents).dy),
+    );
+    expect(
+      tester.getTopLeft(documents).dy,
+      lessThan(tester.getTopLeft(discussions).dy),
+    );
+    expect(find.text('Original message'), findsOneWidget);
+    expect(find.text('the brief'), findsOneWidget);
+    expect(find.text('linked it again'), findsOneWidget);
+  });
+
+  testWidgets('R2: nothing links it, a refused read, and a page the reader\'s '
+      'own channel list cannot name all leave the section out', (tester) async {
+    reads(settled());
+    readsBacklinks();
+    await open(tester);
+    await openDetails(tester);
+    expect(client.requests, contains(backlinksRoute));
+    expect(section, findsOneWidget, reason: 'Status is still there');
+    expect(backlinks, findsNothing);
+    expect(find.textContaining('Linked from'), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    client.answers[backlinksRoute] = (_) =>
+        RaftApiException.response('No', status: 403, body: const {});
+    await openDetails(tester);
+    expect(backlinks, findsNothing, reason: 'a refusal says nothing');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    // The page holds discussions, and the reader's list names none of them.
+    readsBacklinks(
+      discussions: [links('m1', conversation: 'c9')],
+      discussionTotal: 12,
+    );
+    await openDetails(tester);
+    expect(
+      backlinks,
+      findsNothing,
+      reason: 'never an id, and never a count of what the list cannot show',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a document row opens that Artifact, and the Details is gone '
+      'before it does', (tester) async {
+    reads(settled());
+    readsBacklinks(
+      documents: [artifactCardJson(id: otherArtifact, title: 'the brief')],
+    );
+    await open(tester);
+    await openDetails(tester);
+    expect(backlinks, findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('artifact-backlinks-document-$otherArtifact')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      backlinks,
+      findsNothing,
+      reason: 'the surface closes before the Artifact opens (§4.C step 4)',
+    );
+    expect(client.requests, contains('GET /artifacts/$otherArtifact'));
+  });
+
+  testWidgets('a discussion row opens its message, and the Details is gone '
+      'before it does', (tester) async {
+    reads(settled());
+    namesChannels();
+    readsBacklinks(discussions: [links('m1')]);
+    await open(tester);
+    await openDetails(tester);
+    final row = find.byKey(
+      const ValueKey('artifact-backlinks-discussion-c1:m1'),
+    );
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.textContaining('#design')),
+      findsOneWidget,
+      reason: 'where it is, as the reader\'s own channel list names it',
+    );
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(
+      backlinks,
+      findsNothing,
+      reason: 'the Details never stays over the conversation it jumped to',
+    );
+    expect(viewer, findsOneWidget);
+  });
 }

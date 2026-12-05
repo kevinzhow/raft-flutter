@@ -15,4 +15,11 @@ const Map<String, String> zhCatalogW45D11B = {
       '{count, plural, other {# 人看过最新版}}',
   "{count, plural, one {# hasn't seen v{latest}} other {# haven't seen v{latest}}}":
       '{count, plural, other {# 人还没看到 v{latest}}}',
+  // apps/artifacts/ArtifactBacklinksList.tsx, artifacts.backlinks.*.
+  'Linked from {count}': '被 {count} 处引用',
+  'Documents': '文档',
+  'Discussions': '讨论',
+  'Original message': '原消息',
+  'Shared the link': '发了链接',
+  'Shared a file': '发了文件',
 };

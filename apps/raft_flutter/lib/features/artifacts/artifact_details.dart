@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart' show ValueListenable, immutable;
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'artifact_backlinks.dart';
 import 'artifact_models.dart';
 import 'artifact_presence.dart';
 import 'artifact_settled.dart';
@@ -77,11 +78,17 @@ class ArtifactDetailsSections extends StatelessWidget {
 /// changes every section at once.
 @immutable
 class ArtifactDetails {
-  const ArtifactDetails({this.status, this.presence});
+  const ArtifactDetails({this.status, this.presence, this.backlinks});
 
   /// Null where the card says nothing of Settled at all: then there is no
   /// Status section (Web `settledShown`).
   final ArtifactStatus? status;
+
+  /// What links to the Artifact. Null while the read is out, where it failed
+  /// or was refused, where nothing links it, and where the reader's own
+  /// channel list can name none of the discussions: in every one of those the
+  /// section is absent (R2, Web `backlinksShown`).
+  final ArtifactBacklinksShown? backlinks;
 
   /// Who is here now and who has read it. Null while the read is out, where
   /// it failed or was refused, and where the reader is alone: in every one of

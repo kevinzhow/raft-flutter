@@ -24,6 +24,7 @@ import '../private_route_guard.dart'
     show channelSearchPageAuthority, workspaceAuthority;
 import 'artifact_abuse_report.dart';
 import 'artifact_api.dart';
+import 'artifact_backlinks.dart';
 import 'artifact_comment_composer.dart';
 import 'artifact_comment_store.dart';
 import 'artifact_comments_panel.dart';
@@ -37,6 +38,9 @@ import 'artifact_frame_view.dart';
 import 'artifact_manage_dialogs.dart';
 import 'artifact_models.dart';
 import 'artifact_open_in_browser.dart';
+// The viewer re-exports this below; a "Linked from" document row opens where
+// the viewer itself is, so the state needs the name in scope as well.
+import 'artifact_place.dart' show openWorkspaceArtifact;
 import 'artifact_presence.dart';
 import 'artifact_review_batch_bar.dart';
 import 'artifact_review_store.dart';
@@ -196,6 +200,13 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// `working` / `resync` object-watch pings; this client has no object watch
   /// in any form, and a surface opened on demand does not need a live feed.
   ArtifactPresence? presence;
+
+  /// What links to this Artifact: the answer of the one read, made each time
+  /// the Details opens. Null while the first read is out and where it failed,
+  /// was refused or was not of its shape, and then the section is absent
+  /// (R2). Web asks once per Artifact and not per version shown — what links
+  /// to it is the Artifact's, not a version's — and so does this.
+  ArtifactBacklinks? backlinks;
 
   void _mountDiscussion() {
     final shown = data?.card;
@@ -875,13 +886,16 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                   : null,
             ),
       presence: _presence(shown),
+      backlinks: shown == null
+          ? null
+          : ArtifactBacklinksShown.of(backlinks, w.channelById),
     );
   }
 
   /// Tells the open Details what it shows now. The [data] setter calls this,
-  /// and so does every write of [settling] and of [presence]: those three are
-  /// everything the surface reads, and it cannot see a [setState] of its own
-  /// host.
+  /// and so does every write of [settling], of [presence] and of [backlinks]:
+  /// those are everything the surface reads, and it cannot see a [setState] of
+  /// its own host.
   void _tellDetails() => _detailsModel?.value = _details(data);
 
   /// Reads who is here, once, for a Details that is opening. A failure or a
@@ -891,6 +905,16 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final answer = await api.presence(id);
     if (answer == null || !current || data?.card.id != id) return;
     setState(() => presence = answer);
+    _tellDetails();
+  }
+
+  /// Reads what links to the Artifact, once, for a Details that is opening.
+  /// A failure, a refusal or an answer not of its shape answers null and
+  /// leaves the last answer as it was; with none, the section is absent.
+  Future<void> _readBacklinks(String id) async {
+    final answer = await api.backlinks(id);
+    if (answer == null || !current || data?.card.id != id) return;
+    setState(() => backlinks = answer);
     _tellDetails();
   }
 
@@ -938,16 +962,65 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       ? null
       : raftFormat(context, '{count} viewing', {'count': here.here.length});
 
-  /// Opens that person or agent, and closes the Details first, as Web's rows
-  /// do (its `onOpened`).
+  /// Takes the open Details off the screen, for a row that opened something
+  /// (Web's `onOpened`). The `await` in [_openDetails] then returns and clears
+  /// the state. Not [_removeDetailsSheet], which is for the other direction —
+  /// the viewer going away under the surface — and disposes the notifier a
+  /// still-mounted route would read.
+  ///
+  /// Every row that navigates closes the surface first, and not only because
+  /// a card left standing over what it jumped to looks wrong: [_openOrigin]
+  /// replaces the history entry the viewer stands on, and while the Details
+  /// is on top of it, that entry is the Details'.
+  void _closeDetails() {
+    final route = detailsSheet;
+    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+  }
+
+  /// Opens that person or agent, and closes the Details first.
   void _openActor(ArtifactActor actor) {
     final id = actor.id;
     if (id == null || id.isEmpty) return;
-    final route = detailsSheet;
-    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+    _closeDetails();
     w.openProfile(
       actor.type == 'agent' ? RaftProfileKind.agent : RaftProfileKind.human,
       id,
+    );
+  }
+
+  /// Opens the Artifact a "Linked from" document row names, where this viewer
+  /// itself is (`openWorkspaceArtifact`, as the dashboard's rows do), with the
+  /// row's own card as the viewer's head while its data loads.
+  void _openBacklinkDocument(ArtifactCard card) {
+    _closeDetails();
+    unawaited(
+      openWorkspaceArtifact(
+        context,
+        w,
+        ArtifactLinkTarget(card.id),
+        seed: card,
+      ),
+    );
+  }
+
+  /// Opens the message a "Linked from" discussion row stands for, through the
+  /// same jump the head's origin link uses.
+  ///
+  /// Web opens a reply in its thread (`openMessage` takes the thread root);
+  /// `jumpToMessage` takes a conversation and a message, so a reply opens in
+  /// its conversation at that message instead. The row carries the root it
+  /// hangs off all the same, because that is what the message is, and the
+  /// head's own origin link already lands the same way.
+  void _openBacklinkMessage(ArtifactBacklinkMessage message) {
+    _closeDetails();
+    unawaited(
+      _openOrigin(
+        ArtifactOrigin(
+          messageId: message.messageId,
+          conversationId: message.conversationId,
+          threadRootId: message.threadRootId,
+        ),
+      ),
     );
   }
 
@@ -962,6 +1035,19 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         id: 'status',
         title: raftText(context, 'Status'),
         body: ArtifactStatusSection(status: status),
+      ),
+    if (details.backlinks case final links?)
+      ArtifactDetailsSection(
+        id: 'backlinks',
+        title: raftFormat(context, 'Linked from {count}', {
+          'count': links.countText,
+        }),
+        body: ArtifactBacklinksBody(
+          documents: links.documents,
+          discussions: links.discussions,
+          onOpenDocument: _openBacklinkDocument,
+          onOpenMessage: _openBacklinkMessage,
+        ),
       ),
     if (details.presence case final here?)
       ArtifactDetailsSection(
@@ -997,9 +1083,12 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     );
     _detailsModel = model;
     detailsSheet = route;
-    // The one presence read, every time the surface opens (§1: Web's live
-    // feed hangs off an object watch this client does not have).
-    unawaited(_readPresence(data!.card.id));
+    // The reads of its own, every time the surface opens (§1: Web's live feed
+    // hangs off an object watch this client does not have). Either can answer
+    // nothing, and then its section is simply not there.
+    final id = data!.card.id;
+    unawaited(_readPresence(id));
+    unawaited(_readBacklinks(id));
     await Navigator.of(context, rootNavigator: true).push(route);
     if (identical(detailsSheet, route)) _removeDetailsSheet();
   }
