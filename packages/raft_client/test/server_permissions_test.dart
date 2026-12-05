@@ -4,6 +4,8 @@ import 'package:test/test.dart';
 void main() {
   const members = {
     'viewServerProfile',
+    'createPublicChannels',
+    'createPrivateChannels',
     'createChannels',
     'joinPublicChannels',
     'addChannelMembers',
@@ -17,7 +19,7 @@ void main() {
   test(
     'serverPermissions.ts separates role grants from channel visibility',
     () {
-      expect(raftServerCapabilities, hasLength(41));
+      expect(raftServerCapabilities, hasLength(43));
       for (final role in [
         'owner',
         'admin',
