@@ -34,9 +34,10 @@ AgentBlockedState? agentBlockedStateOf(
   Object? blockedReason, {
   Object? runtime,
 }) => switch (blockedReason) {
-  'runtime_retired' => runtime == null || isRuntimeRetired(runtime)
-      ? AgentBlockedState.runtimeRetired
-      : null,
+  'runtime_retired' =>
+    runtime == null || isRuntimeRetired(runtime)
+        ? AgentBlockedState.runtimeRetired
+        : null,
   'computer_access_revoked' => AgentBlockedState.computerAccessRevoked,
   'computer_version_unsupported' ||
   'computer_version_unknown' => AgentBlockedState.computerTooOld,
@@ -47,8 +48,7 @@ AgentBlockedState? agentBlockedStateOf(
 /// wherever there is no room for more (lists, the sidebar, a DM's header).
 String agentBlockedText(AgentBlockedState blocked) => switch (blocked) {
   AgentBlockedState.computerTooOld => 'Computer update required',
-  AgentBlockedState.computerAccessRevoked =>
-    'Computer access revoked: move the agent to another computer (re-attaching adds a new one)',
+  AgentBlockedState.computerAccessRevoked => 'Computer access revoked: move the agent to another computer (re-attaching adds a new one)',
   AgentBlockedState.computerOffline => 'Computer offline',
   AgentBlockedState.runtimeRetired => 'Change runtime',
 };
@@ -406,10 +406,7 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
       (source: s, values: const {}, raw: false);
   final status = i.row['status'] is String ? i.row['status'] as String : '';
   final blocked =
-      agentBlockedStateOf(
-        i.row['blockedReason'],
-        runtime: i.row['runtime'],
-      ) ??
+      agentBlockedStateOf(i.row['blockedReason'], runtime: i.row['runtime']) ??
       (agentHeldByOfflineComputer(
             status: status,
             activity: i.hasActivityState ? i.activity : null,
@@ -427,13 +424,15 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
     // single blocked word and no sentence (useAgentRuntimeRetired.ts:44).
     final runtime = '${i.row['runtime'] ?? ''}';
     final retired =
-        blocked == AgentBlockedState.runtimeRetired &&
-            isRuntimeRetired(runtime)
+        blocked == AgentBlockedState.runtimeRetired && isRuntimeRetired(runtime)
         ? runtime
         : null;
     final updateFirst =
         retired != null &&
-        retiredRuntimeNeedsComputerUpdate(retired, i.machineRuntimes);
+        runtimeRetiredLeadsWithComputerUpdate(
+          retired,
+          retiredRuntimeNeedsComputerUpdate(retired, i.machineRuntimes),
+        );
     return AgentStatusChip(
       text: retired == null
           ? key(agentBlockedText(blocked))

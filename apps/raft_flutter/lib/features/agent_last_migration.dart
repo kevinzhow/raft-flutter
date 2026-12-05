@@ -51,9 +51,7 @@ class _AgentLastMigrationState extends State<AgentLastMigration> {
       await dismiss();
     } catch (error) {
       if (mounted) {
-        setState(
-          () => _dismissError = migrationStatusErrorPresentation(error),
-        );
+        setState(() => _dismissError = migrationStatusErrorPresentation(error));
       }
     } finally {
       if (mounted) setState(() => _dismissing = false);

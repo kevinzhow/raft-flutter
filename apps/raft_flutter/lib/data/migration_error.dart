@@ -116,8 +116,7 @@ const _copy = <String, String>{
       'A newer migration started after this one. Refresh the migration status.',
   'MIGRATION_NOT_DISMISSIBLE':
       'Only a failed migration can be dismissed. Refresh the migration status.',
-  'MIGRATION_DISMISS_FAILED':
-      'Raft could not dismiss this migration. Refresh the migration status and try again.',
+  'MIGRATION_DISMISS_FAILED': 'Raft could not dismiss this migration. Refresh the migration status and try again.',
 };
 
 const _failedGeneric = 'Something went wrong during the transfer. Try again.';

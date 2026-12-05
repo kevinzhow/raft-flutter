@@ -161,9 +161,8 @@ void main() {
       // A balance that is used up reads as the warning it is; any other
       // balance is as quiet as the folders and resets beside it.
       final style = t.widget<Text>(find.text(words)).style;
-      final warning = RaftTokens.of(
-        t.element(find.text(words)),
-      ).colors['warning-strong'];
+      final warning = RaftTokens.of(t.element(find.text(words)))
+          .colors['warning-strong'];
       expect(
         style?.color,
         credits['available'] == false ? warning : isNot(warning),
