@@ -5,11 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/artifacts/artifact_models.dart';
+import 'package:raft_flutter/features/artifacts/artifact_recent.dart';
 import 'package:raft_flutter/features/artifacts/artifact_session.dart';
 import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
+import 'package:raft_flutter/features/channel_side_flags.dart';
+import 'package:raft_flutter/features/channel_side_store.dart';
+import 'package:raft_flutter/features/server_rollout_flags.dart';
 import 'package:raft_ui/raft_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import '../support/artifact_fake_client.dart';
@@ -836,5 +842,258 @@ void main() {
       reason: 'the Details never stays over the conversation it jumped to',
     );
     expect(viewer, findsOneWidget);
+  });
+
+  // The Artifacts opened lately beside this conversation (Web
+  // `ArtifactRecentRows`, `artifactRecentStore`): the Artifact in front is one
+  // of the rows, marked and inert, which is why R5's threshold is two — with
+  // one row there is nothing to switch to. Beside no conversation nothing is
+  // remembered and there is no section. The list widens R7's gate: an Artifact
+  // of another server says nothing of Settled and its two reads answer
+  // nothing, so until there is something recent to switch to nothing offers
+  // the surface at all.
+
+  const thirdArtifact = 'pt_2a7b3c4d-5e6f-4071-8293-a4b5c6d7e8f9';
+  final recentSection = find.byKey(const ValueKey('artifact-details-recent'));
+  final recentAll = find.byKey(const ValueKey('artifact-recent-all'));
+  Finder recentRow(String id) =>
+      find.byKey(ValueKey('artifact-recent-row-${artifactLinkId(id)}'));
+  Finder eyebrow(String label) => find.byWidgetPredicate(
+    (widget) => widget is RaftSectionEyebrow && widget.label == label,
+  );
+
+  /// A device store the viewer can remember Artifacts in.
+  Future<void> deviceStore() async {
+    SharedPreferences.setMockInitialValues(const {});
+    addTearDown(DevicePreferences.reset);
+    await DevicePreferences.load();
+  }
+
+  /// The viewer stands beside a conversation, so what is opened here is
+  /// remembered beside it. [cards] remembers the Task v2 flag the
+  /// conversation's Files card needs, which is Web's `supportsSideCards`.
+  Future<void> beside({String? name = 'design', bool cards = false}) async {
+    await deviceStore();
+    if (cards) {
+      FeatureFlagMemory.write(serverRolloutMemoryScope(w), {
+        ChannelSideFlags.taskV2Key: true,
+      });
+    }
+    w
+      ..channel = RaftChannel({
+        'id': 'c1',
+        'name': ?name,
+        'type': 'channel',
+        'joined': true,
+      })
+      ..section = 'chat';
+  }
+
+  final opening = DateTime.now().millisecondsSinceEpoch;
+
+  /// An Artifact this person opened here [ago]. The one in front records
+  /// itself, when the viewer's data lands.
+  void openedHere(
+    String id, {
+    String title = 'the brief',
+    int version = 1,
+    required Duration ago,
+  }) => rememberArtifactRecent(
+    w,
+    'c1',
+    ArtifactRecentEntry(
+      // The short id, as the viewer and Web's `ArtifactRecentTitle` write it.
+      id: artifactLinkId(id),
+      title: title,
+      version: version,
+      openedAt: opening - ago.inMilliseconds,
+    ),
+  );
+
+  testWidgets('R5: the Artifact in front is alone in the list, so there is '
+      'nothing to switch to and no section', (tester) async {
+    reads(settled());
+    await beside();
+    await open(tester);
+    await openDetails(tester);
+
+    expect(section, findsOneWidget);
+    expect(recentSection, findsNothing);
+    expect(eyebrow('Recent Artifacts in #design'), findsNothing);
+    expect(recallArtifactRecent(w, 'c1').map((item) => item.id), [
+      artifactLinkId(artifactId),
+    ], reason: 'it was remembered all the same, as Web records it');
+  });
+
+  testWidgets('R5: beside no conversation nothing is remembered and there is '
+      'no section', (tester) async {
+    reads(settled());
+    await deviceStore();
+    await open(tester);
+    await openDetails(tester);
+
+    expect(section, findsOneWidget);
+    expect(recentSection, findsNothing);
+    expect(
+      DevicePreferences.current!.getKeys().where(
+        (key) => key.startsWith(artifactRecentStoragePrefix),
+      ),
+      isEmpty,
+      reason: 'Web remembers only where there is a conversation',
+    );
+  });
+
+  testWidgets('the Artifacts opened lately here, newest first, with the one '
+      'in front among them, marked and opening nothing', (tester) async {
+    reads(settled());
+    await beside();
+    openedHere(otherArtifact, version: 3, ago: const Duration(hours: 1));
+    openedHere(thirdArtifact, title: 'the plan', ago: const Duration(days: 2));
+    await open(tester);
+    await openDetails(tester);
+
+    expect(recentSection, findsOneWidget);
+    expect(eyebrow('Recent Artifacts in #design'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<RaftListRowTitle>(
+            find.descendant(
+              of: recentSection,
+              matching: find.byType(RaftListRowTitle),
+            ),
+          )
+          .map((row) => row.text),
+      ['probe', 'the brief', 'the plan'],
+      reason: 'most recently opened first; the viewer just opened this one',
+    );
+    expect(
+      find.descendant(of: recentSection, matching: find.text('v3 · 1h ago')),
+      findsOneWidget,
+      reason: 'the version and how long ago, as the home rows say it',
+    );
+    expect(
+      find.descendant(of: recentSection, matching: find.text('v1 · 2d ago')),
+      findsOneWidget,
+    );
+
+    final current = tester.widget<RaftListRow>(recentRow(artifactId));
+    expect(current.selected, isTrue, reason: 'Web marks it `aria-current`');
+    expect(current.onPressed, isNull);
+    await tester.tap(recentRow(artifactId));
+    await tester.pumpAndSettle();
+    expect(
+      recentSection,
+      findsOneWidget,
+      reason: 'the Artifact in front opens nothing and closes nothing',
+    );
+  });
+
+  testWidgets('a row opens that Artifact, and the Details is gone before it '
+      'does', (tester) async {
+    reads(settled());
+    await beside();
+    openedHere(otherArtifact, ago: const Duration(hours: 1));
+    await open(tester);
+    await openDetails(tester);
+
+    await tester.tap(recentRow(otherArtifact));
+    await tester.pumpAndSettle();
+
+    expect(
+      recentSection,
+      findsNothing,
+      reason: 'the surface closes before the Artifact opens (§4.C step 4)',
+    );
+    expect(client.requests, contains('GET /artifacts/$otherArtifact'));
+  });
+
+  testWidgets('R7: an Artifact of another server with nothing recent beside '
+      'it is offered no Details at all', (tester) async {
+    reads(null, says: false);
+    await beside();
+    await open(tester);
+
+    expect(trigger, findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey('artifact-viewer-menu-trigger')).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Details'), findsNothing);
+    expect(client.requests, isNot(contains(presenceRoute)));
+  });
+
+  testWidgets('R7: an Artifact of another server reaches the Details once '
+      'two rows make the list a switcher', (tester) async {
+    reads(null, says: false);
+    await beside();
+    openedHere(otherArtifact, ago: const Duration(hours: 1));
+    await open(tester);
+
+    expect(trigger, findsOneWidget);
+    await openDetails(tester);
+
+    expect(recentSection, findsOneWidget);
+    expect(
+      section,
+      findsNothing,
+      reason: 'its card says nothing of Settled, so Status is absent (R2)',
+    );
+    expect(presence, findsNothing);
+    expect(backlinks, findsNothing);
+  });
+
+  testWidgets('the list ends with the conversation\'s Files card, where all '
+      'its Artifacts are', (tester) async {
+    reads(settled());
+    await beside(cards: true);
+    openedHere(otherArtifact, ago: const Duration(hours: 1));
+    await open(tester);
+    await openDetails(tester);
+
+    expect(
+      find.descendant(
+        of: recentSection,
+        matching: find.text('All Artifacts in #design'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(recentAll);
+    await tester.pumpAndSettle();
+
+    expect(recentSection, findsNothing, reason: 'the surface closes first');
+    expect(
+      ChannelSideStore.of(w)
+          .cardOpen(ChannelSideCard.files, conversationId: 'c1'),
+      isTrue,
+    );
+  });
+
+  testWidgets('no cards beside this conversation, no "All Artifacts" row', (
+    tester,
+  ) async {
+    reads(settled());
+    await beside();
+    openedHere(otherArtifact, ago: const Duration(hours: 1));
+    await open(tester);
+    await openDetails(tester);
+
+    expect(recentSection, findsOneWidget);
+    expect(
+      recentAll,
+      findsNothing,
+      reason: 'nothing would open, as Web leaves the row out without one',
+    );
+  });
+
+  testWidgets('a conversation this page cannot name gets Web\'s plain '
+      'heading', (tester) async {
+    reads(settled());
+    await beside(name: null, cards: true);
+    openedHere(otherArtifact, ago: const Duration(hours: 1));
+    await open(tester);
+    await openDetails(tester);
+
+    expect(eyebrow('Recent Artifacts'), findsOneWidget);
+    expect(recentAll, findsNothing, reason: 'the row has no name to say');
   });
 }

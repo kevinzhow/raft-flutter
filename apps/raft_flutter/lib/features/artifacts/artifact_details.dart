@@ -17,6 +17,7 @@ import 'package:raft_ui/raft_ui.dart';
 import 'artifact_backlinks.dart';
 import 'artifact_models.dart';
 import 'artifact_presence.dart';
+import 'artifact_recent.dart';
 import 'artifact_settled.dart';
 
 /// One section of the Details: its heading (null for a lone row) and its
@@ -78,7 +79,12 @@ class ArtifactDetailsSections extends StatelessWidget {
 /// changes every section at once.
 @immutable
 class ArtifactDetails {
-  const ArtifactDetails({this.status, this.presence, this.backlinks});
+  const ArtifactDetails({
+    this.status,
+    this.presence,
+    this.backlinks,
+    this.recent,
+  });
 
   /// Null where the card says nothing of Settled at all: then there is no
   /// Status section (Web `settledShown`).
@@ -94,6 +100,11 @@ class ArtifactDetails {
   /// it failed or was refused, and where the reader is alone: in every one of
   /// those the section is absent, with no heading of its own (R2, R4).
   final ArtifactPresenceModel? presence;
+
+  /// The Artifacts opened lately beside this conversation, the one in front
+  /// among them. Null with fewer than two entries and where the viewer is not
+  /// beside a conversation: in both the section is absent (R5).
+  final ArtifactRecentShown? recent;
 }
 
 /// What the Details' Status shows: the Artifact's Settled state, and the
