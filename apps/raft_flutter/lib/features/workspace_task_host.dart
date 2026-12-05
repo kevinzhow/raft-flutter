@@ -201,9 +201,7 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
     final bucket = seeded || legacy || knownChannel == null
         ? null
         : MessageTaskCache.of(w.client).tasks(w, anchor.channelId);
-    final known = taskId == null
-        ? (bucket?[anchor.itemId])
-        : bucket?.values.where(matches).firstOrNull;
+    final known = bucket?.values.where(matches).firstOrNull;
     final accepted = seeded
         ? seed.row
         : known == null
