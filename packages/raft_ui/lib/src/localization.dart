@@ -40,8 +40,15 @@ String raftDisplayLanguageId(Locale? locale) => switch (locale?.languageCode) {
 // right after them still merges cleanly, but move such lines into a feature file.
 String raftText(BuildContext context, String source) {
   final language = raftDisplayLanguageId(Localizations.maybeLocaleOf(context));
-  final catalog = language == 'zh-cn' ? raftChinese : displayCatalogs[language];
-  return catalog?[source] ?? source;
+  return language == 'zh-cn'
+      ? raftChinese[source] ?? source
+      : _displayCell(displayCatalog[source], language) ?? source;
+}
+
+/// [language]'s translation in a generated display row, if it has one.
+String? _displayCell(List<String?>? row, String language) {
+  final column = displayColumns[language];
+  return row == null || column == null ? null : row[column];
 }
 
 /// Fixed UI copy whose Chinese differs per Web catalog key although the English
@@ -52,7 +59,7 @@ String raftTextZh(BuildContext context, String source, String zh) {
   final language = raftDisplayLanguageId(Localizations.maybeLocaleOf(context));
   return language == 'zh-cn'
       ? zh
-      : displayVariants[language]?[(source, zh)] ?? source;
+      : _displayCell(displayVariants[(source, zh)], language) ?? source;
 }
 
 /// Fixed UI copy whose English matches several Web keys that share a Chinese
@@ -80,7 +87,7 @@ String raftTextKeyed(BuildContext context, String source, String webKey) {
   // way to tell them apart), so zh reads the catalog as [raftText] does.
   return language == 'zh-cn'
       ? raftChinese[source] ?? source
-      : displayKeyed[language]?[(source, webKey)] ?? source;
+      : _displayCell(displayKeyed[(source, webKey)], language) ?? source;
 }
 
 /// Localizes fixed UI copy before inserting untouched user-provided values.

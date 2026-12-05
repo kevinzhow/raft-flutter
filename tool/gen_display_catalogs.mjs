@@ -185,11 +185,20 @@ const generated = new Map();
 const emit = (path, data) => generated.set(path, data);
 const fallbackReport = {};
 const allFallbacks = new Map();
+// One row per English source (or call-site pair), one cell per language in
+// `newLocales` order; a language without a translation leaves its cell null.
+const catalogRows = new Map();
+const variantRows = new Map();
+const keyedRows = new Map();
+const setCell = (rows, key, language, text) => {
+  if (!rows.has(key)) rows.set(key, newLocales.map(() => null));
+  rows.get(key)[newLocales.indexOf(language)] = text;
+};
 for (const language of newLocales) {
   const name = jsName(language);
   const catalog = messages(language, name);
-  const translated = [];
-  const variants = [];
+  let translated = 0;
+  let variants = 0;
   const fallbacks = [];
   for (const [source, chinese] of [...sources].sort()) {
     const result = translation(source, chinese, catalog);
@@ -197,7 +206,10 @@ for (const language of newLocales) {
       ?? fallbackTranslation(source, nativeTranslations[source], language)
       ?? fallbackTranslation(source, retainedCatalog.get(source), language);
     if (text === undefined) fallbacks.push({ source, ...result });
-    else translated.push(`  ${dartString(source)}: ${dartString(text)},`);
+    else {
+      setCell(catalogRows, dartString(source), language, text);
+      translated++;
+    }
   }
   for (const [source, chinese] of [...explicitPairs.values()].sort()) {
     const result = translation(source, chinese, catalog);
@@ -206,10 +218,10 @@ for (const language of newLocales) {
     if (text === undefined) {
       fallbacks.push({ source, chinese, ...result });
     } else {
-      variants.push(`  (${dartString(source)}, ${dartString(chinese)}): ${dartString(text)},`);
+      setCell(variantRows, `(${dartString(source)}, ${dartString(chinese)})`, language, text);
+      variants++;
     }
   }
-  const keyed = [];
   for (const [source, id] of [...keyedPairs.values()].sort()) {
     if (!Object.hasOwn(en, id)) throw new Error(`raftTextKeyed names no Web id: ${id}`);
     if (normalize(en[id]) !== normalize(source)) {
@@ -219,28 +231,27 @@ for (const language of newLocales) {
     if (text === undefined) {
       fallbacks.push({ source, key: id, reason: 'missing Web translation' });
     } else {
-      keyed.push(`  (${dartString(source)}, ${dartString(id)}): ${dartString(text)},`);
+      setCell(keyedRows, `(${dartString(source)}, ${dartString(id)})`, language, text);
     }
   }
   allFallbacks.set(language, fallbacks.filter(row => row.chinese === undefined && row.key === undefined).map(row => row.source));
-  fallbackReport[language] = { translated: translated.length, variants: variants.length, fallbacks };
-  emit(join(dartCatalog, `display_${language.replace('-', '_')}.g.dart`),
-    `${header}\nconst ${name}DisplayCatalog = <String, String>{\n${translated.join('\n')}\n};\n\n`
-    + `const ${name}DisplayVariants = <(String, String), String>{\n${variants.join('\n')}\n};\n\n`
-    + `const ${name}DisplayKeyed = <(String, String), String>{\n${keyed.join('\n')}\n};\n`);
+  fallbackReport[language] = { translated, variants, fallbacks };
 }
 
 const shared = sorted(new Set(allFallbacks.get(newLocales[0])))
   .filter(source => newLocales.every(locale => allFallbacks.get(locale).includes(source)));
 const sharedSet = new Set(shared);
-const importCatalogs = newLocales.map(locale => `import 'display_${locale.replace('-', '_')}.g.dart';`).join('\n');
 const registry = order.map(locale => {
   const { tag, nativeName } = info[locale];
   const args = tag.split('-').map(dartString).join(', ');
   return `  ${dartString(locale)}: (Locale(${args}), ${dartString(nativeName)}),`;
 }).join('\n');
-const maps = suffix => newLocales.map(locale =>
-  `  ${dartString(locale)}: ${jsName(locale)}${suffix},`).join('\n');
+const columns = newLocales.map((locale, column) => `  ${dartString(locale)}: ${column},`).join('\n');
+// The rows are laid out by hand, one per line: `dart format` would spend eight
+// lines on each.
+const table = (type, rows) => `const ${type}{\n${[...rows.keys()].sort().map(key =>
+  `  ${key}: [${rows.get(key).map(text => text === null ? 'null' : dartString(text)).join(', ')}],`,
+).join('\n')}\n};\n`;
 const byLanguage = newLocales.map(locale => {
   const unique = allFallbacks.get(locale).filter(key => !sharedSet.has(key));
   return unique.length
@@ -248,11 +259,16 @@ const byLanguage = newLocales.map(locale => {
     : `  ${dartString(locale)}: _sharedEnglishFallbacks,`;
 }).join('\n');
 emit(join(dartCatalog, 'display_catalogs.g.dart'),
-  `${header}\nimport 'dart:ui' show Locale;\n\n${importCatalogs}\n\n`
+  `${header}\nimport 'dart:ui' show Locale;\n\n`
   + `const raftDisplayLanguages = <String, (Locale, String)>{\n${registry}\n};\n\n`
-  + `const displayCatalogs = <String, Map<String, String>>{\n${maps('DisplayCatalog')}\n};\n\n`
-  + `const displayVariants = <String, Map<(String, String), String>>{\n${maps('DisplayVariants')}\n};\n\n`
-  + `const displayKeyed = <String, Map<(String, String), String>>{\n${maps('DisplayKeyed')}\n};\n`);
+  + '/// Each translated language\'s cell in the rows below. English is the row\n'
+  + '/// key and Simplified Chinese is `raftChinese`, so neither has a column.\n'
+  + `const displayColumns = <String, int>{\n${columns}\n};\n\n`
+  + '// dart format off\n'
+  + table('displayCatalog = <String, List<String?>>', catalogRows) + '\n'
+  + table('displayVariants = <(String, String), List<String?>>', variantRows) + '\n'
+  + table('displayKeyed = <(String, String), List<String?>>', keyedRows)
+  + '// dart format on\n');
 emit(join(root, 'packages/raft_ui/test/support/display_english_fallbacks.g.dart'),
   `${header}\n// Explicit English fallbacks for the catalog coverage test.\n\n`
   + `const _sharedEnglishFallbacks = <String>{\n${dartStrings(shared)}\n};\n\n`
