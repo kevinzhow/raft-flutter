@@ -232,7 +232,8 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
           key: ObjectKey(field),
           constraints: BoxConstraints(minHeight: recipe.editorMinimum),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: RaftSpace.half),
+            // RenderEditable reserves the trailing caret gap itself.
+            padding: const EdgeInsetsDirectional.only(start: RaftSpace.half),
             child: buildTextEditorField(
               context,
               recipe,
@@ -251,11 +252,12 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
   }
 
   Widget _quoteChip(RaftQuoteReference part, int index) {
-    final sender = widget.quoteSender?.call(part.messageId);
+    final sender = widget.quoteSender?.call(part.messageId, part.excerpt);
     return RaftComposerQuoteChip(
       excerpt: part.excerpt,
       author: sender?.author,
       avatar: sender?.avatar,
+      partial: sender?.partial ?? false,
       onRemove: () => removeMessageQuote(index),
       onFocusBelow: quoteDraft!.parts[index + 1] is RaftQuoteReference
           ? () => insertReplyBetweenQuotes(index)

@@ -200,7 +200,7 @@ void main() {
       _host('chat-1280'),
       channelSeed: [
         msg(firstId, 'c1', 1, 'First excerpt'),
-        msg(secondId, 'c1', 2, 'Second excerpt'),
+        msg(secondId, 'c1', 2, 'Second excerpt continues beyond the selection'),
       ],
     );
     final view = find.byWidgetPredicate((w) => w is RaftChatView && !w.thread);
@@ -253,7 +253,7 @@ void main() {
     await flush(t);
     await t.pumpAndSettle();
     expect(chip('First excerpt'), findsOneWidget);
-    expect(chip('Second excerpt'), findsOneWidget);
+    expect(chip('…Second excerpt'), findsOneWidget);
     expect(
       t.widgetList<EditableText>(_composer(view)).map((w) => w.controller.text),
       ['Intro', 'Middle', 'Tail'],
@@ -274,7 +274,7 @@ void main() {
     expect(sent, [expected]);
     expect(c.w.drafts['c1'], expected, reason: 'Reject restores one draft');
     expect(chip('First excerpt'), findsOneWidget);
-    expect(chip('Second excerpt'), findsOneWidget);
+    expect(chip('…Second excerpt'), findsOneWidget);
     await t.tap(submit);
     await flush(t);
     await t.pumpAndSettle();

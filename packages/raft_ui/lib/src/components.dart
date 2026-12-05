@@ -2373,7 +2373,10 @@ class RaftComposer extends StatefulWidget {
   final bool structuredQuotes;
 
   /// Sender details from the host's current conversation, when available.
-  final ({String author, Widget avatar})? Function(String messageId)?
+  final ({String author, Widget avatar, bool partial})? Function(
+    String messageId,
+    String excerpt,
+  )?
   quoteSender;
   final Future<bool> Function(String) onSend;
   final VoidCallback? onAttach, onImagePick;
@@ -3496,6 +3499,9 @@ class _RaftComposerState extends State<RaftComposer> {
                   }
                 },
                 enabled: widget.enabled,
+                cursorWidth: recipe.quoteBlocks
+                    ? RaftSpace.hairline
+                    : RaftSpace.half,
                 undoController: fieldUndo,
                 expands: fillsHeight,
                 textAlignVertical: expanded ? TextAlignVertical.top : null,
