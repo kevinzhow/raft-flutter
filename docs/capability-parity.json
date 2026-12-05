@@ -14040,15 +14040,19 @@
    "status": "covered",
    "webEntry": "packages/web/src/components/settings/UsageDataSettings.tsx | Settings > Account > Usage data card switch (UsageDataSettingsCard) + 'Learn more'",
    "gate": "feature flag for the card",
-   "flutterEntry": "usage_data_card.dart UsageDataSettingsCard",
+   "flutterEntry": "usage_data_card.dart UsageDataSettingsCard, mounted by account_data_privacy_section.dart in the account page's Data & privacy section",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/usage_data_card.dart",
      "needle": "class UsageDataSettingsCard"
     },
     {
-     "file": "apps/raft_flutter/lib/features/account_settings.dart",
+     "file": "apps/raft_flutter/lib/features/account_data_privacy_section.dart",
      "needle": "UsageDataSettingsCard(controller: controller)"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/account_settings.dart",
+     "needle": "AccountDataPrivacySection(controller: controller)"
     }
    ],
    "justification": "",

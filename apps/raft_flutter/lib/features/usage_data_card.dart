@@ -12,8 +12,21 @@ import '../data/workspace_controller.dart';
 import 'management_support.dart';
 
 class UsageDataSettingsCard extends StatefulWidget {
-  const UsageDataSettingsCard({super.key, required this.controller});
+  const UsageDataSettingsCard({
+    super.key,
+    required this.controller,
+    this.label,
+    this.extra,
+  });
   final WorkspaceController controller;
+
+  /// The section's heading, when something else shares it: Data & privacy,
+  /// with Export my data under the switch (Web `UsageDataSettingsCard`
+  /// `label`, v1.45 DataExportSection.tsx).
+  final String? label;
+
+  /// What shares the section, under the switch.
+  final Widget? extra;
   @override
   State<UsageDataSettingsCard> createState() => _UsageDataSettingsCardState();
 }
@@ -56,21 +69,31 @@ class _UsageDataSettingsCardState extends State<UsageDataSettingsCard> {
   Widget build(BuildContext context) {
     // A section of its own, with the same header as Administration's
     // workspace switch (v1.24 UsageDataSettings.tsx).
+    final card = RaftAdminSwitchCard(
+      switchKey: const ValueKey('usage-data-switch'),
+      title: 'Share usage data',
+      description: 'Help improve Raft by sharing which pages and features you use. Never includes your messages or other content.',
+      descriptionLink: 'Learn more',
+      onDescriptionLink: () =>
+          launchUrl(privacyUrl, mode: LaunchMode.externalApplication),
+      checked: shared,
+      onChanged: saving ? null : change,
+      error: failed ? "Couldn't save this setting. Try again." : null,
+    );
     return RaftAdminSection(
       regionKey: const ValueKey('usage-data-card'),
-      label: 'Product analytics',
+      label: widget.label ?? 'Product analytics',
+      // The heading's words change with the label; its icon does not (Web
+      // UsageDataSettings.tsx keeps `BarChart3` under Data & privacy).
       glyph: RaftGlyph.barChart3,
-      child: RaftAdminSwitchCard(
-        switchKey: const ValueKey('usage-data-switch'),
-        title: 'Share usage data',
-        description: 'Help improve Raft by sharing which pages and features you use. Never includes your messages or other content.',
-        descriptionLink: 'Learn more',
-        onDescriptionLink: () =>
-            launchUrl(privacyUrl, mode: LaunchMode.externalApplication),
-        checked: shared,
-        onChanged: saving ? null : change,
-        error: failed ? "Couldn't save this setting. Try again." : null,
-      ),
+      child: widget.extra == null
+          ? card
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              spacing: RaftSpace.x3,
+              children: [card, widget.extra!],
+            ),
     );
   }
 }

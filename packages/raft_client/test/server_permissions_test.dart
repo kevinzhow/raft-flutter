@@ -19,7 +19,7 @@ void main() {
   test(
     'serverPermissions.ts separates role grants from channel visibility',
     () {
-      expect(raftServerCapabilities, hasLength(43));
+      expect(raftServerCapabilities, hasLength(44));
       for (final role in [
         'owner',
         'admin',
@@ -33,6 +33,7 @@ void main() {
           'admin' => raftServerCapabilities.difference({
             'manageBilling',
             'manageSso',
+            'exportServerData',
           }),
           'member' => members,
           _ => <String>{},
@@ -53,7 +54,7 @@ void main() {
       expect(raftCan('owner', 'inventedPermission'), isFalse);
       expect(
         raftServerCapabilities,
-        containsAll(['manageVisitorAccess', 'manageSso']),
+        containsAll(['manageVisitorAccess', 'manageSso', 'exportServerData']),
       );
     },
   );

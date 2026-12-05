@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
+import 'server_data_privacy_section.dart' show serverDataExportMount;
 
 /// Web `DeleteServerConfirmDialog`: the one delete-server confirmation (type
 /// the slug to confirm), shared by the Settings danger zone and the blocking
@@ -25,6 +29,7 @@ Future<void> confirmDeleteServer(
       surfaceKey: const ValueKey('server-danger-dialog'),
       confirmKey: const Key('server-delete-confirm-button'),
       content: _DeleteServerConfirm(
+        controller: w,
         name: server.name,
         slug: server.string('slug'),
         matches: matches,
@@ -72,13 +77,16 @@ bool setupShowsDeleteServer(WorkspaceController w) =>
     w.server?.string('role') == 'owner';
 
 /// DangerZoneSection delete confirmation body: `space-y-4`, warning copy
-/// with the bold server name, then "Type `slug` to confirm:" over SlugInput.
+/// with the bold server name, the export hint while this owner may still
+/// export the server, then "Type `slug` to confirm:" over SlugInput.
 class _DeleteServerConfirm extends StatefulWidget {
   const _DeleteServerConfirm({
+    required this.controller,
     required this.name,
     required this.slug,
     required this.matches,
   });
+  final WorkspaceController controller;
   final String name, slug;
   final ValueNotifier<bool> matches;
   @override
@@ -86,6 +94,30 @@ class _DeleteServerConfirm extends StatefulWidget {
 }
 
 class _DeleteServerConfirmState extends State<_DeleteServerConfirm> {
+  /// Whether this owner may export this server, so the warning can point at
+  /// Data & privacy first: no page reaches a closed server (Web
+  /// `useServerDataExportOffered`).
+  bool exportOffered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(readExportOffered());
+  }
+
+  Future<void> readExportOffered() async {
+    final mount = serverDataExportMount(widget.controller);
+    if (mount == null) return;
+    try {
+      final listed = await widget.controller.client.listDataExports(mount);
+      if (mounted && listed?.available == true) {
+        setState(() => exportOffered = true);
+      }
+    } catch (_) {
+      // The hint is an offer, not a warning: a failed read leaves it out.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -143,6 +175,16 @@ class _DeleteServerConfirmState extends State<_DeleteServerConfirm> {
             ],
           ),
         ),
+        if (exportOffered) ...[
+          const SizedBox(height: RaftSpace.x4),
+          Text(
+            key: const ValueKey('server-delete-export-hint'),
+            raftText(
+              context,
+              "Want a copy? Export the server's data before you delete it, in Settings › Administration › Data & privacy.",
+            ),
+          ),
+        ],
         const SizedBox(height: RaftSpace.x4),
         Text.rich(
           // CSS gives the inline mono span the paragraph's 20px line box.

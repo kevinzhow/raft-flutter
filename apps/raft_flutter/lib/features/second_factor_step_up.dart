@@ -39,6 +39,9 @@ enum StepUpReason {
   signOutDevice(
     'Signing out a lost device and disconnecting what it approved needs a fresh second step. It lasts 10 minutes.',
   ),
+  dataExport(
+    'Exporting your data needs a fresh second step. It lasts 10 minutes.',
+  ),
   other('This needs a fresh second step. It lasts 10 minutes.');
 
   const StepUpReason(this.description);

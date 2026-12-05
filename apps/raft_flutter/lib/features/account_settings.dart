@@ -6,6 +6,7 @@ import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../data/personal_presentation.dart';
 import 'account_app_logins.dart';
+import 'account_data_privacy_section.dart';
 import 'account_deletion_section.dart';
 import 'account_onboarding.dart';
 import 'account_connections_view.dart';
@@ -16,7 +17,6 @@ import 'account_sign_out_section.dart';
 import 'account_signed_in_devices.dart';
 import 'management_support.dart';
 import 'public_avatar_url.dart';
-import 'usage_data_card.dart';
 import 'settings_anchor.dart';
 import 'settings_sub_pages.dart';
 import 'sign_in_diagnostics_card.dart';
@@ -502,7 +502,9 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
           controller: controller,
           emptiedFocus: signOutHeading,
         ),
-        UsageDataSettingsCard(controller: controller),
+        // Data & privacy: the usage data switch, and Export my data beside it
+        // while data export is on for this person (DataExportSection.tsx).
+        AccountDataPrivacySection(controller: controller),
         const SignInDiagnosticsCard(),
         RaftSettingsAnchor(
           id: 'sign-out',

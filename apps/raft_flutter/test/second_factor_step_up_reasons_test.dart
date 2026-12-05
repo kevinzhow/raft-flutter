@@ -157,6 +157,7 @@ void main() {
   });
 
   testWidgets('every Web reason has its own description', (t) async {
+    // Web v1.45.0 components/settings/secondFactorStepUp.ts:32 is the list.
     expect(StepUpReason.values.map((r) => r.name), [
       'signInMethod',
       'agentKey',
@@ -165,6 +166,7 @@ void main() {
       'secret',
       'actionCard',
       'signOutDevice',
+      'dataExport',
       'other',
     ]);
     expect(

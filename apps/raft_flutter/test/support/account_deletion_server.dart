@@ -166,5 +166,6 @@ class AccountDeletionServerClient extends RaftClient {
     String server,
     String path, {
     dynamic data,
+    bool waitOut429 = true,
   }) => answer(method, path, data, server);
 }

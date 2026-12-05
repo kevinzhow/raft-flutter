@@ -13,7 +13,9 @@ import 'administration_onboarding_section.dart';
 import 'administration_support.dart';
 import 'administration_switch_sections.dart';
 import 'agent_detail_view.dart' show agentTimeFormatter;
+import 'data_export_section.dart';
 import 'member_removal_impact.dart';
+import 'server_data_privacy_section.dart';
 import 'management_support.dart'
     show managementMap, managementRows, pageIdentity;
 
@@ -72,7 +74,31 @@ class AdministrationView extends StatelessWidget {
           if (w.can('editServerSettings')) _AgreementSection(w: w),
           if (w.can('editServerSettings')) AdminOnboardingSection(w: w),
           AdminTranslationSection(w: w),
-          if (w.can('editServerSettings')) _ProductAnalyticsSection(w: w),
+          // Data & privacy: the workspace's product analytics switch, and the
+          // server's data export beside it. Only an owner may export a server
+          // (`exportServerData`), and only they read its list; an admin sees
+          // the analytics switch alone (Web AdministrationTabContent.tsx).
+          if (w.can('exportServerData'))
+            if (serverDataExportMount(w) case final mount?)
+              DataExportLoad(
+                controller: w,
+                mount: mount,
+                builder: (context, view) => _ProductAnalyticsSection(
+                  w: w,
+                  label: view == null ? null : raftText(context, 'Data & privacy'),
+                  extra: view == null
+                      ? null
+                      : ServerDataPrivacyBody(
+                          controller: w,
+                          mount: mount,
+                          view: view,
+                        ),
+                ),
+              )
+            else
+              _ProductAnalyticsSection(w: w)
+          else if (w.can('editServerSettings'))
+            _ProductAnalyticsSection(w: w),
           AdminMemberPermissionsSection(w: w),
           AdminContextViewGrantsSection(w: w),
         ],
@@ -707,8 +733,15 @@ class _AgreementState extends State<_AgreementSection>
 // ------------------------------------------------------------ Product analytics
 
 class _ProductAnalyticsSection extends StatefulWidget {
-  const _ProductAnalyticsSection({required this.w});
+  const _ProductAnalyticsSection({required this.w, this.label, this.extra});
   final WorkspaceController w;
+
+  /// The section's heading, when the server's data export shares it: Data &
+  /// privacy (Web `WorkspaceProductAnalyticsSection` `label`).
+  final String? label;
+
+  /// What shares the section, under the switch.
+  final Widget? extra;
   @override
   State<_ProductAnalyticsSection> createState() => _ProductAnalyticsState();
 }
@@ -761,20 +794,29 @@ class _ProductAnalyticsState extends State<_ProductAnalyticsSection>
   @override
   Widget build(BuildContext context) {
     final s = settings;
+    final card = RaftAdminSwitchCard(
+      switchKey: const ValueKey('admin-product-analytics'),
+      title: 'Product analytics for this workspace',
+      description: 'When off, no usage data is recorded for anyone in this workspace, whatever their own setting.',
+      checked: s == null ? true : s['productAnalyticsEnabled'] == true,
+      onChanged: saving || s == null || s['canManageProductAnalytics'] != true
+          ? null
+          : change,
+      error: failed ? "Couldn't save this setting. Try again." : null,
+    );
     return RaftAdminSection(
       regionKey: adminRegion('product-analytics'),
-      label: 'Product analytics',
+      label: widget.label ?? 'Product analytics',
+      // As Web: the words change with the label, the icon stays BarChart3.
       glyph: RaftGlyph.barChart3,
-      child: RaftAdminSwitchCard(
-        switchKey: const ValueKey('admin-product-analytics'),
-        title: 'Product analytics for this workspace',
-        description: 'When off, no usage data is recorded for anyone in this workspace, whatever their own setting.',
-        checked: s == null ? true : s['productAnalyticsEnabled'] == true,
-        onChanged: saving || s == null || s['canManageProductAnalytics'] != true
-            ? null
-            : change,
-        error: failed ? "Couldn't save this setting. Try again." : null,
-      ),
+      child: widget.extra == null
+          ? card
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              spacing: RaftSpace.x3,
+              children: [card, widget.extra!],
+            ),
     );
   }
 }

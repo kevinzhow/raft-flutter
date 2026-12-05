@@ -1,0 +1,981 @@
+// Settings › Account › Data & privacy (Web v1.45.0 features/settings/account/
+// DataExportSection.tsx, dataExport/*; server routes/dataExports.ts): every
+// state of one person's export, from "no export yet" to the saved zip. The
+// API is faked at the HTTP transport, so the routes, the headers and the
+// bodies this app really sends are what the tests see.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/account_data_privacy_section.dart';
+import 'package:raft_flutter/platform/attachment_files.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+import 'parity/parity_harness.dart' show loadParityFonts;
+
+typedef _Answer = (int, Object?) Function(Object? data);
+
+class _Call {
+  _Call(this.key, this.data, this.headers);
+  final String key;
+  final Object? data;
+  final Map<String, dynamic> headers;
+}
+
+/// `'METHOD /path'` → `(status, body)`. A `Uint8List` body is sent as bytes,
+/// anything else as JSON; a status of 400 or more arrives as a refusal.
+class _Adapter implements HttpClientAdapter {
+  _Adapter(this.routes);
+  final Map<String, _Answer> routes;
+  final calls = <_Call>[];
+
+  List<_Call> of(String key) => [
+    for (final call in calls)
+      if (call.key == key) call,
+  ];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? stream,
+    Future<void>? cancel,
+  ) async {
+    final key = '${options.method} ${options.path}';
+    calls.add(_Call(key, options.data, options.headers));
+    final answer = routes[key];
+    final (status, body) = answer == null
+        ? (404, {'error': 'Not found', 'code': 'not_found'})
+        : answer(options.data);
+    final headers = {
+      Headers.contentTypeHeader: [
+        body is Uint8List ? 'application/zip' : 'application/json',
+      ],
+    };
+    if (status >= 400) {
+      throw DioException(
+        requestOptions: options,
+        response: Response<dynamic>(
+          requestOptions: options,
+          statusCode: status,
+          data: options.responseType == ResponseType.bytes
+              ? Uint8List.fromList(utf8.encode(jsonEncode(body)))
+              : body,
+          headers: Headers.fromMap(headers),
+        ),
+      );
+    }
+    return body is Uint8List
+        ? ResponseBody.fromBytes(body, status, headers: headers)
+        : ResponseBody.fromString(
+            jsonEncode(body),
+            status,
+            headers: headers,
+          );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _Client extends RaftClient {
+  _Client(this.adapter)
+    : super(
+        origin: 'https://raft.invalid',
+        sessionStore: MemorySessionStore(),
+        transport: Dio()..httpClientAdapter = adapter,
+      ) {
+    user = RaftRecord({
+      'id': 'u-1',
+      'name': 'dana',
+      'email': 'dana@raft.test',
+    });
+    selectServer('s1');
+  }
+  final _Adapter adapter;
+
+  @override
+  void connect() {}
+}
+
+const _exportId = '44444444-4444-4444-8444-444444444444';
+const _otherServer = '66666666-6666-4666-8666-666666666666';
+
+Map<String, Object?> _item({
+  String id = _exportId,
+  String status = 'ready',
+  String createdAt = '2026-11-10T10:00:00.000Z',
+  String? expiresAt = '2026-11-17T10:00:00.000Z',
+  int? sizeBytes = 2048,
+  List<Object?> volumes = const [
+    {'index': 1, 'sizeBytes': 2048},
+  ],
+}) => {
+  'id': id,
+  'kind': 'personal',
+  'status': status,
+  'createdAt': createdAt,
+  'expiresAt': expiresAt,
+  'sizeBytes': sizeBytes,
+  'volumes': volumes,
+  'errorCode': null,
+};
+
+Map<String, Object?> _list({
+  List<Object?> exports = const [],
+  bool available = true,
+  String? nextAllowedAt,
+  List<String> contextServerIds = const [],
+}) => {
+  'exports': exports,
+  'available': available,
+  'nextAllowedAt': nextAllowedAt,
+  'contextServerIds': contextServerIds,
+};
+
+(WorkspaceController, _Client, _Adapter) _workspace(
+  Map<String, _Answer> routes,
+) {
+  final adapter = _Adapter(routes);
+  final client = _Client(adapter);
+  final w = WorkspaceController(client);
+  final server = RaftRecord({
+    'id': 's1',
+    'name': 'Fixture',
+    'slug': 'fixture',
+    'role': 'owner',
+  });
+  final other = RaftRecord({
+    'id': _otherServer,
+    'name': 'Side project',
+    'slug': 'side',
+    'role': 'member',
+  });
+  w
+    ..server = server
+    ..servers = [server, other];
+  addTearDown(w.dispose);
+  return (w, client, adapter);
+}
+
+/// The object store behind a signed link: it streams the zip, as Dio's
+/// download expects.
+class _StoreAdapter implements HttpClientAdapter {
+  _StoreAdapter(this.bytes);
+  final Uint8List bytes;
+  final urls = <String>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? stream,
+    Future<void>? cancel,
+  ) async {
+    urls.add(options.uri.toString());
+    return ResponseBody(
+      Stream<Uint8List>.value(bytes),
+      200,
+      headers: {
+        Headers.contentLengthHeader: ['${bytes.length}'],
+        Headers.contentTypeHeader: ['application/zip'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// A save picker that answers without a dialog, writing real files.
+(AttachmentFiles, Directory, List<String>) _files({
+  bool cancelled = false,
+  _StoreAdapter? store,
+
+  /// Holds the save picker open, so a test can look at the row while one
+  /// part is being saved.
+  Future<void>? hold,
+}) {
+  final dir = Directory.systemTemp.createTempSync('raft-export-test');
+  addTearDown(() {
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+  });
+  final picked = <String>[];
+  final files = AttachmentFiles(
+    dio: Dio()..httpClientAdapter = store ?? _StoreAdapter(Uint8List(0)),
+    stagingDirectory: () async => dir,
+    pickDestination: (name, mime) async {
+      picked.add('$name|$mime');
+      if (hold != null) await hold;
+      return cancelled ? null : p.join(dir.path, 'saved-$name');
+    },
+  );
+  return (files, dir, picked);
+}
+
+Future<void> _pump(
+  WidgetTester t,
+  WorkspaceController w, {
+  AttachmentFiles? files,
+  DateTime Function()? now,
+  bool dark = false,
+  Key? capture,
+  Size size = const Size(1200, 4000),
+}) async {
+  t.view.physicalSize = size;
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(
+    MaterialApp(
+      theme: raftTheme(dark: dark),
+      // The boundary sits above the navigator, so a shot holds the dialogs and
+      // toasts too, not only the page under them.
+      builder: (context, child) =>
+          RepaintBoundary(key: capture, child: RaftToastHost(child: child!)),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: AccountDataPrivacySection(
+            controller: w,
+            files: files,
+            now: now,
+          ),
+        ),
+      ),
+    ),
+  );
+  await t.pumpAndSettle();
+}
+
+/// Writes what the section looks like to `DATA_EXPORT_SHOTS_OUT`, the way the
+/// other screenshot tests of this suite do (no comparison: the reference is
+/// Web's own screen, read by hand).
+const _shotsOut = 'DATA_EXPORT_SHOTS_OUT';
+
+Future<void> _shot(WidgetTester t, GlobalKey capture, String name) =>
+    t.runAsync(() async {
+      final render =
+          capture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await render.toImage(pixelRatio: 2);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      final file = File('${Platform.environment[_shotsOut]}/$name.png');
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(data!.buffer.asUint8List());
+    });
+
+Finder _section = find.byKey(const ValueKey('data-export-section'));
+Finder _request = find.byKey(const ValueKey('data-export-request'));
+Finder _row = find.byKey(const ValueKey('data-export-row-$_exportId'));
+Finder _download(int volume) =>
+    find.byKey(ValueKey('data-export-download-$_exportId-$volume'));
+
+bool _enabled(WidgetTester t, Finder button) =>
+    t.widget<RaftButton>(button).onPressed != null;
+
+/// Waits for work the fake clock cannot do: the zip is read and written
+/// through real streams and real files, which only run inside [runAsync].
+/// [done] is what the test is waiting for, so a save that never happens fails
+/// on its own assertion rather than on this helper's limit.
+Future<void> _until(WidgetTester t, bool Function() done) async {
+  for (var round = 0; round < 100 && !done(); round++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+    await t.pump(const Duration(milliseconds: 5));
+  }
+  await t.pump();
+}
+
+void main() {
+  group('whether the section is there at all', () {
+    testWidgets('off for this person (the list 404): the usage data switch '
+        'alone, and no export', (t) async {
+      final (w, _, adapter) = _workspace(const {});
+      await _pump(t, w);
+      expect(adapter.of('GET /me/data-exports'), hasLength(1));
+      expect(find.byKey(const ValueKey('usage-data-switch')), findsOne);
+      expect(_section, findsNothing);
+      expect(find.text('Data & privacy'), findsNothing);
+      expect(find.text('Product analytics'), findsOne);
+    });
+
+    testWidgets('answered but not available: the same', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(available: false)),
+      });
+      await _pump(t, w);
+      expect(_section, findsNothing);
+      expect(find.byKey(const ValueKey('usage-data-switch')), findsOne);
+    });
+
+    testWidgets('on: one Data & privacy section with both of them', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list()),
+      });
+      await _pump(t, w);
+      expect(find.text('Data & privacy'), findsOne);
+      expect(find.byKey(const ValueKey('usage-data-switch')), findsOne);
+      expect(find.text('Export my data'), findsOne);
+      expect(_enabled(t, _request), isTrue);
+    });
+
+    testWidgets('opening another server while the list is read keeps it: '
+        'these exports are the account\'s, not a server\'s', (t) async {
+      late final WorkspaceController w;
+      final (made, _, _) = _workspace({
+        'GET /me/data-exports': (_) {
+          // The person opened another server while the read was in flight.
+          // Opening one moves the workspace generation too, so the fence a
+          // server's own reads use would drop this answer.
+          w.client.selectServer(_otherServer);
+          w.server = w.servers.last;
+          return (200, _list());
+        },
+      });
+      w = made;
+      await _pump(t, w);
+      expect(w.server!.id, _otherServer, reason: 'the switch happened');
+      expect(find.text('Export my data'), findsOne);
+    });
+  });
+
+  group('what one export says', () {
+    testWidgets('being prepared: Export is off, and the list is read again '
+        'every 5 s until it is ready', (t) async {
+      var status = 'queued';
+      final (w, _, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(exports: [_item(status: status)], nextAllowedAt: null),
+        ),
+      });
+      await _pump(t, w);
+      expect(find.textContaining("Preparing. We'll email you"), findsOne);
+      expect(_enabled(t, _request), isFalse, reason: 'one in flight at a time');
+      expect(adapter.of('GET /me/data-exports'), hasLength(1));
+
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      expect(adapter.of('GET /me/data-exports'), hasLength(2));
+
+      status = 'ready';
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      expect(adapter.of('GET /me/data-exports'), hasLength(3));
+      expect(find.textContaining('Ready'), findsOne);
+
+      // Ready: nothing is being prepared, so the re-read stops.
+      await t.pump(const Duration(seconds: 30));
+      await t.pumpAndSettle();
+      expect(adapter.of('GET /me/data-exports'), hasLength(3));
+    });
+
+    testWidgets('back in view while one is being prepared: read again at '
+        'once, not in five seconds', (t) async {
+      final (w, _, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(exports: [_item(status: 'running')]),
+        ),
+      });
+      await _pump(t, w);
+      expect(adapter.of('GET /me/data-exports'), hasLength(1));
+      w.setForeground(false);
+      await t.pump();
+      w.setForeground(true);
+      await t.pump();
+      await t.pumpAndSettle();
+      expect(adapter.of('GET /me/data-exports'), hasLength(2));
+    });
+
+    testWidgets('ready: its size, the day it goes, and Download', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+      });
+      await _pump(t, w);
+      expect(find.text('Export of November 10'), findsOne);
+      expect(find.text('Ready · 2.0 KB · Deleted on November 17'), findsOne);
+      expect(_download(1), findsOne);
+      expect(find.text('Download'), findsOne);
+    });
+
+    testWidgets("couldn't be prepared: the wait does not count it, so Export "
+        'is offered again', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) =>
+            (200, _list(exports: [_item(status: 'failed', sizeBytes: null)])),
+      });
+      await _pump(t, w);
+      expect(
+        find.text(
+          "Couldn't be prepared. It doesn't count toward the 7 days: you can ask again.",
+        ),
+        findsOne,
+      );
+      expect(_download(1), findsNothing);
+      expect(_enabled(t, _request), isTrue);
+    });
+
+    testWidgets('expired: the archive is gone and there is no Download', (
+      t,
+    ) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) =>
+            (200, _list(exports: [_item(status: 'expired')])),
+      });
+      await _pump(t, w);
+      expect(find.text('Expired: the archive was deleted.'), findsOne);
+      expect(_download(1), findsNothing);
+      expect(find.byKey(const ValueKey('data-export-delete-$_exportId')), findsOne);
+    });
+
+    testWidgets('deleted: not listed at all', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) =>
+            (200, _list(exports: [_item(status: 'deleted')])),
+      });
+      await _pump(t, w);
+      expect(_row, findsNothing);
+      expect(_section, findsOne);
+    });
+
+    testWidgets('several parts: one button each', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(
+            exports: [
+              _item(
+                volumes: const [
+                  {'index': 1, 'sizeBytes': 2048},
+                  {'index': 2, 'sizeBytes': 1024},
+                ],
+              ),
+            ],
+          ),
+        ),
+      });
+      await _pump(t, w);
+      expect(find.text('Part 1'), findsOne);
+      expect(find.text('Part 2'), findsOne);
+      expect(find.text('Download'), findsNothing);
+    });
+
+    testWidgets('one part being saved leaves the others offered', (t) async {
+      // Web spins the part it is writing and leaves the rest clickable.
+      final hold = Completer<void>();
+      final (files, _, _) = _files(cancelled: true, hold: hold.future);
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(
+            exports: [
+              _item(
+                volumes: const [
+                  {'index': 1, 'sizeBytes': 2048},
+                  {'index': 2, 'sizeBytes': 1024},
+                ],
+              ),
+            ],
+          ),
+        ),
+        'POST /me/data-exports/$_exportId/download': (_) => (200, {
+          'url': 'https://store.invalid/one.zip',
+        }),
+      });
+      await _pump(t, w, files: files);
+      await t.tap(_download(1));
+      await _until(t, () => !_enabled(t, _download(1)));
+      expect(_enabled(t, _download(1)), isFalse, reason: 'this one is saving');
+      expect(_enabled(t, _download(2)), isTrue);
+      hold.complete();
+      await _until(t, () => _enabled(t, _download(1)));
+    });
+
+    testWidgets('the wait is on: Export is off and says when', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(nextAllowedAt: '2026-11-17T10:00:00.000Z'),
+        ),
+      });
+      await _pump(t, w, now: () => DateTime.utc(2026, 11, 14));
+      expect(_enabled(t, _request), isFalse);
+      expect(
+        find.text(
+          'You can export your data once every 7 days. You can ask again on November 17.',
+        ),
+        findsOne,
+      );
+    });
+
+    testWidgets('the wait is over: Export is offered and says nothing', (
+      t,
+    ) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(nextAllowedAt: '2026-11-17T10:00:00.000Z'),
+        ),
+      });
+      await _pump(t, w, now: () => DateTime.utc(2026, 11, 18));
+      expect(_enabled(t, _request), isTrue);
+      expect(find.byKey(const ValueKey('data-export-cooldown')), findsNothing);
+    });
+  });
+
+  group('downloading the archive', () {
+    testWidgets('a signed link: the zip is written under the archive\'s name', (
+      t,
+    ) async {
+      final zip = Uint8List.fromList([0x50, 0x4b, 0x03, 0x04, 9, 9]);
+      final store = _StoreAdapter(zip);
+      final (files, dir, picked) = _files(store: store);
+      final (w, _, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) => (
+          200,
+          {'url': 'https://store.invalid/one.zip'},
+        ),
+      });
+      await _pump(t, w, files: files);
+      final saved = File(p.join(dir.path, 'saved-raft-export-me-2026-11-10.zip'));
+      final told = find.textContaining('Saved raft-export-me-2026-11-10.zip');
+      await t.tap(_download(1));
+      await _until(t, () => told.evaluate().isNotEmpty);
+      expect(adapter.of('POST /me/data-exports/$_exportId/download').single.data, {
+        'volume': 1,
+      });
+      expect(store.urls, ['https://store.invalid/one.zip']);
+      expect(picked, ['raft-export-me-2026-11-10.zip|application/zip']);
+      expect(saved.readAsBytesSync(), zip);
+      expect(told, findsOne);
+    });
+
+    testWidgets('a server that streams the zip: those bytes are written', (
+      t,
+    ) async {
+      final zip = Uint8List.fromList([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]);
+      final (files, dir, _) = _files();
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) => (200, zip),
+      });
+      await _pump(t, w, files: files);
+      final saved = File(p.join(dir.path, 'saved-raft-export-me-2026-11-10.zip'));
+      await t.tap(_download(1));
+      await _until(t, saved.existsSync);
+      expect(saved.readAsBytesSync(), zip);
+    });
+
+    testWidgets('the save dialog closed: nothing downloaded, nothing said', (
+      t,
+    ) async {
+      final (files, dir, _) = _files(cancelled: true);
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) => (
+          200,
+          {'url': 'https://store.invalid/one.zip'},
+        ),
+      });
+      await _pump(t, w, files: files);
+      await t.tap(_download(1));
+      await t.pumpAndSettle();
+      expect(dir.listSync(), isEmpty);
+      expect(find.textContaining('Saved'), findsNothing);
+      expect(find.textContaining("Couldn't download it"), findsNothing);
+    });
+
+    testWidgets('refused because this sign-in is under a day old: the row '
+        'says that, not "try again"', (t) async {
+      final (files, _, _) = _files();
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) => (
+          403,
+          {
+            'error': 'This sign-in is less than a day old.',
+            'code': 'data_export_session_too_new',
+          },
+        ),
+      });
+      await _pump(t, w, files: files);
+      await t.tap(_download(1));
+      await t.pumpAndSettle();
+      expect(
+        find.textContaining('download from a device you\'ve been signed in on'),
+        findsOne,
+      );
+      expect(find.textContaining("Couldn't download it"), findsNothing);
+    });
+  });
+
+  testWidgets('Delete: confirmed, the export goes and the list is read again', (
+    t,
+  ) async {
+    var deleted = false;
+    final (w, _, adapter) = _workspace({
+      'GET /me/data-exports': (_) => (
+        200,
+        _list(exports: deleted ? const [] : [_item()]),
+      ),
+      'DELETE /me/data-exports/$_exportId': (_) {
+        deleted = true;
+        return (200, {'deleted': true});
+      },
+    });
+    await _pump(t, w);
+    await t.tap(find.byKey(const ValueKey('data-export-delete-$_exportId')));
+    await t.pumpAndSettle();
+    expect(find.text('Delete this export?'), findsOne);
+    await t.tap(
+      find.byKey(const ValueKey('data-export-delete-confirm-$_exportId')),
+    );
+    await t.pumpAndSettle();
+    expect(adapter.of('DELETE /me/data-exports/$_exportId'), hasLength(1));
+    expect(_row, findsNothing);
+  });
+
+  testWidgets('a refused delete says the row\'s words, not the server\'s', (
+    t,
+  ) async {
+    final (w, _, _) = _workspace({
+      'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+      'DELETE /me/data-exports/$_exportId': (_) => (409, {
+        'error': 'This export is being written and cannot be deleted yet.',
+        'code': 'data_export_busy',
+      }),
+    });
+    await _pump(t, w);
+    await t.tap(find.byKey(const ValueKey('data-export-delete-$_exportId')));
+    await t.pumpAndSettle();
+    await t.tap(
+      find.byKey(const ValueKey('data-export-delete-confirm-$_exportId')),
+    );
+    await t.pumpAndSettle();
+    expect(find.text("Couldn't delete it. Try again."), findsOne);
+    expect(find.textContaining('being written'), findsNothing);
+  });
+
+  group('asking for one', () {
+    testWidgets('the scope, then the password the server asks for, sent with '
+        'the same scope; the new export shows as preparing', (t) async {
+      var created = false;
+      final (w, _, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(exports: created ? [_item(status: 'queued')] : const []),
+        ),
+        'POST /me/data-exports': (data) {
+          if (data is Map && data['password'] == 'hunter2') {
+            created = true;
+            return (202, {'export': _item(status: 'queued')});
+          }
+          return (
+            403,
+            {
+              'error': "Confirm it's you before exporting data.",
+              'code': 'reauth_required',
+              'details': {
+                'methods': ['password'],
+              },
+            },
+          );
+        },
+      });
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('data-export-dialog-scope')), findsOne);
+      await t.tap(find.byKey(const ValueKey('data-export-include-files')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('data-export-dialog-password')),
+        findsOne,
+      );
+      await t.enterText(find.byType(RaftTextInput).last, 'hunter2');
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+
+      expect(find.byType(RaftTextInput), findsNothing, reason: 'it closed');
+      const scope = {
+        'serverIds': 'all',
+        'includeContext': false,
+        'includeFiles': true,
+      };
+      expect(adapter.of('POST /me/data-exports').map((call) => call.data), [
+        {'scope': scope},
+        {'scope': scope, 'password': 'hunter2'},
+      ]);
+      expect(find.textContaining("Preparing. We'll email you"), findsOne);
+      expect(_enabled(t, _request), isFalse);
+    });
+
+    testWidgets('a sign-in under a day old: the dialog says to export from an '
+        'older one, and nothing is created', (t) async {
+      final (w, _, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list()),
+        'POST /me/data-exports': (_) => (
+          403,
+          {
+            'error': 'This sign-in is less than a day old.',
+            'code': 'data_export_session_too_new',
+          },
+        ),
+      });
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('data-export-dialog-banner')),
+        findsOne,
+      );
+      expect(find.textContaining('less than a day ago'), findsOne);
+      expect(adapter.of('POST /me/data-exports'), hasLength(1));
+      expect(_row, findsNothing);
+    });
+
+    testWidgets('only the servers I choose, with none chosen: it asks for one '
+        'and sends nothing', (t) async {
+      final (w, _, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list()),
+        'POST /me/data-exports': (_) => (202, {'export': _item()}),
+      });
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-scope-chosen')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      expect(find.text('Choose at least one server.'), findsOne);
+      expect(adapter.of('POST /me/data-exports'), isEmpty);
+
+      await t.tap(find.byKey(const ValueKey('data-export-server-s1')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      expect(adapter.of('POST /me/data-exports').single.data, {
+        'scope': {
+          'serverIds': ['s1'],
+          'includeContext': false,
+          'includeFiles': false,
+        },
+      });
+    });
+
+    testWidgets("other people's messages: offered only where a server in "
+        'scope allows it, and sent then', (t) async {
+      final (w, _, adapter) = _workspace({
+        'GET /me/data-exports': (_) =>
+            (200, _list(contextServerIds: const [_otherServer])),
+        'POST /me/data-exports': (_) => (202, {'export': _item()}),
+      });
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      // All servers, and one of them allows it.
+      expect(
+        find.byKey(const ValueKey('data-export-include-context')),
+        findsOne,
+      );
+      await t.tap(find.byKey(const ValueKey('data-export-scope-chosen')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-server-s1')));
+      await t.pumpAndSettle();
+      // Only a server that does not allow it: the question is not asked.
+      expect(
+        find.byKey(const ValueKey('data-export-include-context')),
+        findsNothing,
+      );
+      await t.tap(find.byKey(const ValueKey('data-export-server-$_otherServer')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-include-context')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      expect(adapter.of('POST /me/data-exports').single.data, {
+        'scope': {
+          'serverIds': [_otherServer, 's1'],
+          'includeContext': true,
+          'includeFiles': false,
+        },
+      });
+    });
+
+    testWidgets('an emailed code: Send code, then the code goes with the '
+        'request', (t) async {
+      var created = false;
+      final (w, _, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(exports: created ? [_item(status: 'queued')] : const []),
+        ),
+        'POST /me/data-exports/email-code': (_) => (
+          200,
+          {'sent': true, 'expiresAt': '2026-11-10T10:10:00.000Z'},
+        ),
+        'POST /me/data-exports': (data) {
+          if (data is Map && data['emailCode'] == '123456') {
+            created = true;
+            return (202, {'export': _item(status: 'queued')});
+          }
+          return
+              (
+            403,
+            {
+              'error': "Confirm it's you.",
+              'code': 'reauth_required',
+              'details': {
+                'methods': ['email_code'],
+              },
+            },
+          );
+        },
+      });
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('data-export-dialog-emailCode')),
+        findsOne,
+      );
+      expect(find.text("We'll email a code to dana@raft.test."), findsOne);
+      expect(find.text('Send code'), findsOne);
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      expect(adapter.of('POST /me/data-exports/email-code'), hasLength(1));
+      expect(find.text('Code sent to dana@raft.test'), findsOne);
+
+      await t.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('second-factor-answer-totp')),
+          matching: find.byType(EditableText),
+        ),
+        '123456',
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      expect(
+        adapter.of('POST /me/data-exports').last.data,
+        containsPair('emailCode', '123456'),
+      );
+      expect(find.textContaining("Preparing. We'll email you"), findsOne);
+    });
+  });
+
+  group('what it looks like', () {
+    // One PNG per state, for the comparison against Web's own screen. Off
+    // unless DATA_EXPORT_SHOTS_OUT names a directory.
+    final out = Platform.environment[_shotsOut];
+    for (final dark in [false, true]) {
+      final theme = dark ? 'dark' : 'light';
+      testWidgets('the card in each state ($theme)', skip: out == null, (
+        t,
+      ) async {
+        await t.runAsync(loadParityFonts);
+        final states = <String, Map<String, Object?>>{
+          'empty': _list(),
+          'preparing': _list(exports: [_item(status: 'queued')]),
+          'ready': _list(exports: [_item()]),
+          'parts': _list(
+            exports: [
+              _item(
+                sizeBytes: 3221225472,
+                volumes: const [
+                  {'index': 1, 'sizeBytes': 2147483648},
+                  {'index': 2, 'sizeBytes': 1073741824},
+                ],
+              ),
+            ],
+          ),
+          'failed': _list(exports: [_item(status: 'failed', sizeBytes: null)]),
+          'expired': _list(
+            exports: [_item(status: 'expired', sizeBytes: null)],
+          ),
+          'cooldown': _list(nextAllowedAt: '2026-11-17T10:00:00.000Z'),
+        };
+        for (final state in states.entries) {
+          final capture = GlobalKey();
+          final (w, _, _) = _workspace({
+            'GET /me/data-exports': (_) => (200, state.value),
+          });
+          await _pump(
+            t,
+            w,
+            dark: dark,
+            capture: capture,
+            now: () => DateTime.utc(2026, 11, 12, 9),
+            size: const Size(1000, 700),
+          );
+          await _shot(t, capture, 'account-${state.key}-$theme');
+          await t.pumpWidget(const SizedBox());
+        }
+      });
+
+      testWidgets('the dialog in each step ($theme)', skip: out == null, (
+        t,
+      ) async {
+        await t.runAsync(loadParityFonts);
+        final capture = GlobalKey();
+        final (w, _, _) = _workspace({
+          'GET /me/data-exports': (_) => (
+            200,
+            _list(contextServerIds: const [_otherServer]),
+          ),
+          'POST /me/data-exports': (data) => (
+            401,
+            {
+              'error': 'Enter your password.',
+              'code': 'reauth_required',
+              'methods': ['password'],
+            },
+          ),
+        });
+        await _pump(
+          t,
+          w,
+          dark: dark,
+          capture: capture,
+          size: const Size(1000, 900),
+        );
+        await t.tap(_request);
+        await t.pumpAndSettle();
+        // Each shot says what it must hold: a boundary that stops capturing
+        // the dialog would write the page under it and no assertion would
+        // notice.
+        expect(find.byKey(const ValueKey('data-export-dialog-scope')), findsOne);
+        await _shot(t, capture, 'account-dialog-scope-$theme');
+        await t.tap(find.byKey(const ValueKey('data-export-scope-chosen')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(ValueKey('data-export-server-$_otherServer')));
+        await t.pumpAndSettle();
+        expect(find.text('Only the servers I choose'), findsOne);
+        await _shot(t, capture, 'account-dialog-chosen-$theme');
+        await t.tap(find.byKey(const ValueKey('data-export-submit')));
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('data-export-dialog-password')),
+          findsOne,
+        );
+        await _shot(t, capture, 'account-dialog-password-$theme');
+        await t.pumpWidget(const SizedBox());
+      });
+    }
+  });
+}

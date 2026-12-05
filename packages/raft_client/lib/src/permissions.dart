@@ -49,6 +49,9 @@ const raftServerCapabilities = <String>{
   'viewBilling',
   'manageBilling',
   'manageSso',
+  // Exporting the server's public channels out of Raft: owner only, like
+  // `manageSso`; an admin is not granted it.
+  'exportServerData',
 };
 const _memberCapabilities = <String>{
   'viewServerProfile',
@@ -89,7 +92,10 @@ bool raftCan(
   }
   return switch (role) {
     'owner' => true,
-    'admin' => capability != 'manageBilling' && capability != 'manageSso',
+    'admin' =>
+      capability != 'manageBilling' &&
+          capability != 'manageSso' &&
+          capability != 'exportServerData',
     'member' => _memberCapabilities.contains(capability),
     _ => false,
   };

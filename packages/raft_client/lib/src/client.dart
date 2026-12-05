@@ -102,6 +102,20 @@ class RaftApiException implements Exception {
   String toString() => message;
 }
 
+/// A refusal to a request that asked for a file arrives as bytes, because the
+/// response type is honoured for failures too: its JSON body is read back, so
+/// a refused download says why like any other refusal (Web `withJsonRefusal`).
+Object? _refusalBody(Object? body) {
+  if (body is! List<int> || body.isEmpty) return body;
+  try {
+    final decoded = jsonDecode(utf8.decode(body));
+    return decoded is Map ? decoded : body;
+  } catch (_) {
+    // Not JSON (the bytes of something else): the refusal stays unworded.
+    return body;
+  }
+}
+
 /// A 401 whose body says the password sent with the request was wrong.
 bool _passwordIncorrect(Object? body) =>
     body is Map && body['code'] == 'password_incorrect';
@@ -113,6 +127,9 @@ Map<String, dynamic> _errorDetails(Map? body, int? status) {
     // Contract errors of the direct-upload routes: the wait the server asked
     // for (UPLOAD_OBJECT_NOT_FOUND, UPLOAD_VERIFICATION_IN_PROGRESS).
     'retryAfterMs',
+    // data_export_cooldown (429): the wait in the body, which the dialog says
+    // the end of ("You can ask again on ...").
+    'retryAfterSeconds',
     'conversionJob',
     'conversionCommand',
     'serverId',
@@ -227,6 +244,7 @@ Map<String, dynamic> _errorDetails(Map? body, int? status) {
       return value is String ? value : null;
     }
     if (key == 'providerStatus') return value is int ? value : null;
+    if (key == 'retryAfterSeconds') return value is num ? value : null;
     if (key == 'revokeOnGithub') return value == true ? true : null;
     if (key == 'methods') {
       return [
@@ -1593,6 +1611,23 @@ class RaftClient {
     );
   }
 
+  /// A write to an account-owned resource, with no workspace attached: the
+  /// person's own data export is theirs, not a server's, so a server switch
+  /// while it is in flight must not fence it (Web sends no `X-Server-Id` on
+  /// /me/data-exports).
+  Future<dynamic> requestForAccount(
+    String method,
+    String path, {
+    dynamic data,
+    bool waitOut429 = true,
+  }) => _request(
+    method,
+    path,
+    data: data,
+    workspaceScoped: false,
+    waitOut429: waitOut429,
+  );
+
   /// Read a picker directory without changing the active workspace. Authentication
   /// changes still fence the response and refresh/retry preserves this server.
   Future<dynamic> getForServer(
@@ -1625,12 +1660,14 @@ class RaftClient {
     String server,
     String path, {
     dynamic data,
+    bool waitOut429 = true,
   }) => _request(
     method,
     path,
     data: data,
     workspaceScoped: false,
     headers: {'X-Server-Id': server},
+    waitOut429: waitOut429,
   );
   Future<dynamic> post(String path, {dynamic data}) =>
       request('POST', path, data: data);
@@ -1686,6 +1723,28 @@ class RaftClient {
 
   Future<Uint8List> getPublicBytes(String path) =>
       _readBytes(() => request('GET', path, authorized: false));
+
+  /// A write whose answer is a file, or the JSON that says where the file is
+  /// (a data export volume: object storage answers a signed link, a server
+  /// that keeps files on its own disk streams the zip). The caller tells the
+  /// two apart by the bytes it gets. [forServer] attaches that server's
+  /// `X-Server-Id`; without it the write carries no workspace.
+  Future<Uint8List> postBytes(
+    String path, {
+    dynamic data,
+    String? forServer,
+    bool waitOut429 = true,
+  }) => _readBytes(
+    () => forServer == null
+        ? requestForAccount('POST', path, data: data, waitOut429: waitOut429)
+        : requestForServer(
+            'POST',
+            forServer,
+            path,
+            data: data,
+            waitOut429: waitOut429,
+          ),
+  );
 
   Future<Uint8List> _readBytes(Future<dynamic> Function() read) async {
     final result = await runZoned(read, zoneValues: {_bytesKey: true});
@@ -1857,8 +1916,9 @@ class RaftClient {
   /// * A 429 is answered by waiting `Retry-After` (plus jitter) and asking
   ///   again, at most [rateLimitRetries] times and never longer than the
   ///   governor's `maxWait`; after that the caller sees a
-  ///   [RaftApiException] with `rateLimited` and `retryAfter`. A 429 never
-  ///   ends a session.
+  ///   [RaftApiException] with `rateLimited` and `retryAfter`. A route whose
+  ///   429 is a refusal to show rather than a pace to wait out passes
+  ///   [waitOut429] false and sees it at once. A 429 never ends a session.
   Future<dynamic> _request(
     String method,
     String path, {
@@ -1872,6 +1932,7 @@ class RaftClient {
     bool acceptServerExit = false,
     Duration? receiveTimeout,
     bool workspaceScoped = true,
+    bool waitOut429 = true,
     RequestPriority? priority,
   }) {
     final level = priority ?? RaftClient.currentPriority;
@@ -1894,6 +1955,7 @@ class RaftClient {
           acceptServerExit: acceptServerExit,
           receiveTimeout: receiveTimeout,
           workspaceScoped: workspaceScoped,
+          waitOut429: waitOut429,
           priority: level,
           onResponse: onResponse,
         );
@@ -2022,6 +2084,7 @@ class RaftClient {
     bool acceptServerExit = false,
     Duration? receiveTimeout,
     bool workspaceScoped = true,
+    bool waitOut429 = true,
     RequestPriority priority = RequestPriority.foreground,
     void Function(Response<dynamic>)? onResponse,
   }) async {
@@ -2101,6 +2164,7 @@ class RaftClient {
         }
         if (e.status != 429 ||
             !waits ||
+            !waitOut429 ||
             wait == null ||
             attempt >= rateLimitRetries ||
             priority == RequestPriority.background ||
@@ -2273,7 +2337,7 @@ class RaftClient {
           onResponse: onResponse,
         );
       }
-      final body = e.response?.data;
+      final body = _refusalBody(e.response?.data);
       final status = e.response?.statusCode;
       Duration? retryAfter;
       if (status == 429) {

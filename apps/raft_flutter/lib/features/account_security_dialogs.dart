@@ -119,6 +119,7 @@ class SecondFactorAnswerField extends StatelessWidget {
     required this.onSubmitted,
     this.error,
     this.enabled = true,
+    this.label,
   });
   final SecondFactorAnswerKind kind;
   final TextEditingController controller;
@@ -127,15 +128,21 @@ class SecondFactorAnswerField extends StatelessWidget {
   final String? error;
   final bool enabled;
 
+  /// Localized, for a step that names the code's source ("Code sent to
+  /// {email}"); without it the kind's own words (Web `AnswerField` `label`).
+  final String? label;
+
   @override
   Widget build(BuildContext context) {
-    final label = raftText(context, switch (kind) {
-      SecondFactorAnswerKind.password => 'Password',
-      SecondFactorAnswerKind.backupCode => 'Backup code',
-      SecondFactorAnswerKind.totp => 'Authenticator code',
-    });
+    final shown =
+        label ??
+        raftText(context, switch (kind) {
+          SecondFactorAnswerKind.password => 'Password',
+          SecondFactorAnswerKind.backupCode => 'Backup code',
+          SecondFactorAnswerKind.totp => 'Authenticator code',
+        });
     return RaftField(
-      label: label,
+      label: shown,
       error: error,
       child: RaftTextInput(
         key: ValueKey('second-factor-answer-${kind.name}'),
@@ -152,7 +159,7 @@ class SecondFactorAnswerField extends StatelessWidget {
           SecondFactorAnswerKind.totp => const [AutofillHints.oneTimeCode],
           SecondFactorAnswerKind.backupCode => null,
         },
-        semanticLabel: label,
+        semanticLabel: shown,
         onChanged: onChanged,
         onSubmitted: (_) => onSubmitted(),
       ),
