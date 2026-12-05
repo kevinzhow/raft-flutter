@@ -60,14 +60,18 @@ class SettingsSearchIndexTest(unittest.TestCase):
         self.assertLess(text.index("id: 'display-name'"), text.index("id: 'sign-out'"))
         self.assertNotIn('desktop-app', text.replace('Rows the app does not list: desktop-app', ''))
         self.assertNotIn("id: 'hidden'", text)
-        self.assertEqual(strings, {'Display name', 'Account', 'Sign out', "Sign out of 'this' $browser.", 'Session'})
+        self.assertLess(text.index("id: 'sign-out'"), text.index("id: 'signed-in-devices'"))
+        self.assertEqual(strings, {
+            'Display name', 'Account', 'Sign out', "Sign out of 'this' $browser.", 'Session',
+            'Signed-in devices',
+        })
 
     def test_keeps_english_and_chinese_words_only_and_escapes_dart(self):
         text, _ = gen.build(self.src)
         self.assertIn("aliasesZh: ['昵称']", text)
         self.assertNotIn('名前', text)
         self.assertIn(r"description: 'Sign out of \'this\' \$browser.'", text)
-        self.assertNotIn('aliasesZh', text.split("id: 'sign-out'")[1])
+        self.assertNotIn('aliasesZh', text.split("id: 'sign-out'")[1].split("  ),", 1)[0])
 
 
 if __name__ == '__main__':

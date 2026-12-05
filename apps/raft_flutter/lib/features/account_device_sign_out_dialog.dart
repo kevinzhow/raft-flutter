@@ -45,7 +45,7 @@ Future<AccountDeviceSignOutOutcome?> showAccountDeviceSignOut(
     builder: (context, _) {
       if (!accepts()) {
         return SecondFactorStepDialog(
-          title: 'Account changed',
+          title: raftText(context, 'Account changed'),
           actions: [secondFactorDone(context)],
           children: [
             RaftDialogDescription(
@@ -71,14 +71,14 @@ Future<AccountDeviceSignOutOutcome?> showAccountDeviceSignOut(
 );
 
 String signedInDeviceLabel(BuildContext context, AccountDeviceSession device) =>
-    raftText(context, switch (device.platform) {
-      'browser' || 'pwa' => 'Web',
-      'desktop_app' => 'Desktop',
-      'ios' => 'iOS',
-      'android' => 'Android',
-      'harmonyos' => 'HarmonyOS',
-      _ => 'Unknown device',
-    });
+    switch (device.platform) {
+      'browser' || 'pwa' => raftText(context, 'Web'),
+      'desktop_app' => raftText(context, 'Desktop'),
+      'ios' => raftText(context, 'iOS'),
+      'android' => raftText(context, 'Android'),
+      'harmonyos' => raftText(context, 'HarmonyOS'),
+      _ => raftText(context, 'Unknown device'),
+    };
 
 String signOutTitle(
   BuildContext context,

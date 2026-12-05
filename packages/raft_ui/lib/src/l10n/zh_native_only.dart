@@ -15,6 +15,8 @@ const Map<String, String> zhCatalogNativeOnly = <String, String>{
   "The system tray preference is unavailable. Close will exit Raft if its tray icon cannot be created.":
       "无法读取或保存系统托盘设置。若无法创建托盘图标，关闭窗口将退出 Raft。",
   // Native-only copy with no Web counterpart (Web glossary terms).
+  "Account changed": "账户已切换",
+  "The active account changed. Reopen this form.": "当前账户已切换，请重新打开此表单。",
   // Android notification settings: no periodic background check any more.
   // PROPOSED wording, to be confirmed by the owner.
   "While Raft is connected, new DMs, direct mentions and replies in followed threads show a system notification.":
@@ -156,7 +158,8 @@ const Map<String, String> zhCatalogNativeOnly = <String, String>{
   "Attachments, previews, profile pictures and icons you open are kept on this device so they open again without downloading. Your sign-in, drafts, settings and files you saved are not part of the cache.":
       "你打开过的附件、预览、头像和图标会保存在此设备上，再次打开时无需重新下载。登录信息、草稿、设置和你保存的文件不属于缓存。",
   "Clear cache": "清除缓存",
-  "Downloaded attachments and previews, profile pictures and icons, and temporary preview files are removed from this device. They are downloaded again the next time you open them. Files that are open right now are kept, and so are your sign-in, drafts, settings, files you saved and files shared to Raft.": "将从此设备移除已下载的附件和预览、头像和图标，以及临时预览文件，下次打开时会重新下载。正在打开的文件会保留，登录信息、草稿、设置、你保存的文件和分享给 Raft 的文件也不受影响。",
+  "Downloaded attachments and previews, profile pictures and icons, and temporary preview files are removed from this device. They are downloaded again the next time you open them. Files that are open right now are kept, and so are your sign-in, drafts, settings, files you saved and files shared to Raft.":
+      "将从此设备移除已下载的附件和预览、头像和图标，以及临时预览文件，下次打开时会重新下载。正在打开的文件会保留，登录信息、草稿、设置、你保存的文件和分享给 Raft 的文件也不受影响。",
   "Attachments and previews": "附件和预览",
   "Profile pictures and icons": "头像和图标",
   "Some of the cache could not be cleared. Try again.": "部分缓存未能清除，请重试。",
