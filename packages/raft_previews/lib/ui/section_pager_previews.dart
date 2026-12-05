@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../previews.dart' show RaftPreviews;
+
 import 'package:raft_ui/raft_ui.dart';
 
 @RaftPreviews('Mobile section paging', size: Size(390, 600))

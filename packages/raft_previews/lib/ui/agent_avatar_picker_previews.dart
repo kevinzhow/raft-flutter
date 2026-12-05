@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:raft_ui/raft_ui.dart';
+
 import '../previews.dart';
 
 @RaftPreviews('Agent avatar editor', size: Size(390, 650))

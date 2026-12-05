@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../previews.dart';
+
 import 'package:raft_ui/raft_ui.dart';
 
 /// Select with group headings, descriptions, an inline badge and the trailing

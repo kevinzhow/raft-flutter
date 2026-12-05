@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../previews.dart';
+
 import 'package:raft_ui/raft_ui.dart';
 
 @RaftPreviews('App profile', size: Size(680, 600))

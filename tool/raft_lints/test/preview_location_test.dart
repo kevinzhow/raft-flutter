@@ -142,7 +142,10 @@ Widget sampleRow() => const Placeholder();
       findings('packages/raft_ui/test/previews/button_previews.dart', catalog),
       isEmpty,
     );
-    expect(findings('tool/performance/activity_preview.dart', catalog), isEmpty);
+    expect(
+      findings('tool/performance/activity_preview.dart', catalog),
+      isEmpty,
+    );
   });
 
   test('shipped lib/ code that only renders a preview surface is fine', () {

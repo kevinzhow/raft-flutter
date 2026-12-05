@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../previews.dart';
+
 import 'package:raft_ui/src/inline_thread_surface.dart';
 
 @RaftPreviews('Mounted inline replies: one parent thread action')
