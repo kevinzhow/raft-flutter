@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/platform/macos_dock_unread.dart';
@@ -101,6 +102,83 @@ void main() {
     api.user = null;
     w.notifyListeners();
     await badge.settled;
+    expect(writes.last, 0);
+  });
+  test('the icon badge counts what the server counted, not a live system '
+      'line the reader caused', () async {
+    final (w, api) = fixture();
+    api.summaryRead = () => [summary('s1', 0)];
+    final writes = <int>[];
+    final badge = MacOSDockUnread(
+      platform: TargetPlatform.macOS,
+      write: (count) async => writes.add(count),
+    );
+    addTearDown(badge.dispose);
+    final store = w.activityUnread..start();
+    addTearDown(store.dispose);
+    await run(() async {
+      badge.bind(w);
+      await badge.refresh();
+      await badge.settled;
+    });
+    // Away from the app: the Activity re-read that would bring the server's
+    // count back is owed, not sent (InboxBackgroundRefresh waits while
+    // hidden), so whatever the badge paints now is what the reader comes back
+    // to.
+    final binding = TestWidgetsFlutterBinding.instance;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    addTearDown(
+      () => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+    );
+    store.acceptWindow(
+      {
+        'items': [
+          {
+            'kind': 'channel',
+            'channelId': 'c1',
+            'lastMessageId': 'm6',
+            'latestActivitySeq': '6',
+            'unreadCount': 0,
+            'hasMention': false,
+          },
+        ],
+        'hasMore': false,
+        'totalUnreadCount': 0,
+      },
+      scope: store.scope,
+      firstPage: true,
+    );
+    await badge.settled;
+    expect(writes.last, 0);
+
+    // "alice joined the channel": a system line whose causal actor is the
+    // reader. The server never counts it for her (THE unread rule,
+    // packages/server/src/services/inboxUnreadEligibility.ts), so Web's badge
+    // never moves: it is the server's activityUnreadCount and nothing else
+    // (packages/web/src/notifications/badge.ts computeNotificationBadge).
+    api.ingress.add(
+      const RaftEvent('message:new', {
+        'id': 'm7',
+        'channelId': 'c1',
+        'seq': 7,
+        'senderId': 'system',
+        'senderType': 'user',
+        'messageType': 'system',
+        'causalActorType': 'user',
+        'causalActorId': 'alice',
+        'systemSubtype': 'channel.member_joined',
+        'content': 'alice joined the channel',
+        'mentions': <Map<String, String>>[],
+      }),
+    );
+    await badge.settled;
+    expect(
+      writes,
+      isNot(contains(1)),
+      reason:
+          'the OS badge is the served count; a live patch may move the '
+          'in-app Activity total but never the icon',
+    );
     expect(writes.last, 0);
   });
   test(
