@@ -14,6 +14,7 @@ import 'icu_message.dart';
 import 'management_support.dart' show pageIdentity;
 import 'members_page_entries.dart';
 import 'pushed_server_page.dart' show pushedServerPageBackKey;
+import 'reading_anchor.dart';
 
 enum _Scope {
   all('All'),
@@ -88,7 +89,12 @@ class _MembersPageState extends State<MembersPage>
   _Grouping _grouping = _Grouping.read();
   bool _usage = false;
   String _query = '';
-  final _rosterScroll = ScrollController();
+
+  /// The roster's reading anchor and scroller: an agent someone creates or a
+  /// person who joins above a reader who has scrolled down leaves the rows
+  /// under their eyes in place (Web: the browser's scroll anchoring).
+  final _anchor = RaftListAnchor();
+  late final _rosterScroll = RaftAnchoredScrollController(_anchor.controller);
   late List<MemberPageEntry> humans, agents;
   late Map<Object?, Map<String, dynamic>> computers;
   _Grouping get grouping => !widget.showHumans && _grouping == _Grouping.creator
@@ -492,7 +498,10 @@ class _MembersPageState extends State<MembersPage>
                     ),
                     onOpenAgent: widget.onOpenAgent,
                   )
-                : _list(context, scope, layout, bounds.maxWidth),
+                : RaftReadingAnchor(
+                    controller: _anchor.controller,
+                    child: _list(context, scope, layout, bounds.maxWidth),
+                  ),
           ),
         ],
       );
@@ -515,72 +524,97 @@ class _MembersPageState extends State<MembersPage>
       _Scope.human => [if (people.isNotEmpty) ('', people)],
       _Scope.agent => _agentGroups(context, bots),
     };
-    if (layout == MembersEntryLayout.table && groups.isNotEmpty) {
-      return _agentTable(context, groups);
-    }
     final columns = ((width - 40 + 12) / 252).floor().clamp(1, 8);
-    final items = <WidgetBuilder>[
+    // Every choice of the reader's lists other rows; none of it is a push.
+    final view = (scope, layout, grouping, _query, columns, widget.showHumans);
+    if (layout == MembersEntryLayout.table && groups.isNotEmpty) {
+      return _agentTable(context, groups, view);
+    }
+    final items = <(String, WidgetBuilder)>[
       if (groups.isEmpty && widget.loading)
-        (_) => const Padding(
-          padding: EdgeInsets.only(top: RaftSpace.x3),
-          child: Column(
-            spacing: RaftSpace.x2,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: RaftSpace.x5),
-                child: SizedBox(
-                  height: RaftSpace.x4 + RaftSpace.half,
-                  child: Center(
-                    widthFactor: 1,
-                    child: RaftSkeleton(
-                      width: 64,
-                      variant: RaftSkeletonVariant.line,
-                      fromRecipe: true,
+        (
+          'members-loading',
+          (_) => const Padding(
+            padding: EdgeInsets.only(top: RaftSpace.x3),
+            child: Column(
+              spacing: RaftSpace.x2,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: RaftSpace.x5),
+                  child: SizedBox(
+                    height: RaftSpace.x4 + RaftSpace.half,
+                    child: Center(
+                      widthFactor: 1,
+                      child: RaftSkeleton(
+                        width: 64,
+                        variant: RaftSkeletonVariant.line,
+                        fromRecipe: true,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: RaftSpace.x2),
-                child: RaftSidebarRowsSkeleton(rows: 8),
-              ),
-            ],
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: RaftSpace.x2),
+                  child: RaftSidebarRowsSkeleton(rows: 8),
+                ),
+              ],
+            ),
           ),
         )
       else if (groups.isEmpty && (_query.isNotEmpty || !widget.failed))
-        (_) => Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: RaftSpace.x3,
-            horizontal: RaftSpace.x5,
-          ),
-          child: Text(
-            _query.isEmpty
-                ? raftText(context, 'No one here yet.')
-                : raftFormat(context, 'No members match “{query}”.', {
-                    'query': _query,
-                  }),
-            key: const ValueKey('members-empty'),
+        (
+          'members-empty',
+          (_) => Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: RaftSpace.x3,
+              horizontal: RaftSpace.x5,
+            ),
+            child: Text(
+              _query.isEmpty
+                  ? raftText(context, 'No one here yet.')
+                  : raftFormat(context, 'No members match “{query}”.', {
+                      'query': _query,
+                    }),
+              key: const ValueKey('members-empty'),
+            ),
           ),
         ),
-      for (final (heading, entries) in groups) ...[
-        if (heading.isNotEmpty)
-          (_) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x5)
-                .copyWith(
-                  top: layout == MembersEntryLayout.cards
-                      ? RaftSpace.x4
-                      : RaftSpace.x3,
-                  bottom: RaftSpace.x2,
+    ];
+    final named = _groupKeys(groups);
+    for (final (index, (heading, entries)) in groups.indexed) {
+      final group = named[index];
+      items.add(
+        heading.isEmpty
+            ? ('$group-gap', (_) => const SizedBox(height: RaftSpace.x2))
+            : (
+                '$group-heading',
+                (_) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x5)
+                      .copyWith(
+                        top: layout == MembersEntryLayout.cards
+                            ? RaftSpace.x4
+                            : RaftSpace.x3,
+                        bottom: RaftSpace.x2,
+                      ),
+                  child: RaftSectionHeader(
+                    label: heading,
+                    count: entries.length,
+                  ),
                 ),
-            child: RaftSectionHeader(label: heading, count: entries.length),
-          ),
-        if (heading.isEmpty) (_) => const SizedBox(height: RaftSpace.x2),
-        if (layout == MembersEntryLayout.cards)
-          for (var start = 0; start < entries.length; start += columns)
-            _tileBand(entries, start, columns)
-        else
-          for (final (index, entry) in entries.indexed)
+              ),
+      );
+      if (layout == MembersEntryLayout.cards) {
+        for (var start = 0; start < entries.length; start += columns) {
+          items.add((
+            '$group-band-${start ~/ columns}',
+            _tileBand(entries, start, columns),
+          ));
+        }
+      } else {
+        for (final (index, entry) in entries.indexed) {
+          items.add((
+            _rowKey(entry),
             (_) => Padding(
               padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x2)
                   .copyWith(
@@ -596,21 +630,30 @@ class _MembersPageState extends State<MembersPage>
                 runtimeLine: scope == _Scope.agent,
               ),
             ),
-        if (layout == MembersEntryLayout.list)
-          (_) => const SizedBox(height: RaftSpace.x2),
-      ],
-    ];
+          ));
+        }
+        items.add(('$group-end', (_) => const SizedBox(height: RaftSpace.x2)));
+      }
+    }
+    final keys = [for (final (key, _) in items) key];
+    final indexes = {for (final (index, key) in keys.indexed) key: index};
+    _observe(view, keys);
     final touch = RaftInteraction.of(context).touch;
     Widget list = ListView.builder(
       key: const PageStorageKey('desktop-directory-list'),
-      controller: layout == MembersEntryLayout.list ? _rosterScroll : null,
+      controller: _rosterScroll,
       physics: touch ? const AlwaysScrollableScrollPhysics() : null,
       padding: raftScrollPadding(
         context,
         const EdgeInsets.only(bottom: RaftSpace.x5),
       ),
       itemCount: items.length,
-      itemBuilder: (context, index) => items[index](context),
+      findChildIndexCallback: (key) =>
+          key is ValueKey<String> ? indexes[key.value] : null,
+      itemBuilder: (context, index) {
+        final (key, build) = items[index];
+        return _anchored(key, build(context));
+      },
     );
     if (layout == MembersEntryLayout.list) {
       list = RawScrollbar(
@@ -641,24 +684,36 @@ class _MembersPageState extends State<MembersPage>
   Widget _agentTable(
     BuildContext context,
     List<(String, List<MemberPageEntry>)> groups,
+    Object view,
   ) {
     final showComputer = grouping != _Grouping.computer;
+    _observe(view, [
+      for (final (_, entries) in groups) ...entries.map(_rowKey),
+    ]);
+    final named = _groupKeys(groups);
+    // Where each row is: an agent can move to another group's list.
+    final places = {
+      for (final (group, (_, entries)) in groups.indexed)
+        for (final (index, entry) in entries.indexed)
+          _rowKey(entry): (named[group], index),
+    };
     return RaftPullToRefresh(
       enabled: RaftInteraction.of(context).touch,
       onRefresh: widget.onRefresh,
       child: CustomScrollView(
         key: const PageStorageKey('desktop-directory-list'),
+        controller: _rosterScroll,
         physics: RaftInteraction.of(context).touch
             ? const AlwaysScrollableScrollPhysics()
             : null,
         slivers: [
-          for (final (index, (heading, entries)) in groups.indexed) ...[
+          for (final (group, (heading, entries)) in groups.indexed) ...[
             SliverToBoxAdapter(
               child: MembersAgentColumns(
                 name: heading.isEmpty
                     ? null
                     : RaftSectionEyebrow('$heading  ${entries.length}'),
-                labels: index == 0
+                labels: group == 0
                     ? [
                         raftText(context, 'Status'),
                         raftText(context, 'Runtime'),
@@ -670,17 +725,32 @@ class _MembersPageState extends State<MembersPage>
               ),
             ),
             SliverPadding(
+              // Each group keeps its own list when a group lands above it.
+              key: ValueKey(named[group]),
               padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x5),
               sliver: RaftListRowGroup.sliver(
                 sliver: SliverList.builder(
                   itemCount: entries.length,
+                  findChildIndexCallback: (key) => switch (key) {
+                    ValueKey(value: final String row) => switch (places[row]) {
+                      (final String place, final int index)
+                          when place == named[group] =>
+                        index,
+                      _ => null,
+                    },
+                    _ => null,
+                  },
                   itemBuilder: (context, index) {
                     final entry = entries[index];
-                    return widget.buildEntry(
-                      entry,
-                      MembersEntryLayout.table,
-                      computers[entry.record['machineId']]?['name'] as String?,
-                      showComputer: showComputer,
+                    return _anchored(
+                      _rowKey(entry),
+                      widget.buildEntry(
+                        entry,
+                        MembersEntryLayout.table,
+                        computers[entry.record['machineId']]?['name']
+                            as String?,
+                        showComputer: showComputer,
+                      ),
                     );
                   },
                 ),
@@ -697,6 +767,39 @@ class _MembersPageState extends State<MembersPage>
       ),
     );
   }
+
+  /// One key per group, from its heading: two computers can share a name,
+  /// and their groups are still two.
+  static List<String> _groupKeys(List<(String, List<MemberPageEntry>)> groups) {
+    final seen = <String, int>{};
+    return [
+      for (final (heading, _) in groups)
+        'members-group-$heading-${seen[heading] = (seen[heading] ?? -1) + 1}',
+    ];
+  }
+
+  /// A roster row's key: the same person or agent in any layout or group.
+  static String _rowKey(MemberPageEntry entry) =>
+      'members-${entry.target.kind.name}-${entry.target.id}';
+
+  /// Records the roster's next rows of [view] before they are laid out, so
+  /// rows that land above the reader are compensated in the same frame.
+  void _observe(Object view, List<String> keys) => _anchor.observe(
+    view: view,
+    keys: keys,
+    position: _rosterScroll.positions.length == 1
+        ? _rosterScroll.position
+        : null,
+  );
+
+  /// The roster item [key], declared to the anchor; the key stays outermost
+  /// so the list finds the item's element again wherever it moves.
+  Widget _anchored(String key, Widget child) => RaftAnchoredRow(
+    key: ValueKey(key),
+    controller: _anchor.controller,
+    rowKey: key,
+    child: child,
+  );
 
   WidgetBuilder _tileBand(
     List<MemberPageEntry> entries,

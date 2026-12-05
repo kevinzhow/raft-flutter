@@ -667,10 +667,15 @@ class RaftComputerSidebarList extends StatelessWidget {
     this.addKey,
     this.addLabel = 'Add computer',
     this.listKey,
+    this.controller,
   });
   final String label, emptyText, addLabel;
   final int count;
+
+  /// One item each; a row's key is its item's too, so a row keeps its element
+  /// (and its place, for a reading anchor) when rows land above it.
   final List<Widget> rows;
+  final ScrollController? controller;
   final bool loading;
   final String? errorText;
   final VoidCallback? onAdd;
@@ -687,6 +692,7 @@ class RaftComputerSidebarList extends StatelessWidget {
     );
     return ListView(
       key: listKey,
+      controller: controller,
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
       children: [
         RaftComputerSidebarHeading(
@@ -705,6 +711,7 @@ class RaftComputerSidebarList extends StatelessWidget {
           ),
         for (final row in rows)
           Padding(
+            key: row.key,
             padding: const EdgeInsets.only(bottom: 6),
             child: Transform.translate(offset: Offset(-bleed, 0), child: row),
           ),

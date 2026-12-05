@@ -54184,6 +54184,12 @@
         ],
         "owner": "WP-MEMBERS"
       },
+      "apps/raft_flutter/lib/features/members_page.dart#method:_MembersPageState._anchored": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-MEMBERS",
+        "reason": "Wraps an already-composed roster item in RaftAnchoredRow so the reading anchor can hold it; adds no visual of its own."
+      },
       "apps/raft_flutter/lib/features/members_page.dart#method:_MembersPageState._list": {
         "role": "entry_composition",
         "familyRefs": [
