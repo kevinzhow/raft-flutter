@@ -497,8 +497,11 @@ class ConversationReadRepository {
         !(seq != null &&
             cursor != null &&
             BigInt.from(cursor['maxReadSeq']) >= seq);
+    // Only the caller's half: who sent it, whether it is read where it lands,
+    // and the cursor. Which kinds count is the rule's half, applied once per
+    // row by `rowUnreadCounts`, so this cannot leave a clause out.
     return LiveUnread(
-      counts: attended && message['countsUnread'] != false,
+      counts: attended,
       mention: attended && _mentionsMember(Map<String, dynamic>.from(message)),
       viewer: me,
     );

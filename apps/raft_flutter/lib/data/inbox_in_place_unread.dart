@@ -12,6 +12,9 @@ import 'unread_eligibility.dart';
 /// What a live message does to its row's unread, decided where it arrives
 /// (Web `InboxLiveUnread`): one more unread (not the person's own, not read on
 /// screen, not already read), and whether it @-mentions the person.
+///
+/// Only the half that depends on the reader's situation. Which kinds of
+/// message count at all is [rowUnreadCounts].
 class LiveUnread {
   const LiveUnread({required this.counts, required this.mention, this.viewer});
   final bool counts, mention;
@@ -55,9 +58,9 @@ bool quietLineLeavesActivityRow(Map message, String? viewer) {
 }
 
 /// [personUnreadCounts] on one Activity row: a task conversation's row counts
-/// chat only, so no system line counts there, and a line the event could not
-/// prove does not count here because the row's re-read brings the server's
-/// number.
+/// chat only (Web `countsTowardTaskConversationUnread`), and a line the event
+/// could not prove does not count here because the row's re-read brings the
+/// server's number.
 ///
 /// Apart from the task rule the row's kind does not enter it. A channel or DM
 /// row counts a system line exactly as a thread row does, because one rule
@@ -65,9 +68,13 @@ bool quietLineLeavesActivityRow(Map message, String? viewer) {
 /// `predicate_channel_own_caused_system`, `predicate_dm_own_caused_system`,
 /// `predicate_channel_uncounted_subtype` and
 /// `predicate_channel_agent_only_line`.
-bool systemMessageCountsOnRow(Map row, Map message, String? viewer) =>
-    row['conversationKind'] != 'task' &&
-    (personUnreadCounts(message, viewer: viewer) ?? false);
+bool rowUnreadCounts(Map row, Map message, String? viewer) {
+  final type = message['messageType'];
+  if (row['conversationKind'] == 'task' && type != null && type != 'chat') {
+    return false;
+  }
+  return personUnreadCounts(message, viewer: viewer) ?? false;
+}
 
 /// The unread fields of a row a live message advanced (Web
 /// `liveUnreadFields`). An unfollowed thread row counts nothing, and a thread
@@ -80,11 +87,7 @@ Map<String, dynamic> liveUnreadFields(Map row, Map message, LiveUnread? live) {
           canonicalWireSeq(message['seq']) == null)) {
     return const {};
   }
-  final counts =
-      live.counts &&
-      message['quietForPeople'] != true &&
-      !(message['messageType'] == 'system' &&
-          !systemMessageCountsOnRow(row, message, live.viewer));
+  final counts = live.counts && rowUnreadCounts(row, message, live.viewer);
   final unread = _count(row['unreadCount']);
   return {
     if (counts) 'unreadCount': unread + 1,

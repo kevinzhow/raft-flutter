@@ -191,6 +191,29 @@ void main() {
       );
     });
 
+    test('a caller cannot leave a clause of the rule out', () {
+      // `LiveUnread` is the reader's half only: who sent it, whether it is
+      // read where it lands, the cursor. A caller that says "counts" still
+      // gets no count for a kind the rule excludes, whatever its message type,
+      // because `rowUnreadCounts` owns every clause.
+      for (final line in [
+        {'countsUnread': false},
+        {'quietForPeople': true},
+        {'messageType': 'chat', 'countsUnread': false},
+        {'messageType': 'chat', 'quietForPeople': true},
+      ]) {
+        expect(
+          liveUnreadFields(
+            _channel('c1', 5, 0),
+            _message('c1', 6, extra: line),
+            _counts,
+          ),
+          isEmpty,
+          reason: '$line',
+        );
+      }
+    });
+
     test('[BP-READ-042] a channel or DM row counts a system line by the same '
         'rule as a thread row', () {
       Map<String, dynamic> system(Map extra) =>
