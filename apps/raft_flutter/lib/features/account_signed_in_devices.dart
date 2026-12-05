@@ -5,6 +5,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/account_device_sessions.dart';
+import '../data/source_time_formatter.dart' show sourceTimeNow;
 import '../data/raft_location.dart';
 import '../data/workspace_controller.dart';
 import 'account_device_sign_out_dialog.dart';
@@ -189,12 +190,8 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
   Widget footer(BuildContext context, AccountDeviceSessions list) {
     final others = list.sessions.any((device) => !device.current);
     final leftovers = !others && list.othersLostDeviceReach.hasEffects;
-    final bodyStyle = RaftTypography.body(
-      RaftTokens.of(context),
-      size: 13,
-      line: 18,
-      color: RaftTokens.of(context).muted,
-    );
+    final tokens = RaftTokens.of(context);
+    final bodyStyle = tokens.scale(RaftTypeScale.footnote, color: tokens.muted);
     final copy = raftText(
       context,
       'Computers and the raft CLI are managed on the <link>Computers</link> page.',
@@ -226,10 +223,7 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
       spacing: RaftSpace.x3,
       runSpacing: RaftSpace.x3,
       children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 335),
-          child: note,
-        ),
+        note,
         if (others || leftovers)
           RaftButton(
             key: const ValueKey('signed-in-devices-sign-out-others'),
@@ -305,6 +299,7 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
     final date = DateTime.tryParse(device.createdAt);
     final active = resourceRelativeTime(
       device.lastActiveAt,
+      now: sourceTimeNow(),
       locale: Localizations.localeOf(context).toLanguageTag(),
     );
     final facts = [

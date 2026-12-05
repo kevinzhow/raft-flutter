@@ -5,6 +5,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/account_device_sessions.dart';
+import '../data/source_time_formatter.dart' show sourceTimeNow;
 import '../data/password_disconnect_preview.dart';
 import '../data/user_error.dart';
 import 'account_disconnect_computer_list.dart';
@@ -232,7 +233,12 @@ class _AccountDeviceSignOutDialogState
 
     Future<DeviceSignOutResult?> withProof() =>
         choice == DeviceSignOutReason.lostDevice
-        ? withSecondFactorStepUp(context, source, write)
+        ? withSecondFactorStepUp(
+            context,
+            source,
+            write,
+            reason: StepUpReason.signOutDevice,
+          )
         : write();
 
     try {
@@ -276,15 +282,14 @@ class _AccountDeviceSignOutDialogState
 
   Widget choices(BuildContext context) {
     final one = !widget.target.isOthers;
-    final muted = RaftTypography.body(
-      RaftTokens.of(context),
-      size: 13,
-      line: 18,
-      color: RaftTokens.of(context).muted,
-    );
-    final bold = RaftTokens.of(context)
+    final tokens = RaftTokens.of(context);
+    final muted = tokens.scale(RaftTypeScale.footnote, color: tokens.muted);
+    final semibold = RaftScale.fontWeight['semibold']?.toDouble();
+    final bold = tokens
         .scale(RaftTypeScale.subhead)
-        .copyWith(fontWeight: FontWeight.w600);
+        .copyWith(
+          fontWeight: semibold == null ? null : raftFontWeight(semibold),
+        );
     RaftRadioGroupItem<DeviceSignOutReason> choice(
       DeviceSignOutReason value,
       String title,
@@ -337,6 +342,7 @@ class _AccountDeviceSignOutDialogState
     final date = session == null ? null : DateTime.tryParse(session.createdAt);
     final active = resourceRelativeTime(
       session?.lastActiveAt,
+      now: sourceTimeNow(),
       locale: Localizations.localeOf(context).toLanguageTag(),
     );
     final computers = preview?.computers;
