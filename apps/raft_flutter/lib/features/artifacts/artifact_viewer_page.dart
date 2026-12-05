@@ -129,7 +129,21 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       workspaceAuthority(w) == authority;
 
   final viewerFocus = FocusNode();
-  ArtifactViewerData? data;
+  ArtifactViewerData? _data;
+
+  /// The version the viewer shows, and everything the routes read from it.
+  ///
+  /// Writing it also tells the open Details ([_tellDetails]). The Details is
+  /// a route of its own, so [setState] here does not reach it, and a version
+  /// read that lands while it is open — the reader picked another version
+  /// before opening it — must change what its Status says, as Web's popover
+  /// re-renders from the viewer's store.
+  ArtifactViewerData? get data => _data;
+  set data(ArtifactViewerData? value) {
+    _data = value;
+    _tellDetails();
+  }
+
   bool unavailable = false, switching = false, failedLatest = false;
   int? failedVersion;
   int? pinned;
@@ -163,10 +177,12 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// waits, so a second press starts nothing (Web `ArtifactSettle.busy`).
   bool settling = false;
 
-  /// What the open Details' Status says, while it is open. The surface is a
-  /// route of its own, so [setState] here does not reach it; [_openDetails]
-  /// owns this notifier for as long as the surface lives.
-  ValueNotifier<ArtifactStatus>? _detailsStatus;
+  /// The open Details, and what it shows. Held so the viewer can take the
+  /// surface away with itself ([_removeDetailsSheet], as [reportSheet] does):
+  /// its pill presses this state, and a route that outlived it would call
+  /// [setState] after dispose. Both are null exactly while it is closed.
+  RaftPresentedRoute<void>? detailsSheet;
+  ValueNotifier<ArtifactDetails>? _detailsModel;
 
   void _mountDiscussion() {
     final shown = data?.card;
@@ -196,6 +212,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         _commentsIntent = null;
         report = null;
         _removeReportSheet();
+        _removeDetailsSheet();
         review?.dispose();
         review = null;
         discussion?.dispose();
@@ -419,9 +436,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       });
     }
     _removeReportSheet();
-    // Open over a viewer that is going away: [_openDetails] leaves it alone.
-    _detailsStatus?.dispose();
-    _detailsStatus = null;
+    _removeDetailsSheet();
     poll?.dispose();
     viewerSession.removeListener(_discussionAvailability);
     review?.dispose();
@@ -761,7 +776,6 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         card: shown.card.withSettled(answer.settled),
       );
       setState(() => data = answered);
-      _tellDetails();
       if (answer.settled == null || !answer.changed) return;
       // Whether it follows now is the server's to say (not if the reader once
       // unfollowed it), and a failed read just leaves the label as it was.
@@ -776,61 +790,78 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     }
   }
 
-  /// The Status the Details shows of [shown], or null where the card says
-  /// nothing of Settled at all: then the section is left out and, with no
-  /// other section yet, so is the surface (Web `settledShown`).
-  ArtifactStatus? _status(ArtifactViewerData shown) {
-    final settlement = shown.card.settlement;
-    return settlement == null
-        ? null
-        : ArtifactStatus(
-            settlement: settlement,
-            readerId: shown.viewer?.id,
-            busy: settling,
-            // Only a reader who may comment may settle it, as in ⋯.
-            onToggle: shown.capabilities.comment
-                ? () => unawaited(_toggleSettled())
-                : null,
-          );
+  /// R7: the head offers the Details only where the surface is certain to
+  /// hold a section. Status is the only one built so far, so the gate is the
+  /// card saying anything of Settled at all (Web `settledShown`); a read can
+  /// never be the reason the trigger is there, only add a section to a
+  /// surface that already had one.
+  bool get _detailsOffered => data?.card.settlement != null;
+
+  /// Everything the Details shows of [shown] now.
+  ArtifactDetails _details(ArtifactViewerData? shown) {
+    final settlement = shown?.card.settlement;
+    return ArtifactDetails(
+      status: settlement == null
+          ? null
+          : ArtifactStatus(
+              settlement: settlement,
+              readerId: shown!.viewer?.id,
+              busy: settling,
+              // Only a reader who may comment may settle it, as in ⋯.
+              onToggle: shown.capabilities.comment
+                  ? () => unawaited(_toggleSettled())
+                  : null,
+            ),
+    );
   }
 
-  /// Tells the open Details what its Status says now: a settle is in flight,
-  /// or its answer changed the card.
-  void _tellDetails() {
-    final shown = data;
-    final status = shown == null ? null : _status(shown);
-    if (status != null) _detailsStatus?.value = status;
+  /// Tells the open Details what it shows now. The [data] setter calls this,
+  /// and so does every write of [settling]: those two are everything the
+  /// surface reads, and it cannot see a [setState] of its own host.
+  void _tellDetails() => _detailsModel?.value = _details(data);
+
+  /// The Details' sections, in Web's order (`ArtifactDetailsTitle`'s
+  /// `sections`), built with the surface's own context.
+  List<ArtifactDetailsSection> _detailsSections(
+    BuildContext context,
+    ArtifactDetails details,
+  ) => [
+    if (details.status case final status?)
+      ArtifactDetailsSection(
+        id: 'status',
+        title: raftText(context, 'Status'),
+        body: ArtifactStatusSection(status: status),
+      ),
+  ];
+
+  /// Takes the open Details away: with the viewer, or with the authority it
+  /// was read under ([reportSheet] does the same). The notifier lives exactly
+  /// as long as the route.
+  void _removeDetailsSheet() {
+    final route = detailsSheet;
+    detailsSheet = null;
+    _detailsModel?.dispose();
+    _detailsModel = null;
+    if (route == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route.isActive) route.navigator?.removeRoute(route);
+    });
   }
 
   Future<void> _openDetails() async {
-    final shown = data;
-    final status = shown == null ? null : _status(shown);
-    if (status == null) return;
-    final notifier = ValueNotifier(status);
-    _detailsStatus = notifier;
-    try {
-      await showArtifactDetails(
-        context,
-        sections: (context) => [
-          ArtifactDetailsSection(
-            id: 'status',
-            title: raftText(context, 'Status'),
-            body: ValueListenableBuilder(
-              valueListenable: notifier,
-              builder: (context, status, _) =>
-                  ArtifactStatusSection(status: status),
-            ),
-          ),
-        ],
-      );
-    } finally {
-      // Whoever still holds it disposes it: [dispose] got there first where
-      // the viewer went away while the surface was still open.
-      if (identical(_detailsStatus, notifier)) {
-        _detailsStatus = null;
-        notifier.dispose();
-      }
-    }
+    // One surface at a time: the head's trigger and ⋯'s entry are never both
+    // there, but a second press must not orphan the first route.
+    if (!_detailsOffered || detailsSheet != null) return;
+    final model = ValueNotifier(_details(data));
+    final route = artifactDetailsRoute(
+      context,
+      details: model,
+      sections: _detailsSections,
+    );
+    _detailsModel = model;
+    detailsSheet = route;
+    await Navigator.of(context, rootNavigator: true).push(route);
+    if (identical(detailsSheet, route)) _removeDetailsSheet();
   }
 
   Future<void> _toggleFollow() async {
@@ -1458,9 +1489,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     // as Comments does, and is never in both places at once.
     final foldDetails =
         foldComments || RaftAdaptiveWorkspace.compactOf(context);
-    // Nothing to open where the card says nothing of Settled: Status is the
-    // only section so far.
-    final showDetails = data != null && _status(data) != null;
+    final showDetails = _detailsOffered;
     final openActionInHeader =
         !widget.page &&
         (widget.inCollection || (widget.inline && !foldComments));

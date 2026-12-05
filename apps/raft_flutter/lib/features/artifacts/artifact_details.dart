@@ -10,6 +10,7 @@
 //
 // Source: packages/web/src/apps/artifacts/{ArtifactDetailsTitle.tsx,
 // ArtifactSettledParts.tsx} at v1.45.0 (8a89bcc6).
+import 'package:flutter/foundation.dart' show ValueListenable, immutable;
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -66,12 +67,24 @@ class ArtifactDetailsSections extends StatelessWidget {
   );
 }
 
+/// Everything the open Details shows, in one value.
+///
+/// Web hands the whole viewer down through the surface context, and its
+/// popover re-renders with it. This surface is a route of its own, so the
+/// viewer pushes this to it instead ([artifactDetailsRoute]'s `details`): one
+/// value for the whole surface, so a version that lands while it is open
+/// changes every section at once.
+@immutable
+class ArtifactDetails {
+  const ArtifactDetails({this.status});
+
+  /// Null where the card says nothing of Settled at all: then there is no
+  /// Status section (Web `settledShown`).
+  final ArtifactStatus? status;
+}
+
 /// What the Details' Status shows: the Artifact's Settled state, and the
 /// settle this reader may start on it.
-///
-/// Web hands its `ArtifactSettle` down through the surface context, and its
-/// popover re-renders with the viewer. This surface is a route of its own, so
-/// the viewer pushes this to it while it is open.
 @immutable
 class ArtifactStatus {
   const ArtifactStatus({
@@ -158,16 +171,26 @@ class ArtifactStatusSection extends StatelessWidget {
   }
 }
 
-/// Opens the Details over the viewer: a sheet below 768, a dialog card from
+/// The Details' route over the viewer: a sheet below 768, a dialog card from
 /// 768. Esc, Back, the scrim, a drag down and the × all close it, from the
-/// route, and closing it leaves the viewer behind it as it was. [sections] is
-/// asked for the sections each time the surface builds.
-Future<void> showArtifactDetails(
+/// route, and closing it leaves the viewer behind it as it was.
+///
+/// The route, not a `show…` future, because the host has to keep it
+/// ([raftFormRoute] is "for hosts that keep it"): the sections press the
+/// host's state, so a surface that outlived the host would press a disposed
+/// one. The host pushes it and takes it away with itself.
+///
+/// [sections] is asked for the sections every time [details] changes, with
+/// the surface's own context: the bodies are inside the sheet's
+/// [RaftFormFrame] and some read it.
+RaftPresentedRoute<void> artifactDetailsRoute(
   BuildContext context, {
-  required List<ArtifactDetailsSection> Function(BuildContext) sections,
+  required ValueListenable<ArtifactDetails> details,
+  required List<ArtifactDetailsSection> Function(BuildContext, ArtifactDetails)
+  sections,
 }) {
   final title = raftText(context, 'Details');
-  return showRaftForm<void>(
+  return raftFormRoute<void>(
     context,
     label: title,
     // Nothing on it is typed into, so there is nothing to discard.
@@ -176,7 +199,11 @@ Future<void> showArtifactDetails(
     builder: (context) => RaftDialog.card(
       title: title,
       onClose: () => Navigator.of(context).pop(),
-      child: ArtifactDetailsSections(sections: sections(context)),
+      child: ValueListenableBuilder(
+        valueListenable: details,
+        builder: (context, details, _) =>
+            ArtifactDetailsSections(sections: sections(context, details)),
+      ),
     ),
   );
 }

@@ -71,9 +71,10 @@ void main() {
     Map<String, Object?>? reopened,
     bool comment = true,
     bool says = true,
+    List<int> versions = const [1],
   }) {
     client.answers[viewerRoute] = (_) => {
-      ...artifactViewerJson(),
+      ...artifactViewerJson(versions: versions),
       'card': {
         ...artifactCardJson(version: 2, latest: 2),
         if (says) 'settled': state,
@@ -165,6 +166,79 @@ void main() {
     expect(section, findsNothing);
     expect(viewer, findsOneWidget, reason: 'only the Details closed');
     expect(trigger, findsOneWidget, reason: 'and it can be opened again');
+  });
+
+  testWidgets('the viewer going away takes the Details with it', (
+    tester,
+  ) async {
+    reads(settled());
+    await open(tester);
+    await openDetails(tester);
+    expect(section, findsOneWidget);
+
+    // The host drops the viewer while the surface is still open (its column
+    // closed, the collection moved on). The surface's pill presses the
+    // viewer's state, so a surface that outlives it presses a disposed one.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: const Scaffold(body: SizedBox()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(viewer, findsNothing);
+    expect(section, findsNothing, reason: 'the Details goes with its viewer');
+    expect(tester.takeException(), isNull);
+  });
+
+  /// A bounded run of frames: while a version read is out the viewer draws an
+  /// indeterminate progress bar, so [WidgetTester.pumpAndSettle] never
+  /// returns.
+  Future<void> frames(WidgetTester tester, [int count = 12]) async {
+    for (var i = 0; i < count; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  testWidgets('a version that lands while the Details is open changes what '
+      'the Status says', (tester) async {
+    // The reader asks for v1, which was settled, while the latest (v2) is
+    // Working; the answer lands while the Details is already open.
+    reads(null, versions: const [1, 2]);
+    final arrives = Completer<Object?>();
+    client.answers['$viewerRoute?version=1'] = (_) => arrives.future;
+    await open(tester);
+
+    await tester.tap(
+      find.byKey(const ValueKey('artifact-viewer-menu-trigger')).first,
+    );
+    await frames(tester);
+    await tester.tap(find.text('Version history'));
+    await frames(tester);
+    await tester.tap(find.byKey(const ValueKey('artifact-version-row-1')));
+    await frames(tester);
+    expect(client.requests, contains('$viewerRoute?version=1'));
+
+    await tester.tap(trigger);
+    await frames(tester);
+    expect(statusWords(tester), 'Working', reason: 'the read is still out');
+
+    arrives.complete({
+      ...artifactViewerJson(versions: const [1, 2]),
+      'card': {
+        ...artifactCardJson(version: 1, latest: 2, pinned: true),
+        'settled': settled(version: 1),
+      },
+    });
+    await frames(tester);
+
+    expect(
+      statusWords(tester),
+      'Settled',
+      reason: 'the open surface says what the viewer shows now',
+    );
+    expect(find.text('You settled it on ${shownTime()} (v1)'), findsOneWidget);
   });
 
   testWidgets('R3: a reader who may comment presses the pill to settle it', (
