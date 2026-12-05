@@ -21,6 +21,7 @@ import '../../data/workspace_controller.dart';
 import '../../platform/macos_voice_over.dart';
 import '../private_route_guard.dart'
     show channelSearchPageAuthority, workspaceAuthority;
+import 'artifact_abuse_report.dart';
 import 'artifact_api.dart';
 import 'artifact_comment_composer.dart';
 import 'artifact_comment_store.dart';
@@ -1029,6 +1030,24 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           label: tr('Delete'),
           glyph: RaftGlyph.trash2,
           onPressed: () => unawaited(_deleteArtifact()),
+        ),
+      ],
+      // Web ArtifactViewerMenu: another server's reader of a public Artifact,
+      // last and apart, as on the public page. They have none of this
+      // Artifact's server's people to tell. A mail naming the link.
+      if (artifactReadsAsOutsider(card)) ...[
+        const RaftMenuEntry.separator(),
+        RaftMenuEntry(
+          label: tr('Report abuse'),
+          glyph: RaftGlyph.flag,
+          onPressed: () => unawaited(
+            actions.openExternal(
+              artifactAbuseMail(
+                artifactUrl(actions.webOrigin, card.id),
+                tr('Report an Artifact'),
+              ),
+            ),
+          ),
         ),
       ],
     ];

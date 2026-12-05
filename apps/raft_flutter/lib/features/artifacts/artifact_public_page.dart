@@ -16,6 +16,7 @@ import 'artifact_find_bar.dart';
 import 'artifact_frame_bridge.dart';
 import 'artifact_frame_confirm.dart';
 import 'artifact_frame_view.dart';
+import 'artifact_abuse_report.dart';
 import 'artifact_models.dart';
 import 'artifact_open_in_browser.dart';
 
@@ -247,13 +248,7 @@ class _ArtifactPublicPageState extends State<ArtifactPublicPage> {
           label: text('Report abuse'),
           onPressed: () => unawaited(
             openExternal(
-              Uri(
-                scheme: 'mailto',
-                path: 'contact@raft.build',
-                query:
-                    'subject=${Uri.encodeComponent(text('Report an Artifact'))}'
-                    '&body=${Uri.encodeComponent(address.toString())}',
-              ),
+              artifactAbuseMail(address, text('Report an Artifact')),
             ),
           ),
         ),
