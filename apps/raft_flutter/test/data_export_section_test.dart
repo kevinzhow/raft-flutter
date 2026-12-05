@@ -22,7 +22,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'parity/parity_harness.dart' show loadParityFonts;
 
-typedef _Answer = (int, Object?) Function(Object? data);
+typedef _Answer = FutureOr<(int, Object?)> Function(Object? data);
 
 class _Call {
   _Call(this.key, this.data, this.headers);
@@ -31,7 +31,8 @@ class _Call {
   final Map<String, dynamic> headers;
 }
 
-/// `'METHOD /path'` → `(status, body)`. A `Uint8List` body is sent as bytes,
+/// `'METHOD /path'` → `(status, body)`, now or later. A `Uint8List` body is
+/// sent as a zip, a [ResponseBody] as it is (its own type and stream),
 /// anything else as JSON; a status of 400 or more arrives as a refusal.
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.routes);
@@ -54,25 +55,15 @@ class _Adapter implements HttpClientAdapter {
     final answer = routes[key];
     final (status, body) = answer == null
         ? (404, {'error': 'Not found', 'code': 'not_found'})
-        : answer(options.data);
+        : await answer(options.data);
+    if (body is ResponseBody) return body;
     final headers = {
       Headers.contentTypeHeader: [
         body is Uint8List ? 'application/zip' : 'application/json',
       ],
     };
-    if (status >= 400) {
-      throw DioException(
-        requestOptions: options,
-        response: Response<dynamic>(
-          requestOptions: options,
-          statusCode: status,
-          data: options.responseType == ResponseType.bytes
-              ? Uint8List.fromList(utf8.encode(jsonEncode(body)))
-              : body,
-          headers: Headers.fromMap(headers),
-        ),
-      );
-    }
+    // Dio itself turns a status of 400 or more into the refusal, with the
+    // body read the way the request asked for (JSON, bytes or a stream).
     return body is Uint8List
         ? ResponseBody.fromBytes(body, status, headers: headers)
         : ResponseBody.fromString(jsonEncode(body), status, headers: headers);
@@ -215,6 +206,17 @@ class _SlowStoreAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// The save path an Android phone takes: the platform channel picks the
+/// document and writes it, and is told when a transfer did not finish.
+AttachmentFiles _androidFiles({
+  required HttpClientAdapter store,
+  required Directory staging,
+}) => AttachmentFiles(
+  androidSave: true,
+  dio: Dio()..httpClientAdapter = store,
+  stagingDirectory: () async => staging,
+);
+
 /// A save picker that answers without a dialog, writing real files.
 (AttachmentFiles, Directory, List<String>) _files({
   bool cancelled = false,
@@ -249,6 +251,14 @@ Future<void> _pump(
   bool dark = false,
   Key? capture,
   Size size = const Size(1200, 4000),
+  double textScale = 1,
+
+  /// False: the page is gone (Settings closed), and any dialog it opened is
+  /// left on the navigator.
+  bool shown = true,
+
+  /// False while something still animates (a dialog's busy button).
+  bool settle = true,
 }) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
@@ -258,22 +268,24 @@ Future<void> _pump(
       theme: raftTheme(dark: dark),
       // The boundary sits above the navigator, so a shot holds the dialogs and
       // toasts too, not only the page under them.
-      builder: (context, child) => RepaintBoundary(
-        key: capture,
-        child: RaftToastHost(child: child!),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: RepaintBoundary(
+          key: capture,
+          child: RaftToastHost(child: child!),
+        ),
       ),
       home: Scaffold(
         body: SingleChildScrollView(
-          child: AccountDataPrivacySection(
-            controller: w,
-            files: files,
-            now: now,
-          ),
+          child: shown
+              ? AccountDataPrivacySection(controller: w, files: files, now: now)
+              : const SizedBox(),
         ),
       ),
     ),
   );
-  await t.pumpAndSettle();
+  if (settle) await t.pumpAndSettle();
 }
 
 /// Writes what the section looks like to `DATA_EXPORT_SHOTS_OUT`, the way the
@@ -964,6 +976,61 @@ void main() {
       expect(find.textContaining("Preparing. We'll email you"), findsOne);
     });
   });
+
+  group('on a phone', () {
+    // The row's words must keep their width: the parts and Delete wrap, and
+    // go under the words when there is no room beside them (Web
+    // `flex flex-wrap`). An overflow fails the test on its own.
+    void readable(WidgetTester t) {
+      expect(t.takeException(), isNull);
+      for (final text in [
+        find.textContaining('Export of'),
+        find.textContaining('Ready'),
+        find.text('Export my data'),
+      ]) {
+        expect(t.getSize(text.first).width, greaterThan(60));
+      }
+    }
+
+    testWidgets('360 px wide, an export in three parts', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(
+            exports: [
+              _item(
+                volumes: const [
+                  {'index': 1, 'sizeBytes': 1},
+                  {'index': 2, 'sizeBytes': 1},
+                  {'index': 3, 'sizeBytes': 1},
+                ],
+              ),
+            ],
+          ),
+        ),
+      });
+      await _pump(t, w, size: const Size(360, 800));
+      readable(t);
+      expect(_download(3), findsOne);
+    });
+
+    testWidgets('360 px wide, the largest text (3.1x), one part', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+      });
+      await _pump(t, w, size: const Size(360, 800), textScale: 3.1);
+      readable(t);
+      expect(_download(1), findsOne);
+    });
+  });
+
+  group('while the account changes under it', () {});
+
+  group('what a download answer may be', () {});
+
+  group('the dialog, step by step', () {});
+
+  group('what a row keeps saying', () {});
 
   group('what it looks like', () {
     // One PNG per state, for the comparison against Web's own screen. Off

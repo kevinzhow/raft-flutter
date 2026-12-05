@@ -11976,6 +11976,12 @@
         "owner": "WP-W45-DATA-EXPORT",
         "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/data_export_section.dart#class:_WordsAndButtons": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
       "apps/raft_flutter/lib/features/data_export_section.dart#method:DataExportCard.createState": {
         "role": "unresolved",
         "familyRefs": [],
@@ -12019,6 +12025,12 @@
         "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/data_export_section.dart#method:_DataExportRowTileState.download": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "WP-W45-DATA-EXPORT",
+        "reason": "New Data & privacy export surface (Web v1.45.0 DataExportSection.tsx, ServerDataPrivacySection.tsx, dataExport/*): composed of raft_ui list rows, buttons, fields, checkbox rows and the second-step dialog; resolved family ownership and visual acceptance still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/data_export_section.dart#method:_WordsAndButtons.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-W45-DATA-EXPORT",

@@ -4,6 +4,7 @@
 // Export server data inside the administration page, where the server itself
 // decides who sees them. The data export calls are faked at the HTTP
 // transport, so this also sees the `X-Server-Id` each one carries.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -16,12 +17,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/administration_view.dart';
+import 'package:raft_flutter/features/data_export_section.dart';
 import 'package:raft_flutter/features/delete_server_confirm.dart';
+import 'package:raft_flutter/features/server_data_privacy_section.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'parity/parity_harness.dart' show loadParityFonts;
 
-typedef _Answer = (int, Object?) Function(Object? data);
+typedef _Answer = FutureOr<(int, Object?)> Function(Object? data);
 
 class _Call {
   _Call(this.data, this.headers);
@@ -49,7 +52,7 @@ class _Adapter implements HttpClientAdapter {
     final answer = routes[key];
     final (status, body) = answer == null
         ? (404, {'error': 'Not found', 'code': 'not_found'})
-        : answer(options.data);
+        : await answer(options.data);
     final headers = {
       Headers.contentTypeHeader: ['application/json'],
     };
@@ -250,6 +253,8 @@ Future<void> _pump(
   bool dark = false,
   Key? capture,
   Size size = const Size(1200, 6000),
+  double textScale = 1,
+  Widget? page,
 }) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
@@ -259,16 +264,22 @@ Future<void> _pump(
       theme: raftTheme(dark: dark),
       // The boundary sits above the navigator, so a shot holds the dialog too,
       // not only the page under it.
-      builder: (context, child) => RepaintBoundary(
-        key: capture,
-        child: RaftToastHost(child: child!),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: RepaintBoundary(
+          key: capture,
+          child: RaftToastHost(child: child!),
+        ),
       ),
       home: Scaffold(
         body: SingleChildScrollView(
-          child: AdministrationView(
-            controller: w,
-            frontendOrigin: Uri.parse('https://app.raft.test'),
-          ),
+          child:
+              page ??
+              AdministrationView(
+                controller: w,
+                frontendOrigin: Uri.parse('https://app.raft.test'),
+              ),
         ),
       ),
     ),
@@ -415,6 +426,40 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining("Couldn't save this setting"), findsOne);
       expect(t.widget<RaftSwitch>(_contextSwitch).value, isFalse);
+    });
+  });
+
+  group('while the server changes under it', () {
+    testWidgets('a phone at the largest text (3.1x): the export row keeps '
+        'its words', (t) async {
+      final (w, _) = _workspace(_routes(list: _list(exports: [_item()])));
+      await _pump(
+        t,
+        w,
+        size: const Size(360, 800),
+        textScale: 3.1,
+        page: Builder(
+          builder: (context) {
+            final mount = DataExportMount.server(id: 's1', slug: 'fixture');
+            return DataExportLoad(
+              controller: w,
+              mount: mount,
+              builder: (context, view) => view == null
+                  ? const SizedBox()
+                  : ServerDataPrivacyBody(
+                      controller: w,
+                      mount: mount,
+                      view: view,
+                    ),
+            );
+          },
+        ),
+      );
+      expect(t.takeException(), isNull);
+      expect(
+        t.getSize(find.textContaining('Export of').first).width,
+        greaterThan(60),
+      );
     });
   });
 

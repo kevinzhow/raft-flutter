@@ -12,8 +12,8 @@ import 'package:test/test.dart';
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.answer);
 
-  /// The answer: a `Uint8List` body is sent as it is with [contentType],
-  /// anything else as JSON.
+  /// The answer: a `Uint8List` body is sent as it is with [contentType], a
+  /// [ResponseBody] as it is, anything else as JSON.
   final (int, Object?) Function(RequestOptions) answer;
   final calls = <RequestOptions>[];
   String contentType = 'application/json';
@@ -28,33 +28,20 @@ class _Adapter implements HttpClientAdapter {
     final (status, body) = answer(options);
     final headers = {
       Headers.contentTypeHeader: [contentType],
+      // The server's `refuse()` repeats the body's wait in the header.
+      if (body is Map && body['retryAfterSeconds'] is num)
+        'retry-after': ['${body['retryAfterSeconds']}'],
     };
-    final response = body is Uint8List
+    // Dio itself turns a status of 400 or more into the refusal, with the
+    // body read the way the request asked for (JSON, bytes or a stream).
+    if (body is ResponseBody) return body;
+    return body is Uint8List
         ? ResponseBody.fromBytes(body, status, headers: headers)
         : ResponseBody.fromString(
             status == 204 ? '' : jsonEncode(body),
             status,
             headers: headers,
           );
-    if (status >= 400) {
-      throw DioException(
-        requestOptions: options,
-        response: Response<dynamic>(
-          requestOptions: options,
-          statusCode: status,
-          data: options.responseType == ResponseType.bytes
-              ? Uint8List.fromList(utf8.encode(jsonEncode(body)))
-              : body,
-          headers: Headers.fromMap({
-            Headers.contentTypeHeader: [contentType],
-            // The server's `refuse()` repeats the body's wait in the header.
-            if (body is Map && body['retryAfterSeconds'] is num)
-              'retry-after': ['${body['retryAfterSeconds']}'],
-          }),
-        ),
-      );
-    }
-    return response;
   }
 
   @override

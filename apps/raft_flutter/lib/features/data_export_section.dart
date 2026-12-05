@@ -249,32 +249,36 @@ class _DataExportCardState extends State<DataExportCard> {
           interactive: false,
           children: [
             Expanded(
-              child: RaftListRowBody(
-                children: [
-                  RaftListRowTitle(widget.title),
-                  RaftListRowDescription(widget.description, wrap: true),
-                  if (until != null && !preparing)
-                    RaftListRowDescription(
-                      key: ValueKey('${widget.keyPrefix}-cooldown'),
-                      raftFormat(context, widget.cooldownNotice, {
-                        'date': dataExportDay(
-                          agentTimeFormatter(context, w),
-                          until,
-                        ),
-                      }),
-                      wrap: true,
-                    ),
+              child: _WordsAndButtons(
+                words: RaftListRowBody(
+                  children: [
+                    RaftListRowTitle(widget.title),
+                    RaftListRowDescription(widget.description, wrap: true),
+                    if (until != null && !preparing)
+                      RaftListRowDescription(
+                        key: ValueKey('${widget.keyPrefix}-cooldown'),
+                        raftFormat(context, widget.cooldownNotice, {
+                          'date': dataExportDay(
+                            agentTimeFormatter(context, w),
+                            until,
+                          ),
+                        }),
+                        wrap: true,
+                      ),
+                  ],
+                ),
+                buttons: [
+                  RaftButton(
+                    key: ValueKey('${widget.keyPrefix}-request'),
+                    label: raftText(context, 'Export'),
+                    tone: RaftButtonRecipeVariant.outline,
+                    // One in flight at a time, and not until the wait is over.
+                    onPressed: preparing || until != null
+                        ? null
+                        : () => unawaited(ask()),
+                  ),
                 ],
               ),
-            ),
-            RaftButton(
-              key: ValueKey('${widget.keyPrefix}-request'),
-              label: raftText(context, 'Export'),
-              tone: RaftButtonRecipeVariant.outline,
-              // One in flight at a time, and not until the wait is over.
-              onPressed: preparing || until != null
-                  ? null
-                  : () => unawaited(ask()),
             ),
           ],
         ),
@@ -436,44 +440,96 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
       topRule: true,
       children: [
         Expanded(
-          child: RaftListRowBody(
-            children: [
-              RaftListRowTitle(
-                raftFormat(context, 'Export of {date}', {
-                  'date': dataExportDay(times, item.createdAt),
-                }),
+          child: _WordsAndButtons(
+            words: RaftListRowBody(
+              children: [
+                RaftListRowTitle(
+                  raftFormat(context, 'Export of {date}', {
+                    'date': dataExportDay(times, item.createdAt),
+                  }),
+                ),
+                RaftListRowDescription(
+                  dataExportStatusLine(context, times, widget.mount, item),
+                  wrap: true,
+                ),
+                if (failure case final text?)
+                  RaftErrorBanner(text, small: true, bold: true),
+              ],
+            ),
+            buttons: [
+              if (item.status == DataExportStatus.ready)
+                for (final volume in parts)
+                  RaftButton(
+                    key: ValueKey(
+                      'data-export-download-${item.id}-${volume.index}',
+                    ),
+                    label: parts.length > 1
+                        ? raftFormat(context, 'Part {n}', {
+                            'n': '${volume.index}',
+                          })
+                        : raftText(context, 'Download'),
+                    tone: RaftButtonRecipeVariant.outline,
+                    size: RaftButtonRecipeSize.sm,
+                    busy: saving.contains(volume.index),
+                    onPressed: saving.contains(volume.index)
+                        ? null
+                        : () => unawaited(download(volume)),
+                  ),
+              RaftButton(
+                key: ValueKey('data-export-delete-${item.id}'),
+                label: raftText(context, 'Delete'),
+                tone: RaftButtonRecipeVariant.ghost,
+                size: RaftButtonRecipeSize.sm,
+                onPressed: () => unawaited(confirmDelete()),
               ),
-              RaftListRowDescription(
-                dataExportStatusLine(context, times, widget.mount, item),
-                wrap: true,
-              ),
-              if (failure case final text?)
-                RaftErrorBanner(text, small: true, bold: true),
             ],
           ),
-        ),
-        if (item.status == DataExportStatus.ready)
-          for (final volume in parts)
-            RaftButton(
-              key: ValueKey('data-export-download-${item.id}-${volume.index}'),
-              label: parts.length > 1
-                  ? raftFormat(context, 'Part {n}', {'n': '${volume.index}'})
-                  : raftText(context, 'Download'),
-              tone: RaftButtonRecipeVariant.outline,
-              size: RaftButtonRecipeSize.sm,
-              busy: saving.contains(volume.index),
-              onPressed: saving.contains(volume.index)
-                  ? null
-                  : () => unawaited(download(volume)),
-            ),
-        RaftButton(
-          key: ValueKey('data-export-delete-${item.id}'),
-          label: raftText(context, 'Delete'),
-          tone: RaftButtonRecipeVariant.ghost,
-          size: RaftButtonRecipeSize.sm,
-          onPressed: () => unawaited(confirmDelete()),
         ),
       ],
     );
   }
+}
+
+/// A row's words and its buttons. The buttons wrap among themselves (Web
+/// `flex flex-wrap items-center justify-end gap-2`), beside the words and
+/// never wider than half the row; on a phone, or with large text, they go
+/// under the words, so the words always keep the row's width.
+class _WordsAndButtons extends StatelessWidget {
+  const _WordsAndButtons({required this.words, required this.buttons});
+
+  final Widget words;
+  final List<Widget> buttons;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final under =
+          constraints.maxWidth < 480 ||
+          MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
+      final wrapped = Wrap(
+        alignment: under ? WrapAlignment.start : WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: RaftSpace.x2,
+        runSpacing: RaftSpace.x2,
+        children: buttons,
+      );
+      return under
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              spacing: RaftSpace.x2,
+              children: [words, wrapped],
+            )
+          // Equal flex: the buttons take at most half the row, the words
+          // the other half.
+          : Row(
+              spacing: RaftSpace.x3,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(child: words),
+                Flexible(child: wrapped),
+              ],
+            );
+    },
+  );
 }
