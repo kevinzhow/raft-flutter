@@ -7929,11 +7929,11 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/account_password_editor.dart#local-function:CLASS:_AccountPasswordEditorState/METHOD:build/FUNCTION:field": {
+      "apps/raft_flutter/lib/features/account_password_editor.dart#local-function:CLASS:_AccountPasswordEditorState/METHOD:form/FUNCTION:field": {
         "role": "unresolved",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
+        "owner": "Account Settings",
+        "reason": "Builds the three password fields from the shared Settings field and input recipes."
       },
       "apps/raft_flutter/lib/features/account_password_editor.dart#method:AccountPasswordEditor.createState": {
         "role": "unresolved",
@@ -7952,6 +7952,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
+      },
+      "apps/raft_flutter/lib/features/account_password_editor.dart#method:_AccountPasswordEditorState.form": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "button"],
+        "owner": "Account Settings",
+        "reason": "Composes the mounted password form, preview notice, error banner and submit control inside the disclosure."
       },
       "apps/raft_flutter/lib/features/account_password_editor.dart#method:_AccountPasswordEditorState.previewNotice": {
         "role": "entry_composition",
