@@ -119,16 +119,20 @@ Widget _setupStepFooter(
     ),
   ),
   child: row ?? wide
-      ? Row(
-          children: [
-            Flexible(child: session),
-            const SizedBox(width: 16),
-            // Bounded, so a wide action wraps instead of overflowing.
-            Flexible(
-              flex: 2,
-              child: Align(alignment: Alignment.centerRight, child: action),
-            ),
-          ],
+      ? LayoutBuilder(
+          builder: (context, box) => Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(child: session),
+              const SizedBox(width: 16),
+              // Bounded, so an action too wide for the row wraps instead of
+              // overflowing; the session links take what it leaves.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth * 2 / 3),
+                child: action,
+              ),
+            ],
+          ),
         )
       : Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1391,110 +1395,114 @@ class _RuntimeRow extends StatelessWidget {
                   horizontal: 14,
                   vertical: 8,
                 ),
-                child: Row(
-                  children: [
-                    RaftCssBox(
-                      width: tile,
-                      height: tile,
-                      radius: tileRadius,
-                      fill: ui['fill-muted'],
-                      alignment: Alignment.center,
-                      child: Text(
-                        runtime.abbreviation,
-                        style: _mono(
-                          t,
-                          RaftTypeScale.monoMeta,
+                child: LayoutBuilder(
+                  builder: (context, box) => Row(
+                    children: [
+                      RaftCssBox(
+                        width: tile,
+                        height: tile,
+                        radius: tileRadius,
+                        fill: ui['fill-muted'],
+                        alignment: Alignment.center,
+                        child: Text(
+                          runtime.abbreviation,
+                          style: _mono(
+                            t,
+                            RaftTypeScale.monoMeta,
+                            color: ui.foregroundMuted,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(text: runtime.displayName),
+                                  // Where the picker puts it: the outline
+                                  // badge after the name.
+                                  if (runtime.limited) ...[
+                                    const TextSpan(text: ' '),
+                                    WidgetSpan(
+                                      alignment: PlaceholderAlignment.middle,
+                                      child: RaftBadge(
+                                        key: ValueKey(
+                                          'onboarding-runtime-limited-${runtime.id}',
+                                        ),
+                                        label: tr('Limited'),
+                                        appearance:
+                                            RaftBadgeRecipeAppearance.outline,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              style: t.scale(
+                                runtime.recommended
+                                    ? RaftTypeScale.callout
+                                    : RaftTypeScale.footnote,
+                                weight: FontWeight.w600,
+                                color: quiet ? hint : ui.foreground,
+                              ),
+                            ),
+                            // What it lacks in Raft: muted, under the name.
+                            if (runtime.capabilityHint case final note?)
+                              Text(
+                                tr(note),
+                                key: ValueKey(
+                                  'onboarding-runtime-hint-${runtime.id}',
+                                ),
+                                style: t.scale(
+                                  RaftTypeScale.caption,
+                                  color: hint,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // Signed out is something to fix: warning. Its natural
+                      // width, up to half the row on a narrow phone (then it
+                      // wraps); the name takes the rest.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
+                        child: RaftBadge(
+                          wrap: true,
+                          label: signedOut
+                              ? tr('Detected · not signed in')
+                              : runtime.detected
+                              ? tr('Detected')
+                              : tr('Not detected'),
+                          appearance: RaftBadgeRecipeAppearance.soft,
+                          variant: signedOut
+                              ? RaftBadgeRecipeVariant.warning
+                              : runtime.detected
+                              ? RaftBadgeRecipeVariant.success
+                              : RaftBadgeRecipeVariant.muted,
+                          leading: RaftStatus(
+                            size: RaftStatusSize.xs,
+                            variant: signedOut
+                                ? RaftStatusVariant.warning
+                                : runtime.detected
+                                ? RaftStatusVariant.success
+                                : RaftStatusVariant.default_,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      RotatedBox(
+                        quarterTurns: expanded ? 1 : 0,
+                        child: RaftIcon(
+                          RaftGlyph.chevronRight,
+                          size: 16,
                           color: ui.foregroundMuted,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(text: runtime.displayName),
-                                // Where the picker puts it: the outline
-                                // badge after the name.
-                                if (runtime.limited) ...[
-                                  const TextSpan(text: ' '),
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: RaftBadge(
-                                      key: ValueKey(
-                                        'onboarding-runtime-limited-${runtime.id}',
-                                      ),
-                                      label: tr('Limited'),
-                                      appearance:
-                                          RaftBadgeRecipeAppearance.outline,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            style: t.scale(
-                              runtime.recommended
-                                  ? RaftTypeScale.callout
-                                  : RaftTypeScale.footnote,
-                              weight: FontWeight.w600,
-                              color: quiet ? hint : ui.foreground,
-                            ),
-                          ),
-                          // What it lacks in Raft: muted, under the name.
-                          if (runtime.capabilityHint case final note?)
-                            Text(
-                              tr(note),
-                              key: ValueKey(
-                                'onboarding-runtime-hint-${runtime.id}',
-                              ),
-                              style: t.scale(
-                                RaftTypeScale.caption,
-                                color: hint,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    // Signed out is something to fix: warning. On a narrow
-                    // phone the chip takes at most half the row and wraps.
-                    Flexible(
-                      child: RaftBadge(
-                        wrap: true,
-                        label: signedOut
-                            ? tr('Detected · not signed in')
-                            : runtime.detected
-                            ? tr('Detected')
-                            : tr('Not detected'),
-                        appearance: RaftBadgeRecipeAppearance.soft,
-                        variant: signedOut
-                            ? RaftBadgeRecipeVariant.warning
-                            : runtime.detected
-                            ? RaftBadgeRecipeVariant.success
-                            : RaftBadgeRecipeVariant.muted,
-                        leading: RaftStatus(
-                          size: RaftStatusSize.xs,
-                          variant: signedOut
-                              ? RaftStatusVariant.warning
-                              : runtime.detected
-                              ? RaftStatusVariant.success
-                              : RaftStatusVariant.default_,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    RotatedBox(
-                      quarterTurns: expanded ? 1 : 0,
-                      child: RaftIcon(
-                        RaftGlyph.chevronRight,
-                        size: 16,
-                        color: ui.foregroundMuted,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
