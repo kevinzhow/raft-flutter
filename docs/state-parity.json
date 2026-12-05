@@ -635,6 +635,17 @@
           "gapKind": "case-missing",
           "size": "S",
           "justification": "W45-14-03: Flutter reads the Computer's runtime-auth state (server_setup_runtime_step_test.dart). No parity case serves a runtime-auth read on either side yet."
+        },
+        {
+          "state": "error",
+          "variant": "handoff: the first agent could not start; One more step with Sign in to the runtime or Switch runtime, Skip for now",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-14-06: Flutter reads firstAgentStartFailure from the onboarding agent's directory row (first_agent_start_failure.dart, setup_steps.dart RaftSetupHandoffCard.startFailure; server_setup_runtime_step_test.dart). No parity case serves a failed agent start on either side yet."
         }
       ]
     },
@@ -5972,6 +5983,8 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "packages/raft_ui/lib/src/setup_steps.dart#class:_FirstAgentStartFailureNotice": {"role": "entry_composition", "familyRefs": ["banner"], "owner": "W45-14", "reason": "Handoff step's FirstAgentStartFailureNotice: the warning Banner (no button) whose text carries the 'switch to another runtime' TextLink."},
+      "packages/raft_ui/lib/src/setup_steps.dart#method:_FirstAgentStartFailureNotice.build": {"role": "entry_composition", "familyRefs": ["banner"], "owner": "W45-14", "reason": "Composes the Banner title and the sign-in / other / no-switch sentence with the inline TextLink."},
       "packages/raft_ui/lib/src/setup_steps.dart#class:_RuntimesNotReportedHint": {"role": "entry_composition", "familyRefs": ["banner", "button"], "owner": "W45-14", "reason": "Setup step's RuntimesNotReportedHint: the warning Banner with Check again (ghost sm) and the Start over TextLink."},
       "packages/raft_ui/lib/src/setup_steps.dart#class:_RuntimesNotReportedHintState": {"role": "entry_composition", "familyRefs": ["banner", "button"], "owner": "W45-14", "reason": "Holds the 15 s quiet wait (RUNTIMES_NOT_REPORTED_HINT_MS) before the Banner shows."},
       "packages/raft_ui/lib/src/setup_steps.dart#method:_RuntimesNotReportedHint.createState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-14"},

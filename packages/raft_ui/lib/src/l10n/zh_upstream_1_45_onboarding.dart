@@ -40,4 +40,14 @@ const Map<String, String> zhCatalogUpstream145Onboarding = {
       '在 Raft 里可能更难及时纠正：它干活时不能接收新指令，也不能分头并行。',
   "May be harder to correct and may use more tokens in Raft: it can't take new instructions mid-task or work in parallel.":
       '在 Raft 里可能更难及时纠正，也可能更费 token：它干活时不能接收新指令，也不能分头并行。',
+  // W45-14-06 the handoff when the first agent could not start.
+  'One more step': '还差一步',
+  'Skip for now': '先跳过',
+  "{name} couldn't start": '{name} 没能启动',
+  "{runtime} isn't signed in on {computer}. Sign in, and {name} will start.":
+      '{runtime} 在 {computer} 上还没登录。登录后，{name} 就会启动。',
+  "{runtime} on {computer} didn't start. Switch {name} to another runtime, or restart Raft Computer there.": '{computer} 上的 {runtime} 没能启动。可以把 {name} 换到其他运行时，或者在那台电脑上重启 Raft Computer。',
+  "{runtime} on {computer} didn't start. Restart Raft Computer there, or skip for now and switch {name} to another runtime from {name}'s profile.": '{computer} 上的 {runtime} 没能启动。请在那台电脑上重启 Raft Computer，或者先跳过，再到 {name} 的资料页换一个运行时。',
+  'Or <link>switch to another runtime</link>.': '或者<link>换一个运行时</link>。',
+  'Switch runtime': '换运行时',
 };

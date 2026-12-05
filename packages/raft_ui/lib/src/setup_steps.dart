@@ -445,8 +445,39 @@ class _SessionFooter extends StatelessWidget {
   );
 }
 
+/// The first agent could not start (Web useFirstAgentStartFailure): what the
+/// handoff says instead of "takes it from here", and its next step.
+@immutable
+class RaftFirstAgentStartFailure {
+  const RaftFirstAgentStartFailure({
+    required this.agentName,
+    required this.runtimeName,
+    this.computerName,
+    required this.signInNext,
+    this.onSignIn,
+    this.onSwitchRuntime,
+  });
+  final String agentName, runtimeName;
+
+  /// The agent's Computer (null: "your computer").
+  final String? computerName;
+
+  /// The next step is a sign-in: the error says so, or the Computer reports
+  /// the runtime signed out.
+  final bool signInNext;
+
+  /// Sign in where it can be offered (the viewer may act and the Computer is
+  /// reachable): the page's primary button.
+  final VoidCallback? onSignIn;
+
+  /// Finishes setup and opens her profile, where her runtime is changed.
+  final VoidCallback? onSwitchRuntime;
+}
+
 /// ServerSetupHandoffStep: avatar, title and body centred, then a footer with
-/// the session link and the "Let's go" button.
+/// the session link and the "Let's go" button. When the first agent could not
+/// start ([startFailure]) it says so with the next step instead: Sign in or
+/// Switch runtime as the primary button, "Skip for now" beside it.
 class RaftSetupHandoffCard extends StatelessWidget {
   const RaftSetupHandoffCard({
     super.key,
@@ -456,6 +487,7 @@ class RaftSetupHandoffCard extends StatelessWidget {
     this.onSwitchServer,
     this.onDeleteServer,
     this.showDeleteServer,
+    this.startFailure,
   });
   final bool starting;
   final String agentName;
@@ -463,6 +495,7 @@ class RaftSetupHandoffCard extends StatelessWidget {
   final VoidCallback? onSwitchServer;
   final VoidCallback? onDeleteServer;
   final bool? showDeleteServer;
+  final RaftFirstAgentStartFailure? startFailure;
 
   @override
   Widget build(BuildContext context) =>
@@ -475,14 +508,60 @@ class RaftSetupHandoffCard extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final wide = _wide(context, available), md = size.width >= 768;
     final frameHeight = md ? math.min(520.0, size.height - 48.0) : null;
+    final failure = startFailure;
+    // She could not start: this only skips past the next step, so it is the
+    // secondary button.
     final done = RaftButton(
       key: const Key('server-setup-handoff-done'),
-      label: starting ? tr('Starting…') : tr("Let's go"),
-      tone: RaftButtonRecipeVariant.accent,
+      label: starting
+          ? tr('Starting…')
+          : tr(failure != null ? 'Skip for now' : "Let's go"),
+      tone: failure != null
+          ? RaftButtonRecipeVariant.default_
+          : RaftButtonRecipeVariant.accent,
       size: RaftButtonRecipeSize.lg,
       expand: !wide,
       onPressed: starting ? null : onDone,
     );
+    final primary = failure == null
+        ? null
+        : failure.onSignIn != null
+        ? RaftButton(
+            key: const Key('first-agent-failed-sign-in'),
+            label: raftFormat(context, 'Sign in to {runtime}', {
+              'runtime': failure.runtimeName,
+            }),
+            glyph: RaftGlyph.logIn,
+            tone: RaftButtonRecipeVariant.accent,
+            size: RaftButtonRecipeSize.lg,
+            expand: !wide,
+            onPressed: starting ? null : failure.onSignIn,
+          )
+        : !failure.signInNext && failure.onSwitchRuntime != null
+        ? RaftButton(
+            key: const Key('first-agent-failed-switch-runtime-action'),
+            label: tr('Switch runtime'),
+            tone: RaftButtonRecipeVariant.accent,
+            size: RaftButtonRecipeSize.lg,
+            expand: !wide,
+            onPressed: starting ? null : failure.onSwitchRuntime,
+          )
+        : null;
+    // The pink action last: at the far right in the footer row, on top when
+    // the footer stacks.
+    final actions = primary == null
+        ? done
+        : wide
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [done, primary],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [primary, done],
+          );
     final body = Padding(
       padding: EdgeInsets.symmetric(horizontal: wide ? 36 : 24, vertical: 24),
       child: Column(
@@ -496,9 +575,11 @@ class RaftSetupHandoffCard extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            raftFormat(context, '{agentName} takes it from here', {
-              'agentName': agentName,
-            }),
+            failure != null
+                ? tr('One more step')
+                : raftFormat(context, '{agentName} takes it from here', {
+                    'agentName': agentName,
+                  }),
             textAlign: TextAlign.center,
             style: t.scale(
               wide ? RaftTypeScale.display : RaftTypeScale.title,
@@ -506,16 +587,24 @@ class RaftSetupHandoffCard extends StatelessWidget {
               color: ui.foreground,
             ),
           ),
-          const SizedBox(height: 12),
-          _BalancedText(
-            raftFormat(
-              context,
-              "Your server is set up. {agentName} is waiting in your channel. She'll show you around Raft and get you working for real.",
-              {'agentName': agentName},
+          if (failure == null) ...[
+            const SizedBox(height: 12),
+            _BalancedText(
+              raftFormat(
+                context,
+                "Your server is set up. {agentName} is waiting in your channel. She'll show you around Raft and get you working for real.",
+                {'agentName': agentName},
+              ),
+              maxChars: 42,
+              style: t.scale(RaftTypeScale.subhead, color: ui.foregroundMuted),
             ),
-            maxChars: 42,
-            style: t.scale(RaftTypeScale.subhead, color: ui.foregroundMuted),
-          ),
+          ] else ...[
+            const SizedBox(height: 24),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: _FirstAgentStartFailureNotice(failure: failure),
+            ),
+          ],
         ],
       ),
     );
@@ -526,8 +615,19 @@ class RaftSetupHandoffCard extends StatelessWidget {
         mainAxisSize: frameHeight != null ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // SetupStepFrame: the body scrolls (ScrollArea, `min-h-full`) and
+          // stays centered while it fits.
           if (frameHeight != null)
-            Expanded(child: Center(child: body))
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: Center(child: body),
+                  ),
+                ),
+              ),
+            )
           else
             body,
           _setupStepFooter(
@@ -539,9 +639,71 @@ class RaftSetupHandoffCard extends StatelessWidget {
               onDeleteServer: onDeleteServer,
               showDeleteServer: showDeleteServer,
             ),
-            action: done,
+            action: actions,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// FirstAgentStartFailureNotice: a warning Banner that says plainly what
+/// happened and what to do. It holds no button (the step's footer carries the
+/// action); "Or switch to another runtime." stays a link in the text.
+class _FirstAgentStartFailureNotice extends StatelessWidget {
+  const _FirstAgentStartFailureNotice({required this.failure});
+  final RaftFirstAgentStartFailure failure;
+
+  @override
+  Widget build(BuildContext context) {
+    final values = {
+      'name': failure.agentName,
+      'runtime': failure.runtimeName,
+      'computer': failure.computerName ?? raftText(context, 'your computer'),
+    };
+    final switchRuntime = failure.onSwitchRuntime;
+    return RaftBanner(
+      key: const ValueKey('first-agent-start-failed'),
+      status: RaftBannerRecipeStatus.warning,
+      glyph: RaftGlyph.alertTriangle,
+      title: raftFormat(context, "{name} couldn't start", values),
+      descriptionBuilder: (style) => Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: raftFormat(
+                context,
+                failure.signInNext
+                    ? "{runtime} isn't signed in on {computer}. Sign in, and {name} will start."
+                    : switchRuntime != null
+                    ? "{runtime} on {computer} didn't start. Switch {name} to another runtime, or restart Raft Computer there."
+                    : "{runtime} on {computer} didn't start. Restart Raft Computer there, or skip for now and switch {name} to another runtime from {name}'s profile.",
+                values,
+              ),
+            ),
+            if (failure.signInNext && switchRuntime != null) ...[
+              const TextSpan(text: ' '),
+              ...raftRichText(
+                context,
+                'Or <link>switch to another runtime</link>.',
+                {
+                  'link': (inner) => WidgetSpan(
+                    alignment: PlaceholderAlignment.baseline,
+                    baseline: TextBaseline.alphabetic,
+                    child: RaftTextLink(
+                      key: const ValueKey('first-agent-failed-switch-runtime'),
+                      label: inner,
+                      variant: RaftTextLinkVariant.strong,
+                      textStyle: style,
+                      onPressed: switchRuntime,
+                    ),
+                  ),
+                },
+              ),
+            ],
+          ],
+        ),
+        style: style,
       ),
     );
   }

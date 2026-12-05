@@ -10,7 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/data/workspace_entity_directory.dart';
 import 'package:raft_flutter/features/server_setup_gate.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -415,6 +417,130 @@ void main() {
       await t.tap(find.text('Copy install command'));
       await _settle(t);
       expect(copied, ['npm install -g @deepseek-ai/dsh']);
+    });
+  });
+
+  group('W45-14-06 the first agent could not start', () {
+    /// Setup is done and the handoff is owed; Cindy (`cindy`) runs [runtime]
+    /// on Studio Mac and her row says how her start went.
+    Future<WorkspaceController> handoff(
+      WidgetTester t, {
+      required String runtime,
+      required Map<String, dynamic> start,
+      Map<String, dynamic> auth = const {},
+    }) async {
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      w.server = RaftRecord({
+        ...w.server!.json,
+        'officialOnboardingAgentId': 'cindy',
+      });
+      var pending = true;
+      Map<String, dynamic> projection() => {
+        'phase': 'complete',
+        'surface': 'complete',
+        'blocksChat': false,
+        'postSetup': {'surveyPending': false, 'handoffPending': pending},
+      };
+      a.routes['GET /servers/s1/setup-projection'] = (_) => projection();
+      a.routes['POST /servers/s1/setup-handoff'] = (_) {
+        pending = false;
+        return projection();
+      };
+      a.routes['GET /agents'] = (_) => [
+        {
+          'id': 'cindy',
+          'name': 'Cindy',
+          'runtime': runtime,
+          'machineId': 'm1',
+          'status': 'inactive',
+          ...start,
+        },
+      ];
+      a.routes['GET /servers/s1/machines'] = (_) => {
+        'machines': [
+          {'id': 'm1', 'name': 'Studio Mac', 'status': 'online'},
+        ],
+      };
+      a.routes['GET /servers/s1/machines/m1/runtime-auth'] = (_) => {
+        'availability': 'ok',
+        'canAct': true,
+        'status': {'runtimes': auth},
+      };
+      a.routes['POST /agents/cindy/start'] = (_) => {'ok': true};
+      await t.runAsync(
+        () => Future.wait([
+          w.services.entityDirectory.refresh(WorkspaceEntityKind.agents),
+          w.services.entityDirectory.refresh(WorkspaceEntityKind.computers),
+        ]),
+      );
+      return _mount(t, w);
+    }
+
+    testWidgets('a signed-out runtime makes Sign in the next step', (t) async {
+      await handoff(
+        t,
+        runtime: 'claude',
+        start: {
+          'activity': 'offline',
+          'lastRuntimeError': {'spawnFailureReason': 'runtime_login_required'},
+        },
+        auth: {
+          'claude': {'kind': 'logged_out'},
+        },
+      );
+      expect(find.text('One more step'), findsOneWidget);
+      expect(find.text('Cindy takes it from here'), findsNothing);
+      expect(find.text("Cindy couldn't start"), findsOneWidget);
+      expect(
+        find.textContaining(
+          "Claude Code isn't signed in on Studio Mac. Sign in, and Cindy will start.",
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('first-agent-failed-switch-runtime')),
+        findsOneWidget,
+      );
+      expect(find.text('Sign in to Claude Code'), findsOneWidget);
+      expect(find.text('Skip for now'), findsOneWidget);
+      expect(find.text("Let's go"), findsNothing);
+    });
+
+    testWidgets('another failure offers Switch runtime, which finishes setup '
+        'and opens her profile', (t) async {
+      final w = await handoff(
+        t,
+        runtime: 'codex',
+        start: {
+          'activity': 'offline',
+          'activityDetailKind': 'runtime_unavailable',
+          'lastRuntimeError': {'spawnFailureReason': 'model_unsupported'},
+        },
+        auth: {
+          'codex': {'kind': 'logged_in'},
+        },
+      );
+      expect(
+        find.text(
+          "Codex CLI on Studio Mac didn't start. Switch Cindy to another runtime, or restart Raft Computer there.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Sign in to Codex CLI'), findsNothing);
+      await t.tap(find.text('Switch runtime'));
+      await _settle(t);
+      expect(find.text('Conversation'), findsOneWidget);
+      expect(w.location.profile?.kind, RaftProfileKind.agent);
+      expect(w.location.profile?.id, 'cindy');
+    });
+
+    testWidgets('an agent that is running keeps Let\'s go', (t) async {
+      await handoff(t, runtime: 'claude', start: {'status': 'active'});
+      expect(find.text('Cindy takes it from here'), findsOneWidget);
+      expect(find.text("Let's go"), findsOneWidget);
+      expect(find.text("Cindy couldn't start"), findsNothing);
     });
   });
 }

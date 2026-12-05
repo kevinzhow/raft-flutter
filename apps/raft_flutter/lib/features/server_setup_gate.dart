@@ -13,12 +13,18 @@ import '../data/workspace_entity_directory.dart';
 import 'management_support.dart';
 import 'create_agent_dialog.dart';
 import 'computer_runtime_detection.dart';
+import 'computer_runtime_sign_in_dialog.dart';
 import 'computer_runtime_sign_in_notice.dart';
+import 'computer_runtime_sign_in_parts.dart' show computerNameOf;
+import 'computers_rack/computers_rack_model.dart' show rackRuntimeDisplayName;
+import 'agent_metadata_projection.dart' show agentRowName;
+import 'first_agent_start_failure.dart';
 import 'computer_setup_commands.dart';
 import 'delete_server_confirm.dart';
 import 'resource_cards.dart';
 import 'runtime_usage_chip.dart' show runtimeInstallCommands;
 import 'server_setup_runtimes.dart';
+import '../data/raft_location.dart' show RaftProfileKind;
 import '../data/runtime_auth.dart';
 
 /// Settings and the setup surface of one workspace share an invalidation
@@ -144,6 +150,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   }
 
   WorkspaceEntityDirectory? _directory;
+  bool _handoffShown = false;
   ValueNotifier<int>? _signal;
   String? _signature;
   (int, int)? _seenRevisions;
@@ -173,6 +180,14 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   }
 
   void directoryChanged() {
+    // The handoff watches her start: an activity patch moves no revision.
+    if (mounted && _handoffShown) {
+      final next = handoffSignature();
+      if (next != _handoffSignature) {
+        _handoffSignature = next;
+        setState(() {});
+      }
+    }
     // Cheap fence first: the signature is only recomputed when a computer or
     // agent list actually moved.
     final revisions = directoryRevisions();
@@ -560,6 +575,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
         ),
       );
     }
+    _handoffShown = completed && post['handoffPending'] == true;
     if (completed && post['handoffPending'] == true) {
       return stepPage(
         RaftSetupHandoffCard(
@@ -568,17 +584,150 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
           onSwitchServer: busy ? null : widget.onSwitchServer,
           onDeleteServer: deleteServer,
           showDeleteServer: ownerDeletes,
-          onDone: () => run(() async {
-            final generation = w.client.generation, scope = authority;
-            final result = await w.client.post('$base/setup-handoff');
-            if (accepts(generation) && scope == authority) {
-              projection = managementMap(result);
-            }
-          }),
+          onDone: handoffDone,
+          startFailure: firstAgentStartFailureView(),
         ),
       );
     }
     return stepPage(computerStep(current));
+  }
+
+  /// The handoff's "Let's go" / "Skip for now": the server stamps the owner's
+  /// acknowledgment and the step goes away.
+  Future<void> handoffDone() => run(() async {
+    final generation = w.client.generation, scope = authority;
+    final result = await w.client.post('$base/setup-handoff');
+    if (accepts(generation) && scope == authority) {
+      projection = managementMap(result);
+    }
+  });
+
+  /// The server's official onboarding agent (CreateAgentDialog records it),
+  /// or the one this session created.
+  Map<String, dynamic>? get onboardingAgent {
+    final id = w.server?.json['officialOnboardingAgentId'] ?? createdAgentId;
+    if (id is! String || id.isEmpty) return null;
+    return w.services.entityDirectory
+        .rows(WorkspaceEntityKind.agents)
+        .where((a) => a['id'] == id && a['deletedAt'] == null)
+        .firstOrNull;
+  }
+
+  /// What the handoff watches of her: a change re-renders it.
+  String? _handoffSignature;
+  String handoffSignature() {
+    final agent = onboardingAgent;
+    return [
+      for (final key in const [
+        'id',
+        'name',
+        'displayName',
+        'runtime',
+        'machineId',
+        'status',
+        'activity',
+        'activityKind',
+        'activityDetailKind',
+        'detailKind',
+        'activityErrorCode',
+        'lastRuntimeError',
+        'spawnFailure',
+      ])
+        '${agent?[key]}',
+      '${computerNameOf(w, '${agent?['machineId']}')}',
+    ].join('\u0000');
+  }
+
+  /// ServerSetupHandoffStep + useFirstAgentStartFailure: whether the first
+  /// agent could not start, and its next step (Sign in where the error or
+  /// the Computer says signed out, else another runtime on her profile).
+  RaftFirstAgentStartFailure? firstAgentStartFailureView() {
+    final agent = onboardingAgent;
+    final failure = firstAgentStartFailure(agent);
+    final runtime = '${agent?['runtime'] ?? ''}';
+    final authRuntime = runtime.isEmpty ? null : signInRuntimeFor(runtime);
+    final machineId = agent?['machineId'] is String
+        ? agent!['machineId'] as String
+        : '';
+    final serverId = w.server?.id;
+    _watchRuntimeAuth(
+      serverId,
+      failure != null && authRuntime != null && machineId.isNotEmpty
+          ? machineId
+          : null,
+    );
+    if (agent == null || failure == null) return null;
+    final view = _runtimeAuth.view;
+    final signInNext =
+        authRuntime != null &&
+        (failure.signIn ||
+            runtimeSignInState(view, runtime) == RuntimeSignInState.signedOut);
+    final canSignIn =
+        signInNext &&
+        view != null &&
+        view.canActNow &&
+        machineId.isNotEmpty &&
+        serverId != null;
+    final agentId = '${agent['id']}';
+    return RaftFirstAgentStartFailure(
+      agentName: agentRowName(agent),
+      runtimeName:
+          setupRuntimeInfo(runtime)?.displayName ??
+          rackRuntimeDisplayName(runtime),
+      computerName: machineId.isEmpty ? null : computerNameOf(w, machineId),
+      signInNext: signInNext,
+      onSignIn: canSignIn
+          ? () => unawaited(
+              signInFirstAgent(
+                serverId,
+                machineId,
+                agentId,
+                runtime,
+                authRuntime,
+              ),
+            )
+          : null,
+      // Her runtime is changed on her profile: finish setup there.
+      onSwitchRuntime: () async {
+        if (busy) return;
+        await handoffDone();
+        if (mounted && error == null) {
+          w.openProfile(RaftProfileKind.agent, agentId);
+        }
+      },
+    );
+  }
+
+  /// Sign in opens the runtime picker's sign-in dialog; once the Computer
+  /// then reports the runtime signed in, start her again (a manual start
+  /// also lifts the server's automatic-restart pause).
+  Future<void> signInFirstAgent(
+    String serverId,
+    String machineId,
+    String agentId,
+    String runtime,
+    String authRuntime,
+  ) async {
+    final client = runtimeAuthClientOf(w);
+    await showComputerRuntimeSignInDialog(
+      context,
+      controller: w,
+      client: client,
+      serverId: serverId,
+      machineId: machineId,
+      runtimeId: runtime,
+      runtime: authRuntime,
+    );
+    client.invalidate(serverId, machineId);
+    try {
+      final latest = await client.read(serverId, machineId);
+      if (runtimeSignInState(latest, runtime) != RuntimeSignInState.signedIn) {
+        return;
+      }
+      await w.command('POST', '/agents/$agentId/start', data: {});
+    } catch (_) {
+      // Web: a failed read or start leaves the step as it is.
+    }
   }
 
   /// The connected Computer's runtime sign-in state (the rows and Sign in),
