@@ -1063,6 +1063,7 @@ class _RaftCssShrinkRow extends StatelessWidget {
           child: OverflowBox(
             alignment: AlignmentDirectional.centerStart,
             maxWidth: width,
+            fit: OverflowBoxFit.deferToChild,
             child: Row(
               children: [
                 for (var i = 0; i < children.length; i++) ...[
