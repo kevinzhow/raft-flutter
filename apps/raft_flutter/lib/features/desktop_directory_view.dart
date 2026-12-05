@@ -22,6 +22,7 @@ import 'member_profile_rules.dart';
 import 'members_page.dart';
 import 'members_page_entries.dart';
 import 'pushed_server_page.dart';
+import 'reading_anchor.dart';
 import 'sender_avatar_projection.dart';
 import 'workspace_menu_invite.dart';
 
@@ -385,7 +386,12 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
   /// Sidebar.tsx computers mode: heading (`COMPUTERS n` + Add computer),
   /// rows (attached-by-me first, like sidebarMachineOrder.ts), and the
   /// skeleton / "No computers yet" states.
-  Widget computersList(RaftTokens t, List<Map<String, dynamic>> rows) {
+  Widget computersList(
+    RaftTokens t,
+    List<Map<String, dynamic>> rows,
+    ScrollController controller,
+    RaftListAnchor anchor,
+  ) {
     final loading = !w.services.entityDirectory.settled(
       WorkspaceEntityKind.computers,
     );
@@ -393,8 +399,21 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
         w.services.entityDirectory.state(WorkspaceEntityKind.computers).error !=
         null;
     final ordered = orderMachinesLikeSidebar(rows, userId: w.client.user?.id);
+    // A computer attached or listed above a reader who has scrolled down
+    // leaves the rows under their eyes in place (Web: the browser's scroll
+    // anchoring).
+    final keys = [
+      for (final m in ordered)
+        if (m['id'] case final String id) id,
+    ];
+    anchor.observe(
+      view: authority,
+      keys: keys,
+      position: controller.hasClients ? controller.position : null,
+    );
     return RaftComputerSidebarList(
       listKey: const Key('desktop-directory-list'),
+      controller: controller,
       label: raftText(context, 'Computers'),
       count: rows.length,
       loading: loading,
@@ -407,7 +426,16 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
       onAdd: w.can('registerMachines')
           ? () => showAddComputerDialog(context, w)
           : null,
-      rows: [for (final m in ordered) computerRow(m)],
+      rows: [
+        for (final m in ordered)
+          if (m['id'] case final String id)
+            RaftAnchoredRow(
+              key: ValueKey('desktop-directory-computer-item-$id'),
+              controller: anchor.controller,
+              rowKey: id,
+              child: computerRow(m),
+            ),
+      ],
     );
   }
 
@@ -427,7 +455,10 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
                   backKey: pushedServerPageBackKey,
                 )
               : const RaftChatSidebarHeading(label: 'Computers'),
-          body: computersList(t, _computers),
+          body: RaftAnchoredScroller(
+            builder: (context, controller, anchor) =>
+                computersList(t, _computers, controller, anchor),
+          ),
         ),
       );
     }
