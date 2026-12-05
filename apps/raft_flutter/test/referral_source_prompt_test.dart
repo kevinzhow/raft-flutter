@@ -349,6 +349,30 @@ void main() {
       });
     }
 
+    testWidgets('an answer that lands after an account switch is dropped', (
+      t,
+    ) async {
+      final (w, a) = await _mount(t);
+      final answer = Completer<Object?>();
+      final patch = a.routes['PATCH /auth/me']!;
+      a.routes['PATCH /auth/me'] = (o) async {
+        await answer.future;
+        return patch(o);
+      };
+      await t.tap(
+        find.byKey(const Key('referral-source-prompt-option-search')),
+      );
+      await t.pump();
+      await t.tap(find.byKey(const Key('referral-source-prompt-submit')));
+      await t.pump();
+      // Another account takes over while the answer is out.
+      w.client.user = RaftRecord({'id': 'u2'});
+      answer.complete(null);
+      await _settle(t);
+      expect(w.client.user?.id, 'u2');
+      expect(w.client.user?.json.containsKey('referralSource'), isFalse);
+    });
+
     testWidgets('fits a phone', (t) async {
       await _mount(t, size: const Size(360, 640));
       expect(find.text(_title), findsOneWidget);

@@ -267,11 +267,20 @@ class _ReferralSourcePromptHostState extends State<ReferralSourcePromptHost> {
   /// PATCH /auth/me; its answer replaces the signed-in user, which is what
   /// takes the card down.
   Future<void> _save(Map<String, Object> fields) async {
-    final result = await w.client.request('PATCH', '/auth/me', data: fields);
+    final client = w.client;
+    final generation = client.generation, userId = client.user?.id;
+    final result = await client.request('PATCH', '/auth/me', data: fields);
+    // Another account (or a new session) by now: its user is not ours to
+    // replace.
+    if (!identical(w.client, client) ||
+        client.generation != generation ||
+        client.user?.id != userId) {
+      return;
+    }
     if (result is Map && result['id'] != null) {
-      await w.client.replaceUser(Map<String, dynamic>.from(result));
+      await client.replaceUser(Map<String, dynamic>.from(result));
     } else {
-      await w.client.reloadUser();
+      await client.reloadUser();
     }
     if (mounted) setState(() {});
   }
