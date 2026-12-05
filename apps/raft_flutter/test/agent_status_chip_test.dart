@@ -44,6 +44,102 @@ void main() {
     expect(retry(), findsNothing);
   });
 
+  testWidgets('a retired runtime names itself and offers Change runtime', (
+    tester,
+  ) async {
+    var edited = 0;
+    final opened = <String>[];
+    await pumpAgentPanel(
+      tester,
+      agent: {
+        ...agentPanelAgent,
+        'runtime': 'kimi',
+        'model': 'kimi-k2',
+        'blockedReason': 'runtime_retired',
+      },
+      machines: const [
+        {
+          'id': 'm1',
+          'name': 'Studio Mac',
+          'status': 'online',
+          'isComputer': true,
+          'runtimes': ['kimi', 'kimi-sdk'],
+        },
+      ],
+      actions: AgentDetailActions(
+        onEditRuntime: () => edited++,
+        onOpenComputer: opened.add,
+      ),
+    );
+    expect(chipText('Kimi CLI is no longer supported'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('agent-runtime-retired-notice')),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Switch its runtime to Kimi Code'),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('agent-runtime-retired-change-runtime')),
+    );
+    await tester.pump();
+    expect(edited, 1);
+    expect(opened, isEmpty);
+    expect(retry(), findsNothing);
+  });
+
+  testWidgets('a Computer too old for the replacement sends you there first', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    await pumpAgentPanel(
+      tester,
+      agent: {
+        ...agentPanelAgent,
+        'runtime': 'kimi',
+        'model': 'kimi-k2',
+        'blockedReason': 'runtime_retired',
+      },
+      machines: const [
+        {
+          'id': 'm1',
+          'name': 'Studio Mac',
+          'status': 'online',
+          'isComputer': true,
+          'runtimes': ['kimi'],
+        },
+      ],
+      actions: AgentDetailActions(
+        onEditRuntime: () {},
+        onOpenComputer: opened.add,
+      ),
+    );
+    expect(find.textContaining('too old to run Kimi Code'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('agent-runtime-retired-change-runtime')),
+      findsNothing,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('agent-runtime-retired-open-computer')),
+    );
+    await tester.pump();
+    expect(opened, ['m1']);
+  });
+
+  testWidgets('a runtime already switched leaves no notice', (tester) async {
+    await pumpAgentPanel(
+      tester,
+      agent: {...agentPanelAgent, 'blockedReason': 'runtime_retired'},
+      actions: AgentDetailActions(onEditRuntime: () {}),
+    );
+    expect(
+      find.byKey(const ValueKey('agent-runtime-retired-notice')),
+      findsNothing,
+    );
+    expect(chipText('Codex CLI is no longer supported'), findsNothing);
+  });
+
   testWidgets('an offline Computer reads Computer offline and opens it', (
     tester,
   ) async {

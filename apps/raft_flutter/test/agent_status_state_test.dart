@@ -15,9 +15,12 @@ AgentStatusChip chip({
   String? errorCode,
   Map<String, dynamic>? spawnFailure,
   String? spawnText,
+  String runtimeName = 'Codex CLI',
+  List<String>? machineRuntimes,
 }) => resolveAgentStatusChip(
   AgentStatusInput(
     row: {'status': 'active', 'model': 'gpt-5', ...row},
+    machineRuntimes: machineRuntimes,
     activity: activity,
     detailKind: detailKind,
     detail: detail,
@@ -26,7 +29,7 @@ AgentStatusChip chip({
     showDetail: showDetail,
     canRestart: canRestart,
     canOpenModelSettings: canModel,
-    runtimeName: 'Codex CLI',
+    runtimeName: runtimeName,
     modelLabel: (m) => m.toUpperCase(),
     errorCode: errorCode,
     spawnFailure: spawnFailure,
@@ -58,6 +61,82 @@ void main() {
       );
       expect(agentBlockedStateOf('something_new'), isNull);
       expect(agentBlockedStateOf(null), isNull);
+    });
+
+    test('a retired runtime is a held state while the agent is still on '
+        'one', () {
+      expect(
+        agentBlockedStateOf('runtime_retired', runtime: 'kimi'),
+        AgentBlockedState.runtimeRetired,
+      );
+      // A saved switch updates the runtime before the list is read again.
+      expect(agentBlockedStateOf('runtime_retired', runtime: 'codex'), isNull);
+      // An unknown runtime takes the server's word.
+      expect(
+        agentBlockedStateOf('runtime_retired'),
+        AgentBlockedState.runtimeRetired,
+      );
+    });
+
+    test('retired: the chip names the runtime and offers Change runtime', () {
+      final c = chip(
+        row: {'blockedReason': 'runtime_retired', 'runtime': 'kimi'},
+        runtimeName: 'Kimi CLI',
+        machineRuntimes: const ['kimi', 'kimi-sdk'],
+      );
+      expect(words(c), 'Kimi CLI is no longer supported');
+      expect(c.tone, AgentChipTone.warning);
+      expect(c.light, AgentChipLight.error);
+      expect(c.showChangeRuntime, isTrue);
+      expect(c.opensComputer, isFalse);
+      // A sentence, so the chip wraps it (AgentStatusBadge.tsx:338).
+      expect(c.wraps, isTrue);
+      expect(
+        c.tooltip?.source,
+        startsWith('The old Kimi CLI is retired, so this agent can'),
+      );
+      expect(c.tooltip?.source, isNot(contains('too old')));
+    });
+
+    test('retired: a Computer too old for the replacement leads with its '
+        'update', () {
+      final c = chip(
+        row: {'blockedReason': 'runtime_retired', 'runtime': 'kimi'},
+        runtimeName: 'Kimi CLI',
+        machineRuntimes: const ['kimi'],
+      );
+      expect(c.showChangeRuntime, isFalse);
+      // The chip is a button only for an offline or too-old Computer; the
+      // notice's Open computer is the way there (AgentStatusBadge.tsx:342).
+      expect(c.opensComputer, isFalse);
+      expect(c.computerUpdateFirst, isTrue);
+      expect(c.tooltip?.source, contains('too old to run Kimi Code'));
+      // A replacement that is a command-line tool may just not be installed,
+      // so it never asks for a Computer update first.
+      final gemini = chip(
+        row: {'blockedReason': 'runtime_retired', 'runtime': 'gemini'},
+        runtimeName: 'Gemini CLI',
+        machineRuntimes: const [],
+      );
+      expect(gemini.showChangeRuntime, isTrue);
+      expect(gemini.opensComputer, isFalse);
+      expect(gemini.tooltip?.source, startsWith('Gemini CLI is retired'));
+    });
+
+    test('retired: a runtime this build does not know as retired keeps the '
+        'single blocked word, with no sentence and no notice', () {
+      // The server may hold an agent for a runtime retired after this build
+      // (or send no runtime at all): Web reads the blocked word, never
+      // "{runtime} is no longer supported" with an empty name.
+      final c = chip(
+        row: const {'blockedReason': 'runtime_retired'},
+        runtimeName: 'Kimi Code',
+      );
+      expect(words(c), 'Change runtime');
+      expect(c.tooltip, isNull);
+      expect(c.showRetiredDetail, isFalse);
+      expect(c.wraps, isTrue);
+      expect(c.opensComputer, isFalse);
     });
 
     test('too old: a warning chip that opens the Computer, no Retry', () {

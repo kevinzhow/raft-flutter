@@ -14,6 +14,7 @@ import '../data/runtime_error.dart' show isRuntimeErrorCode;
 import 'computer_readiness_copy.dart' show readinessLimitWaitCodes;
 import 'agent_metadata_catalog.dart' show sourceAgentActivities;
 import 'agent_metadata_projection.dart';
+import 'agent_runtime_retired.dart';
 
 /// Web `AgentBlockedState`: why an agent is held from running, as the status
 /// UI shows it.
@@ -21,17 +22,36 @@ enum AgentBlockedState {
   computerTooOld,
   computerAccessRevoked,
   computerOffline,
+  runtimeRetired,
 }
 
-/// Web `agentBlockedState(blockedReason)`: the server's `blockedReason`. An
-/// unknown computer version reads like a too-old one.
-AgentBlockedState? agentBlockedStateOf(Object? blockedReason) =>
-    switch (blockedReason) {
-      'computer_access_revoked' => AgentBlockedState.computerAccessRevoked,
-      'computer_version_unsupported' ||
-      'computer_version_unknown' => AgentBlockedState.computerTooOld,
-      _ => null,
-    };
+/// Web `agentBlockedState(blockedReason, runtime)`: the server's
+/// `blockedReason`. An unknown computer version reads like a too-old one. A
+/// retired runtime counts only while the agent is still on one (when its
+/// runtime is known): a saved switch updates the runtime before the list is
+/// read again.
+AgentBlockedState? agentBlockedStateOf(
+  Object? blockedReason, {
+  Object? runtime,
+}) => switch (blockedReason) {
+  'runtime_retired' => runtime == null || isRuntimeRetired(runtime)
+      ? AgentBlockedState.runtimeRetired
+      : null,
+  'computer_access_revoked' => AgentBlockedState.computerAccessRevoked,
+  'computer_version_unsupported' ||
+  'computer_version_unknown' => AgentBlockedState.computerTooOld,
+  _ => null,
+};
+
+/// Web `BLOCKED_STATUS_TEXT_IDS`: the status words of each held state, used
+/// wherever there is no room for more (lists, the sidebar, a DM's header).
+String agentBlockedText(AgentBlockedState blocked) => switch (blocked) {
+  AgentBlockedState.computerTooOld => 'Computer update required',
+  AgentBlockedState.computerAccessRevoked =>
+    'Computer access revoked: move the agent to another computer (re-attaching adds a new one)',
+  AgentBlockedState.computerOffline => 'Computer offline',
+  AgentBlockedState.runtimeRetired => 'Change runtime',
+};
 
 /// Offline states that keep their own words while the Computer is offline:
 /// the server paused automatic wakes, so only a manual start lifts them.
@@ -200,6 +220,8 @@ class AgentStatusChip {
     this.tooltip,
     this.readiness,
     this.showReadinessDetail = false,
+    this.computerUpdateFirst = false,
+    this.showRetiredDetail = false,
   });
 
   /// The readiness this chip reads (its words are the readiness copy, which
@@ -226,13 +248,32 @@ class AgentStatusChip {
   final AgentActivityDescriptor? detail;
   final bool likelyOnline;
 
-  /// A revoked Computer access is a sentence: the chip wraps it.
-  bool get wraps => blocked == AgentBlockedState.computerAccessRevoked;
+  /// The agent's Computer is too old for the retired runtime's suggested
+  /// replacement, so both the words and the way out lead with updating it.
+  final bool computerUpdateFirst;
 
-  /// Computer offline or update required: the chip opens that Computer.
+  /// Whoever sees the agent's own surfaces gets the retired runtime's
+  /// sentence and the way out under the chip, not only on hover.
+  final bool showRetiredDetail;
+
+  /// A revoked Computer access and a retired runtime are sentences: the chip
+  /// wraps them instead of cutting them on a narrow profile.
+  bool get wraps =>
+      blocked == AgentBlockedState.computerAccessRevoked ||
+      blocked == AgentBlockedState.runtimeRetired;
+
+  /// Computer offline or update required: the chip itself opens that Computer,
+  /// where the steps are. A retired runtime's chip never does, even when its
+  /// replacement needs that update: the notice's Open computer is the way
+  /// there (AgentStatusBadge.tsx:342).
   bool get opensComputer =>
       blocked == AgentBlockedState.computerOffline ||
       blocked == AgentBlockedState.computerTooOld;
+
+  /// Change runtime beside a retired runtime's words, for whoever may edit
+  /// the agent: it opens the agent's runtime setting.
+  bool get showChangeRuntime =>
+      blocked == AgentBlockedState.runtimeRetired && !computerUpdateFirst;
 }
 
 AgentChipTone _toneOf(String activity) => switch (activity) {
@@ -330,10 +371,16 @@ class AgentStatusInput {
     this.spawnFailure,
     this.spawnFailureText,
     this.readiness,
+    this.machineRuntimes,
   });
 
   /// The agent row's readiness (null from a server that does not send it).
   final Map? readiness;
+
+  /// The runtimes the agent's Computer last reported, for the retired
+  /// runtime's "update the Computer first" rule. Null: no Computer, or one
+  /// that never reported them, so that rule is not decided.
+  final Iterable<String>? machineRuntimes;
   final Map row;
   final String activity, detailKind, detail;
   final bool hasActivityState, machineOffline, showDetail;
@@ -359,7 +406,10 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
       (source: s, values: const {}, raw: false);
   final status = i.row['status'] is String ? i.row['status'] as String : '';
   final blocked =
-      agentBlockedStateOf(i.row['blockedReason']) ??
+      agentBlockedStateOf(
+        i.row['blockedReason'],
+        runtime: i.row['runtime'],
+      ) ??
       (agentHeldByOfflineComputer(
             status: status,
             activity: i.hasActivityState ? i.activity : null,
@@ -370,15 +420,36 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
           : null);
   if (blocked != null) {
     final offline = blocked == AgentBlockedState.computerOffline;
+    // A retired runtime names itself where there is room, with the sentence
+    // on hover; the detailed chip adds that sentence and the way out under it.
+    // Only a runtime Raft knows as retired has these words; the server
+    // holding an agent for a runtime this build does not know leaves the
+    // single blocked word and no sentence (useAgentRuntimeRetired.ts:44).
+    final runtime = '${i.row['runtime'] ?? ''}';
+    final retired =
+        blocked == AgentBlockedState.runtimeRetired &&
+            isRuntimeRetired(runtime)
+        ? runtime
+        : null;
+    final updateFirst =
+        retired != null &&
+        retiredRuntimeNeedsComputerUpdate(retired, i.machineRuntimes);
     return AgentStatusChip(
-      text: key(switch (blocked) {
-        AgentBlockedState.computerTooOld => 'Computer update required',
-        AgentBlockedState.computerAccessRevoked => 'Computer access revoked: move the agent to another computer (re-attaching adds a new one)',
-        AgentBlockedState.computerOffline => 'Computer offline',
-      }),
+      text: retired == null
+          ? key(agentBlockedText(blocked))
+          : (
+              source: runtimeRetiredFullText,
+              values: {'runtime': i.runtimeName},
+              raw: false,
+            ),
+      tooltip: retired == null
+          ? null
+          : key(runtimeRetiredDetail(retired, updateFirst)),
       tone: offline ? AgentChipTone.muted : AgentChipTone.warning,
       light: offline ? AgentChipLight.offline : AgentChipLight.error,
       blocked: blocked,
+      computerUpdateFirst: updateFirst,
+      showRetiredDetail: retired != null && i.showDetail,
     );
   }
   // The server's readiness, when the agent cannot work now and its Computer is

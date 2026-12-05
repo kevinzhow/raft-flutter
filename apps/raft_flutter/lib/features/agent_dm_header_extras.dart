@@ -21,7 +21,10 @@ AgentToolStuck? dmToolStuck(Map? agent, AgentAmbientDisplay? display) =>
     : visibleToolStuck(
         agentRowToolStuck(agent),
         isOnline: display.activity != 'offline',
-        blocked: agentBlockedStateOf(agent['blockedReason']),
+        blocked: agentBlockedStateOf(
+          agent['blockedReason'],
+          runtime: agent['runtime'],
+        ),
       );
 
 /// Builds [builder] with the clock (milliseconds since the epoch), re-built

@@ -29,6 +29,26 @@ void main() {
       _text(_row(extra: {'blockedReason': 'computer_access_revoked'})),
       startsWith('Computer access revoked'),
     );
+    // A retired runtime reads as its way out, never "Offline".
+    expect(
+      _text(
+        _row(
+          extra: {
+            'blockedReason': 'runtime_retired',
+            'runtime': 'kimi',
+            'activityKind': 'offline',
+          },
+        ),
+      ),
+      'Change runtime',
+    );
+    // A switch already saved leaves no blocker.
+    expect(
+      _text(
+        _row(extra: {'blockedReason': 'runtime_retired', 'runtime': 'codex'}),
+      ),
+      isNot('Change runtime'),
+    );
   });
 
   test('an active agent with no activity state yet is likely online', () {
