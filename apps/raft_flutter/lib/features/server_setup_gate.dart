@@ -299,6 +299,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     notice = null;
     proFacts = null;
     _proFactsAsked = false;
+    _surveyPrefilled = false;
     // What the steps watched belongs to the server or account just left.
     _recheck.reset();
     _stopStepWatches();
@@ -472,6 +473,21 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
       managementMap(projection?['postSetup'])['surveyPending'] == true;
   final surveyOther = TextEditingController();
 
+  /// An answer already on the account (the referral prompt, or an earlier
+  /// survey) starts chosen, once per server's survey.
+  bool _surveyPrefilled = false;
+  void _prefillSurvey() {
+    if (_surveyPrefilled) return;
+    _surveyPrefilled = true;
+    final user = w.client.user?.json ?? const {};
+    final source = user['referralSource'];
+    if (surveySource == null && setupSurveySources.containsKey(source)) {
+      surveySource = source as String;
+    }
+    final other = user['referralSourceOther'];
+    if (surveyOther.text.isEmpty && other is String) surveyOther.text = other;
+  }
+
   /// ServerSetupSurveyStep.handleSubmit: one PATCH /auth/me carrying the role
   /// and the referral source (the role is what closes the survey gate).
   Future<void> submitSurvey() async {
@@ -594,6 +610,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     final completed = current['surface'] == 'complete';
     if (completed && post['surveyPending'] == true) {
       _stopStepWatches();
+      _prefillSurvey();
       return stepPage(
         RaftSetupSurveyCard(
           key: const ValueKey('setup-survey'),

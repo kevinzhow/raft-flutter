@@ -120,6 +120,10 @@ abstract final class RaftFeatureFlags {
   /// featureFlags.ts:279.
   static const humanAvatarBuilder = 'human_avatar_builder_v0';
 
+  /// featureFlags.ts:606. "How did you hear about Raft?" for new accounts
+  /// the owner setup survey never reached.
+  static const referralSourcePrompt = 'referral_source_prompt_v0';
+
   static const claudeLimitReset = 'claude_limit_reset_v2';
   static const slackBridge = 'slack_bridge_v0';
   static const serverLabsUi = 'server_labs_ui_v0';

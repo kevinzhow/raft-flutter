@@ -365,4 +365,49 @@ void main() {
       expect(t.takeException(), isNull);
     });
   });
+
+  group('W45-14-09 the survey', () {
+    testWidgets('starts from the answer already on the account', (t) async {
+      final (w, a) = await _fixture(
+        t,
+        post: const {'surveyPending': true, 'handoffPending': true},
+        user: const {
+          'referralSource': 'other',
+          'referralSourceOther': 'A meetup',
+        },
+      );
+      Object? sent;
+      a.routes['PATCH /auth/me'] = (o) {
+        sent = o.data;
+        return {'id': 'alice'};
+      };
+      a.routes['GET /auth/me'] = (_) => {'id': 'alice'};
+      await _mount(t, w);
+      expect(find.text('A meetup'), findsOneWidget);
+      // Only the role is left to pick.
+      await t.tap(find.byKey(const Key('signup-role-founder')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('server-setup-survey-continue')));
+      await _settle(t);
+      expect(sent, {
+        'signupRole': 'founder',
+        'referralSource': 'other',
+        'referralSourceOther': 'A meetup',
+      });
+    });
+
+    testWidgets('an unknown stored source is not chosen', (t) async {
+      final (w, a) = await _fixture(
+        t,
+        post: const {'surveyPending': true, 'handoffPending': true},
+        user: const {'referralSource': 'carrier_pigeon'},
+      );
+      await _mount(t, w);
+      await t.tap(find.byKey(const Key('signup-role-founder')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('server-setup-survey-continue')));
+      await _settle(t);
+      expect(a.count('PATCH', '/auth/me'), 0);
+    });
+  });
 }

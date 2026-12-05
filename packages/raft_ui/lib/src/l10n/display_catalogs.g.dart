@@ -2922,6 +2922,7 @@ const displayCatalog = <String, List<String?>>{
   "Not joined": ["No eres miembro", "Não é membro", "Вы не в канале", "참여하지 않음", "未参加", "未加入"],
   "Not needed": ["No se necesita", "Não são necessárias", "Не требуется", "필요 없음", "不要", "不需要"],
   "Not notified: {handles}. Select a person or agent from the mention picker and try again if needed.": ["No se notificó a: {handles}. Si es necesario, selecciona una persona o un agente en el selector de menciones e inténtalo de nuevo.", "Sem notificação: {handles}. Se necessário, selecione uma pessoa ou um agente no seletor de menções e tente novamente.", "Уведомление не отправлено: {handles}. Если нужно, выберите человека или агента в списке упоминаний и попробуйте ещё раз.", "{handles}에게는 알림이 가지 않았어요. 필요하면 멘션 목록에서 사람이나 에이전트를 골라 다시 시도해 주세요.", "未通知：{handles}。必要に応じて、メンション候補から人間またはエージェントを選んで、もう一度お試しください。", "未通知：{handles}。如需通知，請從提及選單中選擇對應的成員或 Agent，然後再試一次。"],
+  "Not now": ["Ahora no", "Agora não", "Не сейчас", "나중에", "今はしない", "暫不"],
   "Not on this account": ["No está en esta cuenta", "Não existe nesta conta", "Нет в этом аккаунте", "이 계정에 없음", "このアカウントにはありません", "此帳號沒有"],
   "Not read yet": ["Aún sin leer", "Ainda não lida", "Ещё не прочитано", "아직 읽지 않음", "未読", "尚未讀取"],
   "Not recorded": ["No registrado", "Não registrada", "Не записан", "기록되지 않음", "記録なし", "未記錄"],

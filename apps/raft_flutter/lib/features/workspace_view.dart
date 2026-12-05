@@ -93,6 +93,7 @@ import 'fleet_views.dart';
 import 'list_detail_slot.dart';
 import 'message_link_unavailable.dart';
 import 'private_route_guard.dart';
+import 'referral_source_prompt.dart';
 import 'server_setup_gate.dart';
 import 'panel_width_store.dart';
 import 'desktop_detail_host.dart';
@@ -1258,7 +1259,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
               child: AnnouncementHost(
                 controller: w,
                 preferSidebar: !compact,
-                child: body,
+                child: ReferralSourcePromptHost(controller: w, child: body),
               ),
             ),
     );
