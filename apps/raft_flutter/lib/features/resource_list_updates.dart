@@ -23,9 +23,6 @@ class ResourceRowListKey extends ValueKey<String> {
 /// out: it captures a visible row that keeps its place so the next layout moves
 /// the scroll position by the rows that landed above it (no displaced frame).
 class ResourceListUpdates {
-  /// Web `isNearTopRef.current = target.scrollTop < 50`.
-  static const nearTopExtent = 50.0;
-
   final anchor = RaftReadingAnchorController();
 
   /// Rows that arrived or moved above the reader since they left the top.
@@ -70,9 +67,6 @@ class ResourceListUpdates {
   Key? keyOf(String? rowKey) => rowKey != null && _indexOf(rowKey) != null
       ? ResourceRowListKey(rowKey)
       : null;
-
-  static bool nearTop(ScrollPosition position) =>
-      position.pixels - position.minScrollExtent < nearTopExtent;
 
   /// Records the next rows of [view]. A different [view] (filter, query,
   /// section) starts over: its rows are not updates of the previous ones.
@@ -121,11 +115,11 @@ class ResourceListUpdates {
       if (oldTop != null)
         for (final key in keys.takeWhile((key) => key != oldTop)) ?key,
     };
-    if (nearTop(position)) {
+    if (raftNearTop(position)) {
       // Web: a reader at the top sees the newest row (`scrollTop = 0`).
       if (above.isNotEmpty && position.pixels > position.minScrollExtent) {
         SchedulerBinding.instance.addPostFrameCallback((_) {
-          if (position.hasPixels && nearTop(position)) {
+          if (position.hasPixels && raftNearTop(position)) {
             position.jumpTo(position.minScrollExtent);
           }
         });
@@ -133,18 +127,25 @@ class ResourceListUpdates {
       return false;
     }
     count += above.length;
-    // Hold a row the reader can see that stayed put, so the next layout moves
-    // the scroll position by however much landed above it.
+    // Hold a row the reader can see that kept its place, so the next layout
+    // moves the scroll position by however much landed above it. The rows
+    // before [above] are not the test: a row can land in the middle of the
+    // list, and a row the reader was below can be removed.
+    final unmoved = raftUnmovedRows(keys, {
+      for (var i = 0; i < previous.length; i++) ?previous[i]: i,
+    });
     anchor.captureVisibleRow(
       position,
-      (key) => _indexOf(key) != null && !above.contains(key),
+      (key) => _indexOf(key) != null && unmoved.contains(key),
     );
     return before != count;
   }
 
   /// Reaching the top clears the count (Web `handleScroll`).
   bool scrolled(ScrollPosition position) {
-    if (count == 0 || !position.hasPixels || !nearTop(position)) return false;
+    if (count == 0 || !position.hasPixels || !raftNearTop(position)) {
+      return false;
+    }
     count = 0;
     return true;
   }

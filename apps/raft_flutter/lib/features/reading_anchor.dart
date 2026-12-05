@@ -69,7 +69,9 @@ class RaftReadingAnchorController {
     bool Function(String rowKey) holdable,
   ) {
     final anchor = host;
-    if (anchor == null || !anchor.attached) return;
+    if (anchor == null || !anchor.attached || !position.hasViewportDimension) {
+      return;
+    }
     final low = position.pixels,
         high = position.pixels + position.viewportDimension;
     RenderBox? whole, partial;
@@ -273,6 +275,66 @@ class _RenderAnchoredRow extends RenderProxyBox {
   }
 }
 
+/// How near the top of a list counts as being at its top.
+///
+/// Web `isNearTopRef.current = target.scrollTop < 50`.
+const raftNearTopExtent = 50.0;
+
+/// Whether the reader is at the top of the list, where what arrives belongs in
+/// front of them rather than above their place.
+bool raftNearTop(ScrollPosition position) =>
+    position.hasContentDimensions &&
+    position.pixels - position.minScrollExtent < raftNearTopExtent;
+
+/// The rows of [keys] that kept their order since [places] recorded where each
+/// row was, so holding one of them cannot follow a row that itself moved.
+///
+/// These are the rows of the longest run whose previous places only go
+/// forwards (the longest increasing subsequence, as list diffing uses it): a
+/// row that arrived has no previous place, and a row that was promoted breaks
+/// the run, so neither can be held. A row removed above the reader leaves the
+/// run whole, which is what lets their own row be held across a removal.
+///
+/// Reading the rows before the previous first row instead cannot do this job:
+/// a row that never moves (a pinned conversation, or any section above the one
+/// that changed) leaves nothing before it, and a change in the middle of the
+/// list is not in front of it at all.
+Set<String> raftUnmovedRows(Iterable<String?> keys, Map<String, int> places) {
+  final names = <String>[], at = <int>[];
+  for (final key in keys) {
+    final place = key == null ? null : places[key];
+    if (key != null && place != null) {
+      names.add(key);
+      at.add(place);
+    }
+  }
+  // Patience sorting: tails[l] is the candidate ending the shortest run of
+  // length l + 1, and back[i] the candidate before i in its own run.
+  final tails = <int>[], back = List<int>.filled(names.length, -1);
+  for (var i = 0; i < at.length; i++) {
+    var low = 0, high = tails.length;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      if (at[tails[mid]] < at[i]) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    if (low > 0) back[i] = tails[low - 1];
+    if (low == tails.length) {
+      tails.add(i);
+    } else {
+      tails[low] = i;
+    }
+  }
+  final unmoved = <String>{};
+  for (var i = tails.isEmpty ? -1 : tails.last; i >= 0; i = back[i]) {
+    unmoved.add(names[i]);
+  }
+  return unmoved;
+}
+
 /// Keeps a reader's row in place in a keyed list whose contents change under
 /// them, for a list that needs nothing else from its updates.
 ///
@@ -313,17 +375,12 @@ class RaftListAnchor {
       return;
     }
     if (position == null || !position.hasPixels) return;
-    final listed = keys.toSet();
-    // Rows now above the reader's own topmost row that is still listed: rows
-    // that arrived, and rows that moved up past it.
-    final top = previous.where(listed.contains).firstOrNull;
-    if (top == null) return;
-    final above = keys.takeWhile((key) => key != top).toSet();
-    if (above.isEmpty) return;
-    controller.captureVisibleRow(
-      position,
-      (key) => listed.contains(key) && !above.contains(key),
-    );
+    // Hold the topmost visible row that kept its place, so the next layout
+    // moves the scroll position by however much landed above it.
+    final unmoved = raftUnmovedRows(keys, {
+      for (var i = 0; i < previous.length; i++) previous[i]: i,
+    });
+    controller.captureVisibleRow(position, unmoved.contains);
   }
 }
 
@@ -339,8 +396,14 @@ class RaftReadingAnchor extends SingleChildRenderObjectWidget {
       _RenderReadingAnchor(controller);
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
-    final anchor = renderObject as _RenderReadingAnchor;
+    final anchor = renderObject as _RenderReadingAnchor,
+        old = anchor.controller;
     anchor.controller = controller;
+    // A list that swapped controllers leaves the old one holding this box as
+    // its host, and it would mark a box that is no longer its own for layout.
+    if (!identical(old, controller) && identical(old.host, anchor)) {
+      old.host = null;
+    }
     if (anchor.attached) controller.host = anchor;
   }
 }
