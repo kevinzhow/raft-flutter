@@ -23,7 +23,6 @@ class ActivityRowHost {
     required this.people,
     this.located = false,
     this.phoneTouch,
-    this.taskV2,
     this.onOpenObject,
     this.onLongPress,
     this.onSecondaryTap,
@@ -59,9 +58,6 @@ class ActivityRowHost {
   /// Overrides compact touch swipe eligibility. Null uses the layout width
   /// and input mode. True also gives the row the touch Done presentation.
   final bool? phoneTouch;
-
-  /// Task v2 is on for this server (null reads the server's flag).
-  final bool? taskV2;
 
   final VoidCallback open;
 

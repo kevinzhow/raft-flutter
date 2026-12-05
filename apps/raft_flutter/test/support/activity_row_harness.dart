@@ -73,7 +73,6 @@ class RowFixture {
     bool selected = false,
     bool located = false,
     bool? phoneTouch,
-    bool? taskV2 = false,
     bool canonical = false,
     bool withObjectOpen = false,
   }) => ActivityRowHost(
@@ -84,7 +83,6 @@ class RowFixture {
     located: located,
     canonical: canonical,
     phoneTouch: phoneTouch,
-    taskV2: taskV2,
     open: () => calls.opened++,
     activate: (detail, height, {bool pointer = false}) =>
         calls.activations.add(detail),

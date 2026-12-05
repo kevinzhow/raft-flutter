@@ -193,7 +193,6 @@ class _ActivitySwipeRowState extends State<ActivitySwipeRow> {
         people: host.people,
         directorySenderLabel: host.directorySenderLabel,
         stableSender: host.stableSender,
-        taskV2: host.taskV2,
       ),
       host.filter,
     );

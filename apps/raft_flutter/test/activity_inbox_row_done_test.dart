@@ -205,7 +205,7 @@ void main() {
               'taskTitle': 'Fix the login bug',
             },
           ),
-          host: f.host(taskV2: true),
+          host: f.host(),
         ),
       );
       expect(
@@ -213,27 +213,6 @@ void main() {
             .widget<RaftInboxRowDone>(find.byType(RaftInboxRowDone))
             .semanticLabel,
         'Mark Fix the login bug as Done',
-      );
-      await pumpRowApp(
-        tester,
-        ActivityInboxRow(
-          row: threadRow(
-            parentPreview: '',
-            extra: {
-              'conversationKind': 'task',
-              'taskNumber': 7,
-              'taskStatus': 'todo',
-              'taskTitle': 'Fix the login bug',
-            },
-          ),
-          host: f.host(taskV2: false),
-        ),
-      );
-      expect(
-        tester
-            .widget<RaftInboxRowDone>(find.byType(RaftInboxRowDone))
-            .semanticLabel,
-        'Mark #launch-week:#7 as Done',
       );
     },
   );

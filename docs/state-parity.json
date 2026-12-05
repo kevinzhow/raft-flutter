@@ -22551,12 +22551,6 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
-      "packages/raft_ui/lib/src/conversation_list_row.dart#class:RaftListRowTaskBadge": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
       "packages/raft_ui/lib/src/conversation_list_row.dart#class:_ListRowActionScope": {
         "role": "unresolved",
         "familyRefs": [],
@@ -22586,12 +22580,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/conversation_list_row.dart#method:RaftListRowTaskBadge.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/conversation_list_row.dart#method:_ListRowActionScope.updateShouldNotify": {
         "role": "unresolved",
