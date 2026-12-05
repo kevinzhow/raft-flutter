@@ -74,4 +74,27 @@ void main() {
     expect(server.countReads.length, read);
     await t.runAsync(w.client.dispose);
   });
+
+  testWidgets('a counts read that fails after its session ended schedules '
+      'no retry', (t) async {
+    final (w, server) = (await t.runAsync(
+      () => tasksFixture(ownsClient: false),
+    ))!;
+    final counts = server.holds['GET /tasks/server/counts'] = Completer();
+    await mountPage(t, w);
+    expect(server.countReads, isNotEmpty, reason: 'the numbers are in flight');
+
+    await t.pumpWidget(const SizedBox());
+    w.dispose();
+    final read = server.countReads.length;
+    server.routes['GET /tasks/server/counts'] = (_) => (500, {'error': 'down'});
+    server.holds.remove('GET /tasks/server/counts');
+    counts.complete();
+    await settleTasks(t);
+    // A retry left behind would read again within a minute, or still be
+    // pending when the test ends.
+    await t.pump(const Duration(minutes: 1));
+    expect(server.countReads.length, read);
+    await t.runAsync(w.client.dispose);
+  });
 }
