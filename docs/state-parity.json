@@ -317,6 +317,17 @@
           ],
           "status": "covered",
           "caseValidity": "react-checked"
+        },
+        {
+          "state": "error",
+          "variant": "restoring for 30 s: This is taking longer than usual, Sign out / Try again",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-14-11: Flutter shows it after MAX_AUTH_RESTORE_MS (session_restoring_view.dart, session_restore_recovery_test.dart). No parity case drives a 30 s restore on either side yet."
         }
       ]
     },
@@ -5939,6 +5950,10 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/session_restoring_view.dart#class:SessionRestoringView": {"role": "entry_composition", "familyRefs": ["button"], "owner": "W45-14", "reason": "The startup restoring page: the shared resolution body with Sign out and Try again after 30 s (Web AuthBootstrapStatus)."},
+      "apps/raft_flutter/lib/features/session_restoring_view.dart#class:_SessionRestoringViewState": {"role": "entry_composition", "familyRefs": ["button"], "owner": "W45-14"},
+      "apps/raft_flutter/lib/features/session_restoring_view.dart#method:SessionRestoringView.createState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-14"},
+      "apps/raft_flutter/lib/features/session_restoring_view.dart#method:_SessionRestoringViewState.build": {"role": "entry_composition", "familyRefs": ["button"], "owner": "W45-14", "reason": "Composes RaftServerResolutionBody with two RaftButtons once the restore is slow."},
       "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.quoteSender": {
         "role": "entry_composition",
         "familyRefs": [

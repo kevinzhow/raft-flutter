@@ -8,6 +8,8 @@ import 'control_typography.dart';
 import 'raft/button.dart';
 import 'raft/avatar.dart';
 import 'raft/status.dart' show RaftStatusVariant;
+import 'raft/ui_tokens.dart';
+import 'tokens/raft_tokens.g.dart' show RaftTypeScale;
 import 'raft/css_box.dart' show raftControlBorderPx;
 
 import 'dart:math' as math;
@@ -541,8 +543,20 @@ class RaftServerMenuPanel extends StatelessWidget {
 /// App.tsx615–621: the URI already identifies an accepted server while the
 /// old workspace is retired. This is presentation only, never a server record.
 class RaftServerResolutionBody extends StatelessWidget {
-  const RaftServerResolutionBody({super.key, required this.label});
+  const RaftServerResolutionBody({
+    super.key,
+    required this.label,
+    this.detail,
+    this.actions = const [],
+  });
   final String label;
+
+  /// AuthBootstrapStatus's `text-body text-foreground-muted` line under the
+  /// label (a slow restore says so); localized by the caller.
+  final String? detail;
+
+  /// Its `flex items-center gap-2` buttons, in Web order.
+  final List<Widget> actions;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -565,8 +579,30 @@ class RaftServerResolutionBody extends StatelessWidget {
           ),
           child: Padding(
             padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+            // `flex flex-col items-center justify-center gap-4`.
             child: Center(
-              child: Text(raftText(context, label), style: t.splashLabel()),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 16,
+                children: [
+                  Text(raftText(context, label), style: t.splashLabel()),
+                  if (detail != null)
+                    Text(
+                      detail!,
+                      textAlign: TextAlign.center,
+                      style: t.scale(
+                        RaftTypeScale.body,
+                        color: t.ui.foregroundMuted,
+                      ),
+                    ),
+                  if (actions.isNotEmpty)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: actions,
+                    ),
+                ],
+              ),
             ),
           ),
         ),

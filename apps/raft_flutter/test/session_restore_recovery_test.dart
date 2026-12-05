@@ -1,6 +1,8 @@
 // Startup restore: only "no stored credentials" and a definitive rejection show
 // the login form. Everything else keeps the stored credentials and shows a
 // recovery state with retry (docs/architecture.md, "登出策略").
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -209,6 +211,88 @@ void main() {
       await f.close(t);
     },
   );
+
+  // Web AuthBootstrapStatus.tsx:23-31,46-57 (MAX_AUTH_RESTORE_MS,
+  // authRestoreMachine.ts:16): restoring for 30 s offers Sign out and Try
+  // again; nothing is signed out by the timer itself.
+  group('a restore that does not answer', () {
+    Future<RootFixture> stalled(WidgetTester t) async {
+      final f = RootFixture();
+      f.holds['GET /auth/me'] = Completer<dynamic>();
+      await f.mount(t, 'light', 390, settle: false);
+      await f.flush(t);
+      return f;
+    }
+
+    List<String> mePaths(RootFixture f) => [
+      for (final call in f.adapter.calls)
+        if (call.path == '/auth/me') call.path,
+    ];
+
+    testWidgets('offers Sign out and Try again after 30 s, not before', (
+      t,
+    ) async {
+      final f = await stalled(t);
+      expect(find.text('Restoring session…'), findsOneWidget);
+      await t.pump(const Duration(seconds: 29));
+      expect(find.text('This is taking longer than usual.'), findsNothing);
+      expect(find.byKey(const Key('auth-restore-sign-out')), findsNothing);
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('Restoring session…'), findsOneWidget);
+      expect(find.text('This is taking longer than usual.'), findsOneWidget);
+      expect(find.byKey(const Key('auth-restore-sign-out')), findsOneWidget);
+      expect(find.byKey(const Key('auth-restore-retry')), findsOneWidget);
+      // The timer signs nobody out.
+      expect((await f.sessions.read(_origin))?.refreshToken, 'fixture-only');
+      f.holds['GET /auth/me']!.complete({
+        'id': 'alice',
+        'name': 'alice',
+        'email': 'alice@example.invalid',
+        'emailVerified': true,
+      });
+      await f.flush(t);
+      expect(find.byType(GlobalServerSelector), findsOneWidget);
+      await f.close(t);
+    });
+
+    testWidgets('Try again starts the restore over', (t) async {
+      final f = await stalled(t);
+      await t.pump(const Duration(seconds: 30));
+      expect(mePaths(f), ['/auth/me']);
+      await t.tap(find.byKey(const Key('auth-restore-retry')));
+      await f.flush(t);
+      expect(mePaths(f), ['/auth/me', '/auth/me']);
+      // Both the abandoned and the new read get the ordinary answer.
+      f.holds['GET /auth/me']!.complete(null);
+      await f.flush(t);
+      expect(find.byType(GlobalServerSelector), findsOneWidget);
+      await f.close(t);
+    });
+
+    testWidgets(
+      'Sign out ends the session and a late answer cannot revive it',
+      (t) async {
+        final f = await stalled(t);
+        final held = f.holds['GET /auth/me']!;
+        await t.pump(const Duration(seconds: 30));
+        await t.tap(find.byKey(const Key('auth-restore-sign-out')));
+        await f.flush(t);
+        expect(find.byType(AuthView), findsOneWidget);
+        expect(await f.sessions.read(_origin), isNull);
+        held.complete({
+          'id': 'alice',
+          'name': 'alice',
+          'email': 'alice@example.invalid',
+          'emailVerified': true,
+        });
+        await f.flush(t);
+        expect(find.byType(AuthView), findsOneWidget);
+        expect(find.byType(GlobalServerSelector), findsNothing);
+        expect(await f.sessions.read(_origin), isNull);
+        await f.close(t);
+      },
+    );
+  });
 
   for (final status in [400, 403, 404, 408, 429, 500, 503]) {
     testWidgets(

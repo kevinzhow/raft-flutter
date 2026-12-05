@@ -43,6 +43,7 @@ import 'features/workspace_view.dart';
 import 'features/auth_view.dart';
 import 'features/sso_required_page.dart';
 import 'features/session_recovery_view.dart';
+import 'features/session_restoring_view.dart';
 import 'features/account_deletion_gate.dart';
 import 'features/account_onboarding.dart';
 import 'features/joint_channel_link_intent.dart';
@@ -192,6 +193,10 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   // guard against painting the default mode before the stored one.
   final appearance = DeviceDisplayPreferences();
   bool restoring = true;
+
+  /// The restore attempt that may still land: Try again and Sign out on the
+  /// restoring page abandon the one in flight (Web reloads the page).
+  int restoreGeneration = 0;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when a new sign-in succeeds (new client installed).
   String? bootError;
   String origin = const String.fromEnvironment(
@@ -216,7 +221,11 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     if (invite == null) inviteRequested();
     appRouter = RaftAppRouter(
       home: (_) => restoring
-          ? const RaftServerResolutionBody(label: 'Restoring session…')
+          ? SessionRestoringView(
+              key: ValueKey(restoreGeneration),
+              onRetry: restartRestore,
+              onSignOut: signOutWhileRestoring,
+            )
           : sessionHome(),
       onLocation: receiveAppLocation,
       onRootBack: returnFromSelector,
@@ -635,6 +644,8 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   }
 
   Future<void> restore() async {
+    final generation = ++restoreGeneration;
+    bool superseded() => generation != restoreGeneration;
     // The foreground owns the session from its first instruction: this is
     // synchronous and never waits for or fails because of a background guest.
     final guestSettled = sessionOwner.claim();
@@ -668,6 +679,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         await cache?.close();
         return;
       }
+      if (superseded()) return;
       late final RaftClient created;
       created = makeClient(
         origin,
@@ -692,6 +704,8 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         await created.dispose();
         return;
       }
+      // Abandoned: whoever replaced or signed out [client] disposes it.
+      if (superseded()) return;
       restoreFailure = null;
       restoreAttempt = 0;
       if (!restored) {
@@ -708,7 +722,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         unawaited(created.dispose());
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || superseded()) return;
       enterRestoreRecovery(
         e is SessionRestoreException
             ? e
@@ -719,7 +733,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       );
       return;
     } finally {
-      if (mounted && restoreFailure == null) {
+      if (mounted && !superseded() && restoreFailure == null) {
         setState(() {
           restoring = false;
           restoreRetrying = false;
@@ -728,7 +742,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       finishStartup();
     }
     final c = client;
-    if (restored && c != null) {
+    if (restored && c != null && !superseded()) {
       watchSession(c);
       setState(() => restoring = false);
       try {
@@ -767,6 +781,28 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         ? Timer(delay, retryRestore)
         : null;
     setState(() {});
+  }
+
+  /// The restoring page's Try again: start the restore over.
+  void restartRestore() {
+    if (!mounted) return;
+    setState(() {});
+    unawaited(restore());
+  }
+
+  /// The restoring page's Sign out (Web `logout("explicit_user_logout")`,
+  /// then a fresh page): the restore in flight is abandoned, so a late
+  /// answer cannot bring the session back, and the stored credentials go.
+  Future<void> signOutWhileRestoring() async {
+    restoreGeneration++;
+    restoreRetry?.cancel();
+    restoreFailure = null;
+    setState(() => restoring = false);
+    if (client == null) {
+      // The client was not made yet: nothing to revoke, only the record.
+      await sessionPersistence.clearAfter(origin, sessionOwner.claim());
+    }
+    await logout();
   }
 
   void retryRestore() {
