@@ -6,18 +6,20 @@ import 'tasks_page_store.dart';
 /// on screen until the new counts and any visible dated lanes are ready.
 class TasksPageRecentHistory {
   TasksPageRecentHistory(this.store, this.visit) {
-    if (visit.visited) {
+    // A page mounted while another still is (a layout change) continues that
+    // visit, with the refresh it has in flight.
+    if (visit.visited && visit.pages == 0) {
       final next = store.newDoneSince();
-      if (next != visit.doneSince) _refreshing = next;
+      if (next != visit.doneSince) visit.refreshing = next;
     }
     visit.visited = true;
+    visit.pages += 1;
   }
 
   final TasksPageStore store;
   final TasksPageVisitState visit;
 
-  String? _refreshing;
-  bool get refreshing => _refreshing != null;
+  bool get refreshing => visit.refreshing != null;
   TasksPageParams get _params => visit.params;
 
   TasksCountsPlan _planAt(String cutoff) =>
@@ -26,14 +28,14 @@ class TasksPageRecentHistory {
   TasksCountsPlan get plan => _planAt(visit.doneSince);
 
   void watch({bool? shown}) => store.watchCounts(
-    _planAt(_refreshing ?? visit.doneSince).wanted,
+    _planAt(visit.refreshing ?? visit.doneSince).wanted,
     shown: shown,
   );
 
   void scopeChanged() {
     final previous = visit.doneSince;
-    final abandoned = _refreshing;
-    _refreshing = null;
+    final abandoned = visit.refreshing;
+    visit.refreshing = null;
     visit.doneSince = store.newDoneSince();
     watch();
     if (previous != visit.doneSince) store.evictCompletedSince(previous);
@@ -43,19 +45,23 @@ class TasksPageRecentHistory {
   }
 
   void _dropRefresh() {
-    final cutoff = _refreshing;
+    final cutoff = visit.refreshing;
     if (cutoff == null) return;
-    _refreshing = null;
+    visit.refreshing = null;
     store.evictCompletedSince(cutoff);
   }
 
-  void hide() {
+  /// The page goes. Only the last page to go takes the store off screen and
+  /// drops the refresh left unfinished: a page still mounted is showing it.
+  void leave() {
+    visit.pages -= 1;
+    if (visit.pages > 0) return;
     store.setShown(false);
     _dropRefresh();
   }
 
   String? settle() {
-    final cutoff = _refreshing;
+    final cutoff = visit.refreshing;
     if (cutoff == null || !store.shown) return null;
     final next = _planAt(cutoff);
     final entries = [
@@ -95,7 +101,7 @@ class TasksPageRecentHistory {
 
     final previous = visit.doneSince;
     visit.doneSince = cutoff;
-    _refreshing = null;
+    visit.refreshing = null;
     return previous;
   }
 }
