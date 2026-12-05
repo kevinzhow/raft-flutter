@@ -6,8 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// Where a painted row sits inside its viewport, and how tall it is.
 typedef PaintedRow = ({double top, double height});
 
-/// Rows the viewport inside [of] paints, by the value of their
-/// `ValueKey<String>`. Offstage keys are searched too: a row whose element is
+/// Rows the viewport inside [of] paints, by the string value of their
+/// `ValueKey` (a list that keys rows by a JSON field makes a
+/// `ValueKey<dynamic>`). Offstage keys are searched too: a row whose element is
 /// built but whose sliver paints nothing must not count as visible, which is
 /// what the overlap test below decides.
 Map<String, PaintedRow> paintedRows(
@@ -28,10 +29,10 @@ Map<String, PaintedRow> paintedRows(
   for (final element
       in find
           .byWidgetPredicate(
-            (widget) =>
-                widget.key is ValueKey<String> &&
-                (where == null ||
-                    where((widget.key! as ValueKey<String>).value)),
+            (widget) => switch (widget.key) {
+              ValueKey(value: final String id) => where == null || where(id),
+              _ => false,
+            },
             skipOffstage: false,
           )
           .evaluate()) {
@@ -39,7 +40,7 @@ Map<String, PaintedRow> paintedRows(
     if (box is! RenderBox || !box.attached || !box.hasSize) continue;
     final rect = box.localToGlobal(Offset.zero) & box.size;
     if (!rect.overlaps(clip)) continue;
-    rows[(element.widget.key! as ValueKey<String>).value] = (
+    rows[(element.widget.key! as ValueKey).value as String] = (
       top: rect.top - clip.top,
       height: rect.height,
     );

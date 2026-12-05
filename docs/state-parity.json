@@ -13856,11 +13856,23 @@
         "owner": "Reading anchor",
         "reason": "Declares a list row's key to the reading anchor so the row a reader is level with stays in place across pushed updates; paints nothing of its own."
       },
+      "apps/raft_flutter/lib/features/reading_anchor.dart#class:RaftAnchoredScroller": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Reading anchor",
+        "reason": "Owns a list's anchored scroll controller and reading anchor across rebuilds and hands them to the list it builds; paints nothing of its own."
+      },
       "apps/raft_flutter/lib/features/reading_anchor.dart#class:RaftReadingAnchor": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
+      },
+      "apps/raft_flutter/lib/features/reading_anchor.dart#class:_RaftAnchoredScrollerState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Reading anchor",
+        "reason": "Holds the anchored scroll controller and the list anchor for the list its builder composes; adds no visual of its own."
       },
       "apps/raft_flutter/lib/features/reading_anchor.dart#class:_RenderAnchoredRow": {
         "role": "entry_composition",
@@ -13873,6 +13885,18 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved paint_owner; real-entry/family/state mapping remains unreviewed."
+      },
+      "apps/raft_flutter/lib/features/reading_anchor.dart#method:RaftAnchoredScroller.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Reading anchor",
+        "reason": "Creates the state that keeps the list's anchored scroller; no visual."
+      },
+      "apps/raft_flutter/lib/features/reading_anchor.dart#method:_RaftAnchoredScrollerState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Reading anchor",
+        "reason": "Wraps the list its builder composes in RaftReadingAnchor; adds no paint or layout of its own."
       },
       "apps/raft_flutter/lib/features/recoverable_uploads_banner.dart#function:recoverableUploadsFor": {
         "role": "unresolved",

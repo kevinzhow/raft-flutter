@@ -9,6 +9,7 @@ import 'activity_load_failed.dart';
 import 'activity_row_time.dart';
 import 'activity_to_answer_state.dart';
 import 'icu_message.dart';
+import 'reading_anchor.dart';
 
 int? _deadlineDays(DateTime deadline, DateTime now) {
   final remaining = deadline.difference(now).inMicroseconds;
@@ -92,19 +93,36 @@ class ActivityToAnswerList extends StatelessWidget {
       now: sourceTimeNow(),
     );
     final sorted = [for (final group in groups) ...group.rows];
+    final ids = [for (final row in sorted) row['messageId'] as String];
     final indexes = {
-      for (final (index, row) in sorted.indexed)
-        ValueKey(row['messageId']): index,
+      for (final (index, id) in ids.indexed) ValueKey<String>(id): index,
     };
-    return ActivityListView(
-      key: const PageStorageKey('activity-to-answer'),
-      controller: null,
-      groups: groups,
-      dayGroupSpacing: RaftSpace.half,
-      keyFor: (row) => ValueKey(row['messageId']),
-      indexOfKey: (key) => indexes[key],
-      surface: surface,
-      rowBuilder: (context, row, _) => _answerRow(context, row),
+    // A reread lists a new card first and drops one that ended, both above a
+    // reader who has scrolled down; the anchor keeps the cards they see where
+    // they are (Web: the browser's scroll anchoring).
+    return RaftAnchoredScroller(
+      builder: (context, controller, anchor) {
+        anchor.observe(
+          view: null,
+          keys: ids,
+          rowStates: [for (final id in ids) state.outcomeFor(id)],
+          position: controller.hasClients ? controller.position : null,
+        );
+        return ActivityListView(
+          key: const PageStorageKey('activity-to-answer'),
+          controller: controller,
+          groups: groups,
+          dayGroupSpacing: RaftSpace.half,
+          keyFor: (row) => ValueKey<String>(row['messageId'] as String),
+          indexOfKey: (key) => indexes[key],
+          surface: surface,
+          rowBuilder: (context, row, _) => RaftAnchoredRow(
+            controller: anchor.controller,
+            rowKey: row['messageId'] as String,
+            child: _answerRow(context, row),
+          ),
+        );
+      },
     );
   }
 
