@@ -18,6 +18,10 @@ class RaftReadingAnchorController {
   /// The mounted anchor box (set when it attaches).
   RenderBox? host;
 
+  /// Mounted rows by their key in the list, each declared by its own
+  /// [RaftAnchoredRow] as it joins the tree.
+  final _declared = <String, RenderBox>{};
+
   bool get pending => _row != null;
 
   static double? scrollOffsetOf(RenderBox row) {
@@ -30,6 +34,70 @@ class RaftReadingAnchorController {
     final offset = data.layoutOffset;
     if (offset == null) return null;
     return offset + sliver.constraints.precedingScrollExtent;
+  }
+
+  /// The box a lazy list laid out, starting from one that declared itself.
+  ///
+  /// A reorderable list wraps each item in a [Transform], so the declaring box
+  /// is not always its sliver's own child. Null when the row is not in a lazy
+  /// list's live children: a kept-alive row (one holding a focused field, say)
+  /// stays adopted by its sliver with a stale layout offset.
+  static RenderBox? listChildOf(RenderBox declared) {
+    for (RenderObject? box = declared; box is RenderBox; box = box.parent) {
+      final data = box.parentData;
+      final sliver = box.parent;
+      if (data is! SliverMultiBoxAdaptorParentData ||
+          sliver is! RenderSliverMultiBoxAdaptor) {
+        continue;
+      }
+      final listed =
+          data.previousSibling != null || identical(sliver.firstChild, box);
+      return listed ? box : null;
+    }
+    return null;
+  }
+
+  /// Holds the topmost visible row [holdable] accepts, preferring one wholly
+  /// in view, so the next layout keeps that row where the reader sees it.
+  ///
+  /// Rows declare themselves, so this needs to know nothing about how the list
+  /// builds them: how many lazy slivers it has, whether they carry separators,
+  /// or where a row sits inside its own sliver.
+  void captureVisibleRow(
+    ScrollPosition position,
+    bool Function(String rowKey) holdable,
+  ) {
+    final anchor = host;
+    if (anchor == null || !anchor.attached) return;
+    final low = position.pixels,
+        high = position.pixels + position.viewportDimension;
+    RenderBox? whole, partial;
+    var wholeAt = double.infinity, partialAt = double.infinity;
+    for (final MapEntry(key: rowKey, value: declared) in _declared.entries) {
+      if (!declared.attached || !holdable(rowKey)) continue;
+      final row = listChildOf(declared);
+      if (row == null || !row.hasSize) continue;
+      final offset = scrollOffsetOf(row);
+      if (offset == null) continue;
+      final end = offset + row.size.height;
+      if (end <= low || offset >= high) continue;
+      if (offset >= low && end <= high) {
+        if (offset >= wholeAt) continue;
+        whole = row;
+        wholeAt = offset;
+      } else if (offset < partialAt) {
+        partial = row;
+        partialAt = offset;
+      }
+    }
+    final row = whole ?? partial;
+    if (row != null) capture(row, position);
+  }
+
+  void _declare(String rowKey, RenderBox row) => _declared[rowKey] = row;
+
+  void _forget(String rowKey, RenderBox row) {
+    if (identical(_declared[rowKey], row)) _declared.remove(rowKey);
   }
 
   void capture(RenderBox row, ScrollPosition position) {
@@ -148,6 +216,102 @@ class _AnchoredScrollPosition extends ScrollPositionWithSingleContext {
     }
     _rounds = 0;
     return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
+  }
+}
+
+/// A list row that declares its own key to [controller] as it joins the tree,
+/// so [RaftReadingAnchorController.captureVisibleRow] can find the reader's
+/// row without reverse-engineering it from a child's index inside its sliver.
+///
+/// Wrap each row of a list that has a [RaftReadingAnchor] above its viewport.
+class RaftAnchoredRow extends SingleChildRenderObjectWidget {
+  const RaftAnchoredRow({
+    super.key,
+    required this.controller,
+    required this.rowKey,
+    required super.child,
+  });
+  final RaftReadingAnchorController controller;
+
+  /// This row's key in the list's own terms, as the list reports its keys.
+  final String rowKey;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderAnchoredRow(controller, rowKey);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderAnchoredRow).declare(controller, rowKey);
+  }
+}
+
+class _RenderAnchoredRow extends RenderProxyBox {
+  _RenderAnchoredRow(this._controller, this._rowKey);
+  RaftReadingAnchorController _controller;
+  String _rowKey;
+
+  void declare(RaftReadingAnchorController controller, String rowKey) {
+    if (identical(controller, _controller) && rowKey == _rowKey) return;
+    if (attached) _controller._forget(_rowKey, this);
+    _controller = controller;
+    _rowKey = rowKey;
+    if (attached) _controller._declare(_rowKey, this);
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _controller._declare(_rowKey, this);
+  }
+
+  @override
+  void detach() {
+    _controller._forget(_rowKey, this);
+    super.detach();
+  }
+}
+
+/// Keeps a reader's row in place in a keyed list whose contents change under
+/// them, for a list that needs nothing else from its updates.
+///
+/// The list reports its rows' keys as it builds them ([observe]), wraps each
+/// row in a [RaftAnchoredRow] and puts a [RaftReadingAnchor] above its
+/// viewport. Rows that arrive above the reader's own row are then compensated
+/// by the next layout, within the same frame.
+class RaftListAnchor {
+  final controller = RaftReadingAnchorController();
+
+  List<String> _keys = const [];
+  Object? _view;
+
+  /// Records the next [keys] of [view] while the list builds them, before they
+  /// are laid out. A different [view] (another workspace, filter or section)
+  /// starts over: its rows are not updates of the previous ones.
+  void observe({
+    required Object? view,
+    required List<String> keys,
+    ScrollPosition? position,
+  }) {
+    final previous = _keys, sameView = view == _view && previous.isNotEmpty;
+    _keys = keys;
+    _view = view;
+    if (!sameView) {
+      controller.clear();
+      return;
+    }
+    if (position == null || !position.hasPixels) return;
+    final listed = keys.toSet();
+    // Rows now above the reader's own topmost row that is still listed: rows
+    // that arrived, and rows that moved up past it.
+    final top = previous.where(listed.contains).firstOrNull;
+    if (top == null) return;
+    final above = keys.takeWhile((key) => key != top).toSet();
+    if (above.isEmpty) return;
+    controller.captureVisibleRow(
+      position,
+      (key) => listed.contains(key) && !above.contains(key),
+    );
   }
 }
 
