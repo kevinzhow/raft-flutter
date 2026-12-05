@@ -6059,6 +6059,7 @@
       "apps/raft_flutter/lib/features/seats_breakdown.dart#method:SeatsBreakdown.build": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web SeatsBreakdown (W45-14-01): RaftDescriptionList rows for people and agent seats under the server's pricing."},
       "apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.displayStyleStep": {"role": "entry_composition", "familyRefs": ["steps", "button"], "owner": "W45-14", "reason": "Web ServerSetupDisplayStyleStep (W45-14-08): SetupStepFrame with the Settings appearance cards and an accent Continue Button."},
       "apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.proStep": {"role": "entry_composition", "familyRefs": ["steps", "button"], "owner": "W45-14", "reason": "Web ServerSetupUpgradeStep (W45-14-07): SetupStepFrame split into the Pro offer paper and the seat facts, with Maybe later (outline) and Upgrade to Pro (accent) Buttons."},
+      "apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.answerUpgrade": {"role": "unresolved", "familyRefs": [], "owner": "W45-14", "reason": "Web ServerSetupUpgradeStep (W45-14-07) answer: opens the web billing page and, when the browser cannot open, raises the shared showRaftToast (itself unresolved, no toast family yet) and keeps the step. This registration grants no style exemption or visual acceptance."},
       "packages/raft_ui/lib/src/cindy_setup_screen.dart#class:RaftSetupPaper": {"role": "entry_composition", "familyRefs": ["steps"], "owner": "W45-14", "reason": "Onboarding setup paper (the dotted layer-sidebar surface) shared by the Cindy setup hero and the Pro offer."},
       "packages/raft_ui/lib/src/cindy_setup_screen.dart#method:RaftSetupPaper.build": {"role": "entry_composition", "familyRefs": ["steps"], "owner": "W45-14", "reason": "Onboarding setup paper (the dotted layer-sidebar surface) shared by the Cindy setup hero and the Pro offer."},
       "packages/raft_ui/lib/src/pro_offer.dart#class:RaftProOfferPanel": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web ProOffer.tsx ProOfferPanel (W45-14-10, W45-14-07): the setup paper with the tilted price sticker, the accent Badge and the Pro highlights; tokens only."},
@@ -56509,6 +56510,15 @@
         ],
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
+      },
+      "surface:apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.answerUpgrade": {
+        "owner": "W45-14",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.answerUpgrade"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "Resolved function owns a surface call (the toast when the browser cannot open the billing page); covered by server_setup_post_steps_test 'a browser that cannot open keeps the step'."
       },
       "surface:apps/raft_flutter/lib/features/server_views.dart#method:WorkspaceActions.create": {
         "owner": "design-system alignment",
