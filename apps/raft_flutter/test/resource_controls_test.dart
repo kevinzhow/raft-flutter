@@ -131,6 +131,17 @@ class _Workspace extends WorkspaceController {
         },
       };
     }
+    if (path == '/tasks/channel/c') {
+      return {
+        'tasks': tasks
+            .where(
+              (row) =>
+                  query?['status'] == null || row['status'] == query?['status'],
+            )
+            .toList(),
+        'next_cursor': null,
+      };
+    }
     if (path.startsWith('/tasks/channel/')) {
       if (missingTaskSurface) {
         throw const RaftApiException('Channel not found', status: 404);
@@ -169,7 +180,10 @@ void main() {
     w.dispose();
     await c.dispose();
   });
-  Future<void> mount(WidgetTester t, String section) async {
+  /// [channelId] mounts a channel's own page: its Tasks tab, where the task
+  /// filter toolbar lives (the server-wide Tasks page is the v2 TasksPage,
+  /// with the fit toolbar tasks_page_toolbar_test covers).
+  Future<void> mount(WidgetTester t, String section, {String? channelId}) async {
     await t.pumpWidget(
       MaterialApp(
         theme: raftTheme(),
@@ -179,6 +193,7 @@ void main() {
             body: ResourceView(
               controller: w,
               section: section,
+              channelId: channelId,
               onMessage: (_, _) async {},
             ),
           ),
@@ -215,7 +230,7 @@ void main() {
   testWidgets(
     'task assignee picker searches and selects self then unassigned',
     (t) async {
-      await mount(t, 'tasks');
+      await mount(t, 'tasks', channelId: 'c');
       await t.tap(find.byTooltip('Filter tasks by assignee'));
       await t.pumpAndSettle();
       final dialog = _taskPopover('Assignee');
@@ -252,6 +267,7 @@ void main() {
                 ? ResourceView(
                     controller: w,
                     section: 'tasks',
+                    channelId: 'c',
                     onMessage: (_, _) async {},
                   )
                 : const Text('Home'),
@@ -531,7 +547,7 @@ void main() {
           'claimedByName': 'Alice',
         },
       ];
-      await mount(t, 'tasks');
+      await mount(t, 'tasks', channelId: 'c');
       await t.tap(find.byTooltip('Filter tasks by creator'));
       await t.pumpAndSettle();
       await t.enterText(
@@ -557,7 +573,12 @@ void main() {
       expect(find.text('Human unassigned'), findsOneWidget);
       expect(find.text('Agent same ID'), findsNothing);
       expect(find.text('Human assigned'), findsNothing);
-      final req = w.calls.where((r) => r.path == '/tasks/server').last.query!;
+      // The channel's list is read whole and the chips filter it here: the
+      // selection is never a query parameter.
+      final req = w.calls
+          .where((r) => r.path == '/tasks/channel/c')
+          .last
+          .query!;
       expect(req.containsKey('assignee'), false);
       expect(req.containsKey('creator'), false);
     },
@@ -578,7 +599,7 @@ void main() {
           'createdById': 'alice',
         },
       ];
-      await mount(t, 'tasks');
+      await mount(t, 'tasks', channelId: 'c');
       await t.tap(find.text('Old work'));
       await t.pumpAndSettle();
       expect(find.text('Assign'), findsNothing);
@@ -620,7 +641,7 @@ void main() {
   testWidgets(
     'retired anchored task selections cannot affect the current workspace',
     (t) async {
-      await mount(t, 'tasks');
+      await mount(t, 'tasks', channelId: 'c');
       await t.tap(find.byTooltip('Filter tasks by creator'));
       await t.pumpAndSettle();
       final select = t
@@ -658,7 +679,7 @@ void main() {
           'createdById': 'alice',
         },
       ];
-      await mount(t, 'tasks');
+      await mount(t, 'tasks', channelId: 'c');
       await t.tap(find.text('Previously accepted'));
       await t.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
