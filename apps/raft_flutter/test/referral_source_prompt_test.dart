@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/referral_source_prompt.dart';
 import 'package:raft_flutter/features/server_setup_gate.dart';
@@ -81,7 +82,10 @@ class _Adapter implements HttpClientAdapter {
   ];
 }
 
-Future<(WorkspaceController, _Adapter)> _boot({required bool flag}) async {
+Future<(WorkspaceController, _Adapter)> _boot({
+  required bool flag,
+  String role = 'member',
+}) async {
   final a = _Adapter();
   var user = <String, dynamic>{
     'id': 'u1',
@@ -130,7 +134,7 @@ Future<(WorkspaceController, _Adapter)> _boot({required bool flag}) async {
     'id': 's1',
     'name': 'Launch',
     'slug': 'launch',
-    'role': 'member',
+    'role': role,
   });
   w.servers = [w.server!];
   return (w, a);
@@ -149,9 +153,21 @@ Future<(WorkspaceController, _Adapter)> _mount(
   WidgetTester t, {
   bool flag = true,
   Size size = const Size(1280, 900),
+  List<String>? settingsPath,
+  String role = 'member',
 }) async {
-  final (w, a) = (await t.runAsync(() => _boot(flag: flag)))!;
+  final (w, a) = (await t.runAsync(() => _boot(flag: flag, role: role)))!;
   addTearDown(w.dispose);
+  if (settingsPath != null) {
+    // Reading the location binds the navigation to the server first.
+    w.navigation.navigate(
+      RaftLocation.at(
+        serverSlug: w.location.serverSlug,
+        route: RaftRoute.settings,
+        settingsPath: settingsPath,
+      ),
+    );
+  }
   t.view.devicePixelRatio = 1;
   t.view.physicalSize = size;
   addTearDown(t.view.reset);
@@ -315,6 +331,23 @@ void main() {
       expect(find.text(_title), findsNothing);
       expect(a.sent('POST', '/feature-flags/evaluate'), hasLength(1));
     });
+
+    // Web hides it on the whole /s/<slug>/settings prefix; the app names
+    // some Settings pages as their own sections.
+    for (final page in [
+      ['billing'],
+      ['server'],
+      ['administration'],
+      <String>[],
+    ]) {
+      testWidgets('not on Settings ${page.join('/')}', (t) async {
+        late WorkspaceController w;
+        // An owner, who may open every one of those pages.
+        (w, _) = await _mount(t, settingsPath: page, role: 'owner');
+        expect(w.location.route, RaftRoute.settings);
+        expect(find.text(_title), findsNothing);
+      });
+    }
 
     testWidgets('fits a phone', (t) async {
       await _mount(t, size: const Size(360, 640));

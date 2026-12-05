@@ -13,6 +13,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/feature_flag_client_facts.dart';
 import '../data/onboarding_display_style.dart';
 import '../data/plain_listenable.dart';
+import '../data/raft_location.dart' show RaftRoute;
 import '../data/workspace_controller.dart';
 import 'management_support.dart';
 import 'server_setup_gate.dart' show setupSurveySources;
@@ -238,7 +239,10 @@ class _ReferralSourcePromptHostState extends State<ReferralSourcePromptHost> {
       setupSuppressed: w.services.announcementGate.suppressed(serverId),
       displayStylePending: OnboardingDisplayStyle.pending,
       announcementPending: w.services.announcements.pending.isNotEmpty,
-      settingsPage: w.section == 'settings',
+      // Every Settings page (Web: the /s/<slug>/settings prefix), including
+      // the ones the app names as their own sections (Billing, Server, …).
+      settingsPage:
+          w.location.route == RaftRoute.settings || w.section == 'settings',
       dismissedForUserId: ReferralSourcePromptSession.dismissedForUserId,
       now: (widget.now ?? DateTime.now)(),
     );
