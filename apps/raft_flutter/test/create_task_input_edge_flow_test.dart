@@ -47,6 +47,14 @@ void main() {
                       context,
                       controller: workspace,
                       channelId: 'c1',
+                      // One task per title is the form a message opens; New
+                      // task without one writes a message instead (Web
+                      // CreateTaskDialog.tsx:49-51).
+                      sourceMessage: (
+                        id: 'm1',
+                        senderName: 'Bob',
+                        text: 'Ship it',
+                      ),
                       onCreated: () async {
                         created++;
                       },
@@ -102,9 +110,12 @@ void main() {
         expect(requests, hasLength(1));
         expect(requests.single.data, {
           'tasks': [
-            {'title': 'draft alpha edited'},
-            {'title': 'draft beta'},
+            {'title': 'draft alpha edited', 'sourceMessageId': 'm1'},
+            {'title': 'draft beta', 'sourceMessageId': 'm1'},
           ],
+          // The status the tasks start in rides with them (Web
+          // CreateTaskDialog.tsx:121).
+          'status': 'todo',
         });
         expect(created, 1);
         expect(find.byType(CreateTaskDialog), findsNothing);

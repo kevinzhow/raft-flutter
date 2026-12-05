@@ -19,6 +19,7 @@ import 'package:raft_flutter/features/create_agent_dialog.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
 import 'package:raft_flutter/features/create_joint_channel_dialog.dart';
 import 'package:raft_flutter/features/create_task_dialog.dart';
+import 'package:raft_flutter/features/create_task_message_dialog.dart';
 import 'package:raft_flutter/features/forward_composer_page.dart';
 import 'package:raft_flutter/features/integrations_views.dart';
 import 'package:raft_flutter/features/forward_messages_dialog.dart';
@@ -437,10 +438,13 @@ void registerCloseDialogTests(TestPart part) {
       // The narrow Web-style form header is the sheet's drag target.
       dragTarget: find.byKey(const ValueKey('raft-form-sheet-head')),
     ),
+    // New task in a channel: with no source message the form is the one that
+    // sends a message (Web CreateTaskDialog.tsx:49-51 renders
+    // CreateTaskMessageDialog), inside the same dialog card.
     'create-task': (t, size) => inWorkspace(
       t,
       size,
-      CreateTaskDialog,
+      CreateTaskMessageDialog,
       (context, w) => unawaited(
         CreateTaskDialog.show(context, controller: w, channelId: 'c1'),
       ),

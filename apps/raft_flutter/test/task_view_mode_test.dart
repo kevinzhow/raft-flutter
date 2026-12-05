@@ -4,10 +4,12 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/task_view_mode_preference.dart';
 import 'package:raft_flutter/features/resource_view.dart';
+import 'package:raft_flutter/features/tasks_page/tasks_page_model.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'activity_incremental_refresh_test.dart' show ActivityClient;
+import 'support/tasks_page_harness.dart';
 import 'task_claim_flow_test.dart' show TaskPageWorkspace, row;
 
 void main() {
@@ -109,20 +111,41 @@ void main() {
         'board',
       );
     });
+  });
 
-    testWidgets('picking a view stores it for the next start', (tester) async {
-      expect(await mountedLayout(tester, desktop), 'board');
-      await tester.tap(find.text('List'));
-      await tester.pumpAndSettle();
-      final p = DevicePreferences.current!;
-      expect(p.getString(TaskViewModePreference.preferenceKey), 'list');
-      // A new app start: no session snapshot, the same device preference.
-      await tester.pumpWidget(const SizedBox.shrink());
-      w.resourceSnapshots.clear();
-      await tester.pumpWidget(page());
-      await tester.pumpAndSettle();
-      final dynamic state = tester.state(find.byType(ResourceView));
-      expect(state.taskLayout, 'list');
-    });
+  // The Board/List control is the new page's own toolbar (Web TasksPage
+  // `TasksPageToolbar`), and the page opens on what was picked last.
+  testWidgets('picking a view stores it for the next start', (tester) async {
+    await prefs();
+    final (first, _) = (await tester.runAsync(
+      () => tasksFixture(tasks: [pageTask('a1')]),
+    ))!;
+    addTearDown(first.dispose);
+    await mountPage(tester, first, size: const Size(1400, 900));
+    expect(view(tester), TasksPageView.list);
+    await tester.tap(find.byKey(const Key('tasks-page-view-board')));
+    await settleTasks(tester);
+    expect(view(tester), TasksPageView.board);
+    expect(
+      DevicePreferences.current!.getString(
+        TaskViewModePreference.preferenceKey,
+      ),
+      'board',
+    );
+
+    // A new app start reads the same device preference.
+    await tester.pumpWidget(const SizedBox.shrink());
+    final (next, _) = (await tester.runAsync(
+      () => tasksFixture(tasks: [pageTask('a1')]),
+    ))!;
+    addTearDown(next.dispose);
+    await mountPage(tester, next, size: const Size(1400, 900));
+    expect(view(tester), TasksPageView.board);
   });
 }
+
+TasksPageView view(WidgetTester t) => t
+    .widget<RaftSegmentedControl<TasksPageView>>(
+      find.byType(RaftSegmentedControl<TasksPageView>),
+    )
+    .value;
