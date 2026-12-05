@@ -590,6 +590,23 @@ void main() {
       );
     });
 
+    test('a link with no host, or with a name and password in it, is '
+        'refused', () async {
+      for (final url in [
+        '',
+        '   ',
+        'https://',
+        'https://user:pass@evil.example/a.zip',
+      ]) {
+        final (client, _) = await _client((_) => (200, {'url': url}));
+        await expectLater(
+          client.downloadDataExportVolume(personal, 'e1', 1),
+          throwsA(isA<RaftApiException>()),
+          reason: 'the answer named "$url"',
+        );
+      }
+    });
+
     test(
       'a part that takes minutes to arrive is not cut off at 30 s',
       () async {

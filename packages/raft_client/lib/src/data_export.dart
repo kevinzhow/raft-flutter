@@ -592,19 +592,23 @@ extension RaftDataExports on RaftClient {
       throw const RaftApiException('The server did not return a file.');
     }
     final url = body is Map ? body['url'] : null;
-    final parsed = url is String ? Uri.tryParse(url) : null;
+    final parsed = url is String && url.trim().isNotEmpty
+        ? Uri.tryParse(url.trim())
+        : null;
     final base = Uri.parse(origin);
     // Only a link to a store over https, or to this server: never another
-    // scheme or host an answer could name. A link without a host belongs to
-    // this server, as Web reads it against the page it is on (Web
-    // `data_export_download_url_invalid`).
+    // scheme or host an answer could name, never a link with no host, and
+    // never one carrying a name and password. A link without a host belongs
+    // to this server, as Web reads it against the page it is on (Web
+    // `data_export_download_url_invalid`); an empty one is no link at all.
     final link = parsed == null ? null : base.resolveUri(parsed);
     final allowed =
         link != null &&
+        link.hasAuthority &&
+        link.host.isNotEmpty &&
+        link.userInfo.isEmpty &&
         (link.isScheme('https') ||
-            (link.isScheme('http') &&
-                link.hasAuthority &&
-                link.origin == base.origin));
+            (link.isScheme('http') && link.origin == base.origin));
     if (!allowed) {
       throw const RaftApiException(
         'That download link cannot be opened. Try again.',
