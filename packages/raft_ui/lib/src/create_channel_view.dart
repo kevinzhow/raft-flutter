@@ -25,6 +25,7 @@ import 'settings_layout.dart' show RaftSpace;
 import 'error_presentation.dart' show RaftErrorBanner;
 import 'theme.dart';
 import 'tooltip.dart';
+import 'viewport_breakpoints.dart' show raftBreakpointWidth;
 
 /// One selectable picker row: stable [key], [label], optional
 /// [description] and the adapter-built `AvatarSlot` [avatar].
@@ -113,8 +114,13 @@ class RaftCreateChannelDialogView extends StatelessWidget {
         : sheet
         ? 'Create'
         : 'Create Channel';
-    // space-y-4 between the form's direct children.
-    const gap = SizedBox(height: 16);
+    // Web keeps the form's direct children in a responsive vertical stack.
+    final formGap =
+        raftBreakpointWidth(context) >= 768 &&
+            RaftInteraction.of(context).pointer
+        ? RaftSpace.x3
+        : RaftSpace.x4;
+    final gap = SizedBox(height: formGap);
     return RaftModalBackdrop(
       child: RaftDialog.card(
         title: people
@@ -239,35 +245,31 @@ class RaftCreateChannelDialogView extends StatelessWidget {
             ],
           ],
         ),
-        // Current Web: `flex flex-wrap justify-end gap-2 pt-1`, with two
-        // recipe-sized lg buttons.
-        footer: Padding(
-          padding: const EdgeInsets.only(top: RaftSpace.x1),
-          child: Wrap(
-            alignment: WrapAlignment.end,
-            spacing: RaftSpace.x2,
-            runSpacing: RaftSpace.x2,
-            children: [
-              RaftButton(
-                label: people ? 'Back' : 'Cancel',
-                uiVariant: RaftButtonVariant.ghost,
-                uiSize: RaftButtonSize.lg,
-                onPressed: submitting
-                    ? null
-                    : people
-                    ? onBack
-                    : raftExplicitClose(context, onClose),
-              ),
-              RaftButton(
-                label: submitLabel,
-                loading: submitting && !next,
-                loadingLabel: 'Creating…',
-                uiVariant: RaftButtonVariant.accent,
-                uiSize: RaftButtonSize.lg,
-                onPressed: submit,
-              ),
-            ],
-          ),
+        footerGap: formGap,
+        footer: Wrap(
+          alignment: WrapAlignment.end,
+          spacing: RaftSpace.x2,
+          runSpacing: RaftSpace.x2,
+          children: [
+            RaftButton(
+              label: people ? 'Back' : 'Cancel',
+              uiVariant: RaftButtonVariant.ghost,
+              uiSize: RaftButtonSize.lg,
+              onPressed: submitting
+                  ? null
+                  : people
+                  ? onBack
+                  : raftExplicitClose(context, onClose),
+            ),
+            RaftButton(
+              label: submitLabel,
+              loading: submitting && !next,
+              loadingLabel: 'Creating…',
+              uiVariant: RaftButtonVariant.accent,
+              uiSize: RaftButtonSize.lg,
+              onPressed: submit,
+            ),
+          ],
         ),
       ),
     );
