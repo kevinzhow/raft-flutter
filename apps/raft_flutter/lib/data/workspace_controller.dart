@@ -731,10 +731,10 @@ class WorkspaceController extends ChangeNotifier
     return _editor.retryUpload(draft, thread: thread);
   }
 
-  void removeUpload(UploadDraft draft, {bool thread = false}) {
+  Future<void> removeUpload(UploadDraft draft, {bool thread = false}) {
     final source = presentationSource;
     if (source != null) return source.removeUpload(draft, thread: thread);
-    _editor.removeUpload(draft, thread: thread);
+    return _editor.removeUpload(draft, thread: thread);
   }
 
   @override
