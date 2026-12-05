@@ -1,9 +1,11 @@
-// Task v2 dialog on a phone (Web v1.24 TaskConversationDialog / TaskHeadPullDown):
-// the head is the conversation's first row and scrolls away with it; while it
-// is out of view the bar names the task's state, and selecting it pulls the
-// head down again over the messages without losing the place in the
-// discussion. Off a phone the head stays pinned above the conversation, at
-// most 45% of the dialog (it scrolls inside itself beyond that).
+// Task v2 dialog (Web v1.45 TaskConversationDialog / TaskHeadPullDown): the
+// head is the conversation's first row and scrolls away with it; while it is
+// out of view the bar names the task's state, and selecting it pulls the head
+// down again over the messages without losing the place in the discussion.
+// This is the task everywhere -- a phone's, a desktop's, a task window's and
+// the one beside a list (TaskConversationDialog.tsx:575-604,
+// TaskContentSlot.tsx:163); v1.24's pinned head, at most 45% of the dialog,
+// is gone with the version that had it.
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -212,35 +214,20 @@ class RaftTaskBarSummary extends StatelessWidget {
 }
 
 /// Hangs [panel] from the bar ([link] is the bar's target) over the
-/// conversation while [open]. The full-page drawer consumes outside taps
-/// within the conversation. In the standalone modal, the messages remain
-/// interactive and a press or scroll start dismisses the panel.
+/// conversation while [open]. The messages remain interactive and a press or
+/// scroll start dismisses the panel (Web TaskHeadPullDown: no scrim, the
+/// messages stay live under it).
 Widget raftTaskPullDownHost({
   required LayerLink link,
   required bool open,
   required VoidCallback onClose,
   required Widget panel,
   required Widget child,
-  bool pageDrawer = false,
 }) => LayoutBuilder(
   builder: (context, constraints) => Stack(
     clipBehavior: Clip.none,
     children: [
-      if (pageDrawer)
-        ExcludeSemantics(
-          excluding: open,
-          child: ExcludeFocus(excluding: open, child: child),
-        )
-      else
-        child,
-      if (open && pageDrawer)
-        Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTap: onClose,
-          ),
-        ),
+      child,
       if (open)
         CompositedTransformFollower(
           link: link,
@@ -249,9 +236,7 @@ Widget raftTaskPullDownHost({
           child: SizedBox(
             width: constraints.maxWidth,
             child: _PullDownPanel(
-              maxHeight: pageDrawer
-                  ? constraints.maxHeight * .88
-                  : MediaQuery.sizeOf(context).height * .7,
+              maxHeight: MediaQuery.sizeOf(context).height * .7,
               onClose: onClose,
               child: panel,
             ),
@@ -367,69 +352,3 @@ Widget raftTaskPullDownDismiss({
     child: child,
   ),
 );
-
-/// Off a phone the head is pinned above the conversation. In the Tasks
-/// column the 45% cap resolves against the frame, including its bar.
-Widget raftTaskPinnedHead({
-  required Widget? head,
-  required Widget child,
-  double? frameHeight,
-}) => CustomMultiChildLayout(
-  delegate: _TaskPinnedHeadLayout(frameHeight),
-  children: [
-    if (head != null)
-      LayoutId(
-        id: _TaskPinnedHeadSlot.head,
-        child: SingleChildScrollView(
-          key: const ValueKey('task-conversation-head'),
-          child: head,
-        ),
-      ),
-    LayoutId(id: _TaskPinnedHeadSlot.discussion, child: child),
-  ],
-);
-
-enum _TaskPinnedHeadSlot { head, discussion }
-
-class _TaskPinnedHeadLayout extends MultiChildLayoutDelegate {
-  _TaskPinnedHeadLayout(this.frameHeight);
-
-  final double? frameHeight;
-
-  @override
-  void performLayout(Size size) {
-    var headHeight = 0.0;
-    if (hasChild(_TaskPinnedHeadSlot.head)) {
-      final maxHeight = ((frameHeight ?? size.height) * .45).clamp(
-        0.0,
-        size.height,
-      );
-      final head = layoutChild(
-        _TaskPinnedHeadSlot.head,
-        BoxConstraints.loose(Size(size.width, maxHeight)),
-      );
-      headHeight = head.height;
-      positionChild(
-        _TaskPinnedHeadSlot.head,
-        Offset((size.width - head.width) / 2, 0),
-      );
-    }
-    final remaining = size.height - headHeight;
-    final discussion = layoutChild(
-      _TaskPinnedHeadSlot.discussion,
-      BoxConstraints(
-        maxWidth: size.width,
-        minHeight: remaining,
-        maxHeight: remaining,
-      ),
-    );
-    positionChild(
-      _TaskPinnedHeadSlot.discussion,
-      Offset((size.width - discussion.width) / 2, headHeight),
-    );
-  }
-
-  @override
-  bool shouldRelayout(_TaskPinnedHeadLayout oldDelegate) =>
-      oldDelegate.frameHeight != frameHeight;
-}

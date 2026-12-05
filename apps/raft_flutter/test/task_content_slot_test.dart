@@ -346,7 +346,10 @@ void main() {
       expect(viewInChannel, findsNothing);
       expect(w.location.query('open'), 'task:task-2');
 
-      final head = find.byKey(const ValueKey('task-conversation-head'));
+      // Beside the list the slot shows the same task page a phone does (Web
+      // TaskContentSlot.tsx:163), so the head is the conversation's first row
+      // and the timeline starts with it.
+      final head = find.byType(RaftTaskHeadInView);
       final titleParagraph = t.renderObject<RenderParagraph>(
         find.descendant(of: title, matching: find.byType(RichText)),
       );
@@ -361,15 +364,19 @@ void main() {
       final timeline = find.byKey(const ValueKey('current-timeline'));
       final composer = find.byType(RaftComposer);
       final composerTop = t.getTopLeft(composer).dy;
+      final timelineTopBefore = t.getTopLeft(timeline).dy;
+      expect(t.getTopLeft(head).dy, timelineTopBefore);
+      final headHeight = t.getSize(head).height;
       final toggle = find.text('Show more').hitTestable();
       expect(toggle, findsOneWidget);
       await t.tap(toggle);
       await settle(t);
-      expect(
-        t.getSize(head).height,
-        closeTo(t.getSize(slot).height * .45, .01),
-      );
-      expect(t.getTopLeft(timeline).dy, t.getBottomLeft(head).dy);
+      // A row, so the whole description grows it and the messages move down
+      // with it inside the timeline; nothing below the timeline moves, and no
+      // frame caps the head at 45% of the slot any more.
+      expect(t.getSize(head).height, greaterThan(headHeight));
+      expect(t.getSize(head).height, greaterThan(t.getSize(slot).height * .45));
+      expect(t.getTopLeft(timeline).dy, timelineTopBefore);
       expect(t.getTopLeft(composer).dy, composerTop);
 
       await t.tap(close.hitTestable());
