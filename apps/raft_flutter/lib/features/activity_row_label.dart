@@ -69,15 +69,11 @@ class ActivityRowLookups {
     required this.people,
     required this.directorySenderLabel,
     required this.stableSender,
-    this.taskV2,
   });
   final WorkspaceController controller;
   final List<Map<String, dynamic>> agents, people;
   final String Function(dynamic id, dynamic type) directorySenderLabel;
   final String Function(String key, String Function() build) stableSender;
-
-  /// Task v2 is on for this server; null reads the server's flag.
-  final bool? taskV2;
 
   Map<String, dynamic>? agent(Object? id) =>
       agents.where((a) => a['id'] == id).firstOrNull;
@@ -90,12 +86,10 @@ class ActivityRowFacts {
     required this.titleMuted,
     required this.channelLabel,
     required this.appBadge,
-    required this.legacyTaskNumber,
     required this.taskStatus,
     required this.statusInMarks,
     required this.threadPrefix,
     required this.threadPrefixHidden,
-    required this.taskRef,
     required this.senderLabel,
     required this.senderAgentId,
     required this.senderType,
@@ -133,20 +127,16 @@ class ActivityRowFacts {
   /// A DM whose peer is an App bot: the App badge's owner name ('' unknown).
   final String? appBadge;
 
-  /// A legacy task thread's `#7`, beside the title, with task v2 off.
-  final String? legacyTaskNumber;
-
   /// The task's status, when the row shows one (`taskStatus` row field).
   final String? taskStatus;
 
-  /// The status is a mark (a task conversation, or a legacy task with v2 on).
+  /// The status is a mark (a task conversation, or a legacy task).
   final bool statusInMarks;
 
   /// "{channel} ·" or the task ref over a thread's excerpt; hidden (screen
   /// readers only) over a DM thread's face.
   final String? threadPrefix;
   final bool threadPrefixHidden;
-  final String? taskRef;
 
   final String? senderLabel, senderAgentId;
   final String senderType, senderId;
@@ -184,7 +174,6 @@ class ActivityRowFacts {
         id == null ? null : channels.where((c) => c.id == id).firstOrNull;
 
     final taskConversation = thread && row['conversationKind'] == 'task';
-    final taskV2 = lookups.taskV2 ?? true;
     final unread = (row['unreadCount'] as num? ?? 0).toInt();
 
     final conversationId = thread ? row['parentChannelId'] : row['channelId'];
@@ -324,15 +313,14 @@ class ActivityRowFacts {
           : parentPreview.isNotEmpty
           ? parentPreview
           : null;
-      taskNoTitle = taskTitle == null && taskV2
+      taskNoTitle = taskTitle == null
           ? raftFormat(context, '{channel} task', {'channel': channelLabel})
           : null;
     }
     final legacyTaskRow =
         !taskConversation && taskNumber != null && taskStatus != null;
-    final legacyBadge = legacyTaskRow && !taskV2;
     final statusInMarks =
-        taskStatus != null && (taskConversation || (legacyTaskRow && taskV2));
+        taskStatus != null && (taskConversation || legacyTaskRow);
 
     var titleMuted = false;
     String title;
@@ -372,20 +360,14 @@ class ActivityRowFacts {
         : dmRow
         ? 'dm'
         : 'channel';
-    final taskRefInBody = !taskV2 && taskConversation && taskTitle != null
-        ? taskRef
-        : null;
-    final channelInBody =
-        thread && (!taskConversation || (taskV2 && taskNoTitle == null));
-    final threadPrefix = taskRefInBody != null
-        ? raftFormat(context, '{channel} ·', {'channel': taskRefInBody})
-        : channelInBody
+    final channelInBody = thread && (!taskConversation || taskNoTitle == null);
+    final threadPrefix = channelInBody
         ? raftFormat(context, '{channel} ·', {'channel': channelLabel})
         : null;
 
-    final doneName = taskV2
-        ? (taskConversation ? (taskTitle ?? taskNoTitle ?? taskRef) : null)
-        : (taskConversation ? taskRef : null);
+    final doneName = taskConversation
+        ? (taskTitle ?? taskNoTitle ?? taskRef)
+        : null;
     final doneLabel = doneName != null
         ? raftFormat(context, 'Mark {conversation} as Done', {
             'conversation': doneName,
@@ -416,14 +398,10 @@ class ActivityRowFacts {
       titleMuted: titleMuted,
       channelLabel: channelLabel,
       appBadge: appBadge,
-      legacyTaskNumber: legacyBadge
-          ? raftFormat(context, '#{number}', {'number': taskNumber})
-          : null,
       taskStatus: taskStatus,
       statusInMarks: statusInMarks,
       threadPrefix: threadPrefix,
       threadPrefixHidden: threadDmChannel != null,
-      taskRef: taskRefInBody,
       senderLabel: senderLabel,
       senderAgentId: senderType == 'agent' ? senderId : null,
       senderType: senderType,

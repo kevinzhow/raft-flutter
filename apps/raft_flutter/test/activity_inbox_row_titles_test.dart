@@ -18,7 +18,6 @@ Future<void> _pump(
   WidgetTester tester,
   RowFixture f,
   Map<String, dynamic> row, {
-  bool v2 = false,
   bool dark = false,
   String filter = 'all',
 }) async {
@@ -27,7 +26,7 @@ Future<void> _pump(
     tester,
     ActivityInboxRow(
       row: row,
-      host: f.host(taskV2: v2, filter: filter),
+      host: f.host(filter: filter),
     ),
     dark: dark,
   );
@@ -316,78 +315,47 @@ void main() {
             },
           );
 
-      testWidgets(
-        'a task conversation: the task title, status in the marks, v2 on',
-        (tester) async {
-          final f = RowFixture(channels: [channelRecord('c1', 'launch-week')]);
-          addTearDown(f.dispose);
-          await _pump(tester, f, task(), v2: true, dark: dark);
-          expect(tester.widget<Text>(_title).data, 'Fix the login bug');
-          expect(_plain(tester, _body), '#launch-week · Bob: Looks good');
-          final status = find.byKey(
-            const ValueKey('conversation-card-task-badge'),
-          );
-          expect(status, findsOneWidget);
-          expect(
-            find.descendant(
-              of: status,
-              matching: find.byType(RaftInboxItemStatus),
-            ),
-            findsOneWidget,
-          );
-          // No legacy number badge beside the title.
-          expect(find.text('#7'), findsNothing);
-        },
-      );
-
-      testWidgets(
-        'v2 off: the ref `#channel:#7` stands in the body, not the title',
-        (tester) async {
-          final f = RowFixture(channels: [channelRecord('c1', 'launch-week')]);
-          addTearDown(f.dispose);
-          await _pump(tester, f, task(), v2: false, dark: dark);
-          expect(tester.widget<Text>(_title).data, 'Fix the login bug');
-          expect(_plain(tester, _body), '#launch-week:#7 · Bob: Looks good');
-        },
-      );
-
-      testWidgets('no task title: "{channel} task" with v2, the ref without', (
+      testWidgets('a task conversation: the task title, status in the marks', (
         tester,
       ) async {
         final f = RowFixture(channels: [channelRecord('c1', 'launch-week')]);
         addTearDown(f.dispose);
-        await _pump(
-          tester,
-          f,
-          task(extra: {'taskTitle': ''}),
-          v2: true,
-          dark: dark,
+        await _pump(tester, f, task(), dark: dark);
+        expect(tester.widget<Text>(_title).data, 'Fix the login bug');
+        expect(_plain(tester, _body), '#launch-week · Bob: Looks good');
+        final status = find.byKey(
+          const ValueKey('conversation-card-task-badge'),
         );
+        expect(status, findsOneWidget);
+        expect(
+          find.descendant(
+            of: status,
+            matching: find.byType(RaftInboxItemStatus),
+          ),
+          findsOneWidget,
+        );
+        // No legacy number badge beside the title.
+        expect(find.text('#7'), findsNothing);
+      });
+
+      testWidgets('no task title: "{channel} task"', (tester) async {
+        final f = RowFixture(channels: [channelRecord('c1', 'launch-week')]);
+        addTearDown(f.dispose);
+        await _pump(tester, f, task(extra: {'taskTitle': ''}), dark: dark);
         expect(tester.widget<Text>(_title).data, '#launch-week task');
         // The words already say the channel.
         expect(_plain(tester, _body), 'Bob: Looks good');
-        await _pump(
-          tester,
-          f,
-          task(extra: {'taskTitle': ''}),
-          v2: false,
-          dark: dark,
-        );
-        expect(tester.widget<Text>(_title).data, '#launch-week:#7');
       });
 
       testWidgets(
-        'a legacy task thread keeps its number badge only with v2 off',
+        'a legacy task thread: its status in the marks, no number badge',
         (tester) async {
           final f = RowFixture(channels: [channelRecord('c1', 'launch-week')]);
           addTearDown(f.dispose);
           final legacy = threadRow(
             extra: {'taskNumber': 7, 'taskStatus': 'todo'},
           );
-          await _pump(tester, f, legacy, v2: false, dark: dark);
-          expect(find.text('#7'), findsOneWidget);
-          expect(find.byType(RaftInboxItemStatus), findsNothing);
-          await _pump(tester, f, legacy, v2: true, dark: dark);
+          await _pump(tester, f, legacy, dark: dark);
           expect(find.text('#7'), findsNothing);
           expect(find.byType(RaftInboxItemStatus), findsOneWidget);
         },
@@ -542,7 +510,7 @@ void main() {
               'hasMention': true,
             },
           ),
-          host: f.host(taskV2: true),
+          host: f.host(),
         ),
       );
       expect(

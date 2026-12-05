@@ -313,7 +313,6 @@ class ActivityInboxRow extends StatelessWidget {
         people: host.people,
         directorySenderLabel: host.directorySenderLabel,
         stableSender: host.stableSender,
-        taskV2: host.taskV2,
       ),
       filter: host.filter,
       marked: marked,
@@ -374,12 +373,6 @@ class ActivityInboxRow extends StatelessWidget {
         );
         final badges = [
           if (f.appBadge != null) _AppBadge(app: f.appBadge!, botName: f.title),
-          if (f.legacyTaskNumber != null && f.taskStatus != null)
-            RaftListRowTaskBadge(
-              key: const ValueKey('conversation-card-task-badge'),
-              status: RaftTaskStatus(status: f.taskStatus!),
-              label: f.legacyTaskNumber!,
-            ),
         ];
         final body = Text.rich(
           key: const ValueKey('conversation-card-body'),

@@ -324,23 +324,6 @@ class RaftConversationAvatarTile extends StatelessWidget {
   }
 }
 
-/// The task chip of a list row's title line: the status mark and `#N`.
-class RaftListRowTaskBadge extends StatelessWidget {
-  const RaftListRowTaskBadge({
-    super.key,
-    required this.status,
-    required this.label,
-  });
-  final Widget status;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [status, const SizedBox(width: 4), Text(label, maxLines: 1)],
-  );
-}
-
 /// The sender in front of a list row's preview: their small face, then their
 /// name in bold. [face] is optional (a system line has none).
 class RaftListRowSender {
