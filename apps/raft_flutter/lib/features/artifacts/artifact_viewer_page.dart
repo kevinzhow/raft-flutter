@@ -958,10 +958,6 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       items: recent,
       current: artifactLinkId(shown.card.id),
       where: artifactRecentWhere(place),
-      // Web's "All Artifacts in …" opens the conversation's Files card and is
-      // offered only where the conversation has cards at all
-      // (`ChatPanel.tsx:2211`'s `supportsSideCards`).
-      showAll: ChannelSideCards.enabled(w),
     );
   }
 
@@ -1192,7 +1188,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         body: ArtifactRecentRows(
           shown: recent,
           onOpen: _openRecent,
-          onShowAll: recent.showAll ? _openAllArtifacts : null,
+          onShowAll: _openAllArtifacts,
         ),
       ),
   ];

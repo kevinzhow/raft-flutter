@@ -29,8 +29,6 @@ import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/artifacts/artifact_recent.dart';
 import 'package:raft_flutter/features/artifacts/artifact_session.dart';
 import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
-import 'package:raft_flutter/features/channel_side_flags.dart';
-import 'package:raft_flutter/features/server_rollout_flags.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -86,9 +84,6 @@ void main() {
         SharedPreferences.setMockInitialValues(const {});
         addTearDown(DevicePreferences.reset);
         await DevicePreferences.load();
-        FeatureFlagMemory.write(serverRolloutMemoryScope(w), {
-          ChannelSideFlags.taskV2Key: true,
-        });
         final design = RaftChannel({
           'id': 'c1',
           'name': 'design',
