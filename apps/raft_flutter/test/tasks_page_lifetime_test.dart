@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/tasks_page/tasks_page.dart';
 
 import 'support/tasks_page_harness.dart';
@@ -96,5 +97,47 @@ void main() {
     await t.pump(const Duration(minutes: 1));
     expect(server.countReads.length, read);
     await t.runAsync(w.client.dispose);
+  });
+
+  testWidgets('a page of the previous server leaving after the switch does '
+      'not take the new page off screen', (t) async {
+    final (w, server) = (await t.runAsync(
+      () => tasksFixture(tasks: [pageTask('a1')]),
+    ))!;
+    sizeWindow(t, const Size(1280, 900));
+    Future<void> showIn(int layout) => t.pumpWidget(
+      tasksApp(
+        KeyedSubtree(
+          key: ValueKey(layout),
+          child: TasksPage(
+            controller: w,
+            onOpenTask: (_) {},
+            currentTaskId: null,
+          ),
+        ),
+      ),
+    );
+    await showIn(0);
+    await settleTasks(t);
+
+    // The role changes: the store starts over, and the next page mounts
+    // before the previous server's page goes.
+    w.server = RaftRecord({'id': 's1', 'role': 'admin'});
+    await showIn(1);
+    await settleTasks(t);
+    expect(t.takeException(), isNull);
+
+    final read = server.countReads.length;
+    server.tasks.add(pageTask('a2'));
+    (w.client as TasksClient).emit('task:created', {
+      'serverId': 's1',
+      'task': server.tasks.last,
+    });
+    await t.pump(const Duration(seconds: 10));
+    await settleTasks(t);
+    expect(server.countReads.length, greaterThan(read));
+
+    await t.pumpWidget(const SizedBox());
+    w.dispose();
   });
 }

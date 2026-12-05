@@ -159,6 +159,10 @@ class TasksPageStore extends ChangeNotifier {
     newDoneSince(),
   );
 
+  /// Whether [visit] is the current one: a server or role switch starts a
+  /// new visit, and a page of the old one leaving does not touch it.
+  bool holds(TasksPageVisitState visit) => identical(_visit, visit);
+
   String newDoneSince() => recentDoneSince(_now());
 
   /// Every task row the page holds, by id.
