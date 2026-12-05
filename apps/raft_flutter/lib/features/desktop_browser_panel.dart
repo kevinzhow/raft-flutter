@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -13,6 +14,7 @@ import 'channel_side_web_preview.dart';
 import 'desktop_browser_address.dart';
 import 'desktop_browser_tab_strip.dart';
 import 'desktop_browser_tabs.dart';
+import 'installed_apps.dart';
 
 typedef DesktopBrowserPageEvents = ({
   ValueChanged<BrowserPageState> state,
@@ -47,6 +49,7 @@ class DesktopBrowserPanel extends StatefulWidget {
     this.onShowArtifact,
     this.onExpand,
     this.headWrapper,
+    this.installedApps,
   });
 
   final DesktopBrowserTabs tabs;
@@ -58,6 +61,7 @@ class DesktopBrowserPanel extends StatefulWidget {
   final String? artifactTitle;
   final VoidCallback? onShowArtifact, onExpand;
   final ChannelSideHeadWrapper? headWrapper;
+  final ValueListenable<InstalledAppOrigins>? installedApps;
 
   @override
   State<DesktopBrowserPanel> createState() => _DesktopBrowserPanelState();
@@ -250,6 +254,7 @@ class _DesktopBrowserPanelState extends State<DesktopBrowserPanel> {
         title: '',
         titleSlot: DesktopBrowserTabStrip(
           browser: browser,
+          installedApps: widget.installedApps,
           shown: fit.visible,
           frontWidth: frontWidth,
           onFrontWidth: (width) {

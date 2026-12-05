@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart' show RequestOptions;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart' show addTearDown;
 import 'package:raft_flutter/data/device_preferences.dart';
@@ -5,22 +8,28 @@ import 'package:raft_flutter/data/feature_flag_client_facts.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_web_preview.dart';
+import 'package:raft_flutter/features/installed_apps.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../message_presentation_test.dart' show MessageAdapter, fixture;
 
 /// A member's workspace with channel `c1` on screen, `web_preview_v0`
 /// [flag] (remembered on the device, so the first read already has it), on a
-/// device whose operating system is [os].
+/// device whose operating system is [os]. [appOrigins] answers GET
+/// /integrations/app-origins (else a 404).
 Future<(WorkspaceController, MessageAdapter)> webPreviewFixture({
   bool flag = true,
   String os = 'android',
   bool desktopBrowser = false,
   ValueListenable<bool>? voiceOver,
+  FutureOr<dynamic> Function(RequestOptions request)? appOrigins,
 }) async {
   SharedPreferences.setMockInitialValues({});
   DevicePreferences.adopt(await SharedPreferences.getInstance());
   final (w, api) = await fixture('member');
+  if (appOrigins != null) {
+    api.routes['GET /integrations/app-origins'] = appOrigins;
+  }
   FeatureFlagMemory.write(
     [
       w.client.origin,
@@ -39,9 +48,11 @@ Future<(WorkspaceController, MessageAdapter)> webPreviewFixture({
     operatingSystem: os,
     voiceOver: off,
   );
-  // Read the flag now: its first read asks the server (a 404 here), which
-  // must be over before a widget test starts counting timers.
+  // Read the flag, and in the desktop browser the installed Apps, now: their
+  // first read asks the server (a 404 here), which must be over before a
+  // widget test starts counting timers.
   ChannelSideFlags.of(w);
+  if (desktopBrowser) InstalledApps.of(w);
   await Future<void>.delayed(const Duration(milliseconds: 20));
   return (w, api);
 }

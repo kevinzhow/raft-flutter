@@ -8,6 +8,7 @@ import '../data/workspace_controller.dart';
 import 'artifacts/artifact_message_links.dart' show mayLinkArtifacts;
 import 'channel_side_flags.dart';
 import 'channel_side_web_preview.dart';
+import 'installed_apps.dart';
 
 // Where a web link in a message opens (Web `MessageWebLink`,
 // `store/webLinkOpenPreference.ts`, `WebLinkChoiceDialog`,
@@ -80,7 +81,7 @@ bool webPreviewAvailable(WorkspaceController w) =>
 ///
 /// Not handled: web preview off or no WebView here, a link Raft doesn't show
 /// beside (its own pages, credentials), no channel on screen to open beside,
-/// and a browser choice.
+/// and a browser choice for a link that is not to an installed App.
 Future<bool> openWebLinkByPreference(
   BuildContext context,
   WorkspaceController w,
@@ -91,8 +92,13 @@ Future<bool> openWebLinkByPreference(
   if (!webPreviewAvailable(w)) return false;
   if (webPreviewTarget(href, raftAppHostnames(w)) == null) return false;
   if (webPreviewConversationHost(w, conversationId) == null) return false;
+  // Web WebLinkRouter: a link to an App installed on this Server opens as
+  // that App's tab, whatever How web links open says.
+  final app =
+      desktopBrowserAvailable(w) &&
+      InstalledApps.of(w).value.appFor(href) != null;
   final preference = WebLinkOpenPreferences.instance.value;
-  if (preference == WebLinkOpenPreference.browser) return false;
+  if (!app && preference == WebLinkOpenPreference.browser) return false;
   final opener = FocusManager.instance.primaryFocus;
   void beside() {
     if (!openWebPreviewBeside(
@@ -107,7 +113,7 @@ Future<bool> openWebLinkByPreference(
     }
   }
 
-  if (preference == WebLinkOpenPreference.beside) {
+  if (app || preference == WebLinkOpenPreference.beside) {
     beside();
     return true;
   }
@@ -175,6 +181,9 @@ Listenable? desktopBrowserLinkChanges(
       !WebPreviewStore.of(w).platform.hasDesktopBrowser) {
     return null;
   }
+  // Web WebLinkRouter: where a link can open in the desktop browser, the Apps
+  // installed here are read before one is clicked.
+  InstalledApps.of(w);
   return webPreviewAvailability(w, evaluate: false);
 }
 

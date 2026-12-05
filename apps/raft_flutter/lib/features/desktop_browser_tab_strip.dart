@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'browser_tab_icon.dart';
 import 'channel_side_web_preview.dart';
 import 'desktop_browser_tabs.dart';
+import 'installed_apps.dart';
 
 const _tabMin = 70.0, _tabMax = 168.0, _tabGap = 2.0;
 const _frontTabMin = 60.0;
@@ -110,6 +113,7 @@ class DesktopBrowserTabStrip extends StatefulWidget {
     required this.onSelect,
     required this.onFrontWidth,
     this.frontWidth,
+    this.installedApps,
   });
 
   final DesktopBrowser browser;
@@ -118,6 +122,7 @@ class DesktopBrowserTabStrip extends StatefulWidget {
   final ValueChanged<int> onClose, onSelect;
   final ValueChanged<double> onFrontWidth;
   final double? frontWidth;
+  final ValueListenable<InstalledAppOrigins>? installedApps;
 
   @override
   State<DesktopBrowserTabStrip> createState() => _DesktopBrowserTabStripState();
@@ -261,6 +266,7 @@ class _DesktopBrowserTabStripState extends State<DesktopBrowserTabStrip> {
                               measureKey: tab.id == activeId && room >= _tabMax
                                   ? _front
                                   : null,
+                              installedApps: widget.installedApps,
                             ),
                           ),
                       ],
@@ -340,6 +346,7 @@ class _BrowserTab extends StatefulWidget {
     required this.close,
     required this.select,
     this.measureKey,
+    this.installedApps,
   });
 
   final DesktopBrowserTab tab;
@@ -348,6 +355,7 @@ class _BrowserTab extends StatefulWidget {
   final FocusNode focus;
   final VoidCallback close, select;
   final Key? measureKey;
+  final ValueListenable<InstalledAppOrigins>? installedApps;
 
   @override
   State<_BrowserTab> createState() => _BrowserTabState();
@@ -387,7 +395,13 @@ class _BrowserTabState extends State<_BrowserTab> {
           ? null
           : (size, color, weight) => Opacity(
               opacity: hoverClose ? 0 : 1,
-              child: RaftIcon(_tabGlyph(tab), size: size, color: color),
+              child: BrowserTabIcon(
+                url: tab.url,
+                apps: widget.installedApps,
+                glyph: _tabGlyph(tab),
+                size: size,
+                color: color,
+              ),
             ),
       onPressed: widget.select,
     );

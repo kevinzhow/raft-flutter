@@ -11,6 +11,7 @@ import 'channel_side_web_preview.dart';
 import 'desktop_browser_native_page.dart';
 import 'desktop_browser_panel.dart';
 import 'desktop_browser_tabs.dart';
+import 'installed_apps.dart';
 
 class ChannelBrowserPanes {
   static final _owners = Expando<ChannelBrowserPanes>();
@@ -94,6 +95,7 @@ DesktopBrowserPanel channelBrowserPanel({
     onShowArtifact: onShowArtifact,
     onExpand: onExpand,
     headWrapper: headWrapper,
+    installedApps: InstalledApps.of(workspace),
     pageBuilder: (context, tab, visible, events) => DesktopBrowserNativePage(
       tab: tab,
       visible: visible,
