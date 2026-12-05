@@ -248,7 +248,57 @@ class _AccountConnectionsState extends ManagementState<AccountConnectionsView> {
           ),
           style: recipe.detail,
         ),
+      if (!loading && passwordStateKnown)
+        if (passwordConfigured)
+          RaftSettingsAnchor(
+            id: 'password',
+            child: AccountPasswordEditor(
+              key: ValueKey('password-$authority'),
+              controller: w,
+              onUpdated: reload,
+            ),
+          )
+        else
+          RaftListRowGroup(
+            children: [
+              RaftListRow(
+                variant: RaftListRowVariant.plain,
+                interactive: false,
+                children: [
+                  RaftListRowBody(
+                    children: [
+                      const RaftListRowTitle('Set a password'),
+                      const RaftListRowDescription(
+                        'Add an email and password sign-in method before removing your final connected account.',
+                        wrap: true,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: RaftSpace.x2),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: RaftSettingsRecipeButton(
+                            label: busy
+                                ? 'Sending setup email…'
+                                : 'Set password by email',
+                            variant: RaftButtonRecipeVariant.accent,
+                            onPressed: busy
+                                ? null
+                                : () {
+                                    if (mounted && sourceScope == authority) {
+                                      requestPasswordSetup(sourceScope);
+                                    }
+                                  },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
       if (visible.isNotEmpty) ...[
+        const SizedBox(height: RaftSpace.x6),
         RaftSectionHeader(
           label: raftText(context, 'Connected accounts'),
           icon: const RaftIcon(RaftGlyph.plug, size: 16),
@@ -323,50 +373,7 @@ class _AccountConnectionsState extends ManagementState<AccountConnectionsView> {
               ],
           ],
         ),
-        const SizedBox(height: RaftSpace.x4),
-        const RaftSeparator(),
-        const SizedBox(height: RaftAccountSignInRecipe.gap),
       ],
-      if (!loading && passwordStateKnown)
-        if (passwordConfigured)
-          RaftSettingsAnchor(
-            id: 'password',
-            child: AccountPasswordEditor(
-              key: ValueKey('password-$authority'),
-              controller: w,
-              onUpdated: reload,
-            ),
-          )
-        else ...[
-          Text(raftText(context, 'Set a password'), style: recipe.heading),
-          const SizedBox(height: RaftSpace.x1),
-          Text(
-            raftText(
-              context,
-              'Add an email and password sign-in method before removing your final connected account.',
-            ),
-            style: recipe.passwordDetail,
-          ),
-          const SizedBox(height: RaftAccountSignInRecipe.gap),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: RaftButton(
-              label: raftText(
-                context,
-                busy ? 'Sending setup email…' : 'Set password by email',
-              ),
-              uiVariant: RaftButtonVariant.accent,
-              uiSize: RaftButtonSize.sm,
-              onPressed: busy
-                  ? null
-                  : () {
-                      if (mounted && sourceScope == authority) {
-                        requestPasswordSetup(sourceScope);
-                      }
-                    },
-            ),
-          ),
-        ],
       if (passwordSetupSent)
         Semantics(
           liveRegion: true,

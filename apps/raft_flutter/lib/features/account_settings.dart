@@ -302,8 +302,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
     hydrateProfile();
     final user = controller.client.user, t = RaftTokens.of(context);
     final muted = RaftSettingsText(t).muted;
-    // `border-t-2 border-line-muted theme-brutal:border-black`
-    final divider = Container(height: 2, color: RaftSettingsText(t).edge);
     final card = RaftSettingsProfileCard(
       // AccountSection: the avatar is the way to change it (HumanAvatarEditMenu:
       // pencil veil, Upload a photo / Build an avatar).
@@ -432,10 +430,16 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
             // own `text-xs` alert above the form.
             RaftErrorBanner(profileError!, small: true, bold: true),
           ],
+          if (user?.string('description').isNotEmpty == true) ...[
+            const SizedBox(height: RaftSpace.x3),
+            SelectableText(
+              user!.string('description'),
+              style: RaftTypography.body(t, size: 14, line: 20, color: muted),
+            ),
+          ],
           const SizedBox(height: RaftSpace.x3),
           Align(
             alignment: Alignment.centerLeft,
-            // `size="sm" variant="outline"` + `disabled:opacity-50`.
             child: RaftSettingsRecipeButton(
               key: const Key('account-save-profile'),
               label: profileBusy
@@ -445,8 +449,8 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
                   : 'Save profile',
               glyph: profileSaved && !profileBusy ? RaftGlyph.check : null,
               glyphSize: 14,
-              size: RaftButtonRecipeSize.sm,
-              disabledOpacity: .5,
+              variant: RaftButtonRecipeVariant.accent,
+              size: RaftButtonRecipeSize.md,
               onPressed:
                   profileBusy ||
                       profileName.text.trim().isEmpty ||
@@ -454,44 +458,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
                   ? null
                   : saveProfile,
             ),
-          ),
-          const SizedBox(height: RaftSpace.x3),
-          divider,
-          const SizedBox(height: RaftSpace.x3),
-          AccountConnectionsView(
-            key: ValueKey('account-sign-in-$authority'),
-            controller: controller,
-            inline: true,
-          ),
-          if (user?.string('description').isNotEmpty == true) ...[
-            const SizedBox(height: RaftSpace.x3),
-            SelectableText(
-              user!.string('description'),
-              style: RaftTypography.body(t, size: 14, line: 20, color: muted),
-            ),
-          ],
-          const SizedBox(height: RaftSpace.x3),
-          Wrap(
-            spacing: RaftSpace.x3,
-            runSpacing: RaftSpace.x3,
-            children: [
-              RaftButton(
-                key: const Key('account-display-language'),
-                label: raftText(context, 'Display Language'),
-                secondary: true,
-                onPressed: () => language(context),
-              ),
-              RaftButton(
-                label: raftText(context, 'Edit Profile'),
-                secondary: true,
-                onPressed: () => edit(context),
-              ),
-              RaftButton(
-                label: raftText(context, 'Reading Preferences'),
-                secondary: true,
-                onPressed: () => preferences(context),
-              ),
-            ],
           ),
         ],
       ),
@@ -506,6 +472,12 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
           glyph: RaftGlyph.user,
         ),
         card,
+        const SizedBox(height: RaftSpace.x3),
+        AccountConnectionsView(
+          key: ValueKey('account-sign-in-$authority'),
+          controller: controller,
+          inline: true,
+        ),
         const SizedBox(height: RaftSpace.x6),
         AccountSecuritySections(
           key: ValueKey('account-security-$authority'),
@@ -529,6 +501,30 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
             onLogout: widget.onLogout,
           ),
         ),
+        // Native shortcuts following the shared Account sections.
+        Wrap(
+          spacing: RaftSpace.x3,
+          runSpacing: RaftSpace.x3,
+          children: [
+            RaftButton(
+              key: const Key('account-display-language'),
+              label: raftText(context, 'Display Language'),
+              secondary: true,
+              onPressed: () => language(context),
+            ),
+            RaftButton(
+              label: raftText(context, 'Edit Profile'),
+              secondary: true,
+              onPressed: () => edit(context),
+            ),
+            RaftButton(
+              label: raftText(context, 'Reading Preferences'),
+              secondary: true,
+              onPressed: () => preferences(context),
+            ),
+          ],
+        ),
+        const SizedBox(height: RaftSpace.x6),
         // Delete Account (Web DeleteAccountSection, AccountSection.tsx:648):
         // the danger zone, last on the page.
         RaftSettingsAnchor(
