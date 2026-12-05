@@ -166,7 +166,9 @@ class _AgentStatusChipViewState extends State<AgentStatusChipView> {
     // what is kept, with the way out for whoever may edit the agent. A
     // Computer too old for the suggested replacement opens that Computer's
     // page, where its update is.
-    final openComputer = chip.computerUpdateFirst ? widget.onOpenComputer : null;
+    final openComputer = chip.computerUpdateFirst
+        ? widget.onOpenComputer
+        : null;
     final changeRuntime = chip.computerUpdateFirst
         ? null
         : widget.onChangeModel;

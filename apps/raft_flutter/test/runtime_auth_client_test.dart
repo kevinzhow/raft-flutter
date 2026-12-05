@@ -490,9 +490,7 @@ void main() {
       ];
       await expectLater(
         waiting.logout('s', 'c', 'claude'),
-        throwsA(
-          isA<RaftApiException>().having((e) => e.status, 'status', 409),
-        ),
+        throwsA(isA<RaftApiException>().having((e) => e.status, 'status', 409)),
       );
       views = [
         {
@@ -555,35 +553,35 @@ void main() {
     // Each request waits out the budget the server itself keeps for it, plus
     // the slack for the hop home: a shorter wait would call an answer the
     // Computer can still send an outcome never learned.
-    for (final (what, call, budget) in <(String, Future<Object?> Function(),
-        Duration)>[
-      (
-        'a sign-out',
-        () => waiting.logout('s', 'c', 'claude'),
-        runtimeAuthLogoutRelayBudget,
-      ),
-      (
-        'a limit reset',
-        () => waiting.redeemLimitReset('s', 'c', 'codex', 'key-1'),
-        runtimeLimitResetRelayBudget,
-      ),
-      (
-        "a Claude kind's reset",
-        () => waiting.redeemLimitReset(
-          's',
-          'c',
-          'claude',
-          'key-1',
-          kind: 'five_hour',
-        ),
-        runtimeLimitResetClaudeRelayBudget,
-      ),
-      (
-        'a read of Claude resets',
-        () => waiting.readLimitResets('s', 'c', consent: false),
-        runtimeLimitResetClaudeRelayBudget,
-      ),
-    ]) {
+    for (final (what, call, budget)
+        in <(String, Future<Object?> Function(), Duration)>[
+          (
+            'a sign-out',
+            () => waiting.logout('s', 'c', 'claude'),
+            runtimeAuthLogoutRelayBudget,
+          ),
+          (
+            'a limit reset',
+            () => waiting.redeemLimitReset('s', 'c', 'codex', 'key-1'),
+            runtimeLimitResetRelayBudget,
+          ),
+          (
+            "a Claude kind's reset",
+            () => waiting.redeemLimitReset(
+              's',
+              'c',
+              'claude',
+              'key-1',
+              kind: 'five_hour',
+            ),
+            runtimeLimitResetClaudeRelayBudget,
+          ),
+          (
+            'a read of Claude resets',
+            () => waiting.readLimitResets('s', 'c', consent: false),
+            runtimeLimitResetClaudeRelayBudget,
+          ),
+        ]) {
       test('$what waits out its own relay budget and the slack', () async {
         await expectLater(call(), throwsA(isA<RaftApiException>()));
         final waited = now.difference(started);
@@ -611,26 +609,33 @@ void main() {
       expect(gets, hasLength(1));
     });
 
-    test('a limit reset waits on the Computer and keeps its snapshot',
-        () async {
-      views = [
-        {
-          'state': 'done',
-          'status': 200,
-          'body': {
-            'result': {'kind': 'reset'},
-            'snapshot': {'accounts': <Object>[]},
+    test(
+      'a limit reset waits on the Computer and keeps its snapshot',
+      () async {
+        views = [
+          {
+            'state': 'done',
+            'status': 200,
+            'body': {
+              'result': {'kind': 'reset'},
+              'snapshot': {'accounts': <Object>[]},
+            },
           },
-        },
-      ];
-      final answer = await waiting.redeemLimitReset('s', 'c', 'codex', 'key-1');
-      expect(answer.result['kind'], 'reset');
-      expect(answer.snapshot, isNotNull);
-      expect(posts.single.$2, {
-        'idempotencyKey': 'key-1',
-        'respondAsync': true,
-      });
-    });
+        ];
+        final answer = await waiting.redeemLimitReset(
+          's',
+          'c',
+          'codex',
+          'key-1',
+        );
+        expect(answer.result['kind'], 'reset');
+        expect(answer.snapshot, isNotNull);
+        expect(posts.single.$2, {
+          'idempotencyKey': 'key-1',
+          'respondAsync': true,
+        });
+      },
+    );
   });
 
   group('the usage client', () {

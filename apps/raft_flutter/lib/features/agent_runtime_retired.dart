@@ -66,11 +66,8 @@ String runtimeRetiredDetail(String runtime, bool computerUpdateFirst) {
     return "The old Kimi CLI is retired, so this agent can't start. This Computer is too old to run Kimi Code: update the Computer first, then switch the runtime in the agent's settings. Its workspace and MEMORY.md are kept; the conversation starts fresh.";
   }
   return switch (runtime) {
-    'kimi' =>
-      "The old Kimi CLI is retired, so this agent can't start. Switch its runtime to Kimi Code in the agent's settings to keep using it. Its workspace and MEMORY.md are kept; the conversation starts fresh.",
-    'gemini' =>
-      "Gemini CLI is retired, so this agent can't start. Switch it to Antigravity or another runtime in the agent's settings to keep using it. Its workspace and MEMORY.md are kept; the conversation starts fresh.",
-    _ =>
-      "GitHub Copilot CLI is retired, so this agent can't start. Switch it to another runtime in the agent's settings to keep using it. Its workspace and MEMORY.md are kept; the conversation starts fresh.",
+    'kimi' => "The old Kimi CLI is retired, so this agent can't start. Switch its runtime to Kimi Code in the agent's settings to keep using it. Its workspace and MEMORY.md are kept; the conversation starts fresh.",
+    'gemini' => "Gemini CLI is retired, so this agent can't start. Switch it to Antigravity or another runtime in the agent's settings to keep using it. Its workspace and MEMORY.md are kept; the conversation starts fresh.",
+    _ => "GitHub Copilot CLI is retired, so this agent can't start. Switch it to another runtime in the agent's settings to keep using it. Its workspace and MEMORY.md are kept; the conversation starts fresh.",
   };
 }

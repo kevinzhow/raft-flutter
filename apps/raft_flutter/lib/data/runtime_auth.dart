@@ -366,9 +366,8 @@ class RuntimeAuthClient {
   }) : now = now ?? DateTime.now,
        sleep = sleep ?? _wait;
 
-  static Future<void> _wait(Duration duration) => Future<void>.delayed(
-    duration,
-  );
+  static Future<void> _wait(Duration duration) =>
+      Future<void>.delayed(duration);
 
   static const cacheFor = Duration(seconds: 30);
   static const updatedEvent = 'machine:runtime_auth:updated';

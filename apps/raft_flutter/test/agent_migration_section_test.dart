@@ -138,6 +138,7 @@ void main() {
     transport = _Transport();
     opened = [];
   });
+
   /// Leaves the agent and opens it again, so nothing of the first visit's
   /// widget state can carry over.
   Future<void> reopen(WidgetTester tester) async {
@@ -145,7 +146,6 @@ void main() {
     await tester.pumpAndSettle();
     await mount(tester);
   }
-
 
   final migrate = find.widgetWithText(RaftButton, 'Move to Another Computer');
   final dialogMigrate = find.descendant(

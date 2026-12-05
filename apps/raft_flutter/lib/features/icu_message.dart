@@ -22,7 +22,8 @@ String icuText(
   return expandIcuMessage(
     message,
     values,
-    oneForm: language != 'zh-cn',
+    // A catalog miss shows the English words, so it takes English plurals.
+    oneForm: language != 'zh-cn' || message == source,
     // `#` and `{n, number}` carry the active locale's digit grouping in every
     // language, as Web's `formatMessage` does: an English "30784" reads
     // "30,784" there too (runtimeUsageCredits.ts:22). A catalog miss shows the
