@@ -7,6 +7,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/raft_navigation_history.dart';
 import 'package:raft_flutter/features/conversation_panel.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
+import 'package:raft_flutter/features/channel_side_tasks_panel.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -111,7 +112,7 @@ void main() {
               // message: this entry point is the card's.
               await t.tap(
                 find.descendant(
-                  of: find.byKey(const ValueKey('channel-tasks-list')),
+                  of: find.byType(ChannelSideTasksPanel),
                   matching: find.text('Scoped actual task'),
                 ),
               );
