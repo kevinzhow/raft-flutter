@@ -29,6 +29,7 @@ class RaftSettingsDestination {
     this.attached = true,
     this.ownHeader = false,
     this.contentColor,
+    this.desktopContentTop = RaftSpace.x4,
     this.headerIcon = false,
     this.semanticLabel,
     this.trailingText,
@@ -56,7 +57,8 @@ class RaftSettingsDestination {
        attached = true,
        ownHeader = false,
        headerIcon = false,
-       contentColor = null;
+       contentColor = null,
+       desktopContentTop = RaftSpace.x4;
   final String id, label, group;
 
   /// The Web message id [label] means; see RaftSettingsNavEntry.labelKey.
@@ -94,6 +96,9 @@ class RaftSettingsDestination {
 
   /// Content surface override (RaftSettingsPanelFrame.contentColor).
   final Color Function(RaftTokens)? contentColor;
+
+  /// Top inset for this tab in the wide fine-pointer layout.
+  final double desktopContentTop;
 
   /// Panel title (SETTINGS_TAB_TITLE_ID) when it differs from the nav label.
   final String? title;
@@ -408,9 +413,9 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
     final pageId = subPage?.id ?? active.id;
     final pageBuilder = subPage == null ? active.builder! : widget.subPageBody!;
     final contentInset = !mobile && RaftInteraction.of(context).pointer
-        ? const EdgeInsets.fromLTRB(
+        ? EdgeInsets.fromLTRB(
             RaftDesktopMetrics.pageInset,
-            RaftDesktopMetrics.pageTop,
+            subPage == null ? active.desktopContentTop : RaftSpace.x4,
             RaftDesktopMetrics.pageInset,
             RaftDesktopMetrics.pageInset,
           )
