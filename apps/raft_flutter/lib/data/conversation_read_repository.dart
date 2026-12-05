@@ -417,7 +417,8 @@ class ConversationReadRepository {
   /// rather than replaced with this device's clock (Web substitutes
   /// `new Date()`; the sidebar sorts by server time only).
   void noteChannelActivity(String channelId, Object? createdAt) {
-    final stamp = DateTime.tryParse('$createdAt');
+    if (createdAt is! String) return;
+    final stamp = DateTime.tryParse(createdAt);
     if (stamp == null) return;
     final held = channelActivity[channelId];
     if (held == null || stamp.isAfter(held)) channelActivity[channelId] = stamp;
