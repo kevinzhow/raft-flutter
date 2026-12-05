@@ -1238,7 +1238,84 @@ void main() {
     });
   });
 
-  group('the dialog, step by step', () {});
+  group('the dialog, step by step', () {
+    testWidgets('too many wrong passwords: the dialog says until when', (
+      t,
+    ) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list()),
+        'POST /me/data-exports': (data) =>
+            data is Map && data['password'] != null
+            ? (
+                429,
+                {
+                  'error': 'Too many wrong passwords.',
+                  'code': 'reauth_locked',
+                  'details': {'lockedUntil': '2026-11-10T10:30:00.000Z'},
+                },
+              )
+            : (
+                403,
+                {
+                  'error': "Confirm it's you.",
+                  'code': 'reauth_required',
+                  'details': {
+                    'methods': ['password'],
+                  },
+                },
+              ),
+      });
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(RaftTextInput).last, 'wrong');
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('after .'), findsNothing);
+      expect(
+        find.textContaining(
+          RegExp(r'Too many wrong passwords\. Try again after \S*\d'),
+        ),
+        findsOne,
+      );
+    });
+
+    testWidgets('locked with no time sent: still a whole sentence', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list()),
+        'POST /me/data-exports': (data) =>
+            data is Map && data['password'] != null
+            ? (
+                429,
+                {'error': 'Too many wrong passwords.', 'code': 'reauth_locked'},
+              )
+            : (
+                403,
+                {
+                  'error': "Confirm it's you.",
+                  'code': 'reauth_required',
+                  'details': {
+                    'methods': ['password'],
+                  },
+                },
+              ),
+      });
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(RaftTextInput).last, 'wrong');
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('after .'), findsNothing);
+      expect(find.text('Too many requests. Try again later.'), findsOne);
+    });
+  });
 
   group('what a row keeps saying', () {});
 

@@ -28,11 +28,14 @@ String secondFactorFailureText(
 ) {
   final failure = SecondFactorFailure.of(error);
   String tr(String s) => raftText(context, s);
-  String locked(String template) => raftFormat(context, template, {
-    'time': failure.lockedUntil == null
-        ? ''
-        : secondFactorClock(context, client, failure.lockedUntil!),
-  });
+  // Without the time the lock ends, the sentence cannot say "after ...":
+  // a whole sentence without it instead.
+  String locked(String template) => switch (failure.lockedUntil) {
+    final until? => raftFormat(context, template, {
+      'time': secondFactorClock(context, client, until),
+    }),
+    null => tr('Too many requests. Try again later.'),
+  };
   return switch (failure.code) {
     'second_factor_code_invalid' => tr(
       kind == SecondFactorAnswerKind.backupCode

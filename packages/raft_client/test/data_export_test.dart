@@ -601,6 +601,33 @@ void main() {
       },
     );
 
+    test('too many wrong passwords: when the lock ends, from inside the '
+        'details', () async {
+      final (client, _) = await _client(
+        (_) => (
+          429,
+          {
+            'error': 'Too many wrong passwords.',
+            'code': 'reauth_locked',
+            'details': {'lockedUntil': '2026-11-10T10:30:00.000Z'},
+          },
+        ),
+      );
+      try {
+        await client.requestDataExport(
+          personal,
+          const PersonalDataExportScope(),
+          proof: const DataExportProof.password('x'),
+        );
+        fail('the request should have been refused');
+      } catch (error) {
+        expect(
+          SecondFactorFailure.of(error).lockedUntil,
+          DateTime.utc(2026, 11, 10, 10, 30),
+        );
+      }
+    });
+
     test('a refusal sent to a file request still says why', () async {
       // Dio hands a refused bytes request its body as bytes: the client reads
       // the JSON back, so the row can say "this sign-in is under a day old"
