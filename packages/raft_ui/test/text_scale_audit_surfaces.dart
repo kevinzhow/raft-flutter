@@ -34,6 +34,7 @@ import 'package:raft_ui/combobox_previews.dart';
 import 'package:raft_ui/collapsible_section_previews.dart';
 import 'package:raft_ui/comment_card_previews.dart';
 import 'package:raft_ui/composer_expand_previews.dart';
+import 'package:raft_ui/composer_quote_chip_previews.dart';
 import 'package:raft_ui/computer_connection_previews.dart';
 import 'package:raft_ui/conversation_card_previews.dart';
 import 'package:raft_ui/danger_action_previews.dart';
@@ -679,6 +680,13 @@ final auditSurfaces = <AuditSurface>[
     'Composer task action',
     composerTaskActionPreview,
     Size(640, 440),
+    representative: true,
+  ),
+  AuditSurface(
+    'composerQuoteChipPreview',
+    'Composer quote chip',
+    composerQuoteChipPreview,
+    Size(390, 140),
     representative: true,
   ),
   AuditSurface(
