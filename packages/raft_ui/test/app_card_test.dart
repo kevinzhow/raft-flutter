@@ -1,6 +1,7 @@
 // Web 1.45 features/apps/AppCard.tsx: the Apps page's one card, in its
 // Yours and Discover variants.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -213,5 +214,32 @@ void main() {
         lessThanOrEqualTo(linear.bottom),
       );
     }
+  });
+
+  testWidgets('two description lines fit at a larger text size', (
+    tester,
+  ) async {
+    const long =
+        'A longer description that wraps at narrow widths and keeps each grid '
+        'pair the same height, then wraps once more.';
+    await _pump(
+      tester,
+      const MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(1.3)),
+        child: RaftAppCard(name: 'Linear', initials: 'LI', description: long),
+      ),
+      width: 320,
+    );
+    final text = find.byKey(const ValueKey('app-card-description'));
+    final box = find.ancestor(of: text, matching: find.byType(SizedBox)).first;
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(of: text, matching: find.byType(RichText)),
+    );
+    expect(paragraph.didExceedMaxLines, isTrue);
+    // Its two lines, at their own height, fit the box.
+    expect(
+      paragraph.getMinIntrinsicHeight(paragraph.size.width),
+      lessThanOrEqualTo(tester.getSize(box).height),
+    );
   });
 }

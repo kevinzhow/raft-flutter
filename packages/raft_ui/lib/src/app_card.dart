@@ -200,9 +200,13 @@ class RaftAppCard extends StatelessWidget {
               ),
           ],
         ),
-        // Two lines, always: a short description keeps the card's height.
+        // Two lines, always: a short description keeps the card's height
+        // (`2lh`, at the reader's text size).
         SizedBox(
-          height: 2 * (small.fontSize! * small.height!),
+          height:
+              2 *
+              MediaQuery.textScalerOf(context).scale(small.fontSize!) *
+              small.height!,
           child: descriptionText.isEmpty
               ? null
               : Text(
