@@ -106,36 +106,45 @@ void main() {
   );
 
   group('the list', () {
-    test('the person\'s own: no server attached, and junk rows dropped', () async {
-      final (client, adapter) = await _client(
-        (_) => (
-          200,
-          {
-            'exports': [
-              _ready,
-              {'id': 'x', 'status': 'nonsense', 'createdAt': '2026-11-10'},
-              {'status': 'ready', 'createdAt': '2026-11-10'},
-            ],
-            'available': true,
-            'nextAllowedAt': '2026-11-17T10:00:00.000Z',
-            'contextServerIds': ['66666666-6666-4666-8666-666666666666', 7],
-          },
-        ),
-      );
-      final list = (await client.listDataExports(personal))!;
-      expect(adapter.calls.single.method, 'GET');
-      expect(adapter.calls.single.path, '/me/data-exports');
-      expect(adapter.calls.single.headers.containsKey('X-Server-Id'), isFalse);
-      expect(list.available, isTrue);
-      expect(list.exports.single.id, _ready['id']);
-      expect(list.exports.single.status, DataExportStatus.ready);
-      expect(list.exports.single.sizeBytes, 2048);
-      expect(list.exports.single.volumes.single.index, 1);
-      expect(list.exports.single.expiresAt!.toUtc(), DateTime.utc(2026, 11, 17, 10));
-      expect(list.nextAllowedAt!.toUtc(), DateTime.utc(2026, 11, 17, 10));
-      expect(list.contextServerIds, ['66666666-6666-4666-8666-666666666666']);
-      expect(list.closed, isFalse);
-    });
+    test(
+      'the person\'s own: no server attached, and junk rows dropped',
+      () async {
+        final (client, adapter) = await _client(
+          (_) => (
+            200,
+            {
+              'exports': [
+                _ready,
+                {'id': 'x', 'status': 'nonsense', 'createdAt': '2026-11-10'},
+                {'status': 'ready', 'createdAt': '2026-11-10'},
+              ],
+              'available': true,
+              'nextAllowedAt': '2026-11-17T10:00:00.000Z',
+              'contextServerIds': ['66666666-6666-4666-8666-666666666666', 7],
+            },
+          ),
+        );
+        final list = (await client.listDataExports(personal))!;
+        expect(adapter.calls.single.method, 'GET');
+        expect(adapter.calls.single.path, '/me/data-exports');
+        expect(
+          adapter.calls.single.headers.containsKey('X-Server-Id'),
+          isFalse,
+        );
+        expect(list.available, isTrue);
+        expect(list.exports.single.id, _ready['id']);
+        expect(list.exports.single.status, DataExportStatus.ready);
+        expect(list.exports.single.sizeBytes, 2048);
+        expect(list.exports.single.volumes.single.index, 1);
+        expect(
+          list.exports.single.expiresAt!.toUtc(),
+          DateTime.utc(2026, 11, 17, 10),
+        );
+        expect(list.nextAllowedAt!.toUtc(), DateTime.utc(2026, 11, 17, 10));
+        expect(list.contextServerIds, ['66666666-6666-4666-8666-666666666666']);
+        expect(list.closed, isFalse);
+      },
+    );
 
     test('data export off here (404): no list at all', () async {
       final (client, _) = await _client((_) => (404, _refusal('not_found')));
@@ -150,17 +159,23 @@ void main() {
       );
     });
 
-    test('a server\'s: its mount, its id attached, and closed read back', () async {
-      final (client, adapter) = await _client(
-        (_) => (200, {'exports': [], 'available': true, 'closed': true}),
-      );
-      final list = (await client.listDataExports(server))!;
-      expect(adapter.calls.single.path, '/servers/${server.serverId}/data-exports');
-      expect(adapter.calls.single.headers['X-Server-Id'], server.serverId);
-      expect(list.closed, isTrue);
-      expect(list.exports, isEmpty);
-      expect(list.nextAllowedAt, isNull);
-    });
+    test(
+      'a server\'s: its mount, its id attached, and closed read back',
+      () async {
+        final (client, adapter) = await _client(
+          (_) => (200, {'exports': [], 'available': true, 'closed': true}),
+        );
+        final list = (await client.listDataExports(server))!;
+        expect(
+          adapter.calls.single.path,
+          '/servers/${server.serverId}/data-exports',
+        );
+        expect(adapter.calls.single.headers['X-Server-Id'], server.serverId);
+        expect(list.closed, isTrue);
+        expect(list.exports, isEmpty);
+        expect(list.nextAllowedAt, isNull);
+      },
+    );
   });
 
   group('asking for one', () {
@@ -232,7 +247,10 @@ void main() {
           fullHistoryAfterClose: true,
         ),
       );
-      expect(adapter.calls.single.path, '/servers/${server.serverId}/data-exports');
+      expect(
+        adapter.calls.single.path,
+        '/servers/${server.serverId}/data-exports',
+      );
       expect(adapter.calls.single.headers['X-Server-Id'], server.serverId);
       expect(adapter.calls.single.data, {
         'scope': {'includeFiles': true, 'fullHistoryAfterClose': true},
@@ -283,7 +301,9 @@ void main() {
           403,
           'reauth_required',
           extra: {
-            'details': {'methods': ['password', 'email_code']},
+            'details': {
+              'methods': ['password', 'email_code'],
+            },
           },
         )).kind,
         DataExportRefusalKind.reauthPassword,
@@ -293,7 +313,9 @@ void main() {
           409,
           'email_code_not_available',
           extra: {
-            'details': {'methods': ['email_code']},
+            'details': {
+              'methods': ['email_code'],
+            },
           },
         )).kind,
         DataExportRefusalKind.reauthEmailCode,
@@ -337,7 +359,10 @@ void main() {
         (await refusalOf(500, 'something_else')).kind,
         DataExportRefusalKind.failed,
       );
-      expect(DataExportRefusal.of('not an error').kind, DataExportRefusalKind.failed);
+      expect(
+        DataExportRefusal.of('not an error').kind,
+        DataExportRefusalKind.failed,
+      );
     });
 
     test('the wait says when, from the seconds the server sent', () async {
@@ -361,16 +386,18 @@ void main() {
       }
     });
 
-    test('a wait the server did not name leaves the day out, as Web does',
-        () async {
-      final refusal = await refusalOf(429, 'data_export_cooldown');
-      expect(refusal.kind, DataExportRefusalKind.cooldown);
-      expect(
-        refusal.retryAt,
-        isNull,
-        reason: 'the 429 default is the client\'s, not the server\'s word',
-      );
-    });
+    test(
+      'a wait the server did not name leaves the day out, as Web does',
+      () async {
+        final refusal = await refusalOf(429, 'data_export_cooldown');
+        expect(refusal.kind, DataExportRefusalKind.cooldown);
+        expect(
+          refusal.retryAt,
+          isNull,
+          reason: 'the 429 default is the client\'s, not the server\'s word',
+        );
+      },
+    );
 
     test('the methods beside the details are read too', () async {
       final refusal = await refusalOf(
@@ -384,27 +411,29 @@ void main() {
       expect(refusal.kind, DataExportRefusalKind.reauthPassword);
     });
 
-    test('a refusal is shown at once, not waited out and asked again',
-        () async {
-      // The server answers these with 429 and repeats the wait in
-      // `Retry-After`; the client's pacing would sleep it out and send the
-      // same proof twice more, while Web asks once and shows the refusal.
-      for (final answer in [
-        _refusal('data_export_cooldown', extra: {'retryAfterSeconds': 20}),
-        _refusal('second_factor_locked'),
-      ]) {
-        final (client, adapter) = await _client((_) => (429, answer));
-        await expectLater(
-          client.requestDataExport(
-            personal,
-            const PersonalDataExportScope(),
-            proof: const DataExportProof.password('hunter2'),
-          ),
-          throwsA(isA<RaftApiException>()),
-        );
-        expect(adapter.calls, hasLength(1), reason: 'asked once: $answer');
-      }
-    });
+    test(
+      'a refusal is shown at once, not waited out and asked again',
+      () async {
+        // The server answers these with 429 and repeats the wait in
+        // `Retry-After`; the client's pacing would sleep it out and send the
+        // same proof twice more, while Web asks once and shows the refusal.
+        for (final answer in [
+          _refusal('data_export_cooldown', extra: {'retryAfterSeconds': 20}),
+          _refusal('second_factor_locked'),
+        ]) {
+          final (client, adapter) = await _client((_) => (429, answer));
+          await expectLater(
+            client.requestDataExport(
+              personal,
+              const PersonalDataExportScope(),
+              proof: const DataExportProof.password('hunter2'),
+            ),
+            throwsA(isA<RaftApiException>()),
+          );
+          expect(adapter.calls, hasLength(1), reason: 'asked once: $answer');
+        }
+      },
+    );
 
     test('a code that went out a moment ago is not asked for twice', () async {
       final (client, adapter) = await _client(
@@ -421,7 +450,8 @@ void main() {
   group('the download', () {
     test('a signed link comes back as a link', () async {
       final (client, adapter) = await _client(
-        (_) => (200, {'url': 'https://exports.example.invalid/one.zip?signed=1'}),
+        (_) =>
+            (200, {'url': 'https://exports.example.invalid/one.zip?signed=1'}),
       );
       final answer = await client.downloadDataExportVolume(
         personal,
@@ -457,20 +487,23 @@ void main() {
       );
     });
 
-    test('a link to this server, written without one, is read against it', () async {
-      final (client, _) = await _client(
-        (_) => (200, {'url': '/exports/one.zip?signed=1'}),
-      );
-      final answer = await client.downloadDataExportVolume(personal, 'e1', 1);
-      expect(
-        answer,
-        isA<DataExportDownloadLink>().having(
-          (l) => l.url,
-          'url',
-          'https://example.invalid/exports/one.zip?signed=1',
-        ),
-      );
-    });
+    test(
+      'a link to this server, written without one, is read against it',
+      () async {
+        final (client, _) = await _client(
+          (_) => (200, {'url': '/exports/one.zip?signed=1'}),
+        );
+        final answer = await client.downloadDataExportVolume(personal, 'e1', 1);
+        expect(
+          answer,
+          isA<DataExportDownloadLink>().having(
+            (l) => l.url,
+            'url',
+            'https://example.invalid/exports/one.zip?signed=1',
+          ),
+        );
+      },
+    );
 
     test('a link to anywhere else is refused, not opened', () async {
       for (final url in [

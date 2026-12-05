@@ -14,8 +14,7 @@ const Map<String, String> zhCatalogDataExport = <String, String>{
   "You can export your data once every 7 days. You can ask again on {date}.":
       "每 7 天可以导出一次数据。{date}起可以再次申请。",
   // The dialog that asks for one (dataExport/DataExportRequestDialog.tsx).
-  "Not included: other people's files and app data such as tasks and Artifacts. Other people's messages only when you include them, in the servers whose owner allows it. For anything else, write to us.":
-      "不包含别人的文件和各应用的数据（例如任务和 Artifact）。别人的消息只在你选择包含、且服务器所有者允许时才会导出。需要其他数据请联系我们。",
+  "Not included: other people's files and app data such as tasks and Artifacts. Other people's messages only when you include them, in the servers whose owner allows it. For anything else, write to us.": "不包含别人的文件和各应用的数据（例如任务和 Artifact）。别人的消息只在你选择包含、且服务器所有者允许时才会导出。需要其他数据请联系我们。",
   "Servers to export": "要导出的服务器",
   "All my servers": "我所在的所有服务器",
   "Only the servers I choose": "只导出我选的服务器",

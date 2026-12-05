@@ -211,14 +211,16 @@ Map<String, _Answer> _routes({
   'POST /servers/s1/data-exports': (_) => (202, {'export': _item()}),
   'GET /servers/s1/data-export-settings': (_) => (
     200,
-    settings ??
-        const {'memberContextExportEnabled': false, 'canManage': true},
+    settings ?? const {'memberContextExportEnabled': false, 'canManage': true},
   ),
-  'PATCH /servers/s1/data-export-settings': (data) => (200, {
-    'memberContextExportEnabled':
-        data is Map && data['memberContextExportEnabled'] == true,
-    'canManage': true,
-  }),
+  'PATCH /servers/s1/data-export-settings': (data) => (
+    200,
+    {
+      'memberContextExportEnabled':
+          data is Map && data['memberContextExportEnabled'] == true,
+      'canManage': true,
+    },
+  ),
   ...extra,
 };
 
@@ -257,8 +259,10 @@ Future<void> _pump(
       theme: raftTheme(dark: dark),
       // The boundary sits above the navigator, so a shot holds the dialog too,
       // not only the page under it.
-      builder: (context, child) =>
-          RepaintBoundary(key: capture, child: RaftToastHost(child: child!)),
+      builder: (context, child) => RepaintBoundary(
+        key: capture,
+        child: RaftToastHost(child: child!),
+      ),
       home: Scaffold(
         body: SingleChildScrollView(
           child: AdministrationView(
@@ -401,10 +405,8 @@ void main() {
       final (w, _) = _workspace(
         _routes(
           extra: {
-            'PATCH /servers/s1/data-export-settings': (_) => (
-              403,
-              {'error': 'No', 'code': 'forbidden'},
-            ),
+            'PATCH /servers/s1/data-export-settings': (_) =>
+                (403, {'error': 'No', 'code': 'forbidden'}),
           },
         ),
       );
@@ -438,10 +440,7 @@ void main() {
         find.textContaining('The messages in public channels, with their'),
         findsOne,
       );
-      expect(
-        find.textContaining('Not included: private channels'),
-        findsOne,
-      );
+      expect(find.textContaining('Not included: private channels'), findsOne);
       await t.tap(
         find.byKey(const ValueKey('server-data-export-include-files')),
       );
@@ -466,11 +465,14 @@ void main() {
       final (w, _) = _workspace(
         _routes(
           extra: {
-            'GET /servers/s1/data-exports/summary': (_) => (200, {
-              ..._summary(publicChannels: 1, messages: 5000, files: 100),
-              'messagesCapped': true,
-              'filesCapped': true,
-            }),
+            'GET /servers/s1/data-exports/summary': (_) => (
+              200,
+              {
+                ..._summary(publicChannels: 1, messages: 5000, files: 100),
+                'messagesCapped': true,
+                'filesCapped': true,
+              },
+            ),
           },
         ),
       );
@@ -510,10 +512,8 @@ void main() {
       final (w, adapter) = _workspace(
         _routes(
           extra: {
-            'GET /servers/s1/data-exports/summary': (_) => (
-              500,
-              {'error': 'Nope', 'code': 'server_error'},
-            ),
+            'GET /servers/s1/data-exports/summary': (_) =>
+                (500, {'error': 'Nope', 'code': 'server_error'}),
           },
         ),
       );
@@ -537,10 +537,7 @@ void main() {
           extra: {
             'POST /servers/s1/data-exports': (_) => (
               403,
-              {
-                'error': 'Owners only.',
-                'code': 'data_export_owner_only',
-              },
+              {'error': 'Owners only.', 'code': 'data_export_owner_only'},
             ),
           },
         ),
@@ -565,10 +562,7 @@ void main() {
           extra: {
             'POST /servers/s1/data-exports': (_) => (
               409,
-              {
-                'error': 'Too late.',
-                'code': 'data_export_window_over',
-              },
+              {'error': 'Too late.', 'code': 'data_export_window_over'},
             ),
           },
         ),
@@ -606,7 +600,9 @@ void main() {
     testWidgets("couldn't be prepared: the 24 hours do not count it, so "
         'Export is offered again', (t) async {
       final (w, _) = _workspace(
-        _routes(list: _list(exports: [_item(status: 'failed')])),
+        _routes(
+          list: _list(exports: [_item(status: 'failed')]),
+        ),
       );
       await _pump(t, w);
       expect(
@@ -620,10 +616,7 @@ void main() {
     testWidgets('ready: its size, the day it goes, and Download', (t) async {
       final (w, _) = _workspace(_routes(list: _list(exports: [_item()])));
       await _pump(t, w);
-      expect(
-        find.text('Ready · 4.0 KB · Deleted on November 17'),
-        findsOne,
-      );
+      expect(find.text('Ready · 4.0 KB · Deleted on November 17'), findsOne);
       expect(
         find.byKey(const ValueKey('data-export-download-$_exportId-1')),
         findsOne,
@@ -732,7 +725,10 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(_request);
         await t.pumpAndSettle();
-        expect(find.byKey(const ValueKey('data-export-dialog-scope')), findsOne);
+        expect(
+          find.byKey(const ValueKey('data-export-dialog-scope')),
+          findsOne,
+        );
         await _shot(t, capture, 'server-dialog-$theme');
         await t.pumpWidget(const SizedBox());
       });

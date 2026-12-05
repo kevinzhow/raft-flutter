@@ -50,6 +50,7 @@ Future<bool?> showDataExportRequest(
   BuildContext context, {
   required WorkspaceController controller,
   required DataExportMount mount,
+
   /// Localized by the caller.
   required String title,
   required DataExportScopeStep scope,
@@ -337,107 +338,103 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
 
   List<Widget> scopeChildren(BuildContext context, bool working) =>
       switch (widget.scope) {
-        PersonalDataExportScopeStep(
-          :final servers,
-          :final contextServerIds,
-        ) => [
-          RaftDialogDescription(
-            raftText(
-              context,
-              "Not included: other people's files and app data such as tasks and Artifacts. Other people's messages only when you include them, in the servers whose owner allows it. For anything else, write to us.",
+        PersonalDataExportScopeStep(:final servers, :final contextServerIds) =>
+          [
+            RaftDialogDescription(
+              raftText(
+                context,
+                "Not included: other people's files and app data such as tasks and Artifacts. Other people's messages only when you include them, in the servers whose owner allows it. For anything else, write to us.",
+              ),
             ),
-          ),
-          RaftField(
-            label: raftText(context, 'Servers to export'),
-            child: RaftRadioGroup<bool>(
-              value: allServers,
-              onChanged: working
-                  ? null
-                  : (value) => setState(() {
-                      allServers = value;
-                      scopeError = null;
-                    }),
-              children: [
-                RaftRadioGroupItem<bool>(
-                  key: const ValueKey('data-export-scope-all'),
-                  value: true,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  child: Text(raftText(context, 'All my servers')),
-                ),
-                RaftRadioGroupItem<bool>(
-                  key: const ValueKey('data-export-scope-chosen'),
-                  value: false,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  child: Text(
-                    raftText(context, 'Only the servers I choose'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (!allServers)
             RaftField(
-              key: const ValueKey('data-export-servers'),
-              label: raftText(context, 'Servers'),
-              error: scopeError,
-              // Nothing matches what was typed (Web `ChoiceList`
-              // `noMatchLabel`).
-              hint: matching(servers).isEmpty
-                  ? raftText(context, 'No matches')
-                  : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                spacing: RaftSpace.x2,
+              label: raftText(context, 'Servers to export'),
+              child: RaftRadioGroup<bool>(
+                value: allServers,
+                onChanged: working
+                    ? null
+                    : (value) => setState(() {
+                        allServers = value;
+                        scopeError = null;
+                      }),
                 children: [
-                  RaftSearchInput(
-                    controller: search,
-                    focusNode: searchFocus,
-                    hint: raftText(context, 'Search servers'),
-                    clearLabel: raftText(context, 'Clear search'),
-                    onClear: () => setState(search.clear),
-                    onChanged: (_) => setState(() {}),
+                  RaftRadioGroupItem<bool>(
+                    key: const ValueKey('data-export-scope-all'),
+                    value: true,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Text(raftText(context, 'All my servers')),
                   ),
-                  for (final server in matching(servers))
-                    RaftCheckboxRow(
-                      key: ValueKey('data-export-server-${server.id}'),
-                      title: server.name,
-                      value: chosen.contains(server.id),
-                      onChanged: working
-                          ? null
-                          : (on) => setState(() {
-                              scopeError = null;
-                              if (on == true) {
-                                chosen.add(server.id);
-                              } else {
-                                chosen.remove(server.id);
-                              }
-                            }),
-                    ),
+                  RaftRadioGroupItem<bool>(
+                    key: const ValueKey('data-export-scope-chosen'),
+                    value: false,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Text(raftText(context, 'Only the servers I choose')),
+                  ),
                 ],
               ),
             ),
-          RaftCheckboxRow(
-            key: const ValueKey('data-export-include-files'),
-            title: raftText(context, 'Include the files I uploaded'),
-            value: includeFiles,
-            onChanged: working
-                ? null
-                : (on) => setState(() => includeFiles = on == true),
-          ),
-          if (contextOffered(contextServerIds))
-            RaftCheckboxRow(
-              key: const ValueKey('data-export-include-context'),
-              title: raftText(
-                context,
-                "Include other people's messages where allowed",
+            if (!allServers)
+              RaftField(
+                key: const ValueKey('data-export-servers'),
+                label: raftText(context, 'Servers'),
+                error: scopeError,
+                // Nothing matches what was typed (Web `ChoiceList`
+                // `noMatchLabel`).
+                hint: matching(servers).isEmpty
+                    ? raftText(context, 'No matches')
+                    : null,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: RaftSpace.x2,
+                  children: [
+                    RaftSearchInput(
+                      controller: search,
+                      focusNode: searchFocus,
+                      hint: raftText(context, 'Search servers'),
+                      clearLabel: raftText(context, 'Clear search'),
+                      onClear: () => setState(search.clear),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    for (final server in matching(servers))
+                      RaftCheckboxRow(
+                        key: ValueKey('data-export-server-${server.id}'),
+                        title: server.name,
+                        value: chosen.contains(server.id),
+                        onChanged: working
+                            ? null
+                            : (on) => setState(() {
+                                scopeError = null;
+                                if (on == true) {
+                                  chosen.add(server.id);
+                                } else {
+                                  chosen.remove(server.id);
+                                }
+                              }),
+                      ),
+                  ],
+                ),
               ),
-              value: includeContext,
+            RaftCheckboxRow(
+              key: const ValueKey('data-export-include-files'),
+              title: raftText(context, 'Include the files I uploaded'),
+              value: includeFiles,
               onChanged: working
                   ? null
-                  : (on) => setState(() => includeContext = on == true),
+                  : (on) => setState(() => includeFiles = on == true),
             ),
-        ],
+            if (contextOffered(contextServerIds))
+              RaftCheckboxRow(
+                key: const ValueKey('data-export-include-context'),
+                title: raftText(
+                  context,
+                  "Include other people's messages where allowed",
+                ),
+                value: includeContext,
+                onChanged: working
+                    ? null
+                    : (on) => setState(() => includeContext = on == true),
+              ),
+          ],
         ServerDataExportScopeStep(:final closed) => [
           if (!closed)
             RaftDialogDescription(
@@ -457,9 +454,7 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             spacing: RaftSpace.x1,
-            children: [
-              for (final line in summaryLines(context)) Text(line),
-            ],
+            children: [for (final line in summaryLines(context)) Text(line)],
           ),
           RaftCheckboxRow(
             key: const ValueKey('server-data-export-include-files'),

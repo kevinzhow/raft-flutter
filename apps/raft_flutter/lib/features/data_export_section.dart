@@ -272,7 +272,9 @@ class _DataExportCardState extends State<DataExportCard> {
               label: raftText(context, 'Export'),
               tone: RaftButtonRecipeVariant.outline,
               // One in flight at a time, and not until the wait is over.
-              onPressed: preparing || until != null ? null : () => unawaited(ask()),
+              onPressed: preparing || until != null
+                  ? null
+                  : () => unawaited(ask()),
             ),
           ],
         ),

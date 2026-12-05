@@ -149,10 +149,7 @@ class _ServerContextExportSwitchState extends State<ServerContextExportSwitch> {
     final read = settings;
     return RaftAdminSwitchCard(
       switchKey: const ValueKey('server-data-export-context-switch'),
-      title: raftText(
-        context,
-        "Allow members to export this server's context",
-      ),
+      title: raftText(context, "Allow members to export this server's context"),
       description: raftText(
         context,
         "When on, members' own exports can include other people's messages in the conversations they can see here. Members can always export their own messages.",
