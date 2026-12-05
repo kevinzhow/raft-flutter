@@ -3099,14 +3099,20 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           );
   }
 
+  /// A row that declares its key, so the reading anchor can hold it in place
+  /// whatever sliver the list lays it out in.
+  Widget anchoredRow(String? key, Widget child) => snapshotted && key != null
+      ? RaftAnchoredRow(
+          controller: listUpdates.anchor,
+          rowKey: key,
+          child: child,
+        )
+      : child;
+
   /// Activity/Saved rows newest first. Rows keep their element when rows land
   /// above them, and the reading anchor keeps the reader's row in place.
   Widget resourceList() {
     final shown = visibleRows;
-    // Every section but Activity lays its rows out in one lazy sliver.
-    if (widget.section != 'activity') {
-      listUpdates.observeSliverSizes(const []);
-    }
     final list = widget.section == 'activity'
         ? activityList(shown)
         : ListView.separated(
@@ -3154,7 +3160,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                         )
                 : KeyedSubtree(
                     key: listUpdates.keyOf(rowKey(shown[index])),
-                    child: item(shown[index], topRule: index > 0),
+                    child: anchoredRow(
+                      rowKey(shown[index]),
+                      item(shown[index], topRule: index > 0),
+                    ),
                   ),
             findItemIndexCallback: listUpdates.indexOf,
           );
@@ -3171,25 +3180,19 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final facets = activityFacets;
     Widget bar(Widget child) =>
         swipe ? ActivitySwipeBarGuard(open: facets.open, child: child) : child;
-    final groups = facets.shown.groups(
-      shown,
-      formatter: activityRowFormatter(context, w.client.user?.json),
-      now: sourceTimeNow(),
-      stamp: (
-        Localizations.localeOf(context),
-        w.client.user?.json['preferredTimezone'],
-        w.client.user?.json['preferredTimeFormat'],
-      ),
-    );
-    // One lazy sliver per day group: the reading anchor reads this grouping to
-    // find the reader's row in the tree this build lays out.
-    listUpdates.observeSliverSizes([
-      for (final group in groups) group.rows.length,
-    ]);
     final list = ActivityListView(
       key: PageStorageKey(('resource-list', widget.section, filter)),
       controller: listScroll,
-      groups: groups,
+      groups: facets.shown.groups(
+        shown,
+        formatter: activityRowFormatter(context, w.client.user?.json),
+        now: sourceTimeNow(),
+        stamp: (
+          Localizations.localeOf(context),
+          w.client.user?.json['preferredTimezone'],
+          w.client.user?.json['preferredTimeFormat'],
+        ),
+      ),
       surface: resourceSurface,
       physics: mobileActivityRefresh
           ? const AlwaysScrollableScrollPhysics()
@@ -3197,7 +3200,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       phoneBar: phone ? bar(activityToolbar(scope)) : null,
       keyFor: (row) => listUpdates.keyOf(rowKey(row)),
       indexOfKey: listUpdates.indexOf,
-      rowBuilder: (context, row, index) => activityCard(row, scope),
+      rowBuilder: (context, row, index) =>
+          anchoredRow(rowKey(row), activityCard(row, scope)),
       tail: hasMore
           ? RaftButton.text(
               onPressed: () => load(append: true),
