@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'artifact_models.dart';
+import 'artifact_presence.dart';
 import 'artifact_settled.dart';
 
 /// One section of the Details: its heading (null for a lone row) and its
@@ -76,11 +77,16 @@ class ArtifactDetailsSections extends StatelessWidget {
 /// changes every section at once.
 @immutable
 class ArtifactDetails {
-  const ArtifactDetails({this.status});
+  const ArtifactDetails({this.status, this.presence});
 
   /// Null where the card says nothing of Settled at all: then there is no
   /// Status section (Web `settledShown`).
   final ArtifactStatus? status;
+
+  /// Who is here now and who has read it. Null while the read is out, where
+  /// it failed or was refused, and where the reader is alone: in every one of
+  /// those the section is absent, with no heading of its own (R2, R4).
+  final ArtifactPresenceModel? presence;
 }
 
 /// What the Details' Status shows: the Artifact's Settled state, and the

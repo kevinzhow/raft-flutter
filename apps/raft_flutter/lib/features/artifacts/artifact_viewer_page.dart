@@ -19,6 +19,7 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 import '../../data/raft_location.dart';
 import '../../data/workspace_controller.dart';
 import '../../platform/macos_voice_over.dart';
+import '../icu_message.dart';
 import '../private_route_guard.dart'
     show channelSearchPageAuthority, workspaceAuthority;
 import 'artifact_abuse_report.dart';
@@ -36,6 +37,7 @@ import 'artifact_frame_view.dart';
 import 'artifact_manage_dialogs.dart';
 import 'artifact_models.dart';
 import 'artifact_open_in_browser.dart';
+import 'artifact_presence.dart';
 import 'artifact_review_batch_bar.dart';
 import 'artifact_review_store.dart';
 import 'artifact_scope_chip.dart';
@@ -183,6 +185,17 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// [setState] after dispose. Both are null exactly while it is closed.
   RaftPresentedRoute<void>? detailsSheet;
   ValueNotifier<ArtifactDetails>? _detailsModel;
+
+  /// Who is here now and who has read this Artifact: the answer of the one
+  /// read, made each time the Details opens, and kept after it closes so the
+  /// head's count still says how many are here. Null while the first read is
+  /// out and where it failed or was refused, and then the section and the
+  /// count are both absent (R2).
+  ///
+  /// Nothing refreshes it on its own. Web re-reads on the Artifact's
+  /// `working` / `resync` object-watch pings; this client has no object watch
+  /// in any form, and a surface opened on demand does not need a live feed.
+  ArtifactPresence? presence;
 
   void _mountDiscussion() {
     final shown = data?.card;
@@ -797,6 +810,45 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// surface that already had one.
   bool get _detailsOffered => data?.card.settlement != null;
 
+  /// The signed-in reader as one actor of the presence list.
+  ///
+  /// Web's `presenceViewer` hands `data.viewer` straight to the model because
+  /// its viewer data carries a whole actor. Here it is only a type and an id
+  /// (`ArtifactViewerActor`), which is what the list must count the reader
+  /// by, so the identity comes from it and the name, handle and picture from
+  /// the signed-in person. §3c of the design says to take the id from
+  /// `w.client.user` too; the viewer answer's is the server's own word for
+  /// the same reader, it is never empty where the answer has one, and it is
+  /// the only one that can be an agent, so it wins. The row says "You"
+  /// either way.
+  ArtifactActor? _reader(ArtifactViewerData shown) {
+    final viewer = shown.viewer;
+    if (viewer == null) return null;
+    final user = w.client.user;
+    return ArtifactActor(
+      type: viewer.type,
+      id: viewer.id,
+      name: user?.string('name') ?? '',
+      displayName: user?.string('displayName') ?? '',
+      avatarUrl: user?.string('avatarUrl'),
+    );
+  }
+
+  /// Who is here now and who has read it, or null where there is no section
+  /// at all: the read is out, it failed or was refused (R2), or the reader is
+  /// alone (R4, Web `someoneElse`).
+  ArtifactPresenceModel? _presence(ArtifactViewerData? shown) {
+    final answer = presence;
+    if (answer == null || shown == null) return null;
+    final model = artifactPresenceModel(
+      answer,
+      viewer: _reader(shown),
+      shownVersion: shown.card.version,
+      latestVersion: shown.card.latestVersion,
+    );
+    return model.someoneElse ? model : null;
+  }
+
   /// Everything the Details shows of [shown] now.
   ArtifactDetails _details(ArtifactViewerData? shown) {
     final settlement = shown?.card.settlement;
@@ -812,13 +864,76 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                   ? () => unawaited(_toggleSettled())
                   : null,
             ),
+      presence: _presence(shown),
     );
   }
 
   /// Tells the open Details what it shows now. The [data] setter calls this,
-  /// and so does every write of [settling]: those two are everything the
-  /// surface reads, and it cannot see a [setState] of its own host.
+  /// and so does every write of [settling] and of [presence]: those three are
+  /// everything the surface reads, and it cannot see a [setState] of its own
+  /// host.
   void _tellDetails() => _detailsModel?.value = _details(data);
+
+  /// Reads who is here, once, for a Details that is opening. A failure or a
+  /// refusal answers null and leaves the last answer as it was; with none,
+  /// the section is simply absent.
+  Future<void> _readPresence(String id) async {
+    final answer = await api.presence(id);
+    if (answer == null || !current || data?.card.id != id) return;
+    setState(() => presence = answer);
+    _tellDetails();
+  }
+
+  /// The Details trigger's accessible name: the words it shows first (WCAG
+  /// 2.5.3), then what it opens, then who is here and who has seen the
+  /// latest. Web splits those over two triggers — the title's details trigger
+  /// names how many are here, the readers' face stack names who has seen the
+  /// latest — and this head has one trigger for both.
+  String _detailsName(BuildContext context, ArtifactPresenceModel? here) {
+    final latest = data?.card.latestVersion;
+    return [
+      ?_hereCount(context, here),
+      raftText(context, 'Details'),
+      if (here != null && here.seenLatest > 0)
+        icuText(
+          context,
+          '{count, plural, one {# has seen the latest} '
+          'other {# have seen the latest}}',
+          {'count': here.seenLatest},
+        ),
+      if (here != null && here.notSeenLatest > 0 && latest != null)
+        icuText(
+          context,
+          "{count, plural, one {# hasn't seen v{latest}} "
+          "other {# haven't seen v{latest}}}",
+          {'count': here.notSeenLatest, 'latest': latest},
+        ),
+      // Web `artifacts.presence.summarySeparator`, the same string in every
+      // catalog.
+    ].join(' · ');
+  }
+
+  /// "2 viewing" (Web `artifacts.presence.metaCount`), or null where nobody
+  /// else is here now.
+  String? _hereCount(BuildContext context, ArtifactPresenceModel? here) {
+    final others = here?.othersHereNow ?? 0;
+    return others <= 0
+        ? null
+        : raftFormat(context, '{count} viewing', {'count': others});
+  }
+
+  /// Opens that person or agent, and closes the Details first, as Web's rows
+  /// do (its `onOpened`).
+  void _openActor(ArtifactActor actor) {
+    final id = actor.id;
+    if (id == null || id.isEmpty) return;
+    final route = detailsSheet;
+    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+    w.openProfile(
+      actor.type == 'agent' ? RaftProfileKind.agent : RaftProfileKind.human,
+      id,
+    );
+  }
 
   /// The Details' sections, in Web's order (`ArtifactDetailsTitle`'s
   /// `sections`), built with the surface's own context.
@@ -831,6 +946,12 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         id: 'status',
         title: raftText(context, 'Status'),
         body: ArtifactStatusSection(status: status),
+      ),
+    if (details.presence case final here?)
+      ArtifactDetailsSection(
+        id: 'presence',
+        title: raftText(context, "Who's seen it"),
+        body: ArtifactPresenceRows(rows: here.rows, onOpen: _openActor),
       ),
   ];
 
@@ -860,6 +981,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     );
     _detailsModel = model;
     detailsSheet = route;
+    // The one presence read, every time the surface opens (§1: Web's live
+    // feed hangs off an object watch this client does not have).
+    unawaited(_readPresence(data!.card.id));
     await Navigator.of(context, rootNavigator: true).push(route);
     if (identical(detailsSheet, route)) _removeDetailsSheet();
   }
@@ -1490,6 +1614,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final foldDetails =
         foldComments || RaftAdaptiveWorkspace.compactOf(context);
     final showDetails = _detailsOffered;
+    final hereNow = _presence(data);
+    final othersHereNow = hereNow?.othersHereNow ?? 0;
     final openActionInHeader =
         !widget.page &&
         (widget.inCollection || (widget.inline && !foldComments));
@@ -1633,12 +1759,29 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             key: const ValueKey('artifact-details-trigger'),
             glyph: RaftGlyph.info,
             tooltip: detailsLabel,
-            semanticLabel: detailsLabel,
+            semanticLabel: _detailsName(context, hereNow),
             tone: RaftButtonRecipeVariant.ghost,
             size: widget.inCollection
                 ? RaftButtonRecipeSize.iconMd
                 : RaftButtonRecipeSize.iconLg,
             onPressed: () => unawaited(_openDetails()),
+            // Web puts a green dot on its trigger while others are here. A
+            // number says more than a dot and takes the same room as the
+            // comments count beside it (Kirby, `ArtifactPresence.tsx`: never
+            // a number alone, so the button's name carries the word).
+            child: othersHereNow <= 0
+                ? null
+                : RaftChrome(
+                    child: Text(
+                      numbers.formatDecimal(othersHereNow),
+                      key: const ValueKey('artifact-details-presence-count'),
+                      style: t.scale(
+                        RaftTypeScale.monoMeta,
+                        mono: true,
+                        color: t.ui.foregroundHint,
+                      ),
+                    ),
+                  ),
           ),
         RaftDropdownMenu(
           key: const ValueKey('artifact-viewer-menu'),
@@ -1671,6 +1814,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                 ? RaftMenuEntry(
                     label: detailsLabel,
                     glyph: RaftGlyph.info,
+                    // The head's count slot has nowhere to go in a menu, so
+                    // the words it would have named go under the entry.
+                    description: _hereCount(context, hereNow),
                     onPressed: () => unawaited(_openDetails()),
                   )
                 : null,
