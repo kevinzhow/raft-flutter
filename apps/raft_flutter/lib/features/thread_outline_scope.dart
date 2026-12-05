@@ -89,6 +89,11 @@ void saveTimelineReadingAnchor(
   }
 }
 
+/// Whether [p] sits at the latest end of a timeline
+/// (MessageTimeline.tsx AT_BOTTOM_THRESHOLD).
+bool timelineAtLatestEnd(ScrollPosition p) =>
+    p.maxScrollExtent - p.pixels <= 100;
+
 /// Records where the reader was in the conversation the view is leaving.
 ///
 /// The workspace has already moved to the next conversation by the time the
@@ -96,13 +101,27 @@ void saveTimelineReadingAnchor(
 /// The conversation being left is described by its own accepted window.
 /// Without this, a reader who read a channel to its latest end leaves the
 /// position they opened it at behind, and the next entry resumes there.
+///
+/// Only a conversation that [shown] rows of its own has a place to write: one
+/// still waiting for its first page, or visited while the pane was hidden,
+/// never had a frame that read the reader's place, so it would spend the
+/// previous conversation's place on itself and erase the one it was holding.
+/// The place is read from [viewport] now, not from a remembered answer.
 void saveLeftTimelineReadingAnchor(
   WorkspaceController workspace,
   BuildContext context, {
   required String scope,
-  required bool atBottom,
+  required ScrollController viewport,
+  required bool shown,
 }) {
-  if (atBottom && !workspace.messageWindows.contextHasNewer(scope)) {
+  if (!shown ||
+      !viewport.hasClients ||
+      viewport.positions.length != 1 ||
+      !viewport.position.hasContentDimensions) {
+    return;
+  }
+  if (timelineAtLatestEnd(viewport.position) &&
+      !workspace.messageWindows.contextHasNewer(scope)) {
     workspace.messageWindows.clearReadingAnchor(scope);
     MessageHistoryPositions.save(workspace, scope, null);
   } else if (captureTimelineReadingAnchor(context) case final anchor?) {
