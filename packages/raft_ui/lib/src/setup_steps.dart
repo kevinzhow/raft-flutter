@@ -3,6 +3,7 @@
 // ServerSetupComputerRuntimeStep.tsx, SetupSessionFooter.tsx). Presentation
 // only: the app owns the projection, requests and state and passes values and
 // callbacks in.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'raft_underline.dart';
 import 'agent_profile.dart';
 import 'auth_page.dart';
+import 'banner.dart';
 import 'cindy_setup_screen.dart';
 import 'add_computer_dialog.dart';
 import 'components.dart';
@@ -557,9 +559,64 @@ class RaftSetupRuntime {
     required this.abbreviation,
     required this.detected,
     required this.recommended,
+    this.signedOut = false,
+    this.limited = false,
+    this.capabilityHint,
+    this.installCommand,
   });
   final String id, displayName, abbreviation;
   final bool detected, recommended;
+
+  /// The Computer reports it signed out: "Detected · not signed in".
+  final bool signedOut;
+
+  /// It can't take new messages while working: a Limited badge.
+  final bool limited;
+
+  /// What it lacks in Raft (English source, localized here), under its name.
+  final String? capabilityHint;
+
+  /// The macOS / Linux line that installs its CLI (runtimeInstallCommands).
+  final String? installCommand;
+}
+
+/// Why the step says the Computer has not listed usable runtimes
+/// (RuntimesNotReportedHint `reason`).
+enum RaftSetupRuntimesHintReason {
+  /// The Computer said its detection did not finish: shown at once.
+  incomplete,
+
+  /// An older Computer said nothing: shown after [RaftSetupRuntimesHint.wait].
+  quiet,
+}
+
+/// RuntimesNotReportedHint: the Computer is online with no usable runtime
+/// list. [waitKey] names the wait (the Computer): a different one waits
+/// afresh.
+@immutable
+class RaftSetupRuntimesHint {
+  const RaftSetupRuntimesHint({
+    required this.reason,
+    required this.waitKey,
+    this.immediate = false,
+    this.canCheckAgain = false,
+    this.onCheckAgain,
+    this.onStartOver,
+  });
+
+  /// RUNTIMES_NOT_REPORTED_HINT_MS.
+  static const wait = Duration(seconds: 15);
+
+  final RaftSetupRuntimesHintReason reason;
+  final Object? waitKey;
+
+  /// A Check again came back without an answer: no wait.
+  final bool immediate;
+
+  /// The person may ask the Computer (its creator or Edit Machines); else
+  /// the hint says whom to ask.
+  final bool canCheckAgain;
+  final VoidCallback? onCheckAgain, onStartOver;
 }
 
 /// A sleeping computer of the recovery list; [lastSeen] is the preformatted
@@ -570,11 +627,6 @@ class RaftSetupOfflineComputer {
   final String name;
   final String? lastSeen;
 }
-
-const _runtimeInstallCommands = {
-  'claude': 'npm install -g @anthropic-ai/claude-code',
-  'codex': 'npm install -g @openai/codex',
-};
 
 /// The "Set up your server" computer/runtime step (the Web
 /// `ServerSetupComputerRuntimeStep`): header, the connect flow (command guide,
@@ -608,6 +660,13 @@ class RaftSetupComputerCard extends StatefulWidget {
     this.onDeleteServer,
     this.showDeleteServer,
     this.onCopyInstallCommand,
+    this.detectingRuntimes = false,
+    this.signInNeeded = false,
+    this.signedOutRuntimeNames = const {},
+    this.expandedRuntimeDefault,
+    this.runtimesHint,
+    this.signInNotice,
+    this.agentName = 'Cindy',
   });
 
   /// Name of the connecting / connected computer (null: "your computer").
@@ -637,6 +696,31 @@ class RaftSetupComputerCard extends StatefulWidget {
   /// Owner-only "Delete this server" link; defaults to `onDeleteServer != null`.
   final bool? showDeleteServer;
   final void Function(String runtimeId, String command)? onCopyInstallCommand;
+
+  /// The Computer is detecting (it said pending, or a Check again waits for
+  /// its answer): "Detecting runtime…" and nothing else, whatever the last
+  /// verdict was.
+  final bool detectingRuntimes;
+
+  /// Usable runtimes, every one signed out: the picker leads with Sign in.
+  final bool signInNeeded;
+
+  /// [runtimeNames] the Computer reports signed out: "(not signed in)".
+  final Set<String> signedOutRuntimeNames;
+
+  /// The row open first (the preferred runtime); null: the first
+  /// recommended one.
+  final String? expandedRuntimeDefault;
+
+  /// The Computer is online without a usable runtime list.
+  final RaftSetupRuntimesHint? runtimesHint;
+
+  /// The open row of a signed-out runtime: the runtime picker's sign-in
+  /// notice (RuntimeSignInNotice), supplied by the app.
+  final Widget Function(RaftSetupRuntime runtime)? signInNotice;
+
+  /// The first agent, named in the sign-in copy.
+  final String agentName;
 
   @override
   State<RaftSetupComputerCard> createState() => _RaftSetupComputerCardState();
@@ -706,13 +790,33 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
               computerOnline: widget.computerOnline,
               waiting: widget.waiting,
               runtimeReady: widget.runtimeReady,
-              runtimeNames: widget.runtimeNames,
-              runtimesReported: widget.runtimeAnswered || widget.runtimeReady,
+              runtimeNames: [
+                for (final name in widget.runtimeNames)
+                  widget.signedOutRuntimeNames.contains(name)
+                      ? raftFormat(context, '{runtime} (not signed in)', {
+                          'runtime': name,
+                        })
+                      : name,
+              ],
+              runtimesReported:
+                  (widget.runtimeAnswered || widget.runtimeReady) &&
+                  !widget.detectingRuntimes,
+              runtimeSignInNeeded: widget.signInNeeded,
+            ),
+          ],
+          if (widget.runtimesHint case final hint?) ...[
+            const SizedBox(height: 12),
+            _RuntimesNotReportedHint(
+              key: ValueKey(('runtimes-hint', hint.waitKey)),
+              hint: hint,
+              computerName: widget.computerName ?? tr('your computer'),
             ),
           ],
           if (widget.computerOnline &&
-              !widget.runtimeReady &&
-              widget.runtimeAnswered) ...[
+              ((!widget.runtimeReady &&
+                      widget.runtimeAnswered &&
+                      !widget.detectingRuntimes) ||
+                  widget.signInNeeded)) ...[
             const SizedBox(height: 12),
             _runtimeBox(context, t),
           ],
@@ -767,6 +871,7 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
     String tr(String s) => raftText(context, s);
     final active =
         expandedRuntime ??
+        widget.expandedRuntimeDefault ??
         (widget.recommendedRuntimes.isNotEmpty
             ? widget.recommendedRuntimes.first.id
             : 'claude');
@@ -778,6 +883,7 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
       onToggle: () =>
           setState(() => expandedRuntime = active == r.id ? '' : r.id),
       onCopyInstallCommand: widget.onCopyInstallCommand,
+      signInNotice: widget.signInNotice,
     );
     final ui = t.ui;
     final controlRadius = t.size(
@@ -802,7 +908,11 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tr('No usable runtime yet'),
+                  tr(
+                    widget.signInNeeded
+                        ? 'Sign in to a runtime'
+                        : 'No usable runtime yet',
+                  ),
                   style: t.scale(
                     RaftTypeScale.callout,
                     weight: FontWeight.w700,
@@ -811,9 +921,19 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  tr(
-                    'Install one of these on this computer, then hit refresh next to Runtime.',
-                  ),
+                  widget.signInNeeded
+                      ? raftFormat(
+                          context,
+                          "The runtimes on {computer} aren't signed in yet. Sign in to one so {name} can start.",
+                          {
+                            'computer':
+                                widget.computerName ?? tr('your computer'),
+                            'name': widget.agentName,
+                          },
+                        )
+                      : tr(
+                          'Install one of these on this computer, then hit refresh next to Runtime.',
+                        ),
                   style: t.scale(
                     RaftTypeScale.footnote,
                     color: ui.foregroundMuted,
@@ -832,6 +952,133 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
           for (final r in widget.supportedRuntimes) row(r, quiet: !r.detected),
         ],
       ),
+    );
+  }
+}
+
+/// RuntimesNotReportedHint: the Computer is online with no usable runtime
+/// list. Says why, offers Check again to whoever may ask the Computer (whom
+/// to ask to everyone else) and Start over where the server allows a reset.
+/// An incomplete detection shows at once; a quiet older Computer only after
+/// [RaftSetupRuntimesHint.wait], unless a Check again just came back without
+/// an answer.
+class _RuntimesNotReportedHint extends StatefulWidget {
+  const _RuntimesNotReportedHint({
+    super.key,
+    required this.hint,
+    required this.computerName,
+  });
+  final RaftSetupRuntimesHint hint;
+  final String computerName;
+
+  @override
+  State<_RuntimesNotReportedHint> createState() =>
+      _RuntimesNotReportedHintState();
+}
+
+class _RuntimesNotReportedHintState extends State<_RuntimesNotReportedHint> {
+  Timer? _timer;
+  bool _waited = false;
+
+  bool get _wait =>
+      widget.hint.reason == RaftSetupRuntimesHintReason.quiet &&
+      !widget.hint.immediate;
+
+  void _arm() {
+    _timer?.cancel();
+    _timer = _wait
+        ? Timer(
+            RaftSetupRuntimesHint.wait,
+            () => setState(() => _waited = true),
+          )
+        : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _arm();
+  }
+
+  @override
+  void didUpdateWidget(_RuntimesNotReportedHint old) {
+    super.didUpdateWidget(old);
+    final wasWaiting =
+        old.hint.reason == RaftSetupRuntimesHintReason.quiet &&
+        !old.hint.immediate;
+    if (wasWaiting != _wait) _arm();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_wait && !_waited) return const SizedBox.shrink();
+    final hint = widget.hint;
+    String tr(String s) => raftText(context, s);
+    final askable = hint.onCheckAgain != null;
+    return RaftBanner(
+      key: const ValueKey('onboarding-runtimes-not-reported'),
+      status: RaftBannerRecipeStatus.warning,
+      size: RaftBannerRecipeSize.sm,
+      glyph: RaftGlyph.alertTriangle,
+      descriptionBuilder: (style) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              hint.reason == RaftSetupRuntimesHintReason.incomplete
+                  ? tr("Runtime detection didn't finish.")
+                  : raftFormat(
+                      context,
+                      "{computer} is online but hasn't listed its runtimes yet. Restart Raft Computer there.",
+                      {'computer': widget.computerName},
+                    ),
+              if (askable && !hint.canCheckAgain)
+                tr(
+                  "Ask this Computer's creator or someone with the Edit Machines capability to check again.",
+                ),
+            ].join(' '),
+            style: style,
+          ),
+          if (hint.onStartOver case final startOver?)
+            Text.rich(
+              TextSpan(
+                children: raftRichText(
+                  context,
+                  'Still stuck? <link>Start over</link>.',
+                  {
+                    'link': (inner) => WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      child: RaftTextLink(
+                        key: const ValueKey('onboarding-runtimes-start-over'),
+                        label: inner,
+                        variant: RaftTextLinkVariant.strong,
+                        textStyle: style,
+                        onPressed: startOver,
+                      ),
+                    ),
+                  },
+                ),
+              ),
+              style: style,
+            ),
+        ],
+      ),
+      action: askable && hint.canCheckAgain
+          ? RaftButton(
+              key: const ValueKey('onboarding-runtimes-check-again'),
+              label: tr('Check again'),
+              uiVariant: RaftButtonVariant.ghost,
+              uiSize: RaftButtonSize.sm,
+              onPressed: hint.onCheckAgain,
+            )
+          : null,
     );
   }
 }
@@ -915,12 +1162,14 @@ class _RuntimeRow extends StatelessWidget {
     required this.quiet,
     required this.onToggle,
     required this.onCopyInstallCommand,
+    this.signInNotice,
   });
   final RaftSetupRuntime runtime;
   final String? computerName;
   final bool expanded, quiet;
   final VoidCallback onToggle;
   final void Function(String, String)? onCopyInstallCommand;
+  final Widget Function(RaftSetupRuntime runtime)? signInNotice;
 
   @override
   Widget build(BuildContext context) {
@@ -928,7 +1177,9 @@ class _RuntimeRow extends StatelessWidget {
     final ui = t.ui;
     String tr(String s) => raftText(context, s);
     final hint = ui.foregroundHint;
-    final command = _runtimeInstallCommands[runtime.id];
+    final command = runtime.installCommand;
+    final signedOut = runtime.detected && runtime.signedOut;
+    final notice = signedOut ? signInNotice?.call(runtime) : null;
     final tile = runtime.recommended ? 27.0 : 24.0;
     final tileRadius = runtime.recommended
         ? t.size('radius.chip', fallback: RaftRadius.chip)
@@ -985,29 +1236,73 @@ class _RuntimeRow extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        runtime.displayName,
-                        style: t.scale(
-                          runtime.recommended
-                              ? RaftTypeScale.callout
-                              : RaftTypeScale.footnote,
-                          weight: FontWeight.w600,
-                          color: quiet ? hint : ui.foreground,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(text: runtime.displayName),
+                                // Where the picker puts it: the outline
+                                // badge after the name.
+                                if (runtime.limited) ...[
+                                  const TextSpan(text: ' '),
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: RaftBadge(
+                                      key: ValueKey(
+                                        'onboarding-runtime-limited-${runtime.id}',
+                                      ),
+                                      label: tr('Limited'),
+                                      appearance:
+                                          RaftBadgeRecipeAppearance.outline,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            style: t.scale(
+                              runtime.recommended
+                                  ? RaftTypeScale.callout
+                                  : RaftTypeScale.footnote,
+                              weight: FontWeight.w600,
+                              color: quiet ? hint : ui.foreground,
+                            ),
+                          ),
+                          // What it lacks in Raft: muted, under the name.
+                          if (runtime.capabilityHint case final note?)
+                            Text(
+                              tr(note),
+                              key: ValueKey(
+                                'onboarding-runtime-hint-${runtime.id}',
+                              ),
+                              style: t.scale(
+                                RaftTypeScale.caption,
+                                color: hint,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 10),
+                    // Signed out is something to fix: warning.
                     RaftBadge(
-                      label: runtime.detected
+                      label: signedOut
+                          ? tr('Detected · not signed in')
+                          : runtime.detected
                           ? tr('Detected')
                           : tr('Not detected'),
                       appearance: RaftBadgeRecipeAppearance.soft,
-                      variant: runtime.detected
+                      variant: signedOut
+                          ? RaftBadgeRecipeVariant.warning
+                          : runtime.detected
                           ? RaftBadgeRecipeVariant.success
                           : RaftBadgeRecipeVariant.muted,
                       leading: RaftStatus(
                         size: RaftStatusSize.xs,
-                        variant: runtime.detected
+                        variant: signedOut
+                            ? RaftStatusVariant.warning
+                            : runtime.detected
                             ? RaftStatusVariant.success
                             : RaftStatusVariant.default_,
                       ),
@@ -1029,11 +1324,13 @@ class _RuntimeRow extends StatelessWidget {
           if (expanded)
             Padding(
               padding: const EdgeInsets.fromLTRB(48, 0, 14, 12),
-              child: runtime.detected
+              child: notice != null
+                  ? DefaultTextStyle.merge(style: detail, child: notice)
+                  : runtime.detected
                   ? Text.rich(
                       _template(
                         context,
-                        runtime.id == 'claude'
+                        runtime.id == 'claude' && !signedOut
                             ? 'Found on {computer}. This is the best-tested path - nothing to configure.'
                             : 'Found on {computer}. It is ready to use.',
                         {'computer': TextSpan(text: computer, style: strong)},
@@ -1062,7 +1359,7 @@ class _RuntimeRow extends StatelessWidget {
                           RaftInteractive(
                             onPressed: () =>
                                 onCopyInstallCommand!(runtime.id, command),
-                            semanticLabel: tr('Copy Install Command'),
+                            semanticLabel: tr('Copy install command'),
                             builder: (context, state) => Opacity(
                               opacity: state.pressed ? .6 : 1,
                               child: Row(
@@ -1075,7 +1372,7 @@ class _RuntimeRow extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 4),
                                   RaftUnderlinedText(
-                                    tr('Copy Install Command'),
+                                    tr('Copy install command'),
                                     style: strong,
                                   ),
                                 ],
@@ -1166,28 +1463,35 @@ class _ProgressLog extends StatelessWidget {
     required this.runtimeReady,
     required this.runtimeNames,
     required this.runtimesReported,
+    this.runtimeSignInNeeded = false,
   });
   final String? computerName;
   final bool computerOnline, waiting, runtimeReady, runtimesReported;
   final List<String> runtimeNames;
+
+  /// Detected, and every usable runtime is signed out: the runtime line
+  /// takes the rows' warning mark.
+  final bool runtimeSignInNeeded;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     String tr(String s) => raftText(context, s);
     final computer = computerName ?? tr('your computer');
-    final lines = <({String text, bool done, bool pending, bool failed})>[
-      (
-        text: waiting || computerOnline
-            ? tr('Request approved.')
-            : tr(
-                'Waiting for you to run the command and approve it in your browser…',
-              ),
-        done: waiting || computerOnline,
-        pending: !waiting && !computerOnline,
-        failed: false,
-      ),
-    ];
+    final lines =
+        <({String text, bool done, bool pending, bool failed, bool attention})>[
+          (
+            text: waiting || computerOnline
+                ? tr('Request approved.')
+                : tr(
+                    'Waiting for you to run the command and approve it in your browser…',
+                  ),
+            done: waiting || computerOnline,
+            pending: !waiting && !computerOnline,
+            failed: false,
+            attention: false,
+          ),
+        ];
     if (waiting || computerOnline) {
       lines.add((
         text: computerOnline
@@ -1200,6 +1504,7 @@ class _ProgressLog extends StatelessWidget {
         done: computerOnline,
         pending: !computerOnline,
         failed: false,
+        attention: false,
       ));
     }
     if (computerOnline) {
@@ -1221,9 +1526,10 @@ class _ProgressLog extends StatelessWidget {
                     ? 'No usable runtime found on this computer.'
                     : 'Detecting runtime…',
               ),
-        done: runtimeReady,
+        done: runtimeReady && !runtimeSignInNeeded,
         pending: !runtimeReady && !failed,
         failed: failed,
+        attention: runtimeReady && runtimeSignInNeeded,
       ));
     }
     return Column(
@@ -1244,6 +1550,11 @@ class _ProgressLog extends StatelessWidget {
                       ? _Tick(fill: t.ui.success, glyph: RaftGlyph.check)
                       : line.failed
                       ? _Tick(fill: t.ui.warning, glyph: RaftGlyph.x)
+                      : line.attention
+                      // The rows' "not signed in" mark (DS Status, warning).
+                      ? const Center(
+                          child: RaftStatus(variant: RaftStatusVariant.warning),
+                        )
                       : line.pending
                       ? const RaftSpinner(size: 16)
                       : null,
@@ -1256,10 +1567,10 @@ class _ProgressLog extends StatelessWidget {
                   style: _mono(
                     t,
                     RaftTypeScale.monoMeta,
-                    weight: line.done || line.failed
+                    weight: line.done || line.failed || line.attention
                         ? FontWeight.w700
                         : FontWeight.w400,
-                    color: line.done || line.failed
+                    color: line.done || line.failed || line.attention
                         ? t.ui.foreground
                         : t.ui.foregroundMuted,
                   ),

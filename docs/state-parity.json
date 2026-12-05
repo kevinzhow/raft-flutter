@@ -613,6 +613,28 @@
           ],
           "status": "covered",
           "caseValidity": "react-checked"
+        },
+        {
+          "state": "partial",
+          "variant": "computer online, runtimes not reported: detection incomplete at once, an older Computer quiet after 15 s; Check again / whom to ask / Start over",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-14-02: Flutter renders RuntimesNotReportedHint (setup_steps.dart _RuntimesNotReportedHint; server_setup_runtime_step_test.dart). No parity case drives a Computer's runtimeDetection or the 15 s wait yet."
+        },
+        {
+          "state": "partial",
+          "variant": "usable runtimes all signed out: Sign in to a runtime, Detected · not signed in rows",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-14-03: Flutter reads the Computer's runtime-auth state (server_setup_runtime_step_test.dart). No parity case serves a runtime-auth read on either side yet."
         }
       ]
     },
@@ -5950,6 +5972,11 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "packages/raft_ui/lib/src/setup_steps.dart#class:_RuntimesNotReportedHint": {"role": "entry_composition", "familyRefs": ["banner", "button"], "owner": "W45-14", "reason": "Setup step's RuntimesNotReportedHint: the warning Banner with Check again (ghost sm) and the Start over TextLink."},
+      "packages/raft_ui/lib/src/setup_steps.dart#class:_RuntimesNotReportedHintState": {"role": "entry_composition", "familyRefs": ["banner", "button"], "owner": "W45-14", "reason": "Holds the 15 s quiet wait (RUNTIMES_NOT_REPORTED_HINT_MS) before the Banner shows."},
+      "packages/raft_ui/lib/src/setup_steps.dart#method:_RuntimesNotReportedHint.createState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-14"},
+      "packages/raft_ui/lib/src/setup_steps.dart#method:_RuntimesNotReportedHintState.build": {"role": "entry_composition", "familyRefs": ["banner", "button"], "owner": "W45-14", "reason": "Composes RaftBanner, RaftButton and RaftTextLink; no local styling beyond the recipe's description style."},
+      "packages/raft_ui/lib/src/setup_steps.dart#method:_RuntimesNotReportedHintState.didUpdateWidget": {"role": "entry_composition", "familyRefs": [], "owner": "W45-14", "reason": "Re-arms the quiet wait when a Check again comes back without an answer."},
       "apps/raft_flutter/lib/features/session_restoring_view.dart#class:SessionRestoringView": {"role": "entry_composition", "familyRefs": ["button"], "owner": "W45-14", "reason": "The startup restoring page: the shared resolution body with Sign out and Try again after 30 s (Web AuthBootstrapStatus)."},
       "apps/raft_flutter/lib/features/session_restoring_view.dart#class:_SessionRestoringViewState": {"role": "entry_composition", "familyRefs": ["button"], "owner": "W45-14"},
       "apps/raft_flutter/lib/features/session_restoring_view.dart#method:SessionRestoringView.createState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-14"},

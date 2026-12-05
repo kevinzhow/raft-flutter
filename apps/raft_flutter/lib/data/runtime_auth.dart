@@ -79,6 +79,53 @@ String? runtimeAuthRuntimeFor(String raftRuntimeId) {
   return runtimeAuthRuntimes.contains(raftRuntimeId) ? raftRuntimeId : null;
 }
 
+/// utils/runtimeSignInState.ts signInRuntimeFor: the runtime whose one
+/// sign-in a Raft runtime uses, or null when there is none to offer from
+/// here: no sign-in (Built-in), or one per provider (Pi, OpenCode, Qwen
+/// Code), whose "signed out" may still run on a key in the Computer's
+/// environment.
+String? signInRuntimeFor(String raftRuntimeId) {
+  final runtime = runtimeAuthRuntimeFor(raftRuntimeId);
+  return runtime != null &&
+          runtimeAuthSupports(runtime, 'login') &&
+          !runtimeAuthSignsInPerProvider(runtime)
+      ? runtime
+      : null;
+}
+
+/// runtimeSignInState: what a Computer's runtime-auth read says about one
+/// runtime on it. `unknown`: not read, not readable, not reported, or
+/// unknown / unavailable in the report.
+enum RuntimeSignInState { signedIn, signedOut, unknown, noSignIn }
+
+RuntimeSignInState runtimeSignInState(
+  RuntimeAuthView? view,
+  String raftRuntimeId,
+) {
+  final runtime = signInRuntimeFor(raftRuntimeId);
+  if (runtime == null) return RuntimeSignInState.noSignIn;
+  final status = view?.statusOf(runtime);
+  return status?.loggedIn == true
+      ? RuntimeSignInState.signedIn
+      : status?.loggedOut == true
+      ? RuntimeSignInState.signedOut
+      : RuntimeSignInState.unknown;
+}
+
+/// pickSignedInRuntime: of [candidates] in preference order, the first known
+/// signed in, else the first not known signed out; null when every one is
+/// signed out.
+String? pickSignedInRuntime(
+  Iterable<String> candidates,
+  RuntimeSignInState Function(String runtimeId) stateOf,
+) =>
+    candidates
+        .where((id) => stateOf(id) == RuntimeSignInState.signedIn)
+        .firstOrNull ??
+    candidates
+        .where((id) => stateOf(id) != RuntimeSignInState.signedOut)
+        .firstOrNull;
+
 Map<String, dynamic>? _map(Object? value) =>
     value is Map ? Map<String, dynamic>.from(value) : null;
 

@@ -12,9 +12,14 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
 import 'management_support.dart';
 import 'create_agent_dialog.dart';
+import 'computer_runtime_detection.dart';
+import 'computer_runtime_sign_in_notice.dart';
 import 'computer_setup_commands.dart';
 import 'delete_server_confirm.dart';
 import 'resource_cards.dart';
+import 'runtime_usage_chip.dart' show runtimeInstallCommands;
+import 'server_setup_runtimes.dart';
+import '../data/runtime_auth.dart';
 
 /// Settings and the setup surface of one workspace share an invalidation
 /// signal, never a verdict. It belongs to the controller (account / server
@@ -156,10 +161,10 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   /// Activity, presence and session patches leave it unchanged.
   String setupSignature() {
     final directory = w.services.entityDirectory;
+    // The detection report too: a Check again is answered by one.
     final machines = [
       for (final m in directory.rows(WorkspaceEntityKind.computers))
-        '${m['id']}:${m['status']}:'
-            '${m['runtimes'] is List ? (m['runtimes'] as List).join(',') : ''}',
+        '${m['id']}:${m['status']}:${runtimeDetectionAnswerKey(m)}',
     ]..sort();
     final agents = [
       for (final a in directory.rows(WorkspaceEntityKind.agents)) '${a['id']}',
@@ -228,6 +233,8 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     _directory?.removeListener(directoryChanged);
     poll?.dispose();
     debounce?.cancel();
+    _runtimeAuth.dispose();
+    _recheck.dispose();
     surveyOther.dispose();
     super.dispose();
   }
@@ -574,49 +581,37 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     return stepPage(computerStep(current));
   }
 
-  /// packages/shared `getSetupRuntimeOptions()` (supported, not deprecated,
-  /// not the built-in; Copilot CLI is deprecated since Web v1.21.12): id,
-  /// display name, abbreviation.
-  static const _setupRuntimes = <(String, String, String)>[
-    ('claude', 'Claude Code', 'CC'),
-    ('codex', 'Codex CLI', 'CX'),
-    ('grok', 'Grok Build', 'GK'),
-    ('kimi-sdk', 'Kimi Code', 'KC'),
-    ('cursor', 'Cursor CLI', 'CU'),
-    ('opencode', 'OpenCode', 'OC'),
-    ('pi', 'Pi', 'PI'),
-  ];
+  /// The connected Computer's runtime sign-in state (the rows and Sign in),
+  /// read while it is online (Web useRuntimeAuthView).
+  late final _runtimeAuth = RuntimeAuthViewWatch(onChange: _rebuild);
+  (RuntimeAuthClient, String, String)? _runtimeAuthTarget;
+
+  /// Check again's wait for the Computer's answer (useRuntimeRescan).
+  late final _recheck = RuntimeRecheck(onChange: _rebuild);
+
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
+
+  void _watchRuntimeAuth(String? serverId, String? machineId) {
+    final target = serverId == null || machineId == null
+        ? null
+        : (runtimeAuthClientOf(w), serverId, machineId);
+    if (target == _runtimeAuthTarget) return;
+    _runtimeAuthTarget = target;
+    if (target == null) {
+      _runtimeAuth.start(runtimeAuthClientOf(w), '', '', enabled: false);
+    } else {
+      _runtimeAuth.start(target.$1, target.$2, target.$3);
+    }
+  }
 
   /// ServerSetupComputerRuntimeStep fed by the server's projection (the
   /// verdicts) and the machine list (the computer being connected).
   Widget computerStep(Map<String, dynamic> current) {
-    final options = managementRows(current['runtimeOptions']);
-    final byId = {for (final o in options) '${o['runtimeId']}': o};
-    RaftSetupRuntime entry((String, String, String) r) => RaftSetupRuntime(
-      id: r.$1,
-      displayName: r.$2,
-      abbreviation: r.$3,
-      detected: byId[r.$1]?['capabilityStatus'] == 'available',
-      recommended: r.$1 == 'claude' || r.$1 == 'codex',
-    );
-    final visible = [
-      for (final r in _setupRuntimes)
-        if (byId.containsKey(r.$1)) r,
-    ];
-    final recommended = [
-      for (final r in visible)
-        if (r.$1 == 'claude' || r.$1 == 'codex') entry(r),
-    ];
-    final supported = [
-      for (final r in visible)
-        if (r.$1 != 'claude' && r.$1 != 'codex') entry(r),
-    ]..sort((a, b) => a.displayName.compareTo(b.displayName));
-    final detectedNames = [
-      for (final r in _setupRuntimes)
-        if (byId[r.$1]?['capabilityStatus'] == 'available') r.$2,
-    ];
     final status = '${current['runtimeStatus'] ?? 'unknown'}';
     final ready = status == 'ready_recommended' || status == 'ready_other';
+    final answered = status == 'not_ready' || status == 'error';
     final machines = setupMachines ?? const <Map<String, dynamic>>[];
     final computers = [
       for (final m in machines)
@@ -628,6 +623,69 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     final online = computer != null
         ? computer['status'] == 'online'
         : current['computerStatus'] == 'online';
+    final serverId = w.server?.id;
+    final computerId = computer == null ? null : '${computer['id']}';
+    _watchRuntimeAuth(serverId, online ? computerId : null);
+    RuntimeSignInState signInOf(String id) =>
+        runtimeSignInState(_runtimeAuth.view, id);
+    final named = namedSetupRuntimes(managementRows(current['runtimeOptions']));
+    RaftSetupRuntime entry(SetupRuntimeEntry e) => RaftSetupRuntime(
+      id: e.info.id,
+      displayName: e.info.displayName,
+      abbreviation: e.info.abbreviation,
+      detected: e.detected,
+      recommended: e.recommended,
+      signedOut: signInOf(e.info.id) == RuntimeSignInState.signedOut,
+      limited: e.limited,
+      capabilityHint: e.capabilityHint,
+      installCommand: runtimeInstallCommands[e.info.id],
+    );
+    final recommended = [
+      for (final id in recommendedRuntimeIds)
+        for (final e in named)
+          if (e.info.id == id) entry(e),
+    ];
+    final supported =
+        [
+          for (final e in named)
+            if (!e.recommended) entry(e),
+        ]..sort(
+          (a, b) => a.displayName.toLowerCase().compareTo(
+            b.displayName.toLowerCase(),
+          ),
+        );
+    // Everything the Computer found, signed-out ones named as such.
+    final detected = [
+      for (final e in named)
+        if (e.detected && e.info.id != 'builtin') e.info,
+    ];
+    // The runtime the step leads with: of the selectable rows, the first
+    // known signed in, else the first not known signed out.
+    final selectable = [
+      for (final e in named)
+        if (e.option['canSelectInThisContext'] == true) e.info.id,
+    ];
+    final preferred = pickSignedInRuntime(selectable, signInOf);
+    final signInNeeded = ready && preferred == null && selectable.isNotEmpty;
+    // The Computer's own detection state, and Check again's wait for it.
+    final detection = computer?['runtimeDetection'];
+    final detectionStatus = detection is Map ? detection['status'] : null;
+    final answerKey = runtimeDetectionAnswerKey(computer);
+    final recheck = _recheck.statusFor(answerKey);
+    final detecting =
+        online &&
+        !ready &&
+        (detectionStatus == 'pending' ||
+            recheck == RuntimeRecheckStatus.running);
+    final hintReason = !online || ready || detecting
+        ? null
+        : detectionStatus == 'incomplete'
+        ? RaftSetupRuntimesHintReason.incomplete
+        : !answered
+        ? RaftSetupRuntimesHintReason.quiet
+        : null;
+    final canReset = managementStrings(current['allowedExits'])
+        .contains('reset');
     final offline = managementRows(current['offlineComputers']);
     final recovering = !online && current['hasConnectedComputer'] == true;
     final rows = offline.isNotEmpty
@@ -651,10 +709,48 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
       computerOnline: online,
       waiting: computer != null && !online,
       runtimeReady: ready,
-      runtimeNames: detectedNames,
-      runtimeAnswered: status == 'not_ready' || status == 'error',
+      runtimeNames: [for (final r in detected) r.displayName],
+      signedOutRuntimeNames: {
+        for (final r in detected)
+          if (signInOf(r.id) == RuntimeSignInState.signedOut) r.displayName,
+      },
+      runtimeAnswered: answered,
+      detectingRuntimes: detecting,
+      signInNeeded: signInNeeded,
+      expandedRuntimeDefault: preferred ?? selectable.firstOrNull,
       recommendedRuntimes: recommended,
       supportedRuntimes: supported,
+      runtimesHint: hintReason == null
+          ? null
+          : RaftSetupRuntimesHint(
+              reason: hintReason,
+              waitKey: computerId,
+              immediate: recheck == RuntimeRecheckStatus.failed,
+              canCheckAgain:
+                  computer != null &&
+                  canRescanComputerRuntimes(w, computer) &&
+                  !_recheck.forbiddenFor(answerKey),
+              onCheckAgain: () => _recheck.start(
+                answerKey,
+                () async {
+                  if (computerId != null) {
+                    await rescanComputerRuntimes(w, computerId);
+                  }
+                },
+                forbidden: (e) => e is RaftRuntimeRescanFailure && e.forbidden,
+              ),
+              onStartOver: canReset ? reset : null,
+            ),
+      signInNotice: serverId == null || computerId == null
+          ? null
+          : (runtime) => RuntimeSignInNotice(
+              controller: w,
+              serverId: serverId,
+              machineId: computerId,
+              machineName: '${computer!['name']}',
+              runtimeId: runtime.id,
+              enabled: true,
+            ),
       offlineComputers: [
         for (final m in rows)
           RaftSetupOfflineComputer(
@@ -677,7 +773,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
           : (commands.install, commands.setup),
       guideInstallAndSetup: commands?.installAndSetup,
       serverSlug: w.server?.string('slug'),
-      canReset: managementStrings(current['allowedExits']).contains('reset'),
+      canReset: canReset,
       loading: busy,
       error: error ?? setupMachinesError,
       onStartOver: reset,

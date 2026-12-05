@@ -107,14 +107,7 @@ class _RuntimeSignInNoticeState extends State<RuntimeSignInNotice> {
   /// card, and its presence-only status is no "signed out"; Pi with no stored
   /// sign-in may still run on a key in the Computer's environment or
   /// models.json.
-  String? get authRuntime {
-    final runtime = runtimeAuthRuntimeFor(widget.runtimeId);
-    return runtime != null &&
-            runtimeAuthSupports(runtime, 'login') &&
-            !runtimeAuthSignsInPerProvider(runtime)
-        ? runtime
-        : null;
-  }
+  String? get authRuntime => signInRuntimeFor(widget.runtimeId);
 
   bool get active =>
       widget.enabled &&

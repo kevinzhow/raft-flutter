@@ -258,34 +258,38 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('setup runtime list hides the deprecated Copilot CLI', (t) async {
-    // Web v1.21.12 marks Copilot deprecated: getSetupRuntimeOptions() (and the
-    // detected-runtime log) leave it out even when the server projects it.
-    client.projectionOverride = {
-      'phase': 'in_progress',
-      'surface': 'computer_runtime',
-      'blocksChat': true,
-      'computerStatus': 'online',
-      'runtimeStatus': 'not_ready',
-      'runtimeOptions': [
-        for (final id in ['claude', 'codex', 'copilot', 'cursor', 'pi'])
-          {
-            'runtimeId': id,
-            'capabilityStatus': id == 'copilot' ? 'available' : 'not_installed',
-          },
-      ],
-    };
-    await t.pumpWidget(
-      _host(ServerSetupGate(controller: w, child: const Text('Chat'))),
-    );
-    await settle(t);
-    expect(find.text('No usable runtime yet'), findsOneWidget);
-    expect(find.text('Cursor CLI'), findsOneWidget);
-    expect(find.text('Pi'), findsOneWidget);
-    expect(find.textContaining('Copilot'), findsNothing);
-    await t.pumpWidget(const SizedBox.shrink());
-    expect(t.takeException(), isNull);
-  });
+  testWidgets(
+    'setup runtime list is the server\'s rows, named by the catalog',
+    (t) async {
+      // Web v1.45 getServerSetupRuntimeCatalog: the server's setup rows decide
+      // what is offered (its getSetupRuntimeOptions already leaves deprecated
+      // runtimes out); the bundled catalog only names them, in its v1.45 names.
+      client.projectionOverride = {
+        'phase': 'in_progress',
+        'surface': 'computer_runtime',
+        'blocksChat': true,
+        'computerStatus': 'online',
+        'runtimeStatus': 'not_ready',
+        'runtimeOptions': [
+          for (final id in ['claude', 'codex', 'cursor', 'pi', 'dsh', 'nova'])
+            {'runtimeId': id, 'capabilityStatus': 'not_installed'},
+        ],
+      };
+      await t.pumpWidget(
+        _host(ServerSetupGate(controller: w, child: const Text('Chat'))),
+      );
+      await settle(t);
+      expect(find.text('No usable runtime yet'), findsOneWidget);
+      // Limited: the badge follows the name in the same line.
+    expect(find.textContaining('Cursor'), findsOneWidget);
+      expect(find.text('Pi'), findsOneWidget);
+      expect(find.text('DeepSeek Harness'), findsOneWidget);
+      // A runtime the catalog cannot name is not listed.
+      expect(find.textContaining('nova'), findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
 
   for (final inset in [24.0, 48.0]) {
     testWidgets('setup scroll content clears $inset bottom inset and IME', (

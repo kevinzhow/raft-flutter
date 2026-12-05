@@ -58,6 +58,8 @@ const runtimeInstallCommands = <String, String>{
   'codex': 'npm install -g @openai/codex',
   'kimi-sdk': 'curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash',
   'codebuddy': 'npm install -g @tencent-ai/codebuddy-code',
+  // OAR's documented method for DeepSeek Harness: its official npm package.
+  'dsh': 'npm install -g @deepseek-ai/dsh',
 };
 
 /// Claude's OAuth apps' window (third-party apps' use) is never listed

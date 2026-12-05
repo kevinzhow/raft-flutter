@@ -1,0 +1,420 @@
+// The setup gate's computer/runtime step (Web v1.45
+// ServerSetupComputerRuntimeStep, RuntimesNotReportedHint,
+// ServerSetupRuntimeRows) driven through the real gate, client and
+// runtime-auth reads: no network.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/server_setup_gate.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+class _Adapter implements HttpClientAdapter {
+  final calls = <RequestOptions>[];
+  final statuses = <String, int>{};
+  final Map<String, FutureOr<dynamic> Function(RequestOptions)> routes = {};
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions o,
+    Stream<Uint8List>? s,
+    Future<void>? c,
+  ) async {
+    calls.add(o);
+    final route = routes['${o.method} ${o.path}'];
+    final data = route == null
+        ? {'error': 'Unexpected endpoint'}
+        : await route(o);
+    return ResponseBody.fromString(
+      jsonEncode(data),
+      statuses['${o.method} ${o.path}'] ?? (route == null ? 404 : 200),
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+Future<(WorkspaceController, _Adapter)> _fixture(String role) async {
+  final a = _Adapter();
+  a.routes['POST /auth/login'] = (_) => {
+    'accessToken': 'fixture-only',
+    'refreshToken': 'fixture-only',
+    'user': {'id': 'alice'},
+  };
+  final client = RaftClient(
+    origin: 'https://example.invalid',
+    sessionStore: MemorySessionStore(),
+    transport: Dio()..httpClientAdapter = a,
+  );
+  await client.login('fixture', 'fixture');
+  client.selectServer('s1');
+  final w = WorkspaceController(client);
+  w.server = RaftRecord({
+    'id': 's1',
+    'name': 'Launch',
+    'slug': 'launch',
+    'role': role,
+  });
+  w.servers = [w.server!];
+  return (w, a);
+}
+
+Map<String, dynamic> _option(
+  String id, {
+  bool available = false,
+  Map<String, dynamic>? capabilities,
+}) => {
+  'runtimeId': id,
+  'capabilityStatus': available ? 'available' : 'unavailable',
+  'canSelectInThisContext': available,
+  'raftCapabilities': ?capabilities,
+};
+
+/// Server s1 on its computer step, with computer m1 ("Studio Mac").
+void _setup(
+  _Adapter a, {
+  required String runtimeStatus,
+  List<Map<String, dynamic>> options = const [],
+  Map<String, dynamic>? detection,
+  Map<String, dynamic>? creator,
+  List<String> exits = const ['reset'],
+}) {
+  a.routes['GET /servers/s1/setup-projection'] = (_) => {
+    'phase': 'in_progress',
+    'surface': 'computer_runtime',
+    'blocksChat': true,
+    'allowedExits': exits,
+    'computerStatus': 'online',
+    'hasConnectedComputer': true,
+    'runtimeStatus': runtimeStatus,
+    'runtimeOptions': options,
+  };
+  a.routes['GET /servers/s1/machines'] = (_) => {
+    'machines': [
+      {
+        'id': 'm1',
+        'name': 'Studio Mac',
+        'status': 'online',
+        'isComputer': true,
+        'runtimes': [
+          for (final o in options)
+            if (o['capabilityStatus'] == 'available') o['runtimeId'],
+        ],
+        'runtimeDetection': ?detection,
+        'creator': ?creator,
+      },
+    ],
+  };
+}
+
+Widget _host(Widget child) => MaterialApp(
+  theme: raftTheme(),
+  home: Scaffold(body: child),
+);
+
+Future<WorkspaceController> _mount(
+  WidgetTester t,
+  WorkspaceController w,
+) async {
+  t.view.devicePixelRatio = 1;
+  t.view.physicalSize = const Size(1280, 1000);
+  addTearDown(t.view.reset);
+  await t.pumpWidget(
+    _host(ServerSetupGate(controller: w, child: const Text('Conversation'))),
+  );
+  await _settle(t);
+  return w;
+}
+
+/// The progress log keeps a spinner running: pump instead of settling.
+Future<void> _settle(WidgetTester t) async {
+  for (var i = 0; i < 6; i++) {
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+const _quiet =
+    "Studio Mac is online but hasn't listed its runtimes yet. Restart Raft Computer there.";
+const _incomplete = "Runtime detection didn't finish.";
+const _notAllowed =
+    "Ask this Computer's creator or someone with the Edit Machines capability to check again.";
+final _checkAgain = find.byKey(
+  const ValueKey('onboarding-runtimes-check-again'),
+);
+final _hint = find.byKey(const ValueKey('onboarding-runtimes-not-reported'));
+final _startOver = find.byKey(const ValueKey('onboarding-runtimes-start-over'));
+
+void main() {
+  group('W45-14-02 runtimes not reported', () {
+    testWidgets('an older Computer that stays quiet gets the hint after 15 s, '
+        'and Check again asks it to detect again', (t) async {
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(a, runtimeStatus: 'unknown');
+      a.routes['POST /servers/s1/machines/m1/runtimes/rescan'] = (_) => {
+        'accepted': true,
+      };
+      await _mount(t, w);
+      expect(find.text('Detecting runtime…'), findsOneWidget);
+      await t.pump(const Duration(seconds: 14));
+      expect(_hint, findsNothing);
+      await t.pump(const Duration(seconds: 1));
+      expect(_hint, findsOneWidget);
+      expect(find.text(_quiet), findsOneWidget);
+      expect(_startOver, findsOneWidget);
+      await t.tap(_checkAgain);
+      await _settle(t);
+      expect(
+        a.calls.where(
+          (c) => c.path == '/servers/s1/machines/m1/runtimes/rescan',
+        ),
+        hasLength(1),
+      );
+      // Waiting for the Computer's answer: detecting, no hint.
+      expect(_hint, findsNothing);
+      expect(find.text('Detecting runtime…'), findsOneWidget);
+      // No answer within 10 s: the hint is back at once.
+      await t.pump(const Duration(seconds: 10));
+      expect(_hint, findsOneWidget);
+    });
+
+    testWidgets('a detection that did not finish shows at once', (t) async {
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(
+        a,
+        runtimeStatus: 'unknown',
+        detection: {'status': 'incomplete', 'updatedAtMs': 1},
+      );
+      await _mount(t, w);
+      expect(find.text(_incomplete), findsOneWidget);
+      expect(_checkAgain, findsOneWidget);
+    });
+
+    testWidgets('a Computer still detecting shows no hint', (t) async {
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(
+        a,
+        runtimeStatus: 'not_ready',
+        detection: {'status': 'pending', 'updatedAtMs': 1},
+      );
+      await _mount(t, w);
+      await t.pump(const Duration(seconds: 20));
+      expect(_hint, findsNothing);
+      expect(find.text('Detecting runtime…'), findsOneWidget);
+      expect(find.text('No usable runtime yet'), findsNothing);
+    });
+
+    testWidgets('who may not ask the Computer is told whom to ask', (t) async {
+      final (w, a) = (await t.runAsync(() => _fixture('member')))!;
+      addTearDown(w.dispose);
+      _setup(
+        a,
+        runtimeStatus: 'unknown',
+        detection: {'status': 'incomplete', 'updatedAtMs': 1},
+        creator: {'id': 'bob'},
+        exits: const [],
+      );
+      await _mount(t, w);
+      expect(find.text(_incomplete, findRichText: true), findsNothing);
+      expect(
+        find.textContaining(_notAllowed, findRichText: true),
+        findsOneWidget,
+      );
+      expect(_checkAgain, findsNothing);
+      expect(_startOver, findsNothing);
+    });
+
+    testWidgets('a refused Check again says whom to ask instead', (t) async {
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(
+        a,
+        runtimeStatus: 'unknown',
+        detection: {'status': 'incomplete', 'updatedAtMs': 1},
+      );
+      a.routes['POST /servers/s1/machines/m1/runtimes/rescan'] = (_) => {
+        'error': 'Forbidden',
+      };
+      a.statuses['POST /servers/s1/machines/m1/runtimes/rescan'] = 403;
+      await _mount(t, w);
+      await t.tap(_checkAgain);
+      await _settle(t);
+      expect(_checkAgain, findsNothing);
+      expect(
+        find.textContaining(_notAllowed, findRichText: true),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('W45-14-03 runtime signed out on the Computer', () {
+    testWidgets('every usable runtime signed out puts the person on Sign in', (
+      t,
+    ) async {
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(
+        a,
+        runtimeStatus: 'ready_recommended',
+        options: [_option('claude', available: true), _option('codex')],
+      );
+      a.routes['GET /servers/s1/machines/m1/runtime-auth'] = (_) => {
+        'availability': 'ok',
+        'canAct': true,
+        'status': {
+          'runtimes': {
+            'claude': {'kind': 'logged_out'},
+          },
+        },
+      };
+      await _mount(t, w);
+      expect(find.text('Sign in to a runtime'), findsOneWidget);
+      expect(
+        find.text(
+          "The runtimes on Studio Mac aren't signed in yet. Sign in to one so Cindy can start.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Detected · not signed in'), findsOneWidget);
+      expect(
+        find.text('Runtime detected: Claude Code (not signed in).'),
+        findsOneWidget,
+      );
+      // The preferred row is open on the picker's notice with Sign in.
+      expect(
+        find.byKey(const ValueKey('runtime-picker-not-signed-in')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('runtime-picker-sign-in')),
+        findsOneWidget,
+      );
+      // Next still goes on (Web keeps it enabled while ready).
+      final next = t.widget<RaftButton>(
+        find.byKey(const Key('setup-computer-next')),
+      );
+      expect(next.onPressed, isNotNull);
+    });
+
+    testWidgets('one signed-in runtime is enough: no sign-in card', (t) async {
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(
+        a,
+        runtimeStatus: 'ready_recommended',
+        options: [
+          _option('claude', available: true),
+          _option('codex', available: true),
+        ],
+      );
+      a.routes['GET /servers/s1/machines/m1/runtime-auth'] = (_) => {
+        'availability': 'ok',
+        'canAct': true,
+        'status': {
+          'runtimes': {
+            'claude': {'kind': 'logged_out'},
+            'codex': {'kind': 'logged_in'},
+          },
+        },
+      };
+      await _mount(t, w);
+      expect(find.text('Sign in to a runtime'), findsNothing);
+      expect(
+        find.text('Runtimes detected: Claude Code (not signed in), Codex CLI.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('W45-14-05 Limited badge, capability hint and install commands', () {
+    testWidgets('rows say what a runtime lacks and copy its install line', (
+      t,
+    ) async {
+      final copied = <String>[];
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(
+        a,
+        runtimeStatus: 'not_ready',
+        options: [
+          _option('claude'),
+          _option('codex'),
+          _option('cursor'),
+          _option('dsh'),
+          // A Computer-reported record wins over the bundled table.
+          _option(
+            'pi',
+            capabilities: {
+              'midTurnSteering': true,
+              'subagents': true,
+              'compactionReported': false,
+              'source': 'machine',
+            },
+          ),
+        ],
+      );
+      await _mount(t, w);
+      expect(find.text('No usable runtime yet'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('onboarding-runtime-limited-cursor')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('onboarding-runtime-limited-claude')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('onboarding-runtime-limited-pi')),
+        findsNothing,
+      );
+      expect(
+        find.text(
+          "May be harder to correct in Raft: it can't take new instructions mid-task or split work into parallel tasks.",
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'May use more tokens in Raft than recommended runtimes for the same work.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('DeepSeek Harness'), findsOneWidget);
+      await t.ensureVisible(find.text('DeepSeek Harness'));
+      await t.tap(find.text('DeepSeek Harness'));
+      await _settle(t);
+      await t.ensureVisible(find.text('Copy install command'));
+      await t.tap(find.text('Copy install command'));
+      await _settle(t);
+      expect(copied, ['npm install -g @deepseek-ai/dsh']);
+    });
+  });
+}
