@@ -3,6 +3,8 @@
 // connected-service card opens the App's details read-only: Overview alone
 // (no tab row), its tools and its basic information, nothing to edit. An App
 // manager still gets the editor.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -65,18 +67,24 @@ final _view = {
   'viewer': {'canManage': false},
 };
 
-Future<ScreenFixtureClient> _mount(
+Map<String, Object?> _accounts(bool on) => {
+  'evaluations': [
+    {'key': 'mcp_personal_accounts', 'enabled': on},
+  ],
+};
+
+/// [flags] answers the feature flag reads (else MCP App accounts are
+/// [accounts]).
+Future<(ScreenFixtureClient, WorkspaceController)> _mount(
   WidgetTester tester, {
   String role = 'member',
   bool accounts = true,
+  Object? Function()? flags,
 }) async {
   final client = ScreenFixtureClient(
     (method, route, query) => switch ((method, route)) {
-      ('POST', '/feature-flags/evaluate') => {
-        'evaluations': [
-          {'key': 'mcp_personal_accounts', 'enabled': accounts},
-        ],
-      },
+      ('POST', '/feature-flags/evaluate') =>
+        flags?.call() ?? _accounts(accounts),
       (_, '/mcp/apps') => {
         'apps': [_listItem],
       },
@@ -106,7 +114,22 @@ Future<ScreenFixtureClient> _mount(
     ),
   );
   await tester.pumpAndSettle();
-  return client;
+  return (client, workspace);
+}
+
+/// The member moves to another Server while the page stays.
+void _switchServer(
+  ScreenFixtureClient client,
+  WorkspaceController workspace,
+  String id,
+) {
+  client.selectServer(id);
+  workspace.server = RaftRecord({
+    'id': id,
+    'slug': id,
+    'name': id,
+    'role': 'member',
+  });
 }
 
 final _card = find.byKey(const ValueKey('connected-app-item-notion-app'));
@@ -159,7 +182,7 @@ void main() {
   testWidgets('with MCP App accounts off a member\'s card opens nothing', (
     tester,
   ) async {
-    final client = await _mount(tester, accounts: false);
+    final (client, _) = await _mount(tester, accounts: false);
     await tester.tap(_card, warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(_detail, findsNothing);
@@ -173,4 +196,26 @@ void main() {
     expect(find.byType(McpAppEditor), findsOneWidget);
     expect(_detail, findsNothing);
   });
+
+  testWidgets(
+    "another Server's late MCP App accounts answer doesn't open details here",
+    (tester) async {
+      final slow = Completer<Object?>();
+      var server = 'workspace';
+      final (client, workspace) = await _mount(
+        tester,
+        flags: () => server == 'workspace' ? slow.future : _accounts(false),
+      );
+      server = 'other';
+      _switchServer(client, workspace, 'other');
+      await tester.pumpAndSettle();
+      // The first Server's answer (accounts on there) lands only now.
+      slow.complete(_accounts(true));
+      await tester.pumpAndSettle();
+      await tester.tap(_card, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(_detail, findsNothing);
+      expect(client.requests.where((r) => r.contains('/mcp/apps/')), isEmpty);
+    },
+  );
 }

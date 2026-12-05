@@ -541,13 +541,15 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   }
 
   Future<bool> _readInstallTextFlag() {
-    final serverId = w.server?.id;
+    final source = authority, serverId = w.server?.id;
     return installTextFlag ??=
         (serverId == null
                 ? Future.value(false)
                 : appPromptTextConsent(w.client, serverId))
             .then((value) {
-              if (mounted && value != promptTextConsent) {
+              if (mounted &&
+                  source == authority &&
+                  value != promptTextConsent) {
                 setState(() => promptTextConsent = value);
               }
               return value;
@@ -555,7 +557,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   }
 
   Future<bool> _readMcpAccountsFlag() {
-    final serverId = w.server?.id;
+    final source = authority, serverId = w.server?.id;
     return mcpAccountsFlag ??=
         (serverId == null
                 ? Future.value(false)
@@ -565,7 +567,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                     RaftFeatureFlags.mcpPersonalAccounts,
                   ))
             .then((value) {
-              if (mounted && value != mcpAccounts) {
+              if (mounted && source == authority && value != mcpAccounts) {
                 setState(() => mcpAccounts = value);
               }
               return value;
