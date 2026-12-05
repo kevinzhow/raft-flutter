@@ -822,7 +822,7 @@ class ChannelFileOverflowMenu extends StatelessWidget {
       ],
       triggerBuilder: (context, focus, onPressed) => RaftButton(
         key: ValueKey('channel-file-overflow-${file.id}'),
-        uiSize: RaftButtonSize.iconSm,
+        uiSize: RaftButtonSize.iconMd,
         uiVariant: RaftButtonVariant.ghost,
         layoutTouchTarget: !compact,
         expandTouchTarget: compact,

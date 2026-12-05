@@ -15,7 +15,7 @@ const _download = 'Download file';
 const _trigger = ValueKey('channel-file-overflow-a');
 const _popup = ValueKey('channel-file-overflow-menu-a');
 
-// Real Web v1.24 ChannelFileOverflowMenu: the published DropdownMenu
+// Web v1.45 ChannelFileOverflowMenu uses the published DropdownMenu
 // recipe, not Web MenuItem's product action recipe. Its content is min-w-60,
 // p-1, and two min-h-option items; bottom/end with sideOffset4. These assertions
 // inspect rendered geometry and real callbacks, without requiring a particular
@@ -172,7 +172,7 @@ void main() {
         expect(
           anchor.size,
           const Size(32, 32),
-          reason: 'source ghost icon-md trigger (published narrow aliases)',
+          reason: 'published ghost icon-md trigger at a narrow width',
         );
         final more = find.descendant(
           of: find.byKey(_trigger),
@@ -185,7 +185,7 @@ void main() {
         expect(
           tester.getSize(more),
           const Size(18, 18),
-          reason: 'published Button icon-sm CSS overrides the JSX SVG width attribute',
+          reason: 'published icon-md sizing overrides the SVG width attribute',
         );
         expect(files.actions, isEmpty);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
