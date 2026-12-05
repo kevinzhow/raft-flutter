@@ -5160,6 +5160,7 @@ const esDisplayCatalog = <String, String>{
   "Withdrew the invite to {email}": "Se retiró la invitación enviada a {email}",
   "Won't notify anyone.": "No se notificará a nadie.",
   "Workbook sheets": "Hojas del libro",
+  "Working again since v{version}, a new version since it was settled. Before that, {was}.": "En elaboración otra vez desde la v{version}, una versión nueva desde que se marcó como definitivo. Antes, {was}.",
   "Working now": "Trabajando ahora",
   "Working...": "Procesando…",
   "Working…": "Procesando…",

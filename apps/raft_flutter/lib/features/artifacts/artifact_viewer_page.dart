@@ -27,6 +27,7 @@ import 'artifact_comment_composer.dart';
 import 'artifact_comment_store.dart';
 import 'artifact_comments_panel.dart';
 import 'artifact_content.dart';
+import 'artifact_details.dart';
 import 'artifact_find_bar.dart';
 import 'artifact_forward_dialog.dart';
 import 'artifact_frame_bridge.dart';
@@ -161,6 +162,11 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// Asking the server to settle it or take it back to Working: the menu item
   /// waits, so a second press starts nothing (Web `ArtifactSettle.busy`).
   bool settling = false;
+
+  /// What the open Details' Status says, while it is open. The surface is a
+  /// route of its own, so [setState] here does not reach it; [_openDetails]
+  /// owns this notifier for as long as the surface lives.
+  ValueNotifier<ArtifactStatus>? _detailsStatus;
 
   void _mountDiscussion() {
     final shown = data?.card;
@@ -413,6 +419,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       });
     }
     _removeReportSheet();
+    // Open over a viewer that is going away: [_openDetails] leaves it alone.
+    _detailsStatus?.dispose();
+    _detailsStatus = null;
     poll?.dispose();
     viewerSession.removeListener(_discussionAvailability);
     review?.dispose();
@@ -738,6 +747,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final settlement = shown?.card.settlement;
     if (shown == null || settlement == null || settling) return;
     setState(() => settling = true);
+    _tellDetails();
     try {
       final answer = await actions.setSettled(
         context,
@@ -751,6 +761,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         card: shown.card.withSettled(answer.settled),
       );
       setState(() => data = answered);
+      _tellDetails();
       if (answer.settled == null || !answer.changed) return;
       // Whether it follows now is the server's to say (not if the reader once
       // unfollowed it), and a failed read just leaves the label as it was.
@@ -761,6 +772,64 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       } catch (_) {}
     } finally {
       if (mounted) setState(() => settling = false);
+      _tellDetails();
+    }
+  }
+
+  /// The Status the Details shows of [shown], or null where the card says
+  /// nothing of Settled at all: then the section is left out and, with no
+  /// other section yet, so is the surface (Web `settledShown`).
+  ArtifactStatus? _status(ArtifactViewerData shown) {
+    final settlement = shown.card.settlement;
+    return settlement == null
+        ? null
+        : ArtifactStatus(
+            settlement: settlement,
+            readerId: shown.viewer?.id,
+            busy: settling,
+            // Only a reader who may comment may settle it, as in ⋯.
+            onToggle: shown.capabilities.comment
+                ? () => unawaited(_toggleSettled())
+                : null,
+          );
+  }
+
+  /// Tells the open Details what its Status says now: a settle is in flight,
+  /// or its answer changed the card.
+  void _tellDetails() {
+    final shown = data;
+    final status = shown == null ? null : _status(shown);
+    if (status != null) _detailsStatus?.value = status;
+  }
+
+  Future<void> _openDetails() async {
+    final shown = data;
+    final status = shown == null ? null : _status(shown);
+    if (status == null) return;
+    final notifier = ValueNotifier(status);
+    _detailsStatus = notifier;
+    try {
+      await showArtifactDetails(
+        context,
+        sections: (context) => [
+          ArtifactDetailsSection(
+            id: 'status',
+            title: raftText(context, 'Status'),
+            body: ValueListenableBuilder(
+              valueListenable: notifier,
+              builder: (context, status, _) =>
+                  ArtifactStatusSection(status: status),
+            ),
+          ),
+        ],
+      );
+    } finally {
+      // Whoever still holds it disposes it: [dispose] got there first where
+      // the viewer went away while the surface was still open.
+      if (identical(_detailsStatus, notifier)) {
+        _detailsStatus = null;
+        notifier.dispose();
+      }
     }
   }
 
@@ -951,6 +1020,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     BuildContext context,
     ArtifactViewerData data, {
     RaftMenuEntry? menuComments,
+    RaftMenuEntry? menuDetails,
     bool openActionInHeader = false,
   }) {
     String tr(String s) => raftText(context, s);
@@ -1027,6 +1097,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           },
         ),
       ?menuComments,
+      ?menuDetails,
       if (_commentableFile(data) case final file?)
         RaftMenuEntry(
           label: tr('Comment on this file'),
@@ -1042,7 +1113,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           glyph: RaftGlyph.search,
           onPressed: () => setState(() => finding = true),
         ),
-      if (!widget.inCollection || widget.page || menuComments != null)
+      if (!widget.inCollection ||
+          widget.page ||
+          menuComments != null ||
+          menuDetails != null)
         const RaftMenuEntry.separator(),
       RaftMenuEntry(
         label: tr('Copy link'),
@@ -1366,6 +1440,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             serverName: w.server?.name,
           );
     final more = tr('More actions');
+    final detailsLabel = tr('Details');
     final t = RaftTokens.of(context);
     final showComments = discussion?.current == true;
     final commentsOpen = panel == _Panel.comments;
@@ -1379,6 +1454,13 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       '评论（$countLabel）',
     );
     final compactHeader = widget.inCollection || widget.inline;
+    // Header room, not the window: with none, Details folds into ⋯ exactly
+    // as Comments does, and is never in both places at once.
+    final foldDetails =
+        foldComments || RaftAdaptiveWorkspace.compactOf(context);
+    // Nothing to open where the card says nothing of Settled: Status is the
+    // only section so far.
+    final showDetails = data != null && _status(data) != null;
     final openActionInHeader =
         !widget.page &&
         (widget.inCollection || (widget.inline && !foldComments));
@@ -1514,6 +1596,21 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
               onPressed: onPressed,
             ),
           ),
+        // Web makes the head's title the Details trigger (a
+        // `PanelTitleTrigger` popover); here it is an action beside ⋯, as
+        // Find and Comments are.
+        if (showDetails && !foldDetails)
+          RaftButton(
+            key: const ValueKey('artifact-details-trigger'),
+            glyph: RaftGlyph.info,
+            tooltip: detailsLabel,
+            semanticLabel: detailsLabel,
+            tone: RaftButtonRecipeVariant.ghost,
+            size: widget.inCollection
+                ? RaftButtonRecipeSize.iconMd
+                : RaftButtonRecipeSize.iconLg,
+            onPressed: () => unawaited(_openDetails()),
+          ),
         RaftDropdownMenu(
           key: const ValueKey('artifact-viewer-menu'),
           label: more,
@@ -1539,6 +1636,13 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                     glyph: RaftGlyph.messageSquare,
                     // The folded trigger follows Comments across a resize.
                     onPressed: () => _toggleComments(fromMore: !foldComments),
+                  )
+                : null,
+            menuDetails: showDetails && foldDetails
+                ? RaftMenuEntry(
+                    label: detailsLabel,
+                    glyph: RaftGlyph.info,
+                    onPressed: () => unawaited(_openDetails()),
                   )
                 : null,
           ),

@@ -5157,6 +5157,7 @@ const ptBrDisplayCatalog = <String, String>{
   "Withdrew the invite to {email}": "Convite para {email} revogado",
   "Won't notify anyone.": "Ninguém será notificado.",
   "Workbook sheets": "Planilhas da pasta de trabalho",
+  "Working again since v{version}, a new version since it was settled. Before that, {was}.": "Em elaboração de novo desde a v{version}, uma versão nova desde que foi marcado como definitivo. Antes disso, {was}.",
   "Working now": "Trabalhando agora",
   "Working...": "Processando…",
   "Working…": "Processando…",

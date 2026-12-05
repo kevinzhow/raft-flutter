@@ -1,0 +1,182 @@
+// The Artifact's Details (#334): what the viewer's head cannot hold — its
+// Status, and the sections that follow it — on a surface of its own. A
+// bottom sheet below 768 and a dialog card from 768, in one route, so crossing
+// the breakpoint keeps it open and where it was scrolled to.
+//
+// Web draws the same sections in a 320px popover under the head's title
+// (`ArtifactDetailsTitle`'s `PanelTitleTrigger`), which raft_ui has no part
+// for. The sections, their order and their words are Web's; the placement is
+// this app's, for a phone.
+//
+// Source: packages/web/src/apps/artifacts/{ArtifactDetailsTitle.tsx,
+// ArtifactSettledParts.tsx} at v1.45.0 (8a89bcc6).
+import 'package:flutter/widgets.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+import 'artifact_models.dart';
+import 'artifact_settled.dart';
+
+/// One section of the Details: its heading (null for a lone row) and its
+/// body. Web `ArtifactDetailsTitle`'s `sections`.
+@immutable
+class ArtifactDetailsSection {
+  const ArtifactDetailsSection({
+    required this.id,
+    this.title,
+    required this.body,
+  });
+
+  /// The section's identity, and its key on the surface
+  /// (`artifact-details-<id>`).
+  final String id;
+  final String? title;
+  final Widget body;
+}
+
+/// The sections in a column, a rule above every one but the first (Web's
+/// `{index > 0 ? <Separator /> : null}`), each heading an eyebrow.
+class ArtifactDetailsSections extends StatelessWidget {
+  const ArtifactDetailsSections({super.key, required this.sections});
+
+  final List<ArtifactDetailsSection> sections;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final (index, section) in sections.indexed)
+        // A detail panel's own section owns the panel's insets; here the
+        // dialog card pads the body already, so the rule and the rhythm are
+        // all that is wanted: Web's `gap-2.5` between sections and `gap-1.5`
+        // inside one, over its hairline `Separator`.
+        RaftPanelSection(
+          key: ValueKey('artifact-details-${section.id}'),
+          topBorder: index > 0,
+          hairline: true,
+          horizontal: 0,
+          vertical: RaftSpace.x2_5,
+          gap: RaftSpace.x1_5,
+          children: [
+            if (section.title case final title?) RaftSectionEyebrow(title),
+            section.body,
+          ],
+        ),
+    ],
+  );
+}
+
+/// What the Details' Status shows: the Artifact's Settled state, and the
+/// settle this reader may start on it.
+///
+/// Web hands its `ArtifactSettle` down through the surface context, and its
+/// popover re-renders with the viewer. This surface is a route of its own, so
+/// the viewer pushes this to it while it is open.
+@immutable
+class ArtifactStatus {
+  const ArtifactStatus({
+    required this.settlement,
+    this.onToggle,
+    this.busy = false,
+    this.readerId,
+  });
+
+  final ArtifactSettlement settlement;
+
+  /// Settle it, or take it back to Working. Null for a reader who may not
+  /// comment on it: then the pill is a plain label and presses nothing.
+  final VoidCallback? onToggle;
+
+  /// A settle is in flight: the pill is disabled, so a second press starts
+  /// nothing (Web `ArtifactSettle.busy`).
+  final bool busy;
+
+  /// Who is reading, for naming their own settle "You".
+  final String? readerId;
+}
+
+/// Web `ArtifactStatusSection`: one status pill — Working, or Settled in
+/// success green — and under it who settled it, or the note that a new
+/// version took it back to Working, or nothing at all.
+///
+/// Web's pill swaps its words to the action while it is hovered or focused.
+/// Nothing hovers on the surface this is drawn for, so the pill keeps the
+/// status as its words; the action is its tooltip and the name a screen
+/// reader reads, which is the name Web's pill has too (its status words are
+/// `aria-hidden`). ⋯ still names the action in words at every width.
+class ArtifactStatusSection extends StatelessWidget {
+  const ArtifactStatusSection({super.key, required this.status});
+
+  final ArtifactStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final settled = status.settlement.settled;
+    // Zero filler copy: Working with nothing to report says nothing.
+    final reopened = settled == null ? status.settlement.reopened : null;
+    final line = settled != null
+        ? artifactSettledLine(context, settled, status.readerId)
+        : reopened != null
+        ? artifactReopenedLine(context, reopened, status.readerId)
+        : null;
+    final action = raftText(context, settled == null ? 'Settle' : 'Unsettle');
+    final pill = RaftBadge(
+      key: status.onToggle == null
+          ? null
+          : const ValueKey('artifact-details-settle'),
+      label: raftText(context, settled == null ? 'Working' : 'Settled'),
+      glyph: settled == null ? RaftGlyph.circleDashed : RaftGlyph.check,
+      appearance: RaftBadgeRecipeAppearance.soft,
+      variant: settled == null
+          ? RaftBadgeRecipeVariant.default_
+          : RaftBadgeRecipeVariant.success,
+      onPressed: status.onToggle,
+      disabled: status.busy,
+      semanticLabel: status.onToggle == null ? null : action,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: RaftSpace.x1_5,
+      children: [
+        if (status.onToggle == null)
+          pill
+        else
+          RaftTooltip(message: action, child: pill),
+        if (line != null)
+          // `text-caption text-foreground-muted`.
+          Text(
+            line,
+            key: reopened == null
+                ? null
+                : const ValueKey('artifact-details-reopened'),
+            style: t.scale(RaftTypeScale.caption, color: t.ui.foregroundMuted),
+          ),
+      ],
+    );
+  }
+}
+
+/// Opens the Details over the viewer: a sheet below 768, a dialog card from
+/// 768. Esc, Back, the scrim, a drag down and the × all close it, from the
+/// route, and closing it leaves the viewer behind it as it was. [sections] is
+/// asked for the sections each time the surface builds.
+Future<void> showArtifactDetails(
+  BuildContext context, {
+  required List<ArtifactDetailsSection> Function(BuildContext) sections,
+}) {
+  final title = raftText(context, 'Details');
+  return showRaftForm<void>(
+    context,
+    label: title,
+    // Nothing on it is typed into, so there is nothing to discard.
+    guardUnsaved: false,
+    dialogMaxWidth: 420,
+    builder: (context) => RaftDialog.card(
+      title: title,
+      onClose: () => Navigator.of(context).pop(),
+      child: ArtifactDetailsSections(sections: sections(context)),
+    ),
+  );
+}

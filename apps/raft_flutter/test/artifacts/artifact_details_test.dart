@@ -1,0 +1,323 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/artifacts/artifact_models.dart';
+import 'package:raft_flutter/features/artifacts/artifact_session.dart';
+import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
+import 'package:raft_ui/raft_ui.dart';
+import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
+
+import '../support/artifact_fake_client.dart';
+import '../support/fake_artifact_webview.dart';
+
+// The Artifact's Details (#334, Web `ArtifactDetailsTitle.tsx`,
+// `ArtifactSettledParts.tsx`): a surface of its own, opened from the viewer's
+// head — a sheet below 768, a dialog card from 768 — whose first section is
+// Status. The rules it keeps:
+//
+//  - R1 closing the Details never closes the viewer behind it;
+//  - R2 a section with nothing to say is absent, with no heading of its own:
+//    a card that says nothing of Settled has no Status, and then nothing
+//    offers the surface at all;
+//  - R3 only a reader who may comment gets a pressable pill; everyone else
+//    sees the same pill as a plain label;
+//  - R6 while a settle is in flight the pill is disabled, so a second press
+//    starts nothing.
+//
+// What the pill says, and the line under it: Settled with who settled it,
+// when and at which version; Working again since vN where a new version took
+// a settled Artifact back to Working; nothing at all for plain Working.
+
+void main() {
+  const settleRoute = 'POST /artifacts/$artifactId/settle';
+  const viewerRoute = 'GET /artifacts/$artifactId';
+  late ArtifactFakeClient client;
+  late WorkspaceController w;
+
+  setUp(() {
+    FakeArtifactWebView.reset();
+    WebViewPlatform.instance = FakeArtifactWebView();
+    client = ArtifactFakeClient();
+    w = WorkspaceController(client)
+      ..server = RaftRecord({'id': 's1', 'role': 'owner', 'name': 'Dev'});
+  });
+
+  tearDown(() => w.dispose());
+
+  /// Web `ArtifactSettled`: who settled it, when, at which version.
+  Map<String, Object?> settled({
+    int version = 2,
+    String name = 'Developer',
+    String id = 'u1',
+  }) => {
+    'by': {...artifactActor(name), 'id': id},
+    'at': '2026-11-20T09:30:00.000Z',
+    'version': version,
+  };
+
+  /// The reader's locale's "Nov 20, 9:30 AM" for Web's `shortDateTime`.
+  String shownTime() =>
+      DateFormat.MMMd('en')
+          .add_jm()
+          .format(DateTime.parse('2026-11-20T09:30:00.000Z').toLocal());
+
+  void reads(
+    Map<String, Object?>? state, {
+    Map<String, Object?>? reopened,
+    bool comment = true,
+    bool says = true,
+  }) {
+    client.answers[viewerRoute] = (_) => {
+      ...artifactViewerJson(),
+      'card': {
+        ...artifactCardJson(version: 2, latest: 2),
+        if (says) 'settled': state,
+        if (says && reopened != null) 'reopened': reopened,
+      },
+      'capabilities': {
+        'publish': true,
+        'comment': comment,
+        'changeHome': true,
+        'unpublish': false,
+        'narrowHome': false,
+        'delete': true,
+      },
+    };
+  }
+
+  Future<void> open(
+    WidgetTester tester, {
+    Size size = const Size(1280, 900),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: RaftToastHost(
+          child: Scaffold(
+            body: ArtifactWorkspaceViewer(
+              session: ArtifactSession.of(w),
+              target: const ArtifactLinkTarget(artifactId),
+              page: false,
+              onClose: () {},
+              operatingSystem: 'linux',
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump();
+    }
+  }
+
+  final viewer = find.byKey(const ValueKey('artifact-workspace-viewer'));
+  final trigger = find.byKey(const ValueKey('artifact-details-trigger'));
+  final section = find.byKey(const ValueKey('artifact-details-status'));
+  final pill = find.byKey(const ValueKey('artifact-details-settle'));
+  final reopenedLine = find.byKey(const ValueKey('artifact-details-reopened'));
+
+  /// Opens the Details from the head, through ⋯ where the head folded it.
+  Future<void> openDetails(WidgetTester tester) async {
+    if (trigger.evaluate().isEmpty) {
+      await tester.tap(
+        find.byKey(const ValueKey('artifact-viewer-menu-trigger')).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Details'));
+    } else {
+      await tester.tap(trigger);
+    }
+    await tester.pumpAndSettle();
+  }
+
+  String statusWords(WidgetTester tester) => tester
+      .widget<RaftBadge>(find.descendant(of: section, matching: pill))
+      .label;
+
+  /// The section's own heading (Web's `<section aria-label>` eyebrow).
+  Finder heading(String label) => find.descendant(
+    of: section,
+    matching: find.byWidgetPredicate(
+      (w) => w is RaftSectionEyebrow && w.label == label,
+    ),
+  );
+
+  testWidgets('R1: closing the Details leaves the viewer open behind it', (
+    tester,
+  ) async {
+    reads(null);
+    await open(tester);
+    await openDetails(tester);
+    expect(section, findsOneWidget);
+    expect(heading('Status'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(section, findsNothing);
+    expect(viewer, findsOneWidget, reason: 'only the Details closed');
+    expect(trigger, findsOneWidget, reason: 'and it can be opened again');
+  });
+
+  testWidgets('R3: a reader who may comment presses the pill to settle it', (
+    tester,
+  ) async {
+    reads(null);
+    await open(tester);
+    await openDetails(tester);
+    expect(statusWords(tester), 'Working');
+
+    client.answers[settleRoute] = (_) => {
+      'settled': settled(),
+      'changed': false,
+    };
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+
+    expect(client.requests, contains(settleRoute));
+    expect(statusWords(tester), 'Settled', reason: 'the answer is shown here');
+    expect(
+      find.text('You settled it on ${shownTime()} (v2)'),
+      findsOneWidget,
+      reason: 'and who settled it, when and at which version',
+    );
+  });
+
+  testWidgets('R3: a reader who may not comment sees the pill as a label', (
+    tester,
+  ) async {
+    reads(settled(), comment: false);
+    await open(tester);
+    await openDetails(tester);
+
+    expect(pill, findsNothing, reason: 'nothing to press');
+    final label = find.descendant(
+      of: section,
+      matching: find.byType(RaftBadge),
+    );
+    expect(tester.widget<RaftBadge>(label).onPressed, isNull);
+    expect(
+      find.descendant(of: section, matching: find.text('Settled')),
+      findsOneWidget,
+      reason: 'the same words, as a plain label',
+    );
+
+    await tester.tap(label);
+    await tester.pumpAndSettle();
+    expect(client.requests, isNot(contains(settleRoute)));
+  });
+
+  testWidgets('R6: a second press while the first is unanswered starts '
+      'nothing', (tester) async {
+    reads(null);
+    await open(tester);
+    await openDetails(tester);
+
+    final answer = Completer<Object?>();
+    client.answers[settleRoute] = (_) => answer.future;
+    await tester.tap(pill);
+    await tester.pump();
+    expect(
+      tester.widget<RaftBadge>(find.descendant(of: section, matching: pill)),
+      isA<RaftBadge>().having((b) => b.disabled, 'disabled', isTrue),
+    );
+
+    await tester.tap(pill);
+    await tester.pump();
+    expect(
+      client.requests.where((r) => r == settleRoute).length,
+      1,
+      reason: 'the pill waits for the answer',
+    );
+
+    answer.complete({'settled': settled(), 'changed': false});
+    await tester.pumpAndSettle();
+    expect(statusWords(tester), 'Settled');
+  });
+
+  testWidgets('a new version since it was settled reads as Working again', (
+    tester,
+  ) async {
+    reads(
+      null,
+      reopened: {
+        'version': 13,
+        'was': settled(name: 'Remy', id: 'u2'),
+      },
+    );
+    await open(tester);
+    await openDetails(tester);
+
+    expect(statusWords(tester), 'Working');
+    expect(
+      tester.widget<Text>(reopenedLine).data,
+      'Working again since v13, a new version since it was settled. '
+      'Before that, Remy settled it on ${shownTime()} (v2).',
+    );
+  });
+
+  testWidgets('a settled Artifact says who settled it, not Working again', (
+    tester,
+  ) async {
+    reads(settled(), reopened: {'version': 13, 'was': settled()});
+    await open(tester);
+    await openDetails(tester);
+
+    expect(statusWords(tester), 'Settled');
+    expect(reopenedLine, findsNothing);
+    expect(find.text('You settled it on ${shownTime()} (v2)'), findsOneWidget);
+  });
+
+  testWidgets('plain Working says nothing under the pill', (tester) async {
+    reads(null);
+    await open(tester);
+    await openDetails(tester);
+
+    expect(statusWords(tester), 'Working');
+    expect(reopenedLine, findsNothing);
+    expect(
+      find.descendant(of: section, matching: find.textContaining('settled')),
+      findsNothing,
+      reason: 'the pill alone: no filler copy',
+    );
+  });
+
+  testWidgets('R2: a card that says nothing of Settled has no Status, and '
+      'nothing offers the Details', (tester) async {
+    reads(null, says: false);
+    await open(tester);
+
+    expect(trigger, findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey('artifact-viewer-menu-trigger')).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Details'), findsNothing);
+    expect(section, findsNothing);
+  });
+
+  for (final (size, sheet) in [
+    (const Size(390, 844), true),
+    (const Size(1280, 900), false),
+  ]) {
+    testWidgets(
+      'the Details is a ${sheet ? 'sheet' : 'dialog card'} at $size',
+      (tester) async {
+        reads(settled());
+        await open(tester, size: size);
+        await openDetails(tester);
+
+        expect(section, findsOneWidget);
+        expect(find.byType(RaftSheet), sheet ? findsOneWidget : findsNothing);
+      },
+    );
+  }
+}

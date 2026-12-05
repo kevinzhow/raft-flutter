@@ -5068,6 +5068,7 @@ const ruDisplayCatalog = <String, String>{
   "Withdrew the invite to {email}": "Приглашение, отправленное на {email}, отозвано",
   "Won't notify anyone.": "Никто не получит уведомления.",
   "Workbook sheets": "Листы книги",
+  "Working again since v{version}, a new version since it was settled. Before that, {was}.": "Снова в работе с v{version} — эта версия вышла после завершения. Прежний статус — {was}.",
   "Working now": "Сейчас работают",
   "Working...": "Обработка…",
   "Workspace and agent data": "Рабочее пространство и данные агента",
