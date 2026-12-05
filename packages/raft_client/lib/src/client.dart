@@ -116,6 +116,20 @@ Object? _refusalBody(Object? body) {
   }
 }
 
+/// The most of a refusal's body read off a streamed answer.
+const _refusalBodyLimit = 64 * 1024;
+
+/// The first [limit] bytes of [stream] (a little more when the last chunk
+/// passes it); the rest is not read.
+Future<Uint8List> _readUpTo(Stream<List<int>> stream, int limit) async {
+  final read = BytesBuilder(copy: false);
+  await for (final chunk in stream) {
+    read.add(chunk);
+    if (read.length >= limit) break;
+  }
+  return read.takeBytes();
+}
+
 /// A 401 whose body says the password sent with the request was wrong.
 bool _passwordIncorrect(Object? body) =>
     body is Map && body['code'] == 'password_incorrect';
@@ -1714,7 +1728,9 @@ class RaftClient {
       Zone.current[_priorityKey] as RequestPriority? ??
       RequestPriority.foreground;
 
-  static const _bytesKey = #raftResponseBytes;
+  /// The [ResponseType] the requests started in this zone ask for, when not
+  /// JSON (bytes for [getBytes], a stream for [postStream]).
+  static const _responseTypeKey = #raftResponseType;
 
   /// An authenticated read of a binary response (an image the server holds
   /// behind the session, not behind a signed link). Failures are the usual
@@ -1724,30 +1740,73 @@ class RaftClient {
   Future<Uint8List> getPublicBytes(String path) =>
       _readBytes(() => request('GET', path, authorized: false));
 
-  /// A write whose answer is a file, or the JSON that says where the file is
-  /// (a data export volume: object storage answers a signed link, a server
-  /// that keeps files on its own disk streams the zip). The caller tells the
-  /// two apart by the bytes it gets. [forServer] attaches that server's
-  /// `X-Server-Id`; without it the write carries no workspace.
-  Future<Uint8List> postBytes(
+  /// A write whose answer may be a large file: the answer comes as a stream,
+  /// read as it arrives and never held whole, with no limit on how long it
+  /// may take (a data export part is up to 1 GiB). [cancellation] stops it,
+  /// also while it is being read. The answer's own headers say what it is.
+  /// [forServer] attaches that server's `X-Server-Id`; without it the write
+  /// carries no workspace. A refusal is the usual [RaftApiException].
+  Future<ResponseBody> postStream(
     String path, {
     dynamic data,
     String? forServer,
     bool waitOut429 = true,
-  }) => _readBytes(
-    () => forServer == null
-        ? requestForAccount('POST', path, data: data, waitOut429: waitOut429)
-        : requestForServer(
-            'POST',
-            forServer,
-            path,
-            data: data,
-            waitOut429: waitOut429,
-          ),
-  );
+    UploadCancellation? cancellation,
+  }) async {
+    final result = await runZoned(
+      () => _request(
+        'POST',
+        path,
+        data: data,
+        workspaceScoped: false,
+        headers: forServer == null ? null : {'X-Server-Id': forServer},
+        waitOut429: waitOut429,
+        cancellation: cancellation,
+        receiveTimeout: Duration.zero,
+      ),
+      zoneValues: {_responseTypeKey: ResponseType.stream},
+    );
+    if (result is! ResponseBody) {
+      throw const RaftApiException('The server did not return a file.');
+    }
+    final subscription = cancellation;
+    if (subscription == null) return result;
+    // Stopped while the answer is still coming: end the stream there, so
+    // the rest is not fetched for nobody.
+    final source = result.stream;
+    late final StreamController<Uint8List> out;
+    StreamSubscription<Uint8List>? reading;
+    out = StreamController<Uint8List>(
+      onListen: () => reading = source.listen(
+        out.add,
+        onError: out.addError,
+        onDone: out.close,
+      ),
+      onPause: () => reading?.pause(),
+      onResume: () => reading?.resume(),
+      onCancel: () => reading?.cancel(),
+    );
+    subscription.whenCancelled(() {
+      unawaited(reading?.cancel());
+      if (!out.isClosed) {
+        out.addError(const RaftApiException('The download was stopped.'));
+        unawaited(out.close());
+      }
+    });
+    return ResponseBody(
+      out.stream,
+      result.statusCode,
+      headers: result.headers,
+      statusMessage: result.statusMessage,
+      isRedirect: result.isRedirect,
+    );
+  }
 
   Future<Uint8List> _readBytes(Future<dynamic> Function() read) async {
-    final result = await runZoned(read, zoneValues: {_bytesKey: true});
+    final result = await runZoned(
+      read,
+      zoneValues: {_responseTypeKey: ResponseType.bytes},
+    );
     if (result is Uint8List) return result;
     if (result is List<int>) return Uint8List.fromList(result);
     throw const RaftApiException('The server did not return a file.');
@@ -1811,7 +1870,7 @@ class RaftClient {
         principal.isEmpty ||
         ssoRequired != null ||
         accountDeletion.active ||
-        Zone.current[_bytesKey] == true ||
+        Zone.current[_responseTypeKey] != null ||
         !path.startsWith('/') ||
         path.startsWith('//')) {
       return null;
@@ -2269,9 +2328,7 @@ class RaftClient {
                 method: method,
                 receiveTimeout: receiveTimeout,
                 headers: requestHeaders,
-                responseType: Zone.current[_bytesKey] == true
-                    ? ResponseType.bytes
-                    : null,
+                responseType: Zone.current[_responseTypeKey] as ResponseType?,
               ),
             );
       governor.observe(
@@ -2287,6 +2344,16 @@ class RaftClient {
       onResponse?.call(response);
       return response.data;
     } on DioException catch (e) {
+      // A refusal to a streamed request arrives as a stream: read its (small)
+      // body, so it is worded like any other refusal and the connection is
+      // let go.
+      final refused = e.response;
+      if (refused != null && refused.data is ResponseBody) {
+        refused.data = await _readUpTo(
+          (refused.data as ResponseBody).stream,
+          _refusalBodyLimit,
+        );
+      }
       if (authorized &&
           (authentication != _authenticationGeneration ||
               requestGeneration != generation() && !exit)) {

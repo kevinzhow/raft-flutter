@@ -216,6 +216,56 @@ class AttachmentFiles {
     return destination;
   }
 
+  /// Saves a file that arrives as a stream (a data export part, up to
+  /// 1 GiB): it is written to private staging storage as it comes, never
+  /// held whole, then offered through the same picker as [saveFile]. The
+  /// staged copy is deleted whatever happens: saved, refused, stopped or
+  /// broken off. [authorized] is checked as the bytes come, so the rest is
+  /// not read once it turns false.
+  Future<String?> saveStream({
+    required Stream<List<int>> bytes,
+    required String filename,
+    required String mimeType,
+    required bool Function() authorized,
+  }) async {
+    if (!authorized()) {
+      unawaited(bytes.listen(null).cancel());
+      return null;
+    }
+    final name = safeFilename(filename);
+    final folder = await Directory(
+      p.join(
+        (await _stagingDirectory()).path,
+        'raft-export-${DateTime.now().microsecondsSinceEpoch}',
+      ),
+    ).create(recursive: true);
+    try {
+      if (Platform.isLinux) {
+        if ((await Process.run('chmod', ['700', folder.path])).exitCode != 0) {
+          throw const FileSystemException(
+            'Private export storage is unavailable.',
+          );
+        }
+      }
+      final staged = File(p.join(folder.path, name));
+      final sink = staged.openWrite();
+      try {
+        await sink.addStream(bytes.takeWhile((_) => authorized()));
+      } finally {
+        await sink.close();
+      }
+      if (!authorized()) return null;
+      return await saveFile(
+        source: staged,
+        filename: name,
+        mimeType: mimeType,
+        authorized: authorized,
+      );
+    } finally {
+      if (await folder.exists()) await folder.delete(recursive: true);
+    }
+  }
+
   /// Saves a reviewed rendered export through the actual platform picker.
   Future<String?> saveBytes({
     required Uint8List bytes,
