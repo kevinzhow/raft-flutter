@@ -53,6 +53,9 @@ void main() {
   testWidgets('ChannelFilesPanelFileRow sizes actions to the row', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(640, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final file = SourceChannelFileEntry(
       {
         'id': 'file',
@@ -102,6 +105,8 @@ void main() {
     );
     await mount(640);
     expect(overflow, findsNothing);
+    expect(tester.getSize(jump), const Size(32, 32));
+    expect(tester.getSize(download), const Size(32, 32));
     await tester.tap(jump);
     await tester.tap(download);
     expect((jumps, downloads), (1, 1));
