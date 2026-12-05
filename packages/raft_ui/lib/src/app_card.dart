@@ -5,7 +5,10 @@
 // hands in the words of the source and state lines and every press; a
 // button without its callback is not drawn (a member's view), and without
 // [RaftAppCard.onOpen] the card is not a button at all.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'card.dart' show RaftCard;
 import 'card_parts.dart' show RaftCardContent, RaftCardTitle;
@@ -240,38 +243,23 @@ class RaftAppCard extends StatelessWidget {
       ],
     );
     final trailing = _trailing(context);
-    final content = LayoutBuilder(
-      builder: (context, constraints) {
-        final inline = constraints.maxWidth >= _inlineButtonWidth;
-        final text = IgnorePointer(ignoring: onOpen != null, child: body);
-        final row = Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: _logoGap,
-          children: [
-            IgnorePointer(ignoring: onOpen != null, child: logo),
-            Expanded(
-              child: trailing == null || inline
-                  ? text
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 8,
-                      children: [text, trailing],
-                    ),
-            ),
-            if (trailing != null && inline) trailing,
-          ],
-        );
-        // The content slot's padding (`CardContent`), drawn bare so a press
-        // on the text reaches the card under it.
-        final t = RaftTokens.of(context);
-        return Padding(
-          padding: RaftCardRecipe.resolve(
-            states: t.recipeStates(responsive: true),
-            tokens: t.recipeTokens,
-          ).content.padding,
-          child: row,
-        );
-      },
+    // The content slot's padding (`CardContent`), drawn bare so a press on
+    // the text reaches the card under it.
+    final padding = RaftCardRecipe.resolve(
+      states: t.recipeStates(responsive: true),
+      tokens: t.recipeTokens,
+    ).content.padding.resolve(Directionality.of(context));
+    final content = Padding(
+      padding: padding,
+      child: _AppCardLayout(
+        inlineFrom: _inlineButtonWidth - padding.horizontal,
+        textDirection: Directionality.of(context),
+        children: [
+          IgnorePointer(ignoring: onOpen != null, child: logo),
+          IgnorePointer(ignoring: onOpen != null, child: body),
+          ?trailing,
+        ],
+      ),
     );
     if (onOpen == null) return RaftCard(child: content);
     // A button can't hold a button: the card under the text opens the App,
@@ -289,6 +277,186 @@ class RaftAppCard extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The logo, the text and the card's button (when it has one): the button
+/// beside the text while the content is at least [inlineFrom] wide, else on
+/// a line of its own under the text. A render box rather than a
+/// LayoutBuilder so a grid row can measure the card's height.
+class _AppCardLayout extends MultiChildRenderObjectWidget {
+  const _AppCardLayout({
+    required this.inlineFrom,
+    required this.textDirection,
+    required super.children,
+  });
+
+  final double inlineFrom;
+  final TextDirection textDirection;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderAppCardLayout(inlineFrom, textDirection);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderAppCardLayout renderObject,
+  ) {
+    renderObject
+      ..inlineFrom = inlineFrom
+      ..textDirection = textDirection;
+  }
+}
+
+class _AppCardParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderAppCardLayout extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _AppCardParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _AppCardParentData> {
+  _RenderAppCardLayout(this._inlineFrom, this._textDirection);
+
+  /// Between the button and the text above it.
+  static const _stackGap = 8.0;
+
+  double _inlineFrom;
+  set inlineFrom(double value) {
+    if (_inlineFrom == value) return;
+    _inlineFrom = value;
+    markNeedsLayout();
+  }
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _AppCardParentData) {
+      child.parentData = _AppCardParentData();
+    }
+  }
+
+  RenderBox get _logo => firstChild!;
+  RenderBox get _text => childAfter(_logo)!;
+  RenderBox? get _button => childAfter(_text);
+
+  bool _inline(double width) => _button != null && width >= _inlineFrom;
+
+  /// The text's width in a content [width], given the button's width.
+  double _textWidth(double width, double logo, double? button) => math.max(
+    0,
+    width - logo - _logoGap - (button == null ? 0 : button + _logoGap),
+  );
+
+  double _height(
+    double width,
+    double Function(RenderBox child, double width) height,
+  ) {
+    final logo = _logo.getMaxIntrinsicWidth(double.infinity);
+    final button = _button;
+    if (_inline(width)) {
+      final buttonWidth = button!.getMaxIntrinsicWidth(double.infinity);
+      return [
+        height(_logo, logo),
+        height(_text, _textWidth(width, logo, buttonWidth)),
+        height(button, buttonWidth),
+      ].reduce(math.max);
+    }
+    final textWidth = _textWidth(width, logo, null);
+    return math.max(
+      height(_logo, logo),
+      height(_text, textWidth) +
+          (button == null ? 0 : _stackGap + height(button, textWidth)),
+    );
+  }
+
+  double _width(double Function(RenderBox child) width) =>
+      width(_logo) +
+      _logoGap +
+      width(_text) +
+      (_button == null ? 0 : _logoGap + width(_button!));
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _width((child) => child.getMinIntrinsicWidth(double.infinity));
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _width((child) => child.getMaxIntrinsicWidth(double.infinity));
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(width, (child, width) => child.getMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(width, (child, width) => child.getMaxIntrinsicHeight(width));
+
+  Size _layout(BoxConstraints constraints, {required bool dry}) {
+    Size size(RenderBox child, BoxConstraints c) {
+      if (dry) return child.getDryLayout(c);
+      child.layout(c, parentUsesSize: true);
+      return child.size;
+    }
+
+    final width = constraints.maxWidth;
+    final loose = BoxConstraints(maxWidth: width);
+    final logo = size(_logo, loose);
+    final button = _button;
+    final inline = _inline(width);
+    final buttonSize = inline ? size(button!, loose) : null;
+    final textWidth = _textWidth(width, logo.width, buttonSize?.width);
+    final text = size(_text, BoxConstraints.tightFor(width: textWidth));
+    final textLeft = logo.width + _logoGap;
+    final below = button != null && !inline
+        ? size(button, BoxConstraints(maxWidth: textWidth))
+        : null;
+    final height = [
+      logo.height,
+      text.height + (below == null ? 0 : _stackGap + below.height),
+      buttonSize?.height ?? 0,
+    ].reduce(math.max);
+    if (!dry) {
+      void place(RenderBox child, double left, double top) {
+        (child.parentData! as _AppCardParentData).offset = Offset(
+          _textDirection == TextDirection.rtl
+              ? width - left - child.size.width
+              : left,
+          top,
+        );
+      }
+
+      place(_logo, 0, 0);
+      place(_text, textLeft, 0);
+      if (button != null) {
+        if (inline) {
+          place(button, width - button.size.width, 0);
+        } else {
+          place(button, textLeft, text.height + _stackGap);
+        }
+      }
+    }
+    return constraints.constrain(Size(width, height));
+  }
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      _layout(constraints, dry: true);
+
+  @override
+  void performLayout() => size = _layout(constraints, dry: false);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// A card while its list loads: the logo's square, a bar in the name, two in

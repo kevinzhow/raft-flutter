@@ -174,4 +174,44 @@ void main() {
     await _pump(tester, const RaftAppCardSkeleton(button: true));
     expect(find.byType(RaftSkeleton).evaluate().length, plain + 1);
   });
+
+  testWidgets('a grid row can measure the card, its button inline or under', (
+    tester,
+  ) async {
+    for (final width in [900.0, 600.0]) {
+      await _pump(
+        tester,
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: RaftAppCard(
+                  variant: RaftAppCardVariant.discover,
+                  name: 'Linear',
+                  initials: 'LI',
+                  onAdd: () {},
+                  onOpen: () {},
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: RaftAppCard(name: 'Notion', initials: 'NO'),
+              ),
+            ],
+          ),
+        ),
+        width: width,
+      );
+      expect(tester.takeException(), isNull);
+      final linear = tester.getRect(find.byType(RaftAppCard).first);
+      final notion = tester.getRect(find.byType(RaftAppCard).last);
+      expect(linear.height, notion.height);
+      // The intrinsic height holds the button wherever it sits.
+      expect(
+        tester.getBottomLeft(find.byKey(_add)).dy,
+        lessThanOrEqualTo(linear.bottom),
+      );
+    }
+  });
 }

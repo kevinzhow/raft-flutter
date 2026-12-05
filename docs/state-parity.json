@@ -6031,6 +6031,22 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "packages/raft_ui/lib/src/app_card.dart#class:_RenderAppCardLayout": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-02",
+        "reason": "The render box behind _AppCardLayout, so grid rows can measure the card's intrinsic height."
+      },
+      "packages/raft_ui/lib/src/app_card.dart#class:_AppCardLayout": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-02",
+        "reason": "Lays out AppCard's logo, text and button: beside the text from 360px of card, else under it (@[360px]/app-card)."
+      },
       "packages/raft_ui/lib/src/app_card.dart#method:RaftAppCardSkeleton.build": {
         "role": "entry_composition",
         "familyRefs": [
