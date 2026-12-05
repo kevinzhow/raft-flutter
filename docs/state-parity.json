@@ -5884,14 +5884,6 @@
         "owner": "conversation composer",
         "reason": "Supplies the loaded sender identity and shared preview avatar to a draft quote."
       },
-      "packages/raft_ui/lib/composer_quote_chip_previews.dart#function:composerQuoteChipPreview": {
-        "role": "preview_fixture",
-        "familyRefs": [
-          "composer-quote-chip"
-        ],
-        "owner": "conversation composer",
-        "reason": "Mounts the composer quote chip in the Flutter preview tool."
-      },
       "packages/raft_ui/lib/src/components.dart#method:_RaftComposerState.buildTextEditorField": {
         "role": "entry_composition",
         "familyRefs": [
