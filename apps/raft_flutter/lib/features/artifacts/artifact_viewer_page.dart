@@ -11,6 +11,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:raft_client/raft_client.dart' show RaftChannel;
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/recipes.dart' show CssNum;
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart'
@@ -19,14 +20,20 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 import '../../data/raft_location.dart';
 import '../../data/workspace_controller.dart';
 import '../../platform/macos_voice_over.dart';
+import '../channel_artifact_place.dart' show ChannelArtifactPlace;
+import '../channel_side_cards.dart' show ChannelSideCards;
+import '../channel_side_store.dart' show ChannelSideCard, ChannelSideStore;
+import '../icu_message.dart';
 import '../private_route_guard.dart'
     show channelSearchPageAuthority, workspaceAuthority;
 import 'artifact_abuse_report.dart';
 import 'artifact_api.dart';
+import 'artifact_backlinks.dart';
 import 'artifact_comment_composer.dart';
 import 'artifact_comment_store.dart';
 import 'artifact_comments_panel.dart';
 import 'artifact_content.dart';
+import 'artifact_details.dart';
 import 'artifact_find_bar.dart';
 import 'artifact_forward_dialog.dart';
 import 'artifact_frame_bridge.dart';
@@ -35,6 +42,11 @@ import 'artifact_frame_view.dart';
 import 'artifact_manage_dialogs.dart';
 import 'artifact_models.dart';
 import 'artifact_open_in_browser.dart';
+// The viewer re-exports this below; a "Linked from" document row opens where
+// the viewer itself is, so the state needs the name in scope as well.
+import 'artifact_place.dart' show openWorkspaceArtifact;
+import 'artifact_presence.dart';
+import 'artifact_recent.dart';
 import 'artifact_review_batch_bar.dart';
 import 'artifact_review_store.dart';
 import 'artifact_scope_chip.dart';
@@ -128,7 +140,27 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       workspaceAuthority(w) == authority;
 
   final viewerFocus = FocusNode();
-  ArtifactViewerData? data;
+  ArtifactViewerData? _data;
+
+  /// The version the viewer shows, and everything the routes read from it.
+  ///
+  /// Writing it also tells the open Details ([_tellDetails]). The Details is
+  /// a route of its own, so [setState] here does not reach it, and a version
+  /// read that lands while it is open — the reader picked another version
+  /// before opening it — must change what its Status says, as Web's popover
+  /// re-renders from the viewer's store.
+  ///
+  /// It is also what remembers the Artifact beside its conversation
+  /// ([_rememberRecent]): Web's `RecentArtifactRecord` is mounted by the
+  /// loaded viewer with the title and the version shown, so a version the
+  /// reader picks replaces them.
+  ArtifactViewerData? get data => _data;
+  set data(ArtifactViewerData? value) {
+    _data = value;
+    _rememberRecent();
+    _tellDetails();
+  }
+
   bool unavailable = false, switching = false, failedLatest = false;
   int? failedVersion;
   int? pinned;
@@ -161,6 +193,41 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// Asking the server to settle it or take it back to Working: the menu item
   /// waits, so a second press starts nothing (Web `ArtifactSettle.busy`).
   bool settling = false;
+
+  /// The open Details, and what it shows. Held so the viewer can take the
+  /// surface away with itself ([_removeDetailsSheet], as [reportSheet] does):
+  /// its pill presses this state, and a route that outlived it would call
+  /// [setState] after dispose. Both are null exactly while it is closed.
+  RaftPresentedRoute<void>? detailsSheet;
+  ValueNotifier<ArtifactDetails>? _detailsModel;
+
+  /// Who is here now and who has read this Artifact: the answer of the one
+  /// read, made each time the Details opens, and kept after it closes so the
+  /// head's count still says how many are here. Null while the first read is
+  /// out and where it failed or was refused, and then the section and the
+  /// count are both absent (R2).
+  ///
+  /// Nothing refreshes it on its own. Web re-reads on the Artifact's
+  /// `working` / `resync` object-watch pings; this client has no object watch
+  /// in any form, and a surface opened on demand does not need a live feed.
+  ArtifactPresence? presence;
+
+  /// What links to this Artifact: the answer of the one read, made each time
+  /// the Details opens. Null while the first read is out and where it failed,
+  /// was refused or was not of its shape, and then the section is absent
+  /// (R2). Web asks once per Artifact and not per version shown — what links
+  /// to it is the Artifact's, not a version's — and so does this.
+  ArtifactBacklinks? backlinks;
+
+  /// The Artifacts this person opened lately beside the conversation the
+  /// viewer stands in, this one among them, read back from the device store
+  /// each time it is written ([_rememberRecent]). Empty where there is no
+  /// conversation to list them beside, and then there is no section (R5).
+  List<ArtifactRecentEntry> recent = const [];
+
+  /// When this viewer came up, for an Artifact whose place cannot say when it
+  /// was opened (Web's `mountedAt` behind `useArtifactViewerStore.openedAt`).
+  final int _cameUp = DateTime.now().millisecondsSinceEpoch;
 
   void _mountDiscussion() {
     final shown = data?.card;
@@ -195,6 +262,14 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         discussion?.dispose();
         discussion = null;
       }
+      // The Details stays: it is not a composer. [reportSheet] is one, so it
+      // goes with the session; the Details' Status prose and its presence
+      // list are as true without a comment session as with one, and taking
+      // the surface out from under the reader would say they are not. What
+      // the loss does change is its one authority — settling needs the
+      // session — so the open surface is told, and its pill falls back to the
+      // plain label form a reader who may not comment already sees (R3).
+      _tellDetails();
     });
   }
 
@@ -413,6 +488,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       });
     }
     _removeReportSheet();
+    _removeDetailsSheet();
     poll?.dispose();
     viewerSession.removeListener(_discussionAvailability);
     review?.dispose();
@@ -738,6 +814,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final settlement = shown?.card.settlement;
     if (shown == null || settlement == null || settling) return;
     setState(() => settling = true);
+    _tellDetails();
     try {
       final answer = await actions.setSettled(
         context,
@@ -761,7 +838,399 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       } catch (_) {}
     } finally {
       if (mounted) setState(() => settling = false);
+      _tellDetails();
     }
+  }
+
+  /// R7: the head offers the Details only where the surface is certain to
+  /// hold a section — Status is there, or there are Artifacts opened lately
+  /// here to switch between. Presence and backlinks are reads, so they can
+  /// never be the reason the trigger is shown, only add a section to a
+  /// surface that already had one.
+  ///
+  /// The recent list widens it to the one case Status cannot reach: an
+  /// Artifact of another server carries no `settled`, and its presence and
+  /// backlinks reads answer nothing, so until this it could never be opened
+  /// at all.
+  bool get _detailsOffered =>
+      data != null &&
+      (data!.card.settlement != null || ArtifactRecentShown.switchable(recent));
+
+  /// The signed-in reader as one actor of the presence list.
+  ///
+  /// Web's `presenceViewer` hands `data.viewer` straight to the model because
+  /// its viewer data carries a whole actor. Here it is only a type and an id
+  /// (`ArtifactViewerActor`), which is what the list must count the reader
+  /// by, so the identity comes from it and the name, handle and picture from
+  /// the signed-in person. §3c of the design says to take the id from
+  /// `w.client.user` too; the viewer answer's is the server's own word for
+  /// the same reader, it is never empty where the answer has one, and it is
+  /// the only one that can be an agent, so it wins. The row says "You"
+  /// either way.
+  ArtifactActor? _reader(ArtifactViewerData shown) {
+    final viewer = shown.viewer;
+    if (viewer == null) return null;
+    final user = w.client.user;
+    return ArtifactActor(
+      type: viewer.type,
+      id: viewer.id,
+      name: user?.string('name') ?? '',
+      displayName: user?.string('displayName') ?? '',
+      avatarUrl: user?.string('avatarUrl'),
+    );
+  }
+
+  /// Who is here now and who has read it, or null where there is no section
+  /// at all: the read is out, it failed or was refused (R2), or the reader is
+  /// alone (R4, Web `someoneElse`).
+  ArtifactPresenceModel? _presence(ArtifactViewerData? shown) {
+    final answer = presence;
+    if (answer == null || shown == null) return null;
+    final model = artifactPresenceModel(
+      answer,
+      viewer: _reader(shown),
+      shownVersion: shown.card.version,
+      latestVersion: shown.card.latestVersion,
+    );
+    return model.someoneElse ? model : null;
+  }
+
+  /// The conversation this Artifact is open beside, or null everywhere else
+  /// (the Artifacts home, a `thread` channel, a conversation this reader has
+  /// lost): then nothing is remembered and there is no section (R5, Web's
+  /// `ArtifactConversationContext` of null).
+  ///
+  /// **A deliberate divergence from Web, not a port of it.** Web's place is a
+  /// React context `ChatPanel` provides around the conversation's side card,
+  /// so an Artifact opened over a dialog renders outside that provider and is
+  /// remembered nowhere: "Absent everywhere else (the shell's card, over a
+  /// dialog, the Artifacts home): the title is plain there"
+  /// (`artifactRecentConversation.ts:21-22`). Here the judgement is the
+  /// **route's**, and a dialog over #design is still on #design, so an
+  /// Artifact opened there goes into #design's list and Web's never would.
+  /// Kept that way on purpose: it was opened beside that conversation and a
+  /// reader looking for it will look there. It changes what is stored, not
+  /// only what is drawn, and is recorded in `docs/state-parity.json` under
+  /// `artifact.details`.
+  ///
+  /// (`insideChannelSideArea` is what would narrow this to Web's rule, as
+  /// `_channelColumn` pairs the two at `artifact_place.dart:80-83`.)
+  RaftChannel? get _recentPlace => ChannelSideCards.conversation(w);
+
+  /// Keeps this Artifact in its conversation's list and reads the list back,
+  /// so the head's gate (R7) and the section see the same rows the store
+  /// holds. Beside no conversation nothing is written and the list is empty.
+  void _rememberRecent() {
+    final shown = data;
+    final place = _recentPlace;
+    if (shown == null || place == null) {
+      recent = const [];
+      return;
+    }
+    // Web's `openedAt`: when the Artifact's place was opened, which this app
+    // already stamps in epoch milliseconds (`DesktopBrowserTabs.nextPlacement`).
+    final opened =
+        ChannelArtifactPlace.of(w).forConversation(place.id)?.openedAt ?? 0;
+    rememberArtifactRecent(
+      w,
+      place.id,
+      ArtifactRecentEntry(
+        id: artifactLinkId(shown.card.id),
+        title: shown.card.title,
+        version: shown.card.version,
+        openedAt: opened > 0 ? opened : _cameUp,
+      ),
+    );
+    recent = recallArtifactRecent(w, place.id);
+  }
+
+  /// The Artifacts opened lately here, or null where there is no section:
+  /// beside no conversation, or fewer than two entries — one is the Artifact
+  /// in front and there is nothing to switch to (R5).
+  ArtifactRecentShown? _recent(ArtifactViewerData? shown) {
+    final place = _recentPlace;
+    if (shown == null ||
+        place == null ||
+        !ArtifactRecentShown.switchable(recent)) {
+      return null;
+    }
+    return ArtifactRecentShown(
+      items: recent,
+      current: artifactLinkId(shown.card.id),
+      where: artifactRecentWhere(place),
+      // Web's "All Artifacts in …" opens the conversation's Files card and is
+      // offered only where the conversation has cards at all
+      // (`ChatPanel.tsx:2211`'s `supportsSideCards`).
+      showAll: ChannelSideCards.enabled(w),
+    );
+  }
+
+  /// Everything the Details shows of [shown] now.
+  ArtifactDetails _details(ArtifactViewerData? shown) {
+    final settlement = shown?.card.settlement;
+    return ArtifactDetails(
+      status: settlement == null
+          ? null
+          : ArtifactStatus(
+              settlement: settlement,
+              readerId: shown!.viewer?.id,
+              busy: settling,
+              // Only a reader who may comment may settle it, as in ⋯, and
+              // only while this presentation has Artifacts at all: losing the
+              // session loses the settle route with it, so the pill goes back
+              // to being a plain label rather than a button that would fail.
+              onToggle: shown.capabilities.comment && widget.session.enabled
+                  ? () => unawaited(_toggleSettled())
+                  : null,
+            ),
+      presence: _presence(shown),
+      backlinks: shown == null
+          ? null
+          : ArtifactBacklinksShown.of(backlinks, w.channelById),
+      recent: _recent(shown),
+    );
+  }
+
+  /// Tells the open Details what it shows now. The [data] setter calls this,
+  /// and so does every write of [settling], of [presence], of [backlinks] and
+  /// of [recent]: those are everything the surface reads, and it cannot see a
+  /// [setState] of its own host.
+  void _tellDetails() => _detailsModel?.value = _details(data);
+
+  /// Reads who is here, once, for a Details that is opening. A failure or a
+  /// refusal answers null and leaves the last answer as it was; with none,
+  /// the section is simply absent.
+  Future<void> _readPresence(String id) async {
+    final answer = await api.presence(id);
+    if (answer == null || !current || data?.card.id != id) return;
+    setState(() => presence = answer);
+    _tellDetails();
+  }
+
+  /// Reads what links to the Artifact, once, for a Details that is opening.
+  /// A failure, a refusal or an answer not of its shape answers null and
+  /// leaves the last answer as it was; with none, the section is absent.
+  Future<void> _readBacklinks(String id) async {
+    final answer = await api.backlinks(id);
+    if (answer == null || !current || data?.card.id != id) return;
+    setState(() => backlinks = answer);
+    _tellDetails();
+  }
+
+  /// The Details trigger's accessible name: the words it shows first (WCAG
+  /// 2.5.3), then what it opens, then who is here and who has seen the
+  /// latest. Web splits those over two triggers — the title's details trigger
+  /// names how many are here, the readers' face stack names who has seen the
+  /// latest — and this head has one trigger for both.
+  String _detailsName(BuildContext context, ArtifactPresenceModel? here) {
+    final latest = data?.card.latestVersion;
+    return [
+      ?_hereCount(context, here),
+      raftText(context, 'Details'),
+      if (here != null && here.seenLatest > 0)
+        icuText(
+          context,
+          '{count, plural, one {# has seen the latest} '
+          'other {# have seen the latest}}',
+          {'count': here.seenLatest},
+        ),
+      if (here != null && here.notSeenLatest > 0 && latest != null)
+        icuText(
+          context,
+          "{count, plural, one {# hasn't seen v{latest}} "
+          "other {# haven't seen v{latest}}}",
+          {'count': here.notSeenLatest, 'latest': latest},
+        ),
+      // Web `artifacts.presence.summarySeparator`, the same string in every
+      // catalog.
+    ].join(' · ');
+  }
+
+  /// "2 viewing" (Web `artifacts.presence.metaCount`), or null where nobody
+  /// else is here now.
+  ///
+  /// The number is everyone here, the reader among them; what it is drawn at
+  /// all for is somebody *else* being here. Those are two different counts in
+  /// Web too: `othersHereNow` decides (`ArtifactDetailsTitle.tsx:97,104`) and
+  /// `here.length` is the number both of its triggers format (`:104`,
+  /// `ArtifactPresence.tsx:150,170`). So with you
+  /// and one other person in it, the head says "2 viewing", and alone you see
+  /// no count at all.
+  String? _hereCount(BuildContext context, ArtifactPresenceModel? here) =>
+      here == null || here.othersHereNow <= 0
+      ? null
+      : raftFormat(context, '{count} viewing', {'count': here.here.length});
+
+  /// Takes the open Details off the screen, for a row that opened something
+  /// (Web's `onOpened`). The `await` in [_openDetails] then returns and clears
+  /// the state. Not [_removeDetailsSheet], which is for the other direction —
+  /// the viewer going away under the surface — and disposes the notifier a
+  /// still-mounted route would read.
+  ///
+  /// Every row that navigates closes the surface first, and not only because
+  /// a card left standing over what it jumped to looks wrong: [_openOrigin]
+  /// replaces the history entry the viewer stands on, and while the Details
+  /// is on top of it, that entry is the Details'.
+  void _closeDetails() {
+    final route = detailsSheet;
+    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+  }
+
+  /// Opens that person or agent, and closes the Details first.
+  void _openActor(ArtifactActor actor) {
+    final id = actor.id;
+    if (id == null || id.isEmpty) return;
+    _closeDetails();
+    w.openProfile(
+      actor.type == 'agent' ? RaftProfileKind.agent : RaftProfileKind.human,
+      id,
+    );
+  }
+
+  /// Opens the Artifact a "Linked from" document row names, where this viewer
+  /// itself is (`openWorkspaceArtifact`, as the dashboard's rows do), with the
+  /// row's own card as the viewer's head while its data loads.
+  void _openBacklinkDocument(ArtifactCard card) {
+    _closeDetails();
+    unawaited(
+      openWorkspaceArtifact(
+        context,
+        w,
+        ArtifactLinkTarget(card.id),
+        seed: card,
+      ),
+    );
+  }
+
+  /// Opens the message a "Linked from" discussion row stands for, through the
+  /// same jump the head's origin link uses.
+  ///
+  /// Web opens a reply in its thread (`openMessage` takes the thread root);
+  /// `jumpToMessage` takes a conversation and a message, so a reply opens in
+  /// its conversation at that message instead. The row carries the root it
+  /// hangs off all the same, because that is what the message is, and the
+  /// head's own origin link already lands the same way.
+  void _openBacklinkMessage(ArtifactBacklinkMessage message) {
+    _closeDetails();
+    unawaited(
+      _openOrigin(
+        ArtifactOrigin(
+          messageId: message.messageId,
+          conversationId: message.conversationId,
+          threadRootId: message.threadRootId,
+        ),
+      ),
+    );
+  }
+
+  /// Opens another Artifact the recent list names, where this viewer itself
+  /// is, and closes the Details first (§4.C step 4). The Artifact in front is
+  /// not pressable, so nothing here opens what is already open.
+  void _openRecent(String linkId) {
+    final id = parseArtifactId(linkId);
+    if (id == null) return;
+    _closeDetails();
+    unawaited(openWorkspaceArtifact(context, w, ArtifactLinkTarget(id)));
+  }
+
+  /// Web's "All Artifacts in …": the conversation's Files card, where all of
+  /// its Artifacts are (`ChatPanel.tsx:1109 showFilesCard`). Not the
+  /// Artifacts home, which §3e expected and which this app cannot open
+  /// filtered to one conversation anyway (its "By conversation" filter is the
+  /// dashboard's own state, `artifact_dashboard.dart:49`, not an address).
+  void _openAllArtifacts() {
+    final place = _recentPlace;
+    if (place == null) return;
+    _closeDetails();
+    // Web opens the card and leaves it where it is in the stack; already
+    // open, this focuses it.
+    ChannelSideStore.of(w)
+        .setCardOpen(ChannelSideCard.files, true, conversationId: place.id);
+  }
+
+  /// The Details' sections, in Web's order (`ArtifactDetailsTitle`'s
+  /// `sections`), built with the surface's own context.
+  List<ArtifactDetailsSection> _detailsSections(
+    BuildContext context,
+    ArtifactDetails details,
+  ) => [
+    if (details.status case final status?)
+      ArtifactDetailsSection(
+        id: 'status',
+        title: raftText(context, 'Status'),
+        body: ArtifactStatusSection(status: status),
+      ),
+    if (details.backlinks case final links?)
+      ArtifactDetailsSection(
+        id: 'backlinks',
+        title: raftFormat(context, 'Linked from {count}', {
+          'count': links.countText,
+        }),
+        body: ArtifactBacklinksBody(
+          documents: links.documents,
+          discussions: links.discussions,
+          onOpenDocument: _openBacklinkDocument,
+          onOpenMessage: _openBacklinkMessage,
+        ),
+      ),
+    if (details.presence case final here?)
+      ArtifactDetailsSection(
+        id: 'presence',
+        title: raftText(context, "Who's seen it"),
+        body: ArtifactPresenceRows(rows: here.rows, onOpen: _openActor),
+      ),
+    if (details.recent case final recent?)
+      ArtifactDetailsSection(
+        id: 'recent',
+        // Web's own two labels (`artifacts.viewer.recent.menuLabel` and
+        // `…menuLabelPlain`), never an invented heading.
+        title: recent.where.isEmpty
+            ? raftText(context, 'Recent Artifacts')
+            : raftFormat(context, 'Recent Artifacts in {conversation}', {
+                'conversation': recent.where,
+              }),
+        body: ArtifactRecentRows(
+          shown: recent,
+          onOpen: _openRecent,
+          onShowAll: recent.showAll ? _openAllArtifacts : null,
+        ),
+      ),
+  ];
+
+  /// Takes the open Details away: with the viewer, or with the authority it
+  /// was read under ([reportSheet] does the same). The notifier lives exactly
+  /// as long as the route.
+  void _removeDetailsSheet() {
+    final route = detailsSheet;
+    detailsSheet = null;
+    _detailsModel?.dispose();
+    _detailsModel = null;
+    if (route == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route.isActive) route.navigator?.removeRoute(route);
+    });
+  }
+
+  Future<void> _openDetails() async {
+    // One surface at a time: the head's trigger and ⋯'s entry are never both
+    // there, but a second press must not orphan the first route.
+    if (!_detailsOffered || detailsSheet != null) return;
+    final model = ValueNotifier(_details(data));
+    final route = artifactDetailsRoute(
+      context,
+      details: model,
+      sections: _detailsSections,
+    );
+    _detailsModel = model;
+    detailsSheet = route;
+    // The reads of its own, every time the surface opens (§1: Web's live feed
+    // hangs off an object watch this client does not have). Either can answer
+    // nothing, and then its section is simply not there.
+    final id = data!.card.id;
+    unawaited(_readPresence(id));
+    unawaited(_readBacklinks(id));
+    await Navigator.of(context, rootNavigator: true).push(route);
+    if (identical(detailsSheet, route)) _removeDetailsSheet();
   }
 
   Future<void> _toggleFollow() async {
@@ -951,6 +1420,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     BuildContext context,
     ArtifactViewerData data, {
     RaftMenuEntry? menuComments,
+    RaftMenuEntry? menuDetails,
     bool openActionInHeader = false,
   }) {
     String tr(String s) => raftText(context, s);
@@ -1027,6 +1497,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           },
         ),
       ?menuComments,
+      ?menuDetails,
       if (_commentableFile(data) case final file?)
         RaftMenuEntry(
           label: tr('Comment on this file'),
@@ -1042,7 +1513,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           glyph: RaftGlyph.search,
           onPressed: () => setState(() => finding = true),
         ),
-      if (!widget.inCollection || widget.page || menuComments != null)
+      if (!widget.inCollection ||
+          widget.page ||
+          menuComments != null ||
+          menuDetails != null)
         const RaftMenuEntry.separator(),
       RaftMenuEntry(
         label: tr('Copy link'),
@@ -1366,6 +1840,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             serverName: w.server?.name,
           );
     final more = tr('More actions');
+    final detailsLabel = tr('Details');
     final t = RaftTokens.of(context);
     final showComments = discussion?.current == true;
     final commentsOpen = panel == _Panel.comments;
@@ -1379,6 +1854,19 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       '评论（$countLabel）',
     );
     final compactHeader = widget.inCollection || widget.inline;
+    // Header room, not the window: with none, Details folds into ⋯ exactly
+    // as Comments does, and is never in both places at once.
+    final foldDetails =
+        foldComments || RaftAdaptiveWorkspace.compactOf(context);
+    final showDetails = _detailsOffered;
+    final hereNow = _presence(data);
+    // Everyone here, the reader among them, or null where nobody else is:
+    // the trigger's count slot and [_hereCount]'s words are one number said
+    // two ways, so they are counted once (Web's `model.here.length` behind
+    // its `others > 0`).
+    final headCount = (hereNow?.othersHereNow ?? 0) <= 0
+        ? null
+        : hereNow!.here.length;
     final openActionInHeader =
         !widget.page &&
         (widget.inCollection || (widget.inline && !foldComments));
@@ -1514,6 +2002,38 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
               onPressed: onPressed,
             ),
           ),
+        // Web makes the head's title the Details trigger (a
+        // `PanelTitleTrigger` popover); here it is an action beside ⋯, as
+        // Find and Comments are.
+        if (showDetails && !foldDetails)
+          RaftButton(
+            key: const ValueKey('artifact-details-trigger'),
+            glyph: RaftGlyph.info,
+            tooltip: detailsLabel,
+            semanticLabel: _detailsName(context, hereNow),
+            tone: RaftButtonRecipeVariant.ghost,
+            size: widget.inCollection
+                ? RaftButtonRecipeSize.iconMd
+                : RaftButtonRecipeSize.iconLg,
+            onPressed: () => unawaited(_openDetails()),
+            // Web puts a green dot on its trigger while others are here. A
+            // number says more than a dot and takes the same room as the
+            // comments count beside it (Kirby, `ArtifactPresence.tsx`: never
+            // a number alone, so the button's name carries the word).
+            child: headCount == null
+                ? null
+                : RaftChrome(
+                    child: Text(
+                      numbers.formatDecimal(headCount),
+                      key: const ValueKey('artifact-details-presence-count'),
+                      style: t.scale(
+                        RaftTypeScale.monoMeta,
+                        mono: true,
+                        color: t.ui.foregroundHint,
+                      ),
+                    ),
+                  ),
+          ),
         RaftDropdownMenu(
           key: const ValueKey('artifact-viewer-menu'),
           label: more,
@@ -1539,6 +2059,16 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                     glyph: RaftGlyph.messageSquare,
                     // The folded trigger follows Comments across a resize.
                     onPressed: () => _toggleComments(fromMore: !foldComments),
+                  )
+                : null,
+            menuDetails: showDetails && foldDetails
+                ? RaftMenuEntry(
+                    label: detailsLabel,
+                    glyph: RaftGlyph.info,
+                    // The head's count slot has nowhere to go in a menu, so
+                    // the words it would have named go under the entry.
+                    description: _hereCount(context, hereNow),
+                    onPressed: () => unawaited(_openDetails()),
                   )
                 : null,
           ),

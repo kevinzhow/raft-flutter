@@ -47,6 +47,22 @@ String artifactSettledLine(
   'version': settled.version,
 });
 
+/// Web `artifacts.settled.reopened`: a settled Artifact that a new version
+/// took back to Working, and the settle that version ended. The details'
+/// Status says it where there is no settle to report.
+String artifactReopenedLine(
+  BuildContext context,
+  ArtifactReopened reopened,
+  String? readerId,
+) => raftFormat(
+  context,
+  'Working again since v{version}, a new version since it was settled. Before that, {was}.',
+  {
+    'version': reopened.version,
+    'was': artifactSettledLine(context, reopened.was, readerId),
+  },
+);
+
 /// Web `ArtifactSettledTag`: one small tag, the same on every surface —
 /// beside the version in the viewer's head, on a chat card, on a dashboard
 /// row. Soft success, so it reads as done and stays quieter than the one

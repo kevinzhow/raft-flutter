@@ -12,7 +12,9 @@ import 'package:raft_client/raft_client.dart';
 
 import '../../platform/content_links.dart';
 import '../../platform/raft_deployment_links.dart';
+import 'artifact_backlinks.dart';
 import 'artifact_models.dart';
+import 'artifact_presence.dart';
 
 /// The Artifact routes, as Web's `artifactWebPaths` builds them (the client
 /// adds the `/api` prefix itself).
@@ -32,6 +34,8 @@ abstract final class ArtifactPaths {
       '/objects/artifact/${_id(id)}/files/${Uri.encodeComponent(fileId)}';
   static String downloadZip(String id, [int? version]) =>
       '/artifacts/${_id(id)}/download.zip${_version(version)}';
+  static String presence(String id) => '/artifacts/${_id(id)}/presence';
+  static String backlinks(String id) => '/artifacts/${_id(id)}/backlinks';
   static String subscription(String id) => '/artifacts/${_id(id)}/subscription';
   static String settle(String id) => '/artifacts/${_id(id)}/settle';
   static const saveAttachment = '/artifacts/save-attachment';
@@ -94,6 +98,36 @@ class ArtifactApi {
   /// Every file of a version in one zip.
   Future<Uint8List> zipBytes(String id, int version) =>
       client.getBytes(ArtifactPaths.downloadZip(id, version));
+
+  /// GET who is here now and who has read this Artifact. Null for **any**
+  /// failure — a 404 from another server's Artifact, a refusal, an
+  /// unreadable answer — because nothing is said of presence then: the
+  /// section is simply absent (Web `useArtifactPresence` keeps `undefined`
+  /// for a failed read and `ArtifactPresence` draws nothing for it).
+  Future<ArtifactPresence?> presence(String id) async {
+    try {
+      return ArtifactPresence.fromJson(
+        await client.get(ArtifactPaths.presence(id)),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// GET what links to this Artifact. Null for **any** failure — a refusal,
+  /// a 404, an answer not of its shape — because nothing is said of backlinks
+  /// then and the section is simply absent (Web `useArtifactBacklinks`:
+  /// "Null while it is asked, and for a refusal, a failure or an answer not
+  /// of its shape: the viewer then says nothing").
+  Future<ArtifactBacklinks?> backlinks(String id) async {
+    try {
+      return ArtifactBacklinks.fromJson(
+        await client.get(ArtifactPaths.backlinks(id)),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// PUT / DELETE the reader's subscription; the server's answer wins.
   Future<bool> setFollowing(String id, bool following) async {

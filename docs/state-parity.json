@@ -5423,6 +5423,60 @@
       ]
     },
     {
+      "id": "artifact.details",
+      "title": "Workspace Artifact details",
+      "webEntry": "packages/web/src/apps/artifacts/ArtifactDetailsTitle.tsx (Web 1.45.0)",
+      "flutterEntry": "apps/raft_flutter/lib/features/artifacts/artifact_details.dart",
+      "states": [
+        {
+          "state": "loading",
+          "variant": "who is here, and what links to it, are being read",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "The surface's two reads of its own: both clients draw nothing at all while either is out. No heading, no skeleton, no spinner — the 'Who's seen it' and 'Linked from' sections are simply not there yet, and the sections drawn from the viewer data the surface already had (Status) are untouched (ArtifactPresence.tsx:118-119, 'Shows nothing while it loads, fails, or no one else is here'; ArtifactBacklinks.tsx:25-26, 'Nothing at all while loading, on a failure, or when nothing links it'). Here both reads start when the surface opens, so the only difference a reader can see is that a section appears a moment later. 'Recent Artifacts' never has this state in either client: it is read from this device, not from the server (localStorage there, the device preferences here), so it is drawn in the surface's first frame or not at all."
+        },
+        {
+          "state": "empty",
+          "variant": "the card says nothing of Settled",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "A reader outside the Artifact's server, or an older Server, gets no `settled` key and then nothing of Settled is shown or offered (artifactSettled.ts:15 settledShown). Status is absent rather than empty. 'Linked from' is absent the same way where nothing links the Artifact, and where the reader's own channel list can name none of the discussions on the page (artifactBacklinksModel.ts:59 backlinksShown): never an empty heading, and never a count of what the list cannot show. Whether the head offers the surface at all is decided by the two sections that cannot be empty once they are there: Status, and the Artifacts opened lately beside this conversation from two on (artifactRecentStore.ts:53 isRecentTitleTrigger, where one is the Artifact shown and there is nothing to switch to). So the Artifact of another server that says nothing of Settled is still offered the surface where this reader has opened another Artifact here, and is offered nothing where they have not. Web needs no such rule: its popover always holds the version and the scope, which this app shows at rest in the head instead."
+        },
+        {
+          "state": "empty",
+          "variant": "no conversation to list Artifacts opened lately beside",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "gapKind": "impl-diff",
+          "justification": "'Recent Artifacts' is absent where there is no conversation to list them beside, and nothing is remembered there either (ArtifactRecentTitle.tsx:49 `record && place`): never an empty heading and never a list kept under nothing. Which places count is a deliberate divergence. Web's place is a React context ChatPanel provides around the conversation's side card, so an Artifact opened over a dialog renders outside that provider and is remembered nowhere — 'Absent everywhere else (the shell's card, over a dialog, the Artifacts home): the title is plain there' (artifactRecentConversation.ts:21-22). Here the judgement is the route's (ChannelSideCards.conversation), so a dialog over #design is still on #design and an Artifact opened there joins #design's list, which Web's never would. Kept on purpose: it was opened beside that conversation and that is where a reader will look for it. The stored rows therefore differ between the clients, not only the frame they are drawn in; `_recentPlace` in artifact_viewer_page.dart names the one call (insideChannelSideArea) that would narrow it back to Web's rule. The Artifacts home and a `thread` channel are null in both."
+        },
+        {
+          "state": "error",
+          "variant": "a settle is refused, or a read fails",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "A refused settle changes nothing on the pill and says who may in a toast (artifactSettled.ts:134 settleRefusal), as Web does. A failed or refused read — an Artifact of another server answers 404 to both presence and backlinks — leaves that section out entirely in both clients: no error row and no empty heading (ArtifactPresence.tsx:53-57, 118-119; useArtifactBacklinks.ts:25-27, where a refusal, a failure and an answer not of its shape are all 'Nothing is said'). The surface itself still cannot fail to open, since the section the head gated on comes from the viewer data or from this device's own store (the Artifacts opened lately here), never from a read."
+        },
+        {
+          "state": "partial",
+          "variant": "a list longer than the section shows",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "'Linked from' lists each group's first five rows and then 'Show all N' in place, the same fold and the same number — the rows it would show, not the rest — as Web (artifactBacklinksModel.ts:12 BACKLINKS_FIRST_ROWS, :83 backlinksRows; ArtifactBacklinksList.tsx:112-117). The original message's group is never folded in either client. What this surface does not draw is Web's reply tree under a discussion, so it has no 'N more replies': a row here is one discussion and the one message it opens. 'Recent Artifacts' is capped rather than folded in both clients — the five most recently opened here, the Artifact in front among them (artifactRecentStore.ts:22 ARTIFACT_RECENT_MAX) — and ends with the conversation's Files card, where all of its Artifacts are, instead of a 'Show all'."
+        }
+      ]
+    },
+    {
       "id": "artifact.delete",
       "title": "Delete Artifact confirmation",
       "webEntry": "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx",
@@ -45251,6 +45305,120 @@
         "owner": "Artifact viewer",
         "reason": "WP-ART1 Artifact viewer, cards and attachment save (Web v1.24); compositions of raft_ui parts, real-entry mapping stays with the viewer owner."
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#class:ArtifactDetailsSections": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#class:ArtifactStatusSection": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#function:artifactDetailsRoute": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#method:ArtifactDetailsSections.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#method:ArtifactStatusSection.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_presence.dart#class:ArtifactPresenceRows": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-07 who is here and who has read the Artifact, in the Details (Web v1.45 `ArtifactPresence`'s `ArtifactPresenceRows`); a composition of raft_ui ListRow and Avatar parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_presence.dart#method:ArtifactPresenceRows.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-07 who is here and who has read the Artifact, in the Details (Web v1.45 `ArtifactPresence`'s `ArtifactPresenceRows`); a composition of raft_ui ListRow and Avatar parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_presence.dart#method:ArtifactPresenceRows._rows": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-07 who is here and who has read the Artifact, in the Details (Web v1.45 `ArtifactPresence`'s `ArtifactPresenceRows`); the rows under the list's own LayoutBuilder, so the trailing meta can be held to a share of its width, a composition of raft_ui ListRow and Avatar parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_backlinks.dart#class:ArtifactBacklinksBody": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-04 what links to this Artifact, in the Details (Web v1.45 `ArtifactBacklinksList`); a composition of raft_ui ListRow, SectionEyebrow, Badge, Icon, Avatar and TextLink parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_backlinks.dart#class:_ArtifactBacklinksBodyState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-04 what links to this Artifact, in the Details (Web v1.45 `ArtifactBacklinksList`); a composition of raft_ui ListRow, SectionEyebrow, Badge, Icon, Avatar and TextLink parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_backlinks.dart#method:ArtifactBacklinksBody.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-04 what links to this Artifact, in the Details (Web v1.45 `ArtifactBacklinksList`); a composition of raft_ui ListRow, SectionEyebrow, Badge, Icon, Avatar and TextLink parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_backlinks.dart#method:_ArtifactBacklinksBodyState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-04 what links to this Artifact, in the Details (Web v1.45 `ArtifactBacklinksList`); a composition of raft_ui ListRow, SectionEyebrow, Badge, Icon, Avatar and TextLink parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_backlinks.dart#method:_ArtifactBacklinksBodyState._group": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-04 what links to this Artifact, in the Details (Web v1.45 `ArtifactBacklinksList`); a composition of raft_ui ListRow, SectionEyebrow, Badge, Icon, Avatar and TextLink parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_backlinks.dart#method:_ArtifactBacklinksBodyState._documentRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-04 what links to this Artifact, in the Details (Web v1.45 `ArtifactBacklinksList`); a composition of raft_ui ListRow, SectionEyebrow, Badge, Icon, Avatar and TextLink parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_backlinks.dart#method:_ArtifactBacklinksBodyState._discussionRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-04 what links to this Artifact, in the Details (Web v1.45 `ArtifactBacklinksList`); a composition of raft_ui ListRow, SectionEyebrow, Badge, Icon, Avatar and TextLink parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_recent.dart#class:ArtifactRecentRows": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-11 the Artifacts opened lately beside this conversation, in the Details (Web v1.45 `ArtifactRecentTitle`'s `ArtifactRecentRows`); a composition of raft_ui ListRow and Icon parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_recent.dart#method:ArtifactRecentRows.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-11 the Artifacts opened lately beside this conversation, in the Details (Web v1.45 `ArtifactRecentTitle`'s `ArtifactRecentRows`); a composition of raft_ui ListRow and Icon parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._detailsSections": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._openDetails": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_settled.dart#class:ArtifactSettledTag": {
         "role": "unresolved",
         "familyRefs": [],
@@ -62588,6 +62756,17 @@
         ],
         "mountStatus": "unresolved",
         "reason": "WP-ART1 entry of the Artifact viewer (Web v1.24); widget tests cover it, no real-entry capture acceptance is inferred."
+      },
+      "screen:artifact.details": {
+        "owner": "Artifact viewer",
+        "kind": "dialog",
+        "lifecycleScreenId": "artifact.details",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#function:artifactDetailsRoute",
+          "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._openDetails"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "W45-11-05 Artifact details surface of the viewer (Web v1.45 `ArtifactDetailsTitle`); a sheet below 768 and a dialog card from 768 through raftFormRoute, which the viewer pushes and keeps so the surface goes with it; widget tests cover it, no real-entry capture acceptance is inferred."
       },
       "surface:ArtifactViewerActions.setSettled": {
         "owner": "Artifact viewer",
