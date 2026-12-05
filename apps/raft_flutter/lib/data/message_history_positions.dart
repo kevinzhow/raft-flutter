@@ -15,6 +15,35 @@ import 'workspace_message_windows.dart';
 
 /// Device positions are presentation metadata under the live receiver's scope.
 class MessageHistoryPositions {
+  /// The parent a saved position for [id] is scoped by, when [id] is a thread.
+  ///
+  /// `state.threadChannelId` names the thread presented now, which is already
+  /// the next one by the time a view reports the thread it left
+  /// (`saveLeftTimelineReadingAnchor`). A thread that is no longer current is
+  /// resolved from its own held window instead, as the idle maintenance pass
+  /// in `MessageHistoryMemory` already does. The held windows are keyed by
+  /// parent message and each one carries its parent channel.
+  ///
+  /// Null for a conversation that is not a thread, which is its own parent.
+  static ({String channel, String? message})? _threadParents(
+    WorkspaceMessages w,
+    String id,
+  ) {
+    if (id == w.state.threadChannelId) {
+      final channel = w.threadParentChannelId;
+      return channel == null
+          ? null
+          : (channel: channel, message: w.threadParentMessageId);
+    }
+    for (final MapEntry(key: message, value: held)
+        in w.messageWindows.threads.entries) {
+      if (held.threadChannelId == id) {
+        return (channel: held.parentChannelId, message: message);
+      }
+    }
+    return null;
+  }
+
   static void save(
     WorkspaceMessageHost receiver,
     String id,
@@ -29,14 +58,13 @@ class MessageHistoryPositions {
         id == w.state.threadChannelId && w.state.threadLoading) {
       return;
     }
+    final parents = _threadParents(w, id);
     final storage = MessageHistoryPages.storage(w.device.cache),
         scope = MessageHistoryPages.scope(
           w,
           id,
-          parent: id == w.state.threadChannelId ? w.threadParentChannelId : id,
-          parentMessage: id == w.state.threadChannelId
-              ? w.threadParentMessageId
-              : null,
+          parent: parents?.channel ?? id,
+          parentMessage: parents?.message,
         );
     if (storage == null || scope == null) return;
     // A null viewport anchor reports the latest end, including a manual drag.
