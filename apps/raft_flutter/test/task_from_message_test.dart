@@ -42,7 +42,13 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Future<(WorkspaceController, _Adapter)> _fixture() async {
+Future<(WorkspaceController, _Adapter)> _fixture({
+  Map<String, dynamic> channel = const {
+    'id': 'c1',
+    'name': 'test',
+    'joined': true,
+  },
+}) async {
   final a = _Adapter();
   a.routes['POST /auth/login'] = (_) => (
     200,
@@ -76,7 +82,7 @@ Future<(WorkspaceController, _Adapter)> _fixture() async {
   client.selectServer('s1');
   final w = WorkspaceController(client);
   w.server = RaftRecord({'id': 's1', 'role': 'owner'});
-  w.channel = RaftChannel({'id': 'c1', 'name': 'test', 'joined': true});
+  w.channel = RaftChannel({...channel});
   w.channels = [w.channel!];
   return (w, a);
 }
@@ -168,6 +174,36 @@ void main() {
         isNot(contains('task_v2_conversations_v0')),
       );
     }
+    await t.pumpWidget(const SizedBox());
+  });
+
+  // Web canWriteTasksInChannel (taskChannelWrite.ts:22): nobody is a member
+  // of an Agent Lounge, so `canPost` alone decides there.
+  testWidgets('a task is created from a message in an Agent Lounge the '
+      'viewer has not joined', (t) async {
+    final (w, a) = (await t.runAsync(
+      () => _fixture(
+        channel: {
+          'id': 'c1',
+          'name': 'bot-lounge',
+          'type': 'channel',
+          'joined': false,
+          'loungeAgentId': 'a1',
+          'canPost': true,
+        },
+      ),
+    ))!;
+    addTearDown(w.dispose);
+    await _openMenu(t, w);
+    await t.tap(find.text('Create task from message'));
+    await _settle(t);
+    await _createFromDialog(t, a);
+    expect(
+      find.text(
+        'Your access to this channel just changed. Refresh and try again.',
+      ),
+      findsNothing,
+    );
     await t.pumpWidget(const SizedBox());
   });
 }

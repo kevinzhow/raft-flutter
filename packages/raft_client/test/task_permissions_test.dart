@@ -62,4 +62,37 @@ void main() {
       }
     },
   );
+
+  test('taskChannelWrite.ts: a Lounge needs no membership, an unloaded row '
+      'is left to the server', () {
+    RaftChannel lounge({bool? canPost, Object? archivedAt}) => RaftChannel({
+      'id': 'lg1',
+      'name': 'bot-lounge',
+      'type': 'channel',
+      'joined': false,
+      'loungeAgentId': 'a1',
+      'canPost': ?canPost,
+      'archivedAt': ?archivedAt,
+    });
+    for (final role in ['owner', 'member', 'guest']) {
+      expect(raftCanWriteTaskChannel(role, lounge()), isTrue, reason: role);
+      expect(raftCanWriteTaskChannel(role, lounge(canPost: true)), isTrue);
+      expect(raftCanWriteTaskChannel(role, lounge(canPost: false)), isFalse);
+      expect(
+        raftCanWriteTaskChannel(role, lounge(archivedAt: '2026-01-01')),
+        isFalse,
+      );
+      expect(raftCanWriteTaskChannel(role, null), isTrue, reason: role);
+    }
+    expect(raftCanWriteTaskChannel('visitor', lounge()), isFalse);
+    expect(raftCanWriteTaskChannel('visitor', null), isFalse);
+    // A channel row that says the viewer left stays a known "no".
+    expect(
+      raftCanWriteTaskChannel(
+        'member',
+        RaftChannel({'id': 'c1', 'name': 'p', 'joined': false}),
+      ),
+      isFalse,
+    );
+  });
 }

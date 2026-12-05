@@ -126,10 +126,15 @@ bool raftCanProjectedChannel(RaftChannel channel, String capability) {
       projection[capability] == true;
 }
 
+/// Web canWriteTasksInChannel (taskChannelWrite.ts): only a known "no" hides
+/// a task write. A row not loaded is left to the server, and nobody is a
+/// member of an Agent Lounge, so `canPost` alone decides there.
 bool raftCanWriteTaskChannel(String? role, RaftChannel? channel) =>
     raftCanReadAdmittedConversation(role) &&
-    channel != null &&
-    channel.joined &&
+    (channel == null || _taskChannelWritable(role, channel));
+
+bool _taskChannelWritable(String? role, RaftChannel channel) =>
+    (channel.joined || channel.loungeAgentId != null) &&
     !channel.archived &&
     channel.json['deletedAt'] == null &&
     channel.canPost &&
