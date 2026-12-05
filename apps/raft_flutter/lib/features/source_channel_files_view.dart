@@ -863,7 +863,7 @@ class ChannelFileInlineActions extends StatelessWidget {
       children: [
         RaftButton(
           key: ValueKey('channel-file-jump-${file.id}'),
-          uiSize: compact ? RaftButtonSize.iconSm : RaftButtonSize.iconMd,
+          uiSize: RaftButtonSize.iconMd,
           uiVariant: RaftButtonVariant.ghost,
           layoutTouchTarget: !compact,
           expandTouchTarget: compact,
@@ -879,7 +879,7 @@ class ChannelFileInlineActions extends StatelessWidget {
         const SizedBox(width: RaftSpace.x1_5),
         RaftButton(
           key: ValueKey('channel-file-download-${file.id}'),
-          uiSize: compact ? RaftButtonSize.iconSm : RaftButtonSize.iconMd,
+          uiSize: RaftButtonSize.iconMd,
           uiVariant: RaftButtonVariant.ghost,
           layoutTouchTarget: !compact,
           expandTouchTarget: compact,
