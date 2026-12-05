@@ -72,7 +72,9 @@ void main() {
     expect(find.text('No results found'), findsOneWidget);
   });
 
-  testWidgets('a chosen emoji offers No emoji, which clears it', (tester) async {
+  testWidgets('a chosen emoji offers No emoji, which clears it', (
+    tester,
+  ) async {
     String? submitted = 'unset';
     await mount(
       tester,
@@ -107,5 +109,12 @@ void main() {
     await tester.pump();
     // U+1F44B with the medium-light modifier U+1F3FC.
     expect(find.text('\u{1F44B}\u{1F3FC}'), findsOneWidget);
+  });
+
+  test('a skin tone follows the first code point and replaces its fe0f', () {
+    const man = RaftEmojiEntry.toned('26f9-fe0f-200d-2642-fe0f', '');
+    expect(man.unifiedWithTone(5), '26f9-1f3ff-200d-2642-fe0f');
+    expect(man.unifiedWithTone(0), man.unified);
+    expect(const RaftEmojiEntry('1f600', '').unifiedWithTone(2), '1f600');
   });
 }
