@@ -231,13 +231,22 @@ void defineSurfaceAudits(
   }
 }
 
-/// Every preview in lib/ must be in the surface list.
+/// Every raft_ui component preview must be in the surface list.
 void expectSurfaceListComplete() {
   test('every @RaftPreviews preview is in the audit surface list', () {
-    final lib = Directory('${_baselineFile().parent.parent.path}/lib');
+    // The previews live in the dev-only package next to raft_ui: lib/ui holds
+    // the component catalogs and lib/previews.dart the shared wrappers. The app
+    // features have their own package (raft_app_previews), and those surfaces
+    // are not raft_ui's.
+    final previews = Directory(
+      '${_baselineFile().parent.parent.parent.path}/raft_previews/lib',
+    );
     final listed = {for (final s in auditSurfaces) s.fn};
     final found = <String>{};
-    for (final f in lib.listSync().whereType<File>().where(
+    for (final f in [
+      ...previews.listSync().whereType<File>(),
+      ...Directory('${previews.path}/ui').listSync().whereType<File>(),
+    ].where(
       (f) =>
           f.path.endsWith('_previews.dart') ||
           f.path.endsWith('/previews.dart'),

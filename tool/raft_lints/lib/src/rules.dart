@@ -10,6 +10,7 @@ import 'checks.dart';
 import 'error_leak.dart';
 import 'notice_state.dart';
 import 'off_grid_spacing.dart';
+import 'preview_location.dart';
 import 'resource_release.dart';
 import 'text_scale.dart';
 
@@ -293,6 +294,49 @@ class _NoticeVisitor extends SimpleAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) =>
       checkNoticeSetter(node, _report);
+}
+
+/// Widget preview code under a shipped lib/.
+class AvoidPreviewInLib extends AnalysisRule {
+  AvoidPreviewInLib()
+    : super(
+        name: previewInLibRule,
+        description:
+            'Previews live in the dev-only package packages/raft_previews, '
+            'not in a lib/ the client ships.',
+      );
+
+  static const LintCode code = LintCode(
+    previewInLibRule,
+    previewInLibMessage,
+    correctionMessage: previewInLibCorrection,
+  );
+
+  @override
+  LintCode get diagnosticCode => code;
+
+  @override
+  void registerNodeProcessors(
+    RuleVisitorRegistry registry,
+    RuleContext context,
+  ) {
+    final path = context.definingUnit.file.path;
+    if (!context.isInLibDir || !isShippedLibFile(path)) return;
+    registry.addCompilationUnit(this, _PreviewLocationVisitor(this, path));
+  }
+}
+
+class _PreviewLocationVisitor extends SimpleAstVisitor<void> {
+  _PreviewLocationVisitor(this.rule, this.path);
+  final AnalysisRule rule;
+  final String path;
+
+  @override
+  void visitCompilationUnit(CompilationUnit node) => checkPreviewLocation(
+    node,
+    (_, reported) => rule.reportAtNode(reported),
+    path: path,
+  );
 }
 
 /// Owned controllers, timers, subscriptions and observers must be released.

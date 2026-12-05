@@ -7,6 +7,7 @@ import 'banned_apis.dart';
 import 'error_leak.dart';
 import 'notice_state.dart';
 import 'off_grid_spacing.dart';
+import 'preview_location.dart';
 import 'resource_release.dart';
 import 'render_scope.dart';
 import 'text_scale.dart';
@@ -93,12 +94,14 @@ void checkWhere(MethodInvocation node, Report report) {
 /// the plugin registers the same functions per node type instead).
 class AllChecksVisitor extends RecursiveAstVisitor<void> {
   AllChecksVisitor(this.report, {required String path, this.onSpacingValue})
-    : _errorLeakScope = errorLeakScope(path),
+    : _path = path,
+      _errorLeakScope = errorLeakScope(path),
       _fixedHeightScope = !isLegacyFixedHeightTextFile(path);
   final Report report;
 
   /// Sees every spacing literal (inventory counts in bin/check.dart).
   final void Function(double value, bool cited)? onSpacingValue;
+  final String _path;
   final bool _errorLeakScope;
   final bool _fixedHeightScope;
 
@@ -147,6 +150,7 @@ class AllChecksVisitor extends RecursiveAstVisitor<void> {
   @override
   void visitCompilationUnit(CompilationUnit node) {
     checkResourceRelease(node, report);
+    checkPreviewLocation(node, report, path: _path);
     super.visitCompilationUnit(node);
   }
 

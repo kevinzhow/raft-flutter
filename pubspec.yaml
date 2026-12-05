@@ -4,6 +4,8 @@ environment:
   sdk: ^3.13.5
 workspace:
   - apps/raft_flutter
+  - packages/raft_previews
+  - packages/raft_app_previews
   - packages/raft_ui
   - packages/raft_theme
   - packages/raft_client

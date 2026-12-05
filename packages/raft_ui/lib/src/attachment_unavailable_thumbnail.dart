@@ -1,5 +1,4 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter/widget_previews.dart';
 
 import 'icons.dart';
 import 'raft/ui_tokens.dart';
@@ -23,10 +22,3 @@ class RaftAttachmentUnavailableThumbnail extends StatelessWidget {
     );
   }
 }
-
-@Preview(name: 'Attachment thumbnail unavailable')
-Widget previewAttachmentUnavailableThumbnail() => const SizedBox(
-  width: 200,
-  height: 120,
-  child: RaftAttachmentUnavailableThumbnail(),
-);

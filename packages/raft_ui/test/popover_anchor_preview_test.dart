@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_ui/menu_popup_backend_previews.dart';
+import 'package:raft_previews/ui/menu_popup_backend_previews.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 void main() {

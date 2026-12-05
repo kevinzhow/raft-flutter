@@ -2,7 +2,7 @@
 // answers the same API paths react-provider.spec.ts stubs for these cases,
 // from the shared visual-testing JSON (ctx.fixtures). No network, no product
 // code changes: only `query` (the controller's read path) is overridden, the
-// way apps/raft_flutter/lib/features/page_alignment_previews.dart does.
+// way packages/raft_app_previews/lib/page_alignment_previews.dart does.
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/search_memory.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';

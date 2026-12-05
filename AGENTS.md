@@ -4,7 +4,7 @@
 - 合入与 PR：每个分支开 PR 指向 cindy/integration。PR 描述写清改了什么、怎么验证的（命令与结果、设备、哪些没验证）和 `tool/prepare-handoff` 输出的全量检查结果行；验证证据只放 PR 描述，不进 docs/（docs/README.md 是索引，新文档必须登记，见 tool/tests/test_docs_index.py）。仓库是公开的：PR 里不放私有 URL、服务器名、token、用户数据；真实 workspace 的截图/录屏留在 Raft。线性合入：rebase 到 origin/cindy/integration，跑全量检查，fast-forward 推送到 cindy/integration（GitHub 自动标记 PR 已合并）。外部贡献者（fork）的 PR：先请对方开「允许维护者修改」，变基与修复推回其 PR 分支再 fast-forward；对方没开时，修复请对方在 PR 内改或另开 PR 叠在其后，其 PR 用 GitHub「Rebase and merge」合入（基线与检查时一致），不要只合入我们这边的副本而关闭原 PR。`tool/prepare-handoff --pr --pr-body <文件>` 可在检查通过后推分支并创建/更新 PR。
 - 设备/原生/播放器问题要在模拟器或真机复现并验证（widget 测试不算）；新增回归测试先在旧代码上跑红；结论只写测到的范围。
 - 对没 @ 你的请求先读话题，看有没有人认领；打 tag、发布、推共享分支前先在话题里认领。
-- raft_ui 只拥有设计tokens与交互组件，不依赖API/数据库/原生系统服务。每个新组件同时提供 SDK Widget Preview 和适用的主题、状态、键盘、语义验收。
+- raft_ui 只拥有设计tokens与交互组件，不依赖API/数据库/原生系统服务。每个新组件同时提供 SDK Widget Preview 和适用的主题、状态、键盘、语义验收。Preview 代码写在 `packages/raft_previews/lib/ui`（raft_ui 组件）或 `packages/raft_app_previews/lib`（app 页面），客户端都不依赖这两个包，在仓库根目录跑 `python3 tool/flutter widget-preview start`；发布包的 `lib/` 里不放 preview（`avoid_preview_in_lib` lint，见 docs/development.md）。
 - 客户端协议、同步reducer、持久化、平台服务与业务页面分离。Flutter chat UI 的 model/controller 是展示适配，不是Raft消息或同步权威。
 - 公共 source mirror 的 experimental/未挂载合同不能当现网接口。以已挂载服务端路径与 Web 当前启用行为验证。
 - 测试使用命名隔离本地环境，Web与Flutter共用fixture。保护其他服务/dirty files；不提交登录资料、token、私有URL或本地seed输出。

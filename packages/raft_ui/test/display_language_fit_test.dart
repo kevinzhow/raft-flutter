@@ -4,7 +4,7 @@ import 'package:flutter/cupertino.dart'
     show CupertinoLocalizations, DefaultCupertinoLocalizations;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_ui/language_settings_previews.dart';
+import 'package:raft_previews/ui/language_settings_previews.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../../../tool/testing/system_fonts.dart';

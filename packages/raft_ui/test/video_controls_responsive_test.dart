@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_ui/media_browser_previews.dart';
+import 'package:raft_previews/ui/media_browser_previews.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'task_typography_test.dart' show loadTaskFonts;

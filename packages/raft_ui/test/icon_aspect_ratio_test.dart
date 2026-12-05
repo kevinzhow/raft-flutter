@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_theme/raft_theme.dart';
-import 'package:raft_ui/basic_component_previews.dart' show designIconsPreview;
+import 'package:raft_previews/ui/basic_component_previews.dart' show designIconsPreview;
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/recipes.dart';
 import 'package:raft_ui/test_themes.dart';

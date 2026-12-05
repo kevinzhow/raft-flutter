@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart' show SemanticsNode;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
-import 'package:raft_ui/task_surface_previews.dart';
+import 'package:raft_previews/ui/task_surface_previews.dart';
 import 'package:raft_ui/test_themes.dart';
 
 Widget host(Widget child, bool dark) => MaterialApp(

@@ -711,5 +711,27 @@ class UnresolvedRatchetTest(unittest.TestCase):
         self.assertEqual(code, 0, err.getvalue())
 
 
+class RuntimeSourceScopeTest(unittest.TestCase):
+    """The dev-only preview packages are not runtime source (tool/raft_lints: avoid_preview_in_lib)."""
+
+    def test_the_preview_packages_are_not_runtime_source(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            subprocess.run(['git', 'init', '-q', str(root)], check=True)
+            for name in ['apps/raft_flutter/lib/main.dart',
+                         'packages/raft_ui/lib/src/button.dart',
+                         'packages/raft_ui/test/button_test.dart',
+                         'packages/raft_previews/lib/previews.dart',
+                         'packages/raft_previews/lib/ui/button_previews.dart',
+                         'packages/raft_app_previews/lib/search_home_previews.dart']:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('// fixture\n')
+            files, roots = coverage.runtime_sources(root)
+            self.assertEqual(files, ['apps/raft_flutter/lib/main.dart',
+                                     'packages/raft_ui/lib/src/button.dart'])
+            self.assertEqual(roots, ['apps/raft_flutter/lib', 'packages/raft_ui/lib'])
+
+
 if __name__ == '__main__':
     unittest.main()
