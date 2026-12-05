@@ -204,6 +204,18 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         oldWidget.task['description'] != widget.task['description']) {
       descriptionExpanded = false;
     }
+    // Web TaskHeadInView's cleanup: a head that is no longer this
+    // conversation's row (see modernBody) reads as back in view, which closes
+    // its pull-down (TaskConversationDialog.tsx:151-155, 611-628).
+    final headIsRow =
+        summarizes &&
+        widget.unresolvedBody == null &&
+        !failed &&
+        widget.discussionBuilder != null;
+    if (oldWidget.task['id'] != widget.task['id'] || !headIsRow) {
+      closeHeadPanel(restoreFocus: false);
+      headInView.value = true;
+    }
   }
 
   @override
@@ -548,8 +560,10 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     );
   }
 
+  bool get failed => widget.error != null && widget.loading == false;
+
   Widget modernBody(BuildContext context) {
-    if (widget.error != null && widget.loading == false) {
+    if (failed) {
       // ThreadPanel `resolveFailed`: title, body and an outline Retry; the
       // exception itself is never shown.
       return SingleChildScrollView(
