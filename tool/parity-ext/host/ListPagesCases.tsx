@@ -174,7 +174,7 @@ function ParityExtLpCreateChannel({ props }: { props: ParityExtLpProps }) {
   const { width, height } = parityExtLpBox(props);
   const named = props.params.get("name");
   return (
-    <main className="min-h-screen bg-white p-0 font-display text-black">
+    <main className="min-h-screen bg-layer-canvas p-0 font-display text-foreground">
       <div data-visual-case={props.raw} style={{ width, height, overflow: "hidden" }}>
         <CreateChannelDialog
           prefilledName={named ?? ""}
