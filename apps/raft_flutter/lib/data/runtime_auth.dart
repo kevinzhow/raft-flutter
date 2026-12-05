@@ -347,10 +347,13 @@ class RuntimeAuthMalformedResponse implements Exception {
 }
 
 /// The headers on the requests that answer with a usage snapshot (read,
-/// refresh, limit reset): this build reads a window's `scope`
-/// (RUNTIME_USAGE_REQUEST_HEADERS).
+/// refresh, limit reset): this build reads a window's `scope` and an
+/// account's `credits` (RUNTIME_USAGE_REQUEST_HEADERS). The server strips
+/// each field a request does not declare, so an older bundle's strict parse
+/// never drops the snapshot.
 const runtimeUsageRequestHeaders = <String, String>{
-  'X-Raft-Client-Capabilities': 'runtime-usage-window-scope@2',
+  'X-Raft-Client-Capabilities':
+      'runtime-usage-window-scope@2,runtime-usage-credits@1',
 };
 
 class RuntimeAuthClient {

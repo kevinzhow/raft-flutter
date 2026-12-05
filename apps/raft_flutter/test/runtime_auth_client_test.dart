@@ -664,6 +664,66 @@ void main() {
       expect(read.attention, isFalse);
     });
 
+    Map<String, dynamic> withWindow(
+      String status, {
+      Map<String, dynamic>? credits,
+    }) => {
+      'provider': 'codex',
+      'collectedAt': '2026-11-16T10:00:00.000Z',
+      'accounts': [
+        {
+          'accountKey': 'k',
+          'health': 'ok',
+          'credits': ?credits,
+          'windows': [
+            {'id': 'w', 'label': 'Weekly', 'status': status, 'usedRatio': 1.0},
+          ],
+        },
+      ],
+    };
+
+    test('a window used up needs attention unless the account keeps running '
+        'on credits', () async {
+      usageAnswer = {'state': 'fresh', 'snapshot': withWindow('limit_reached')};
+      expect((await usage.read('s', 'c', 'codex')).attention, isTrue);
+      usage.invalidate('s', 'c', 'codex');
+      usageAnswer = {
+        'state': 'fresh',
+        'snapshot': withWindow(
+          'limit_reached',
+          credits: {'available': true, 'balance': '30784'},
+        ),
+      };
+      final onCredits = await usage.read('s', 'c', 'codex');
+      expect(onCredits.attention, isFalse);
+      expect(usageOnCredits(onCredits.snapshot!['accounts'][0] as Map), isTrue);
+      // Credits the runtime did not report, and a used-up balance, count as
+      // none, as before credits were read at all.
+      usage.invalidate('s', 'c', 'codex');
+      usageAnswer = {
+        'state': 'fresh',
+        'snapshot': withWindow('limit_reached', credits: {'available': false}),
+      };
+      expect((await usage.read('s', 'c', 'codex')).attention, isTrue);
+      // Credits never cover anything but a reached limit.
+      usage.invalidate('s', 'c', 'codex');
+      usageAnswer = {
+        'state': 'fresh',
+        'snapshot': withWindow(
+          'parse_unavailable',
+          credits: {'available': true},
+        ),
+      };
+      expect((await usage.read('s', 'c', 'codex')).attention, isTrue);
+    });
+
+    test('the usage requests say this build reads credits', () {
+      expect(
+        runtimeUsageRequestHeaders['X-Raft-Client-Capabilities'],
+        contains('runtime-usage-credits@1'),
+      );
+    });
+
     test('only a well-formed snapshot is kept', () async {
       usageAnswer = {
         'state': 'fresh',

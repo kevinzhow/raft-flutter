@@ -98,6 +98,79 @@ void main() {
     expect(find.text('Claude Code usage'), findsNothing);
   });
 
+  testWidgets('a used-up window on an account with credits says it keeps '
+      'running, with the balance', (t) async {
+    api
+      ..view = authView(
+        runtimes: {
+          'codex': {'kind': 'logged_in'},
+        },
+      )
+      ..usage = usageSnapshot(
+        provider: 'codex',
+        used: 1,
+        windowStatus: 'limit_reached',
+        credits: const {'available': true, 'balance': '30784'},
+      );
+    await mount(t, 'codex', name: 'Codex CLI');
+    await open(t);
+    expect(find.textContaining('Used up · using credits'), findsOneWidget);
+    expect(find.text('30,784 credits'), findsOneWidget);
+  });
+
+  testWidgets('without credits a used-up window says only that', (t) async {
+    api
+      ..view = authView(
+        runtimes: {
+          'codex': {'kind': 'logged_in'},
+        },
+      )
+      ..usage = usageSnapshot(
+        provider: 'codex',
+        used: 1,
+        windowStatus: 'limit_reached',
+      );
+    await mount(t, 'codex', name: 'Codex CLI');
+    await open(t);
+    expect(find.textContaining('using credits'), findsNothing);
+    expect(find.textContaining('credits'), findsNothing);
+    expect(find.textContaining('Used up'), findsOneWidget);
+  });
+
+  // A card of its own per balance: one usage client caches a read for 60s,
+  // so a second card in the same test would show the first snapshot.
+  for (final (credits, words) in [
+    (const {'available': true}, 'Credits available'),
+    (const {'available': true, 'unlimited': true}, 'Unlimited credits'),
+    (const {'available': false}, 'No credits left'),
+    (const {'available': true, 'balance': '0.0004'}, '0.0004 credits'),
+    (const {'available': true, 'balance': '1'}, '1 credit'),
+  ]) {
+    testWidgets('a balance the runtime did not say, and one used up, read as '
+        'their own words: $words', (t) async {
+      api
+        ..view = authView(
+          runtimes: {
+            'codex': {'kind': 'logged_in'},
+          },
+        )
+        ..usage = usageSnapshot(provider: 'codex', credits: credits);
+      await mount(t, 'codex', name: 'Codex CLI');
+      await open(t);
+      expect(find.text(words), findsOneWidget);
+      // A balance that is used up reads as the warning it is; any other
+      // balance is as quiet as the folders and resets beside it.
+      final style = t.widget<Text>(find.text(words)).style;
+      final warning = RaftTokens.of(
+        t.element(find.text(words)),
+      ).colors['warning-strong'];
+      expect(
+        style?.color,
+        credits['available'] == false ? warning : isNot(warning),
+      );
+    });
+  }
+
   testWidgets('Sign in closes the card, and the view is read again once the '
       'dialog ends: the chip and the card follow it', (t) async {
     api

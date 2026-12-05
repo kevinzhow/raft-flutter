@@ -23,9 +23,11 @@ String icuText(
     message,
     values,
     oneForm: language != 'zh-cn',
-    locale: language == 'en' || language == 'zh-cn' || message == source
-        ? null
-        : locale.toLanguageTag(),
+    // `#` and `{n, number}` carry the active locale's digit grouping in every
+    // language, as Web's `formatMessage` does: an English "30784" reads
+    // "30,784" there too (runtimeUsageCredits.ts:22). A catalog miss shows the
+    // English words, still with the reader's own grouping.
+    locale: locale.toLanguageTag(),
   );
 }
 

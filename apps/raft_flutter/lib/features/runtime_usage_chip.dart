@@ -64,6 +64,34 @@ const runtimeInstallCommands = <String, String>{
 /// (CLAUDE_OAUTH_APPS_WINDOW_LABEL).
 const claudeOAuthAppsWindowLabel = 'Current week (OAuth apps)';
 
+/// A whole balance of up to 15 digits is grouped by the locale ("30784" ->
+/// "30,784"); any other shape the runtime wrote ("0.0004", "1,234.5") is shown
+/// as it came, so no digit is rounded away.
+final _wholeCreditsBalance = RegExp(r'^-?\d{1,15}$');
+
+/// `usageCreditsText`: the account's credits as its usage card says them
+/// beside the account; null when the account does not say (the runtime did
+/// not report them).
+String? runtimeUsageCreditsText(BuildContext context, Object? credits) {
+  if (credits is! Map) return null;
+  if (credits['available'] != true) {
+    return raftText(context, 'No credits left');
+  }
+  if (credits['unlimited'] == true) {
+    return raftText(context, 'Unlimited credits');
+  }
+  final balance = credits['balance'];
+  if (balance is! String) return raftText(context, 'Credits available');
+  final whole = _wholeCreditsBalance.hasMatch(balance)
+      ? int.tryParse(balance)
+      : null;
+  return whole == null
+      ? raftFormat(context, '{balance} credits', {'balance': balance})
+      : icuText(context, '{count, plural, one {# credit} other {# credits}}', {
+          'count': whole,
+        });
+}
+
 /// What the chip knows, for the trigger that draws it.
 class RuntimeChipState {
   const RuntimeChipState({
@@ -873,6 +901,8 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
 
   RaftRuntimeUsageAccount _account(BuildContext context, Map a) {
     final resets = a['limitResetsAvailable'];
+    final credits = a['credits'];
+    final onCredits = usageOnCredits(a);
     return RaftRuntimeUsageAccount(
       health: '${a['health'] ?? 'error'}',
       plan: a['planLabel'] as String?,
@@ -886,21 +916,28 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
               {'count': resets.toInt()},
             )
           : raftText(context, 'No resets left'),
+      creditsText: runtimeUsageCreditsText(context, credits),
+      creditsExhausted: credits is Map && credits['available'] == false,
       windows: [
         for (final w in (a['windows'] as List? ?? const []))
           if (w is Map && w['label'] != claudeOAuthAppsWindowLabel)
-            _window(context, w),
+            _window(context, w, onCredits: onCredits),
       ],
     );
   }
 
-  RaftRuntimeUsageWindow _window(BuildContext context, Map w) {
+  RaftRuntimeUsageWindow _window(
+    BuildContext context,
+    Map w, {
+    required bool onCredits,
+  }) {
     final ratio = ((w['usedRatio'] as num?) ?? 0).toDouble();
     return RaftRuntimeUsageWindow(
       label: '${w['label'] ?? ''}',
       status: '${w['status'] ?? 'ok'}',
       percent: (ratio * 100).round(),
       usedUp: w['status'] == 'limit_reached' || ratio >= 1,
+      onCredits: onCredits,
       reset: w['resetsAt'] == null
           ? null
           : relative(context, w['resetsAt']) ?? raftText(context, 'later'),

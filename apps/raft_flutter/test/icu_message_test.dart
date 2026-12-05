@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/icu_message.dart';
 
@@ -17,6 +18,25 @@ void main() {
     expect(
       expandIcuMessage(stats, {'turns': 3, 'steps': 1, 'problems': 4}),
       '3 turns below · 1 step · 4 steps went wrong',
+    );
+  });
+
+  test('a # takes the reader locale digit grouping, English included', () {
+    expect(
+      expandIcuMessage(stats, {
+        'turns': 30784,
+        'steps': 1,
+        'problems': 0,
+      }, locale: 'en'),
+      '30,784 turns below · 1 step · nothing went wrong',
+    );
+    expect(
+      expandIcuMessage(stats, {
+        'turns': 30784,
+        'steps': 1,
+        'problems': 0,
+      }, locale: 'pt-BR'),
+      '30.784 turns below · 1 step · nothing went wrong',
     );
   });
 
@@ -47,6 +67,34 @@ void main() {
       ),
       'ran 1 commands',
     );
+  });
+
+  // Through `icuText`, which is what every screen calls: it used to hand the
+  // English and Chinese catalogs no locale, so a four-digit count read
+  // "30784 turns" where Web's formatMessage reads "30,784 turns".
+  testWidgets('a reader of any language sees the count grouped', (t) async {
+    final read = <String, String>{};
+    for (final locale in [const Locale('en'), const Locale('pt', 'BR')]) {
+      await t.pumpWidget(
+        Localizations(
+          locale: locale,
+          delegates: const [DefaultWidgetsLocalizations.delegate],
+          child: Builder(
+            builder: (context) {
+              read['$locale'] = icuText(
+                context,
+                '{count, plural, one {# turn} other {# turns}}',
+                {'count': 30784},
+              );
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+    }
+    expect(read['en'], '30,784 turns');
+    expect(read['pt_BR'], '30.784 turns');
   });
 
   test('simple placeholders and an unknown one are kept', () {

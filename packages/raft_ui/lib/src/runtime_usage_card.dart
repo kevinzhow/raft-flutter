@@ -32,6 +32,7 @@ class RaftRuntimeUsageWindow {
     this.percent = 0,
     this.reset,
     this.usedUp = false,
+    this.onCredits = false,
   });
   final String label;
 
@@ -45,6 +46,10 @@ class RaftRuntimeUsageWindow {
   /// Used up by the provider's word or the ratio itself, not by rounding: a
   /// window with 0.4% left reads "100% used", not "Used up" (UsageWindowMeter).
   final bool usedUp;
+
+  /// Its account keeps running on credits once this window is used up
+  /// (`RuntimeUsageListWindow.onCredits`), so the words say so.
+  final bool onCredits;
 }
 
 @immutable
@@ -55,6 +60,8 @@ class RaftRuntimeUsageAccount {
     this.identity,
     this.windows = const [],
     this.resetsText,
+    this.creditsText,
+    this.creditsExhausted = false,
   });
 
   /// `ok` | `rate_limited` | `reauth_required` | `unsupported` | `error`.
@@ -66,6 +73,14 @@ class RaftRuntimeUsageAccount {
   /// left"), beside the account they belong to; null when the provider reports
   /// none.
   final String? resetsText;
+
+  /// The account's extra usage credits in words ("30,784 credits",
+  /// "Unlimited credits", "No credits left"), beside the account they belong
+  /// to; null when the runtime did not report them (`usageCreditsText`).
+  final String? creditsText;
+
+  /// The account has no credits left, which reads as a warning.
+  final bool creditsExhausted;
 }
 
 /// What a card's sign-in action is (runtimeAuthAction).
@@ -787,6 +802,19 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
       _ => '',
     };
     final resets = account.resetsText;
+    final credits = account.creditsText;
+    // Always in sight: the resets the account has left and its credits
+    // (Codex), beside its identity as two numbers, not chips that look
+    // pressable. No credits left reads orange.
+    final facts = <(String, String, Color?)>[
+      if (resets != null) ('runtime-account-limit-resets', resets, null),
+      if (credits != null)
+        (
+          'runtime-account-credits',
+          credits,
+          account.creditsExhausted ? t.colors['warning-strong'] : null,
+        ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -803,7 +831,7 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: ink.sans(14, 20, ink.strong, FontWeight.w700),
                   ),
-                  if (account.identity != null || resets != null)
+                  if (account.identity != null || facts.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Row(
@@ -824,21 +852,22 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
                                     .copyWith(fontFamily: t.monoFont),
                               ),
                             ),
-                          if (account.identity != null && resets != null)
-                            Container(
-                              width: 1,
-                              height: 12,
-                              margin: const EdgeInsets.symmetric(horizontal: 8),
-                              color: t.colors['line-hairline'],
-                            ),
-                          if (resets != null)
-                            Text(
-                              resets,
-                              key: const ValueKey(
-                                'runtime-account-limit-resets',
+                          for (final (index, fact) in facts.indexed) ...[
+                            if (index > 0 || account.identity != null)
+                              Container(
+                                width: 1,
+                                height: 12,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                color: t.colors['line-hairline'],
                               ),
-                              style: ink.sans(11, 16.5, ink.muted),
+                            Text(
+                              fact.$2,
+                              key: ValueKey(fact.$1),
+                              style: ink.sans(11, 16.5, fact.$3 ?? ink.muted),
                             ),
+                          ],
                         ],
                       ),
                     ),
@@ -918,10 +947,17 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
     final reset = window.reset;
     final value = window.usedUp
         ? (reset == null
-              ? raftText(context, 'Used up')
-              : raftFormat(context, "Used up · resets {reset}", {
-                  'reset': reset,
-                }))
+              ? raftText(
+                  context,
+                  window.onCredits ? 'Used up · using credits' : 'Used up',
+                )
+              : raftFormat(
+                  context,
+                  window.onCredits
+                      ? "Used up · using credits · resets {reset}"
+                      : "Used up · resets {reset}",
+                  {'reset': reset},
+                ))
         : (reset == null
               ? raftFormat(
                   context,
