@@ -21,6 +21,7 @@ import '../../data/workspace_controller.dart';
 import '../../platform/macos_voice_over.dart';
 import '../private_route_guard.dart'
     show channelSearchPageAuthority, workspaceAuthority;
+import 'artifact_abuse_report.dart';
 import 'artifact_api.dart';
 import 'artifact_comment_composer.dart';
 import 'artifact_comment_store.dart';
@@ -38,6 +39,7 @@ import 'artifact_review_batch_bar.dart';
 import 'artifact_review_store.dart';
 import 'artifact_scope_chip.dart';
 import 'artifact_session.dart';
+import 'artifact_settled.dart';
 import 'artifact_sharing_api.dart';
 import 'artifact_text.dart';
 import 'artifact_viewer_actions.dart';
@@ -155,6 +157,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   ({bool fromMore, String? filePath})? _commentsIntent;
   bool confirmingDelete = false;
   bool discussionLanding = false;
+
+  /// Asking the server to settle it or take it back to Working: the menu item
+  /// waits, so a second press starts nothing (Web `ArtifactSettle.busy`).
+  bool settling = false;
 
   void _mountDiscussion() {
     final shown = data?.card;
@@ -722,6 +728,42 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     }
   }
 
+  /// Web `useArtifactSettle`: Settle it, or take it back to Working. The
+  /// answer goes on the data shown at once (the head's tag and the menu follow
+  /// it), so a read of new data takes the server's word again. A settle that
+  /// changed something has the follow state read again: the server follows
+  /// whoever never unfollowed it, and the menu says Unfollow then.
+  Future<void> _toggleSettled() async {
+    final shown = data;
+    final settlement = shown?.card.settlement;
+    if (shown == null || settlement == null || settling) return;
+    setState(() => settling = true);
+    try {
+      final answer = await actions.setSettled(
+        context,
+        shown.card,
+        settled: settlement.settled == null,
+      );
+      // Kept on the data it was made on: a read that landed meanwhile has the
+      // server's own word, which is the later one.
+      if (answer == null || !current || !identical(data, shown)) return;
+      final answered = shown.copyWith(
+        card: shown.card.withSettled(answer.settled),
+      );
+      setState(() => data = answered);
+      if (answer.settled == null || !answer.changed) return;
+      // Whether it follows now is the server's to say (not if the reader once
+      // unfollowed it), and a failed read just leaves the label as it was.
+      try {
+        final fresh = await api.viewer(ArtifactLinkTarget(shown.card.id));
+        if (fresh == null || !current || !identical(data, answered)) return;
+        setState(() => data = answered.copyWith(following: fresh.following));
+      } catch (_) {}
+    } finally {
+      if (mounted) setState(() => settling = false);
+    }
+  }
+
   Future<void> _toggleFollow() async {
     final shown = data;
     if (shown == null) return;
@@ -950,6 +992,26 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           onPressed: () => unawaited(_download()),
         ),
     ];
+    // Web ArtifactViewerMenu's change group: Settle or Unsettle (#334), for
+    // whoever may comment on it where the card says Settled at all, then
+    // Delete. (Rename is a line above in this app, beside who can see it.)
+    final settlement = card.settlement;
+    final change = [
+      if (settlement != null && data.capabilities.comment)
+        RaftMenuEntry(
+          label: tr(settlement.settled == null ? 'Settle' : 'Unsettle'),
+          glyph: settlement.settled == null
+              ? RaftGlyph.circleCheck
+              : RaftGlyph.undo2,
+          onPressed: settling ? null : () => unawaited(_toggleSettled()),
+        ),
+      if (_canDelete(data))
+        RaftMenuEntry(
+          label: tr('Delete'),
+          glyph: RaftGlyph.trash2,
+          onPressed: () => unawaited(_deleteArtifact()),
+        ),
+    ];
     return [
       if ((!widget.inCollection || widget.page) && !openActionInHeader)
         RaftMenuEntry(
@@ -1023,12 +1085,23 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         if (_canComment(data) && !_reportInCommentsMenu(data))
           _reportEntry(context),
       ],
-      if (_canDelete(data)) ...[
+      if (change.isNotEmpty) ...[const RaftMenuEntry.separator(), ...change],
+      // Web ArtifactViewerMenu: another server's reader of a public Artifact,
+      // last and apart, as on the public page. They have none of this
+      // Artifact's server's people to tell. A mail naming the link.
+      if (artifactReadsAsOutsider(card)) ...[
         const RaftMenuEntry.separator(),
         RaftMenuEntry(
-          label: tr('Delete'),
-          glyph: RaftGlyph.trash2,
-          onPressed: () => unawaited(_deleteArtifact()),
+          label: tr('Report abuse'),
+          glyph: RaftGlyph.flag,
+          onPressed: () => unawaited(
+            actions.openExternal(
+              artifactAbuseMail(
+                artifactUrl(actions.webOrigin, card.id),
+                tr('Report an Artifact'),
+              ),
+            ),
+          ),
         ),
       ],
     ];
@@ -1329,9 +1402,21 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             data: data,
             onOpen: () => setState(() => panel = _Panel.versions),
           );
+    // Web ArtifactSurfaceVersionTag: the Settled tag rides with the version
+    // tag, wherever the head puts it.
+    final settledTag = data == null
+        ? null
+        : artifactSettledTag(context, data.card, readerId: data.viewer?.id);
+    final headStatus = version == null || settledTag == null
+        ? version
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: RaftSpace.x1,
+            children: [version, settledTag],
+          );
     final actions = <Widget>[
       if (data != null) ...[
-        if (!compactHeader) version!,
+        if (!compactHeader) headStatus!,
         if (openActionInHeader)
           RaftPanelAction(
             key: const ValueKey('artifact-viewer-open-external'),
@@ -1495,7 +1580,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                 (widget.page ? close : null);
       return RaftPanelHeaderBar(
         title: title,
-        titleSuffix: version,
+        titleSuffix: headStatus,
         columnMargin: widget.page
             ? RaftArtifactCollectionLayout.columnMargin
             : t.desktop
@@ -1533,7 +1618,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                       ),
                     ),
                   ),
-                  ?version,
+                  ?headStatus,
                   if (details != null)
                     Flexible(
                       flex: widget.headerLeading == null ? 1 : 2,

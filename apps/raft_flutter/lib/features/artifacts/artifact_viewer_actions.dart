@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../platform/attachment_files.dart';
 import 'artifact_api.dart';
 import 'artifact_models.dart';
+import 'artifact_settled.dart';
 
 /// `Title v3.zip`, safe for any file system (Web `artifactZipName`).
 String artifactZipName(String title, int version) {
@@ -153,6 +154,26 @@ class ArtifactViewerActions {
 
   Future<void> openInBrowser(ArtifactCard card) =>
       openExternal(addressOf(card));
+
+  /// Settle / Unsettle; the server's answer wins. A refusal changes nothing
+  /// and says why in a toast (Web `useArtifactSettle`).
+  Future<({ArtifactSettled? settled, bool changed})?> setSettled(
+    BuildContext context,
+    ArtifactCard card, {
+    required bool settled,
+  }) async {
+    try {
+      return await api.setSettled(card.id, settled);
+    } catch (error) {
+      if (current() && context.mounted) {
+        showRaftToast(
+          context,
+          raftText(context, artifactSettleRefusal(artifactErrorCode(error))),
+        );
+      }
+      return null;
+    }
+  }
 
   /// Follow / Unfollow; the server's answer wins. A failure changes
   /// nothing and says nothing (Web drops it).

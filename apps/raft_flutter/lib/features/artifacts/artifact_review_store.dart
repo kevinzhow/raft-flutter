@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
 import '../../data/cause_notice.dart';
+import '../../data/user_error.dart' show isDisplayableServerMessage;
 import 'artifact_comment_models.dart';
 import 'artifact_comment_store.dart';
 
@@ -36,6 +37,11 @@ final class ArtifactReviewStore extends ChangeNotifier {
   final ArtifactCommentStore discussion;
   final _drafts = <String, ArtifactReviewDraft>{};
   final problem = CauseNotice();
+
+  /// Web `ArtifactReviewRejected` resolved for one draft: the draft the server
+  /// refused, and the sentence shown on that draft's own card (`draftReason`).
+  /// Cleared by anything that writes a draft, as editing it is the way out.
+  ({String draftId, String reason})? rejected;
   (int, String)? _attempt;
   bool _disposed = false;
   bool loaded = false, failed = false, busy = false;
@@ -104,6 +110,7 @@ final class ArtifactReviewStore extends ChangeNotifier {
     }
     busy = true;
     problem.clear();
+    rejected = null;
     notifyListeners();
     try {
       await write();
@@ -113,6 +120,108 @@ final class ArtifactReviewStore extends ChangeNotifier {
       if (_current) notifyListeners();
     }
   }
+
+  /// Web `sendDraft` (#421): posts only the draft [id], leaving the rest of
+  /// the batch where it is. A refusal that names this draft is an answer, not
+  /// a failure: nothing was posted and the draft says why on its own card.
+  Future<bool> sendOne(String id) async {
+    if (!_current || busy || !loaded || _reading) return false;
+    busy = true;
+    problem.clear();
+    rejected = null;
+    // The batch is no longer the one this key stood for.
+    _attempt = null;
+    notifyListeners();
+    try {
+      final response = commentMap(await _client.post('${_draftPath(id)}/send'));
+      if (!_current) return false;
+      discussion.accept([
+        ArtifactComment.fromJson(commentMap(response['comment'])),
+      ]);
+      _drafts.remove(id);
+      return true;
+    } on RaftApiException catch (error) {
+      if (_current) await _sendRefused(id, error);
+      return false;
+    } catch (_) {
+      if (_current) problem.raise(_sendFailed);
+      return false;
+    } finally {
+      busy = false;
+      if (_current) notifyListeners();
+    }
+  }
+
+  Future<void> _sendRefused(String id, RaftApiException error) async {
+    final status = error.status;
+    // Web `isTransient`: no status of its own, 5xx, 408 or 429. The draft and
+    // the batch are untouched, so the answer is only to try again.
+    if (status == null || status >= 500 || status == 408 || status == 429) {
+      problem.raise(_sendFailed);
+      return;
+    }
+    // Web `rejectedOf`: a 422 carries the refusal of this very draft.
+    if (status == 422) {
+      rejected = (draftId: id, reason: _draftReason(error));
+      problem.raise(
+        'Nothing was sent. Fix or delete the marked draft, then send again.',
+      );
+      return;
+    }
+    switch (error.code) {
+      case 'DRAFT_NOT_FOUND':
+        await load();
+        if (!_current) return;
+        problem.raise('No drafts to send: they were sent or discarded.');
+        unawaited(discussion.refresh());
+      case 'DRAFTS_CHANGED':
+        await load();
+        if (_current) {
+          problem.raise(
+            "Your drafts changed while this was being sent, so nothing was sent. They're up to date now: check them and send again.",
+          );
+        }
+      case 'NOT_VISIBLE':
+        problem.raise(
+          "Nothing was sent: you can't see this Artifact any more.",
+        );
+      case 'VERSION_NOT_FOUND':
+        problem.raise(
+          "Nothing was sent: this version can't be reviewed any more. Open the current version and send again.",
+        );
+      case 'FORBIDDEN':
+        problem.raise(
+          "Nothing was sent: you can't comment on this Artifact any more.",
+        );
+      default:
+        problem.raise("Nothing was sent: the review can't be posted as it is.");
+    }
+  }
+
+  /// Web `draftReason`: the server's own sentence for the refusal, else the
+  /// line for its code. A refused mention is always said in our own words:
+  /// Web names the people from details the client does not keep.
+  static String _draftReason(RaftApiException error) {
+    final sentence = error.message.trim();
+    if (error.code != 'MENTION_NOT_VISIBLE' &&
+        error.structured &&
+        isDisplayableServerMessage(sentence)) {
+      return sentence;
+    }
+    return _rejectionText[error.code] ??
+        "This draft can't be posted as it is. Edit or delete it.";
+  }
+
+  static const _sendFailed = "Couldn't send. Your drafts are kept; try again.";
+
+  static const _rejectionText = {
+    'MENTION_NOT_VISIBLE': "Someone this draft mentions can't see this Artifact. Remove the mention or delete the draft.",
+    'FILE_NOT_FOUND': "The file this draft is on isn't in the Artifact any more. Delete the draft.",
+    'VERSION_NOT_FOUND':
+        'The version this draft was written on is gone. Delete the draft.',
+    'COMMENT_NOT_FOUND':
+        'The comment this draft replies to was deleted. Delete the draft.',
+  };
 
   Future<void> submit(int version) async {
     if (!_current || busy || _drafts.isEmpty || _reading) return;
@@ -129,6 +238,7 @@ final class ArtifactReviewStore extends ChangeNotifier {
     final key = _attempt!.$2;
     busy = true;
     problem.clear();
+    rejected = null;
     notifyListeners();
     try {
       final response = commentMap(
