@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -293,11 +294,17 @@ class RaftListAnchor {
   /// Records the next [keys] of [view] while the list builds them, before they
   /// are laid out. A different [view] (another workspace, filter or section)
   /// starts over: its rows are not updates of the previous ones.
+  ///
+  /// Called on every build of the list, so an unchanged list costs a compare:
+  /// a rebuild that moves no row (a hover, a read mark) is not an update.
+  /// [keys] is held until the next call, so the list must not change it after
+  /// handing it over.
   void observe({
     required Object? view,
     required List<String> keys,
     ScrollPosition? position,
   }) {
+    if (view == _view && listEquals(keys, _keys)) return;
     final previous = _keys, sameView = view == _view && previous.isNotEmpty;
     _keys = keys;
     _view = view;
