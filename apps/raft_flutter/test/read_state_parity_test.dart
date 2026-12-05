@@ -360,6 +360,167 @@ void main() {
     },
   );
 
+  // THE unread rule (packages/server/src/services/inboxUnreadEligibility.ts,
+  // `inboxRowMessageCountsUnreadSql`) and its pure copy `countsForViewer`
+  // (packages/shared/src/activityUnreadPredicate.ts) decide what the server
+  // counts. `/channels/unread` answers by that rule, so a local +1 the rule
+  // excludes is a count no refresh will ever confirm.
+  const uncounted = <String, Map<String, dynamic>>{
+    'a system line the reader caused (predicate_channel_own_caused_system)': {
+      'messageType': 'system',
+      'systemSubtype': 'channel.member_joined',
+      'causalActorType': 'user',
+      'causalActorId': 'alice',
+    },
+    'a noise subtype (predicate_channel_uncounted_subtype)': {
+      'messageType': 'system',
+      'systemSubtype': 'task.deleted_summary',
+      'causalActorType': 'user',
+      'causalActorId': 'bob',
+    },
+    'an agents-only subtype (predicate_channel_agent_only_line)': {
+      'messageType': 'system',
+      'systemSubtype': 'agent.server_role_hint',
+      'causalActorType': 'agent',
+      'causalActorId': 'helper',
+    },
+    'a history-only notice (predicate_channel_history_only_notice)': {
+      'messageType': 'system',
+      'systemSubtype': 'channel.human_membership',
+      'causalActorType': 'user',
+      'causalActorId': 'bob',
+      'countsUnread': false,
+    },
+    'a line quiet for people (step 2c)': {
+      'messageType': 'system',
+      'systemSubtype': 'task.status_changed',
+      'causalActorType': 'user',
+      'causalActorId': 'bob',
+      'quietForPeople': true,
+    },
+  };
+
+  Map<String, dynamic> systemLine(String id, int seq, Map<String, dynamic> p) =>
+      {..._Client.message(id, seq), 'senderId': 'system', ...p};
+
+  test(
+    'the sidebar count never counts a system line the server does not count',
+    () async {
+      final c = _Client();
+      final w = await _mobile(c);
+      addTearDown(() async {
+        w.dispose();
+        await c.stream.close();
+      });
+      // Nothing is open, so a live arrival counts where it lands.
+      expect(w.section, 'home');
+      expect(w.conversationReads.unread['c'], 1);
+      var seq = 2;
+      for (final line in uncounted.entries) {
+        c.stream.add(
+          RaftEvent('message:new', systemLine('s$seq', seq, line.value)),
+        );
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          w.conversationReads.unread['c'],
+          1,
+          reason: 'the server never counts ${line.key}',
+        );
+        seq++;
+      }
+      // Not every system line is noise: "bob joined the channel" is one unread
+      // for everybody but bob (inboxUnreadEligibility.ts:11-13).
+      c.stream.add(
+        RaftEvent(
+          'message:new',
+          systemLine('joined', seq, {
+            'messageType': 'system',
+            'systemSubtype': 'channel.member_joined',
+            'causalActorType': 'user',
+            'causalActorId': 'bob',
+          }),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(w.conversationReads.unread['c'], 2);
+    },
+  );
+
+  test('a notice that mentions the reader lights the sidebar @ without counting', () async {
+    final c = _Client();
+    final w = await _mobile(c);
+    addTearDown(() async {
+      w.dispose();
+      await c.stream.close();
+    });
+    expect(w.conversationReads.unread['c'], 1);
+    expect(w.conversationReads.mentions, isNot(contains('c')));
+    // predicate_channel_history_only_mentioning_viewer: a history-only
+    // notice's subject gets it as a personal mention. The server keeps the two
+    // rules apart (inboxRowMessageCountsUnreadSql has no mention arm,
+    // inboxPersonalMentionSql has no exclusions), so the @ lights and the
+    // count stays.
+    c.stream.add(
+      RaftEvent(
+        'message:new',
+        systemLine('notice', 2, {
+          'messageType': 'system',
+          'systemSubtype': 'channel.human_membership',
+          'causalActorType': 'user',
+          'causalActorId': 'bob',
+          'countsUnread': false,
+          'mentions': [
+            {'type': 'user', 'id': 'alice'},
+          ],
+        }),
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(w.conversationReads.unread['c'], 1);
+    expect(w.conversationReads.mentions, contains('c'));
+  });
+
+  test('projecting the loaded window does not bring back a system line the server does not count', () async {
+    final c = _Client();
+    final w = WorkspaceController(c);
+    addTearDown(() async {
+      w.dispose();
+      await c.stream.close();
+    });
+    await w.bootstrap();
+    w.setForeground(true);
+    await w.selectChannel(w.channels.single);
+    expect(w.conversationReads.unread['c'], 0);
+    // Scrolled above the latest end, so the arrival is not read on screen.
+    w.conversationReads.setTimelineAtBottom('c', false);
+    c.stream.add(
+      RaftEvent(
+        'message:new',
+        systemLine('left', 2, {
+          'messageType': 'system',
+          'systemSubtype': 'channel.member_joined',
+          'causalActorType': 'user',
+          'causalActorId': 'alice',
+        }),
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(w.conversationReads.unread['c'], 0);
+    // A read accepted from another device projects the loaded window
+    // (workspace_session_read_events.dart). It reads the same rows by the same
+    // rule, so it must not count what the arrival did not.
+    w.conversationReads.projectReadState('c');
+    expect(
+      w.conversationReads.unread['c'],
+      0,
+      reason: 'the projection and the arrival answer to one rule',
+    );
+  });
+
   test('[BP-READ-078] a gap sync page takes numeric and decimal-string seq alike (v1.21.2 leaked strings from /messages/sync)', () async {
     final c = _Client();
     final w = WorkspaceController(c);
