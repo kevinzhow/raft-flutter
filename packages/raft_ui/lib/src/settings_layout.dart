@@ -29,6 +29,7 @@ import 'recipes/recipes.g.dart';
 import 'raft/ui_tokens.dart' show RaftTokensUi;
 import 'recipes/token_binding.dart';
 import 'status_bar.dart';
+import 'surface_background_scope.dart';
 import 'text_scaling.dart' show RaftScaled;
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftRadius, RaftTypeScale;
@@ -716,6 +717,7 @@ class RaftSettingsPanelFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
+    final surface = contentColor ?? contentSurfaceOf(t);
     final edge = t.colors['line-muted']!;
     // `Panel edge="attached"`: the shared rule (RaftPanelEdge) decides, the
     // phone page is the only presentation without the line.
@@ -753,10 +755,13 @@ class RaftSettingsPanelFrame extends StatelessWidget {
               Expanded(
                 // Without a frame header the content surface is the top one.
                 child: RaftStatusBarSource(
-                  color: contentColor ?? contentSurfaceOf(t),
+                  color: surface,
                   child: Material(
-                    color: contentColor ?? contentSurfaceOf(t),
-                    child: child,
+                    color: surface,
+                    child: RaftSurfaceBackgroundScope(
+                      color: surface,
+                      child: child,
+                    ),
                   ),
                 ),
               ),
