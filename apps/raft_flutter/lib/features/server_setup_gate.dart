@@ -9,6 +9,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/cause_notice.dart';
 import '../data/freshness.dart';
 import '../data/user_error.dart';
+import '../data/onboarding_display_style.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
 import 'management_support.dart';
@@ -75,10 +76,16 @@ class ServerSetupGate extends StatefulWidget {
     required this.child,
     this.onSwitchServer,
     this.now,
+    this.appearance,
+    this.onAppearance,
   });
   final WorkspaceController controller;
   final Widget child;
   final VoidCallback? onSwitchServer;
+
+  /// The display style step's picker: the device appearance and its setter.
+  final RaftAppearance? appearance;
+  final ValueChanged<RaftAppearance>? onAppearance;
 
   /// Clock of the relative "last seen" times (fixture captures freeze it).
   final DateTime Function()? now;
@@ -124,6 +131,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     super.initState();
     startManagement();
     _signal = _setupSignal(w)..addListener(reload);
+    OnboardingDisplayStyle.changes.addListener(_displayStyleChanged);
     listenEvents();
     // Stops while hidden/paused; resume reloads (didChangeAppLifecycleState).
     poll = RaftForegroundPeriodic(const Duration(seconds: 10), () {
@@ -241,12 +249,17 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     w.services.announcementGate.report(serverId, projection);
   }
 
+  void _displayStyleChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     if (_announcementServer != null) {
       w.services.announcementGate.detach(_announcementServer!);
     }
     _signal?.removeListener(reload);
+    OnboardingDisplayStyle.changes.removeListener(_displayStyleChanged);
     events?.cancel();
     _directory?.removeListener(directoryChanged);
     poll?.dispose();
@@ -543,6 +556,12 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   Widget build(BuildContext context) {
     if (!blocked) {
       _stopStepWatches();
+      // An invited member (or an owner whose setup is behind them) picks the
+      // style here, where the gate shows nothing else, so it never stacks on
+      // a setup step. A deferred setup keeps its resume bar.
+      if (!loading && !deferred && displayStyleOwed) {
+        return stepPage(displayStyleStep(setup: false));
+      }
       // The child keeps its place in the tree whether or not the bar shows.
       return Stack(
         fit: StackFit.passthrough,
@@ -598,6 +617,12 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
       _stopStepWatches();
       return stepPage(proStep());
     }
+    // After the survey and the Pro step, before the handoff, so Cindy's
+    // first message arrives in the style the owner picked.
+    if (completed && post['handoffPending'] == true && displayStyleOwed) {
+      _stopStepWatches();
+      return stepPage(displayStyleStep(setup: true));
+    }
     _handoffShown = completed && post['handoffPending'] == true;
     if (completed && post['handoffPending'] == true) {
       return stepPage(
@@ -614,6 +639,24 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     }
     return stepPage(computerStep(current));
   }
+
+  /// Account setup on this device left the display style to pick (Web
+  /// task #247), and there is an appearance to pick it with.
+  bool get displayStyleOwed =>
+      widget.onAppearance != null && OnboardingDisplayStyle.pending;
+
+  Widget displayStyleStep({required bool setup}) => RaftSetupDisplayStyleCard(
+    key: const ValueKey('setup-display-style'),
+    setup: setup,
+    picker: RaftAppearanceModeCards(
+      appearance: widget.appearance ?? const RaftAppearance(),
+      onChanged: widget.onAppearance!,
+    ),
+    onContinue: OnboardingDisplayStyle.complete,
+    onSwitchServer: widget.onSwitchServer,
+    onDeleteServer: deleteServer,
+    showDeleteServer: ownerDeletes,
+  );
 
   /// The Pro step (Web ServerSetupUpgradeStep), owed on Free servers between
   /// the survey and the handoff. The in-app setup on a phone never shows it:

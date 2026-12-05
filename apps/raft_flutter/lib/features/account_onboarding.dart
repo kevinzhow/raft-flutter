@@ -111,8 +111,12 @@ class AccountOnboardingView extends StatefulWidget {
     this.showSessionFooter = true,
     this.location,
     this.onVerified,
+    this.onIdentityStep,
   });
   final RaftClient client;
+
+  /// The identity step showed (once): account setup's display style start.
+  final VoidCallback? onIdentityStep;
   final Future<void> Function() onComplete, onSignOut;
   final Uri? location;
   final ValueChanged<Uri?>? onVerified;
@@ -131,7 +135,7 @@ class _OnboardingState extends State<AccountOnboardingView>
       displayName = TextEditingController(),
       token = TextEditingController();
   StreamSubscription<RaftEvent>? events;
-  bool busy = false, displayNameEdited = false;
+  bool busy = false, displayNameEdited = false, _identityShown = false;
   bool manualOpen = false, resending = false, verifying = false, resent = false;
   String? lastAutomaticToken;
   // ignore: raft_lints/avoid_imperative_notice_state -- handleError/displayNameError clear when the field is edited and are recomputed on submit; notice is never raised (always null).
@@ -411,6 +415,15 @@ class _OnboardingState extends State<AccountOnboardingView>
   Widget build(BuildContext context) {
     final verified = client.user?.json['emailVerified'] == true;
     final profile = verified && accountNeedsProfile(client.user);
+    if (profile && !_identityShown) {
+      _identityShown = true;
+      final shown = widget.onIdentityStep;
+      if (shown != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) shown();
+        });
+      }
+    }
     String tr(String s) => raftText(context, s);
     final t = RaftTokens.of(context);
     final user = client.user;

@@ -1376,6 +1376,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
         );
         return ServerSetupGate(
           controller: w,
+          appearance: widget.appearance,
+          onAppearance: widget.onAppearance,
           onSwitchServer: showWorkspaceSwitcher,
           child: phoneChatDirect
               ? MobileChatDirectRead(channel: true, thread: false, child: panel)
@@ -1979,6 +1981,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
                                           Expanded(
                                             child: ServerSetupGate(
                                               controller: w,
+                                              appearance: widget.appearance,
+                                              onAppearance: widget.onAppearance,
                                               onSwitchServer:
                                                   showWorkspaceSwitcher,
                                               child: phoneChatDirect
@@ -2629,6 +2633,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
                     : RaftChannelResolutionBody(label: tr('Loading channel'))
               : ServerSetupGate(
                   controller: w,
+                  appearance: widget.appearance,
+                  onAppearance: widget.onAppearance,
                   onSwitchServer: showWorkspaceSwitcher,
                   child: thread
                       ? RaftChatView(

@@ -9,10 +9,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/device_preferences.dart';
+import 'package:raft_flutter/data/onboarding_display_style.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/server_setup_gate.dart';
 import 'package:raft_flutter/platform/web_billing.dart';
 import 'package:raft_ui/raft_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Adapter implements HttpClientAdapter {
   final calls = <RequestOptions>[];
@@ -53,8 +56,12 @@ Future<(WorkspaceController, _Adapter)> _fixture(
   WidgetTester t, {
   required Map<String, bool> post,
   Map<String, dynamic> user = const {},
+  Map<String, dynamic> projection = const {},
+  String role = 'owner',
 }) async {
-  final (w, a) = (await t.runAsync(() => _boot(post: post, user: user)))!;
+  final (w, a) = (await t.runAsync(
+    () => _boot(post: post, user: user, extra: projection, role: role),
+  ))!;
   addTearDown(w.dispose);
   return (w, a);
 }
@@ -62,6 +69,8 @@ Future<(WorkspaceController, _Adapter)> _fixture(
 Future<(WorkspaceController, _Adapter)> _boot({
   required Map<String, bool> post,
   required Map<String, dynamic> user,
+  required Map<String, dynamic> extra,
+  required String role,
 }) async {
   final a = _Adapter();
   a.routes['POST /auth/login'] = (_) => {
@@ -75,6 +84,7 @@ Future<(WorkspaceController, _Adapter)> _boot({
     'surface': 'complete',
     'blocksChat': false,
     'postSetup': state,
+    ...extra,
   };
   a.routes['GET /servers/s1/setup-projection'] = (_) => projection();
   a.routes['POST /servers/s1/setup-upgrade-prompt'] = (_) {
@@ -103,7 +113,7 @@ Future<(WorkspaceController, _Adapter)> _boot({
     'id': 's1',
     'name': 'Launch',
     'slug': 'launch',
-    'role': 'owner',
+    'role': role,
     'plan': 'free',
   });
   w.servers = [w.server!];
@@ -114,6 +124,7 @@ Future<void> _mount(
   WidgetTester t,
   WorkspaceController w, {
   Size size = const Size(1280, 1000),
+  ValueChanged<RaftAppearance>? onAppearance,
 }) async {
   t.view.devicePixelRatio = 1;
   t.view.physicalSize = size;
@@ -123,7 +134,12 @@ Future<void> _mount(
       theme: raftTheme(),
       builder: (context, child) => RaftToastHost(child: child!),
       home: Scaffold(
-        body: ServerSetupGate(controller: w, child: const Text('Conversation')),
+        body: ServerSetupGate(
+          controller: w,
+          appearance: const RaftAppearance(mode: ThemeMode.light),
+          onAppearance: onAppearance ?? (_) {},
+          child: const Text('Conversation'),
+        ),
       ),
     ),
   );
@@ -144,18 +160,26 @@ final _desktop = TargetPlatformVariant.only(TargetPlatform.macOS);
 
 const _proTitle = 'Start your team on Pro';
 const _handoffTitle = 'Cindy takes it from here';
+const _styleTitle = 'Choose your display style';
+const _eyebrow = 'Set up your server';
 
 void main() {
   late List<Uri> opened;
   final savedLauncher = webBillingLauncher;
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    DevicePreferences.adopt(await SharedPreferences.getInstance());
+    OnboardingDisplayStyle.debugResetSession();
     opened = [];
     webBillingLauncher = (uri) async {
       opened.add(uri);
       return true;
     };
   });
-  tearDown(() => webBillingLauncher = savedLauncher);
+  tearDown(() {
+    webBillingLauncher = savedLauncher;
+    DevicePreferences.reset();
+  });
 
   group('W45-14-07 the Pro step', () {
     const owed = {
@@ -235,5 +259,110 @@ void main() {
       expect(find.text(_proTitle), findsOneWidget);
       expect(t.takeException(), isNull);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  });
+
+  group('W45-14-08 the display style', () {
+    const handoff = {
+      'surveyPending': false,
+      'upgradePending': false,
+      'handoffPending': true,
+    };
+
+    testWidgets('a new owner picks it after the survey, before the handoff', (
+      t,
+    ) async {
+      OnboardingDisplayStyle.markPending();
+      final picked = <ThemeMode>[];
+      final (w, _) = await _fixture(t, post: handoff);
+      await _mount(t, w, onAppearance: (a) => picked.add(a.mode));
+      expect(find.text(_styleTitle), findsOneWidget);
+      expect(find.text(_eyebrow), findsOneWidget);
+      expect(
+        find.text(
+          'Only changes what you see. You can change it anytime in Settings.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(_handoffTitle), findsNothing);
+
+      // Picking applies at once: the app behind restyles as the preview.
+      await t.tap(find.byKey(const ValueKey('appearance-theme-dark')));
+      await t.pump();
+      expect(picked, [ThemeMode.dark]);
+      expect(OnboardingDisplayStyle.pending, isTrue);
+
+      await t.tap(find.byKey(const Key('server-setup-display-style-continue')));
+      await _settle(t);
+      expect(OnboardingDisplayStyle.pending, isFalse);
+      expect(
+        DevicePreferences.current!.getString(OnboardingDisplayStyle.storageKey),
+        'done',
+      );
+      expect(find.text(_styleTitle), findsNothing);
+      expect(find.text(_handoffTitle), findsOneWidget);
+    });
+
+    testWidgets('an account set up before it shipped is never asked', (
+      t,
+    ) async {
+      final (w, _) = await _fixture(t, post: handoff);
+      await _mount(t, w);
+      expect(find.text(_styleTitle), findsNothing);
+      expect(find.text(_handoffTitle), findsOneWidget);
+    });
+
+    testWidgets('the survey and the Pro step come first', (t) async {
+      OnboardingDisplayStyle.markPending();
+      final (w, _) = await _fixture(
+        t,
+        post: {...handoff, 'upgradePending': true},
+      );
+      await _mount(t, w);
+      expect(find.text(_proTitle), findsOneWidget);
+      expect(find.text(_styleTitle), findsNothing);
+      await t.tap(find.byKey(const Key('server-setup-upgrade-not-now')));
+      await _settle(t);
+      expect(find.text(_styleTitle), findsOneWidget);
+    }, variant: _desktop);
+
+    testWidgets('an invited member picks it once, without the setup eyebrow', (
+      t,
+    ) async {
+      OnboardingDisplayStyle.markPending();
+      final (w, _) = await _fixture(
+        t,
+        role: 'member',
+        post: const {},
+        projection: const {'phase': null, 'surface': null},
+      );
+      await _mount(t, w);
+      expect(find.text(_styleTitle), findsOneWidget);
+      expect(find.text(_eyebrow), findsNothing);
+      expect(find.text('Switch server'), findsNothing);
+      await t.tap(find.byKey(const Key('server-setup-display-style-continue')));
+      await _settle(t);
+      expect(find.text(_styleTitle), findsNothing);
+      expect(find.text('Conversation'), findsOneWidget);
+    });
+
+    testWidgets('a deferred setup keeps its resume bar instead', (t) async {
+      OnboardingDisplayStyle.markPending();
+      final (w, _) = await _fixture(
+        t,
+        post: const {},
+        projection: const {'phase': 'deferred', 'surface': 'computer_runtime'},
+      );
+      await _mount(t, w);
+      expect(find.text(_styleTitle), findsNothing);
+      expect(find.text('Conversation'), findsOneWidget);
+    });
+
+    testWidgets('fits a phone', (t) async {
+      OnboardingDisplayStyle.markPending();
+      final (w, _) = await _fixture(t, post: handoff);
+      await _mount(t, w, size: const Size(390, 844));
+      expect(find.text(_styleTitle), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
   });
 }

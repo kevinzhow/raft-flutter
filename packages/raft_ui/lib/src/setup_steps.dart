@@ -879,6 +879,93 @@ class RaftSetupProCard extends StatelessWidget {
   }
 }
 
+/// ServerSetupDisplayStyleStep: the appearance cards (the same ones Settings
+/// shows, so what is picked here is found there later). Owners meet it after
+/// the survey and the Pro step, before the handoff, so Cindy's first message
+/// arrives in the style they picked; invited members ([setup] false) meet the
+/// same page once, without the setup eyebrow and the setup's session links.
+/// Picking applies at once (the app behind restyles: the preview); Continue
+/// with nothing picked keeps light, which onboarding showed so far.
+class RaftSetupDisplayStyleCard extends StatelessWidget {
+  const RaftSetupDisplayStyleCard({
+    super.key,
+    required this.picker,
+    this.setup = true,
+    this.onContinue,
+    this.onSwitchServer,
+    this.onDeleteServer,
+    this.showDeleteServer,
+  });
+  final Widget picker;
+  final bool setup;
+  final VoidCallback? onContinue, onSwitchServer, onDeleteServer;
+  final bool? showDeleteServer;
+
+  @override
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _build(context, box.maxWidth));
+
+  Widget _build(BuildContext context, double available) {
+    final t = RaftTokens.of(context);
+    String tr(String s) => raftText(context, s);
+    final size = MediaQuery.sizeOf(context);
+    final wide = _wide(context, available), md = size.width >= 768;
+    final frameHeight = md ? math.min(520.0, size.height - 48.0) : null;
+    final body = Padding(
+      padding: EdgeInsets.symmetric(horizontal: wide ? 36 : 24, vertical: 24),
+      child: picker,
+    );
+    return _StepCard(
+      maxWidth: 720,
+      height: frameHeight,
+      child: Column(
+        key: const Key('server-setup-display-style'),
+        mainAxisSize: frameHeight != null ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _setupStepHeader(
+            context,
+            t,
+            wide: wide,
+            key: const Key('setup-display-style-header'),
+            eyebrow: setup,
+            title: tr('Choose your display style'),
+            hint: tr(
+              'Only changes what you see. You can change it anytime in Settings.',
+            ),
+          ),
+          if (frameHeight != null)
+            Expanded(child: SingleChildScrollView(child: body))
+          else
+            body,
+          _setupStepFooter(
+            context,
+            t,
+            wide: wide,
+            session: setup
+                ? _SessionFooter(
+                    onSwitchServer: onSwitchServer,
+                    onDeleteServer: onDeleteServer,
+                    showDeleteServer: showDeleteServer,
+                  )
+                : const SizedBox.shrink(),
+            action: RaftPrimaryAction(
+              child: RaftButton(
+                key: const Key('server-setup-display-style-continue'),
+                label: tr('Continue'),
+                tone: RaftButtonRecipeVariant.accent,
+                size: RaftButtonRecipeSize.lg,
+                expand: !wide,
+                onPressed: onContinue,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // ServerSetupComputerRuntimeStep
 

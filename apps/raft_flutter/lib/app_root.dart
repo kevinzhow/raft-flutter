@@ -16,6 +16,7 @@ import 'data/device_preferences.dart';
 import 'data/public_server_route.dart';
 import 'data/server_switch_uri.dart';
 import 'data/device_display_preferences.dart';
+import 'data/onboarding_display_style.dart';
 import 'data/workspace_controller.dart';
 import 'data/workspace_messages.dart';
 import 'data/user_error.dart';
@@ -1818,6 +1819,8 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         },
         onComplete: () => finishOnboarding(active),
         onSignOut: logout,
+        onIdentityStep: () =>
+            beginOnboardingDisplayStyle(appearance.value, setAppearance),
       );
     }
     if (externalInviteRoute case final route?) {
