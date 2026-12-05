@@ -472,6 +472,49 @@ void main() {
       await client.dispose();
     });
 
+    test('a quiet line leaves a followed row where it was', () async {
+      final (w, a, client) = await _fixture(
+        followed: [
+          {..._row('m', 't1'), 'lastReplyAt': '2026-10-12T00:00:00.000Z'},
+          _row('n', 't2'),
+        ],
+      );
+      final store = w.followedThreads;
+      await store.refresh();
+      expect(store.threads.map((t) => t['threadChannelId']), ['t1', 't2']);
+      // A task lifecycle line (`quiet_for_people`, step 2c) that does not
+      // mention Alice is not activity on any of her rows: it changes neither
+      // their place nor their time. Web keeps the row's own `lastReplyAt`
+      // (packages/web/src/store/socketBridge.ts, `quietLineLeavesRow`), so
+      // the older row does not climb over t1.
+      client.emit('thread:updated', {
+        'parentMessageId': 'n',
+        'threadChannelId': 't2',
+        'replyCount': 2,
+        'lastReplyAt': '2026-10-13T00:00:00.000Z',
+        'latestReply': {
+          'id': 'r9',
+          'channelId': 't2',
+          'senderType': 'user',
+          'senderId': 'bob',
+          'messageType': 'system',
+          'systemSubtype': 'task.status_changed',
+          'quietForPeople': true,
+          'mentions': <Map<String, String>>[],
+        },
+      });
+      expect(a.count(_followed), 1);
+      final t2 = store.threads.firstWhere((t) => t['threadChannelId'] == 't2');
+      expect(t2['lastReplyAt'], '2026-10-10T00:00:00.000Z');
+      expect(store.threads.map((t) => t['threadChannelId']), ['t1', 't2']);
+      // Web takes the reply count and the unread from the same frame either
+      // way; only the row's time and place are withheld.
+      expect(t2['replyCount'], 2);
+      expect(t2['unreadCount'], 1);
+      w.dispose();
+      await client.dispose();
+    });
+
     test(
       'an acknowledged follow survives its stale echo read, then yields',
       () async {
