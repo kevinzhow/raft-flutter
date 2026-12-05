@@ -1,5 +1,18 @@
 import 'raft_navigation_history.dart';
 
+/// Web 1.45 remembers feedback detail and new-form locations as the list.
+Uri rememberedWorkspaceSurface(Uri uri) {
+  final parts = uri.pathSegments;
+  if (parts.length < 5 ||
+      parts[0] != 's' ||
+      parts[2] != 'settings' ||
+      parts[3] != 'feedback' ||
+      parts[4].isEmpty) {
+    return uri;
+  }
+  return Uri(pathSegments: ['', ...parts.take(4)]);
+}
+
 /// The mounted workspace URL contract in raft-source 26f77ef.
 /// This value owns location identity; entity payloads and loading are separate.
 enum RaftRoute {

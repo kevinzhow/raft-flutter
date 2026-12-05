@@ -1308,8 +1308,9 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         appRouter.publish(Uri(path: '/'));
       }
     } else if (!showServerSelector && w.server != null) {
-      final remember = serverSurfaces[w.server!.id] != w.location.uri;
-      serverSurfaces[w.server!.id] = w.location.uri;
+      final surface = rememberedWorkspaceSurface(w.location.uri);
+      final remember = serverSurfaces[w.server!.id] != surface;
+      serverSurfaces[w.server!.id] = surface;
       final path = appRouter.currentConfiguration.path;
       final replace =
           path == '/' ||
@@ -1323,7 +1324,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       final c = client,
           principal = client?.user?.id,
           serverId = w.server!.id,
-          uri = w.location.uri,
           memoryKey = serverMemoryKey;
       if (remember && !widget.services.isSecondaryWindow) {
         unawaited(
@@ -1331,10 +1331,10 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
             if (!mounted ||
                 !identical(client, c) ||
                 client?.user?.id != principal ||
-                serverSurfaces[serverId] != uri) {
+                serverSurfaces[serverId] != surface) {
               return;
             }
-            await prefs.setString('$memoryKey.$serverId', uri.toString());
+            await prefs.setString('$memoryKey.$serverId', surface.toString());
           }),
         );
       }
