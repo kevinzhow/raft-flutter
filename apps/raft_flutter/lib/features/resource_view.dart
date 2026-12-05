@@ -3103,6 +3103,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   /// above them, and the reading anchor keeps the reader's row in place.
   Widget resourceList() {
     final shown = visibleRows;
+    // Every section but Activity lays its rows out in one lazy sliver.
+    if (widget.section != 'activity') {
+      listUpdates.observeSliverSizes(const []);
+    }
     final list = widget.section == 'activity'
         ? activityList(shown)
         : ListView.separated(
@@ -3167,19 +3171,25 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final facets = activityFacets;
     Widget bar(Widget child) =>
         swipe ? ActivitySwipeBarGuard(open: facets.open, child: child) : child;
+    final groups = facets.shown.groups(
+      shown,
+      formatter: activityRowFormatter(context, w.client.user?.json),
+      now: sourceTimeNow(),
+      stamp: (
+        Localizations.localeOf(context),
+        w.client.user?.json['preferredTimezone'],
+        w.client.user?.json['preferredTimeFormat'],
+      ),
+    );
+    // One lazy sliver per day group: the reading anchor reads this grouping to
+    // find the reader's row in the tree this build lays out.
+    listUpdates.observeSliverSizes([
+      for (final group in groups) group.rows.length,
+    ]);
     final list = ActivityListView(
       key: PageStorageKey(('resource-list', widget.section, filter)),
       controller: listScroll,
-      groups: facets.shown.groups(
-        shown,
-        formatter: activityRowFormatter(context, w.client.user?.json),
-        now: sourceTimeNow(),
-        stamp: (
-          Localizations.localeOf(context),
-          w.client.user?.json['preferredTimezone'],
-          w.client.user?.json['preferredTimeFormat'],
-        ),
-      ),
+      groups: groups,
       surface: resourceSurface,
       physics: mobileActivityRefresh
           ? const AlwaysScrollableScrollPhysics()

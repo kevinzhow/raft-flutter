@@ -39,6 +39,19 @@ class ResourceListUpdates {
   Object? _rowsView;
   List<String?> _rowKeys = const [];
 
+  /// Rows per lazy sliver, in list order, as the last build laid them out.
+  ///
+  /// Activity builds one `SliverList.separated` per day group, so a child's
+  /// row is its group's first row plus the child's index inside its own
+  /// sliver. [_capture] reads the render tree the previous build laid out, so
+  /// these sizes are recorded by the build that made those children, not by
+  /// the one capturing. A list with a single sliver (Saved) leaves this empty.
+  List<int> _sliverSizes = const [];
+
+  /// How many rows each of the list's lazy slivers holds, in list order.
+  /// Called by the list while it builds them.
+  void observeSliverSizes(List<int> sizes) => _sliverSizes = sizes;
+
   /// Rebuild identities at the accepted-data boundary, not on layout changes.
   bool observeRows({
     required Object? view,
@@ -170,44 +183,56 @@ class ResourceListUpdates {
   ) {
     final host = anchor.host;
     if (host == null || !host.attached) return;
-    RenderSliverMultiBoxAdaptor? list;
+    // Every lazy sliver, in layout order: Activity's reader can be resting
+    // below the first day group, whose children are then all out of view.
+    final slivers = <RenderSliverMultiBoxAdaptor>[];
     void visit(RenderObject node) {
-      if (list == null && node is RenderSliverMultiBoxAdaptor) {
-        list = node;
+      if (node is RenderSliverMultiBoxAdaptor) {
+        slivers.add(node);
         return;
       }
       node.visitChildren(visit);
     }
 
     host.visitChildren(visit);
-    final sliver = list;
-    if (sliver == null) return;
+    if (slivers.isEmpty) return;
+    // Rows are only attributable to a sliver past the first when the recorded
+    // grouping describes the very slivers laid out. Without that, read the
+    // first sliver alone rather than risk holding the wrong row.
+    final grouped = slivers.length == _sliverSizes.length;
     final low = position.pixels,
         high = position.pixels + position.viewportDimension;
     RenderBox? partial;
-    for (
-      var child = sliver.firstChild;
-      child != null;
-      child = sliver.childAfter(child)
-    ) {
-      // ListView.separated: even children are items, odd ones separators.
-      final childIndex = sliver.indexOf(child);
-      if (!child.hasSize || childIndex.isOdd) continue;
-      final itemIndex = childIndex ~/ 2;
-      if (itemIndex >= previous.length) continue;
-      final key = previous[itemIndex];
-      if (key == null || _indexOf(key) == null || above.contains(key)) {
-        continue;
+    var base = 0;
+    for (final (s, sliver) in slivers.indexed) {
+      if (s > 0) {
+        if (!grouped) break;
+        base += _sliverSizes[s - 1];
       }
-      final offset = RaftReadingAnchorController.scrollOffsetOf(child);
-      if (offset == null) continue;
-      final end = offset + child.size.height;
-      if (end <= low || offset >= high) continue;
-      if (offset >= low && end <= high) {
-        anchor.capture(child, position);
-        return;
+      for (
+        var child = sliver.firstChild;
+        child != null;
+        child = sliver.childAfter(child)
+      ) {
+        // ListView.separated: even children are items, odd ones separators.
+        final childIndex = sliver.indexOf(child);
+        if (!child.hasSize || childIndex.isOdd) continue;
+        final itemIndex = base + childIndex ~/ 2;
+        if (itemIndex >= previous.length) continue;
+        final key = previous[itemIndex];
+        if (key == null || _indexOf(key) == null || above.contains(key)) {
+          continue;
+        }
+        final offset = RaftReadingAnchorController.scrollOffsetOf(child);
+        if (offset == null) continue;
+        final end = offset + child.size.height;
+        if (end <= low || offset >= high) continue;
+        if (offset >= low && end <= high) {
+          anchor.capture(child, position);
+          return;
+        }
+        partial ??= child;
       }
-      partial ??= child;
     }
     if (partial != null) anchor.capture(partial, position);
   }
