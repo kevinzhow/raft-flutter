@@ -275,9 +275,7 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final tokens = RaftTokens.of(context);
+  Widget form(BuildContext context) {
     String tr(String s) => raftText(context, s);
     // SettingsPanel FormField (labelStyle plain, size compact) + raft-ui Input `w-full text-sm`.
     Widget field(
@@ -296,87 +294,89 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
         onSubmitted: (_) => submit(),
       ),
     );
-    final strong = RaftTypography.heading(tokens, size: 14, line: 20);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // `flex items-center gap-2 text-sm font-bold` button with a 14px chevron (rotated 90deg when open).
-        Align(
-          alignment: Alignment.centerLeft,
-          child: GestureDetector(
-            key: const ValueKey('account-change-password'),
-            behavior: HitTestBehavior.opaque,
-            onTap: saving ? null : toggle,
-            child: Semantics(
-              button: true,
-              label: tr('Change password'),
-              excludeSemantics: true,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RaftIcon(
-                    expanded ? RaftGlyph.chevronDown : RaftGlyph.chevronRight,
-                    size: 14,
-                    color: strong.color,
-                  ),
-                  const SizedBox(width: RaftSpace.x2),
-                  Text(tr('Change password'), style: strong),
-                ],
-              ),
-            ),
-          ),
+        field(
+          'Current password',
+          current,
+          '',
+          const ValueKey('account-current-password'),
         ),
-        if (expanded) ...[
-          const SizedBox(height: RaftSpace.x3),
-          field(
-            'Current password',
-            current,
-            '',
-            const ValueKey('account-current-password'),
-          ),
-          const SizedBox(height: RaftSpace.x3),
-          field(
-            'New password',
-            next,
-            'Min 8 characters',
-            const ValueKey('account-new-password'),
-          ),
-          const SizedBox(height: RaftSpace.x3),
-          field(
-            'Confirm password',
-            confirmation,
-            '',
-            const ValueKey('account-confirm-password'),
-          ),
+        const SizedBox(height: RaftSpace.x3),
+        field(
+          'New password',
+          next,
+          'Min 8 characters',
+          const ValueKey('account-new-password'),
+        ),
+        const SizedBox(height: RaftSpace.x3),
+        field(
+          'Confirm password',
+          confirmation,
+          '',
+          const ValueKey('account-confirm-password'),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: RaftSpace.x3),
+          child: previewNotice(context),
+        ),
+        if (error ?? (attempted ? problem : null) case final shown?)
           Padding(
             padding: const EdgeInsets.only(top: RaftSpace.x3),
-            child: previewNotice(context),
+            child: RaftErrorBanner(shown, small: true, bold: true),
           ),
-          if (error ?? (attempted ? problem : null) case final shown?)
-            Padding(
-              padding: const EdgeInsets.only(top: RaftSpace.x3),
-              child: RaftErrorBanner(shown, small: true, bold: true),
-            ),
-          if (saved)
-            Padding(
-              padding: const EdgeInsets.only(top: RaftSpace.x3),
-              child: Semantics(
-                liveRegion: true,
-                child: RaftSettingsSavedNote(tr('Password updated!')),
-              ),
-            ),
-          const SizedBox(height: RaftSpace.x3),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: RaftSettingsRecipeButton(
-              key: const ValueKey('account-password-submit'),
-              label: saving ? 'Updating…' : 'Change password',
-              variant: RaftButtonRecipeVariant.accent,
-              size: RaftButtonRecipeSize.sm,
-              onPressed: saving ? null : submit,
+        if (saved)
+          Padding(
+            padding: const EdgeInsets.only(top: RaftSpace.x3),
+            child: Semantics(
+              liveRegion: true,
+              child: RaftSettingsSavedNote(tr('Password updated!')),
             ),
           ),
-        ],
+        const SizedBox(height: RaftSpace.x3),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: RaftSettingsRecipeButton(
+            key: const ValueKey('account-password-submit'),
+            label: saving ? 'Updating…' : 'Change password',
+            variant: RaftButtonRecipeVariant.accent,
+            size: RaftButtonRecipeSize.md,
+            onPressed: saving ? null : submit,
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RaftListRowGroup(
+      children: [
+        RaftListRow(
+          key: const ValueKey('account-change-password'),
+          variant: RaftListRowVariant.plain,
+          expanded: expanded,
+          disabled: saving,
+          onPressed: toggle,
+          children: [
+            const RaftListRowBody(
+              children: [RaftListRowTitle('Change password', cssLineBox: true)],
+            ),
+            RaftListRowIcon(
+              expanded ? RaftGlyph.chevronUp : RaftGlyph.chevronDown,
+            ),
+          ],
+        ),
+        if (expanded)
+          RaftListRow(
+            variant: RaftListRowVariant.plain,
+            interactive: false,
+            semanticLabel: raftText(context, 'Change password'),
+            children: [
+              RaftListRowBody(children: [form(context)]),
+            ],
+          ),
       ],
     );
   }

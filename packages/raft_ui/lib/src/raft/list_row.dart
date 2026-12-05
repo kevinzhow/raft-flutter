@@ -193,6 +193,7 @@ class RaftListRow extends StatelessWidget {
     this.located = false,
     this.interactive = true,
     this.disabled = false,
+    this.expanded,
     this.onPressed,
     this.topRule = false,
     this.attached = false,
@@ -210,6 +211,7 @@ class RaftListRow extends StatelessWidget {
   /// `interactive={false}`: no hover wash, no button.
   final bool interactive;
   final bool disabled;
+  final bool? expanded;
   final VoidCallback? onPressed;
 
   /// The hairline above the row (`[data-slot=list-row]+&` / `li+li>&`): drawn from the rule start to the right
@@ -236,6 +238,7 @@ class RaftListRow extends StatelessWidget {
     located: located,
     interactive: interactive,
     disabled: disabled,
+    expanded: expanded,
     onPressed: onPressed,
     topRule: topRule ?? this.topRule,
     attached: attached,
@@ -402,6 +405,7 @@ class RaftListRow extends StatelessWidget {
       onPressed: disabled ? null : onPressed,
       focusNode: focusNode,
       selected: selected,
+      expanded: expanded,
       semanticLabel: semanticLabel,
       builder: (context, st) => body(st),
     );
