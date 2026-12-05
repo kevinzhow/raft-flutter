@@ -45,8 +45,12 @@ class _Transport implements HttpClientAdapter {
   final lists = <RequestOptions>[];
   final previews = <RequestOptions>[];
   final revokes = <RequestOptions>[];
+  final proofSequence = <RequestOptions>[];
   var failNextList = false;
   var previewAvailable = true;
+  var requireProof = false;
+  var passwordVerified = false;
+  var secondFactorVerified = false;
 
   static ResponseBody json(Object value, [int status = 200]) =>
       ResponseBody.fromString(
@@ -104,8 +108,30 @@ class _Transport implements HttpClientAdapter {
         });
       case ('DELETE', '/me/sessions/android'):
         revokes.add(options);
+        if (requireProof) {
+          proofSequence.add(options);
+          if (!passwordVerified) {
+            return json({'code': 'reauth_required'}, 403);
+          }
+          if (!secondFactorVerified) {
+            return json({
+              'code': 'second_factor_step_up_required',
+              'methods': ['totp'],
+            }, 403);
+          }
+        }
         sessions.removeWhere((row) => row['id'] == 'android');
-        return json({'cascade': 'none'});
+        return json({'cascade': requireProof ? 'done' : 'none'});
+      case ('GET', '/auth/identities') when requireProof:
+        return json({'passwordConfigured': true, 'identities': []});
+      case ('POST', '/auth/second-factor/reauth/password') when requireProof:
+        proofSequence.add(options);
+        passwordVerified = true;
+        return json({});
+      case ('POST', '/auth/second-factor/step-up') when requireProof:
+        proofSequence.add(options);
+        secondFactorVerified = true;
+        return json({});
       case ('POST', '/me/sessions/revoke-others'):
         revokes.add(options);
         final revoked = sessions.length - 1;
@@ -136,10 +162,12 @@ void main() {
     required RaftInteraction interaction,
     bool failNextList = false,
     bool previewAvailable = true,
+    bool requireProof = false,
   }) async {
     final transport = _Transport()
       ..failNextList = failNextList
-      ..previewAvailable = previewAvailable;
+      ..previewAvailable = previewAvailable
+      ..requireProof = requireProof;
     final client = (await tester.runAsync(() async {
       final client = RaftClient(
         origin: 'https://fixture.invalid',
@@ -270,6 +298,77 @@ void main() {
     expect(request.data, {'reason': 'sign_out'});
     expect(transport.lists, hasLength(2));
     expect(find.byKey(_others), findsNothing);
+    expect(find.text('This device'), findsOneWidget);
+  });
+
+  testWidgets('lost-device sign-out keeps its reason through both proofs', (
+    tester,
+  ) async {
+    final transport = await mount(
+      tester,
+      size: const Size(1280, 800),
+      interaction: RaftInteraction.pointerMode,
+      requireProof: true,
+    );
+    final totp = find.byKey(const ValueKey('step-up-totp'));
+    final password = find.byKey(const ValueKey('second-factor-field-password'));
+    final confirm = find.byKey(_confirm);
+    Future<void> settleProof() async {
+      // The original confirmation keeps its busy spinner while proof is open.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await tap(tester, find.byKey(_android));
+    await tap(tester, find.text('I no longer have it'));
+    await tester.tap(confirm);
+    await settleProof();
+    expect(password, findsOneWidget);
+    expect(totp, findsNothing);
+    expect(transport.revokes, hasLength(1));
+
+    await tester.enterText(
+      find.descendant(of: password, matching: find.byType(EditableText)),
+      'fixture-password',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('second-factor-step-commit')));
+    await settleProof();
+    expect(totp, findsOneWidget);
+    await tester.tap(find.descendant(of: totp, matching: find.text('Cancel')));
+    await tester.pumpAndSettle();
+    expect(totp, findsNothing);
+    expect(find.text('Sign out and disconnect'), findsOneWidget);
+    expect(transport.revokes, hasLength(2));
+    expect(transport.sessions.any((row) => row['id'] == 'android'), isTrue);
+    expect(transport.lists, hasLength(1));
+
+    await tester.tap(confirm);
+    await settleProof();
+    await tester.enterText(
+      find.descendant(of: totp, matching: find.byType(EditableText)),
+      '123 456',
+    );
+    await tester.pump();
+    await tester.tap(find.descendant(of: totp, matching: find.text('Verify')));
+    await tester.pumpAndSettle();
+
+    expect(transport.proofSequence.map((request) => request.path), [
+      '/me/sessions/android',
+      '/auth/second-factor/reauth/password',
+      '/me/sessions/android',
+      '/me/sessions/android',
+      '/auth/second-factor/step-up',
+      '/me/sessions/android',
+    ]);
+    expect(transport.proofSequence[1].data, {'password': 'fixture-password'});
+    expect(transport.proofSequence[4].data, {'code': '123456'});
+    expect(transport.revokes.map((request) => request.data), [
+      for (var i = 0; i < 4; i++) {'reason': 'lost_device'},
+    ]);
+    expect(transport.lists, hasLength(2));
+    expect(find.byKey(_android), findsNothing);
     expect(find.text('This device'), findsOneWidget);
   });
 
