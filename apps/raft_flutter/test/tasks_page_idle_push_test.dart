@@ -3,24 +3,6 @@
 // list is ordered "Recently updated" by default, so a live update to a task
 // below the reader moves that task to the top of the list, which is allowed.
 // The rows under the reader's eyes must still keep their painted place.
-//
-// SKIPPED: this reproduces a real jump that is not fixed yet. Measured on
-// `cindy/jump-sweep-396`: every visible task row moves down 58px (one row) and
-// stays there.
-//
-// It is the same fault as the sidebar's (sidebar_idle_push_test.dart), and the
-// two want one fix, not two. A reading anchor is mounted in exactly one place
-// in the app, `resource_view.dart`'s Activity/Saved list, so every other list
-// that a server change can reorder has nothing correcting the rows that land
-// above the reader.
-//
-// Making the existing anchor generic needs one thing it cannot do today: find
-// a visible row's key. `ResourceListUpdates._capture` reverse-engineers the
-// key from the child's index inside its sliver, which forces it to know the
-// list's grouping and its separator parity. A row that declares its own key to
-// the anchor controller as it lays out would drop both assumptions and serve
-// the sidebar, Tasks and the Activity list alike. Un-skip this test with that
-// fix.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -106,7 +88,5 @@ void main() {
       },
     );
     watch.expectSteady();
-    // known: a proven jump, not fixed yet; the Tasks list has no reading
-    // anchor. The note at the top of this file has the measurement.
-  }, skip: true);
+  });
 }

@@ -23,6 +23,7 @@ import '../../data/server_task_window.dart';
 import '../../data/workspace_controller.dart';
 import '../create_task_dialog.dart';
 import '../page_layout.dart';
+import '../reading_anchor.dart';
 import '../task_content_slot.dart' show taskSlotListMin;
 import 'tasks_batch.dart';
 import 'tasks_board_view.dart';
@@ -101,8 +102,10 @@ class TasksPage extends StatefulWidget {
   final String? currentTaskId;
 
   /// The list's scroll position, kept by the host across navigation and
-  /// scrolled up by a re-tap of the tab.
-  final ScrollController? scroll;
+  /// scrolled up by a re-tap of the tab. It carries the reading anchor the
+  /// list holds the reader's row with, so the correction runs inside the
+  /// viewport's own layout; a page with no host makes its own.
+  final RaftAnchoredScrollController? scroll;
 
   /// Whether the page is on screen (false on a phone while a task covers it).
   final bool shown;
@@ -179,6 +182,8 @@ class _TasksPageState extends State<TasksPage> {
     TasksSelectionEscape.active = false;
     TasksSelectionEscape.consumed = false;
     selection.dispose();
+    // Only the scroller this page made itself; the host keeps its own.
+    if (widget.scroll == null) _listScroll.dispose();
     super.dispose();
   }
 
@@ -233,6 +238,13 @@ class _TasksPageState extends State<TasksPage> {
     doneSince,
     store.collapsed,
   );
+
+  /// Keeps the row a reader can see in place when live task changes reorder
+  /// the list under them, with the scroller it was made against.
+  late final _listScroll =
+      widget.scroll ??
+      RaftAnchoredScrollController(RaftReadingAnchorController());
+  late final _listAnchor = RaftListAnchor(_listScroll.anchor);
 
   /// The ids on screen, top to bottom (board columns left to right): a
   /// Shift-click's run goes from one to the other.
@@ -611,6 +623,7 @@ class _TasksPageState extends State<TasksPage> {
         order: _order,
         currentTaskId: widget.currentTaskId,
         onOpenTask: widget.onOpenTask,
+        anchor: _listAnchor,
       );
     }
 
@@ -648,18 +661,21 @@ class _TasksPageState extends State<TasksPage> {
       );
     } else {
       final bottom = selected.isNotEmpty ? 96.0 : 0.0;
-      final scroller = CustomScrollView(
-        key: const ValueKey('tasks-page-scroll'),
-        controller: widget.scroll,
-        primary: false,
-        slivers: [
-          if (mobile) PinnedHeaderSliver(child: toolbar),
-          SliverPadding(
-            // ds-allow: Web page content `px-(--surface-inset) py-4`, `pb-24` under the bar
-            padding: EdgeInsets.fromLTRB(inset, 16, inset, 16 + bottom),
-            sliver: scrollSliver,
-          ),
-        ],
+      final scroller = RaftReadingAnchor(
+        controller: _listAnchor.controller,
+        child: CustomScrollView(
+          key: const ValueKey('tasks-page-scroll'),
+          controller: _listScroll,
+          primary: false,
+          slivers: [
+            if (mobile) PinnedHeaderSliver(child: toolbar),
+            SliverPadding(
+              // ds-allow: Web page content `px-(--surface-inset) py-4`, `pb-24` under the bar
+              padding: EdgeInsets.fromLTRB(inset, 16, inset, 16 + bottom),
+              sliver: scrollSliver,
+            ),
+          ],
+        ),
       );
       content = Column(
         children: [
