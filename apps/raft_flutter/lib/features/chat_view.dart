@@ -349,6 +349,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       );
 
   double distanceFromLatest(ScrollPosition p) => p.maxScrollExtent - p.pixels;
+  // MessageTimeline.tsx AT_BOTTOM_THRESHOLD.
+  bool atLatestEnd(ScrollPosition p) => distanceFromLatest(p) <= 100;
   int newMessageCount = 0;
   Timer? highlightTimer;
 
@@ -843,8 +845,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     MessageHistoryMemory.sample(w, this, () {
       if (mounted && sampledId == scope) saveReadingAnchor();
     }, sampleWithoutStorage: widget.thread);
-    // MessageTimeline.tsx AT_BOTTOM_THRESHOLD.
-    final next = distanceFromLatest(position) <= 100;
+    final next = atLatestEnd(position);
     if (next != atBottom || (next && newMessageCount != 0)) {
       final arrived = next && !atBottom;
       if (next != atBottom) reportBottom(next);
@@ -1260,13 +1261,22 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         if (enteringScope) {
           // The rows of the conversation being left are still laid out: write
           // down where its reader was before this one takes the viewport.
+          // Only a conversation that showed rows of its own has a place to
+          // write: one still waiting for its first page, or visited while the
+          // pane was hidden, never had a frame that read the reader's place,
+          // so it would spend the previous conversation's place on itself and
+          // erase the one it was holding.
           if (scope case final leaving?
-              when viewport.hasClients && viewport.positions.length == 1) {
+              when adapter.messages.isNotEmpty &&
+                  !revealPending &&
+                  viewport.hasClients &&
+                  viewport.positions.length == 1 &&
+                  viewport.position.hasContentDimensions) {
             saveLeftTimelineReadingAnchor(
               w,
               context,
               scope: leaving,
-              atBottom: atBottom,
+              atBottom: atLatestEnd(viewport.position),
             );
           }
           alsoCreateTask = false;
@@ -1369,7 +1379,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         final bottom =
             position == null ||
             !position.hasContentDimensions ||
-            distanceFromLatest(position) <= 100;
+            atLatestEnd(position);
         if (bottom != atBottom) reportBottom(bottom);
         atBottom = bottom;
       });
