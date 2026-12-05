@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
-import 'package:raft_ui/raft_ui.dart' show RaftSheetPanel;
+import 'package:raft_ui/raft_ui.dart' show RaftButton, RaftSheetPanel;
 
 import 'mounted_message_navigation_test.dart' show mountPage, pageFixture;
 
@@ -152,7 +152,7 @@ void main() {
   }
 
   testWidgets(
-    'dark Home keeps channel details when Back returns from Members',
+    'dark Home keeps channel details on Back and retries a failed create',
     (tester) async {
       final semantics = tester.ensureSemantics();
       try {
@@ -164,11 +164,17 @@ void main() {
         api.routes['GET /channels/external-availability'] = (_) => {
           'freeLimitReached': false,
         };
-        api.routes['POST /channels'] = (_) => {
-          'id': 'created-review',
-          'name': 'review-notes',
-          'type': 'channel',
-          'joined': true,
+        var attempts = 0;
+        api.routes['POST /channels'] = (_) {
+          if (++attempts == 1) {
+            return (503, {'error': 'Temporary failure'});
+          }
+          return {
+            'id': 'created-review',
+            'name': 'review-notes',
+            'type': 'channel',
+            'joined': true,
+          };
         };
         await mountPage(tester, workspace, true, width: 390, height: 844);
         addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
@@ -229,9 +235,17 @@ void main() {
         expect(action('Create'), findsOneWidget);
         await tester.tap(action('Create'));
         await tester.pumpAndSettle();
-        expect(writes.single.data, containsPair('name', 'review-notes'));
+        expect(writes, hasLength(1));
+        expect(find.text('Temporary failure').hitTestable(), findsOneWidget);
+        expect(find.text('Add people to #review-notes'), findsOneWidget);
+        expect(workspace.channelById('created-review'), isNull);
+        await tester.tap(action('Create'));
+        await tester.pumpAndSettle();
+        expect(writes, hasLength(2));
+        expect(writes.last.data, writes.first.data);
+        expect(writes.last.data, containsPair('name', 'review-notes'));
         expect(
-          writes.single.data,
+          writes.last.data,
           containsPair('description', 'Keep these details'),
         );
         expect(form, findsNothing);
@@ -243,4 +257,56 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
+
+  testWidgets('External quota keeps Next disabled until visibility changes', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final (workspace, api) = await pageFixture(tester);
+      workspace
+        ..mobileNavigation = true
+        ..channel = null
+        ..section = 'home';
+      api.routes['GET /channels/external-availability'] = (_) => {
+        'freeLimitReached': true,
+      };
+      await mountPage(tester, workspace, false, width: 390, height: 844);
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      await tester.tap(find.bySemanticsLabel('Create Channel').hitTestable());
+      await tester.pumpAndSettle();
+
+      final form = find.byType(CreateChannelDialog);
+      Finder option(String label) =>
+          find.descendant(of: form, matching: find.text(label));
+      final next = find.widgetWithText(RaftButton, 'Next');
+      await tester.enterText(_key('create-channel-name'), 'partner-review');
+      await tester.ensureVisible(option('External'));
+      await tester.tap(option('External'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('already has a channel'), findsOneWidget);
+      expect(find.text('Upgrade for more'), findsOneWidget);
+      expect(tester.widget<RaftButton>(next).onPressed, isNull);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text('Add people to #partner-review'), findsNothing);
+
+      await tester.ensureVisible(option('Private'));
+      await tester.tap(option('Private'));
+      await tester.pumpAndSettle();
+      expect(find.text('Upgrade for more'), findsNothing);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text('Add people to #partner-review'), findsOneWidget);
+      expect(
+        api.calls.where(
+          (call) => call.method == 'POST' && call.path.startsWith('/channels'),
+        ),
+        isEmpty,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    } finally {
+      semantics.dispose();
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }
