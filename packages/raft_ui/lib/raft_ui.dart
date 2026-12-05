@@ -349,6 +349,7 @@ export 'src/notification_settings_card.dart';
 export 'src/notification_settings_rows.dart';
 export 'src/cindy_setup_screen.dart';
 export 'src/pro_offer.dart';
+export 'src/referral_source_prompt.dart';
 export 'src/setup_steps.dart';
 export 'src/toast.dart';
 export 'src/error_presentation.dart';

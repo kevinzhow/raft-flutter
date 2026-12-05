@@ -419,7 +419,7 @@ class _LimitNoticeBodyState extends State<_LimitNoticeBody> {
     mainAxisSize: MainAxisSize.min,
     children: [
       RaftCssText(widget.hint(context, facts)),
-      const SizedBox(height: 16),
+      const SizedBox(height: RaftSpace.x4),
       ProOfferView(facts: facts, first: widget.first),
     ],
   );

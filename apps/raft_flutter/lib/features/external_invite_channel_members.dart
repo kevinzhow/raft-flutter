@@ -350,9 +350,7 @@ class ChannelExternalInvites extends ChangeNotifier {
           glyph: RaftGlyph.x,
           tooltip: raftText(
             context,
-            revocable
-                ? 'Withdraw invite'
-                : 'You can withdraw this invite once its server finishes connecting.',
+            revocable ? 'Withdraw invite' : 'You can withdraw this invite once its server finishes connecting.',
           ),
           semanticLabel: raftFormat(context, 'Withdraw the invite to {email}', {
             'email': email,

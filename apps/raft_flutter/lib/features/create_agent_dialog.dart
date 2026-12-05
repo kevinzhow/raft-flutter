@@ -617,8 +617,7 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       const RaftAgentBanner(
         status: RaftAgentBannerStatus.info,
         title: 'Connect a computer first',
-        description:
-            'Agents run on your computer. Connect one and Raft will detect the runtimes on it, then you can create agents here.',
+        description: 'Agents run on your computer. Connect one and Raft will detect the runtimes on it, then you can create agents here.',
       ),
       const SizedBox(height: raftAgentSectionGap), // mt-4
       RaftAgentDialogFooter(
@@ -730,8 +729,7 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
         fields: RaftAgentBanner(
           status: RaftAgentBannerStatus.info,
           title: 'Connect a computer first',
-          description:
-              'Cindy runs on your computer, and there is none connected yet. Once one is online, Raft detects the runtimes on it and this step fills itself in.',
+          description: 'Cindy runs on your computer, and there is none connected yet. Once one is online, Raft detects the runtimes on it and this step fills itself in.',
           action: 'Add computer',
           onAction: widget.onConnectComputer,
         ),

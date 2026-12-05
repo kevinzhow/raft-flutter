@@ -51,10 +51,7 @@ class RaftProOfferPanel extends StatelessWidget {
         ),
         border: Border.all(
           color: ui.lineStrong,
-          width: raftControlBorderPx(
-            context,
-            t.size('border.sticker', fallback: 1.5),
-          ),
+          width: raftSetupStickerStroke(context, t),
         ),
         boxShadow:
             (t.dark ? RaftDark.elevationSticker : RaftLight.elevationSticker)
@@ -183,7 +180,9 @@ class _Highlight extends StatelessWidget {
       decoration: BoxDecoration(
         color: ui['attention-soft'],
         borderRadius: BorderRadius.all(
-          Radius.circular(t.size('radius.control', fallback: 8)),
+          Radius.circular(
+            t.size('radius.control', fallback: RaftRadius.control),
+          ),
         ),
       ),
       child: row,

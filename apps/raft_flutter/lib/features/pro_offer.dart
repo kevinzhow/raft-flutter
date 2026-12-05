@@ -152,7 +152,7 @@ class ProOfferSeats extends StatelessWidget {
                   ),
             style: muted,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: RaftSpace.x2),
           SeatsBreakdown(
             humans: billing.humans ?? 0,
             agents: billing.agents ?? 0,
@@ -202,7 +202,7 @@ class ProOfferView extends StatelessWidget {
           highlights: proHighlights(context, first: first),
         ),
         if (pricing != null && billing != null && billing.canManageBilling) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: RaftSpace.x4),
           ProOfferSeats(pricing: pricing, billing: billing),
         ],
       ],

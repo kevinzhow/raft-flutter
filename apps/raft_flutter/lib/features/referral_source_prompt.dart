@@ -5,9 +5,7 @@
 // workspace, not a dialog: chat stays usable underneath, and nothing takes
 // focus.
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -254,7 +252,7 @@ class _ReferralSourcePromptHostState extends State<ReferralSourcePromptHost> {
         widget.child,
         if (show)
           // Keyed by person: another account starts from an empty form.
-          _PromptPlace(
+          RaftFloatingNoticePlace(
             key: ValueKey('referral-source-prompt-${user!.id}'),
             child: _ReferralSourcePromptCard(userId: user.id, save: _save),
           ),
@@ -272,72 +270,6 @@ class _ReferralSourcePromptHostState extends State<ReferralSourcePromptHost> {
       await w.client.reloadUser();
     }
     if (mounted) setState(() {});
-  }
-}
-
-/// Where a floating notice goes (Web FloatingUpdateBanner, Raft DS › Toast ›
-/// Where it appears): 16px above whatever holds the bottom of the page (the
-/// composer, measured as the toast measures it), never under the home
-/// indicator; the trailing corner from `sm` up, centred on a phone. Never
-/// taller than the room above that floor: the options scroll inside.
-class _PromptPlace extends StatefulWidget {
-  const _PromptPlace({super.key, required this.child});
-  final Widget child;
-
-  @override
-  State<_PromptPlace> createState() => _PromptPlaceState();
-}
-
-class _PromptPlaceState extends State<_PromptPlace> {
-  double _floor = 0;
-
-  double _measure() {
-    final box = context.findRenderObject();
-    final toasts = RaftToastHost.maybeOf(context);
-    if (toasts == null || box is! RenderBox || !box.hasSize) return 0;
-    final m = MediaQuery.of(context);
-    final wide = m.size.width >= RaftLayoutMetrics.desktopBreakpoint;
-    final top = toasts.avoidedTop(
-      box,
-      reachesBottom: wide
-          ? math.max(m.padding.bottom, m.viewInsets.bottom) + 1
-          : null,
-    );
-    return top == null ? 0 : math.max(0, box.size.height - top);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final floor = _measure();
-      if ((floor - _floor).abs() > .5) setState(() => _floor = floor);
-    });
-    final m = MediaQuery.of(context);
-    final bottom =
-        math.max(_floor, math.max(m.padding.bottom, m.viewInsets.bottom)) + 16;
-    final phone = m.size.width < 640;
-    return Positioned.fill(
-      child: LayoutBuilder(
-        builder: (context, box) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            phone ? 12 : 16,
-            m.padding.top + 16,
-            phone ? 12 : 16,
-            bottom,
-          ),
-          child: Align(
-            alignment: phone
-                ? Alignment.bottomCenter
-                : AlignmentDirectional.bottomEnd,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400, maxHeight: 512),
-              child: widget.child,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -394,155 +326,26 @@ class _ReferralSourcePromptCardState extends State<_ReferralSourcePromptCard> {
   void _notNow() => ReferralSourcePromptSession.dismiss(widget.userId);
 
   @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final ui = t.ui;
-    String tr(String s) => raftText(context, s);
-    final title = tr('How did you hear about Raft?');
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: (node, event) {
-        if (event is! KeyDownEvent ||
-            event.logicalKey != LogicalKeyboardKey.escape) {
-          return KeyEventResult.ignored;
-        }
-        _notNow();
-        return KeyEventResult.handled;
-      },
-      child: Semantics(
-        container: true,
-        explicitChildNodes: true,
-        label: title,
-        liveRegion: true,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.all(
-              Radius.circular(
-                t.size('radius.container', fallback: RaftRadius.container),
-              ),
-            ),
-            boxShadow:
-                (t.dark ? RaftDark.elevationFloat : RaftLight.elevationFloat)
-                    .outer,
-          ),
-          child: RaftCard(
-            key: const Key('referral-source-prompt'),
-            clip: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: RaftCardTitle(Text(title)),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      RaftIconButton(
-                        key: const Key('referral-source-prompt-close'),
-                        glyph: RaftGlyph.x,
-                        glyphSize: 14,
-                        tooltip: tr('Not now'),
-                        onPressed: _notNow,
-                      ),
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 12,
-                      children: [
-                        if (status == _Status.failed)
-                          RaftBanner(
-                            description: tr(
-                              "Couldn't save your answers. Try again.",
-                            ),
-                          ),
-                        RaftRadioGroup<String>(
-                          value: source,
-                          spacing: 0,
-                          semanticLabel: title,
-                          onChanged: saving
-                              ? null
-                              : (next) => setState(() {
-                                  source = next;
-                                  // A new choice is a new attempt.
-                                  if (status == _Status.failed) {
-                                    status = _Status.idle;
-                                  }
-                                }),
-                          children: [
-                            for (final MapEntry(key: id, value: label)
-                                in setupSurveySources.entries)
-                              RaftRadioGroupItem<String>(
-                                key: Key('referral-source-prompt-option-$id'),
-                                value: id,
-                                minHeight: 32,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 4,
-                                ),
-                                child: Text(
-                                  tr(label),
-                                  style: t.scale(
-                                    RaftTypeScale.callout,
-                                    color: ui.foreground,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        if (source == 'other')
-                          RaftTextInput(
-                            key: const Key('referral-source-prompt-other'),
-                            controller: other,
-                            enabled: !saving,
-                            maxLength: referralSourceOtherMaxLength,
-                            hintText: tr('Where did you hear about us?'),
-                            semanticLabel: tr('Where did you hear about us?'),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      RaftButton(
-                        key: const Key('referral-source-prompt-skip'),
-                        label: tr('Skip'),
-                        tone: RaftButtonRecipeVariant.ghost,
-                        onPressed: saving ? null : _skip,
-                      ),
-                      RaftButton(
-                        key: const Key('referral-source-prompt-submit'),
-                        label: status == _Status.submitting
-                            ? tr('Saving…')
-                            : tr('Submit'),
-                        tone: RaftButtonRecipeVariant.accent,
-                        onPressed: saving || source == null ? null : _submit,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => RaftReferralSourcePromptCard(
+    options: {
+      for (final MapEntry(key: id, value: label) in setupSurveySources.entries)
+        id: raftText(context, label),
+    },
+    value: source,
+    onChanged: saving
+        ? null
+        : (next) => setState(() {
+            source = next;
+            // A new choice is a new attempt.
+            if (status == _Status.failed) status = _Status.idle;
+          }),
+    other: other,
+    otherMaxLength: referralSourceOtherMaxLength,
+    failed: status == _Status.failed,
+    submitting: status == _Status.submitting,
+    saving: saving,
+    onNotNow: _notNow,
+    onSkip: _skip,
+    onSubmit: _submit,
+  );
 }

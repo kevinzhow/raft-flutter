@@ -733,9 +733,9 @@ void main() {
               },
             },
           );
-          final boundary =
-              t.renderObject(find.byType(RepaintBoundary).first)
-                  as RenderRepaintBoundary;
+          final boundary = t.renderObject(
+            find.byType(RepaintBoundary).first,
+          ) as RenderRepaintBoundary;
           await t.runAsync(() async {
             final image = await boundary.toImage();
             final bytes = await image.toByteData(

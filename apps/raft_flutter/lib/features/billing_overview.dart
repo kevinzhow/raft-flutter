@@ -259,12 +259,9 @@ class BillingOverview extends StatelessWidget {
             children: [
               Text(
                 tr(switch (b.subscription!.status) {
-                  'active' =>
-                    'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Active). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
-                  'past_due' =>
-                    'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Past due). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
-                  _ =>
-                    'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Unknown). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
+                  'active' => 'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Active). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
+                  'past_due' => 'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Past due). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
+                  _ => 'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Unknown). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
                 }),
                 style: style,
               ),
@@ -582,14 +579,10 @@ class BillingOverview extends StatelessWidget {
                 context,
                 fmt(
                   switch ((m.pricing.agentsTakeSeats, m.neededSeats == 1)) {
-                    (true, true) =>
-                      '{monthly} per seat a month, or {annual} a month billed yearly. Each person takes 1 seat and each agent 0.1; this server needs 1 seat today.',
-                    (true, false) =>
-                      '{monthly} per seat a month, or {annual} a month billed yearly. Each person takes 1 seat and each agent 0.1; this server needs {seats} seats today.',
-                    (false, true) =>
-                      "{monthly} per person a month, or {annual} a month billed yearly. Agents don't take seats; this server needs 1 seat today, one per person.",
-                    (false, false) =>
-                      "{monthly} per person a month, or {annual} a month billed yearly. Agents don't take seats; this server needs {seats} seats today, one per person.",
+                    (true, true) => '{monthly} per seat a month, or {annual} a month billed yearly. Each person takes 1 seat and each agent 0.1; this server needs 1 seat today.',
+                    (true, false) => '{monthly} per seat a month, or {annual} a month billed yearly. Each person takes 1 seat and each agent 0.1; this server needs {seats} seats today.',
+                    (false, true) => "{monthly} per person a month, or {annual} a month billed yearly. Agents don't take seats; this server needs 1 seat today, one per person.",
+                    (false, false) => "{monthly} per person a month, or {annual} a month billed yearly. Agents don't take seats; this server needs {seats} seats today, one per person.",
                   },
                   {
                     'monthly': usd(m.pricing.monthlyUsd),

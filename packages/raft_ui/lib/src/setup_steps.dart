@@ -70,7 +70,10 @@ double _seamStroke(BuildContext context, RaftTokens t) =>
     raftControlBorderPx(context, t.size('border.seam', fallback: 1));
 Color _seamColor(RaftTokens t) =>
     raftChromeBlend(t.ui.lineSeam, t.ui['layer-dialog']);
-double _stickerStroke(BuildContext context, RaftTokens t) =>
+
+/// The sticker's ink outline (`border-[1.5px]`, `border.sticker`), shared
+/// by the setup steps and the Pro offer's price sticker.
+double raftSetupStickerStroke(BuildContext context, RaftTokens t) =>
     raftControlBorderPx(context, t.size('border.sticker', fallback: 1.5));
 
 Widget _setupStepHeader(
@@ -2035,7 +2038,7 @@ class _Tick extends StatelessWidget {
       height: 16,
       radius: t.size('radius.sticker', fallback: RaftRadius.sticker),
       fill: fill,
-      borderWidth: _stickerStroke(context, t),
+      borderWidth: raftSetupStickerStroke(context, t),
       borderColor: ui.stickerInk,
       alignment: Alignment.center,
       child: RaftIcon(

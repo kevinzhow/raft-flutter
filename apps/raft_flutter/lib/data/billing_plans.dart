@@ -19,9 +19,8 @@ abstract final class RaftBillingPlans {
       !now.isBefore(trialStart) && now.isBefore(trialEnd);
 
   /// `formatGlobalTrialCutoffDate`: the last instant of the trial in UTC-12.
-  static String trialCutoffDate(String locale) => DateFormat.yMMMd(
-    locale,
-  ).format(trialEnd.subtract(const Duration(milliseconds: 1, hours: 12)));
+  static String trialCutoffDate(String locale) => DateFormat.yMMMd(locale)
+      .format(trialEnd.subtract(const Duration(milliseconds: 1, hours: 12)));
 
   /// `getEffectiveLimits(plan)` for the free-plan limits DowngradeWarningCard
   /// compares against (`-1` = unlimited; the trial lifts every limit).
