@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/password_disconnect_preview.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
+import 'icu_message.dart';
 import 'second_factor_step_up.dart';
 
 /// Source SettingsPanel inline password form. Credentials remain in controllers
@@ -26,6 +28,8 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
       next = TextEditingController(),
       confirmation = TextEditingController();
   bool expanded = false, saving = false, saved = false;
+  int previewRevision = 0;
+  List<PasswordDisconnectComputer>? disconnectPreview;
 
   /// A rejected save (server text). Cleared when the next save starts.
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next save starts, a validation attempt runs, the form is collapsed or the account changes.
@@ -38,8 +42,11 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
   /// Web hides "Password updated!" after 2 seconds.
   Timer? savedTimer;
   late String scope;
-  String get authority =>
-      '${identityHashCode(widget.controller.client)}|${widget.controller.client.origin}|${widget.controller.client.generation}|${widget.controller.client.user?.id}';
+  String get authority {
+    final client = widget.controller.client;
+    return '${identityHashCode(client)}|${client.origin}|${client.generation}|${client.authenticationGeneration}|${client.user?.id}';
+  }
+
   bool accepts(String captured) =>
       mounted && captured == scope && captured == authority;
   @override
@@ -76,6 +83,34 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
     confirmation.clear();
   }
 
+  void clearPreview() {
+    previewRevision++;
+    disconnectPreview = null;
+  }
+
+  Future<void> loadPreview() async {
+    final client = widget.controller.client;
+    final captured = authority;
+    final revision = ++previewRevision;
+    if (!expanded || client.user == null || !accepts(captured)) return;
+    final preview = await readPasswordDisconnectPreview(client);
+    if (accepts(captured) && expanded && revision == previewRevision) {
+      setState(() => disconnectPreview = preview);
+    }
+  }
+
+  void toggle() {
+    setState(() {
+      expanded = !expanded;
+      clearPreview();
+      clearSaved();
+      error = null;
+      attempted = false;
+      if (!expanded) clearCredentials();
+    });
+    if (expanded) unawaited(loadPreview());
+  }
+
   void accountChanged() {
     if (scope == authority) return;
     scope = authority;
@@ -86,6 +121,7 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
       saving = false;
       error = null;
       attempted = false;
+      clearPreview();
     });
   }
 
@@ -142,7 +178,11 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
       );
       if (!accepts(captured)) return;
       clearCredentials();
-      setState(() => saved = true);
+      setState(() {
+        saved = true;
+        clearPreview();
+      });
+      unawaited(loadPreview());
       savedTimer = Timer(const Duration(seconds: 2), () {
         savedTimer = null;
         if (mounted) setState(() => saved = false);
@@ -161,6 +201,77 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
     } finally {
       if (accepts(captured)) setState(() => saving = false);
     }
+  }
+
+  Widget previewNotice(BuildContext context) {
+    final preview = disconnectPreview;
+    const key = ValueKey('account-password-device-login-notice');
+    const everywhere = 'Changing your password signs you out everywhere.';
+    if (preview == null || preview.isEmpty) {
+      return RaftBanner(
+        key: key,
+        status: RaftBannerRecipeStatus.info,
+        size: RaftBannerRecipeSize.sm,
+        description: preview == null
+            ? "Changing your password signs you out everywhere. Computers and agent credentials set up through a device login (Raft Computer, the raft CLI) stop working too, so you'll need to log in on them again."
+            : everywhere,
+      );
+    }
+    final semibold = RaftScale.fontWeight['semibold']?.toDouble();
+    return RaftBanner(
+      key: key,
+      status: RaftBannerRecipeStatus.warning,
+      size: RaftBannerRecipeSize.sm,
+      live: false,
+      title: everywhere,
+      descriptionBuilder: (style) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: RaftSpace.x2,
+        children: [
+          Text(
+            raftText(context, 'This will disconnect:'),
+            style: style.copyWith(
+              fontWeight: semibold == null ? null : raftFontWeight(semibold),
+            ),
+          ),
+          RaftListRowGroup(
+            children: [
+              for (final computer in preview)
+                RaftListRow(
+                  key: ValueKey(computer.id),
+                  variant: RaftListRowVariant.plain,
+                  interactive: false,
+                  children: [
+                    RaftListRowBody(
+                      children: [
+                        RaftListRowTitle(computer.name, localize: false),
+                        RaftListRowSubtitle(
+                          icuText(
+                            context,
+                            '{server} · {agents, plural, =0 {No agents on it} one {# agent stops} other {# agents stop}}',
+                            {
+                              'server': computer.serverName,
+                              'agents': computer.agentCount,
+                            },
+                          ),
+                          localize: false,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          Text(
+            raftText(
+              context,
+              'To reconnect a Computer, run raft-computer setup --machine on it and approve the sign-in with an owner or admin account: its page under Computers shows the exact command, and its agents come back with it.',
+            ),
+            style: style,
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -194,15 +305,7 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
           child: GestureDetector(
             key: const ValueKey('account-change-password'),
             behavior: HitTestBehavior.opaque,
-            onTap: saving
-                ? null
-                : () => setState(() {
-                    expanded = !expanded;
-                    clearSaved();
-                    error = null;
-                    attempted = false;
-                    if (!expanded) clearCredentials();
-                  }),
+            onTap: saving ? null : toggle,
             child: Semantics(
               button: true,
               label: tr('Change password'),
@@ -244,18 +347,9 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
             '',
             const ValueKey('account-confirm-password'),
           ),
-          // Web AccountSection `settings.account.deviceLoginNotice`
-          // (Banner intent="info" density="sm", before the errors).
           Padding(
             padding: const EdgeInsets.only(top: RaftSpace.x3),
-            child: RaftBanner(
-              key: const ValueKey('account-password-device-login-notice'),
-              status: RaftBannerRecipeStatus.info,
-              size: RaftBannerRecipeSize.sm,
-              description: tr(
-                "Changing your password signs you out everywhere. Computers and agent credentials set up through a device login (Raft Computer, the raft CLI) stop working too, so you'll need to log in on them again.",
-              ),
-            ),
+            child: previewNotice(context),
           ),
           if (error ?? (attempted ? problem : null) case final shown?)
             Padding(

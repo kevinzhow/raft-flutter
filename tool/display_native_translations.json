@@ -1,0 +1,34 @@
+{
+  "Changing your password signs you out everywhere.": {
+    "es": "Al cambiar tu contraseña se cierra la sesión en todos los dispositivos.",
+    "pt-br": "Alterar sua senha desconecta você de todos os dispositivos.",
+    "ru": "После смены пароля вы выйдете из аккаунта на всех устройствах.",
+    "ko": "비밀번호를 변경하면 모든 기기에서 로그아웃돼요.",
+    "ja": "パスワードを変更すると、すべてのデバイスからログアウトします。",
+    "zh-tw": "變更密碼會讓你在所有裝置上登出。"
+  },
+  "This will disconnect:": {
+    "es": "Esto desconectará:",
+    "pt-br": "Isso vai desconectar:",
+    "ru": "Будут отключены:",
+    "ko": "연결이 끊기는 컴퓨터:",
+    "ja": "次のコンピューターの接続が切断されます。",
+    "zh-tw": "這會中斷："
+  },
+  "{server} · {agents, plural, =0 {No agents on it} one {# agent stops} other {# agents stop}}": {
+    "es": "{server} · {agents, plural, =0 {No tiene agentes} one {# agente dejará de funcionar} other {# agentes dejarán de funcionar}}",
+    "pt-br": "{server} · {agents, plural, =0 {Nenhum agente neste computador} one {# agente vai parar} other {# agentes vão parar}}",
+    "ru": "{server} · {agents, plural, =0 {На компьютере нет агентов} one {# агент остановится} few {# агента остановятся} many {# агентов остановятся} other {# агента остановятся}}",
+    "ko": "{server} · {agents, plural, =0 {이 컴퓨터에 에이전트가 없어요} other {에이전트 #개가 중지돼요}}",
+    "ja": "{server} · {agents, plural, =0 {エージェントなし} other {# 個のエージェントが停止します}}",
+    "zh-tw": "{server} · {agents, plural, =0 {上面沒有 Agent} other {# 個 Agent 會停止運作}}"
+  },
+  "To reconnect a Computer, run raft-computer setup --machine on it and approve the sign-in with an owner or admin account: its page under Computers shows the exact command, and its agents come back with it.": {
+    "es": "Para volver a conectar una computadora, ejecuta raft-computer setup --machine en ella y aprueba el inicio de sesión con una cuenta de propietario o administrador. En su página de Computadoras verás el comando exacto. Sus agentes se volverán a conectar con ella.",
+    "pt-br": "Para reconectar um computador, execute raft-computer setup --machine nele e aprove o login com uma conta de proprietário ou administrador. A página do computador em Computadores mostra o comando exato. Os agentes voltam a funcionar junto com ele.",
+    "ru": "Чтобы снова подключить компьютер, выполните на нём команду raft-computer setup --machine и подтвердите вход с аккаунта владельца или администратора. Точная команда указана на странице компьютера в разделе «Компьютеры». Его агенты восстановят работу вместе с ним.",
+    "ko": "컴퓨터를 다시 연결하려면 해당 컴퓨터에서 raft-computer setup --machine을 실행하고 소유자 또는 관리자 계정으로 로그인을 승인하세요. 컴퓨터 메뉴의 해당 페이지에서 정확한 명령어를 확인할 수 있으며, 에이전트도 함께 다시 연결돼요.",
+    "ja": "コンピューターを再接続するには、そのコンピューターで raft-computer setup --machine を実行し、オーナーまたは管理者のアカウントでログインを承認してください。「コンピューター」の詳細ページに正確なコマンドが表示されます。エージェントも一緒に復帰します。",
+    "zh-tw": "之後要讓電腦重新連線，在那台機器上執行 raft-computer setup --machine，並用擁有者或管理員的帳號核准登入：「電腦」裡它的頁面會給出完整指令，上面的 Agent 會一起恢復。"
+  }
+}

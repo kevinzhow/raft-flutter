@@ -7,11 +7,11 @@ Pixel parity, field parity (`docs/field-parity.md`) and the page inventory (`doc
 
 ## Summary
 
-Total capabilities: 884 (428 endpoint/network keys, 456 client-side).
+Total capabilities: 885 (429 endpoint/network keys, 456 client-side).
 
 | Status | Count |
 | --- | ---: |
-| ✅ covered | 710 |
+| ✅ covered | 711 |
 | ⚠️ partial | 34 |
 | ❌ missing | 1 |
 | ➖ na | 139 |
@@ -31,7 +31,7 @@ Total capabilities: 884 (428 endpoint/network keys, 456 client-side).
 | Files and attachments | 25 | 3 | 0 | 2 |
 | Search | 19 | 0 | 0 | 2 |
 | Notifications | 30 | 5 | 0 | 9 |
-| Account and profile | 55 | 0 | 0 | 14 |
+| Account and profile | 56 | 0 | 0 | 14 |
 | Onboarding and auth | 37 | 1 | 0 | 22 |
 | Joint channels | 14 | 2 | 0 | 4 |
 | Public and guest | 19 | 1 | 0 | 4 |
@@ -754,6 +754,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ✅ | Read a pending two-step reset for the notification center (Web v1.24) | `GET /auth/second-factor/recovery` | packages/web/src/components/auth/secondFactorRecovery.ts \| useSecondFactorRecoveryNotification[gate: none] | system_notification_store.dart refreshSecondFactorRecovery (first entry, no Dismiss) |  |
 | ✅ | Two-step verification state and methods (Settings › Account; Web v1.24) | `GET /auth/second-factor/status` | packages/web/src/components/settings/secondFactorApi.ts \| TwoStepVerificationSection / PasskeysSection fetchSecondFactorStatus[gate: none] | account_security_two_step.dart TwoStepVerificationSection, account_security_passkeys.dart |  |
 | ✅ | List the Apps the person signed in to with Raft (Settings › Account; Web v1.24) | `GET /me/app-logins` | packages/web/src/features/settings/account/appLoginsApi.ts \| AppLoginsSection listAppLogins[gate: none] | account_app_logins.dart AppLoginsSection |  |
+| ✅ | Preview disconnect effects for a signed-in password change (action=password_change). | `GET /me/sessions/disconnect-preview` | Web 1.45.0 (8a89bcc6) \| AccountSection.tsx and packages/web/src/components/auth/disconnectPreviewApi.ts \| packages/server/src/routes/mySessions.ts[gate: Signed-in account with a configured password and an open form.] | account_password_editor.dart refreshes the account-only reader on open and after a successful change, then shows named Computers, servers and Agent counts. | This entry covers password_change. The server also supports lost-device actions. |
 | ✅ | List my feedback tickets (Active/Ended/All filter, latest reply preview, unread dot, load more) | `GET /product-feedback/tickets` | Settings > Feedback inbox \| packages/web/src/feedback/feedbackUnreadState.ts (account push and recovery reads)[gate: any signed-in user] | source_feedback_view.dart inbox; feedback_unread.dart supplies the account-scoped count to settings, the mobile server menu, and the notification bell |  |
 | ✅ | Open a feedback ticket conversation | `GET /product-feedback/tickets/:id` | packages/web/src/feedback/createHandsFeedbackTransport.ts \| Settings > Feedback > ticket[gate: any signed-in user] | source_feedback_view.dart _ticket() detail conversation |  |
 | ✅ | Open or download a screenshot/attachment attached to a feedback ticket | `GET /product-feedback/tickets/:id/attachments/:id` | packages/web/src/feedback/createHandsFeedbackTransport.ts \| Settings > Feedback > ticket detail: click an attachment (onOpenAttachment) -> Lightbox with Download and Close[gate: any signed-in user viewing own ticket] | source_feedback_view.dart _openSent -> RaftClient.getBytes, then showFeedbackImage (lightbox with Download and Close) |  |
@@ -783,7 +784,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ➖ | Subscribe this browser to push notifications (bg) | `POST /push/subscribe` | packages/web/src/utils/pushNotifications.ts \| Notifications > Web Push 'Enable'[gate: push-capable browser (web channel); desktop shell uses desktop-native card] | notification_settings_view.dart 'Test notification' (local OS notification, no server push) | N/A: Web Push (VAPID service-worker subscription) is browser-only. The server has no APNs/FCM channel (routes/push.ts only serves web-push), so Flutter's native equivalent is local OS notifications posted by the app's background inbox refresh (platform/background_inbox.dart, desktop_inbox_notifications.dart) with a phone/desktop 'Test notification' card (docs/parity.md ~L1040-1050 records the difference). Note: with the app fully closed there is no server-initiated push. |
 | ➖ | Send a test push to this browser | `POST /push/test` | No v1.24 counterpart \| Notifications > Web Push 'Send test push'[gate: push-capable browser (web channel); desktop shell uses desktop-native card] | notification_settings_view.dart 'Test notification' (local OS notification, no server push) | N/A: Web Push (VAPID service-worker subscription) is browser-only. The server has no APNs/FCM channel (routes/push.ts only serves web-push), so Flutter's native equivalent is local OS notifications posted by the app's background inbox refresh (platform/background_inbox.dart, desktop_inbox_notifications.dart) with a phone/desktop 'Test notification' card (docs/parity.md ~L1040-1050 records the difference). Note: with the app fully closed there is no server-initiated push. |
 | ✅ | Build a pixel avatar and make it my avatar (replaces a photo); the answer replaces the signed-in user | `PUT /auth/me/avatar-recipe` | packages/web/src/components/member/saveHumanAvatarRecipe.ts \| HumanAvatarEditMenu > Build an avatar > HumanAvatarBuilderDialog Save[gate: human_avatar_builder_v0 on for the current server][gate: human_avatar_builder_v0] | human_avatar_builder_dialog.dart -> human_avatar_save.dart saveHumanAvatarRecipe |  |
-| ✅ | Change password (current, new, confirm) when a password is configured | `ui:account.change-password` | packages/web/src/features/settings/account/AccountSection.tsx \| Settings > Account > 'Change password' toggle + form[gate: password configured; otherwise 'Set password by email'] | account_password_editor.dart (account-change-password / account-password-submit) |  |
+| ✅ | Change a configured password and preview which Computers the change disconnects. | `ui:account.change-password` | Web 1.45.0 (8a89bcc6) \| packages/web/src/features/settings/account/AccountSection.tsx[gate: password configured; otherwise 'Set password by email'] | account_password_editor.dart owns the password form and displays the own-account disconnect preview. | Pending and failed reads keep the general warning. An empty success shows only the sign-out notice. |
 | ✅ | Edit display name and save (username and email are read-only, email shows Verified/Unverified) | `ui:account.profile-display-name-save` | packages/web/src/features/settings/account/AccountSection.tsx \| Settings > Account profile card: display name input + 'Save Profile' | account_settings.dart profile card ('account-save-profile', read-only username/email) |  |
 | ✅ | Log out with confirmation | `ui:account.sign-out` | packages/web/src/features/settings/account/AccountSection.tsx \| Settings > Account > Session > 'Log out' + confirm dialog | account_sign_out_section.dart 'account-logout' + confirm |  |
 | ✅ | Opt in/out of sharing product usage data | `ui:account.usage-data-consent` | packages/web/src/components/settings/UsageDataSettings.tsx \| Settings > Account > Usage data card switch (UsageDataSettingsCard) + 'Learn more'[gate: feature flag for the card] | usage_data_card.dart UsageDataSettingsCard |  |

@@ -7953,6 +7953,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/account_password_editor.dart#method:_AccountPasswordEditorState.previewNotice": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "list_row"],
+        "owner": "Account Settings",
+        "reason": "Composes the signed-in password-change notice from shared banner and list rows. Mounted tests cover pending, refused, empty and named results."
+      },
       "apps/raft_flutter/lib/features/account_settings.dart#class:AccountSettings": {
         "role": "unresolved",
         "familyRefs": [],
