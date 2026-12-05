@@ -281,7 +281,7 @@ void main() {
       await settle(t);
       expect(find.text('No usable runtime yet'), findsOneWidget);
       // Limited: the badge follows the name in the same line.
-    expect(find.textContaining('Cursor'), findsOneWidget);
+      expect(find.textContaining('Cursor'), findsOneWidget);
       expect(find.text('Pi'), findsOneWidget);
       expect(find.text('DeepSeek Harness'), findsOneWidget);
       // A runtime the catalog cannot name is not listed.
