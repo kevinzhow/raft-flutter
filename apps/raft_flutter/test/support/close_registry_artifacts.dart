@@ -117,6 +117,34 @@ const artifactSurfaces = <CloseSurface>[
     desktop: _artifactDialogClose,
     files: ['lib/features/artifacts/artifact_viewer_page.dart'],
   ),
+  CloseSurface(
+    'artifact-details',
+    kind: SurfaceKind.dialog,
+    web: 'ArtifactDetailsTitle.tsx:94-95,124-133: the head title (PanelTitleTrigger) opens a 320px Popover with no backdrop and no X. Escape and an outside press close it, and useCloseOnExternalLeave adds a press or Escape in the Artifact page.',
+    webOutside: WebOutside.closes,
+    phone: {
+      Affordance.x,
+      Affordance.esc,
+      Affordance.scrim,
+      Affordance.systemBack,
+      Affordance.drag,
+    },
+    fold: {
+      Affordance.x,
+      Affordance.esc,
+      Affordance.scrim,
+      Affordance.systemBack,
+    },
+    desktop: {
+      Affordance.x,
+      Affordance.esc,
+      Affordance.scrim,
+      Affordance.systemBack,
+    },
+    files: ['lib/features/artifacts/artifact_details.dart'],
+    status: 'approved',
+    fix: "Placement approved by Kevin in place of Web's title popover: a bottom sheet below 768 and a 420px dialog card from 768, opened from the head's info button or from ⋯ where the head folds it. A modal surface adds the X, system back and (sheet) a drag down. The scrim press is Web's outside press.",
+  ),
 ];
 
 const artifactDiscussionSurfaces = <CloseSurface>[
