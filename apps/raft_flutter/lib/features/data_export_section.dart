@@ -66,6 +66,12 @@ class _DataExportLoadState extends State<DataExportLoad> {
   RaftForegroundPeriodic? poll;
   int _ticket = 0;
 
+  /// Whose list [list] is, or is being read for: the controller, the mount,
+  /// and the account or server it belongs to ([_fence]).
+  String? _readFor;
+  String get _identity =>
+      '${identityHashCode(w)}|${widget.mount.base}|${_fence(w, widget.mount)}';
+
   @override
   void initState() {
     super.initState();
@@ -80,7 +86,9 @@ class _DataExportLoadState extends State<DataExportLoad> {
       old.controller.foregroundChanges.removeListener(resumed);
       w.foregroundChanges.addListener(resumed);
     }
-    if (old.mount.base != widget.mount.base) {
+    // Another account signed in, or another mount: the list shown is not
+    // this one's, and a read in flight for it is dropped when it lands.
+    if (_identity != _readFor) {
       list = null;
       unawaited(reload());
     }
@@ -123,7 +131,7 @@ class _DataExportLoadState extends State<DataExportLoad> {
   }
 
   Future<void> reload() async {
-    final fence = _fence(w, widget.mount), ticket = ++_ticket;
+    final identity = _readFor = _identity, ticket = ++_ticket;
     DataExportList? read;
     var failed = false;
     try {
@@ -133,7 +141,7 @@ class _DataExportLoadState extends State<DataExportLoad> {
       // when there was nothing (Web fails closed to `off`).
       failed = true;
     }
-    if (!mounted || ticket != _ticket || fence != _fence(w, widget.mount)) {
+    if (!mounted || ticket != _ticket || identity != _identity) {
       return;
     }
     if (!failed || list == null) {
@@ -310,6 +318,10 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
   /// The parts being saved. A large export comes in several, and Web offers
   /// each on its own: one being written does not take the others away.
   final saving = <int>{};
+
+  /// Stops the parts still coming when the row goes: their file would not be
+  /// written (`authorized`), so the rest of a large archive is not fetched.
+  final cancel = CancelToken();
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next download or delete starts; the row's state goes with the row.
   String? failure;
 
@@ -331,7 +343,7 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
           url: url,
           filename: name,
           mimeType: 'application/zip',
-          cancel: CancelToken(),
+          cancel: cancel,
           authorized: () => mounted,
           onProgress: (_, _) {},
         ),
@@ -373,6 +385,12 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
     }
   }
 
+  @override
+  void dispose() {
+    cancel.cancel();
+    super.dispose();
+  }
+
   Future<void> confirmDelete() async {
     await adminConfirm(
       context,
@@ -385,7 +403,8 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
       loadingLabel: raftText(context, 'Deleting…'),
       confirmKey: ValueKey('data-export-delete-confirm-${item.id}'),
       onConfirm: () async {
-        setState(() => failure = null);
+        // The row may be gone by now: a re-read saw it deleted elsewhere.
+        if (mounted) setState(() => failure = null);
         try {
           await w.client.deleteDataExport(widget.mount, item.id);
         } catch (error) {

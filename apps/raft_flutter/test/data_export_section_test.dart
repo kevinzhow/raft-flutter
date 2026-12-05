@@ -194,10 +194,39 @@ class _StoreAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// An object store that sends the first bytes of a large zip and then holds
+/// the rest, so a test can leave the page while the part is still coming.
+class _SlowStoreAdapter implements HttpClientAdapter {
+  final body = StreamController<Uint8List>();
+  var asked = false, cancelled = false;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? stream,
+    Future<void>? cancel,
+  ) async {
+    asked = true;
+    unawaited(cancel?.then((_) => cancelled = true));
+    body.add(Uint8List.fromList([0x50, 0x4b, 0x03, 0x04]));
+    return ResponseBody(
+      body.stream,
+      200,
+      headers: {
+        Headers.contentLengthHeader: ['${1 << 30}'],
+        Headers.contentTypeHeader: ['application/zip'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 /// A save picker that answers without a dialog, writing real files.
 (AttachmentFiles, Directory, List<String>) _files({
   bool cancelled = false,
-  _StoreAdapter? store,
+  HttpClientAdapter? store,
 
   /// Holds the save picker open, so a test can look at the row while one
   /// part is being saved.
@@ -341,6 +370,30 @@ void main() {
       await _pump(t, w);
       expect(w.server!.id, _otherServer, reason: 'the switch happened');
       expect(find.text('Export my data'), findsOne);
+    });
+
+    testWidgets('another account signed in on the open page: the first '
+        "account's exports go, and the new account's are read", (t) async {
+      late final _Client client;
+      final (w, made, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(exports: [if (client.user?.id == 'u-1') _item()]),
+        ),
+      });
+      client = made;
+      await _pump(t, w);
+      expect(_row, findsOne);
+
+      client.user = RaftRecord({
+        'id': 'u-2',
+        'name': 'eli',
+        'email': 'eli@raft.test',
+      });
+      // Settings builds its sections again when the account changes.
+      await _pump(t, w);
+      expect(adapter.of('GET /me/data-exports'), hasLength(2));
+      expect(_row, findsNothing, reason: "u-1's export is not u-2's");
     });
   });
 
@@ -557,6 +610,28 @@ void main() {
       expect(told, findsOne);
     });
 
+    testWidgets('leaving the page while a part is coming stops it there: '
+        'the rest of the archive is not fetched for nobody', (t) async {
+      final store = _SlowStoreAdapter();
+      addTearDown(store.body.close);
+      final (files, _, picked) = _files(store: store);
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) => (
+          200,
+          {'url': 'https://store.invalid/one.zip'},
+        ),
+      });
+      await _pump(t, w, files: files);
+      await t.tap(_download(1));
+      await _until(t, () => store.asked);
+      expect(picked, hasLength(1));
+
+      await t.pumpWidget(const SizedBox());
+      await _until(t, () => store.cancelled);
+      expect(store.cancelled, isTrue);
+    });
+
     testWidgets('a server that streams the zip: those bytes are written', (
       t,
     ) async {
@@ -640,6 +715,37 @@ void main() {
     await t.pumpAndSettle();
     expect(adapter.of('DELETE /me/data-exports/$_exportId'), hasLength(1));
     expect(_row, findsNothing);
+  });
+
+  testWidgets('deleted elsewhere while Delete was being confirmed: the '
+      'confirm still goes through, and the row is gone', (t) async {
+    var listed = true;
+    final (w, _, adapter) = _workspace({
+      'GET /me/data-exports': (_) => (
+        200,
+        _list(exports: [if (listed) _item(status: 'running')]),
+      ),
+      'DELETE /me/data-exports/$_exportId': (_) => (404, {
+        'error': 'Not found',
+        'code': 'not_found',
+      }),
+    });
+    await _pump(t, w);
+    await t.tap(find.byKey(const ValueKey('data-export-delete-$_exportId')));
+    await t.pumpAndSettle();
+    // Another device deletes it; the 5 s re-read of a preparing export sees
+    // that while this confirm is open, and the row under it goes.
+    listed = false;
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    expect(_row, findsNothing);
+    await t.tap(
+      find.byKey(const ValueKey('data-export-delete-confirm-$_exportId')),
+    );
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(adapter.of('DELETE /me/data-exports/$_exportId'), hasLength(1));
+    expect(find.text('Delete this export?'), findsNothing);
   });
 
   testWidgets('a refused delete says the row\'s words, not the server\'s', (
