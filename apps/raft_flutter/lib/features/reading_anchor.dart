@@ -375,6 +375,21 @@ class RaftListAnchor {
       return;
     }
     if (position == null || !position.hasPixels) return;
+    if (raftNearTop(position)) {
+      // A reader at the top is watching the newest end, so what arrives there
+      // is theirs to see: holding the row they are level with would push the
+      // arrival off the top. A new first row is worth the small jump up to it.
+      if (keys.isNotEmpty &&
+          keys.first != previous.first &&
+          position.pixels > position.minScrollExtent) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (position.hasPixels && raftNearTop(position)) {
+            position.jumpTo(position.minScrollExtent);
+          }
+        });
+      }
+      return;
+    }
     // Hold the topmost visible row that kept its place, so the next layout
     // moves the scroll position by however much landed above it.
     final unmoved = raftUnmovedRows(keys, {
