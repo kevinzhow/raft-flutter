@@ -44,19 +44,35 @@ def q(s: str) -> str:
     return "'" + s.replace('\\', '\\\\').replace("'", "\\'").replace('$', '\\$') + "'"
 
 
+def toned(unified: str) -> list[str]:
+    """The common skin-tone rule, as RaftEmojiEntry.toned applies it."""
+    first, *rest = unified.split('-')
+    if rest[:1] == ['fe0f']:
+        rest = rest[1:]
+    return ['-'.join([first, tone, *rest]) for tone in ('1f3fb', '1f3fc', '1f3fd', '1f3fe', '1f3ff')]
+
+
+def entry(e) -> str:
+    """One RaftEmojiEntry. The picker reads skin tones 1..5 only, so later variants are dropped."""
+    head = f"{q(e['u'])}, {q(' '.join(e['n']))}"
+    variants = e.get('v', [])[:5]
+    if not variants:
+        return f'_E({head})'
+    if variants == toned(e['u']):
+        return f'_E.toned({head})'
+    return f"_E({head}, [{', '.join(q(v) for v in variants)}])"
+
+
 def emoji_source(pkg: Path) -> str:
     data = json.loads((pkg / 'src/data/emojis-en.json').read_text())['emojis']
     out = [HEADER, "import 'emoji_picker.dart' show RaftEmojiEntry;\n\n",
+           'typedef _E = RaftEmojiEntry;\n\n',
            '/// Emoji by category (emoji-picker-react order), `unified` code points, search words and\n',
-           '/// the five skin-tone variants where the emoji has them.\n',
+           '/// skin tones 1..5 where the emoji has them.\n',
            'const raftEmojiByCategory = <String, List<RaftEmojiEntry>>{\n']
     for cat in CATEGORIES:
         out.append(f"  '{cat}': [\n")
-        for e in data[cat]:
-            words = ' '.join(e['n'])
-            variants = e.get('v')
-            tail = ', [' + ', '.join(q(v) for v in variants) + ']' if variants else ''
-            out.append(f"    RaftEmojiEntry({q(e['u'])}, {q(words)}{tail}),\n")
+        out += [f'    {entry(e)},\n' for e in data[cat]]
         out.append('  ],\n')
     out.append('};\n')
     return ''.join(out)

@@ -16,14 +16,37 @@ import 'icons.dart';
 import 'text_scaling.dart' show RaftChrome;
 import 'theme.dart';
 
-/// One emoji of the picker data: [unified] code points (`1f44b-1f3fb`),
-/// search [words] and the five skin-tone [variants] (`1f3fb`..`1f3ff`).
+/// One emoji of the picker data: [unified] code points (`1f44b-1f3fb`), search
+/// [words] and, where it has them, the code points of skin tones 1..5.
 @immutable
 class RaftEmojiEntry {
-  const RaftEmojiEntry(this.unified, this.words, [this.variants = const []]);
+  /// The optional list spells out skin tones 1..5; empty means none.
+  const RaftEmojiEntry(
+    this.unified,
+    this.words, [
+    List<String> this._tones = const [],
+  ]);
+
+  /// An emoji whose tones follow the common rule: `1f3fb`..`1f3ff` right
+  /// after the first code point, replacing a `fe0f` there
+  /// (`1f590-fe0f` -> `1f590-1f3fb`).
+  const RaftEmojiEntry.toned(this.unified, this.words) : _tones = null;
+
   final String unified, words;
-  final List<String> variants;
+  final List<String>? _tones;
   String get emoji => raftEmojiFromUnified(unified);
+
+  /// The code points shown for skin [tone] (1..5); [unified] for tone 0 or
+  /// when the emoji has no such tone.
+  String unifiedWithTone(int tone) {
+    final tones = _tones;
+    if (tone < 1) return unified;
+    if (tones != null) return tones.length >= tone ? tones[tone - 1] : unified;
+    if (tone > 5) return unified;
+    final [first, ...rest] = unified.split('-');
+    final tail = rest.isNotEmpty && rest.first == 'fe0f' ? rest.skip(1) : rest;
+    return [first, '1f3f${'bcdef'[tone - 1]}', ...tail].join('-');
+  }
 }
 
 /// `1f44b-1f3fb` -> the emoji string.
@@ -154,9 +177,7 @@ class _RaftEmojiPickerState extends State<RaftEmojiPicker> {
   }
 
   void pick(RaftEmojiEntry e) {
-    final chosen = tone > 0 && e.variants.length >= tone
-        ? raftEmojiFromUnified(e.variants[tone - 1])
-        : e.emoji;
+    final chosen = raftEmojiFromUnified(e.unifiedWithTone(tone));
     _recentEmoji
       ..remove(chosen)
       ..insert(0, chosen);
@@ -414,9 +435,7 @@ class _EmojiCellState extends State<_EmojiCell> {
   @override
   Widget build(BuildContext context) {
     final e = widget.entry;
-    final shown = widget.tone > 0 && e.variants.length >= widget.tone
-        ? raftEmojiFromUnified(e.variants[widget.tone - 1])
-        : e.emoji;
+    final shown = raftEmojiFromUnified(e.unifiedWithTone(widget.tone));
     return Semantics(
       button: true,
       label: e.words.isEmpty ? shown : e.words,
