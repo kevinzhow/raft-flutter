@@ -592,16 +592,14 @@ class _WorkspaceViewState extends State<WorkspaceView>
   bool get hasActivityAttention => activityUnread.hasAttention;
 
   /// The Activity count of [serverId]: for the open server the accepted
-  /// window's total (the number the app icon badge and the shade sum to, live
-  /// with every message and read), for the others the server's summary.
+  /// window's total (live with every message and read, as Web's Activity
+  /// page; the app icon badge is the summary only), for the others the
+  /// server's summary.
   int? activityCountOf(String serverId) =>
       serverId == w.server?.id && activityUnread.totalUnreadCount != null
       ? activityUnread.totalUnreadCount
       : serverUnread[serverId]?.activityUnreadCount;
-  bool get hasChatAttention => [
-    ...w.channels.where((c) => c.type != 'channel' || c.joined),
-    ...w.dms,
-  ].any((c) => (w.conversationReads.unread[c.id] ?? 0) > 0);
+  bool get hasChatAttention => SidebarRowReads.chatAttention(w);
 
   late DesktopActivityFlag activityFlag;
   void activityFlagChanged() {

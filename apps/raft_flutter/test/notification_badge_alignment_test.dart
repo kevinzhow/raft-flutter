@@ -13,8 +13,9 @@ import 'package:raft_flutter/platform/native_notifications.dart';
 import 'package:raft_flutter/platform/notification_reconciler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The numbers that must line up: the app icon badge, the system notification
-/// set and the in-app Activity badge all follow the accepted Activity window.
+/// The numbers that must line up: the system notifications and the in-app
+/// Activity badge follow the accepted Activity window; the app icon badge and
+/// the Android residual follow the server's unread summary.
 
 class _Android extends AndroidFlutterLocalNotificationsPlugin {
   @override
@@ -318,27 +319,23 @@ void main() {
   });
 
   group('the counting rule', () {
-    test('sums member servers; the open server uses its live window', () {
+    test('sums member servers\' summaries; an unknown one keeps the icon', () {
       final summary = {'s1': 10, 's2': 3, 's3': null, 'gone': 90};
       expect(
-        activityBadgeTotal(
-          currentServerId: 's1',
-          currentTotal: 2,
-          memberServerIds: ['s1', 's2', 's3'],
-          summaryCount: (id) => summary[id],
-        ),
-        5,
-        reason: 's1 live 2 + s2 3 + unknown s3 0; a non-member never counts',
-      );
-      expect(
-        activityBadgeTotal(
-          currentServerId: 's1',
-          currentTotal: null,
-          memberServerIds: ['s2'],
-          summaryCount: (id) => summary[id],
+        knownActivityBadgeTotal(
+          memberServerIds: ['s1', 's2'],
+          summary: summary,
         ),
         13,
-        reason: 'before the window is accepted the summary stands in',
+        reason: 'a non-member never counts',
+      );
+      expect(
+        knownActivityBadgeTotal(
+          memberServerIds: ['s1', 's2', 's3'],
+          summary: summary,
+        ),
+        isNull,
+        reason: 'an unknown count is not a smaller total',
       );
     });
 
@@ -518,7 +515,7 @@ void main() {
     );
   });
 
-  group('Android backlog: badge equals the Activity total', () {
+  group('Android backlog: badge equals the server summary', () {
     test('unread conversations without a notification get a quiet one when backgrounded', () async {
       final r = await rig();
       r.window([row('c1', 4), row('c2', 0), row('d1', 2, kind: 'dm')]);
@@ -547,25 +544,60 @@ void main() {
       () async {
         final r = await rig();
         // The server counts 30 unread; the first page lists 13 of them.
+        r.client.summary = [
+          {'serverId': 's1', 'activityUnreadCount': 30},
+        ];
+        await r.reconciler.accountUnread.settled;
+        await r.reconciler.accountUnread.refresh();
         r.window([row('d1', 13, kind: 'dm'), row('c2', 0)], total: 30);
         await r.settle();
         expect(r.service.liveUnread, {
           'd1': 13,
           NotificationReconciler.moreKey: 17,
         });
-        expect(r.plugin.launcherBadge, 30, reason: 'the Activity total');
+        expect(r.plugin.launcherBadge, 30, reason: 'the server summary');
         final more = r.plugin.children.firstWhere((n) => n.title == 'Raft');
         expect(more.d!.android!.channelId, 'raft_unread_v1');
         expect(more.body, '17 unread');
         // Reading the DM elsewhere leaves the unlisted 17.
+        r.client.summary = [
+          {'serverId': 's1', 'activityUnreadCount': 17},
+        ];
+        await r.reconciler.accountUnread.refresh();
         r.window([row('d1', 0), row('c2', 0)], total: 17);
         await r.settle();
         expect(r.plugin.launcherBadge, 17);
         expect(r.service.liveUnread, {NotificationReconciler.moreKey: 17});
-        // Mark all read.
+        // Mark all read: the read re-reads the summary.
+        r.client.summary = [
+          {'serverId': 's1', 'activityUnreadCount': 0},
+        ];
+        await r.reconciler.accountUnread.refresh();
         r.window([row('d1', 0), row('c2', 0)], total: 0);
         await r.settle();
         expect(r.plugin.live, isEmpty);
+      },
+    );
+
+    test(
+      'away from the app, the residual is what the server summary leaves, '
+      'not a window total that live system and old messages raised',
+      () async {
+        final r = await rig();
+        r.client.summary = [
+          {'serverId': 's1', 'activityUnreadCount': 20},
+        ];
+        await r.reconciler.accountUnread.settled;
+        await r.reconciler.accountUnread.refresh();
+        // The server counts 20. The live window, patched by a dozen-plus lines
+        // the server does not count, says 30 and lists 13 of them.
+        r.window([row('d1', 13, kind: 'dm'), row('c2', 0)], total: 30);
+        await r.settle();
+        expect(r.service.liveUnread, {
+          'd1': 13,
+          NotificationReconciler.moreKey: 7,
+        });
+        expect(r.plugin.launcherBadge, 20, reason: 'the server summary');
       },
     );
 
@@ -674,7 +706,7 @@ void main() {
   });
 
   group('app icon badge (iOS)', () {
-    test('follows the Activity badge on every change', () async {
+    test('follows the server summary, not the Activity window', () async {
       final client = FixtureClient();
       final w = WorkspaceController(client)
         ..server = RaftRecord({'id': 's1', 'role': 'owner'});
@@ -692,23 +724,23 @@ void main() {
       badge.bind(w);
       await badge.refresh();
       await badge.settled;
-      expect(writes.last, 7, reason: 'before the window: the summary');
+      expect(writes.last, 7, reason: 'the summary');
       w.activityUnread.acceptWindow({
         'items': [row('c1', 2), row('c2', 1)],
         'totalUnreadCount': 3,
       }, scope: w.activityUnread.scope);
       await badge.settled;
-      expect(writes.last, 3, reason: 'the in-app Activity badge number');
-      w.activityUnread.acceptWindow({
-        'items': [row('c1', 0), row('c2', 1)],
-        'totalUnreadCount': 1,
-      }, scope: w.activityUnread.scope);
+      expect(writes.last, 7, reason: 'the in-app window is not the badge');
+      client.summary = [
+        {'serverId': 's1', 'unreadCount': 99, 'activityUnreadCount': 1},
+      ];
+      await badge.refresh();
       await badge.settled;
       expect(writes.last, 1);
-      w.activityUnread.acceptWindow({
-        'items': [row('c1', 0), row('c2', 0)],
-        'totalUnreadCount': 0,
-      }, scope: w.activityUnread.scope);
+      client.summary = [
+        {'serverId': 's1', 'unreadCount': 0, 'activityUnreadCount': 0},
+      ];
+      await badge.refresh();
       await badge.settled;
       expect(writes.last, 0, reason: 'mark all read clears the icon');
       badge.bind(null);

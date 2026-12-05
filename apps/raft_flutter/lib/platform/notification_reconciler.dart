@@ -23,9 +23,11 @@ import 'native_notifications.dart';
 /// * a conversation whose count moved is refreshed in place, without an alert;
 /// * Android only: unread conversations that have no notification yet (backlog
 ///   from before the app started, or from a missed push) get a quiet one when
-///   the app is in the background, so the launcher's icon badge (the sum of
-///   the notifications' numbers) equals the Activity total. iOS and macOS set
-///   the icon badge explicitly instead ([MacOSDockUnread]).
+///   the app is in the background, and one residual notification carries what
+///   the server's account summary counts beyond them, so the launcher's icon
+///   badge (the sum of the notifications' numbers) is the summary total that
+///   iOS and macOS set explicitly ([MacOSDockUnread]). Each conversation's
+///   number is its live Activity row: Web has no per-conversation badge.
 ///
 /// A conversation the window does not list is left alone: the window is
 /// bounded, so absence is not a read receipt.
@@ -237,7 +239,8 @@ class NotificationReconciler {
     if (appTotal == null) return;
     // The window is bounded (first page), the total is not: what the
     // conversation notifications do not account for is one more quiet
-    // notification, so the launcher's sum is the Activity total.
+    // notification, so the launcher's sum is the server's summary total
+    // (never the live window's, which local deltas move).
     var accounted = 0;
     final now = notifications.liveUnread;
     for (final entry in now.entries) {

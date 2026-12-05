@@ -96,4 +96,19 @@ abstract final class SidebarRowReads {
       threads: threads,
     );
   }
+
+  /// The rail's Chat dot (Web utils/chatAttentionUnread.ts): a joined channel
+  /// or a DM whose row shows a loud count. A muted joined channel's count is
+  /// quiet, so it lights the dot only with its own @; a muted DM never does
+  /// (a mention does not pierce a DM's mute).
+  static bool chatAttention(WorkspaceController w) {
+    final reads = w.conversationReads;
+    bool unread(RaftChannel c) => (reads.unread[c.id] ?? 0) > 0;
+    return w.channels.any((c) {
+          if (c.type == 'channel' && !c.joined || !unread(c)) return false;
+          final muted = c.flag('activityMuted') && c.joined;
+          return !muted || reads.mentions.contains(c.id);
+        }) ||
+        w.dms.any((c) => !c.flag('activityMuted') && unread(c));
+  }
 }
