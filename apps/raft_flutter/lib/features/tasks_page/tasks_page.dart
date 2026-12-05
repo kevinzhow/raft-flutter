@@ -38,22 +38,17 @@ import 'tasks_selection.dart';
 import 'tasks_selection_bar.dart';
 import 'tasks_selection_escape.dart';
 
-/// The page's window onto the socket, kept for the session: the store takes
-/// live task changes whether or not the page is on screen (leaving Tasks and
-/// coming back finds it current).
-final _live = Expando<({RaftClient client, StreamSubscription<RaftEvent> sub})>(
-  'tasks page live',
-);
-
-/// Feeds [store] the task events of [controller]'s client, once per client.
-/// A task the event names is merged; one it doesn't, or a reconnect, starts
-/// every read over.
+/// Feeds [store] the task events of [controller]'s client, once per client:
+/// the page's window onto the socket, kept for the store's life, so the store
+/// takes live task changes whether or not the page is on screen (leaving
+/// Tasks and coming back finds it current). A task the event names is merged;
+/// one it doesn't, or a reconnect, starts every read over.
 void bindTasksPageLive(WorkspaceController controller, TasksPageStore store) {
   final client = controller.client;
-  final held = _live[store];
+  final held = store.live;
   if (held != null && identical(held.client, client)) return;
   held?.sub.cancel().ignore();
-  // ignore: raft_lints/avoid_unreleased_resource -- kept in _live for the store's life; replaced when the client changes
+  // ignore: raft_lints/avoid_unreleased_resource -- kept in store.live; the store's dispose() cancels it, a new client replaces it
   final sub = client.events.listen(
     (event) {
       if (event.name != 'connected' && !event.name.startsWith('task:')) return;
@@ -71,10 +66,10 @@ void bindTasksPageLive(WorkspaceController controller, TasksPageStore store) {
     },
     // The client is gone (its session ended): so is what the store read.
     onDone: () {
-      if (identical(_live[store]?.client, client)) store.dispose();
+      if (identical(store.live?.client, client)) store.dispose();
     },
   );
-  _live[store] = (client: client, sub: sub);
+  store.live = (client: client, sub: sub);
 }
 
 /// The id of the task open beside the list (or pushed over it), or null.

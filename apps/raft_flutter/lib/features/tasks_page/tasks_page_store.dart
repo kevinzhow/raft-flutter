@@ -113,21 +113,33 @@ class TasksPageStore extends ChangeNotifier {
   static final _stores = Expando<TasksPageStore>('tasks page store');
   static final _identities = Expando<String>('tasks page identity');
 
-  /// The store of [controller]'s workspace session. It starts over when the
-  /// account, server, role or page identity changes.
+  /// The store of [controller]'s workspace session, disposed with it. It
+  /// starts over when the account, server, role or page identity changes.
   static TasksPageStore of(WorkspaceController controller) {
     final source = controller.presentationSource ?? controller;
-    final store = _stores[source] ??= TasksPageStore(
-      query: (path, query) => source.query(path, query: query),
-      viewerId: () => source.client.user?.id,
-      belongs: (task) => serverTaskBelongs(source, task),
-    );
+    final store = _stores[source] ??= _sessionStore(source);
     final identity = serverTaskIdentity(source);
     final seen = _identities[source];
     if (seen != null && seen != identity) store._resetAll();
     _identities[source] = identity;
     return store;
   }
+
+  /// Pages come and go; the store, its reads and their timers last until
+  /// [source]'s session ends.
+  static TasksPageStore _sessionStore(WorkspaceController source) {
+    final store = TasksPageStore(
+      query: (path, query) => source.query(path, query: query),
+      viewerId: () => source.client.user?.id,
+      belongs: (task) => serverTaskBelongs(source, task),
+    );
+    source.services.disposeWithSession(store.dispose);
+    return store;
+  }
+
+  /// The socket feed bindTasksPageLive gave this store; it ends with the
+  /// store.
+  ({RaftClient client, StreamSubscription<RaftEvent> sub})? live;
 
   final TasksQuery query;
   final String? Function() viewerId;
@@ -677,6 +689,7 @@ class TasksPageStore extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    live?.sub.cancel().ignore();
     _visit?.params.dispose();
     for (final timer in [..._timers.values, ..._retries]) {
       timer.cancel();
