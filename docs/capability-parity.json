@@ -13881,7 +13881,7 @@
     },
     {
      "file": "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart",
-     "needle": "readDeviceDisconnectPreview(widget.client, widget.target)"
+     "needle": "readDeviceDisconnectPreview("
     }
    ],
    "justification": "The lost-device choice shows names when the preview succeeds and falls back to the list count. Agent keys are not named.",
@@ -13969,7 +13969,7 @@
     }
    ],
    "justification": "The native proof uses authenticator and backup codes. Browser passkey forwarding and the Web email-reset shortcut are not part of this device flow. The password-first option explicitly sends ordinary sign-out.",
-   "impact": "",
+   "impact": "A passkey-only user must report the device lost from a browser that has their passkey.",
    "size": "S"
   },
   {
