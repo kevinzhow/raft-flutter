@@ -3,7 +3,6 @@
 // board's drag and card foot, and the toolbar's give-way.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/tasks_page/tasks_page_model.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -29,7 +28,6 @@ Future<TasksServer> _mount(
   if (countsFail) {
     server.routes['GET /tasks/server/counts'] = (_) => (500, {'e': 'down'});
   }
-  await t.runAsync(() => TaskV2ConversationsFlag.of(w).ensure());
   await mountPage(t, w, size: size, platform: platform, dark: dark);
   return server;
 }

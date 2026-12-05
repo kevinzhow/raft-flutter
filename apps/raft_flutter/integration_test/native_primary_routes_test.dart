@@ -243,7 +243,7 @@ void main() {
               find.byType(RaftSystemMessage),
               find.byType(RaftMessageRow),
               find.byType(RaftMountedReaction),
-              find.byType(RaftMountedMessageTaskChip),
+              find.byType(RaftTaskChipList),
               find.byType(RaftComposerTaskToggle),
               find.byType(RaftConversationTabs),
               find.byType(RaftThreadHeader),
@@ -458,7 +458,7 @@ void main() {
         expect(find.byType(RaftSystemMessage), findsOneWidget);
         expect(find.byType(RaftAvatarContent), findsWidgets);
         await until(
-          () => find.byType(RaftMountedMessageTaskChip).evaluate().isNotEmpty,
+          () => find.byType(RaftTaskChipList).evaluate().isNotEmpty,
         );
         expect(find.text('#10'), findsOneWidget);
         final reaction = find.byType(RaftMountedReaction);

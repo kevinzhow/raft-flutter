@@ -7,7 +7,6 @@ import 'package:raft_flutter/features/channel_side_area.dart';
 import 'package:raft_flutter/features/channel_side_cards.dart';
 import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/workspace_channel_header.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,8 +48,7 @@ void main() {
         ChannelSideFlags.of(w);
         await Future<void>.delayed(const Duration(milliseconds: 20));
       });
-      TaskV2ConversationsFlag.of(w).markEnabled();
-      final phone = size.width < 768;
+          final phone = size.width < 768;
       await t.pumpWidget(
         MaterialApp(
           theme: raftTheme(),
@@ -102,8 +100,7 @@ void main() {
         size,
         platform: closePlatform(size),
       );
-      TaskV2ConversationsFlag.of(w).markEnabled();
-      ChannelSideCards.toggle(w, ChannelSideCard.tasks);
+          ChannelSideCards.toggle(w, ChannelSideCard.tasks);
       w.openProfile(RaftProfileKind.human, 'bob');
       await frames(t, 25);
       await tapAndSettle(t, find.byKey(const Key('channel-profile-move')));

@@ -111,6 +111,26 @@ class _Workspace extends WorkspaceController {
         'next_cursor': null,
       };
     }
+    if (path == '/tasks/server/counts') {
+      final lane = tasks
+          .where(
+            (row) => query?['status'] == null || row['status'] == query?['status'],
+          )
+          .toList();
+      return {
+        'counts': {
+          for (final row in lane)
+            '${row['status']}': lane
+                .where((other) => other['status'] == row['status'])
+                .length,
+        },
+        'relations': {
+          'assigned_to_me': 0,
+          'created_by_me': tasks.length,
+          'from_my_message': 0,
+        },
+      };
+    }
     if (path.startsWith('/tasks/channel/')) {
       if (missingTaskSurface) {
         throw const RaftApiException('Channel not found', status: 404);
@@ -643,7 +663,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Mark done'), findsNothing);
-      expect(find.text('Close Task'), findsNothing);
+      expect(find.text('Close task'), findsNothing);
       expect(c.writes, isEmpty);
     },
   );

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 
 import 'close_dialogs_test.dart'
     show anyX, ignoreOverflow, registerNoScrimTests;
@@ -29,7 +28,6 @@ Future<WorkspaceController> mount(WidgetTester t, Size size) async {
     ),
   ))!;
   addTearDown(w.dispose);
-  await t.runAsync(() => TaskV2ConversationsFlag.of(w).ensure());
   await mountPage(t, w, size: size, platform: closePlatform(size));
   return w;
 }

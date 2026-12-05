@@ -431,20 +431,19 @@ class RaftTaskAssignee extends StatelessWidget {
           );
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 192),
-      // A box with no room for the gap after the avatar drops the gap (the
-      // name truncates into whatever is left, as Web's `truncate` does).
-      child: LayoutBuilder(
-        builder: (context, box) => Row(
-          key: const ValueKey('message-task-chip-assignee'),
-          mainAxisSize: MainAxisSize.min,
-          spacing: box.maxWidth < (avatarSize?.extent ?? 20) + _avatarGap
-              ? 0
-              : _avatarGap,
-          children: [
-            avatar,
-            Flexible(child: label),
-          ],
-        ),
+      // The name truncates into whatever is left after the avatar and the gap,
+      // as Web's `truncate` does. The slot measures itself without reading its
+      // own box: the boxed list under a message sizes the whole row by its
+      // intrinsic width, which a LayoutBuilder here cannot answer (it would
+      // report this group as 0 wide and truncate the name to nothing).
+      child: Row(
+        key: const ValueKey('message-task-chip-assignee'),
+        mainAxisSize: MainAxisSize.min,
+        spacing: _avatarGap,
+        children: [
+          avatar,
+          Flexible(child: label),
+        ],
       ),
     );
   }

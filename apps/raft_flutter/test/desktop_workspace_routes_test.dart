@@ -313,7 +313,7 @@ void main() {
           find.byKey(const Key('workspace-channel-header')),
           findsOneWidget,
         );
-        expect(find.byKey(const Key('conversation-tabs')), findsOneWidget);
+        expect(find.byKey(const Key('conversation-tabs')), findsNothing);
         expect(find.byType(RaftComposer), findsOneWidget);
         // Crossing the compact/wide fold swaps the layout host, so widget State
         // is not retained; the in-progress draft is the user-visible contract.
@@ -335,7 +335,7 @@ void main() {
           await t.pump(const Duration(milliseconds: 100));
           await t.pump();
           expect(w.location, uri);
-          expect(find.byKey(const Key('conversation-tabs')), findsOneWidget);
+          expect(find.byKey(const Key('conversation-tabs')), findsNothing);
           expect(find.byType(RaftComposer), findsOneWidget);
           expect(
             t
@@ -415,7 +415,7 @@ void main() {
           ),
         );
         // The first frame keeps the known channel chrome while only its body loads.
-        expect(find.byKey(const Key('conversation-tabs')), findsOneWidget);
+        expect(find.byKey(const Key('conversation-tabs')), findsNothing);
         expect(find.byType(RaftComposer), findsOneWidget);
         expect(find.byKey(const Key('workspace-channel-header')), findsNothing);
         expect(find.byType(ResourceView), findsOneWidget);
@@ -440,7 +440,7 @@ void main() {
             find.byKey(const Key('workspace-channel-header')),
             findsNothing,
           );
-          expect(find.byKey(const Key('conversation-tabs')), findsOneWidget);
+          expect(find.byKey(const Key('conversation-tabs')), findsNothing);
           // Compact pages keep the Activity master mounted under the detail.
           expect(
             find.byType(ResourceView, skipOffstage: false),

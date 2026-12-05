@@ -12,7 +12,6 @@ import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/channel_details_host.dart';
 import 'package:raft_flutter/features/channel_side_cards.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'support/close_support.dart'
@@ -41,7 +40,6 @@ Future<WorkspaceController> _open(WidgetTester t, Size size) async {
     'displayName': 'Bob',
     'role': 'member',
   };
-  TaskV2ConversationsFlag.of(w).markEnabled();
   await frames(t, 12);
   return w;
 }

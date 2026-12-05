@@ -1,9 +1,9 @@
-// Task v2 (Web v1.24 ChatPanel `taskListsByMessageId` + TaskChipList): a
-// message may be the source of many tasks; they hang under it as one list,
-// replacing the single footer chip. With the flag off a pre-v2 task keeps its
-// single chip, and a task made the v2 way still lists under its source. A
-// task in Backlog is shown, not dropped. New task without a source message
-// is a message the person sends (CreateTaskMessageDialog).
+// Task v2 (Web ChatPanel `taskListsByMessageId` + TaskChipList): a message
+// may be the source of many tasks; they hang under it as one list, replacing
+// the single footer chip. A task with no source message hangs under none, so
+// the message it was posted as keeps its chip. A task in Backlog is shown,
+// not dropped. New task without a source message is a message the person
+// sends (CreateTaskMessageDialog).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -225,12 +225,16 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  // A task with no source message hangs under none, so the message it was
+  // posted as keeps its single footer chip.
   testWidgets('a Backlog task\'s footer chip says Backlog, not Todo', (
     t,
   ) async {
     final (w, _) = (await t.runAsync(
-      () =>
-          _fixture(flag: false, tasks: [_task('t1', 11, 'backlog', v2: false)]),
+      () => _fixture(
+        flag: true,
+        tasks: [_task('t1', 11, 'backlog', v2: false, source: null)],
+      ),
     ))!;
     addTearDown(w.dispose);
     await _chat(t, w);
@@ -245,23 +249,16 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('flag off: a pre-v2 task keeps its single chip; one made the '
-      'v2 way still lists under its source', (t) async {
+  testWidgets('a task from an older server lists under its host message', (
+    t,
+  ) async {
     final (w, _) = (await t.runAsync(
-      () => _fixture(flag: false, tasks: [_task('t1', 11, 'todo', v2: false)]),
+      () => _fixture(flag: true, tasks: [_task('t1', 11, 'todo', v2: false)]),
     ))!;
     addTearDown(w.dispose);
     await _chat(t, w);
-    expect(find.byType(RaftTaskChipList), findsNothing);
-    expect(find.byType(RaftMountedMessageTaskChip), findsOneWidget);
-    await t.pumpWidget(const SizedBox());
-
-    final (w2, _) = (await t.runAsync(
-      () => _fixture(flag: false, tasks: [_task('t3', 13, 'in_progress')]),
-    ))!;
-    addTearDown(w2.dispose);
-    await _chat(t, w2);
     expect(find.byType(RaftTaskChipList), findsOneWidget);
+    expect(find.byType(RaftMountedMessageTaskChip), findsNothing);
     await t.pumpWidget(const SizedBox());
   });
 

@@ -77,7 +77,6 @@ void main() {
         flag: legacyPreview,
         os: 'linux',
         desktopBrowser: !legacyPreview,
-        tasks: legacyPreview,
       ),
     ))!;
     addTearDown(workspace.dispose);

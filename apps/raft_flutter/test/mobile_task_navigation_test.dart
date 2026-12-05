@@ -67,13 +67,13 @@ void main() {
               expect(find.byType(RaftMobilePageHeader), findsNothing);
               expect(
                 t.getSize(find.byKey(const ValueKey('task-modal-bar'))).height,
-                legacy ? (56) : (53),
+                56,
               );
               final owner = t
                   .widget<SourceTaskSurface>(find.byType(SourceTaskSurface))
                   .owner;
               if (cycle.isEven) {
-                await t.tap(find.byTooltip('Close Task'));
+                await t.tap(find.byTooltip('Close task'));
               } else {
                 await t.binding.handlePopRoute();
               }

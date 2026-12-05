@@ -238,7 +238,6 @@ Future<void> _sideArea(Uri base, {bool projection = false}) async {
     flag: false,
     os: 'linux',
     desktopBrowser: true,
-    tasks: projection,
     voiceOver: ValueNotifier(false),
   );
   final original = workspace.channel!;

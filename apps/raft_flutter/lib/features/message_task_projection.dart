@@ -7,7 +7,6 @@ import 'package:raft_ui/raft_ui.dart' show raftTaskReferenceNumbers;
 
 import '../data/message_task_cache.dart';
 import '../data/workspace_controller.dart';
-import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 import 'private_route_guard.dart' show channelAuthorityReduced;
 import 'task_v2_mode.dart';
 
@@ -74,20 +73,14 @@ Map<String, dynamic>? provisionalMessageTask(RaftMessage message) {
 /// chips on the first frame; a stale channel is revalidated in the
 /// background. This is presentation data, never an authorization.
 class MessageTaskProjection extends ChangeNotifier {
-  MessageTaskProjection(this.w)
-    : cache = MessageTaskCache.of(w.client),
-      taskV2 = TaskV2ConversationsFlag.of(w) {
+  MessageTaskProjection(this.w) : cache = MessageTaskCache.of(w.client) {
     w.addListener(changed);
     cache.addListener(cacheChanged);
-    taskV2.addListener(cacheChanged);
     changed();
   }
   final WorkspaceController w;
   final MessageTaskCache cache;
 
-  /// `task_v2_conversations_v0` of the selected server: with it on every
-  /// message's tasks hang under it as a list (Web TaskChipList).
-  final TaskV2ConversationsFlag taskV2;
   String? scope;
   RaftChannel? channelRecord;
   bool ended = false;
@@ -139,7 +132,6 @@ class MessageTaskProjection extends ChangeNotifier {
       cache.markStale(channel.id);
     }
     revalidateIfStale();
-    if (permitted) unawaited(taskV2.ensure());
     _publish();
   }
 
@@ -177,29 +169,25 @@ class MessageTaskProjection extends ChangeNotifier {
   }
 
   Map<String, Map<String, dynamic>>? _listedFrom;
-  bool? _listedFlag;
   Map<String, List<Map<String, dynamic>>> _lists = const {};
 
-  /// Web ChatPanel `taskListsByMessageId`: the tasks hanging under each
-  /// message (its source, or a pre-v2 task's host), by task number. With the
-  /// flag on every message's tasks are listed; off, only where a task made
-  /// the v2 way hangs, so a pre-v2 task keeps its single footer chip.
+  /// Web ChatPanel `taskListsByMessageId` (ChatPanel.tsx:1129): the tasks
+  /// hanging under each message (its source, or its host on a server without
+  /// one), by task number.
   Map<String, List<Map<String, dynamic>>> get taskLists {
-    final rows = byMessage, flag = taskV2.enabled;
-    if (identical(rows, _listedFrom) && flag == _listedFlag) return _lists;
+    final rows = byMessage;
+    if (identical(rows, _listedFrom)) return _lists;
     final lists = <String, List<Map<String, dynamic>>>{};
     for (final task in rows.values) {
-      final anchor = taskAnchorMessageId(task, flag);
+      final anchor = taskAnchorMessageId(task);
       if (anchor != null) (lists[anchor] ??= []).add(task);
     }
-    lists.removeWhere((_, list) => !flag && !list.any(isTaskV2Task));
     for (final list in lists.values) {
       list.sort(
         (a, b) => (a['taskNumber'] as int).compareTo(b['taskNumber'] as int),
       );
     }
     _listedFrom = rows;
-    _listedFlag = flag;
     return _lists = lists;
   }
 
@@ -244,7 +232,6 @@ class MessageTaskProjection extends ChangeNotifier {
                     chip.presence == MessageTaskPresence.accepted
                         ? chip.task
                         : null,
-                    taskV2.enabled,
                   ),
             list,
             references,
@@ -294,7 +281,6 @@ class MessageTaskProjection extends ChangeNotifier {
     ended = true;
     w.removeListener(changed);
     cache.removeListener(cacheChanged);
-    taskV2.removeListener(cacheChanged);
     super.dispose();
   }
 }

@@ -62,7 +62,7 @@ void main() {
         w.queries.map((q) => q.$1),
         contains('/tasks/channel/c-general/number/7'),
       );
-      expect('${w.location.task}', 'c-general:m7');
+      expect('${w.location.task}', 'c-general:task:t7');
     });
   }
 

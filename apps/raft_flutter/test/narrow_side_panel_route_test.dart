@@ -16,7 +16,6 @@ import 'package:raft_flutter/features/channel_details_host.dart';
 import 'package:raft_flutter/features/channel_settings.dart';
 import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/page_layout.dart';
 import 'package:raft_flutter/features/quick_switcher.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
@@ -34,7 +33,6 @@ Future<(WorkspaceController, MessageAdapter)> _mount(
   Size size, {
   required String section,
   TargetPlatform platform = TargetPlatform.android,
-  bool taskV2 = true,
   bool openDm = true,
 }) async {
   t.view.physicalSize = size;
@@ -175,7 +173,6 @@ Future<(WorkspaceController, MessageAdapter)> _mount(
     ChannelSideFlags.of(w);
     await Future<void>.delayed(const Duration(milliseconds: 20));
   });
-  if (taskV2) TaskV2ConversationsFlag.of(w).markEnabled();
 
   await t.pumpWidget(
     MaterialApp(

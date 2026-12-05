@@ -1336,7 +1336,7 @@ void main() {
       expect(acceptedAssignment['task']['claimedById'], w.client.user!.id);
       expect(acceptedAssignment['task']['claimedByType'], 'user');
       await screenshot(tester, 'linux-task-assignee');
-      await tester.tap(find.byTooltip('Close Task'));
+      await tester.tap(find.byTooltip('Close task'));
       await until(
         tester,
         () => find.byKey(const ValueKey('task-thread-modal')).evaluate().isEmpty,
@@ -1521,7 +1521,7 @@ void main() {
         isTrue,
       );
       await screenshot(tester, 'linux-task-history');
-      await tester.tap(find.byTooltip('Close Task'));
+      await tester.tap(find.byTooltip('Close task'));
       await until(
         tester,
         () => find.byKey(const ValueKey('task-thread-modal')).evaluate().isEmpty,

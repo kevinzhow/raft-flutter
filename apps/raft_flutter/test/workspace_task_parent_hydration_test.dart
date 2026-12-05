@@ -344,7 +344,7 @@ void main() {
           final retired = t
               .widget<SourceTaskSurface>(find.byType(SourceTaskSurface))
               .owner;
-          await t.tap(find.byTooltip('Close Task'));
+          await t.tap(find.byTooltip('Close task'));
           await flush(t);
           // The owner retires with its page once the pop transition ends.
           await t.pump(const Duration(milliseconds: 500));
@@ -352,7 +352,7 @@ void main() {
           await t.pumpAndSettle();
           await t.tap(find.text('Scoped actual task'));
           await flush(t);
-          expect(w.location.query('task'), 'c1:task-parent');
+          expect(w.location.query('task'), 'c1:task:task-1');
           if (lateError) {
             metadata.completeError(StateError('Old metadata failed'));
           } else {
@@ -370,7 +370,7 @@ void main() {
             find.text('Scoped actual task', skipOffstage: false),
             findsNWidgets(2),
           );
-          expect(w.location.query('task'), 'c1:task-parent');
+          expect(w.location.query('task'), 'c1:task:task-1');
           expect(w.navigationRevision, revision);
           expect(w.messageDomain.state.highlightedMessageId, 'pending-main');
           expect(w.messageDomain.messages.single.id, 'pending-main');

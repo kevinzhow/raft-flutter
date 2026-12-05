@@ -95,7 +95,7 @@ void main() {
           expect(w.threadChannelId, 'old-side');
           expect(w.navigationRevision, mainRevision);
           if (width < 768) {
-            await t.tap(find.byTooltip('Close Task'));
+            await t.tap(find.byTooltip('Close task'));
           } else {
             await t.sendKeyEvent(LogicalKeyboardKey.escape);
           }
@@ -182,7 +182,7 @@ void main() {
           ),
           isEmpty,
         );
-        await t.tap(find.byTooltip('Close Task'));
+        await t.tap(find.byTooltip('Close task'));
         await flush(t);
         // The closed task page stays live for the platform pop transition.
         await t.pump(const Duration(milliseconds: 500));
@@ -306,13 +306,13 @@ void main() {
           final historyIndex = w.navigation.index;
           await t.tap(find.text('Scoped actual task'));
           await flush(t);
-          expect(w.location.query('task'), 'c1:task-parent');
+          expect(w.location.query('task'), 'c1:task:task-1');
           expect(w.navigation.index, historyIndex + 1);
           expect(w.navigationRevision, mainRevision);
           final retired = t
               .widget<SourceTaskSurface>(find.byType(SourceTaskSurface))
               .owner;
-          await t.tap(find.byTooltip('Close Task'));
+          await t.tap(find.byTooltip('Close task'));
           await flush(t);
           // The owner retires with its page once the pop transition ends.
           await t.pump(const Duration(milliseconds: 500));
@@ -321,7 +321,7 @@ void main() {
           expect(w.navigation.index, historyIndex);
           await t.tap(find.text('Second real task'));
           await flush(t);
-          expect(w.location.query('task'), 'c1:task-parent-2');
+          expect(w.location.query('task'), 'c1:task:task-2');
           final current = t
               .widget<SourceTaskSurface>(find.byType(SourceTaskSurface))
               .owner;
@@ -343,7 +343,7 @@ void main() {
             contains('pending-main'),
           );
           expect(w.navigationRevision, mainRevision);
-          await t.tap(find.byTooltip('Close Task'));
+          await t.tap(find.byTooltip('Close task'));
           await flush(t);
           expect(t.takeException(), isNull);
           await t.pumpWidget(const SizedBox.shrink());

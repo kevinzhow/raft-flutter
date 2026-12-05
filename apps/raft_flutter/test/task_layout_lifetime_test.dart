@@ -8,6 +8,7 @@ import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'message_presentation_test.dart' show MessageAdapter;
+import 'support/server_tasks_wire.dart';
 import 'task_surface_test.dart' show modernTask, taskRoutes, flush;
 import 'workspace_activity_activation_test.dart' show message;
 import 'workspace_source_location_contract_test.dart'
@@ -26,18 +27,17 @@ Future<(WorkspaceController, MessageAdapter)> _fixture(WidgetTester t) async {
   final (w, api) = await pageFixture(t, section: 'tasks');
   taskRoutes(api, modernTask);
   final tasks = [modernTask, _other];
-  for (final endpoint in ['/tasks/server', '/tasks/channel/c1']) {
-    api.routes['GET $endpoint'] = (r) => {
-      'tasks': tasks
-          .where(
-            (task) =>
-                r.queryParameters['status'] == null ||
-                r.queryParameters['status'] == task['status'],
-          )
-          .toList(),
-      'next_cursor': null,
-    };
-  }
+  serveServerTasks(api.routes, () => tasks);
+  api.routes['GET /tasks/channel/c1'] = (r) => {
+    'tasks': tasks
+        .where(
+          (task) =>
+              r.queryParameters['status'] == null ||
+              r.queryParameters['status'] == task['status'],
+        )
+        .toList(),
+    'next_cursor': null,
+  };
   api.routes['GET /tasks/channel/c1/number/9'] = (_) => {'task': _other};
   api.routes['GET /tasks/task-2/history'] = (_) => {'events': []};
   api.routes['GET /messages/context/other-parent'] = (_) => {
@@ -67,7 +67,7 @@ Future<void> _open(WidgetTester t, String title) async {
 }
 
 Future<void> _close(WidgetTester t) async {
-  await t.tap(find.byTooltip('Close Task'));
+  await t.tap(find.byTooltip('Close task'));
   await flush(t);
   await t.pumpAndSettle();
   expect(find.byType(SourceTaskSurface), findsNothing);

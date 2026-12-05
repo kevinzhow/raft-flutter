@@ -17,7 +17,6 @@ import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/channel_details_host.dart';
 import 'package:raft_flutter/features/channel_side_cards.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'support/close_support.dart' show frames, mountWorkspace;
@@ -82,7 +81,6 @@ Future<WorkspaceController> _open(WidgetTester t, Size size) async {
   api.routes['GET /channels/c1/members'] = (_) => {'humans': [], 'agents': []};
   api.routes['GET /channels/c1/message-display-settings'] = (_) => {};
   api.routes['GET /channels/c1/notification-settings'] = (_) => {};
-  TaskV2ConversationsFlag.of(w).markEnabled();
   await frames(t, 12);
   return w;
 }
