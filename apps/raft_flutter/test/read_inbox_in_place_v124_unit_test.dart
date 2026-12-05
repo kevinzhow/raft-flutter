@@ -190,6 +190,75 @@ void main() {
         isTrue,
       );
     });
+
+    test('[BP-READ-042] a channel or DM row counts a system line by the same '
+        'rule as a thread row', () {
+      Map<String, dynamic> system(Map extra) =>
+          _message('c1', 6, extra: {'messageType': 'system', ...extra});
+      for (final row in [
+        _channel('c1', 5, 0),
+        _channel('c1', 5, 0, kind: 'dm'),
+      ]) {
+        final kind = row['kind'] as String;
+        expect(
+          liveUnreadFields(
+            row,
+            system({
+              'systemSubtype': 'channel.member_joined',
+              'causalActorType': 'user',
+              'causalActorId': 'alice',
+            }),
+            _counts,
+          ),
+          isEmpty,
+          reason:
+              '$kind: the person caused it '
+              '(predicate_${kind == 'dm' ? 'dm' : 'channel'}_own_caused_system)',
+        );
+        expect(
+          liveUnreadFields(
+            row,
+            system({'systemSubtype': 'task.deleted_summary'}),
+            _counts,
+          ),
+          isEmpty,
+          reason:
+              '$kind: a noise subtype '
+              '(predicate_channel_uncounted_subtype)',
+        );
+        expect(
+          liveUnreadFields(
+            row,
+            system({'systemSubtype': 'agent.server_role_hint'}),
+            _counts,
+          ),
+          isEmpty,
+          reason:
+              '$kind: an agents-only kind '
+              '(predicate_channel_agent_only_line)',
+        );
+        expect(
+          liveUnreadFields(row, system({}), _counts),
+          isEmpty,
+          reason:
+              '$kind: no provenance, left to the re-read '
+              '(predicate_thread_system_without_provenance)',
+        );
+        expect(
+          liveUnreadFields(
+            row,
+            system({
+              'systemSubtype': 'channel.member_joined',
+              'causalActorType': 'user',
+              'causalActorId': 'bob',
+            }),
+            _counts,
+          ),
+          {'unreadCount': 1, 'firstUnreadMessageId': 'm6'},
+          reason: '$kind: someone else caused it, so the server counts it',
+        );
+      }
+    });
   });
 
   group('InboxInPlaceUnread', () {
