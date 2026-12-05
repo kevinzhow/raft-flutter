@@ -243,7 +243,8 @@ void main() {
               find.byKey(const Key('workspace-channel-header')),
               findsOneWidget,
             );
-            expect(find.byType(RaftConversationTabs), findsOneWidget);
+            // Tasks and Files are cards beside the chat: no tab row.
+            expect(find.byType(RaftConversationTabs), findsNothing);
           }
           await tester.runAsync(() async {
             tail.complete({
