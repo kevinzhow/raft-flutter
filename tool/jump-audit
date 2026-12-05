@@ -23,12 +23,15 @@ works from one that does not. Nothing here edits the tree.
 
 What this cannot see, and what the #396 sweep found by testing instead:
 
- * Whether a list is anchored. A reading anchor is mounted in one place in the
-   app, the Activity/Saved list in resource_view.dart, so every other list a
-   server change can reorder moves its reader when a row lands above them. The
-   sidebar and the Tasks list are each measured doing it, in
-   sidebar_idle_push_test.dart and tasks_page_idle_push_test.dart. No signal
-   here finds that, because the fault is a missing widget, not a written one.
+ * Whether a list is anchored. A list keeps its reader's place only when each
+   row is its lazy list's own child, wrapped in a RaftAnchoredRow, with a
+   RaftReadingAnchor above the viewport (reading_anchor.dart). The lists that
+   do, each with its idle-push test: Activity and Saved, the sidebar, the Tasks
+   list and board, the To answer list, the channel Tasks card, the Members
+   page (phone list, cards, Agents table) and the Computers column. A list that
+   lays a group of rows out as one item has nothing to hold; the channel Tasks
+   card did, until its lanes became one list. No signal here finds a missing
+   anchor, because the fault is a missing widget, not a written one.
  * Rule 2's loader swap, which was a signal here and was dropped as noise: it
    fired on every class that merely names a loading flag. Every background
    refetch in resource_view.dart goes through `load(keep: true)`, which skips
