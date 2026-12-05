@@ -407,8 +407,13 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
     // and key, the tab's row staying selected in the list.
     final pageId = subPage?.id ?? active.id;
     final pageBuilder = subPage == null ? active.builder! : widget.subPageBody!;
-    final contentInset = RaftInteraction.of(context).pointer
-        ? const EdgeInsets.all(RaftSpace.x4)
+    final contentInset = !mobile && RaftInteraction.of(context).pointer
+        ? const EdgeInsets.fromLTRB(
+            RaftDesktopMetrics.pageInset,
+            RaftDesktopMetrics.pageTop,
+            RaftDesktopMetrics.pageInset,
+            RaftDesktopMetrics.pageInset,
+          )
         : RaftSettingsPanelFrame.contentInsetFor(context);
     Widget page() => subPage != null || active.scroll
         ? ListView(
