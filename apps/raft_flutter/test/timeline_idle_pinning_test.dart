@@ -17,6 +17,14 @@
 // unusual: `MessageHistoryMemory` releases bodies around the reading anchor on
 // idle maintenance passes, which drops ids from the visible window and marks
 // that side as having more.
+//
+// The write on leaving is only as good as what it knows. Whether the reader
+// is at the latest end is the answer for the conversation whose rows the
+// viewport shows. One that showed no row of its own, because its first page
+// is still in flight or because the pane was hidden for the whole visit, has
+// no answer of its own, and the one it would inherit reads as "read to the
+// end". Spending that on it erases the position it was holding, so both of
+// those leave with no write at all.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -57,10 +65,15 @@ Map<String, dynamic> _row(int i, {String? sender, String channel = 'c1'}) => {
 };
 
 class _Chat {
-  _Chat(this.tester, this.w, this.api);
+  _Chat(this.tester, this.w, this.api, this.pane);
   final WidgetTester tester;
   final WorkspaceController w;
   final MessageAdapter api;
+
+  /// Whether the pane holding the conversation is the one on screen. A hidden
+  /// pane stays mounted and laid out with its `TickerMode` off, as the section
+  /// pager keeps it.
+  final ValueNotifier<bool> pane;
 
   ScrollPosition get position => tester
       .state<ScrollableState>(
@@ -123,12 +136,50 @@ class _Chat {
 
   /// An idle maintenance pass releases bodies, as
   /// `MessageHistoryMemory._releaseBodies` does: the ledger drops them, the
-  /// visible window drops their ids, and the trimmed side gains more.
-  void releaseBodies(Set<String> ids, {bool newer = false}) {
+  /// visible window drops their ids, and the trimmed side gains more. The
+  /// real pass publishes what it trimmed (`w.context.changed()`), so this one
+  /// does too. Pass [project] as false to hold the trim back for the next
+  /// frame, which is a release that lands in the same projection as an
+  /// arrival.
+  void releaseBodies(
+    Set<String> ids, {
+    bool newer = false,
+    bool project = true,
+  }) {
     w.messageDomain.ledger.releaseBodies('c1', ids);
     w.messageDomain.visibleIds['c1']!.removeAll(ids);
     if (newer) w.messageDomain.state.hasNewer = true;
+    if (project) w.notifyListeners();
   }
+
+  /// The reader opens another tab, or comes back to the conversation.
+  Future<void> showPane(bool showing) async {
+    pane.value = showing;
+    await tester.pumpAndSettle();
+  }
+
+  /// The reader picks a conversation from the sidebar.
+  Future<void> select(String channel) async {
+    await tester.runAsync(
+      () => w.selectChannel(_named(channel), autoRead: false),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// The reader picks a cold conversation and the network does not answer: its
+  /// first page is in flight, so it has no rows of its own to show.
+  Future<void> selectWhileLoading(String channel) async {
+    await tester.runAsync(() async {
+      unawaited(w.selectChannel(_named(channel), autoRead: false));
+    });
+    await settleRealWork(
+      () => api.calls.any((call) => call.path == '/messages/channel/$channel'),
+    );
+    expect(w.messageDomain.state.channelLoading, true);
+  }
+
+  RaftChannel _named(String channel) =>
+      w.channels.firstWhere((c) => c.id == channel);
 
   Future<void> readBackThroughHistory() async {
     position.jumpTo(position.maxScrollExtent - position.viewportDimension * 3);
@@ -152,6 +203,7 @@ class _Chat {
 Future<_Chat> _open(
   WidgetTester tester, {
   List<String> channels = const ['c1'],
+  Set<String> cold = const {},
   void Function(WorkspaceController w)? beforeMount,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -160,6 +212,8 @@ Future<_Chat> _open(
   addTearDown(tester.view.reset);
   final (w, api) = (await tester.runAsync(() => fixture('owner')))!;
   addTearDown(w.dispose);
+  final pane = ValueNotifier(true);
+  addTearDown(pane.dispose);
   api.routes['GET /agents'] = (_) => [];
   api.routes['GET /servers/s1/members'] = (_) => [];
   w.messageDomain.ledger.switchServer('s1');
@@ -169,15 +223,23 @@ Future<_Chat> _open(
   ];
   w.channel = w.channels.first;
   for (final id in channels) {
-    final rows = [for (var i = 0; i < _rows; i++) _row(i, channel: id)];
-    w.messageDomain.ledger.ingest(
-      rows,
-      expectedGeneration: w.messageDomain.ledger.generation,
-    );
+    // A cold channel has nothing of its own on the device, and the network
+    // never answers for it: its first page stays in flight.
+    final rows = cold.contains(id)
+        ? const <Map<String, dynamic>>[]
+        : [for (var i = 0; i < _rows; i++) _row(i, channel: id)];
+    if (rows.isNotEmpty) {
+      w.messageDomain.ledger.ingest(
+        rows,
+        expectedGeneration: w.messageDomain.ledger.generation,
+      );
+    }
     w.messageDomain.visibleIds[id] = {
       for (final row in rows) row['id'] as String,
     };
-    api.routes['GET /messages/channel/$id'] = (_) => {'messages': rows};
+    api.routes['GET /messages/channel/$id'] = cold.contains(id)
+        ? (_) => Completer<Map<String, dynamic>>().future
+        : (_) => {'messages': rows};
     api.routes['GET /tasks/channel/$id'] = (_) => {'tasks': []};
     api.routes['POST /channels/$id/read'] = (_) => {};
   }
@@ -185,7 +247,15 @@ Future<_Chat> _open(
   await tester.pumpWidget(
     MaterialApp(
       theme: raftTheme().copyWith(platform: TargetPlatform.linux),
-      home: Scaffold(body: RaftChatView(controller: w)),
+      home: Scaffold(
+        body: ValueListenableBuilder(
+          valueListenable: pane,
+          builder: (_, showing, _) => TickerMode(
+            enabled: showing,
+            child: RaftChatView(controller: w),
+          ),
+        ),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -193,7 +263,7 @@ Future<_Chat> _open(
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });
-  return _Chat(tester, w, api);
+  return _Chat(tester, w, api, pane);
 }
 
 void main() {
@@ -227,14 +297,8 @@ void main() {
       expect(chat.showsJumpToLatest, false);
 
       // They glance at another channel and come back.
-      await tester.runAsync(
-        () => chat.w.selectChannel(chat.w.channels[1], autoRead: false),
-      );
-      await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => chat.w.selectChannel(chat.w.channels[0], autoRead: false),
-      );
-      await tester.pumpAndSettle();
+      await chat.select('c2');
+      await chat.select('c1');
 
       expect(
         chat.distanceFromLatest,
@@ -263,23 +327,117 @@ void main() {
 
     // They read another channel for longer than a reading anchor's own
     // lifetime, so the return goes through the durable position.
-    await tester.runAsync(
-      () => chat.w.selectChannel(chat.w.channels[1], autoRead: false),
-    );
-    await tester.pumpAndSettle();
+    await chat.select('c2');
     await tester.runAsync(
       () => Future<void>.delayed(ReadingAnchor.lifetime * 2),
     );
     await tester.pumpAndSettle();
-    await tester.runAsync(
-      () => chat.w.selectChannel(chat.w.channels[0], autoRead: false),
-    );
-    await tester.pumpAndSettle();
+    await chat.select('c1');
 
     expect(
       chat.topVisibleRow,
       reading,
       reason: 'the reader comes back to the row they were reading',
+    );
+  });
+
+  // A conversation visited from a hidden pane never takes a frame that shows
+  // its own rows, so nothing recomputes the reader's place in it.
+  testWidgets('a channel visited while the chat pane is hidden keeps its '
+      'reading position', (tester) async {
+    final chat = await _open(
+      tester,
+      channels: ['c1', 'c2', 'c3'],
+      beforeMount: (w) =>
+          w.messageWindows.saveReadingAnchor('c2', ReadingAnchor('c2-m-4', 0)),
+    );
+    chat.position.jumpTo(chat.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(chat.distanceFromLatest, lessThanOrEqualTo(100));
+
+    // The reader opens the Tasks tab, then picks two channels from the
+    // sidebar without ever looking at the conversation.
+    await chat.showPane(false);
+    await chat.select('c2');
+    await chat.select('c3');
+    expect(
+      chat.w.messageWindows.readingAnchor('c2')?.messageKey,
+      'c2-m-4',
+      reason: 'c2 showed the reader no row, so leaving it records nothing',
+    );
+
+    // Back on the conversation, c2 opens where it was left.
+    await chat.showPane(true);
+    await chat.select('c2');
+    expect(
+      paintedRows(
+        tester,
+        of: find.byType(RaftMessageTimeline),
+        where: _isRowKey,
+      ).keys,
+      contains('c2-m-4'),
+      reason: 'the reader returns to the row c2 held for them',
+    );
+  });
+
+  // The same hidden visit, over a window that cannot show the reader's row.
+  // The window holds only the newest rows, as a cached bucket does, and the
+  // position being held names an older one. What publishes sits at the latest
+  // end, so a write on leaving reads as "read to the end" and drops that row.
+  testWidgets('a hidden visit to a channel holding only its newest rows keeps '
+      'the older position', (tester) async {
+    final chat = await _open(
+      tester,
+      channels: ['c1', 'c2', 'c3'],
+      beforeMount: (w) {
+        w.messageDomain.visibleIds['c2']!.removeWhere(
+          (id) => int.parse(id.split('-').last) < _rows - 20,
+        );
+        w.messageWindows.saveReadingAnchor('c2', ReadingAnchor('c2-m-4', 0));
+      },
+    );
+    chat.position.jumpTo(chat.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(chat.distanceFromLatest, lessThanOrEqualTo(100));
+
+    await chat.showPane(false);
+    await chat.select('c2');
+    await chat.select('c3');
+    expect(
+      chat.w.messageWindows.readingAnchor('c2')?.messageKey,
+      'c2-m-4',
+      reason: 'c2 showed the reader no row, so leaving it records nothing',
+    );
+  });
+
+  // The same rule one step earlier: a channel the device has nothing of shows
+  // no row until the network answers.
+  testWidgets('a channel left before its first page lands keeps its reading '
+      'position', (tester) async {
+    final chat = await _open(
+      tester,
+      channels: ['c1', 'c2', 'c3'],
+      cold: const {'c2'},
+      beforeMount: (w) =>
+          w.messageWindows.saveReadingAnchor('c2', ReadingAnchor('c2-m-4', 0)),
+    );
+    chat.position.jumpTo(chat.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(chat.distanceFromLatest, lessThanOrEqualTo(100));
+
+    await chat.selectWhileLoading('c2');
+    expect(
+      chat.w.messageDomain.timeline(),
+      isEmpty,
+      reason: 'c2 has no page to publish yet',
+    );
+
+    // The reader stops waiting and picks another channel.
+    await chat.select('c3');
+    expect(
+      chat.w.messageWindows.readingAnchor('c2')?.messageKey,
+      'c2-m-4',
+      reason: 'c2 showed the reader no row, so leaving it records nothing',
     );
   });
 
@@ -296,8 +454,9 @@ void main() {
     expect(chat.distanceFromLatest, greaterThan(100));
 
     // An idle maintenance pass releases the newest row, and the reader's own
-    // message lands from their other device in the same projection.
-    chat.releaseBodies({'c1-m-${_rows + 3}'});
+    // message lands from their other device in the same projection: the row
+    // the arrival would be counted from is the one that left.
+    chat.releaseBodies({'c1-m-${_rows + 3}'}, project: false);
     chat.arrive(_rows + 4, sender: 'alice');
     await tester.pumpAndSettle();
 
