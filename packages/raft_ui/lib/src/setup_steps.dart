@@ -79,7 +79,8 @@ Widget _setupStepHeader(
   required bool wide,
   required Key key,
   required String title,
-  required String hint,
+  String? hint,
+  bool eyebrow = true,
 }) => Container(
   key: key,
   padding: EdgeInsets.fromLTRB(wide ? 36 : 24, 24, wide ? 36 : 24, 16),
@@ -92,7 +93,7 @@ Widget _setupStepHeader(
     ),
   ),
   child: _StepHeading(
-    eyebrow: raftText(context, 'Set up your server'),
+    eyebrow: eyebrow ? raftText(context, 'Set up your server') : null,
     title: title,
     hint: hint,
   ),
@@ -282,7 +283,8 @@ class _StepHeading extends StatelessWidget {
     required this.title,
     required this.hint,
   });
-  final String eyebrow, title, hint;
+  final String title;
+  final String? eyebrow, hint;
 
   @override
   Widget build(BuildContext context) {
@@ -291,15 +293,17 @@ class _StepHeading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          eyebrow,
-          style: t.scale(
-            RaftTypeScale.monoMeta,
-            mono: true,
-            color: ui.foregroundHint,
+        if (eyebrow != null) ...[
+          Text(
+            eyebrow!,
+            style: t.scale(
+              RaftTypeScale.monoMeta,
+              mono: true,
+              color: ui.foregroundHint,
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
+          const SizedBox(height: 4),
+        ],
         Text(
           title,
           style: t.scale(
@@ -308,11 +312,13 @@ class _StepHeading extends StatelessWidget {
             color: ui.foreground,
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          hint,
-          style: t.scale(RaftTypeScale.callout, color: ui.foregroundMuted),
-        ),
+        if (hint != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            hint!,
+            style: t.scale(RaftTypeScale.callout, color: ui.foregroundMuted),
+          ),
+        ],
       ],
     );
   }
@@ -720,6 +726,154 @@ class _FirstAgentStartFailureNotice extends StatelessWidget {
           ],
         ),
         style: style,
+      ),
+    );
+  }
+}
+
+/// What the Pro step's buttons are doing (Web ServerSetupUpgradeStep
+/// `status`): nothing, answering on the way to pay, or answering "Maybe later".
+enum RaftSetupProStatus { idle, checkout, notNow }
+
+/// ServerSetupUpgradeStep: the Pro offer between the survey and the handoff,
+/// on Free servers. An offer, not a gate: "Maybe later" sits beside "Upgrade
+/// to Pro", and either answer retires the step. Two halves, as Web's
+/// SetupStepFrame `md:grid-cols-[0.95fr_1.05fr]`: [offer] (the price on
+/// paper) and [details] (what the owner buys); stacked below `md`.
+class RaftSetupProCard extends StatelessWidget {
+  const RaftSetupProCard({
+    super.key,
+    required this.offer,
+    this.details,
+    this.status = RaftSetupProStatus.idle,
+    this.onNotNow,
+    this.onUpgrade,
+    this.onSwitchServer,
+    this.onDeleteServer,
+    this.showDeleteServer,
+  });
+  final Widget offer;
+  final Widget? details;
+  final RaftSetupProStatus status;
+  final VoidCallback? onNotNow, onUpgrade, onSwitchServer, onDeleteServer;
+  final bool? showDeleteServer;
+
+  @override
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _build(context, box.maxWidth));
+
+  Widget _build(BuildContext context, double available) {
+    final t = RaftTokens.of(context);
+    String tr(String s) => raftText(context, s);
+    final size = MediaQuery.sizeOf(context);
+    final wide = _wide(context, available), md = size.width >= 768;
+    final frameHeight = md ? math.min(520.0, size.height - 48.0) : null;
+    final busy = status != RaftSetupProStatus.idle;
+    final later = RaftButton(
+      key: const Key('server-setup-upgrade-not-now'),
+      label: tr('Maybe later'),
+      tone: RaftButtonRecipeVariant.outline,
+      size: RaftButtonRecipeSize.lg,
+      expand: !wide,
+      onPressed: busy ? null : onNotNow,
+    );
+    // Leaves Raft for the Web's checkout (LeavingRaftMark).
+    final upgrade = RaftPrimaryAction(
+      child: RaftButton(
+        key: const Key('server-setup-upgrade-checkout'),
+        label: status == RaftSetupProStatus.checkout
+            ? tr('Opening…')
+            : tr('Upgrade to Pro'),
+        semanticLabel: '${tr('Upgrade to Pro')} ${tr('(opens in a new tab)')}',
+        trailingGlyph: RaftGlyph.arrowUpRight,
+        tone: RaftButtonRecipeVariant.accent,
+        size: RaftButtonRecipeSize.lg,
+        expand: !wide,
+        onPressed: busy ? null : onUpgrade,
+      ),
+    );
+    // `flex-col-reverse sm:flex-row`: Upgrade on top when stacked.
+    final actions = wide
+        ? Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 16,
+            runSpacing: 12,
+            children: [later, upgrade],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
+            children: [upgrade, later],
+          );
+    final seam = BorderSide(
+      color: _seamColor(t),
+      width: _seamStroke(context, t),
+    );
+    final right = details == null
+        ? null
+        : Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: wide ? 28 : 24,
+              vertical: 20,
+            ),
+            child: details,
+          );
+    final Widget body = md
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: 95,
+                child: Container(
+                  decoration: BoxDecoration(border: Border(right: seam)),
+                  child: SingleChildScrollView(child: offer),
+                ),
+              ),
+              Expanded(
+                flex: 105,
+                child: SingleChildScrollView(child: right ?? const SizedBox()),
+              ),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                decoration: BoxDecoration(border: Border(bottom: seam)),
+                child: offer,
+              ),
+              ?right,
+            ],
+          );
+    return _StepCard(
+      maxWidth: 720,
+      height: frameHeight,
+      child: Column(
+        key: const Key('server-setup-upgrade'),
+        mainAxisSize: frameHeight != null ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _setupStepHeader(
+            context,
+            t,
+            wide: wide,
+            key: const Key('setup-upgrade-header'),
+            title: tr('Start your team on Pro'),
+          ),
+          if (frameHeight != null) Expanded(child: body) else body,
+          _setupStepFooter(
+            context,
+            t,
+            wide: wide,
+            session: _SessionFooter(
+              onSwitchServer: busy ? null : onSwitchServer,
+              onDeleteServer: busy ? null : onDeleteServer,
+              showDeleteServer: showDeleteServer,
+            ),
+            action: actions,
+          ),
+        ],
       ),
     );
   }

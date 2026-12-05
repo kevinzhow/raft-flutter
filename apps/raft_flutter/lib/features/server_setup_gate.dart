@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:raft_client/raft_client.dart';
@@ -24,6 +25,8 @@ import 'delete_server_confirm.dart';
 import 'resource_cards.dart';
 import 'runtime_usage_chip.dart' show runtimeInstallCommands;
 import 'server_setup_runtimes.dart';
+import 'pro_offer.dart';
+import 'workspace_web_billing.dart';
 import '../data/raft_location.dart' show RaftProfileKind;
 import '../data/runtime_auth.dart';
 
@@ -281,6 +284,8 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     _surveyFailure.clear();
     createdAgentId = null;
     notice = null;
+    proFacts = null;
+    _proFactsAsked = false;
     // What the steps watched belongs to the server or account just left.
     _recheck.reset();
     _stopStepWatches();
@@ -589,6 +594,10 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
         ),
       );
     }
+    if (completed && upgradeOwed) {
+      _stopStepWatches();
+      return stepPage(proStep());
+    }
     _handoffShown = completed && post['handoffPending'] == true;
     if (completed && post['handoffPending'] == true) {
       return stepPage(
@@ -604,6 +613,84 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
       );
     }
     return stepPage(computerStep(current));
+  }
+
+  /// The Pro step (Web ServerSetupUpgradeStep), owed on Free servers between
+  /// the survey and the handoff. The in-app setup on a phone never shows it:
+  /// Web's dedicated native surface skips it so setup does not point at
+  /// outside payment, and the handoff after it retires it there.
+  bool get upgradeOwed =>
+      managementMap(projection?['postSetup'])['upgradePending'] == true &&
+      !const {
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }.contains(defaultTargetPlatform);
+
+  RaftSetupProStatus proStatus = RaftSetupProStatus.idle;
+
+  /// The price and seats the step quotes, read once per server.
+  ProOfferFacts? proFacts;
+  bool _proFactsAsked = false;
+
+  Widget proStep() {
+    if (!_proFactsAsked) {
+      _proFactsAsked = true;
+      final serverId = w.server?.id;
+      unawaited(
+        loadProOfferFacts(w).then((facts) {
+          if (mounted && w.server?.id == serverId) {
+            setState(() => proFacts = facts);
+          }
+        }),
+      );
+    }
+    final pricing = proFacts?.pricing, billing = proFacts?.billing;
+    return RaftSetupProCard(
+      key: const ValueKey('setup-upgrade'),
+      offer: RaftProOfferPanel(
+        price: proSeatPrice(pricing),
+        highlights: proHighlights(context),
+      ),
+      details: pricing == null || billing == null
+          ? null
+          : ProOfferSeats(pricing: pricing, billing: billing),
+      status: proStatus,
+      onNotNow: () => answerUpgrade(checkout: false),
+      onUpgrade: () => answerUpgrade(checkout: true),
+      onSwitchServer: widget.onSwitchServer,
+      onDeleteServer: deleteServer,
+      showDeleteServer: ownerDeletes,
+    );
+  }
+
+  /// Either answer retires the step (POST setup-upgrade-prompt, which answers
+  /// the fresh projection). Upgrade opens the Web's checkout first, with no
+  /// request before the browser (every paid action opens the Web). A failed
+  /// answer lets the owner through: the step comes back on the next read.
+  Future<void> answerUpgrade({required bool checkout}) async {
+    if (proStatus != RaftSetupProStatus.idle) return;
+    final generation = w.client.generation, scope = authority;
+    bool current() => mounted && accepts(generation) && scope == authority;
+    setState(
+      () => proStatus = checkout
+          ? RaftSetupProStatus.checkout
+          : RaftSetupProStatus.notNow,
+    );
+    if (checkout) {
+      unawaited(
+        openWebBillingOrToast(context, w, gate: WebBillingGate.general),
+      );
+    }
+    try {
+      final result = await w.client.post('$base/setup-upgrade-prompt');
+      if (current()) {
+        projection = managementMap(result);
+        _reportAnnouncementGate(w.server!.id);
+      }
+    } catch (_) {
+      if (current()) await reload();
+    }
+    if (mounted) setState(() => proStatus = RaftSetupProStatus.idle);
   }
 
   /// The handoff's "Let's go" / "Skip for now": the server stamps the owner's
