@@ -63,21 +63,52 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
     onCreated: chooseChannel,
   );
 
-  List<Widget> conversationSlivers() => [
-    for (final group in sidebarGroups)
-      if (group.custom)
-        sidebarCustomGroupSliver(
-          group: group,
-          w: w,
-          header: sectionLabel(group.label, group: group),
-          expanded: sidebarDisclosure.collapsed[group.id] != true,
-          emptyLabel: tr('No conversations'),
-          row: (entry, reorderable) =>
-              sidebarEntry(entry, custom: true, reorderable: reorderable),
-        )
-      else
-        sidebarGroupSliver(group),
-  ];
+  List<Widget> conversationSlivers(
+    RaftListAnchor sidebarAnchor,
+    ScrollController sidebarScroll,
+  ) {
+    observeSidebarRows(sidebarAnchor, sidebarScroll);
+    return [
+      for (final group in sidebarGroups)
+        if (group.custom)
+          sidebarCustomGroupSliver(
+            group: group,
+            w: w,
+            header: sectionLabel(group.label, group: group),
+            expanded: sidebarDisclosure.collapsed[group.id] != true,
+            emptyLabel: tr('No conversations'),
+            row: (entry, reorderable) =>
+                sidebarEntry(entry, custom: true, reorderable: reorderable),
+            anchor: sidebarAnchor.controller,
+          )
+        else
+          sidebarGroupSliver(group, sidebarAnchor.controller),
+    ];
+  }
+
+  /// The rows this build is about to lay out, in order, so the reading anchor
+  /// can hold the reader's own row when rows land above it.
+  ///
+  /// The sections project a live item drag inside their own `ListenableBuilder`
+  /// ([SidebarDrag.project]); while one is in flight the reader is acting on
+  /// the list, which is their own reordering to see.
+  void observeSidebarRows(
+    RaftListAnchor sidebarAnchor,
+    ScrollController sidebarScroll,
+  ) {
+    if (SidebarDrag.active) return;
+    final joinedOnly = sidebarDisclosure.joinedChannelsOnly;
+    sidebarAnchor.observe(
+      view: (w.server?.id, joinedOnly),
+      keys: [
+        for (final group in sidebarGroups)
+          if (sidebarDisclosure.collapsed[group.id] != true)
+            for (final entry in sidebarShownEntries(group, joinedOnly))
+              entry.key,
+      ],
+      position: sidebarScroll.hasClients ? sidebarScroll.position : null,
+    );
+  }
 
   Widget? groupAttention(SidebarGroup group, Iterable<SidebarEntry> entries) {
     final unread = w.conversationReads.unread;
@@ -92,7 +123,10 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
         : null;
   }
 
-  Widget sidebarGroupSliver(SidebarGroup group) {
+  Widget sidebarGroupSliver(
+    SidebarGroup group,
+    RaftReadingAnchorController anchor,
+  ) {
     final joinedOnly = sidebarDisclosure.joinedChannelsOnly;
     final entries = sidebarShownEntries(group, joinedOnly);
     final externalGroup = group.id == 'system:joint' && sidebarExternalEnabled;
@@ -126,6 +160,7 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
         ),
         _ => '',
       },
+      anchor: anchor,
       onExpandedChanged: (expanded) =>
           sidebarDisclosure.setExpanded(mobileAuthority, group.id, expanded),
       attention: groupAttention(group, entries),

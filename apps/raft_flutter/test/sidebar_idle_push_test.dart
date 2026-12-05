@@ -4,25 +4,6 @@
 // moves that conversation to the top of its section, which is allowed. What is
 // not allowed is the row the reader is looking at moving: a row inserted above
 // the viewport must keep the rows under their eyes where they are painted.
-//
-// SKIPPED: this reproduces a real jump that is not fixed yet. Measured on
-// `cindy/jump-sweep-396`: every visible sidebar row moves down 40px (one row)
-// and stays there. Unlike the Activity list, the sidebar has no reading
-// anchor: its `CustomScrollView` (workspace_view.dart, `Key`
-// `workspace-sidebar`) runs on no controller on desktop and on the mobile
-// tab-retap controller on a phone, so nothing corrects the rows that land
-// above the reader. Row identity is already kept
-// (`findChildIndexCallback: sidebarEntryIndex`, sidebar_reorder.dart), so what
-// is missing is only the position correction.
-//
-// Fixing it needs a design pass this sweep did not have room for, because the
-// sidebar does not have the shape the existing anchor reads: each section
-// rebuilds inside its own `ListenableBuilder` (so the parent build cannot
-// record the grouping the way `resource_view` does), the rows are
-// non-separated `SliverList`s (the existing capture assumes
-// `ListView.separated` child parity), a reorderable section builds a
-// `SliverReorderableList` instead, and the phone already owns the scroll
-// controller for tab retap. Un-skip this test with that fix.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -114,7 +95,5 @@ void main() {
       DateTime.utc(2026, 10, 9),
       reason: 'the live message is the one the order reads',
     );
-    // known: a proven jump, not fixed yet; the sidebar has no reading anchor.
-    // The note at the top of this file has the measurement and the reason.
-  }, skip: true);
+  });
 }
