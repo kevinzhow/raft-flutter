@@ -21,6 +21,10 @@ final _toggle = find.descendant(
   of: _bar,
   matching: find.byKey(const ValueKey('task-details-toggle')),
 );
+final _summary = find.descendant(
+  of: _bar,
+  matching: find.byKey(const ValueKey('task-modal-bar-summary')),
+);
 final _title = find.byKey(const ValueKey('task-modal-title'));
 final _drawer = find.byKey(const ValueKey('task-head-pull-down'));
 final _titleInDrawer = find.descendant(of: _drawer, matching: _title);
@@ -38,8 +42,15 @@ Future<void> Function(WidgetTester) _disposeWorkspaceAfter(
 };
 
 void main() {
+  // The head is the conversation's first row wherever a task is mounted -- a
+  // page of its own or the slot beside a list (Web
+  // TaskConversationDialog.tsx:575-604, TaskContentSlot.tsx:163) -- so reading
+  // the latest replies scrolls it away and the bar summarises the task
+  // instead; pulling the head back down leaves the discussion where it was
+  // (TaskHeadPullDown.tsx:16-25).
   testWidgets(
-    'narrow Linux Activity drawer preserves the task draft and reading position',
+    'narrow Linux Activity head pull-down preserves the task draft and '
+    'reading position',
     _disposeWorkspaceAfter((t) async {
       final w = await mountTasks(
         t,
@@ -60,9 +71,10 @@ void main() {
       expect(w.location.query('task'), 'c1:task:task-1');
       await waitForPainted(t, 'activity-reply-40');
 
-      expect(_title, findsNothing, reason: 'full-page details start collapsed');
+      expect(_title, findsNothing, reason: 'the head row scrolled away');
       expect(_drawer, findsNothing);
-      expect(_toggle.hitTestable(), findsOneWidget);
+      expect(_toggle, findsNothing);
+      expect(_summary.hitTestable(), findsOneWidget);
 
       final editor = find.descendant(
         of: _task,
@@ -96,13 +108,13 @@ void main() {
         expect(position().viewportDimension, readingHeight);
       }
 
-      await t.tap(_toggle, kind: PointerDeviceKind.mouse);
+      await t.tap(_summary, kind: PointerDeviceKind.mouse);
       await settle(t);
       expect(t.widget<Text>(_titleInDrawer).data, v2Task['title']);
-      expect(_toggle.hitTestable(), findsOneWidget);
+      expect(_summary.hitTestable(), findsOneWidget);
       expectDiscussionUnchanged();
 
-      await t.tap(_toggle, kind: PointerDeviceKind.mouse);
+      await t.tap(_summary, kind: PointerDeviceKind.mouse);
       await settle(t);
       expect(_drawer, findsNothing);
       expect(_title, findsNothing);
@@ -148,7 +160,7 @@ void main() {
 
   for (final size in [const Size(856, 944), const Size(944, 856)]) {
     testWidgets(
-      'Android Search task slot starts with details collapsed at $size',
+      'Android Search task slot keeps the head as its first row at $size',
       _disposeWorkspaceAfter((t) async {
         final (w, api) = await pageFixture(t, section: 'search');
         w.navigation.navigate(
@@ -205,22 +217,17 @@ void main() {
         expect(w.location.query('open'), 'task:task-1');
         expect(w.location.query('task'), 'c1:task:task-1');
         expect(slot, findsOneWidget);
-        final pinnedTitle = find.descendant(of: slot, matching: _title);
-        expect(pinnedTitle, findsNothing);
+        // The slot shows the same task page a phone does (Web
+        // TaskContentSlot.tsx:163), so the head is the conversation's first
+        // row here too: no fold in the bar, and nothing to pull down while
+        // the head is in view.
+        final headTitle = find.descendant(of: slot, matching: _title);
+        expect(headTitle, findsOneWidget);
+        expect(t.widget<Text>(headTitle).data, v2Task['title']);
+        expect(_toggle, findsNothing);
+        expect(_summary, findsNothing);
         expect(_drawer, findsNothing);
-        expect(_toggle.hitTestable(), findsOneWidget);
-
-        await t.tap(_toggle, kind: PointerDeviceKind.touch);
-        await settle(t);
-        expect(t.widget<Text>(pinnedTitle).data, v2Task['title']);
-        expect(_drawer, findsNothing);
-        expect(slot, findsOneWidget);
         expect(w.location.query('task'), 'c1:task:task-1');
-
-        await t.tap(_toggle, kind: PointerDeviceKind.touch);
-        await settle(t);
-        expect(pinnedTitle, findsNothing);
-        expect(_drawer, findsNothing);
 
         await t.tap(
           find.byKey(const ValueKey('task-modal-close')),
