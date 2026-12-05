@@ -253,6 +253,64 @@ void main() {
       }),
     );
 
+    testWidgets('a browser that cannot open keeps the step', (t) async {
+      final (w, a) = await _fixture(t, post: owed);
+      webBillingLauncher = (uri) async {
+        opened.add(uri);
+        return false;
+      };
+      await _mount(t, w);
+      await t.tap(find.byKey(const Key('server-setup-upgrade-checkout')));
+      await _settle(t);
+      expect(opened, hasLength(1));
+      expect(a.count('POST', '/servers/s1/setup-upgrade-prompt'), 0);
+      expect(find.text('Could not open this address.'), findsOneWidget);
+      expect(find.text(_proTitle), findsOneWidget);
+      // Another try is possible.
+      final upgrade = t.widget<RaftButton>(
+        find.byKey(const Key('server-setup-upgrade-checkout')),
+      );
+      expect(upgrade.label, 'Upgrade to Pro');
+      expect(upgrade.onPressed, isNotNull);
+    }, variant: _desktop);
+
+    testWidgets('an answer still out on one server does not hold another', (
+      t,
+    ) async {
+      final (w, a) = await _fixture(t, post: owed);
+      final answer = Completer<void>();
+      final post = a.routes['POST /servers/s1/setup-upgrade-prompt']!;
+      a.routes['POST /servers/s1/setup-upgrade-prompt'] = (o) async {
+        await answer.future;
+        return post(o);
+      };
+      a.routes['GET /servers/s2/setup-projection'] =
+          a.routes['GET /servers/s1/setup-projection']!;
+      await _mount(t, w);
+      await t.tap(find.byKey(const Key('server-setup-upgrade-not-now')));
+      await t.pump();
+      // While s1's answer is out, the owner moves to s2, whose step is owed.
+      w.server = RaftRecord({
+        'id': 's2',
+        'name': 'Second',
+        'slug': 'second',
+        'role': 'owner',
+        'plan': 'free',
+      });
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      w.notifyListeners();
+      await _settle(t);
+      expect(find.text(_proTitle), findsOneWidget);
+      final later = t.widget<RaftButton>(
+        find.byKey(const Key('server-setup-upgrade-not-now')),
+      );
+      expect(later.onPressed, isNotNull);
+      // s1's late answer does not touch s2's step.
+      answer.complete();
+      await _settle(t);
+      expect(find.text(_proTitle), findsOneWidget);
+    }, variant: _desktop);
+
     testWidgets('fits a narrow window', (t) async {
       final (w, _) = await _fixture(t, post: owed);
       await _mount(t, w, size: const Size(480, 760));

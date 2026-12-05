@@ -299,6 +299,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     createdAgentId = null;
     notice = null;
     proFacts = null;
+    proStatus = RaftSetupProStatus.idle;
     _proRead?.cancel();
     _proRead = null;
     _surveyPrefilled = false;
@@ -737,10 +738,17 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
           ? RaftSetupProStatus.checkout
           : RaftSetupProStatus.notNow,
     );
+    // Web answers the step only once checkout started: a browser that does
+    // not open keeps the step for another try (no request before it opens).
     if (checkout) {
-      unawaited(
-        openWebBillingOrToast(context, w, gate: WebBillingGate.general),
-      );
+      final opened = await w.openWebBilling(gate: WebBillingGate.general);
+      if (!opened && mounted) {
+        showRaftToast(context, 'Could not open this address.');
+      }
+      if (!opened || !current()) {
+        if (current()) setState(() => proStatus = RaftSetupProStatus.idle);
+        return;
+      }
     }
     try {
       final result = await w.client.post('$base/setup-upgrade-prompt');
@@ -751,7 +759,8 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     } catch (_) {
       if (current()) await reload();
     }
-    if (mounted) setState(() => proStatus = RaftSetupProStatus.idle);
+    // Another server's step (clearData reset it) is not this answer's to end.
+    if (current()) setState(() => proStatus = RaftSetupProStatus.idle);
   }
 
   /// The handoff's "Let's go" / "Skip for now": the server stamps the owner's
