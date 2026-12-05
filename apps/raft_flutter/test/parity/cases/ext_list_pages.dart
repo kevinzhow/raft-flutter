@@ -712,12 +712,7 @@ Future<void> _interact(WidgetTester t, ParityContext ctx) async {
         );
         break;
       }
-      final create = find
-          .widgetWithText(
-            RaftButton,
-            k.startsWith('create-channel.phone') ? 'Create' : 'Create Channel',
-          )
-          .hitTestable();
+      final create = find.widgetWithText(RaftButton, 'Create').hitTestable();
       expect(find.text('Add people to #${ctx.props['name']}'), findsOneWidget);
       expect(create, findsOneWidget);
       await _tap(t, create, 600);

@@ -94,7 +94,7 @@ void main() {
       await t.enterText(find.byType(TextField).first, 'held');
       await t.tap(find.text('Next'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Create Channel').last);
+      await t.tap(find.text('Create').last);
       await t.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('archived-name-collision')),
