@@ -148,4 +148,23 @@ void main() {
     );
     watch.expectSteady();
   });
+
+  // The same rule when the list gets shorter: a conversation the reader cannot
+  // see leaving the list above them is no reason for the rows under their eyes
+  // to move either.
+  testWidgets('a conversation removed above the reader keeps their rows in '
+      'place', (t) async {
+    final (w, surface) = await _resting(t);
+
+    final watch = LiveFrameWatch(t, surface);
+    await watch.land(
+      'the top conversation of the section leaves the list',
+      Pinning.rows,
+      () {
+        w.channels = [for (var i = 1; i < _channels; i++) _channel(i)];
+        w.notifyListeners();
+      },
+    );
+    watch.expectSteady();
+  });
 }
