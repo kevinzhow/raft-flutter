@@ -569,6 +569,24 @@ void main() {
       },
     );
 
+    test('away from the app, the residual is what the server summary leaves, '
+        'not a window total that live system and old messages raised', () async {
+      final r = await rig();
+      r.client.summary = [
+        {'serverId': 's1', 'activityUnreadCount': 20},
+      ];
+      await r.reconciler.accountUnread.refresh();
+      // The server counts 20. The live window, patched by a dozen-plus lines
+      // the server does not count, says 30 and lists 13 of them.
+      r.window([row('d1', 13, kind: 'dm'), row('c2', 0)], total: 30);
+      await r.settle();
+      expect(r.service.liveUnread, {
+        'd1': 13,
+        NotificationReconciler.moreKey: 7,
+      });
+      expect(r.plugin.launcherBadge, 20, reason: 'the server summary');
+    });
+
     test('mentions-only and a muted server post no backlog', () async {
       final r = await rig();
       r.client.settings = {

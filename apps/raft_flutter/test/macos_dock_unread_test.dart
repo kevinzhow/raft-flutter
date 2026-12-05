@@ -183,6 +183,114 @@ void main() {
     );
     expect(writes.last, 0);
   });
+  test('away from the app, a dozen-plus system and old messages patched '
+      'into Activity never reach the icon badge: it shows the server '
+      'summary only', () async {
+    final (w, api) = fixture();
+    var served = 2;
+    api.summaryRead = () => [summary('s1', served)];
+    final writes = <int>[];
+    final badge = MacOSDockUnread(
+      platform: TargetPlatform.macOS,
+      write: (count) async => writes.add(count),
+    );
+    addTearDown(badge.dispose);
+    final store = w.activityUnread..start();
+    addTearDown(store.dispose);
+    badge.bind(w);
+    await badge.refresh();
+    await badge.settled;
+    expect(writes.last, 2);
+    final binding = TestWidgetsFlutterBinding.instance;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    addTearDown(
+      () => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+    );
+    store.acceptWindow(
+      {
+        'items': [
+          {
+            'kind': 'channel',
+            'channelId': 'c1',
+            'lastMessageId': 'm10',
+            'latestActivitySeq': '10',
+            'unreadCount': 2,
+            'hasMention': false,
+          },
+        ],
+        'hasMore': false,
+        'totalUnreadCount': 2,
+      },
+      scope: store.scope,
+      firstPage: true,
+    );
+    await badge.settled;
+    // While the reader is away, thirteen lines arrive live: join and leave
+    // notices and older messages replayed into the room. The client cannot
+    // tell which of them the server counts; the Activity page patches its
+    // row as Web's does.
+    for (var seq = 11; seq <= 23; seq++) {
+      api.ingress.add(
+        RaftEvent('message:new', {
+          'id': 'm$seq',
+          'channelId': 'c1',
+          'seq': seq,
+          'senderId': 'bob',
+          'senderType': 'user',
+          'content': 'line $seq',
+          'mentions': <Map<String, String>>[],
+        }),
+      );
+    }
+    await badge.settled;
+    expect(
+      store.totalUnreadCount,
+      greaterThan(2),
+      reason: 'the in-app Activity count keeps its live deltas',
+    );
+    // Web's badge is the server's activityUnreadCount and nothing else
+    // (packages/web/src/notifications/badge.ts computeNotificationBadge,
+    // written only by loadServerUnreadSummary).
+    expect(writes, everyElement(lessThanOrEqualTo(2)));
+    served = 0;
+    await badge.refresh();
+    await badge.settled;
+    expect(writes.last, 0, reason: 'a summary re-read is what moves it');
+  });
+  test('a read saved on another device re-reads the summary the badge '
+      'shows', () async {
+    final (w, api) = fixture();
+    var served = 14;
+    api.summaryRead = () => [summary('s1', served)];
+    final writes = <int>[];
+    final badge = MacOSDockUnread(
+      platform: TargetPlatform.macOS,
+      write: (count) async => writes.add(count),
+    );
+    addTearDown(badge.dispose);
+    badge.bind(w);
+    await badge.refresh();
+    await badge.settled;
+    expect(writes.last, 14);
+    // Web serverUnreadSummaryRefresh: a read frame (single or bulk) reads
+    // the summary again 300 ms later.
+    served = 9;
+    api.ingress.add(
+      const RaftEvent('read_state:updated', {
+        'serverId': 's1',
+        'scopeId': 'c1',
+        'readStateVersion': 3,
+      }),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await badge.settled;
+    expect(writes.last, 9);
+    served = 0;
+    api.ingress.add(const RaftEvent('read_state:updated_bulk', {}));
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await badge.settled;
+    expect(writes.last, 0);
+  });
   test(
     'Dock totals known servers once; reads, foreground and revocation',
     () async {
