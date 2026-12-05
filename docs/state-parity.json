@@ -45309,7 +45309,7 @@
         "owner": "Artifact viewer",
         "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
       },
-      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#function:showArtifactDetails": {
+      "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#function:artifactDetailsRoute": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "Artifact viewer",
@@ -45322,6 +45322,12 @@
         "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#method:ArtifactStatusSection.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._detailsSections": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "Artifact viewer",
@@ -62676,10 +62682,11 @@
         "kind": "dialog",
         "lifecycleScreenId": "artifact.details",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#function:showArtifactDetails"
+          "apps/raft_flutter/lib/features/artifacts/artifact_details.dart#function:artifactDetailsRoute",
+          "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._openDetails"
         ],
         "mountStatus": "unresolved",
-        "reason": "W45-11-05 Artifact details surface of the viewer (Web v1.45 `ArtifactDetailsTitle`); a sheet below 768 and a dialog card from 768 through showRaftForm, widget tests cover it, no real-entry capture acceptance is inferred."
+        "reason": "W45-11-05 Artifact details surface of the viewer (Web v1.45 `ArtifactDetailsTitle`); a sheet below 768 and a dialog card from 768 through raftFormRoute, which the viewer pushes and keeps so the surface goes with it; widget tests cover it, no real-entry capture acceptance is inferred."
       },
       "surface:ArtifactViewerActions.setSettled": {
         "owner": "Artifact viewer",
