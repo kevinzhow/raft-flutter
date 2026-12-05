@@ -586,6 +586,8 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
             child: RaftCommentCard(
               key: ValueKey(draft.id),
               privateDraft: true,
+              // Web DraftCard: the refused draft is marked and says why.
+              active: review.rejected?.draftId == draft.id,
               children: [
                 _cardMeta(
                   draft.place.path ?? raftText(context, 'Whole Artifact'),
@@ -609,6 +611,19 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
                     store: store,
                     id: id,
                   ),
+                if (review.rejected case final refusal?
+                    when refusal.draftId == draft.id)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      key: ValueKey('artifact-review-draft-reason-${draft.id}'),
+                      raftText(context, refusal.reason),
+                      style: t.scale(
+                        RaftTypeScale.footnote,
+                        color: t.semantic.dangerStrong,
+                      ),
+                    ),
+                  ),
                 if (_editDraft?.id != draft.id)
                   Wrap(
                     spacing: RaftSpace.x1,
@@ -624,6 +639,20 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
                                 _edit = null;
                                 _editDraft = draft;
                               }),
+                      ),
+                      // Web DraftCard's Send (#421): this draft on its own.
+                      RaftButton(
+                        key: ValueKey('artifact-review-draft-send-${draft.id}'),
+                        label: raftText(context, 'Send'),
+                        semanticLabel: raftFormat(
+                          context,
+                          'Send draft: {excerpt}',
+                          {'excerpt': _draftExcerpt(context, draft)},
+                        ),
+                        tone: RaftButtonRecipeVariant.outline,
+                        onPressed: review.busy
+                            ? null
+                            : () => unawaited(review.sendOne(draft.id)),
                       ),
                       RaftButton(
                         label: raftText(context, 'Delete'),
@@ -663,6 +692,21 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
           const SizedBox(height: RaftSpace.x4),
       ],
     ];
+  }
+
+  /// Web `draftExcerpt`: the start of a draft's own words, so the Edit, Send
+  /// and Delete of a list of drafts can be told apart by their names.
+  String _draftExcerpt(BuildContext context, ArtifactReviewDraft draft) {
+    // Web `shortQuote` over `draftFromBody`, at EXCERPT_CHARS.
+    final text = draft.body
+        .map((part) => part.display)
+        .join()
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (text.isNotEmpty) {
+      return text.length > 40 ? '${text.substring(0, 40)}…' : text;
+    }
+    return draft.place.path ?? raftText(context, 'Whole Artifact');
   }
 
   Future<void> _discard(ArtifactReviewStore review, String? id) async {
