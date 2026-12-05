@@ -755,7 +755,14 @@ class _ColumnBodyState extends State<_ColumnBody> {
     // their hand is; hold rows only while no hand is on the board.
     if (board.dragging.value == null) {
       anchor.observe(
-        view: status,
+        // Every part of the view the reader chose: a tab, a filter or a sort
+        // they changed lists other tasks, and none of that is a push.
+        view: (
+          status,
+          board.widget.tab,
+          board.widget.filters,
+          board.widget.sort,
+        ),
         keys: [for (final task in tasks) '${task['id']}'],
         position: scroll.hasClients ? scroll.position : null,
       );
