@@ -92,7 +92,7 @@ above. `RaftTokens` reads it through `RaftTokenSet` and the tables in
 
 | Generated | Content |
 | --- | --- |
-| `RaftLight`, `RaftDark` | 238 colours, three shadows, 36 dimensions, two font weights, opacity, a duration and a cubic easing; typed constants and lookup maps |
+| `RaftLight`, `RaftDark` | 238 colours, three shadows, 36 dimensions, two font weights, opacity, a duration and a cubic easing in lookup maps keyed by CSS name; typed constants only for the tokens code reads by name (`RAFT_NAMED` in `tool/gen-tokens`) and the shadows |
 | `RaftDesktopMetrics` | published desktop dimensions, including references such as `header-height = control-height + 2 * header-air` |
 | `RaftDeprecatedTokenNames` | empty for 0.95.3: upstream removed its deprecated token group in 0.57.0 |
 | `RaftRadius`, `RaftTypeScale`, `RaftEase` | metrics that live only in `styles.css` `@theme`: radii, the type styles, `ease-slide` |

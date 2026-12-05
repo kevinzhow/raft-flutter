@@ -80,22 +80,19 @@ def color_hex(match: re.Match) -> str:
     return rgb if a >= 1 else f'rgba({round(r * 255)} {round(g * 255)} {round(b * 255)} / {fmt_alpha(a)})'
 
 
+def mode_map(source: str, cls: str, name: str) -> dict[str, str]:
+    """CSS token name -> Dart expression in the `name` map of RaftLight or RaftDark.
+
+    A map entry holds its value or, for a token code reads by name, the field that does."""
+    block = source.split(f'abstract final class {cls} {{')[1].split('abstract final class ')[0]
+    fields = dict(re.findall(r'static const \w+ (\w+) = ([^;]+);', block))
+    body = block.split(f' {name} = {{\n')[1].split('\n  };')[0]
+    return {css: fields.get(expr, expr) for css, expr in re.findall(r"^    '([^']+)': (.+),$", body, re.M)}
+
+
 def mode_colors(source: str, cls: str) -> dict[str, str]:
     """CSS token name -> colour, for RaftLight or RaftDark."""
-    block = source.split(f'abstract final class {cls} {{')[1].split('abstract final class ')[0]
-    declarations = {}
-    for name, expression in re.findall(
-            r'static const Color ([A-Za-z0-9_]+) = '
-            r'(Color\(0x[0-9a-fA-F]{8}\)|Color\.fromRGBO\([^;]*?\)|Color\.from\([^;]*?\));',
-            block, re.S):
-        match = COLOR.search(expression)
-        if match:
-            declarations[name] = color_hex(match)
-    out = {}
-    for css, field in re.findall(r"'([^']+)':\s*([A-Za-z0-9_]+),", block):
-        if field in declarations:
-            out[css] = declarations[field]
-    return out
+    return {css: color_hex(COLOR.search(expr)) for css, expr in mode_map(source, cls, 'colors').items()}
 
 
 def role_mapping(source: str) -> dict[str, str]:
@@ -472,10 +469,7 @@ def build() -> dict:
     light_shadows = shadows(tokens, 'RaftLight')
     dark_shadows = shadows(tokens, 'RaftDark')
     fonts = read(f'{TOKENS}/token_set.dart')
-    source_numbers = doubles(tokens, 'RaftLight')
-    source_metrics = dict(re.findall(r"'([^']+)': (\w+),", re.search(
-        r'abstract final class RaftLight \{([\s\S]*?)\n\}', tokens)[1].split('Map<String, double> metrics = {')[1]))
-    GEOMETRY_RAFT.update({f'css.{name}': source_numbers[field] for name, field in source_metrics.items()})
+    GEOMETRY_RAFT.update({f'css.{name}': float(value) for name, value in mode_map(tokens, 'RaftLight', 'metrics').items()})
 
     def roles(palette: dict[str, str]) -> dict[str, str]:
         out = {}

@@ -1249,6 +1249,14 @@ RAFT_UI_CURRENT_ORIGINS = {'tokens': 'dist/tokens.json', 'styles': 'dist/styles.
                        'foundation': 'dist/foundation.css', 'license': 'LICENSE',
                        'themes': 'dist/themes.css', 'fonts': 'dist/fonts.css', 'codemod': 'codemods/token-names.mjs'}
 RAFT_TOKENS_FILE = 'raft_tokens.g.dart'
+# RaftLight / RaftDark colours and metrics that lib and tests read by name get a field (the
+# shadows always do); every other token is written straight into the colors / metrics maps.
+RAFT_NAMED = {
+    'attention-400', 'danger', 'danger-foreground', 'fill-cell-hover', 'fill-cell-selected', 'layer-canvas',
+    'layer-card', 'line-hairline',
+    'bar-button-radius', 'bar-button-size', 'control-height', 'control-height-small', 'control-radius',
+    'fade-edge', 'header-air', 'header-height',
+}
 MODE_EXT = 'build.botiverse.raft'
 MODES = ('light', 'dark')
 
@@ -1471,48 +1479,44 @@ def emit_raft_tokens():
     for mode, cls, what in (('light', 'RaftLight', 'light'), ('dark', 'RaftDark', 'dark')):
         lines += [f'/// Every raft-ui {RAFT_UI_VERSION} token resolved for the {what} mode (`tokens.json`).',
                   '///',
-                  '/// Names are the official token names in lowerCamel (`--layer-canvas` ->',
-                  '/// [layerCanvas]), not the 0.5.52 names; see [RaftDeprecatedTokenNames]. Opaque colours',
-                  "/// use the Chromium-exact oklch conversion of `tool/gen-tokens` (docs/design-tokens.md).",
-                  '/// Translucent colours keep the authored alpha exactly and are not yet fitted to a',
-                  '/// Chrome oracle. [RaftTokenSet] maps it onto the legacy field names.',
+                  '/// Keys are the official CSS names without `--` (`layer-canvas`), not the 0.5.52 names;',
+                  '/// see [RaftDeprecatedTokenNames]. Opaque colours use the Chromium-exact oklch conversion',
+                  "/// of `tool/gen-tokens` (docs/design-tokens.md). Translucent colours keep the authored",
+                  '/// alpha exactly and are not yet fitted to a Chrome oracle. [RaftTokenSet] maps it onto',
+                  '/// the legacy field names. Tokens code reads by name also have a field (`RAFT_NAMED`).',
                   f'abstract final class {cls} {{']
-        for n in colors:
+
+        def value(n):
             t = m.tokens[n]
-            src = raw_doc(m, t.raw(mode))
-            lines.append(f'  /// `--{n}`: `{src}`' + (f' — {" ".join(t.desc.split())}' if t.desc else ''))
-            lines.append(f'  static const Color {camel(n)} = {dart_color(m.color(mode, n))};')
-        for n in shadows:
-            t = m.tokens[n]
-            lines.append(f'  /// `--{n}`: `{doc_css(t.raw(mode), 140)}`' + (f' — {" ".join(t.desc.split())}' if t.desc else ''))
-            lines.append(f'  static const RaftShadow {camel(n)} = RaftShadow([')
-            lines += [f'    {dart_shadow(s)},' for s in parse_shadows(t.raw(mode))]
-            lines.append('  ]);')
-        for n in metrics:
-            t = m.tokens[n]
+            if t.kind == 'color':
+                return dart_color(m.color(mode, n))
             raw = t.raw(mode)
-            if t.kind == 'dimension':
-                lines.append(f'  /// `--{n}`: `{raw_doc(m, raw)}`')
-                lines.append(f'  static const double {camel(n)} = {fmt_double(dimension_px(raw, m, mode))};')
-            else:
-                lines.append(f'  /// `--{n}`: `{raw}` (CSS weight)')
-                lines.append(f'  static const double {camel(n)} = {fmt_double(float(raw))};')
+            return fmt_num(dimension_px(raw, m, mode) if t.kind == 'dimension' else float(raw))
+
+        for n in [*colors, *metrics]:
+            if n in RAFT_NAMED:
+                kind = 'Color' if m.tokens[n].kind == 'color' else 'double'
+                lines.append(f'  static const {kind} {camel(n)} = {value(n)};')
+        for n in shadows:
+            lines.append(f'  static const RaftShadow {camel(n)} = RaftShadow([')
+            lines += [f'    {dart_shadow(s)},' for s in parse_shadows(m.tokens[n].raw(mode))]
+            lines.append('  ]);')
         lines.append('')
+        lines.append('  static const Map<String, Duration> durations = {')
         for n in m.names('duration'):
             raw = m.tokens[n].raw(mode)
             if raw['unit'] != 'ms': raise SystemExit(f'gen-tokens: unsupported duration unit {raw}')
-            lines.append(f'  static const Duration {camel(n)} = Duration(microseconds: {round(raw["value"] * 1000)});')
+            lines.append(f"    '{n}': Duration(microseconds: {round(raw['value'] * 1000)}),")
+        lines.append('  };')
+        lines.append('  static const Map<String, Cubic> easings = {')
         for n in m.names('cubicBezier'):
             pts = m.tokens[n].raw(mode)
             if len(pts) != 4: raise SystemExit(f'gen-tokens: invalid cubicBezier {n}')
-            lines.append(f'  static const Cubic {camel(n)} = Cubic({", ".join(fmt_double(x) for x in pts)});')
-        for kind, dtype, label in [('duration', 'Duration', 'durations'), ('cubicBezier', 'Cubic', 'easings')]:
-            lines.append(f'  static const Map<String, {dtype}> {label} = {{')
-            lines += [f"    '{n}': {camel(n)}," for n in m.names(kind)]
-            lines.append('  };')
+            lines.append(f"    '{n}': Cubic({', '.join(fmt_double(x) for x in pts)}),")
+        lines.append('  };')
         lines.append('  /// Every colour keyed by its CSS custom-property name (without `--`).')
         lines.append('  static const Map<String, Color> colors = {')
-        lines += [f"    '{n}': {camel(n)}," for n in colors]
+        lines += [f"    '{n}': {camel(n) if n in RAFT_NAMED else value(n)}," for n in colors]
         lines.append('  };')
         lines.append('')
         lines.append('  /// Every shadow (`elevation-*`, `focus-ring`) keyed by CSS name.')
@@ -1522,7 +1526,7 @@ def emit_raft_tokens():
         lines.append('')
         lines.append('  /// Every dimension / font-weight token keyed by CSS name (px or CSS weight).')
         lines.append('  static const Map<String, double> metrics = {')
-        lines += [f"    '{n}': {camel(n)}," for n in metrics]
+        lines += [f"    '{n}': {camel(n) if n in RAFT_NAMED else value(n)}," for n in metrics]
         lines.append('  };')
         lines += ['}', '']
 
