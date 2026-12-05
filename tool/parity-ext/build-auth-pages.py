@@ -134,8 +134,8 @@ def wait(ms=150):
     return {'type': 'wait', 'ms': ms}
 
 
-def tap(key):
-    return {'type': 'tap', 'key': key}
+def tap(key, *, scroll=None):
+    return {'type': 'tap', 'key': key, **({'scroll': scroll} if scroll is not None else {})}
 
 
 def enter(key, value):
@@ -240,7 +240,7 @@ SURFACES = [
     dict(name='settings.account-password', view='settings', tab='account', pin=False, routeSet='ap-password', region='panel',
          title='Account: change password expanded', tall=True,
          web=[wait(800), click('role=button[name="Change Password"s]'), wait(300)],
-         android=[tap('account-change-password')]),
+         android=[tap('account-change-password', scroll='fully-visible')]),
     dict(name='settings.account-password-error', view='settings', tab='account', pin=False, routeSet='ap-password', region='panel',
          title='Account: change password, passwords differ', tall=True,
          web=[wait(800), click('role=button[name="Change Password"s]'),
