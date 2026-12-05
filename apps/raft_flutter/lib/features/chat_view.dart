@@ -2531,17 +2531,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       usesStructuredQuotes && presentationActive && canQuoteSource(w, message);
 
   ValueChanged<String> quoteSelectedText(RaftMessage message) {
-    final authority = workspaceAuthority(w);
-    final revision = bindingRevision;
-    final channelId = w.channel?.id;
+    final owner = (workspaceAuthority(w), bindingRevision, w.channel?.id);
+    bool current() =>
+        owner == (workspaceAuthority(w), bindingRevision, w.channel?.id);
     return (selected) {
-      if (!mounted ||
-          !presentationActive ||
-          authority != workspaceAuthority(w) ||
-          revision != bindingRevision ||
-          channelId != w.channel?.id) {
-        return;
-      }
+      if (!mounted || !presentationActive || !current()) return;
       if (!usesStructuredQuotes || raftQuoteShortId(message.id) == null) {
         composerHandle.quoteSelection(selected);
         return;
