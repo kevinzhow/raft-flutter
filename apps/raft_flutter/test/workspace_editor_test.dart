@@ -41,6 +41,44 @@ class _Client extends RaftClient {
   final sendEntered = Completer<void>();
   Completer<ComposerReceipt>? pendingReceipt;
   Map<String, dynamic> receipt = {};
+
+  /// Draft attachments discarded through `DELETE /attachments/<id>/draft`
+  /// (Web `discardDraftAttachment`); the server frees each reservation.
+  final discarded = <String>[];
+
+  @override
+  Future<dynamic> request(
+    String method,
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? query,
+    bool authorized = true,
+    bool retried = false,
+    UploadCancellation? cancellation,
+    void Function(int, int)? onSendProgress,
+    Map<String, dynamic>? headers,
+    bool acceptServerExit = false,
+    Duration? receiveTimeout,
+  }) async {
+    if (method == 'DELETE' && path.endsWith('/draft')) {
+      discarded.add(path);
+      return null;
+    }
+    return super.request(
+      method,
+      path,
+      data: data,
+      query: query,
+      authorized: authorized,
+      retried: retried,
+      cancellation: cancellation,
+      onSendProgress: onSendProgress,
+      headers: headers,
+      acceptServerExit: acceptServerExit,
+      receiveTimeout: receiveTimeout,
+    );
+  }
+
   @override
   Future<List<Map<String, dynamic>>> upload(
     String channelId,
@@ -620,8 +658,11 @@ void main() {
     final file = f.owner.uploads().single;
     expect(file.id, 'uploaded');
     expect(f.owner.uploadsReady(), isTrue);
-    f.owner.removeUpload(file);
+    // An uploaded file holds a server reservation: removing it gives that back
+    // first (W45-11-09) and leaves the row once the server has answered.
+    await f.owner.removeUpload(file);
     await f.composer.flushed;
+    expect(f.client.discarded, ['/attachments/uploaded/draft']);
     expect(f.owner.uploads(), isEmpty);
     expect(f.trace, isEmpty);
   });

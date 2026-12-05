@@ -24,6 +24,43 @@ class _Client extends RaftClient {
   final receipt =
       Completer<({RaftMessage message, Map<String, dynamic> receipt})>();
 
+  /// Draft attachments discarded through `DELETE /attachments/<id>/draft`
+  /// (Web `discardDraftAttachment`); the server frees each reservation.
+  final discarded = <String>[];
+
+  @override
+  Future<dynamic> request(
+    String method,
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? query,
+    bool authorized = true,
+    bool retried = false,
+    UploadCancellation? cancellation,
+    void Function(int, int)? onSendProgress,
+    Map<String, dynamic>? headers,
+    bool acceptServerExit = false,
+    Duration? receiveTimeout,
+  }) async {
+    if (method == 'DELETE' && path.endsWith('/draft')) {
+      discarded.add(path);
+      return null;
+    }
+    return super.request(
+      method,
+      path,
+      data: data,
+      query: query,
+      authorized: authorized,
+      retried: retried,
+      cancellation: cancellation,
+      onSendProgress: onSendProgress,
+      headers: headers,
+      acceptServerExit: acceptServerExit,
+      receiveTimeout: receiveTimeout,
+    );
+  }
+
   @override
   void connect() {}
 
@@ -143,7 +180,7 @@ void main() {
     expect(await sending, isFalse);
     await capture('failedWithNewText');
     w.saveDraft('');
-    w.removeUpload(w.uploads().single);
+    await w.removeUpload(w.uploads().single);
     await capture('clearedDraftKeepsRetry');
 
     final fixture = File('test/fixtures/composer/pre_m3_sql_payloads.json');
