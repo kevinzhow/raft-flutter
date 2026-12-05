@@ -268,14 +268,18 @@ class _WorkspaceViewState extends State<WorkspaceView>
   _WorkspaceViewState? get mobileHost =>
       widget.mobileHost as _WorkspaceViewState?;
   TaskSurfaceSeed? taskSeed;
+
+  /// Opens [row]'s task. [fromList] says it was asked for from a list of tasks
+  /// -- the Tasks page or a channel's Tasks card -- which is what may put it in
+  /// that page's own task slot instead of over the conversation.
   void openTaskSurface(
     Map<String, dynamic> row,
     Future<void> Function() reload, {
-    bool boardIntent = true,
+    bool fromList = true,
   }) {
     final host = mobileHost;
     if (host != null) {
-      host.openTaskSurface(row, reload, boardIntent: boardIntent);
+      host.openTaskSurface(row, reload, fromList: fromList);
       return;
     }
     final channelId = row['channelId'];
@@ -287,15 +291,21 @@ class _WorkspaceViewState extends State<WorkspaceView>
       reload,
     );
     final legacy = row['isLegacy'] == true;
-    final next = taskOpenLocation(w, row, boardIntent, wide).withQuery({
-      if (boardIntent) 'profile': null,
-      if (legacy || boardIntent)
-        'legacyTask': legacy ? '$channelId:$itemId' : null,
-      if (!legacy || boardIntent) 'task': legacy ? null : '$channelId:$itemId',
-      if (legacy && boardIntent) 'thread': null,
+    // Every entry point opens a task the same way: the Tasks page, a channel's
+    // Tasks card (ChannelTasksPanel.tsx:75) and a message's own task list
+    // (MessageItem.tsx:3453,4847) all open it through Web's `useOpenTask`
+    // (useOpenTask.ts:37-46), which closes the profile beside it and the other
+    // kind of task view with it -- a pre-thread task takes the read-only panel
+    // and closes the discussion open under it, any other task opens its own
+    // conversation and closes that panel.
+    final next = taskOpenLocation(w, row, fromList, wide).withQuery({
+      'profile': null,
+      'legacyTask': legacy ? '$channelId:$itemId' : null,
+      'task': legacy ? null : '$channelId:$itemId',
+      if (legacy) 'thread': null,
     });
     if (!wide) {
-      // Board arbitration clears a profile/legacy thread before the new page.
+      // The open above clears a profile/legacy thread before the new page.
       // Back must return to that accepted list, not revive a discarded panel.
       if (w.location.task == null && w.location.legacyTask == null) {
         final base = next.withQuery({'task': null, 'legacyTask': null});
@@ -310,14 +320,14 @@ class _WorkspaceViewState extends State<WorkspaceView>
         kind: w.location.panelNavigationKindTo(next),
       );
     }
-    if (legacy && boardIntent) w.closeThread(navigate: false);
+    if (legacy) w.closeThread(navigate: false);
     w.notifyListeners();
   }
 
   void openMessageTaskSurface(
     Map<String, dynamic> row,
     Future<void> Function() reload,
-  ) => openTaskSurface(row, reload, boardIntent: false);
+  ) => openTaskSurface(row, reload, fromList: false);
 
   String? lastAuthority, lastChannelId;
   Map<String, dynamic>? lastChannelAuthority;
