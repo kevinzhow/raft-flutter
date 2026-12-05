@@ -375,57 +375,60 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
-    final (workspace, api) = await pageFixture(tester);
-    workspace
-      ..mobileNavigation = true
-      ..channel = null
-      ..section = 'home';
-    api.routes['GET /channels/external-availability'] = (_) => {
-      'freeLimitReached': false,
-    };
-    await mountPage(tester, workspace, false, width: 390, height: 844);
-    addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
-    await tester.tap(find.bySemanticsLabel('Create Channel').hitTestable());
-    await tester.pumpAndSettle();
+    try {
+      final (workspace, api) = await pageFixture(tester);
+      workspace
+        ..mobileNavigation = true
+        ..channel = null
+        ..section = 'home';
+      api.routes['GET /channels/external-availability'] = (_) => {
+        'freeLimitReached': false,
+      };
+      await mountPage(tester, workspace, false, width: 390, height: 844);
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      await tester.tap(find.bySemanticsLabel('Create Channel').hitTestable());
+      await tester.pumpAndSettle();
 
-    final name = _key('create-channel-name');
-    final form = find.byType(CreateChannelDialog);
-    final description = find
-        .descendant(of: form, matching: find.byType(EditableText))
-        .at(1);
-    final close = find.descendant(
-      of: _key('raft-form-sheet-head'),
-      matching: find.bySemanticsLabel('Close'),
-    );
-    final keep = find.text('Keep Editing');
-    await tester.enterText(name, 'unsaved-room');
-    await tester.enterText(description, 'An unsaved description');
-    await tester.tap(find.widgetWithText(RaftButton, 'Next'));
-    await tester.pumpAndSettle();
-    expect(find.text('Add people to #unsaved-room'), findsOneWidget);
+      final name = _key('create-channel-name');
+      final form = find.byType(CreateChannelDialog);
+      final description = find
+          .descendant(of: form, matching: find.byType(EditableText))
+          .at(1);
+      final close = find.descendant(
+        of: _key('raft-form-sheet-head'),
+        matching: find.bySemanticsLabel('Close'),
+      );
+      final keep = find.text('Keep Editing');
+      await tester.enterText(name, 'unsaved-room');
+      await tester.enterText(description, 'An unsaved description');
+      await tester.tap(find.widgetWithText(RaftButton, 'Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add people to #unsaved-room'), findsOneWidget);
 
-    await tester.tap(close);
-    await tester.pumpAndSettle();
-    expect(keep, findsOneWidget);
-    await tester.tap(keep);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Back').hitTestable());
-    await tester.pumpAndSettle();
-    expect(find.text('unsaved-room'), findsOneWidget);
-    expect(find.text('An unsaved description'), findsOneWidget);
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(keep, findsOneWidget);
+      await tester.tap(keep);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Back').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('unsaved-room'), findsOneWidget);
+      expect(find.text('An unsaved description'), findsOneWidget);
 
-    await tester.tap(close);
-    await tester.pumpAndSettle();
-    expect(keep, findsOneWidget);
-    await tester.tap(keep);
-    await tester.pumpAndSettle();
-    await tester.enterText(name, '');
-    await tester.enterText(description, '');
-    await tester.pumpAndSettle();
-    await tester.tap(close);
-    await tester.pumpAndSettle();
-    expect(keep, findsNothing);
-    expect(form, findsNothing);
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(keep, findsOneWidget);
+      await tester.tap(keep);
+      await tester.pumpAndSettle();
+      await tester.enterText(name, '');
+      await tester.enterText(description, '');
+      await tester.pumpAndSettle();
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(keep, findsNothing);
+      expect(form, findsNothing);
+    } finally {
+      semantics.dispose();
+    }
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }
