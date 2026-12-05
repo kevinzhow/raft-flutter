@@ -251,14 +251,17 @@ class RaftListRow extends StatelessWidget {
   Widget _recipeBody(BuildContext context, RaftInteractionState interaction) {
     final t = RaftTokens.of(context);
     final tokens = t.recipeTokens;
+    final touch = RaftInteraction.of(context).touch;
     final states = t.recipeStates(
       hovered: interaction.hovered,
       pressed: interaction.pressed,
       focusVisible: interaction.focusVisible,
       disabled: disabled,
       responsive: true,
-      pointerCoarse: RaftInteraction.of(context).touch,
+      pointerCoarse: touch,
       extra: {
+        // ListRow's pointer density also applies below the desktop breakpoint.
+        if (!touch) 'pointer-fine',
         if (selected) 'data-selected',
         if (tone != RaftListRowTone.normal) 'data-tone=${tone.name}',
         if (tone != RaftListRowTone.normal)
