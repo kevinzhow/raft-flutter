@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
+import 'package:raft_flutter/data/feature_flag_client_facts.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/activity_rollout_flags.dart';
 import 'package:raft_flutter/features/resource_view.dart';
@@ -23,15 +24,29 @@ Finder _taskOption(String field, String value) => find.descendant(
 class _Client extends RaftClient {
   _Client()
     : super(origin: 'https://fixture.test', sessionStore: MemorySessionStore());
+  static const _evaluateFlags = '/feature-flags/evaluate';
   final mutations = <({String path, dynamic data})>[];
 
-  /// [mutations] without flag reads: the Tasks page asks for task v2 as Web's
-  /// does (v1.24 TasksRoute.tsx:88 useServerFeatureFlag, which POSTs
-  /// /feature-flags/evaluate on first ask: serverFeatureFlags.ts:4-5, 589).
+  /// Flag evaluations use POST to read rollout state.
   List<({String path, dynamic data})> get writes => [
     for (final m in mutations)
-      if (m.path != '/feature-flags/evaluate') m,
+      if (m.path != _evaluateFlags) m,
   ];
+
+  void expectActivityRollouts() {
+    final evaluations = mutations
+        .where((request) => request.path == _evaluateFlags)
+        .map((request) => request.data as Map<String, dynamic>);
+    expect(evaluations.map((data) => data['serverId']), everyElement('s'));
+    expect(
+      evaluations.expand((data) => data['keys'] as List),
+      unorderedEquals([
+        ...ActivityRolloutFlags.keys,
+        RaftFeatureFlags.toAnswerList,
+      ]),
+    );
+  }
+
   @override
   Future<dynamic> request(
     String method,
@@ -327,12 +342,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Mark as Done'));
     await t.pumpAndSettle();
-    // Activity owns its layout flag query; an invalid frontier must still
-    // produce no Done (or other storage-domain) write.
-    expect(c.mutations, hasLength(1));
-    expect(c.mutations.single.path, '/feature-flags/evaluate');
-    expect(c.mutations.single.data['keys'], ActivityRolloutFlags.keys);
-    expect(c.mutations.single.data['serverId'], 's');
+    c.expectActivityRollouts();
+    expect(c.writes, isEmpty);
     expect(
       find.text('Refresh Activity before marking this conversation done.'),
       findsOneWidget,
@@ -383,32 +394,28 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Follow'));
       await t.pumpAndSettle();
-      expect(c.mutations.last.path, '/channels/threads/follow');
-      expect(c.mutations.last.data, {'parentMessageId': 'p'});
+      expect(c.writes.single.path, '/channels/threads/follow');
+      expect(c.writes.single.data, {'parentMessageId': 'p'});
       // Touch exposes Done through the real row menu.
       await t.longPress(find.byType(RaftInboxItem));
       await t.pumpAndSettle();
       await t.tap(find.text('Mark as Done'));
       await t.pumpAndSettle();
-      // Source inboxStore1427–1441 performs Done, starts a human-self read-all,
-      // and owns one awaited refresh. Preserve the exact storage-domain write.
-      expect(c.mutations.map((m) => m.path), [
-        '/feature-flags/evaluate',
+      // Web inboxStore performs Done, starts a thread read-all, and owns the
+      // awaited refresh.
+      c.expectActivityRollouts();
+      final writes = c.writes;
+      expect(writes.map((m) => m.path), [
         '/channels/threads/follow',
         '/channels/threads/done',
         '/channels/t/read-all',
       ]);
-      expect(c.mutations.first.data['keys'], ActivityRolloutFlags.keys);
-      expect(c.mutations.first.data['serverId'], 's');
-      final done = c.mutations[c.mutations.length - 2];
-      expect(done.path, '/channels/threads/done');
-      expect(done.data, {
+      expect(writes[1].data, {
         'threadChannelId': 't',
         'throughActivitySeq': '12',
         'frontierSpace': 'storage',
       });
-      expect(c.mutations.last.path, '/channels/t/read-all');
-      expect(c.mutations.last.data, isNull);
+      expect(writes.last.data, isNull);
     },
   );
   testWidgets('late people lookup cannot repopulate a revoked sender menu', (
