@@ -12,6 +12,7 @@ import '../platform/content_coordinator.dart';
 import '../platform/content_links.dart';
 import '../platform/content_target.dart';
 import 'apps_route.dart';
+import 'mobile_workspace_pages.dart' show backMobilePage;
 import 'quick_switcher.dart';
 import 'quick_switcher_host.dart';
 import 'resource_search.dart';
@@ -35,6 +36,15 @@ Future<void> visitWorkspaceHistory(
   final previous = w.location;
   if (!history.visit(index)) return;
   await followHistoryEntry(w, previous);
+}
+
+/// Leaves the task open over a page: its own history entry goes, so what the
+/// page showed before it comes back. Both the shell's panel order and a pane
+/// that covers the conversation back out of a task this way.
+void leaveOpenTask(WorkspaceController w, {required bool compact}) {
+  final previous = w.location;
+  compact ? backMobilePage(w.navigation) : w.navigation.back();
+  unawaited(followHistoryEntry(w, previous));
 }
 
 /// After a Back or Forward moved the location away from [previous] (an
