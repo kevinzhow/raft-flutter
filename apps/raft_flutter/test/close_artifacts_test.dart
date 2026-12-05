@@ -71,6 +71,30 @@ void main() {
             : null,
       );
     },
+    'artifact-details': (t, size) async {
+      await _openViewer(t, size, card: {'settled': null});
+      final trigger = find.byKey(const ValueKey('artifact-details-trigger'));
+      if (trigger.hitTestable().evaluate().isEmpty) {
+        // A phone head folds the Details into ⋯.
+        await tapAndSettle(t, _menuTrigger);
+        await tapAndSettle(t, find.text('Details').hitTestable());
+      } else {
+        await tapAndSettle(t, trigger.hitTestable());
+      }
+      final status = find.byKey(const ValueKey('artifact-details-status'));
+      final sheet = size.width < RaftLayoutMetrics.desktopBreakpoint;
+      return SurfaceProbe(
+        isOpen: () => _viewerChildIsOpen(status),
+        x: find.descendant(
+          of: find.ancestor(of: status, matching: find.byType(RaftDialog)),
+          matching: anyX,
+        ),
+        scrim: const Offset(6, 6),
+        dragHandle: sheet
+            ? find.byKey(const ValueKey('raft-sheet-handle'))
+            : null,
+      );
+    },
   };
   registerCloseTests(artifactSurfaces, harness);
   registerNoScrimTests(artifactSurfaces, harness);
@@ -84,7 +108,22 @@ bool _viewerChildIsOpen(Finder child) {
   return open;
 }
 
+final _menuTrigger = find
+    .byKey(const ValueKey('artifact-viewer-menu-trigger'))
+    .hitTestable();
+
 Future<void> _openViewerAction(WidgetTester t, Size size, String label) async {
+  await _openViewer(t, size);
+  await tapAndSettle(t, _menuTrigger);
+  await tapAndSettle(t, find.text(label).hitTestable());
+}
+
+/// Opens the Viewer on a text Artifact; [card] overrides fields of its card.
+Future<void> _openViewer(
+  WidgetTester t,
+  Size size, {
+  Map<String, Object?> card = const {},
+}) async {
   // Each dismissal keeps the Viewer alive. Start again from its entry point.
   await t.pumpWidget(const SizedBox.shrink());
   const artifact = '/artifacts/$artifactId';
@@ -107,7 +146,10 @@ Future<void> _openViewerAction(WidgetTester t, Size size, String label) async {
   });
   client.answers.addAll({
     'GET $artifact': (_) => artifactViewerJson(
-      card: artifactCardJson(kind: 'text'),
+      card: {
+        ...artifactCardJson(kind: 'text'),
+        ...card,
+      },
       files: [
         {'path': 'probe.txt', 'kind': 'text', 'entry': true},
       ],
@@ -125,9 +167,4 @@ Future<void> _openViewerAction(WidgetTester t, Size size, String label) async {
       openWorkspaceArtifact(context, w, const ArtifactLinkTarget(artifactId)),
     ),
   );
-  await tapAndSettle(
-    t,
-    find.byKey(const ValueKey('artifact-viewer-menu-trigger')).hitTestable(),
-  );
-  await tapAndSettle(t, find.text(label).hitTestable());
 }
