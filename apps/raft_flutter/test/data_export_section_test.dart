@@ -1068,6 +1068,42 @@ void main() {
         findsNothing,
       );
     });
+
+    testWidgets('Settings closed while the link was being asked for: no '
+        'save dialog opens', (t) async {
+      final answered = Completer<(int, Object?)>();
+      final (files, _, picked) = _files();
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) => answered.future,
+      });
+      await _pump(t, w, files: files);
+      await t.tap(_download(1));
+      await t.pump();
+      await _pump(t, w, files: files, shown: false);
+      answered.complete((200, {'url': 'https://store.invalid/one.zip'}));
+      await _until(t, () => picked.isNotEmpty);
+      expect(picked, isEmpty);
+    });
+
+    testWidgets('another account signed in while the link was being asked '
+        'for: no save dialog opens for it', (t) async {
+      late final _Client client;
+      final answered = Completer<(int, Object?)>();
+      final (files, _, picked) = _files();
+      final (w, made, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) => answered.future,
+      });
+      client = made;
+      await _pump(t, w, files: files);
+      await t.tap(_download(1));
+      await t.pump();
+      client.user = RaftRecord({'id': 'u-2', 'name': 'eli'});
+      answered.complete((200, {'url': 'https://store.invalid/one.zip'}));
+      await _until(t, () => picked.isNotEmpty);
+      expect(picked, isEmpty);
+    });
   });
 
   group('what a download answer may be', () {});
