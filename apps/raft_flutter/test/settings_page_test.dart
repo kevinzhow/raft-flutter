@@ -47,6 +47,45 @@ class _Client extends RaftClient {
 }
 
 void main() {
+  testWidgets('settings content follows narrow and wide input insets', (
+    tester,
+  ) async {
+    const bodyKey = ValueKey('account-body');
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final (width, platform, inset) in [
+      (390.0, TargetPlatform.android, 16.0),
+      (1280.0, TargetPlatform.linux, 16.0),
+      (1280.0, TargetPlatform.android, 20.0),
+    ]) {
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: raftTheme().copyWith(platform: platform),
+          home: Scaffold(
+            body: RaftSettingsPage(
+              destinations: [
+                RaftSettingsDestination(
+                  'account',
+                  'Account',
+                  RaftGlyph.user,
+                  (_) => const SizedBox(key: bodyKey, height: 20),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final frame = tester.getRect(find.byType(RaftSettingsPanelFrame));
+      final body = tester.getRect(find.byKey(bodyKey));
+      expect(body.left - frame.left, inset);
+      expect(frame.right - body.right, inset);
+    }
+  });
+
   testWidgets('360px settings selects the appearance mode', (tester) async {
     tester.view.physicalSize = const Size(360, 844);
     tester.view.devicePixelRatio = 1;
