@@ -654,7 +654,7 @@ void main() {
     testWidgets('the save dialog closed: nothing downloaded, nothing said', (
       t,
     ) async {
-      final (files, dir, _) = _files(cancelled: true);
+      final (files, dir, picked) = _files(cancelled: true);
       final (w, _, _) = _workspace({
         'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
         'POST /me/data-exports/$_exportId/download': (_) =>
@@ -662,7 +662,10 @@ void main() {
       });
       await _pump(t, w, files: files);
       await t.tap(_download(1));
+      // The answer is read as a stream, which runs on the real event loop.
+      await _until(t, () => picked.isNotEmpty);
       await t.pumpAndSettle();
+      expect(picked, hasLength(1));
       expect(dir.listSync(), isEmpty);
       expect(find.textContaining('Saved'), findsNothing);
       expect(find.textContaining("Couldn't download it"), findsNothing);
@@ -1109,6 +1112,88 @@ void main() {
   });
 
   group('what a download answer may be', () {
+    testWidgets('a proxy answered with a web page: nothing is saved, and the '
+        'row says it could not download', (t) async {
+      final (files, _, picked) = _files();
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) => (
+          200,
+          ResponseBody.fromString(
+            '<html><body>Proxy Error</body></html>',
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['text/html'],
+            },
+          ),
+        ),
+      });
+      await _pump(t, w, files: files);
+      await t.tap(_download(1));
+      await _until(
+        t,
+        () =>
+            find.text("Couldn't download it. Try again.").evaluate().isNotEmpty,
+      );
+      expect(picked, isEmpty);
+      expect(find.textContaining('Saved'), findsNothing);
+      expect(find.text("Couldn't download it. Try again."), findsOne);
+    });
+
+    testWidgets('a link sent with a space before it is still the link', (
+      t,
+    ) async {
+      final zip = Uint8List.fromList([0x50, 0x4b, 0x03, 0x04, 7]);
+      final store = _StoreAdapter(zip);
+      final (files, _, _) = _files(store: store);
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) => (
+          200,
+          ResponseBody.fromString(
+            ' {"url":"https://store.invalid/one.zip"}',
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/json; charset=utf-8'],
+            },
+          ),
+        ),
+      });
+      await _pump(t, w, files: files);
+      await t.tap(_download(1));
+      await _until(t, () => store.urls.isNotEmpty);
+      expect(store.urls, ['https://store.invalid/one.zip']);
+    });
+
+    testWidgets('leaving the page while the server streams the zip stops '
+        'the stream there', (t) async {
+      var stopped = false;
+      final body = StreamController<Uint8List>(onCancel: () => stopped = true);
+      addTearDown(body.close);
+      body.add(Uint8List.fromList([0x50, 0x4b, 0x03, 0x04]));
+      final (files, _, _) = _files();
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+        'POST /me/data-exports/$_exportId/download': (_) => (
+          200,
+          ResponseBody(
+            body.stream,
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/zip'],
+              Headers.contentLengthHeader: ['${1 << 30}'],
+            },
+          ),
+        ),
+      });
+      await _pump(t, w, files: files);
+      await t.tap(_download(1));
+      await _until(t, () => body.hasListener);
+      await t.pumpWidget(const SizedBox());
+      await _until(t, () => stopped);
+      expect(stopped, isTrue);
+    });
+
     testWidgets('on Android, a part cut off on the way leaves no empty or '
         'half file where the person chose to save it', (t) async {
       final channel = <String>[];

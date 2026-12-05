@@ -16,6 +16,7 @@
 // And the owner's switch: GET/PATCH /api/servers/:id/data-export-settings.
 // No `X-Server-Id` on the personal mount: a personal export is the person's,
 // not a server's, so a server switch must not fence it.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -331,6 +332,7 @@ class ServerDataExportSettings {
 
 /// Where a volume's bytes are: behind a short-lived link that object storage
 /// signed, or in the answer itself (a server that keeps files on its own disk).
+/// The answer's `Content-Type` says which (Web `downloadDataExportVolume`).
 sealed class DataExportDownload {
   const DataExportDownload();
 }
@@ -340,9 +342,11 @@ class DataExportDownloadLink extends DataExportDownload {
   final String url;
 }
 
-class DataExportDownloadBytes extends DataExportDownload {
-  const DataExportDownloadBytes(this.bytes);
-  final Uint8List bytes;
+/// The zip itself, as it arrives: up to 1 GiB, so it is written somewhere
+/// as it comes, never held whole. Stopping the download ends the stream.
+class DataExportDownloadStream extends DataExportDownload {
+  const DataExportDownloadStream(this.bytes);
+  final Stream<Uint8List> bytes;
 }
 
 /// Why a request was refused, in the words the dialog needs.
@@ -435,6 +439,9 @@ String dataExportFileName(
       ? 'raft-export-${mount.who}-$day-$volume.zip'
       : 'raft-export-${mount.who}-$day.zip';
 }
+
+/// The most a download's JSON answer (the signed link) may be.
+const _linkAnswerLimit = 64 * 1024;
 
 extension RaftDataExports on RaftClient {
   Future<dynamic> _read(DataExportMount mount, String path) {
@@ -543,24 +550,47 @@ extension RaftDataExports on RaftClient {
   );
 
   /// Where one volume of a ready export is. Object storage answers a link
-  /// that works for five minutes; a server that keeps files on its own disk
-  /// streams the zip, so the answer is read as bytes either way and told
-  /// apart by its first byte: a zip starts with `PK`, never with `{`.
+  /// that works for five minutes, as JSON; a server that keeps files on its
+  /// own disk answers the zip. Anything else (a proxy's error page) is
+  /// neither, and is refused rather than saved as a zip. [cancellation]
+  /// stops the request, and the zip's stream while it is being read.
   Future<DataExportDownload> downloadDataExportVolume(
     DataExportMount mount,
     String id,
-    int volume,
-  ) async {
-    final bytes = await postBytes(
+    int volume, {
+    UploadCancellation? cancellation,
+  }) async {
+    final answer = await postStream(
       '${mount.base}/${Uri.encodeComponent(id)}/download',
       data: {'volume': volume},
       forServer: mount.serverId,
       waitOut429: false,
+      cancellation: cancellation,
     );
-    if (bytes.isEmpty || bytes.first != 0x7b) {
-      return DataExportDownloadBytes(bytes);
+    final type = (answer.headers['content-type']?.firstOrNull ?? '')
+        .toLowerCase();
+    if (type.startsWith('application/zip') ||
+        type.startsWith('application/octet-stream')) {
+      return DataExportDownloadStream(answer.stream);
     }
-    final body = jsonDecode(utf8.decode(bytes));
+    if (!type.startsWith('application/json')) {
+      unawaited(answer.stream.listen(null).cancel());
+      throw const RaftApiException('The server did not return a file.');
+    }
+    // A link is a few hundred bytes; a body far past that is not one.
+    final read = BytesBuilder(copy: false);
+    await for (final chunk in answer.stream) {
+      read.add(chunk);
+      if (read.length > _linkAnswerLimit) {
+        throw const RaftApiException('The server did not return a file.');
+      }
+    }
+    final Object? body;
+    try {
+      body = jsonDecode(utf8.decode(read.takeBytes()));
+    } on FormatException {
+      throw const RaftApiException('The server did not return a file.');
+    }
     final url = body is Map ? body['url'] : null;
     final parsed = url is String ? Uri.tryParse(url) : null;
     final base = Uri.parse(origin);

@@ -2,6 +2,7 @@
 // server routes/dataExports.ts): the two mounts, the scopes as the server
 // parses them, the refusals the dialog words, and the two shapes a download
 // answers with (a signed link, or the zip itself).
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -461,17 +462,48 @@ void main() {
       );
     });
 
-    test('a server that streams the zip comes back as its bytes', () async {
+    test('a server that streams the zip comes back as that stream', () async {
       final zip = Uint8List.fromList([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]);
       final (client, adapter) = await _client((_) => (200, zip));
       adapter.contentType = 'application/zip';
       final answer = await client.downloadDataExportVolume(server, 'e1', 2);
       expect(adapter.calls.single.headers['X-Server-Id'], server.serverId);
       expect(adapter.calls.single.data, {'volume': 2});
-      expect(
-        answer,
-        isA<DataExportDownloadBytes>().having((b) => b.bytes, 'bytes', zip),
+      expect(answer, isA<DataExportDownloadStream>());
+      final streamed = await (answer as DataExportDownloadStream).bytes
+          .expand((chunk) => chunk)
+          .toList();
+      expect(streamed, zip);
+    });
+
+    test('stopped while the zip is coming: the stream ends there', () async {
+      final body = StreamController<Uint8List>();
+      addTearDown(body.close);
+      body.add(Uint8List.fromList([0x50, 0x4b, 0x03, 0x04]));
+      final (client, adapter) = await _client(
+        (_) => (
+          200,
+          ResponseBody(
+            body.stream,
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/zip'],
+            },
+          ),
+        ),
       );
+      final stop = UploadCancellation();
+      final answer = await client.downloadDataExportVolume(
+        personal,
+        'e1',
+        1,
+        cancellation: stop,
+      ) as DataExportDownloadStream;
+      final read = answer.bytes.toList();
+      await Future<void>.delayed(Duration.zero);
+      stop.cancel();
+      await expectLater(read, throwsA(isA<RaftApiException>()));
+      expect(body.hasListener, isFalse);
     });
 
     test(
@@ -514,6 +546,60 @@ void main() {
         );
       }
     });
+
+    test('a link with a space before it is still a link', () async {
+      final (client, _) = await _client(
+        (_) => (
+          200,
+          ResponseBody.fromString(
+            ' {"url":"https://exports.example.invalid/one.zip"}',
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/json; charset=utf-8'],
+            },
+          ),
+        ),
+      );
+      final answer = await client.downloadDataExportVolume(personal, 'e1', 1);
+      expect(
+        answer,
+        isA<DataExportDownloadLink>().having(
+          (l) => l.url,
+          'url',
+          'https://exports.example.invalid/one.zip',
+        ),
+      );
+    });
+
+    test('a web page a proxy answered with is not a zip', () async {
+      final (client, _) = await _client(
+        (_) => (
+          200,
+          ResponseBody.fromString(
+            '<html><body>Proxy Error</body></html>',
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['text/html'],
+            },
+          ),
+        ),
+      );
+      await expectLater(
+        client.downloadDataExportVolume(personal, 'e1', 1),
+        throwsA(isA<RaftApiException>()),
+      );
+    });
+
+    test(
+      'a part that takes minutes to arrive is not cut off at 30 s',
+      () async {
+        final zip = Uint8List.fromList([0x50, 0x4b, 0x03, 0x04]);
+        final (client, adapter) = await _client((_) => (200, zip));
+        adapter.contentType = 'application/zip';
+        await client.downloadDataExportVolume(personal, 'e1', 1);
+        expect(adapter.calls.single.receiveTimeout, Duration.zero);
+      },
+    );
 
     test('a refusal sent to a file request still says why', () async {
       // Dio hands a refused bytes request its body as bytes: the client reads

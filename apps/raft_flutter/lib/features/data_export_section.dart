@@ -6,7 +6,7 @@
 import 'dart:async';
 import 'dart:io' show Directory;
 
-import 'package:dio/dio.dart' show CancelToken, Dio;
+import 'package:dio/dio.dart' show Dio;
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -331,7 +331,9 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
 
   /// Stops the parts still coming when the row goes: their file would not be
   /// written (`authorized`), so the rest of a large archive is not fetched.
-  final cancel = CancelToken();
+  /// It stops the request, the zip a server streams, and a signed link's
+  /// transfer alike.
+  final cancellation = UploadCancellation();
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next download or delete starts; the row's state goes with the row.
   String? failure;
 
@@ -345,15 +347,21 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
     final identity = dataExportFence(w, widget.mount);
     bool current() =>
         mounted &&
-        !cancel.isCancelled &&
+        !cancellation.cancelled &&
         identity == dataExportFence(w, widget.mount);
     try {
       final answer = await w.client.downloadDataExportVolume(
         widget.mount,
         item.id,
         volume.index,
+        cancellation: cancellation,
       );
-      if (!current()) return;
+      if (!current()) {
+        if (answer case DataExportDownloadStream(:final bytes)) {
+          unawaited(bytes.listen(null).cancel());
+        }
+        return;
+      }
       final files = widget.files ?? dataExportFiles();
       final saved = switch (answer) {
         // Object storage signed a link that works for five minutes: the file
@@ -362,19 +370,20 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
           url: url,
           filename: name,
           mimeType: 'application/zip',
-          cancel: cancel,
+          cancel: cancellation.cancelToken,
           authorized: current,
           onProgress: (_, _) {},
         ),
-        // A server that keeps files on its own disk streamed the zip itself.
-        DataExportDownloadBytes(:final bytes) => await files.saveBytes(
+        // A server that keeps files on its own disk streams the zip itself:
+        // it is written as it comes, then saved where the person chooses.
+        DataExportDownloadStream(:final bytes) => await files.saveStream(
           bytes: bytes,
           filename: name,
           mimeType: 'application/zip',
           authorized: current,
         ),
       };
-      if (!current()) return;
+      if (!mounted || !current()) return;
       // Null is the save dialog closed: nothing downloaded, nothing to say.
       if (saved != null) {
         showRaftToast(
@@ -406,7 +415,7 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
 
   @override
   void dispose() {
-    cancel.cancel();
+    cancellation.cancel();
     super.dispose();
   }
 
