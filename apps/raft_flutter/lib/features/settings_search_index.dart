@@ -64,8 +64,7 @@ const settingsSearchIndex = <SettingsSearchEntry>[
     id: 'sign-out',
     page: 'account',
     name: 'Sign out',
-    description:
-        'Sign out of this browser. Your account and data stay; you can sign back in any time.',
+    description: 'Sign out of this browser. Your account and data stay; you can sign back in any time.',
     section: 'Session',
     aliases: ['log out', 'logout', 'sign off'],
     aliasesZh: ['退出登录', '登出', '注销'],
@@ -74,8 +73,7 @@ const settingsSearchIndex = <SettingsSearchEntry>[
     id: 'delete-account',
     page: 'account',
     name: 'Delete account',
-    description:
-        'Sign out everywhere and schedule your account for deletion. You can cancel until the date it\'s deleted.',
+    description: 'Sign out everywhere and schedule your account for deletion. You can cancel until the date it\'s deleted.',
     section: 'Danger zone',
     aliases: ['remove account', 'close account'],
     aliasesZh: ['删除账号', '注销账号'],
@@ -258,8 +256,7 @@ const settingsSearchIndex = <SettingsSearchEntry>[
     id: 'notification-followed-thread-replies',
     page: 'notifications',
     name: 'Replies in threads I follow',
-    description:
-        'Off: a reply in a thread or task you follow notifies you only when it @mentions you. The thread stays in Activity.',
+    description: 'Off: a reply in a thread or task you follow notifies you only when it @mentions you. The thread stays in Activity.',
     section: 'All devices',
     aliases: [
       'thread notifications',
@@ -313,8 +310,7 @@ const settingsSearchIndex = <SettingsSearchEntry>[
     id: 'public-access',
     page: 'server',
     name: 'Make this server public',
-    description:
-        'Anyone can read the channels listed below, without signing in or being invited.',
+    description: 'Anyone can read the channels listed below, without signing in or being invited.',
     section: 'Public access',
     aliases: ['public', 'share', 'guest'],
     aliasesZh: ['公开访问', '公开', '分享', '游客'],
@@ -323,8 +319,7 @@ const settingsSearchIndex = <SettingsSearchEntry>[
     id: 'leave-server',
     page: 'server',
     name: 'Leave server',
-    description:
-        'You will lose access to this server\'s channels and DMs. You can rejoin if invited again.',
+    description: 'You will lose access to this server\'s channels and DMs. You can rejoin if invited again.',
     section: 'Danger zone',
     aliases: ['leave', 'quit'],
     aliasesZh: ['退出服务器', '离开'],
