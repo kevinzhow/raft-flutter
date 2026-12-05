@@ -21,7 +21,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../../data/workspace_controller.dart';
 import '../task_content_slot.dart' show TaskSlotRow;
 import '../task_status_request.dart';
-import '../task_v2_mode.dart' show taskV2StatusOptions;
+import '../task_v2_mode.dart' show taskStatusOptions;
 import 'task_board_keyboard_drag.dart';
 import 'task_card_facts.dart';
 import 'tasks_page_model.dart';
@@ -65,7 +65,7 @@ bool canEditTaskStatus(Map<String, dynamic> task) => raftAuthorizeTaskWrite(
 /// (Web `allowedDropStatuses`).
 Set<String> allowedDropStatuses(Map<String, dynamic> task) {
   if (!canEditTaskStatus(task)) return const {};
-  return {'${task['status']}', ...taskV2StatusOptions(task, true)};
+  return {'${task['status']}', ...taskStatusOptions(task)};
 }
 
 class TasksBoardView extends StatefulWidget {
@@ -895,7 +895,7 @@ class _BoardCardState extends State<_BoardCard> {
       current: w.currentTaskId == taskId,
       onTap: interactive ? () => board.tapCard(task) : null,
       // The lifted copy shows the editable chip too (Web's overlay card).
-      statusOptions: editable ? taskV2StatusOptions(task, true) : const [],
+      statusOptions: editable ? taskStatusOptions(task) : const [],
       onStatus: editable
           ? interactive
                 ? (next) => unawaited(board.chipStatus(task, next))

@@ -14,7 +14,6 @@ import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'create_task_channel.dart';
 import 'create_task_message_dialog.dart';
-import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 
 /// Task v2 "Create task from message" (Web CreateTaskSourceMessage): the
 /// tasks hang under this message (`sourceMessageId`).
@@ -59,8 +58,8 @@ class CreateTaskDialog extends StatefulWidget {
   final Future<void> Function()? onCreated;
   final CreateTaskSourceMessage? sourceMessage;
 
-  /// Task v2 without a source message: a task is a message the person sends
-  /// (Web CreateTaskDialog picks CreateTaskMessageDialog).
+  /// Without a source message a task is a message the person sends (Web
+  /// CreateTaskDialog.tsx:50 picks CreateTaskMessageDialog).
   static Widget forChannel({
     required WorkspaceController controller,
     String? channelId,
@@ -68,7 +67,7 @@ class CreateTaskDialog extends StatefulWidget {
     Future<void> Function()? onCreated,
     void Function(List<Map<String, dynamic>> created)? onCreatedTasks,
     CreateTaskSourceMessage? sourceMessage,
-  }) => sourceMessage == null && TaskV2ConversationsFlag.of(controller).enabled
+  }) => sourceMessage == null
       ? CreateTaskMessageDialog(
           controller: controller,
           channelId: channelId,
@@ -124,9 +123,8 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   /// "Pick a channel": said under the field until a channel is picked.
   final channelRequired = CauseNotice();
 
-  /// Task v2: the status the tasks start in (Web useCreateTaskStatus).
+  /// The status the tasks start in (Web useCreateTaskStatus).
   String status = 'todo';
-  bool get taskV2 => TaskV2ConversationsFlag.of(widget.controller).enabled;
 
   /// A failed submit (server text or lost channel access); the next submit
   /// clears it.
@@ -213,8 +211,8 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                 if (source != null) 'sourceMessageId': source.id,
               },
           ],
-          // Web createTasks: task v2 sends the create status.
-          if (taskV2) 'status': status,
+          // Web createTasks (CreateTaskDialog.tsx:121) sends the status.
+          'status': status,
         },
       );
       if (!mounted) return;
@@ -260,7 +258,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
     }),
     sourceSender: widget.sourceMessage?.senderName,
     sourceText: widget.sourceMessage?.text,
-    status: taskV2 ? status : null,
+    status: status,
     onStatusChanged: (next) => setState(() => status = next),
   );
 }

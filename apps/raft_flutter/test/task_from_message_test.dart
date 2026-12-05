@@ -1,7 +1,8 @@
-// Server v1.24.0 task v2 (`task_v2_conversations_v0`): POST
-// /tasks/convert-message answers 409 `task_v2_use_create`; Web MessageItem
-// offers "Create task from message" instead, a CreateTaskDialog whose tasks
-// hang under the message (`POST /tasks/channel/:id`, `sourceMessageId`).
+// Web MessageItem (MessageItem.tsx:5169) offers "Create task from message",
+// a CreateTaskDialog whose tasks hang under the message (`POST
+// /tasks/channel/:id`, `sourceMessageId`). A message is never "converted":
+// POST /tasks/convert-message answers 409 `task_v2_use_create`, and no
+// client sends it.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -147,54 +148,26 @@ Future<void> _createFromDialog(WidgetTester t, _Adapter a) async {
 }
 
 void main() {
-  testWidgets('task v2: 409 task_v2_use_create creates the task from the '
-      'message', (t) async {
+  testWidgets('the menu creates the task from the message, never converts, '
+      'and asks the server about no flag', (t) async {
     final (w, a) = (await t.runAsync(_fixture))!;
     addTearDown(w.dispose);
     await _openMenu(t, w);
-    await t.tap(find.text('Convert to task'));
-    await _settle(t);
-    expect(
-      a.calls.where((c) => c.path == '/tasks/convert-message'),
-      hasLength(1),
-    );
-    await _createFromDialog(t, a);
-    await t.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('task v2 flag on: the menu creates from the message, never '
-      'converts', (t) async {
-    final (w, a) = (await t.runAsync(_fixture))!;
-    addTearDown(w.dispose);
-    a.routes['POST /feature-flags/evaluate'] = (_) => (
-      200,
-      {
-        'evaluations': [
-          {'key': 'task_v2_conversations_v0', 'enabled': true},
-        ],
-      },
-    );
-    await _openMenu(t, w);
-    // The chat reads the server's flag once when it shows the channel (Web
-    // useServerFeatureFlag); building the menu itself sends nothing. On a
-    // task v2 server the menu creates from the message and never converts.
-    final evaluations = a.calls.where(
-      (c) => c.path == '/feature-flags/evaluate',
-    );
-    expect(evaluations, hasLength(1));
-    expect(
-      (evaluations.single.data as Map)['keys'],
-      unorderedEquals(['task_v2_conversations_v0']),
-    );
     expect(find.text('Convert to task'), findsNothing);
     await t.tap(find.text('Create task from message'));
     await _settle(t);
     await _createFromDialog(t, a);
     expect(a.calls.where((c) => c.path == '/tasks/convert-message'), isEmpty);
-    expect(
-      a.calls.where((c) => c.path == '/feature-flags/evaluate'),
-      hasLength(1),
-    );
+    // task_v2_conversations_v0 is retired: nothing evaluates it (the chat
+    // asked for it once per channel before).
+    for (final call in a.calls.where(
+      (c) => c.path == '/feature-flags/evaluate',
+    )) {
+      expect(
+        (call.data as Map)['keys'],
+        isNot(contains('task_v2_conversations_v0')),
+      );
+    }
     await t.pumpWidget(const SizedBox());
   });
 }

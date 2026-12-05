@@ -94,6 +94,61 @@ void main() {
     expect(opened, ['b']);
   });
 
+  testWidgets('the box measures its own content where the slot leaves the '
+      'width open, assignee and count included', (t) async {
+    // A message's footer offers a loose width, so the box sizes itself by its
+    // rows (IntrinsicWidth): no part of a row may read its own box to decide
+    // what to draw, or the row reports no width and its text truncates away.
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(
+          body: RaftDensityScope(
+            density: RaftDensity.desktop,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  RaftTaskChipList(
+                    tasks: [
+                      RaftTaskChipRow(
+                        id: 'a',
+                        number: 11,
+                        title: 'Write the notes',
+                        status: 'todo',
+                        replyCount: 3,
+                        unread: true,
+                        assigneeName: 'Bob',
+                      ),
+                    ],
+                    onOpen: null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(t.takeException(), isNull);
+    final box = t.getSize(find.byKey(const ValueKey('message-task-chip-list')));
+    expect(box.width, greaterThanOrEqualTo(320));
+    expect(box.width, lessThan(800), reason: 'sized by content, not the slot');
+    // The assignee keeps room for its avatar, its gap and its name.
+    expect(find.text('Bob'), findsOneWidget);
+    final assignee = t.getSize(
+      find.byKey(const ValueKey('message-task-chip-assignee')),
+    );
+    expect(assignee.width, greaterThan(26));
+    expect(
+      t.getSize(find.text('Bob')).width,
+      greaterThan(0),
+      reason: 'a name truncated to nothing means the row measured as 0 wide',
+    );
+  });
+
   testWidgets('the head editor: Enter saves, Esc cancels, a blank title is '
       "refused, someone else's edit warns before it is replaced", (t) async {
     final saves = <String>[];

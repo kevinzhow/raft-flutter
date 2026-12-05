@@ -88,14 +88,12 @@ abstract final class ChannelSideCards {
     return null;
   }
 
-  /// Task v2 on and a conversation that can have cards (not a thread).
-  static bool enabled(WorkspaceController w) =>
-      conversation(w) != null && ChannelSideFlags.of(w).taskV2;
+  /// A conversation that can have cards (not a thread).
+  static bool enabled(WorkspaceController w) => conversation(w) != null;
 
   static bool isOpen(WorkspaceController w, ChannelSideCard card) {
     final target = conversation(w);
     return target != null &&
-        ChannelSideFlags.of(w).taskV2 &&
         (ChannelSideStore.of(w).cardOpen(card, conversationId: target.id) ||
             w.location.chatTab == card.name);
   }

@@ -5,7 +5,6 @@ import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/features/channel_side_cards.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/panel_width_store.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -121,8 +120,7 @@ void main() {
     await t.pump();
     expect(t.getSize(panel).width, 560);
 
-    TaskV2ConversationsFlag.of(w).markEnabled();
-    ChannelSideCards.toggle(w, ChannelSideCard.tasks);
+      ChannelSideCards.toggle(w, ChannelSideCard.tasks);
     await t.pumpAndSettle();
     final tasks = find.byKey(const Key('channel-side-card-tasks'));
     expect(t.getRect(tasks).right, closeTo(t.getRect(panel).left, 1));

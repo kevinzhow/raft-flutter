@@ -17,7 +17,6 @@ import '../data/raft_navigation_history.dart';
 import '../data/workspace_controller.dart';
 import 'page_layout.dart';
 import 'panel_width_store.dart';
-import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 import 'task_v2_mode.dart';
 import 'tasks_page/tasks_selection_escape.dart';
 
@@ -53,13 +52,10 @@ bool opensInTaskSlot(
   Map<String, dynamic> row, {
   required bool wide,
 }) {
-  final route = w.location.route;
-  final v2 = TaskV2ConversationsFlag.of(w).enabled;
   return wide &&
-      taskSlotRoutes.contains(route) &&
-      (route != RaftRoute.tasks || v2) &&
+      taskSlotRoutes.contains(w.location.route) &&
       row['id'] is String &&
-      taskSurfaceItemId(row, v2) == '$taskConversationItemPrefix${row['id']}';
+      taskSurfaceItemId(row) == '$taskConversationItemPrefix${row['id']}';
 }
 
 /// Where a task opened from [row] starts: beside the list when it came from
@@ -458,56 +454,4 @@ bool openTaskFromList(
   );
   w.notifyListeners();
   return true;
-}
-
-/// Builds with whether task v2 is on for [controller]'s server, evaluating it
-/// once (the Tasks page can be the first screen that needs it: its New task
-/// and its in-place open).
-class TaskV2FlagBuilder extends StatefulWidget {
-  const TaskV2FlagBuilder({
-    super.key,
-    required this.controller,
-    required this.builder,
-  });
-  final WorkspaceController controller;
-  final Widget Function(BuildContext context, bool enabled) builder;
-
-  @override
-  State<TaskV2FlagBuilder> createState() => _TaskV2FlagBuilderState();
-}
-
-class _TaskV2FlagBuilderState extends State<TaskV2FlagBuilder> {
-  late TaskV2ConversationsFlag flag;
-
-  void bind() {
-    flag = TaskV2ConversationsFlag.of(widget.controller)..addListener(changed);
-    flag.ensure().ignore();
-  }
-
-  void changed() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    bind();
-  }
-
-  @override
-  void didUpdateWidget(TaskV2FlagBuilder old) {
-    super.didUpdateWidget(old);
-    if (old.controller == widget.controller) return;
-    flag.removeListener(changed);
-    bind();
-  }
-
-  @override
-  void dispose() {
-    flag.removeListener(changed);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.builder(context, flag.enabled);
 }

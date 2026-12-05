@@ -146,13 +146,12 @@ class _ConversationPanelState extends State<ConversationPanel> {
       );
     }
     final channel = w.channel;
-    // Task v2 moves Tasks and Files into cards beside the chat; a panel outside
-    // a hosted side-area conversation keeps them as tabs so they stay reachable.
+    // Tasks and Files are cards beside the chat; a panel outside a hosted
+    // side-area conversation keeps them as tabs so they stay reachable.
     final hasTabs =
         channel != null &&
         channel.type != 'thread' &&
-        !(sideFlags.taskV2 &&
-            insideChannelSideArea(context) &&
+        !(insideChannelSideArea(context) &&
             ChannelSideCards.conversation(w) != null);
     if (!hasTabs) tab = RaftConversationTabId.chat;
     w.setChatTabPresentation(this, tab == RaftConversationTabId.chat);

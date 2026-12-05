@@ -359,7 +359,8 @@ Finder? find$(Ctx c, TapElement e) => switch (e) {
         : find.byKey(const ValueKey('sender-avatar-parent')),
   TapElement.mention => null,
   TapElement.channelLink => null,
-  TapElement.taskChip => find.byKey(const ValueKey('message-task-task-parent')),
+  // The one task of message `task-parent`, as a row of its list.
+  TapElement.taskChip => find.byKey(const ValueKey('message-task-chip-task-1')),
   TapElement.reaction => find.byKey(const ValueKey('reaction-\u{1F44D}')),
   TapElement.attachment => find.byKey(const ValueKey('attachment-file-1')),
 };
@@ -545,7 +546,7 @@ void main() {
         t,
         const TapHost('chat-1280', TapSurface.chat, 1280, 'Chat, desktop 1280'),
       );
-      await t.tap(find.byKey(const ValueKey('message-task-task-parent')));
+      await t.tap(find.byKey(const ValueKey('message-task-chip-task-1')));
       await flush(t);
       await t.pumpAndSettle();
       expect(find.byType(SourceTaskSurface), findsOneWidget);

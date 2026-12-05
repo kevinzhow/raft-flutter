@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/raft_navigation_history.dart';
 import 'package:raft_flutter/features/conversation_panel.dart';
+import 'package:raft_flutter/features/channel_side_store.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -90,26 +91,34 @@ void main() {
             );
             final composerState = t.state(mainComposer);
             if (!chip) {
-              final tabs = find.byKey(const Key('conversation-tabs'));
-              await t.tap(
-                find.descendant(of: tabs, matching: find.text('Tasks')),
-              );
+              // Tasks is a card beside the chat, opened from the header.
+              await t.tap(find.byKey(const Key('channel-tasks-toggle')));
               await flush(t);
-              expect(w.location.chatTab, 'tasks');
+              expect(
+                ChannelSideStore.of(w).cardOpen(ChannelSideCard.tasks),
+                isTrue,
+              );
             }
             final mainRevision = w.navigationRevision;
             final historyIndex = w.navigation.index;
             if (chip) {
               await t.tap(
-                find.byKey(const ValueKey('message-task-task-parent')),
+                find.byKey(const ValueKey('message-task-chip-task-1')),
               );
             } else {
-              await t.tap(find.text('Scoped actual task'));
+              // The same task is a row of the card and a row under its
+              // message: this entry point is the card's.
+              await t.tap(
+                find.descendant(
+                  of: find.byKey(const ValueKey('channel-tasks-list')),
+                  matching: find.text('Scoped actual task'),
+                ),
+              );
             }
             await flush(t);
             final surface = find.byType(SourceTaskSurface);
             expect(surface, findsOneWidget);
-            expect(w.location.query('task'), 'c1:task-parent');
+            expect(w.location.query('task'), 'c1:task:task-1');
             expect(w.location.query('kept'), 'yes');
             expect(
               w.location.thread?.itemId,
@@ -132,7 +141,8 @@ void main() {
               w.location.query('profile'),
               chip && width >= 768 ? 'human:alice' : null,
             );
-            expect(w.location.chatTab, chip ? null : 'tasks');
+            // A card beside the chat is not a chat tab.
+            expect(w.location.chatTab, isNull);
             detail.complete({'task': modernTask});
             await flush(t);
             expect(
@@ -157,9 +167,8 @@ void main() {
               );
             }
             if (!chip) {
-              final tabs = find.byKey(const Key('conversation-tabs'));
               await t.tap(
-                find.descendant(of: tabs, matching: find.text('Chat')),
+                find.byKey(const Key('channel-tasks-toggle')),
               );
               await flush(t);
             }

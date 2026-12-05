@@ -188,7 +188,8 @@ void main() {
             expect(find.text('Select a channel'), findsNothing);
             expect(find.byType(RaftChatView), findsOneWidget);
             expect(find.byType(RaftComposer), findsOneWidget);
-            expect(find.byKey(const Key('conversation-tabs')), findsOneWidget);
+            // The chat has no tab row beside it: Tasks and Files are cards.
+            expect(find.byKey(const Key('conversation-tabs')), findsNothing);
             expect(w.channel?.id, 'gone');
             expect(w.messageDomain.messages.map((m) => m.id), ['m-gone']);
             expect(

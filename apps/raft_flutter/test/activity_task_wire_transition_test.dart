@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/activity_filter_choice.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/resource_snapshot_cache.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 
 import 'support/activity_list_harness.dart';
 
@@ -80,14 +79,8 @@ void main() {
   });
 
   testWidgets(
-    'a paged task accepts a local reply and opens as read with task v2 off',
+    'a paged task accepts a local reply and opens as read',
     (t) async {
-      client.responses['POST /feature-flags/evaluate'] = {
-        'evaluations': [
-          {'key': taskV2ConversationsFlag, 'enabled': false},
-        ],
-      };
-      expect(await TaskV2ConversationsFlag.of(w).ensure(), isFalse);
       client.responses['POST /channels/$_scope/read-all'] = {
         'maxReadSeq': 1011,
         'readStateVersion': 1,

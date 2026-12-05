@@ -81,9 +81,8 @@ void main() {
             final workspaceState = t.state(find.byType(WorkspaceView));
             final adaptiveState = adaptiveStates(t).last;
             if (!tasksRoute) {
-              final tabs = find.byKey(const Key('conversation-tabs'));
               await t.tap(
-                find.descendant(of: tabs, matching: find.text('Tasks')),
+                find.byKey(const Key('channel-tasks-toggle')),
               );
               await flush(t);
             }
@@ -223,10 +222,7 @@ void main() {
           find.byType(RaftAdaptiveWorkspace, skipOffstage: false),
         );
         await t.tap(
-          find.descendant(
-            of: find.byKey(const Key('conversation-tabs')),
-            matching: find.text('Tasks'),
-          ),
+          find.byKey(const Key('channel-tasks-toggle')),
         );
         await flush(t);
         await t.tap(find.text('Read-only task fixture'));
@@ -297,10 +293,7 @@ void main() {
         await flush(t);
         expect(owner.closed, isTrue);
         await t.tap(
-          find.descendant(
-            of: find.byKey(const Key('conversation-tabs')),
-            matching: find.text('Chat'),
-          ),
+          find.byKey(const Key('channel-tasks-toggle')),
         );
         await flush(t);
         // The phone fold rebuilt the composer; the accepted draft text is the
@@ -310,10 +303,7 @@ void main() {
           'Actual legacy panel draft',
         );
         await t.tap(
-          find.descendant(
-            of: find.byKey(const Key('conversation-tabs')),
-            matching: find.text('Tasks'),
-          ),
+          find.byKey(const Key('channel-tasks-toggle')),
         );
         await flush(t);
         await t.tap(find.text('Read-only task fixture'));

@@ -39,13 +39,19 @@ Map<String, dynamic> _message(String id, String channel, int seq) => {
   'createdAt': '2026-06-22T02:3$seq:00Z',
 };
 
+/// A task created from message [messageId], as v1.45 reports it: the message
+/// it hangs under is its source (Web ChatPanel.tsx:1136), its host message
+/// the key its chip is cached under.
 Map<String, dynamic> _task(String messageId, int number, String status) => {
-  'id': messageId,
+  'id': 't$number',
   'messageId': messageId,
+  'sourceMessageId': messageId,
   'channelId': 'c1',
   'taskNumber': number,
   'title': 'Task $number',
   'status': status,
+  'claimedById': 'alice',
+  'claimedByType': 'user',
   'claimedByName': 'Cindy',
 };
 
@@ -133,7 +139,17 @@ Future<void> _settle(WidgetTester t) async {
 final _row = {
   for (final id in ['m1', 'm2', 'm3']) id: find.byKey(ValueKey('message-$id')),
 };
-Finder _chip(String id) => find.byKey(ValueKey('message-task-$id'));
+Finder _chip(String id) => find.byKey(ValueKey('message-task-list-$id'));
+
+/// The one row of [id]'s task list.
+RaftTaskChipRow _taskRow(WidgetTester t, String id) =>
+    t.widget<RaftTaskChipList>(_chip(id)).tasks.single;
+
+/// Every message row's size: what the product rule holds still.
+Map<String, Object?> _rows(WidgetTester t) => {
+  for (final MapEntry(key: id, value: row) in _row.entries)
+    if (row.evaluate().isNotEmpty) id: t.getSize(row),
+};
 
 /// The rows' rects relative to the first row, plus each chip's presence.
 Map<String, Object?> _layout(WidgetTester t) => {
@@ -215,39 +231,34 @@ void main() {
     final (w, client, _, reads) = await _fixture(t);
     addTearDown(w.dispose);
     await _mount(t, w);
-    final before = _layout(t);
-    final other = t.widget<RaftMountedMessageTaskChip>(_chip('m3'));
-    expect(
-      t.widget<RaftMountedMessageTaskChip>(_chip('m1')).status,
-      RaftMessageTaskStatus.inProgress,
-    );
+    final before = _rows(t);
+    final other = _taskRow(t, 'm3');
+    expect(_taskRow(t, 'm1').status, 'in_progress');
     client.emit('task:updated', {
-      'task': {'id': 'm1', 'channelId': 'c1', 'status': 'done'},
+      'task': {'id': 't10', 'channelId': 'c1', 'status': 'done'},
     });
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 16));
       expect(_chip('m1'), findsOneWidget, reason: 'frame $i');
-      expect(_layout(t), before, reason: 'frame $i');
+      // The row's own layout never moves. The box itself is sized by its
+      // content, so a shorter status label may narrow it.
+      expect(_rows(t), before, reason: 'frame $i');
     }
-    final chip = t.widget<RaftMountedMessageTaskChip>(_chip('m1'));
-    expect(chip.status, RaftMessageTaskStatus.done);
+    final chip = _taskRow(t, 'm1');
+    expect(chip.status, 'done');
     expect(chip.number, 10);
-    expect(chip.claimant, 'Cindy');
+    expect(chip.assigneeName, 'Cindy');
     // The other task's chip is untouched; no task bucket is re-read.
-    expect(
-      t.widget<RaftMountedMessageTaskChip>(_chip('m3')).status,
-      other.status,
-    );
+    expect(_taskRow(t, 'm3').status, other.status);
     expect(reads, ['c1']);
-    // Footer chips carry no tooltip that repeats their visible text.
-    expect(chip.tooltipLabel, isNull);
+    // The rows carry no tooltip that repeats their visible text.
     expect(find.byType(Tooltip), findsNothing);
 
     // task:deleted removes just that chip; a foreign server's event is ignored.
-    client.emit('task:deleted', {'taskId': 'm3', 'serverId': 'other'});
+    client.emit('task:deleted', {'taskId': 't12', 'serverId': 'other'});
     await t.pump();
     expect(_chip('m3'), findsOneWidget);
-    client.emit('task:deleted', {'taskId': 'm3'});
+    client.emit('task:deleted', {'taskId': 't12'});
     await t.pump();
     expect(_chip('m3'), findsNothing);
     expect(_chip('m1'), findsOneWidget);
@@ -288,10 +299,7 @@ void main() {
       'tasks': [_task('m1', 10, 'in_review')],
     });
     await _settle(t);
-    expect(
-      t.widget<RaftMountedMessageTaskChip>(_chip('m1')).status,
-      RaftMessageTaskStatus.inReview,
-    );
+    expect(_taskRow(t, 'm1').status, 'in_review');
 
     // Principal change: every bucket of the old principal is dropped.
     w.client.user = RaftRecord({'id': 'someone-else'});
@@ -315,7 +323,12 @@ void main() {
       final gate = Completer<dynamic>();
       api.routes['GET /tasks/channel/c1'] = (_) => gate.future;
       w.messageDomain.ledger.ingest([
-        {..._message('m1', 'c1', 1), 'taskNumber': 10, 'taskStatus': 'todo'},
+        {
+          ..._message('m1', 'c1', 1),
+          'taskNumber': 10,
+          'taskStatus': 'todo',
+          'taskAssigneeName': 'Cindy',
+        },
         {..._message('m3', 'c1', 3), 'taskNumber': 12},
       ], expectedGeneration: w.messageDomain.ledger.generation);
       await t.pumpWidget(
@@ -332,10 +345,7 @@ void main() {
       await t.pump();
       // m1 is presented from its own fields; m3's status is pending, so its
       // footer line is reserved rather than inserted later.
-      expect(
-        t.widget<RaftMountedMessageTaskChip>(_chip('m1')).status,
-        RaftMessageTaskStatus.todo,
-      );
+      expect(_taskRow(t, 'm1').status, 'todo');
       expect(
         find.byKey(const ValueKey('message-task-reserved-m3')),
         findsOneWidget,
@@ -347,10 +357,7 @@ void main() {
         'tasks': [_task('m1', 10, 'in_progress'), _task('m3', 12, 'todo')],
       });
       await _settle(t);
-      expect(
-        t.widget<RaftMountedMessageTaskChip>(_chip('m1')).status,
-        RaftMessageTaskStatus.inProgress,
-      );
+      expect(_taskRow(t, 'm1').status, 'in_progress');
       expect(_chip('m3'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('message-task-reserved-m3')),

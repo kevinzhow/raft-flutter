@@ -48,10 +48,8 @@ Map<String, dynamic> pageTask(
 };
 
 class TasksServer implements HttpClientAdapter {
-  TasksServer({this.flag = true, List<Map<String, dynamic>>? tasks})
-    : tasks = tasks ?? [];
+  TasksServer({List<Map<String, dynamic>>? tasks}) : tasks = tasks ?? [];
 
-  final bool flag;
   List<Map<String, dynamic>> tasks;
   final requests = <RequestOptions>[];
 
@@ -140,14 +138,7 @@ class TasksServer implements HttpClientAdapter {
           },
         );
       case 'POST /feature-flags/evaluate':
-        return (
-          200,
-          {
-            'evaluations': [
-              {'key': 'task_v2_conversations_v0', 'enabled': flag},
-            ],
-          },
-        );
+        return (200, {'evaluations': <Object?>[]});
       case 'GET /tasks/server':
         final rows = _sorted(
           tasks.where((t) => _matches(t, q)),
@@ -267,11 +258,10 @@ class TasksClient extends RaftClient {
 }
 
 Future<(WorkspaceController, TasksServer)> tasksFixture({
-  bool flag = true,
   List<Map<String, dynamic>>? tasks,
   String role = 'owner',
 }) async {
-  final server = TasksServer(flag: flag, tasks: tasks);
+  final server = TasksServer(tasks: tasks);
   final client = TasksClient(transport: Dio()..httpClientAdapter = server);
   await client.login('fixture', 'fixture');
   client.selectServer('s1');

@@ -100,7 +100,7 @@ Future<void> _spin(WidgetTester t, [int frames = 8]) async {
 }
 
 Finder _row(String id) => find.byKey(ValueKey('message-$id'));
-Finder _chip(String id) => find.byKey(ValueKey('message-task-$id'));
+Finder _chip(String id) => find.byKey(ValueKey('message-task-list-$id'));
 
 /// Pumps frames until [id]'s row paints; the chip must be in that frame.
 Future<void> _firstFrameWithRow(WidgetTester t, String id) async {

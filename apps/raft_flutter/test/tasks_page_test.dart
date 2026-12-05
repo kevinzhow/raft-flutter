@@ -1,4 +1,4 @@
-// The server Tasks page with task v2 (Web v1.24 TasksPage): which page shows,
+// The server Tasks page (Web TasksPage): which page shows,
 // every number the server's count, and the page's states. Each hint here is
 // shown to resolve: its action is performed and the hint is gone.
 import 'dart:async';
@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_flutter/features/task_content_slot.dart';
 import 'package:raft_flutter/features/tasks_page/tasks_page.dart';
@@ -64,32 +63,14 @@ void main() {
       await settleTasks(t);
     }
 
-    testWidgets('flag off: today\'s page, and the new page asks for nothing', (
+    testWidgets('the new page, and the old loader reads nothing', (
       t,
     ) async {
       final (w, server) = (await t.runAsync(
-        () => tasksFixture(flag: false, tasks: fixtureTasks()),
+        () => tasksFixture(tasks: fixtureTasks()),
       ))!;
       addTearDown(w.dispose);
-      await t.runAsync(() => TaskV2ConversationsFlag.of(w).ensure());
-      await mountResource(t, w);
-      expect(find.byKey(const ValueKey('tasks-page-toolbar')), findsNothing);
-      expect(find.byType(TasksPage), findsNothing);
-      expect(server.countReads, isEmpty);
-      // Today's loader read its status lanes.
-      expect(server.taskReads, isNotEmpty);
-      await t.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('flag on: the new page, and the old loader reads nothing', (
-      t,
-    ) async {
-      final (w, server) = (await t.runAsync(
-        () => tasksFixture(flag: true, tasks: fixtureTasks()),
-      ))!;
-      addTearDown(w.dispose);
-      await t.runAsync(() => TaskV2ConversationsFlag.of(w).ensure());
-      await mountResource(t, w);
+          await mountResource(t, w);
       expect(find.byType(TasksPage), findsOneWidget);
       expect(find.byKey(const ValueKey('tasks-page-toolbar')), findsOneWidget);
       // Every page read is a lane of the new page (`relation`, 20 rows), none
@@ -103,21 +84,18 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('the flag still loading: today\'s page, then the new one', (
+    testWidgets('no flag evaluation stands between the page and its rows', (
       t,
     ) async {
       final (w, server) = (await t.runAsync(
-        () => tasksFixture(flag: true, tasks: fixtureTasks()),
+        () => tasksFixture(tasks: fixtureTasks()),
       ))!;
       addTearDown(w.dispose);
-      final release = server.holds['POST /feature-flags/evaluate'] =
-          Completer<void>();
+      // Nothing answers the retired evaluation: the page is there anyway.
+      server.holds['POST /feature-flags/evaluate'] = Completer<void>();
       await mountResource(t, w);
-      expect(find.byType(TasksPage), findsNothing);
-      expect(server.countReads, isEmpty);
-      release.complete();
-      await settleTasks(t);
       expect(find.byType(TasksPage), findsOneWidget);
+      expect(server.countReads, isNotEmpty);
       await t.pumpWidget(const SizedBox());
     });
   });
@@ -372,8 +350,7 @@ void main() {
         () => tasksFixture(tasks: fixtureTasks()),
       ))!;
       addTearDown(w.dispose);
-      await t.runAsync(() => TaskV2ConversationsFlag.of(w).ensure());
-      server.routes['POST /tasks/channel/c1'] = (_) => (
+          server.routes['POST /tasks/channel/c1'] = (_) => (
         200,
         {
           'tasks': [pageTask('n1', number: 30)],

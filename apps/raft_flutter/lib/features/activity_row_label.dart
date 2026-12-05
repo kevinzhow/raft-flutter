@@ -11,7 +11,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/workspace_controller.dart';
 import 'agent_lounge.dart' show loungeTitle;
 import 'delegated_message.dart' show readDelegatedBy;
-import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 
 /// The server's text for a retracted message, kept for servers that have no
 /// `latestRetracted` / `parentRetracted` flag (Web `isRetractedPreview`).
@@ -185,7 +184,7 @@ class ActivityRowFacts {
         id == null ? null : channels.where((c) => c.id == id).firstOrNull;
 
     final taskConversation = thread && row['conversationKind'] == 'task';
-    final taskV2 = lookups.taskV2 ?? TaskV2ConversationsFlag.of(w).enabled;
+    final taskV2 = lookups.taskV2 ?? true;
     final unread = (row['unreadCount'] as num? ?? 0).toInt();
 
     final conversationId = thread ? row['parentChannelId'] : row['channelId'];

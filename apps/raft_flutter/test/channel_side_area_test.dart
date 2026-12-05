@@ -18,7 +18,6 @@ import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_layout.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
 import 'package:raft_flutter/features/channel_side_web_preview.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,7 +80,6 @@ Future<AreaRig> pumpArea(
   required Size size,
   bool dark = false,
   TargetPlatform platform = TargetPlatform.linux,
-  bool taskV2 = true,
   Widget? chat,
 }) async {
   t.view.physicalSize = size;
@@ -107,7 +105,6 @@ Future<AreaRig> pumpArea(
     ChannelSideFlags.of(w);
     await Future<void>.delayed(const Duration(milliseconds: 20));
   });
-  if (taskV2) TaskV2ConversationsFlag.of(w).markEnabled();
   final store = ChannelSideStore.of(w);
   await t.pumpWidget(
     MaterialApp(
@@ -146,19 +143,6 @@ void main() {
   // Leak debt (other): see docs/development.md, Leak tracking.
   leakDebt(const []);
   const desktop = Size(1200, 800);
-
-  group('flag off', () {
-    testWidgets('nothing stands beside the chat, however the cards are set', (
-      t,
-    ) async {
-      final rig = await pumpArea(t, size: desktop, taskV2: false);
-      rig.store.setCardOpen(ChannelSideCard.tasks, true);
-      await t.pump();
-      expect(find.byKey(const Key('channel-side-column-1')), findsNothing);
-      expect(find.byKey(const Key('channel-side-card-tasks')), findsNothing);
-      expect(rect(t, 'chat-header').width, 1200);
-    });
-  });
 
   group('desktop, beside the chat', () {
     testWidgets(

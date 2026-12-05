@@ -82,7 +82,7 @@ RaftMessageContextMenu messageContextMenu(
           item('mark-thread-unread', 'Mark thread as unread', unreadIcon),
         if (taskItems && !offline)
           task == null
-              ? messageTaskMenuItem(w, item)
+              ? messageTaskMenuItem(item)
               : task['status'] == 'done'
               ? item(
                   'task-reopen',
@@ -191,8 +191,8 @@ Future<void> runMessageContextMenuChoice(
         if (targets.threadChannelId case final threadId?) {
           await followedThreads.unfollow(message.id, threadChannelId: threadId);
         }
-      case 'task' || 'task-from-message':
-        await runMessageTaskAction(context, workspace, message, choice);
+      case 'task-from-message':
+        await runMessageTaskAction(context, workspace, message);
       case final reaction when reaction.startsWith('react:'):
         await onReact(reaction.substring(6));
     }

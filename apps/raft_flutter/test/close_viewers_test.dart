@@ -168,8 +168,7 @@ Future<WorkspaceController> openTask(
   );
   await flush(t);
   if (!tasksRoute) {
-    final tabs = find.byKey(const Key('conversation-tabs'));
-    await t.tap(find.descendant(of: tabs, matching: find.text('Tasks')));
+    await t.tap(find.byKey(const Key('channel-tasks-toggle')));
     await flush(t);
   }
   await t.tap(find.text(task['title'] as String));
@@ -180,8 +179,8 @@ Future<WorkspaceController> openTask(
 
 SurfaceProbe taskProbe(Size size) => SurfaceProbe(
   isOpen: () => find.byType(SourceTaskSurface).evaluate().isNotEmpty,
-  x: find.byKey(const ValueKey('task-close')),
-  back: find.byKey(const ValueKey('task-back')),
+  x: find.byKey(const ValueKey('task-modal-close')),
+  back: find.byKey(const ValueKey('task-modal-mobile-back')),
   scrim: const Offset(8, 8),
 );
 
@@ -792,8 +791,7 @@ void registerCloseViewerTests(TestPart part) {
       'focus', (t) async {
     final (w, _) = await mountWorkspace(t, const Size(1280, 800));
     // A tap on a control gives it focus (here: the channel's Tasks tab).
-    final tabs = find.byKey(const Key('conversation-tabs'));
-    await t.tap(find.descendant(of: tabs, matching: find.text('Tasks')));
+    await t.tap(find.byKey(const Key('channel-tasks-toggle')));
     await frames(t, 20);
     w.openProfile(RaftProfileKind.human, 'bob');
     await frames(t, 25);

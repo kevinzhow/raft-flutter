@@ -234,9 +234,12 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(find.text('Public designer'), findsOneWidget);
-        expect(find.byType(RaftMountedMessageTaskChip), findsOneWidget);
+        // A task hangs under the message it was created from, as a row of
+        // its list: its number and its title (Web MessageItem.tsx:4847
+        // TaskChipList), not the number-only footer chip.
+        expect(find.byType(RaftTaskChipList), findsOneWidget);
         expect(find.text('#10'), findsOneWidget);
-        expect(find.text('Public linked task'), findsNothing);
+        expect(find.text('Public linked task'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('mounted-avatar-presence')),
           findsOneWidget,
@@ -292,14 +295,10 @@ void main() {
         // instead of opening the thread (Web opens the task, never the side
         // thread, from the footer chip).
         expect(
-          t
-              .widget<RaftMountedMessageTaskChip>(
-                find.byType(RaftMountedMessageTaskChip),
-              )
-              .onOpen,
+          t.widget<RaftTaskChipList>(find.byType(RaftTaskChipList)).onOpen,
           isNull,
         );
-        await t.tap(find.byType(RaftMountedMessageTaskChip));
+        await t.tap(find.text('#10'));
         await t.pump();
         expect(w.messageDomain.state.threadParent, isNull);
         await t.runAsync(
