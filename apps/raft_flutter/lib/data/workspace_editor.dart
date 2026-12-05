@@ -6,6 +6,7 @@ import 'package:raft_client/raft_client.dart';
 
 import 'cause_notice.dart';
 import 'composer_visit_state.dart';
+import 'draft_attachment_discard.dart';
 import 'shared_draft_attachment.dart';
 import 'user_error.dart';
 import 'workspace_composer.dart';
@@ -430,9 +431,13 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
     await composer.uploads.transfer(draft, _uploadVisit(thread));
   }
 
-  void removeUpload(UploadDraft draft, {bool thread = false}) {
-    composer.uploads.remove(draft, saveDraftScope);
-  }
+  Future<void> removeUpload(UploadDraft draft, {bool thread = false}) =>
+      composer.uploads.remove(
+        draft,
+        saveDraftScope,
+        discard: (attachmentId) =>
+            discardDraftAttachment(client, attachmentId),
+      );
 
   Future<bool> send(
     String text, {

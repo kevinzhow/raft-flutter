@@ -6,6 +6,7 @@ import 'package:raft_client/raft_client.dart';
 
 import 'attachment_limit_decision.dart';
 import 'attachment_selection.dart';
+import 'draft_attachment_discard.dart';
 import 'limit_notice_queue.dart';
 import 'shared_draft_attachment.dart';
 import 'upload_failure.dart';
@@ -211,10 +212,23 @@ class WorkspaceUploads {
     }
   }
 
-  void remove(UploadDraft draft, ComposerUploadPersist persist) {
+  /// Web `handleRemovePendingFile`: takes [draft] out of its composer. One
+  /// whose upload committed a server reservation gives it back first, through
+  /// [discard]; it stays in the row, blocking Send, until the server answers.
+  Future<void> remove(
+    UploadDraft draft,
+    ComposerUploadPersist persist, {
+    required Future<bool> Function(String attachmentId) discard,
+  }) async {
+    if (draftRemovalInFlight(draft)) return;
     _operations.remove(draft)?.cancellation.cancel();
     draft.cancel.cancel();
-    discardDirectUpload(draft);
+    final reservation = draft.id;
+    if (reservation != null) {
+      if (!await freeDraftAttachment(this, draft, reservation, discard)) return;
+    } else {
+      discardDirectUpload(draft);
+    }
     for (final entry in byScope.entries.toList()) {
       if (!entry.value.remove(draft)) continue;
       if (entry.value.isEmpty) byScope.remove(entry.key);
