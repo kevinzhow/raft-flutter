@@ -4,8 +4,9 @@
 // the page is in view; Export while nothing is in flight and the wait is
 // over; each export's row, with Download for each part and Delete.
 import 'dart:async';
+import 'dart:io' show Directory;
 
-import 'package:dio/dio.dart' show CancelToken;
+import 'package:dio/dio.dart' show CancelToken, Dio;
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -285,6 +286,20 @@ class _DataExportCardState extends State<DataExportCard> {
   }
 }
 
+/// Where an export's parts are saved. On Android the document the person
+/// picked exists before the part arrives, so a part that does not finish
+/// (stopped, cut off) takes its empty or half document away with it.
+AttachmentFiles dataExportFiles({
+  Dio? dio,
+  Future<Directory> Function()? stagingDirectory,
+  bool? androidSave,
+}) => AttachmentFiles(
+  dio: dio,
+  stagingDirectory: stagingDirectory,
+  androidSave: androidSave,
+  discardIncompleteDestination: true,
+);
+
 /// One export: what it is doing, Download for each part, and Delete.
 class DataExportRowTile extends StatefulWidget {
   const DataExportRowTile({
@@ -339,7 +354,7 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
         volume.index,
       );
       if (!current()) return;
-      final files = widget.files ?? AttachmentFiles();
+      final files = widget.files ?? dataExportFiles();
       final saved = switch (answer) {
         // Object storage signed a link that works for five minutes: the file
         // is written from it, as any other download the person asked for.
