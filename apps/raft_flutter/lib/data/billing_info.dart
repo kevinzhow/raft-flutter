@@ -1,6 +1,7 @@
 // Web store/billingInfo.ts (BillingInfo, GET /billing/subscription) and
 // utils/billingControls.ts (getBillingControlsState), read from the wire map.
 // The app only shows this: every paid action opens the Web (web_billing.dart).
+import 'billing_plans.dart';
 
 num? _num(Object? v) => v is num && v.isFinite ? v : null;
 Map<String, dynamic>? _map(Object? v) =>
@@ -101,6 +102,9 @@ class BillingUploadQuota {
 class BillingInfo {
   const BillingInfo({
     required this.plan,
+    required this.pricing,
+    required this.agentHistoryBlocks7d,
+    required this.agentUploadQuotaBlocks7d,
     required this.source,
     required this.sourceConflict,
     required this.appsumoBillingReserved,
@@ -138,6 +142,10 @@ class BillingInfo {
     final graceEndsAt = _time(prepaid?['graceEndsAt']);
     return BillingInfo(
       plan: json['plan'] as String?,
+      // `billingPricing`: a server that doesn't send it is on seat_v1.
+      pricing: ProPricing.parse(json['pricing']) ?? ProPricing.seatV1,
+      agentHistoryBlocks7d: _num(json['agentHistoryBlocks7d'])?.toInt(),
+      agentUploadQuotaBlocks7d: _num(json['agentUploadQuotaBlocks7d'])?.toInt(),
       source: json['source'] as String?,
       sourceConflict: json['sourceConflict'] as String?,
       appsumoBillingReserved: json['appsumoBillingReserved'] == true,
@@ -193,6 +201,14 @@ class BillingInfo {
   }
 
   final String? plan, source, sourceConflict;
+
+  /// The pricing seats and prices are counted under, as the server resolved
+  /// it.
+  final ProPricing pricing;
+
+  /// How often this server's agents reached behind the history window / were
+  /// refused an upload in the last 7 days; null when not counted.
+  final int? agentHistoryBlocks7d, agentUploadQuotaBlocks7d;
   final bool appsumoBillingReserved;
   final BillingAppsumo? appsumo;
   final BillingPrepaid? prepaid;

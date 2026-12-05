@@ -11,6 +11,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/billing_plans.dart';
 import 'billing_overview_model.dart';
 import 'billing_payment_method.dart';
+import 'seats_breakdown.dart';
 import '../platform/web_billing.dart' show WebBillingGate;
 
 class BillingOverview extends StatelessWidget {
@@ -132,16 +133,21 @@ class BillingOverview extends StatelessWidget {
         'pro'
             when m.billing!.provisionedHumans > 0 ||
                 m.billing!.provisionedAgents > 0 =>
-          m.seats == 1
+          !m.pricing.agentsTakeSeats
               ? fmt(
-                  '1 seat purchased. Each human uses 1 seat; each agent uses {fraction} seat.',
-                  {'fraction': RaftBillingPlans.proAgentSeatFraction},
+                  m.seats == 1
+                      ? "1 seat purchased. Each person uses 1 seat; agents don't use seats."
+                      : "{count} seats purchased. Each person uses 1 seat; agents don't use seats.",
+                  {'count': m.seats},
                 )
               : fmt(
-                  '{count} seats purchased. Each human uses 1 seat; each agent uses {fraction} seat.',
+                  m.seats == 1
+                      ? '1 seat purchased. Each human uses 1 seat; each agent uses {fraction} seat.'
+                      : '{count} seats purchased. Each human uses 1 seat; each agent uses {fraction} seat.',
                   {
                     'count': m.seats,
-                    'fraction': RaftBillingPlans.proAgentSeatFraction,
+                    // `formatProAgentSeatFraction`: "0.1" in every locale.
+                    'fraction': m.pricing.agentSeats(1),
                   },
                 ),
         'pro' => tr('For builders and teams scaling agent collaboration.'),
@@ -253,9 +259,12 @@ class BillingOverview extends StatelessWidget {
             children: [
               Text(
                 tr(switch (b.subscription!.status) {
-                  'active' => 'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Active). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
-                  'past_due' => 'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Past due). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
-                  _ => 'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Unknown). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
+                  'active' =>
+                    'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Active). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
+                  'past_due' =>
+                    'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Past due). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
+                  _ =>
+                    'A Stripe subscription also exists alongside this AppSumo license (Stripe status: Unknown). Contact support to resolve the billing sources. Raft does not cancel the Stripe subscription automatically.',
                 }),
                 style: style,
               ),
@@ -457,23 +466,11 @@ class BillingOverview extends StatelessWidget {
                 spacing: RaftSpace.x6,
                 runSpacing: RaftSpace.x2,
                 children: [
-                  RaftDescriptionList(
-                    inline: true,
-                    entries: [
-                      RaftDescriptionEntry(
-                        tr('People'),
-                        _countSeats(context, m.humans, m.humans, seatNumber),
-                      ),
-                      RaftDescriptionEntry(
-                        tr('Agents'),
-                        _countSeats(
-                          context,
-                          m.agents,
-                          m.agents * RaftBillingPlans.proAgentSeatFraction,
-                          seatNumber,
-                        ),
-                      ),
-                    ],
+                  SeatsBreakdown(
+                    key: const ValueKey('billing-seats-breakdown'),
+                    humans: m.humans,
+                    agents: m.agents,
+                    pricing: m.pricing,
                   ),
                   if (m.canRemoveSeats)
                     RaftTextLink(
@@ -583,15 +580,23 @@ class BillingOverview extends StatelessWidget {
             content: [
               _summaryText(
                 context,
-                m.neededSeats == 1
-                    ? fmt(
-                        '{monthly} per seat a month, or {annual} a month billed yearly. Each person takes 1 seat and each agent 0.1; this server needs 1 seat today.',
-                        _upgradePrices(usd),
-                      )
-                    : fmt(
-                        '{monthly} per seat a month, or {annual} a month billed yearly. Each person takes 1 seat and each agent 0.1; this server needs {seats} seats today.',
-                        {..._upgradePrices(usd), 'seats': m.neededSeats},
-                      ),
+                fmt(
+                  switch ((m.pricing.agentsTakeSeats, m.neededSeats == 1)) {
+                    (true, true) =>
+                      '{monthly} per seat a month, or {annual} a month billed yearly. Each person takes 1 seat and each agent 0.1; this server needs 1 seat today.',
+                    (true, false) =>
+                      '{monthly} per seat a month, or {annual} a month billed yearly. Each person takes 1 seat and each agent 0.1; this server needs {seats} seats today.',
+                    (false, true) =>
+                      "{monthly} per person a month, or {annual} a month billed yearly. Agents don't take seats; this server needs 1 seat today, one per person.",
+                    (false, false) =>
+                      "{monthly} per person a month, or {annual} a month billed yearly. Agents don't take seats; this server needs {seats} seats today, one per person.",
+                  },
+                  {
+                    'monthly': usd(m.pricing.monthlyUsd),
+                    'annual': usd(m.pricing.annualMonthlyUsd),
+                    'seats': m.neededSeats,
+                  },
+                ),
                 key: const ValueKey('billing-upgrade-price'),
               ),
               const SizedBox(height: RaftSpace.x4),
@@ -736,11 +741,6 @@ class BillingOverview extends StatelessWidget {
     );
   }
 
-  static Map<String, Object?> _upgradePrices(String Function(num) usd) => {
-    'monthly': usd(RaftBillingPlans.proSeatMonthlyUsd),
-    'annual': usd((RaftBillingPlans.proSeatAnnualUsd / 12 * 100).round() / 100),
-  };
-
   RaftBadge _badge(String label, RaftBadgeRecipeVariant variant) => RaftBadge(
     label: label,
     appearance: RaftBadgeRecipeAppearance.soft,
@@ -775,18 +775,6 @@ class BillingOverview extends StatelessWidget {
       style: t.scale(RaftTypeScale.callout, color: t.ui.foreground),
     );
   }
-
-  /// `planBilling.usage.countSeats`: "{count} · {seats} seat(s)".
-  String _countSeats(
-    BuildContext context,
-    num count,
-    num seats,
-    String Function(num) seatNumber,
-  ) => raftFormat(
-    context,
-    seats == 1 ? '{count} · {seats} seat' : '{count} · {seats} seats',
-    {'count': count, 'seats': seatNumber(seats)},
-  );
 
   /// `planBilling.usage.membersValue`: "{people} · {agents}" with each count
   /// pluralised in its own catalog string.

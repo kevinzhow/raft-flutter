@@ -82,8 +82,6 @@ const Map<String, String> zhCatalogUpstream124BillPage = <String, String>{
       "支付宝一次性付款 · 1 个席位 · 到 {date}",
   "Paid once with Alipay · {seats} seats · until {date}":
       "支付宝一次性付款 · {seats} 个席位 · 到 {date}",
-  "{count} · {seats} seat": "{count} · {seats} 个席位",
-  "{count} · {seats} seats": "{count} · {seats} 个席位",
   "1 person · 1 agent": "1 人 · 1 个 Agent",
   "1 person · {agents} agents": "1 人 · {agents} 个 Agent",
   "{people} people · 1 agent": "{people} 人 · 1 个 Agent",

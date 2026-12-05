@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 
 import '../data/billing_info.dart';
+import '../data/billing_plans.dart';
 
 /// Web `PREPAID_REMINDER_DAYS`.
 const prepaidReminderDays = 7;
@@ -54,6 +55,7 @@ class BillingOverviewModel {
     seats = math.max(0, (b?.proPackQuantity ?? 0).toInt());
     usedSeats = math.max<num>(0, b?.universalSeats ?? 0);
     neededSeats = math.max(1, usedSeats.ceil());
+    pricing = b?.pricing ?? ProPricing.seatV1;
     humans = b?.humans ?? 0;
     agents = b?.agents ?? usageAgents ?? 0;
     // Why the buttons that change billing are off: no Stripe on this server.
@@ -104,6 +106,7 @@ class BillingOverviewModel {
   late final DateTime? periodEnd;
   late final int seats, neededSeats;
   late final num usedSeats, humans, agents;
+  late final ProPricing pricing;
   late final BillingPrepaid? prepaid;
   late final bool prepaidEndingSoon, canRenew, canAddPrepaidSeats;
   late final bool prepaidBanner, canAddSeats, canRemoveSeats, showPortal;

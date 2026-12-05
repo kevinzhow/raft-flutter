@@ -340,8 +340,11 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     }
     final maxSeats = capacity['maxUniversalSeats'],
         seats = usage['universalSeats'];
-    if (maxSeats is num && seats is num && maxSeats != -1) {
-      if (seats + RaftBillingPlans.proAgentSeatFraction > maxSeats) {
+    // Under person_v2 an agent takes no seat: full seats never stop her.
+    final added = (ProPricing.parse(billing?['pricing']) ?? ProPricing.seatV1)
+        .agentSeats(1);
+    if (maxSeats is num && seats is num && maxSeats != -1 && added > 0) {
+      if (seats + added > maxSeats) {
         return (label: 'Seat limit', usage: seats, limit: maxSeats);
       }
     }
@@ -614,7 +617,8 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       const RaftAgentBanner(
         status: RaftAgentBannerStatus.info,
         title: 'Connect a computer first',
-        description: 'Agents run on your computer. Connect one and Raft will detect the runtimes on it, then you can create agents here.',
+        description:
+            'Agents run on your computer. Connect one and Raft will detect the runtimes on it, then you can create agents here.',
       ),
       const SizedBox(height: raftAgentSectionGap), // mt-4
       RaftAgentDialogFooter(
@@ -726,7 +730,8 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
         fields: RaftAgentBanner(
           status: RaftAgentBannerStatus.info,
           title: 'Connect a computer first',
-          description: 'Cindy runs on your computer, and there is none connected yet. Once one is online, Raft detects the runtimes on it and this step fills itself in.',
+          description:
+              'Cindy runs on your computer, and there is none connected yet. Once one is online, Raft detects the runtimes on it and this step fills itself in.',
           action: 'Add computer',
           onAction: widget.onConnectComputer,
         ),

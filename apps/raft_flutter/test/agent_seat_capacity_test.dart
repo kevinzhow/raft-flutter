@@ -74,17 +74,22 @@ class _Workspace extends WorkspaceController {
 }
 
 void main() {
-  for (final (used, limit, agents, maxAgents, allowed) in [
-    (1.8, 2, 8, -1, true),
-    (1 + 9 * .1, 2, 9, -1, true),
-    (2.0, 2, 10, -1, false),
-    (1.91, 2, 9, -1, false),
-    (2.0, -1, 10, -1, true),
-    (1.8, 2, 8, 8, false),
-    (1.8, 2, 8, 9, true),
+  for (final (used, limit, agents, maxAgents, allowed, pricing) in [
+    (1.8, 2, 8, -1, true, null),
+    (1 + 9 * .1, 2, 9, -1, true, null),
+    (2.0, 2, 10, -1, false, null),
+    (1.91, 2, 9, -1, false, null),
+    (2.0, -1, 10, -1, true, null),
+    (1.8, 2, 8, 8, false, null),
+    (1.8, 2, 8, 9, true, null),
+    // W45-14-01: under person_v2 an agent takes no seat, so full seats
+    // never stop an agent (shared getBillingCapacityLimitState).
+    (2.0, 2, 10, -1, true, 'person_v2'),
+    (2.0, 2, 10, -1, false, 'seat_v1'),
   ]) {
     testWidgets(
-      'create Agent at $used/$limit seats and $agents/$maxAgents agents',
+      'create Agent at $used/$limit seats and $agents/$maxAgents agents'
+      '${pricing == null ? '' : ' ($pricing)'}',
       (tester) async {
         final client = _Client()..user = RaftRecord({'id': 'alice'});
         client.selectServer('s');
@@ -92,6 +97,7 @@ void main() {
           'displayName': 'Pro',
           'capacity': {'maxAgents': maxAgents, 'maxUniversalSeats': limit},
           'usage': {'humans': 1, 'agents': agents, 'universalSeats': used},
+          'pricing': ?pricing,
         })..server = RaftRecord({'id': 's', 'role': 'owner'});
         addTearDown(() async {
           workspace.dispose();

@@ -352,8 +352,11 @@ void main() {
       );
       expect(find.text('Seats'), findsWidgets);
       expect(find.text('1.5 of 3 used'), findsOneWidget);
-      expect(find.text('1 · 1 seat'), findsOneWidget);
-      expect(find.text('5 · 0.5 seats'), findsOneWidget);
+      // Web v1.45 SeatsBreakdown: what the seats are made of, two columns.
+      expect(find.text('1 person'), findsOneWidget);
+      expect(find.text('1 seat'), findsOneWidget);
+      expect(find.text('5 agents'), findsOneWidget);
+      expect(find.text('0.5 seats (1 per 10 agents)'), findsOneWidget);
       expect(key('billing-details-card'), findsOneWidget);
       expect(find.text('Yearly'), findsOneWidget);
       expect(find.text('Visa ending in 4242 · expires 12/29'), findsOneWidget);
@@ -498,6 +501,61 @@ void main() {
       expect(key('billing-prepaid-banner-renew'), findsNothing);
       expect(
         find.text("Prepaid Pro doesn't renew on its own."),
+        findsOneWidget,
+      );
+    });
+  });
+
+  // W45-14-01: seats and prices follow the pricing the server resolved
+  // (billing.pricing), never a constant share per agent.
+  group('pricing', () {
+    testWidgets('person_v2: no agents row, agents take no seat', (t) async {
+      await mount(t, {..._pro(universal: 1), 'pricing': 'person_v2'});
+      expect(find.text('1 person'), findsOneWidget);
+      expect(find.text('1 seat'), findsOneWidget);
+      expect(find.text('5 agents'), findsNothing);
+      expect(find.textContaining('per 10 agents'), findsNothing);
+    });
+
+    Map<String, dynamic> unsubscribed(String pricing) => {
+      ..._pro(),
+      'source': 'server',
+      'subscription': null,
+      'price': null,
+      'pricing': pricing,
+    };
+    testWidgets('person_v2 seat purchase line: agents use no seat', (t) async {
+      await mount(t, unsubscribed('person_v2'));
+      expect(
+        find.text(
+          "3 seats purchased. Each person uses 1 seat; agents don't use seats.",
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('seat_v1 seat purchase line: a tenth per agent', (t) async {
+      await mount(t, unsubscribed('seat_v1'));
+      expect(
+        find.text(
+          '3 seats purchased. Each human uses 1 seat; each agent uses 0.1 seat.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('person_v2 upgrade card quotes the per-person price', (
+      t,
+    ) async {
+      await mount(t, {
+        ..._free(),
+        'usage': {'humans': 2, 'agents': 2, 'universalSeats': 2},
+        'pricing': 'person_v2',
+      });
+      expect(
+        find.text(
+          r"$20 per person a month, or $17.60 a month billed yearly. Agents don't take seats; this server needs 2 seats today, one per person.",
+        ),
         findsOneWidget,
       );
     });
@@ -675,9 +733,9 @@ void main() {
               },
             },
           );
-          final boundary = t.renderObject(
-            find.byType(RepaintBoundary).first,
-          ) as RenderRepaintBoundary;
+          final boundary =
+              t.renderObject(find.byType(RepaintBoundary).first)
+                  as RenderRepaintBoundary;
           await t.runAsync(() async {
             final image = await boundary.toImage();
             final bytes = await image.toByteData(
