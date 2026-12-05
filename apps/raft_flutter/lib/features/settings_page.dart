@@ -407,14 +407,14 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
     // and key, the tab's row staying selected in the list.
     final pageId = subPage?.id ?? active.id;
     final pageBuilder = subPage == null ? active.builder! : widget.subPageBody!;
+    final contentInset = RaftInteraction.of(context).pointer
+        ? const EdgeInsets.all(RaftSpace.x4)
+        : RaftSettingsPanelFrame.contentInsetFor(context);
     Widget page() => subPage != null || active.scroll
         ? ListView(
             key: PageStorageKey('settings-page-$pageId'),
             primary: false,
-            padding: raftScrollPadding(
-              context,
-              RaftSettingsPanelFrame.contentInset,
-            ),
+            padding: raftScrollPadding(context, contentInset),
             children: [
               KeyedSubtree(key: ValueKey(pageId), child: pageBuilder(context)),
             ],
@@ -423,7 +423,8 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
     // ownHeader: the header sits inside the content surface, outside the
     // Panel's header slot (AboutFeedbackPanel), so no frame divider.
     Widget content() => RaftSettingsPanelFrame(
-      attached: active.attached,
+      // The settings sidebar already provides the desktop divider.
+      attached: mobile && active.attached,
       contentColor: active.contentColor?.call(t),
       header: active.ownHeader ? null : header(),
       child: active.ownHeader
