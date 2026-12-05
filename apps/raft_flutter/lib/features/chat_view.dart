@@ -1104,7 +1104,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     // server sequence. Keep row identity and reading anchors, not stale order.
     final next = projected;
     if (current.isEmpty && next.isEmpty) return false;
-    final previousLast = current.lastOrNull?.id;
     if (!atBottom &&
             insertsBetweenRetainedRows(
               current.map((m) => m.id),
@@ -1123,20 +1122,17 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     adapter.setMessages(next, animated: false);
     timelineKeys.discardBoundary();
     ++windowRevision;
-    // Rows that arrived after the previous latest row.
-    final from = previousLast == null
-        ? 0
-        : next.indexWhere((m) => m.id == previousLast) + 1;
-    if (from > 0 || previousLast == null) {
-      final appended = next.skip(from);
-      final me = w.client.user?.id;
-      if (appended.isNotEmpty) {
-        if (me != null && appended.last.authorId == me) {
-          // An own message returns to the latest end, wherever the reader is.
-          showLatest();
-        } else if (atBottom) {
-          viewport.followEnd();
-        }
+    // Whether the window gained a row at its latest end. Counting forward
+    // from the previous latest row misses the case where that row is the one
+    // the window dropped (an idle body release at the live end), which left
+    // the reader behind their own message.
+    final latest = next.lastOrNull;
+    if (latest != null && !current.any((m) => m.id == latest.id)) {
+      if (latest.authorId == w.client.user?.id) {
+        // An own message returns to the latest end, wherever the reader is.
+        showLatest();
+      } else if (atBottom) {
+        viewport.followEnd();
       }
     }
     if (mounted) super.setState(() {});
@@ -1262,6 +1258,17 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                       !optimisticOnly(projected)))) {
         final enteringScope = scope != id;
         if (enteringScope) {
+          // The rows of the conversation being left are still laid out: write
+          // down where its reader was before this one takes the viewport.
+          if (scope case final leaving?
+              when viewport.hasClients && viewport.positions.length == 1) {
+            saveLeftTimelineReadingAnchor(
+              w,
+              context,
+              scope: leaving,
+              atBottom: atBottom,
+            );
+          }
           alsoCreateTask = false;
           selectionToast.clear();
         }

@@ -89,6 +89,27 @@ void saveTimelineReadingAnchor(
   }
 }
 
+/// Records where the reader was in the conversation the view is leaving.
+///
+/// The workspace has already moved to the next conversation by the time the
+/// view hears about the change, so the live window state describes that one.
+/// The conversation being left is described by its own accepted window.
+/// Without this, a reader who read a channel to its latest end leaves the
+/// position they opened it at behind, and the next entry resumes there.
+void saveLeftTimelineReadingAnchor(
+  WorkspaceController workspace,
+  BuildContext context, {
+  required String scope,
+  required bool atBottom,
+}) {
+  if (atBottom && !workspace.messageWindows.contextHasNewer(scope)) {
+    workspace.messageWindows.clearReadingAnchor(scope);
+    MessageHistoryPositions.save(workspace, scope, null);
+  } else if (captureTimelineReadingAnchor(context) case final anchor?) {
+    workspace.messageDomain.saveReadingAnchor(scope, anchor);
+  }
+}
+
 ReadingAnchor? _sampleThreadOutline(
   WorkspaceController workspace,
   BuildContext context, {
