@@ -2709,7 +2709,7 @@
    "status": "partial",
    "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/CreateChannelDialog.tsx | packages/server/src/routes/channels.ts POST /channels and joint_creation_retired",
    "gate": "createPublicChannels or createPrivateChannels for the chosen visibility. External also requires owner/admin.",
-   "flutterEntry": "create_channel_dialog.dart handles channel details, member selection, archived-name recovery and Slack. Opening with External uses the private create request before invitations or server connections.",
+   "flutterEntry": "create_channel_dialog.dart handles channel details, member selection, archived-name recovery and Slack. External is offered to owners and admins who can create private channels. The free-slot check controls whether the form can continue.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/create_channel_dialog.dart",
@@ -2721,11 +2721,11 @@
     },
     {
      "file": "apps/raft_flutter/lib/features/create_channel_dialog.dart",
-     "needle": "RaftFeatureFlags.externalChannels"
+     "needle": "bool get externalAvailable"
     }
    ],
-   "justification": "The generic Flutter dialog still uses the cached External rollout flag unless opened with External preselected. Web offers External based on role, private-create permission and slot availability.",
-   "impact": "An eligible admin opening the generic Create Channel dialog may have to use the sidebar External entry to reach the same flow.",
+   "justification": "The Flutter request lacks the optional actionCardMessageId and actionCardConfirmationVersion fields sent by the Web action-card form.",
+   "impact": "The Flutter create request carries no action-card context. The separate mark-executed request still records completion.",
    "size": "S"
   },
   {
@@ -3004,13 +3004,17 @@
    "kind": "ui",
    "id": "ui:channels.create-channel-dialog",
    "area": "channels",
-   "capability": "Create channel dialog: Name, Description (optional), Visibility Public/Private, Members picker (agents/humans, search), archived-name collision banner with Unarchive / Change name",
+   "capability": "Two-step channel creation with details and members, role-based External visibility, an External quota notice and archived-name recovery.",
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/components/channel/CreateChannelDialog.tsx",
-   "gate": "createChannels",
-   "flutterEntry": "create_channel_dialog.dart (channel_form_fields.dart)",
+   "gate": "createPublicChannels or createPrivateChannels; External additionally requires owner/admin and an available slot to proceed",
+   "flutterEntry": "create_channel_dialog.dart presents the shared RaftCreateChannelDialogView with separate details and member steps.",
    "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/create_channel_dialog.dart",
+     "needle": "twoStep: true"
+    },
     {
      "file": "apps/raft_flutter/lib/features/create_channel_dialog.dart",
      "needle": "raftArchivedNameBanner("
