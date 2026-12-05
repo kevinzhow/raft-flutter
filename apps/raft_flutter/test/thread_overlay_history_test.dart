@@ -278,7 +278,11 @@ void main() {
             tails = f.client.count('GET /messages/channel/t1');
         expect(origin.task, isNull);
         final chip = find
-            .byKey(ValueKey('message-task-chip-task-${mobile ? 'p1' : 'task-parent'}'))
+            .byKey(
+              ValueKey(
+                'message-task-chip-task-${mobile ? 'p1' : 'task-parent'}',
+              ),
+            )
             .hitTestable();
         expect(chip, findsOneWidget);
         await t.tap(chip);

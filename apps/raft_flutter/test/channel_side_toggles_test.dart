@@ -233,13 +233,12 @@ void main() {
       expect(find.byType(RaftComposer), findsOne);
     });
 
-    testWidgets(
-      'outside a side area (Search / Activity detail): tabs stay',
-      (t) async {
-        final w = await rig(t);
-        await pumpPanel(t, w, area: false);
-        expect(find.byKey(const Key('conversation-tabs')), findsOne);
-      },
-    );
+    testWidgets('outside a side area (Search / Activity detail): tabs stay', (
+      t,
+    ) async {
+      final w = await rig(t);
+      await pumpPanel(t, w, area: false);
+      expect(find.byKey(const Key('conversation-tabs')), findsOne);
+    });
   });
 }

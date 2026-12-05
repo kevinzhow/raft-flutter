@@ -457,9 +457,7 @@ void main() {
         }
         expect(find.byType(RaftSystemMessage), findsOneWidget);
         expect(find.byType(RaftAvatarContent), findsWidgets);
-        await until(
-          () => find.byType(RaftTaskChipList).evaluate().isNotEmpty,
-        );
+        await until(() => find.byType(RaftTaskChipList).evaluate().isNotEmpty);
         expect(find.text('#10'), findsOneWidget);
         final reaction = find.byType(RaftMountedReaction);
         expect(reaction, findsOneWidget);

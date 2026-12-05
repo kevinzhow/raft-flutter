@@ -436,7 +436,7 @@ void main() {
       'humans': [],
       'agents': [],
     };
-      ChannelDetailsStore.of(w).open(w.channel!);
+    ChannelDetailsStore.of(w).open(w.channel!);
     await frames(t, 12);
     ChannelSideCards.toggle(w, ChannelSideCard.tasks);
     await frames(t, 12);
@@ -476,7 +476,7 @@ void main() {
       'displayName': 'Bob',
       'role': 'member',
     };
-      w.openProfile(RaftProfileKind.human, 'bob');
+    w.openProfile(RaftProfileKind.human, 'bob');
     await frames(t, 20);
     final panel = find.byKey(const Key('workspace-profile-panel'));
     expect(panel, findsOneWidget);

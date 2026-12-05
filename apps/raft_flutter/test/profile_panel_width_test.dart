@@ -120,7 +120,7 @@ void main() {
     await t.pump();
     expect(t.getSize(panel).width, 560);
 
-      ChannelSideCards.toggle(w, ChannelSideCard.tasks);
+    ChannelSideCards.toggle(w, ChannelSideCard.tasks);
     await t.pumpAndSettle();
     final tasks = find.byKey(const Key('channel-side-card-tasks'));
     expect(t.getRect(tasks).right, closeTo(t.getRect(panel).left, 1));

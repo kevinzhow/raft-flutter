@@ -39,7 +39,10 @@ void main() {
       taskSurfaceItemId({'id': 't', 'messageId': 'm', 'hostMessageId': 'm'}),
       'task:t',
     );
-    expect(taskSurfaceItemId({'id': 't', 'conversationAnchored': true}), 'task:t');
+    expect(
+      taskSurfaceItemId({'id': 't', 'conversationAnchored': true}),
+      'task:t',
+    );
     expect(taskSurfaceItemId({'id': 'L', 'isLegacy': true}), 'L');
     expect(taskIdOfTaskItem('task:t'), 't');
     expect(taskIdOfTaskItem('m'), isNull);
@@ -105,10 +108,7 @@ void main() {
       'done',
       'closed',
     ]);
-    expect(
-      taskStatusOptions({'status': 'in_review'}),
-      contains('in_review'),
-    );
+    expect(taskStatusOptions({'status': 'in_review'}), contains('in_review'));
     expect(taskStatusOptions({'status': 'todo', 'isLegacy': true}), [
       'todo',
       'in_progress',
