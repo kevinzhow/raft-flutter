@@ -1760,6 +1760,8 @@ const _sharedEnglishFallbacks = <String>{
   "{count} attachment",
   "{count} attachment(s)",
   "{count} attachments",
+  "{count} card waiting on you",
+  "{count} cards waiting on you",
   "{count} channel over the limit.",
   "{count} channels over the limit.",
   "{count} column",
