@@ -1,4 +1,4 @@
-// GENERATED from the @RaftPreviews functions in packages/raft_ui/lib/*_previews.dart
+// GENERATED from the @RaftPreviews functions in packages/raft_previews/lib/ui/*_previews.dart
 // (see text_scale_audit_surfaces_test.dart, which fails when this list drifts).
 // `representative` marks the surfaces of the gated audit; the rest run only with
 // RAFT_TEXT_SCALE_SWEEP=1.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../previews.dart';
+
 import 'package:raft_ui/raft_ui.dart';
 
 /// Design preview for the persistent selected Activity row. The stack shows every row state next to each other so the

@@ -243,14 +243,15 @@ void expectSurfaceListComplete() {
     );
     final listed = {for (final s in auditSurfaces) s.fn};
     final found = <String>{};
-    for (final f in [
-      ...previews.listSync().whereType<File>(),
-      ...Directory('${previews.path}/ui').listSync().whereType<File>(),
-    ].where(
-      (f) =>
-          f.path.endsWith('_previews.dart') ||
-          f.path.endsWith('/previews.dart'),
-    )) {
+    for (final f
+        in [
+          ...previews.listSync().whereType<File>(),
+          ...Directory('${previews.path}/ui').listSync().whereType<File>(),
+        ].where(
+          (f) =>
+              f.path.endsWith('_previews.dart') ||
+              f.path.endsWith('/previews.dart'),
+        )) {
       final src = f.readAsStringSync();
       for (final m in RegExp(
         r'@RaftPreviews\((?:[^()]|\([^()]*\))*\)\s*Widget\s+(\w+)\(',

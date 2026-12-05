@@ -61,7 +61,8 @@ bool isPreviewCatalogName(String path) {
 }
 
 bool _isPreviewUri(String uri) =>
-    uri == previewAnnotationLibrary || previewPackagePrefixes.any(uri.startsWith);
+    uri == previewAnnotationLibrary ||
+    previewPackagePrefixes.any(uri.startsWith);
 
 bool _isPreviewAnnotation(Annotation node) {
   final name = node.name.name.split('.').last;

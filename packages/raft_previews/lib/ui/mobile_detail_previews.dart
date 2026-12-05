@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../previews.dart';
+
 import 'package:raft_ui/raft_ui.dart';
 
 @RaftPreviews('Mobile DM settings page', size: Size(390, 844))
@@ -96,8 +97,7 @@ class _AttachmentPagePreviewState extends State<_AttachmentPagePreview> {
               ? const RaftDocumentPreview(
                   data: {
                     'kind': 'text',
-                    'text':
-                        '# Research\n\nA document attachment opened as a mobile page.',
+                    'text': '# Research\n\nA document attachment opened as a mobile page.',
                   },
                 )
               : Center(

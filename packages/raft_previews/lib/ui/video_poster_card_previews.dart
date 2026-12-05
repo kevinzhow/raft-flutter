@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../previews.dart';
+
 import 'package:raft_ui/raft_ui.dart';
 
 /// A one-pixel picture standing in for a poster.
@@ -15,10 +16,7 @@ final _poster = MemoryImage(
 
 Widget _frame(Widget card) => Padding(
   padding: const EdgeInsets.all(16),
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [card],
-  ),
+  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [card]),
 );
 
 @RaftPreviews('Video poster card, landscape', size: Size(390, 500))
@@ -55,9 +53,8 @@ Widget videoPosterCardTallPreview() => _frame(
 );
 
 @RaftPreviews('Video poster card, no poster yet', size: Size(390, 400))
-Widget videoPosterCardPlaceholderPreview() => _frame(
-  RaftVideoPosterCard(filename: 'clip.mp4', onOpen: () {}),
-);
+Widget videoPosterCardPlaceholderPreview() =>
+    _frame(RaftVideoPosterCard(filename: 'clip.mp4', onOpen: () {}));
 
 @RaftPreviews('Video poster card, uploading', size: Size(390, 400))
 Widget videoPosterCardUploadingPreview() =>

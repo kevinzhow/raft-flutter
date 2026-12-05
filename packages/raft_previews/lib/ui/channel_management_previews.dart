@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../previews.dart';
+
 import 'package:raft_ui/raft_ui.dart';
 
 @RaftPreviews('Channel details side column', size: Size(1280, 844))
