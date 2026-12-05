@@ -20,6 +20,8 @@ const Map<String, String> zhCatalogUpstream145Billing = {
   "{monthly} per person a month, or {annual} a month billed yearly. Agents don't take seats; this server needs 1 seat today, one per person.":
       '每人每月 {monthly}，按年付相当于每月 {annual}。Agent 不占席位；这个服务器现在需要 1 个席位，每人 1 个。',
   "{monthly} per person a month, or {annual} a month billed yearly. Agents don't take seats; this server needs {seats} seats today, one per person.": '每人每月 {monthly}，按年付相当于每月 {annual}。Agent 不占席位；这个服务器现在需要 {seats} 个席位，每人 1 个。',
+  // layout.onboarding.proAmount
+  '\${amount}': '\${amount}',
   // layout.onboarding.proPerSeatPerMonth, proBilledYearly
   'per seat / month': '每席位 / 月',
   'billed yearly': '按年付费',

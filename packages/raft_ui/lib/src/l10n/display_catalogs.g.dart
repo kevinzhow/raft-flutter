@@ -5524,6 +5524,7 @@ const displayCatalog = <String, List<String?>>{
   "Zoom Mermaid Diagram Out": ["Alejar diagrama Mermaid", "Diminuir zoom do diagrama Mermaid", "Уменьшить диаграмму Mermaid", "Mermaid 다이어그램 축소", "Mermaid 図を縮小", "縮小 Mermaid 圖表"],
   "Zoom Out": ["Alejar", "Diminuir zoom", "Уменьшить", "축소", "縮小", "縮小"],
   "\"{name}\" and all of its messages will be permanently deleted. This cannot be undone.": ["“{name}” y todos sus mensajes se eliminarán de forma permanente. Esta acción no se puede deshacer.", "“{name}” e todas as suas mensagens serão excluídos permanentemente. Isso não pode ser desfeito.", "Канал «{name}» и все его сообщения будут удалены навсегда. Это действие нельзя отменить.", "‘{name}’ 채널과 그 안의 모든 메시지가 영구적으로 삭제돼요. 되돌릴 수 없어요.", "「{name}」とそのすべてのメッセージは完全に削除されます。この操作は取り消せません。", "「{name}」及其中的所有訊息都將永久刪除，且無法復原。"],
+  "\${amount}": ["US\$ {amount}", "US\$ {amount}", "\${amount}", "\${amount}", "\${amount}", "US\$ {amount}"],
   "a DM": ["un MD", "uma DM", "личное сообщение", "DM", "DM", "一則私訊"],
   "a message": ["un mensaje", "uma mensagem", "сообщение", "메시지", "メッセージ", "一則訊息"],
   "a private channel": ["un canal privado", "um canal privado", "закрытый канал", "비공개 채널", "非公開チャンネル", "一個私人頻道"],

@@ -710,7 +710,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     return RaftSetupProCard(
       key: const ValueKey('setup-upgrade'),
       offer: RaftProOfferPanel(
-        price: proSeatPrice(pricing),
+        price: proSeatPrice(context, pricing),
         highlights: proHighlights(context),
       ),
       details: pricing == null || billing == null

@@ -136,9 +136,14 @@ List<RaftProHighlight> proHighlights(
   ];
 }
 
-/// Web `monthlySeatUsd(annual)`: "$8.80".
-String? proSeatPrice(ProPricing? pricing) =>
-    pricing == null ? null : '\$${pricing.annualMonthlyUsd.toStringAsFixed(2)}';
+/// Web `layout.onboarding.proAmount` with `monthlySeatUsd(annual)`: "$8.80"
+/// (the currency where the display language puts it, "US$ 8.80" in some).
+String? proSeatPrice(BuildContext context, ProPricing? pricing) =>
+    pricing == null
+    ? null
+    : raftFormat(context, '\${amount}', {
+        'amount': pricing.annualMonthlyUsd.toStringAsFixed(2),
+      });
 
 /// The seat row of Web ProCheckoutChoices: the fewest seats Pro can be bought
 /// with here and why (the seats the server already uses, broken down as Plan
@@ -238,7 +243,7 @@ class ProOfferView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         RaftProOfferPanel(
-          price: proSeatPrice(pricing),
+          price: proSeatPrice(context, pricing),
           highlights: proHighlights(context, first: first),
         ),
         if (pricing != null && billing != null && billing.canManageBilling) ...[

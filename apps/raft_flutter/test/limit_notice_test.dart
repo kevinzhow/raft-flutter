@@ -128,7 +128,7 @@ Future<_Rig> _boot(
   await t.pumpWidget(
     MaterialApp(
       locale: locale,
-      supportedLocales: const [Locale('en'), Locale('zh', 'CN')],
+      supportedLocales: const [Locale('en'), Locale('zh', 'CN'), Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: raftTheme(platform: platform),
       builder: (context, child) => RaftToastHost(child: child!),
@@ -683,6 +683,20 @@ void main() {
       await t.pump(const Duration(seconds: 2));
       expect(rig.client.pricingServers, everyElement('s'));
       expect(find.text(r'$17.60'), findsNothing);
+    });
+
+    // Web layout.onboarding.proAmount: the currency where the language
+    // puts it.
+    testWidgets('the price follows the display language', (t) async {
+      final rig = await _boot(
+        t,
+        capabilities: fileSizeCaps,
+        locale: const Locale('es'),
+      );
+      rig.client.pricing = {'pricing': 'seat_v1'};
+      await _select(t, rig, [_file('demo.mov', 63 * mb)]);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(inNotice(r'US$ 8.80'), findsOneWidget);
     });
 
     testWidgets('a server without the pricing route is on seat_v1', (t) async {
