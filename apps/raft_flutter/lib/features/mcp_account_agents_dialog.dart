@@ -103,10 +103,11 @@ class _McpAccountAgentsState extends State<McpAccountAgentsDialog> {
     try {
       await api.setAgents(widget.connectionId, [...chosen]);
       if (!live) return;
-      if (shared && summary.needsEnable.isNotEmpty) {
-        await api.enableFor(widget.appId, [
-          for (final agent in summary.needsEnable) agent.agentId,
-        ]);
+      // One Agent at a time, each only while the server is still this one:
+      // a switch mid-way must not turn the App on over there.
+      for (final agent in summary.needsEnable) {
+        if (!shared) break;
+        await api.enable(widget.appId, agent.agentId);
         if (!live) return;
       }
       widget.onSaved();

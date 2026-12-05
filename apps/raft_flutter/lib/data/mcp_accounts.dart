@@ -352,18 +352,15 @@ class McpAccountsApi {
         '${Uri.encodeComponent(connectionId)}/oauth',
   );
 
-  /// Turns the App on for these Agents, one request each, in order; stops at
-  /// the first failure (`ensureMcpAppEnabled`).
-  Future<void> enableFor(String appId, Iterable<String> agentIds) async {
-    for (final agentId in agentIds) {
-      await api.request(
-        'PUT',
-        '/mcp/agents/${Uri.encodeComponent(agentId)}/assignments/'
-            '${Uri.encodeComponent(appId)}',
-        data: {'enabled': true},
-      );
-    }
-  }
+  /// Turns the App on for one Agent (`ensureMcpAppEnabled` sends one of these
+  /// per Agent, in order). The caller checks before each that its page still
+  /// shows the server it was opened for.
+  Future<McpJson> enable(String appId, String agentId) => api.request(
+    'PUT',
+    '/mcp/agents/${Uri.encodeComponent(agentId)}/assignments/'
+        '${Uri.encodeComponent(appId)}',
+    data: {'enabled': true},
+  );
 }
 
 /// One choice of which account ONE Agent uses for an App, while the Server's

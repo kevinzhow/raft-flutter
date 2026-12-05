@@ -338,6 +338,59 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('turning the App on stops when the server changes', (
+    tester,
+  ) async {
+    final first = Completer<Object?>();
+    final client = _Server((method, path, _) {
+      if (consents(method, path) case final answer?) return answer;
+      Map<String, Object?> off(String id) => {
+        'agentId': id,
+        'inExternalChannels': false,
+        'appExplicitlyOff': false,
+        'appEnabled': false,
+        'personalAccount': null,
+        'sharedPin': null,
+      };
+      return switch ((method, path)) {
+        ('GET', '/mcp/accounts') => adminAccounts(),
+        ('GET', '/mcp/apps/app-linear/account-agents') => {
+          'appId': 'app-linear',
+          'personalAccounts': true,
+          'agents': [off('agent-dan'), off('agent-eve')],
+        },
+        ('PUT', '/mcp/agents/agent-dan/assignments/app-linear') => first.future,
+        _ => <String, Object?>{},
+      };
+    });
+    final workspace = await mount(tester, client);
+
+    await tap(tester, key('authorized-account-edit-c-team'));
+    await tap(tester, key('mcp-account-picker-check-agent-dan'));
+    await tap(tester, key('mcp-account-picker-check-agent-eve'));
+    await tester.tap(key('mcp-account-edit-save'));
+    await tester.pump();
+    await tester.pump();
+    expect(client.writes.last, [
+      'PUT',
+      '/mcp/agents/agent-dan/assignments/app-linear',
+      {'enabled': true},
+    ]);
+
+    workspace
+      ..server = RaftRecord({'id': 'other', 'name': 'Other', 'role': 'owner'})
+      ..notifyListeners();
+    await tester.pump();
+    first.complete(<String, Object?>{});
+    await tester.pumpAndSettle();
+    expect(
+      client.writes.map((write) => write[1]),
+      isNot(contains('/mcp/agents/agent-eve/assignments/app-linear')),
+      reason: 'no write goes out after the server changed',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('a team OAuth account signs out after a confirmation', (
     tester,
   ) async {
