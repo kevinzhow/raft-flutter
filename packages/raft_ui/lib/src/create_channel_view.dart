@@ -24,6 +24,7 @@ import 'separator.dart';
 import 'settings_layout.dart' show RaftSpace;
 import 'error_presentation.dart' show RaftErrorBanner;
 import 'theme.dart';
+import 'tokens/tokens.dart' show RaftDesktopMetrics, RaftLight;
 import 'tooltip.dart';
 import 'viewport_breakpoints.dart' show raftBreakpointWidth;
 
@@ -115,11 +116,10 @@ class RaftCreateChannelDialogView extends StatelessWidget {
         ? 'Create'
         : 'Create Channel';
     // Web keeps the form's direct children in a responsive vertical stack.
-    final formGap =
+    final fineWide =
         raftBreakpointWidth(context) >= 768 &&
-            RaftInteraction.of(context).pointer
-        ? RaftSpace.x3
-        : RaftSpace.x4;
+        RaftInteraction.of(context).pointer;
+    final formGap = fineWide ? RaftSpace.x3 : RaftSpace.x4;
     final gap = SizedBox(height: formGap);
     return RaftModalBackdrop(
       child: RaftDialog.card(
@@ -189,6 +189,9 @@ class RaftCreateChannelDialogView extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: RaftSegmentedControl<String>(
+                    visualHeight: fineWide
+                        ? RaftDesktopMetrics.controlHeightSmall
+                        : RaftLight.controlHeightSmall,
                     label: raftText(context, 'Channel visibility'),
                     value: visibility,
                     items: [
