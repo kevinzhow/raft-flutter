@@ -1,108 +1,54 @@
-// GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
-// tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `mono`.
+// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `mono`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// `size` axis of `mono` (default `code`).
+// dart format off
+/// `size` axis of `mono` (default `code`); `css` is the value as written in the raft-ui source.
 enum RaftMonoRecipeSize {
-  code('code'),
-  meta('meta'),
-  tabular('tabular');
-
-  const RaftMonoRecipeSize(this.css);
-
-  /// Variant value as written in the raft-ui source.
-  final String css;
+  code('code'), meta('meta'), tabular('tabular');
+  const RaftMonoRecipeSize(this.css); final String css;
 }
 
-/// `variant` axis of `mono`.
+/// `variant` axis of `mono`; `css` is the value as written in the raft-ui source.
 enum RaftMonoRecipeVariant {
-  default_('default'),
-  primary('primary'),
-  information('information'),
-  note('note'),
-  accent('accent'),
-  success('success'),
-  warning('warning'),
-  danger('danger'),
-  muted('muted');
-
-  const RaftMonoRecipeVariant(this.css);
-
-  /// Variant value as written in the raft-ui source.
-  final String css;
+    default_('default'), primary('primary'), information('information'), note('note'), accent('accent'),
+    success('success'), warning('warning'), danger('danger'), muted('muted');
+  const RaftMonoRecipeVariant(this.css); final String css;
 }
 
 /// Resolved slots of [RaftMonoRecipe].
 class RaftMonoRecipeStyle {
   const RaftMonoRecipeStyle({required this.base});
-
-  /// Slot `base`.
   final RaftSlotStyle base;
-
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
 /// raft-ui recipe `mono` (`dist/components/text/text.mjs`, index.mjs:16770).
 ///
 /// Used by: TextMono.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftMonoRecipe {
   static const String recipeName = 'mono';
   static const List<String> slotNames = ['base'];
   static const List<RaftRecipeAxis> axes = [
     RaftRecipeAxis('size', ['code', 'meta', 'tabular'], 'code', false),
-    RaftRecipeAxis(
-      'variant',
-      [
-        'default',
-        'primary',
-        'information',
-        'note',
-        'accent',
-        'success',
-        'warning',
-        'danger',
-        'muted',
-      ],
-      null,
-      true,
-    ),
+    RaftRecipeAxis('variant', ['default', 'primary', 'information', 'note', 'accent', 'success', 'warning', 'danger', 'muted'], null, true)
   ];
-
-  static const _recipe = RaftGeneratedRecipe(
-    raftRecipeEngine,
-    recipeName,
-    slotNames,
-    axes,
-    _lists,
-    _combos,
-  );
+  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos);
 
   static RaftMonoRecipeStyle resolve({
-    RaftMonoRecipeSize? size,
-    RaftMonoRecipeVariant? variant,
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
+    RaftMonoRecipeSize? size, RaftMonoRecipeVariant? variant, RaftRecipeStates states = RaftRecipeStates.none,
+    RaftTokenResolver? tokens
   }) {
     final s = _recipe.resolveSlots([size?.css, variant?.css], states, tokens);
     return RaftMonoRecipeStyle(base: s[0]);
   }
 
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
-  static Map<String, RaftSlotStyle> resolveProps(
-    Map<String, String?> props, {
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
-  }) => _recipe.resolveNamedSlots(props, states, tokens);
+  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);
 
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
+  /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [1962, 1496, 1497, 2701, 2679],
     [1962, 1496, 1497, 2701, 2668],
@@ -135,35 +81,7 @@ abstract final class RaftMonoRecipe {
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
-    [0],
-    [0],
-    [1],
-    [2],
-    [3],
-    [4],
-    [5],
-    [6],
-    [7],
-    [8],
-    [9],
-    [10],
-    [11],
-    [12],
-    [9],
-    [13],
-    [14],
-    [15],
-    [16],
-    [17],
-    [18],
-    [18],
-    [19],
-    [20],
-    [21],
-    [22],
-    [23],
-    [24],
-    [25],
-    [26],
+    [0], [0], [1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11], [12], [9], [13], [14], [15], [16],
+    [17], [18], [18], [19], [20], [21], [22], [23], [24], [25], [26],
   ];
 }

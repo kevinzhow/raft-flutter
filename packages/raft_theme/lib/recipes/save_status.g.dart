@@ -1,61 +1,37 @@
-// GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
-// tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `saveStatus`.
+// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `saveStatus`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
+// dart format off
 /// Resolved slots of [RaftSaveStatusRecipe].
 class RaftSaveStatusRecipeStyle {
   const RaftSaveStatusRecipeStyle({required this.root, required this.error});
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `error`.
-  final RaftSlotStyle error;
-
+  final RaftSlotStyle root, error;
   Map<String, RaftSlotStyle> get slots => {'root': root, 'error': error};
 }
 
 /// raft-ui recipe `saveStatus` (`dist/components/save-status/save-status.mjs`, index.mjs:31272).
 ///
 /// Used by: SaveStatus, SaveStatusError.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftSaveStatusRecipe {
   static const String recipeName = 'saveStatus';
   static const List<String> slotNames = ['root', 'error'];
   static const List<RaftRecipeAxis> axes = [];
-
-  static const _recipe = RaftGeneratedRecipe(
-    raftRecipeEngine,
-    recipeName,
-    slotNames,
-    axes,
-    _lists,
-    _combos,
-  );
+  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos);
 
   static RaftSaveStatusRecipeStyle resolve({
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
+    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens
   }) {
     final s = _recipe.resolveSlots([], states, tokens);
     return RaftSaveStatusRecipeStyle(root: s[0], error: s[1]);
   }
 
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
-  static Map<String, RaftSlotStyle> resolveProps(
-    Map<String, String?> props, {
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
-  }) => _recipe.resolveNamedSlots(props, states, tokens);
+  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);
 
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
+  /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [949, 2188, 1418, 2217, 646, 649, 2678],
     [949, 2805, 2675],

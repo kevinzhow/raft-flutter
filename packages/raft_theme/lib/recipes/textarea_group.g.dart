@@ -1,58 +1,37 @@
-// GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
-// tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `textareaGroup`.
+// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textareaGroup`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
+// dart format off
 /// Resolved slots of [RaftTextareaGroupRecipe].
 class RaftTextareaGroupRecipeStyle {
   const RaftTextareaGroupRecipeStyle({required this.root});
-
-  /// Slot `root`.
   final RaftSlotStyle root;
-
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
 /// raft-ui recipe `textareaGroup` (`dist/components/textarea/textarea.mjs`, index.mjs:12403).
 ///
 /// Used by: TextareaGroup.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftTextareaGroupRecipe {
   static const String recipeName = 'textareaGroup';
   static const List<String> slotNames = ['root'];
   static const List<RaftRecipeAxis> axes = [];
-
-  static const _recipe = RaftGeneratedRecipe(
-    raftRecipeEngine,
-    recipeName,
-    slotNames,
-    axes,
-    _lists,
-    _combos,
-  );
+  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos);
 
   static RaftTextareaGroupRecipeStyle resolve({
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
+    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens
   }) {
     final s = _recipe.resolveSlots([], states, tokens);
     return RaftTextareaGroupRecipeStyle(root: s[0]);
   }
 
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
-  static Map<String, RaftSlotStyle> resolveProps(
-    Map<String, String?> props, {
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
-  }) => _recipe.resolveNamedSlots(props, states, tokens);
+  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);
 
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
+  /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [2797, 1442, 1446, 1927, 1507],
   ];

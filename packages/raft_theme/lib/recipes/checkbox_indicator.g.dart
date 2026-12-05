@@ -1,39 +1,27 @@
-// GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
-// tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `checkboxIndicator`.
+// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `checkboxIndicator`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// `shape` axis of `checkboxIndicator` (default `square`).
+// dart format off
+/// `shape` axis of `checkboxIndicator` (default `square`); `css` is the value as written in the raft-ui source.
 enum RaftCheckboxIndicatorRecipeShape {
-  square('square'),
-  circle('circle');
-
-  const RaftCheckboxIndicatorRecipeShape(this.css);
-
-  /// Variant value as written in the raft-ui source.
-  final String css;
+  square('square'), circle('circle');
+  const RaftCheckboxIndicatorRecipeShape(this.css); final String css;
 }
 
 /// Resolved slots of [RaftCheckboxIndicatorRecipe].
 class RaftCheckboxIndicatorRecipeStyle {
   const RaftCheckboxIndicatorRecipeStyle({required this.root});
-
-  /// Slot `root`.
   final RaftSlotStyle root;
-
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
 /// raft-ui recipe `checkboxIndicator` (`dist/components/checkbox/checkbox-indicator.mjs`, index.mjs:4978).
 ///
 /// Used by: CheckboxIndicator.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftCheckboxIndicatorRecipe {
   static const String recipeName = 'checkboxIndicator';
   static const List<String> slotNames = ['root'];
@@ -41,47 +29,21 @@ abstract final class RaftCheckboxIndicatorRecipe {
     RaftRecipeAxis('shape', ['square', 'circle'], 'square', false),
     RaftRecipeAxis('checked', ['true', 'false'], null, true),
     RaftRecipeAxis('disabled', ['true', 'false'], 'false', false),
-    RaftRecipeAxis('previewOnHover', ['true', 'false'], 'false', false),
+    RaftRecipeAxis('previewOnHover', ['true', 'false'], 'false', false)
   ];
-
-  static const _recipe = RaftGeneratedRecipe(
-    raftRecipeEngine,
-    recipeName,
-    slotNames,
-    axes,
-    _lists,
-    _combos,
-  );
+  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos);
 
   static RaftCheckboxIndicatorRecipeStyle resolve({
-    RaftCheckboxIndicatorRecipeShape? shape,
-    bool? checked,
-    bool? disabled,
-    bool? previewOnHover,
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
+    RaftCheckboxIndicatorRecipeShape? shape, bool? checked, bool? disabled, bool? previewOnHover,
+    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens
   }) {
-    final s = _recipe.resolveSlots(
-      [
-        shape?.css,
-        checked?.toString(),
-        disabled?.toString(),
-        previewOnHover?.toString(),
-      ],
-      states,
-      tokens,
-    );
+    final s = _recipe.resolveSlots([shape?.css, checked?.toString(), disabled?.toString(), previewOnHover?.toString()], states, tokens);
     return RaftCheckboxIndicatorRecipeStyle(root: s[0]);
   }
 
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
-  static Map<String, RaftSlotStyle> resolveProps(
-    Map<String, String?> props, {
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
-  }) => _recipe.resolveNamedSlots(props, states, tokens);
+  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);
 
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
+  /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [..._classPrefix1, 1641],
     _classPrefix1,
@@ -96,88 +58,16 @@ abstract final class RaftCheckboxIndicatorRecipe {
     [..._classPrefix3, 960, 910, 2693],
     [..._classPrefix3, 959, 909, 2682],
   ];
-  static const List<int> _classPrefix0 = [
-    1908,
-    2600,
-    2579,
-    1926,
-    1931,
-    2548,
-    953,
-    473,
-    458,
-    489,
-  ];
+  static const List<int> _classPrefix0 = [1908, 2600, 2579, 1926, 1931, 2548, 953, 473, 458, 489];
   static const List<int> _classPrefix1 = [..._classPrefix0, 2712, 960, 907];
-  static const List<int> _classPrefix2 = [
-    1908,
-    2600,
-    2579,
-    1926,
-    1931,
-    2548,
-    953,
-    967,
-    473,
-    458,
-    489,
-    923,
-    2712,
-  ];
-  static const List<int> _classPrefix3 = [
-    1908,
-    2600,
-    2579,
-    1926,
-    1931,
-    953,
-    473,
-    458,
-    489,
-    2543,
-  ];
+  static const List<int> _classPrefix2 = [1908, 2600, 2579, 1926, 1931, 2548, 953, 967, 473, 458, 489, 923, 2712];
+  static const List<int> _classPrefix3 = [1908, 2600, 2579, 1926, 1931, 953, 473, 458, 489, 2543];
   static const List<int> _classPrefix4 = [..._classPrefix3, 2712, 960, 907];
-  static const List<int> _classPrefix5 = [
-    1908,
-    2600,
-    2579,
-    1926,
-    1931,
-    953,
-    967,
-    473,
-    458,
-    489,
-    2543,
-    923,
-    2712,
-  ];
+  static const List<int> _classPrefix5 = [1908, 2600, 2579, 1926, 1931, 953, 967, 473, 458, 489, 2543, 923, 2712];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
-    [0],
-    [1],
-    [2],
-    [3],
-    [4],
-    [4],
-    [5],
-    [5],
-    [0],
-    [1],
-    [2],
-    [3],
-    [6],
-    [7],
-    [8],
-    [9],
-    [10],
-    [10],
-    [11],
-    [11],
-    [6],
-    [7],
-    [8],
-    [9],
+    [0], [1], [2], [3], [4], [4], [5], [5], [0], [1], [2], [3], [6], [7], [8], [9], [10], [10], [11], [11],
+    [6], [7], [8], [9],
   ];
 }

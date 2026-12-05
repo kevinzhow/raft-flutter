@@ -36,7 +36,10 @@ const pkg = resolve(repo, arg('package', 'packages/raft_theme'));
 const outDir = join(pkg, 'lib/recipes');
 const testDir = join(pkg, 'test/recipes');
 
-const HEADER = (what) =>
+// The full provenance belongs on the two files every recipe file depends on:
+// the utility table and the barrel. Repeating it on 165 recipe files that are
+// always regenerated together only adds bytes.
+const PROVENANCE = (what) =>
   [
     '// GENERATED — do not edit. Regenerate with `tool/recipes/run`.',
     `// Source: raft-ui ${model.source.version} dist/index.mjs (sha256 ${model.source.sha256.slice(0, 16)}),`,
@@ -44,6 +47,47 @@ const HEADER = (what) =>
     '// ignore_for_file: type=lint',
     '',
   ].join('\n');
+
+const HEADER = (what) =>
+  [
+    `// GENERATED from raft-ui ${model.source.version} — do not edit. Regenerate with \`tool/recipes/run\`. ${what}`,
+    '// ignore_for_file: type=lint',
+    '',
+  ].join('\n');
+
+// ------------------------------------------------------------- layout
+// `dart format` lays a const table out at one value per line, which turns a
+// table of a few hundred KB into a few MB of source. The generated data is
+// emitted inside a `dart format off` region instead, laid out as a table: one
+// row per line, wrapped at a page width when a row does not fit.
+const PAGE = 110;
+const FORMAT_OFF = '// dart format off';
+
+/// `${open}a, b, c${close}` on one line when it fits, else packed lines.
+///
+/// `hangClose` puts the closer on its own line, which reads as a table for a
+/// list literal and as a stray token for a declaration that continues.
+function packed(open, items, close, indent = '  ', hangClose = true) {
+  const inner = items.join(', ');
+  if (indent.length + open.length + inner.length + close.length <= PAGE) {
+    return [`${indent}${open}${inner}${close}`];
+  }
+  const opener = `${indent}${open.trimEnd()}`;
+  const lines = opener.trim() ? [opener] : [];
+  const body = `${indent}  `;
+  let line = body;
+  for (const [i, item] of items.entries()) {
+    const piece = i === items.length - 1 ? item : `${item},`;
+    if (line !== body && line.length + 1 + piece.length > PAGE) {
+      lines.push(line);
+      line = body;
+    }
+    line += line === body ? piece : ` ${piece}`;
+  }
+  if (hangClose) lines.push(line, `${indent}${close}`);
+  else lines.push(line + close);
+  return lines;
+}
 
 // ------------------------------------------------------------- helpers
 const RESERVED = new Set(
@@ -140,7 +184,7 @@ function shareLists(literals, prefix, elementType) {
 {
   const utilityLayers = model.utilities.map((u) => u.layers.map((layer) => {
     const declarations = layer.decls.map((d) =>
-      `RaftDecl(${str(d.prop)}, ${ref(d.value)}${d.important ? ', true' : ''})`,
+      `_D(${str(d.prop)}, ${ref(d.value)}${d.important ? ', true' : ''})`,
     );
     return {
       target: str(layer.target),
@@ -150,27 +194,38 @@ function shareLists(literals, prefix, elementType) {
     };
   }));
   const layers = utilityLayers.flat();
-  const sharedDeclarations = shareLists(layers.map((layer) => layer.declarations), 'declarations', 'RaftDecl');
+  const sharedDeclarations = shareLists(layers.map((layer) => layer.declarations), 'declarations', '_D');
   const sharedConditions = shareLists(layers.map((layer) => layer.conditions), 'conditions', 'String');
   const rows = model.utilities.map((u, utilityIndex) => {
     const resolvedLayers = utilityLayers[utilityIndex].map((layer) => {
       const conditions = sharedConditions.reference(layer.conditions);
       const declarations = sharedDeclarations.reference(layer.declarations);
-      return `RaftLayer(${layer.target}, ${conditions}, ${layer.specificity}, ${declarations})`;
+      return `_L(${layer.target}, ${conditions}, ${layer.specificity}, ${declarations})`;
     });
     const layers = `[${resolvedLayers.join(', ')}]`;
-    if (u.status === 'resolved') return `  RaftUtility.resolved(${str(u.name)}, ${u.order}, ${layers}),`;
-    return `  RaftUtility(${str(u.name)}, ${u.order}, RaftUtilityStatus.${STATUS[u.status]}, ${layers}),`;
+    if (u.status === 'resolved') return `  _U.resolved(${str(u.name)}, ${u.order}, ${layers}),`;
+    return `  _U(${str(u.name)}, ${u.order}, _S.${STATUS[u.status]}, ${layers}),`;
   });
   const registered = Object.entries(model.registered).map(([k, v]) => `  ${str(k)}: ${v ? ref(v) : 'null'},`);
   const body = [
-    HEADER('Tailwind utility table.'),
+    PROVENANCE('Tailwind utility table.'),
     "import 'dart:ui' show Color;",
     '',
     "import 'recipe_runtime.dart';",
     '',
+    FORMAT_OFF,
+    '// A type name says nothing per row and every row repeats it, so the table',
+    '// below abbreviates the four it uses.',
+    'typedef _U = RaftUtility;',
+    'typedef _S = RaftUtilityStatus;',
+    'typedef _L = RaftLayer;',
+    'typedef _D = RaftDecl;',
+    '',
     '/// Every class used by a raft-ui recipe, compiled by Tailwind v4 into',
     '/// cascade layers (index = class id used by the recipe tables).',
+    '///',
+    '/// One utility per line. A declaration list, a condition list or a value',
+    '/// used by more than one utility shares a constant below.',
     'const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[',
     ...rows,
     '];',
@@ -254,7 +309,7 @@ function combinationDeclarations(combinations, axes) {
   const blocks = new Map();
   function build(start, depth) {
     const size = sizes[depth];
-    if (size === 1) return `[${combinations[start].join(', ')}],`;
+    if (size === 1) return `    [${combinations[start].join(', ')}],`;
     const key = JSON.stringify(combinations.slice(start, start + size));
     const existing = blocks.get(key);
     if (existing) {
@@ -271,19 +326,24 @@ function combinationDeclarations(combinations, axes) {
   const definitions = [];
   function render(block) {
     if (typeof block === 'string') return [block];
-    if (block.name) return [`...${block.name},`];
+    if (block.name) return [`    ...${block.name},`];
     const lines = block.children.flatMap(render);
     if (block.references === 1) return lines;
     block.name = `_combinationBlock${definitions.length}`;
     definitions.push([`  static const List<List<int>> ${block.name} = [`, ...lines, '  ];']);
-    return [`...${block.name},`];
+    return [`    ...${block.name},`];
   }
   const rows = render(build(0, 0));
   const blockDeclarations = definitions.flatMap((definition) => ['', ...definition]);
   const originalRows = [];
-  for (let start = 0; start < combinations.length; start += 16) {
-    const group = combinations.slice(start, start + 16);
-    originalRows.push(`    ${group.map((row) => `[${row.join(', ')}]`).join(', ')},`);
+  for (const row of combinations) {
+    const piece = `[${row.join(', ')}],`;
+    const last = originalRows.length - 1;
+    if (last >= 0 && originalRows[last].length + 1 + piece.length <= PAGE) {
+      originalRows[last] += ` ${piece}`;
+    } else {
+      originalRows.push(`    ${piece}`);
+    }
   }
   const contentLength = (lines) => lines.reduce((length, line) => length + line.length + 1, 0);
   const reuseBlocks = contentLength(rows) + contentLength(blockDeclarations) < contentLength(originalRows);
@@ -365,6 +425,7 @@ for (const r of model.recipes) {
     "import 'recipe_runtime.dart';",
     "import 'recipe_utilities.g.dart';",
     '',
+    FORMAT_OFF,
   ];
   const params = [];
   const values = [];
@@ -378,16 +439,10 @@ for (const r of model.recipes) {
       values.push(`${p}?.toString()`);
     } else {
       const E = `${C}${pascal(a.key)}`;
-      L.push(`/// \`${a.key}\` axis of \`${r.name}\`${a.default ? ` (default \`${a.default}\`)` : ''}.`);
+      L.push(`/// \`${a.key}\` axis of \`${r.name}\`${a.default ? ` (default \`${a.default}\`)` : ''}; \`css\` is the value as written in the raft-ui source.`);
       L.push(`enum ${E} {`);
-      L.push(a.values.map((v) => `  ${ident(v)}(${str(v)})`).join(',\n') + ';');
-      L.push('');
-      L.push(`  const ${E}(this.css);`);
-      L.push('');
-      L.push('  /// Variant value as written in the raft-ui source.');
-      L.push('  final String css;');
-      L.push('}');
-      L.push('');
+      L.push(...packed('', a.values.map((v) => `${ident(v)}(${str(v)})`), ';', '  ', false));
+      L.push(`  const ${E}(this.css); final String css;`, '}', '');
       params.push(`${E}? ${p}`);
       values.push(`${p}?.css`);
     }
@@ -395,27 +450,21 @@ for (const r of model.recipes) {
   const slotIds = r.slots.map((s) => ident(s));
   L.push(`/// Resolved slots of [${C}].`);
   L.push(`class ${C}Style {`);
-  L.push(`  const ${C}Style({${slotIds.map((s) => `required this.${s}`).join(', ')}});`);
-  L.push('');
-  for (const [i, s] of slotIds.entries()) L.push(`  /// Slot \`${r.slots[i]}\`.\n  final RaftSlotStyle ${s};`);
-  L.push('');
-  L.push(`  Map<String, RaftSlotStyle> get slots => {${r.slots.map((s, i) => `${str(s)}: ${slotIds[i]}`).join(', ')}};`);
+  L.push(...packed(`const ${C}Style({`, slotIds.map((s) => `required this.${s}`), '});', '  ', false));
+  L.push(...packed('final RaftSlotStyle ', slotIds, ';', '  ', false));
+  L.push(...packed('Map<String, RaftSlotStyle> get slots => {', r.slots.map((s, i) => `${str(s)}: ${slotIds[i]}`), '};', '  ', false));
   L.push('}');
   L.push('');
   const comps = r.exportedComponents.length ? `\n///\n/// Used by: ${r.exportedComponents.join(', ')}.` : '';
   L.push(`/// raft-ui recipe \`${r.name}\` (\`${r.region}\`, index.mjs:${r.line}).${comps}`);
-  L.push('///');
-  L.push('/// Class lists are the exact tailwind-variants + tailwind-merge output for');
-  L.push('/// every variant combination; [resolve] applies the CSS cascade for [states].');
   L.push(`abstract final class ${C} {`);
   L.push(`  static const String recipeName = ${str(r.name)};`);
-  L.push(`  static const List<String> slotNames = [${r.slots.map(str).join(', ')}];`);
-  L.push(`  static const List<RaftRecipeAxis> axes = [`);
-  for (const a of r.axes) {
-    L.push(`    RaftRecipeAxis(${str(a.key)}, [${a.values.map(str).join(', ')}], ${a.default != null ? str(a.default) : 'null'}, ${a.allowsUnset}),`);
-  }
-  L.push('  ];');
-  L.push('');
+  L.push(...packed('static const List<String> slotNames = [', r.slots.map(str), '];'));
+  L.push(...packed(
+    'static const List<RaftRecipeAxis> axes = [',
+    r.axes.map((a) => `RaftRecipeAxis(${str(a.key)}, [${a.values.map(str).join(', ')}], ${a.default != null ? str(a.default) : 'null'}, ${a.allowsUnset})`),
+    '];',
+  ));
   const bindings = packBindings[r.name] ?? [];
   if (bindings.length) {
     L.push('  static const List<RaftRecipePackBinding> _packBindings = [');
@@ -442,15 +491,14 @@ for (const r of model.recipes) {
   L.push(`  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos${bindingArgs});`);
   L.push('');
   const paramList = [...params, 'RaftRecipeStates states = RaftRecipeStates.none', 'RaftTokenResolver? tokens'];
-  L.push(`  static ${C}Style resolve({${paramList.join(', ')}}) {`);
+  L.push(...packed(`static ${C}Style resolve({`, paramList, '}) {'));
   L.push(`    final s = _recipe.resolveSlots([${values.join(', ')}], states, tokens);`);
-  L.push(`    return ${C}Style(${slotIds.map((s, i) => `${s}: s[${i}]`).join(', ')});`);
+  L.push(...packed(`return ${C}Style(`, slotIds.map((s, i) => `${s}: s[${i}]`), ');', '    ', false));
   L.push('  }');
   L.push('');
-  L.push('  /// Resolve by raw tailwind-variants props (`{\'size\': \'md\'}`); for tooling and tests.');
   L.push('  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);');
   L.push('');
-  L.push('  /// Distinct class lists (indices into [raftRecipeUtilities]).');
+  L.push('  /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.');
   L.push(...classListDeclarations(lists));
   L.push('');
   L.push('  /// Per combination (mixed radix over [axes]): class list per slot.');
@@ -465,7 +513,19 @@ for (const r of model.recipes) {
 write(
   join(outDir, 'recipes.g.dart'),
   [
-    HEADER('Barrel and registry.'),
+    PROVENANCE('Barrel and registry.'),
+    '/// The Raft component recipe set.',
+    '///',
+    '/// One `<recipe>.g.dart` per `tv()` recipe of the pinned raft-ui release.',
+    '/// Each holds the exact tailwind-variants + tailwind-merge class list of',
+    '/// every variant combination of every slot; `resolve` applies the CSS',
+    '/// cascade for the states it is given. The tables are laid out by',
+    '/// tool/recipes/gen_dart.mjs with `dart format` off, one row per line.',
+    '///',
+    '/// Every recipe also carries `resolveProps`, which resolves by raw',
+    '/// tailwind-variants props; [raftRecipes] maps a recipe name to it.',
+    'library;',
+    '',
     "import 'recipe_runtime.dart';",
     ...model.recipes.map((r) => `import '${snake(r.name)}.g.dart';`),
     '',
@@ -475,6 +535,7 @@ write(
     'typedef RaftRecipeResolver = Map<String, RaftSlotStyle> Function(Map<String, String?> props, {RaftRecipeStates states, RaftTokenResolver? tokens});',
     '',
     '/// tailwind-variants recipe name -> resolver.',
+    FORMAT_OFF,
     'const Map<String, RaftRecipeResolver> raftRecipes = {',
     ...registry,
     '};',
@@ -489,34 +550,32 @@ for (const f of readdirSync(outDir)) {
   if (f.endsWith('.g.dart') && f !== 'steps_css.g.dart' && !written.has(p)) rmSync(p);
 }
 
+// Canonical text form, mirrored by raftCssCanonical() in recipe_runtime.dart.
+const fmt = (v) => String(+v.toFixed(6));
+const canon = (n) => {
+  switch (n.t) {
+    case 'num': return `${fmt(n.v)}${n.u}`;
+    case 'kw': return n.v;
+    case 'str': return `"${n.v}"`;
+    case 'color': return `#${n.argb.toString(16).padStart(8, '0')}`;
+    case 'var': return `${n.token ? 'token' : 'var'}(${n.token ?? n.name}${n.fb ? `|${canon(n.fb)}` : ''})`;
+    case 'fn': return `${n.name}(${n.args.map(canon).join(', ')})`;
+    case 'calc': return `calc(${canon(n.e)})`;
+    case 'op': return `(${canon(n.a)} ${n.op} ${canon(n.b)})`;
+    case 'seq': return n.items.map(canon).join(' ');
+    case 'list': return n.items.map(canon).join(', ');
+    case 'slash': return '/';
+    case 'unset': return 'unset';
+    default: throw new Error(n.t);
+  }
+};
+
 // ------------------------------------------------------- parity fixture
 // Default combination per theme, base + up to 3 state sets, all targets.
 {
   const registered = new Map(Object.entries(model.registered));
   const tokenSet = new Set(model.foundationTokens.map((t) => t.css));
   const engineUtilities = model.utilities.map((u) => ({ order: u.order, layers: u.layers }));
-  // Canonical text form, mirrored by raftCssCanonical() in recipe_runtime.dart.
-  const fmt = (v) => {
-    const x = +v.toFixed(6);
-    return Number.isInteger(x) && Math.abs(x) < 1e15 ? String(x) : String(x);
-  };
-  const canon = (n) => {
-    switch (n.t) {
-      case 'num': return `${fmt(n.v)}${n.u}`;
-      case 'kw': return n.v;
-      case 'str': return `"${n.v}"`;
-      case 'color': return `#${n.argb.toString(16).padStart(8, '0')}`;
-      case 'var': return `${n.token ? 'token' : 'var'}(${n.token ?? n.name}${n.fb ? `|${canon(n.fb)}` : ''})`;
-      case 'fn': return `${n.name}(${n.args.map(canon).join(', ')})`;
-      case 'calc': return `calc(${canon(n.e)})`;
-      case 'op': return `(${canon(n.a)} ${n.op} ${canon(n.b)})`;
-      case 'seq': return n.items.map(canon).join(' ');
-      case 'list': return n.items.map(canon).join(', ');
-      case 'slash': return '/';
-      case 'unset': return 'unset';
-      default: throw new Error(n.t);
-    }
-  };
   const cases = [];
   for (const r of model.recipes) {
     const themeAxis = r.axes.find((a) => a.key === 'theme');
@@ -564,6 +623,100 @@ for (const f of readdirSync(outDir)) {
   writeFileSync(join(buildDir, 'parity_cases.json'), fixture(cases));
   mkdirSync(testDir, { recursive: true });
   write(join(testDir, 'recipe_parity_cases.g.json'), fixture(cases));
+}
+
+// ------------------------------------------------------- table checksums
+// The emitted Dart is one spelling of two tables: the utility table and, per
+// recipe, the class list of every slot of every variant combination. These
+// checksums are derived from recipes.json, never from the emitted Dart, so a
+// change to how the tables are spelled must leave them untouched and
+// recipe_tables_test.dart keeps passing. 64-bit FNV-1a over the canonical
+// lines; a `crypto` dependency would not buy anything here, because nothing
+// adversarial writes these files.
+{
+  const fnv1a64 = (text) => {
+    const bytes = Buffer.from(text, 'utf8');
+    let hash = 0xcbf29ce484222325n;
+    for (const byte of bytes) {
+      hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+    }
+    return hash.toString(16).padStart(16, '0');
+  };
+  const utilityLine = (u) => [
+    u.name,
+    u.order,
+    u.status,
+    u.layers.map((l) => [
+      l.target,
+      l.atoms.join(','),
+      specInt(l.spec),
+      l.decls.map((d) => `${d.prop}=${canon(d.value)}${d.important ? '!' : ''}`).join(';'),
+    ].join('|')).join(' :: '),
+  ].join('\t');
+  const recipes = {};
+  for (const r of model.recipes) {
+    const axes = r.axes.map((a) => ({
+      name: a.key,
+      values: a.values,
+      allowsUnset: a.allowsUnset,
+    }));
+    const lines = [];
+    // `props[key] === undefined` is the prop left out, which the Dart side
+    // resolves through the axis default; `null` is the prop set to unset.
+    const emit = (props) => {
+      const combo = r.combos.find((c) => r.axes.every((a) => {
+        const want = a.key in props ? props[a.key] : (a.allowsUnset ? null : a.default);
+        return (c.props[a.key] ?? null) === want;
+      }));
+      if (!combo) throw new Error(`No combination of ${r.name} for ${JSON.stringify(props)}`);
+      const key = axes.map((a) => `${a.name}=${props[a.name] ?? ''}`).join(';');
+      for (const slot of r.slots) {
+        const classes = model.classLists[combo.slots[slot]].map((i) => model.utilities[i].name);
+        lines.push(`${key}\t${slot}\t${classes.join(' ')}`);
+      }
+    };
+    const walk = (depth, props) => {
+      if (depth === axes.length) return emit(props);
+      const axis = axes[depth];
+      for (const value of [...(axis.allowsUnset ? [null] : []), ...axis.values]) {
+        walk(depth + 1, { ...props, [axis.name]: value });
+      }
+    };
+    walk(0, {});
+    const combinations = lines.length / r.slots.length;
+    if (combinations !== r.combos.length) {
+      throw new Error(`${r.name}: ${combinations} enumerated combinations, ${r.combos.length} in the model`);
+    }
+    // The cross product always passes every axis, so on its own it never reads
+    // an axis default. One row per defaulted axis leaves that axis out, so a
+    // default that moves upstream changes a class list here.
+    const defaulted = r.axes.filter((a) => !a.allowsUnset && a.default != null).map((a) => a.key);
+    for (const key of defaulted) {
+      emit(Object.fromEntries(r.axes.filter((a) => a.key !== key).map((a) => [a.key, a.values[0]])));
+    }
+    recipes[r.name] = {
+      axes, slots: r.slots, combinations, defaulted,
+      classes: fnv1a64(`${lines.join('\n')}\n`),
+    };
+  }
+  // One recipe per line: a reader can diff a single recipe's entry.
+  write(
+    join(testDir, 'recipe_tables.g.json'),
+    [
+      '{',
+      '"generated": "GENERATED by tool/recipes/gen_dart.mjs — do not edit",',
+      '"checksum": "fnv1a64",',
+      `"utilities": ${JSON.stringify({
+        count: model.utilities.length,
+        rows: fnv1a64(`${model.utilities.map(utilityLine).join('\n')}\n`),
+      })},`,
+      '"recipes": {',
+      ...Object.entries(recipes).map(([name, r], i, all) =>
+        `${JSON.stringify(name)}: ${JSON.stringify(r)}${i === all.length - 1 ? '' : ','}`),
+      '}}',
+      '',
+    ].join('\n'),
+  );
 }
 
 // Committed output uses the repository's pinned formatter, including when a

@@ -1,108 +1,46 @@
-// GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
-// tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `kbdShortcut`.
+// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `kbdShortcut`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// `size` axis of `kbdShortcut` (default `sm`).
+// dart format off
+/// `size` axis of `kbdShortcut` (default `sm`); `css` is the value as written in the raft-ui source.
 enum RaftKbdShortcutRecipeSize {
-  sm('sm'),
-  md('md');
-
-  const RaftKbdShortcutRecipeSize(this.css);
-
-  /// Variant value as written in the raft-ui source.
-  final String css;
+  sm('sm'), md('md');
+  const RaftKbdShortcutRecipeSize(this.css); final String css;
 }
 
 /// Resolved slots of [RaftKbdShortcutRecipe].
 class RaftKbdShortcutRecipeStyle {
   const RaftKbdShortcutRecipeStyle({
-    required this.root,
-    required this.cap,
-    required this.text,
-    required this.icon,
-    required this.label,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `cap`.
-  final RaftSlotStyle cap;
-
-  /// Slot `text`.
-  final RaftSlotStyle text;
-
-  /// Slot `icon`.
-  final RaftSlotStyle icon;
-
-  /// Slot `label`.
-  final RaftSlotStyle label;
-
+    required this.root, required this.cap, required this.text, required this.icon, required this.label});
+  final RaftSlotStyle root, cap, text, icon, label;
   Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'cap': cap,
-    'text': text,
-    'icon': icon,
-    'label': label,
-  };
+    'root': root, 'cap': cap, 'text': text, 'icon': icon, 'label': label};
 }
 
 /// raft-ui recipe `kbdShortcut` (`dist/components/kbd/kbd-shortcut.mjs`, index.mjs:30345).
 ///
 /// Used by: KbdShortcut.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftKbdShortcutRecipe {
   static const String recipeName = 'kbdShortcut';
-  static const List<String> slotNames = [
-    'root',
-    'cap',
-    'text',
-    'icon',
-    'label',
-  ];
-  static const List<RaftRecipeAxis> axes = [
-    RaftRecipeAxis('size', ['sm', 'md'], 'sm', false),
-  ];
-
-  static const _recipe = RaftGeneratedRecipe(
-    raftRecipeEngine,
-    recipeName,
-    slotNames,
-    axes,
-    _lists,
-    _combos,
-  );
+  static const List<String> slotNames = ['root', 'cap', 'text', 'icon', 'label'];
+  static const List<RaftRecipeAxis> axes = [RaftRecipeAxis('size', ['sm', 'md'], 'sm', false)];
+  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos);
 
   static RaftKbdShortcutRecipeStyle resolve({
-    RaftKbdShortcutRecipeSize? size,
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
+    RaftKbdShortcutRecipeSize? size, RaftRecipeStates states = RaftRecipeStates.none,
+    RaftTokenResolver? tokens
   }) {
     final s = _recipe.resolveSlots([size?.css], states, tokens);
-    return RaftKbdShortcutRecipeStyle(
-      root: s[0],
-      cap: s[1],
-      text: s[2],
-      icon: s[3],
-      label: s[4],
-    );
+    return RaftKbdShortcutRecipeStyle(root: s[0], cap: s[1], text: s[2], icon: s[3], label: s[4]);
   }
 
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
-  static Map<String, RaftSlotStyle> resolveProps(
-    Map<String, String?> props, {
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
-  }) => _recipe.resolveNamedSlots(props, states, tokens);
+  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);
 
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
+  /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [1908, 2579, 1926],
     [1041, 1706],
@@ -114,7 +52,6 @@ abstract final class RaftKbdShortcutRecipe {
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4],
-    [0, 5, 2, 3, 4],
+    [0, 1, 2, 3, 4], [0, 5, 2, 3, 4],
   ];
 }
