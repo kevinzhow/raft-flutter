@@ -324,6 +324,17 @@ class RuntimeRecheck {
     );
   }
 
+  /// Forgets the last press: another server or Computer is shown, and a
+  /// late answer to the old request no longer applies.
+  void reset() {
+    _attempt++;
+    _timer?.cancel();
+    _timer = null;
+    _pressedKey = null;
+    _status = RuntimeRecheckStatus.idle;
+    _forbidden = false;
+  }
+
   void dispose() {
     _disposed = true;
     _timer?.cancel();

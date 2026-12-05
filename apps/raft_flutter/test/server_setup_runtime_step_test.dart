@@ -13,6 +13,9 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/data/workspace_entity_directory.dart';
+import 'package:raft_flutter/features/computer_runtime_sign_in_dialog.dart';
+import 'package:raft_flutter/features/computer_runtime_sign_in_notice.dart'
+    show runtimeAuthClientOf;
 import 'package:raft_flutter/features/server_setup_gate.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -80,16 +83,20 @@ Map<String, dynamic> _option(
   'raftCapabilities': ?capabilities,
 };
 
-/// Server s1 on its computer step, with computer m1 ("Studio Mac").
+/// Server [server] (s1) on its computer step, with computer [machine] (m1,
+/// "Studio Mac").
 void _setup(
   _Adapter a, {
+  String server = 's1',
+  String machine = 'm1',
+  String machineName = 'Studio Mac',
   required String runtimeStatus,
   List<Map<String, dynamic>> options = const [],
   Map<String, dynamic>? detection,
   Map<String, dynamic>? creator,
   List<String> exits = const ['reset'],
 }) {
-  a.routes['GET /servers/s1/setup-projection'] = (_) => {
+  a.routes['GET /servers/$server/setup-projection'] = (_) => {
     'phase': 'in_progress',
     'surface': 'computer_runtime',
     'blocksChat': true,
@@ -99,11 +106,11 @@ void _setup(
     'runtimeStatus': runtimeStatus,
     'runtimeOptions': options,
   };
-  a.routes['GET /servers/s1/machines'] = (_) => {
+  a.routes['GET /servers/$server/machines'] = (_) => {
     'machines': [
       {
-        'id': 'm1',
-        'name': 'Studio Mac',
+        'id': machine,
+        'name': machineName,
         'status': 'online',
         'isComputer': true,
         'runtimes': [
@@ -135,6 +142,21 @@ Future<WorkspaceController> _mount(
   await _settle(t);
   return w;
 }
+
+/// The owner moves the workspace to server [id] (the gate stays mounted).
+Future<void> _switchTo(WidgetTester t, WorkspaceController w, String id) async {
+  w.client.selectServer(id);
+  w.server = RaftRecord({'id': id, 'name': 'Lab', 'slug': id, 'role': 'owner'});
+  w.servers = [w.server!];
+  w.notifyListeners();
+  await _settle(t);
+}
+
+/// The calls made from [mark] on whose path is [path].
+int _callsTo(_Adapter a, String method, String path, {int mark = 0}) => a.calls
+    .skip(mark)
+    .where((c) => c.method == method && c.path == path)
+    .length;
 
 /// The progress log keeps a spinner running: pump instead of settling.
 Future<void> _settle(WidgetTester t) async {
@@ -423,11 +445,12 @@ void main() {
   group('W45-14-06 the first agent could not start', () {
     /// Setup is done and the handoff is owed; Cindy (`cindy`) runs [runtime]
     /// on Studio Mac and her row says how her start went.
-    Future<WorkspaceController> handoff(
+    Future<(WorkspaceController, _Adapter)> handoff(
       WidgetTester t, {
       required String runtime,
       required Map<String, dynamic> start,
       Map<String, dynamic> auth = const {},
+      Completer<void>? holdHandoff,
     }) async {
       final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
       addTearDown(w.dispose);
@@ -443,7 +466,8 @@ void main() {
         'postSetup': {'surveyPending': false, 'handoffPending': pending},
       };
       a.routes['GET /servers/s1/setup-projection'] = (_) => projection();
-      a.routes['POST /servers/s1/setup-handoff'] = (_) {
+      a.routes['POST /servers/s1/setup-handoff'] = (_) async {
+        await holdHandoff?.future;
         pending = false;
         return projection();
       };
@@ -474,7 +498,7 @@ void main() {
           w.services.entityDirectory.refresh(WorkspaceEntityKind.computers),
         ]),
       );
-      return _mount(t, w);
+      return (await _mount(t, w), a);
     }
 
     testWidgets('a signed-out runtime makes Sign in the next step', (t) async {
@@ -510,7 +534,7 @@ void main() {
 
     testWidgets('another failure offers Switch runtime, which finishes setup '
         'and opens her profile', (t) async {
-      final w = await handoff(
+      final (w, _) = await handoff(
         t,
         runtime: 'codex',
         start: {
@@ -541,6 +565,216 @@ void main() {
       expect(find.text('Cindy takes it from here'), findsOneWidget);
       expect(find.text("Let's go"), findsOneWidget);
       expect(find.text("Cindy couldn't start"), findsNothing);
+    });
+
+    testWidgets('Switch runtime does not open her profile on another server '
+        'the owner moved to meanwhile', (t) async {
+      final held = Completer<void>();
+      final (w, a) = await handoff(
+        t,
+        runtime: 'codex',
+        start: {
+          'activity': 'offline',
+          'activityDetailKind': 'runtime_unavailable',
+          'lastRuntimeError': {'spawnFailureReason': 'model_unsupported'},
+        },
+        holdHandoff: held,
+      );
+      _setup(a, server: 's2', machine: 'm2', runtimeStatus: 'unknown');
+      await t.tap(find.text('Switch runtime'));
+      await _settle(t);
+      await _switchTo(t, w, 's2');
+      held.complete();
+      await _settle(t);
+      expect(w.server?.id, 's2');
+      expect(w.location.profile, isNull);
+    });
+
+    testWidgets('closing Sign in after moving to another server reads and '
+        'starts nothing for the old one', (t) async {
+      final (w, a) = await handoff(
+        t,
+        runtime: 'claude',
+        start: {
+          'activity': 'offline',
+          'lastRuntimeError': {'spawnFailureReason': 'runtime_login_required'},
+        },
+        auth: {
+          'claude': {'kind': 'logged_out'},
+        },
+      );
+      _setup(a, server: 's2', machine: 'm2', runtimeStatus: 'unknown');
+      await t.tap(find.byKey(const Key('first-agent-failed-sign-in')));
+      await _settle(t);
+      final dialog = find.byType(ComputerRuntimeSignInView);
+      expect(dialog, findsOneWidget);
+      await _switchTo(t, w, 's2');
+      // The runtime got signed in on s1's Computer meanwhile.
+      a.routes['GET /servers/s1/machines/m1/runtime-auth'] = (_) => {
+        'availability': 'ok',
+        'canAct': true,
+        'status': {
+          'runtimes': {
+            'claude': {'kind': 'logged_in'},
+          },
+        },
+      };
+      final mark = a.calls.length;
+      Navigator.of(t.element(dialog)).pop();
+      await _settle(t);
+      expect(
+        _callsTo(a, 'GET', '/servers/s1/machines/m1/runtime-auth', mark: mark),
+        0,
+      );
+      expect(_callsTo(a, 'POST', '/agents/cindy/start', mark: mark), 0);
+    });
+
+    testWidgets('after Skip for now nothing watches her Computer any more', (
+      t,
+    ) async {
+      final (w, a) = await handoff(
+        t,
+        runtime: 'claude',
+        start: {
+          'activity': 'offline',
+          'lastRuntimeError': {'spawnFailureReason': 'runtime_login_required'},
+        },
+        auth: {
+          'claude': {'kind': 'logged_out'},
+        },
+      );
+      expect(
+        _callsTo(a, 'GET', '/servers/s1/machines/m1/runtime-auth'),
+        greaterThan(0),
+      );
+      await t.tap(find.text('Skip for now'));
+      await _settle(t);
+      expect(find.text('Conversation'), findsOneWidget);
+      var gateBuilds = 0;
+      final previous = debugOnRebuildDirtyWidget;
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (element.widget is ServerSetupGate) gateBuilds++;
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = previous);
+      final mark = a.calls.length;
+      runtimeAuthClientOf(w).invalidate('s1', 'm1');
+      // An activity patch on her row.
+      a.routes['GET /agents'] = (_) => [
+        {
+          'id': 'cindy',
+          'name': 'Cindy',
+          'runtime': 'claude',
+          'machineId': 'm1',
+          'status': 'active',
+          'activity': 'working',
+        },
+      ];
+      await t.runAsync(
+        () => w.services.entityDirectory.refresh(WorkspaceEntityKind.agents),
+      );
+      await _settle(t);
+      expect(
+        _callsTo(a, 'GET', '/servers/s1/machines/m1/runtime-auth', mark: mark),
+        0,
+      );
+      expect(gateBuilds, 0);
+    });
+  });
+
+  group('PR #796 review: the computer step after a switch', () {
+    testWidgets('a refused Check again on one server does not follow the '
+        'owner to another', (t) async {
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(a, runtimeStatus: 'unknown');
+      _setup(
+        a,
+        server: 's2',
+        machine: 'm2',
+        machineName: 'Lab PC',
+        runtimeStatus: 'unknown',
+      );
+      a.routes['POST /servers/s1/machines/m1/runtimes/rescan'] = (_) => {
+        'error': 'Forbidden',
+      };
+      a.statuses['POST /servers/s1/machines/m1/runtimes/rescan'] = 403;
+      await _mount(t, w);
+      await t.pump(const Duration(seconds: 15));
+      await t.tap(_checkAgain);
+      await _settle(t);
+      expect(_checkAgain, findsNothing);
+      await _switchTo(t, w, 's2');
+      // s2's owner gets s2's own wait and its own Check again.
+      expect(_hint, findsNothing);
+      expect(
+        find.textContaining(_notAllowed, findRichText: true),
+        findsNothing,
+      );
+      await t.pump(const Duration(seconds: 15));
+      expect(_hint, findsOneWidget);
+      expect(_checkAgain, findsOneWidget);
+      expect(
+        find.textContaining(_notAllowed, findRichText: true),
+        findsNothing,
+      );
+    });
+
+    testWidgets('leaving the step for chat stops reading its Computer', (
+      t,
+    ) async {
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(
+        a,
+        runtimeStatus: 'ready_recommended',
+        options: [_option('claude', available: true)],
+      );
+      a.routes['GET /servers/s1/machines/m1/runtime-auth'] = (_) => {
+        'availability': 'ok',
+        'canAct': true,
+        'status': {
+          'runtimes': {
+            'claude': {'kind': 'logged_in'},
+          },
+        },
+      };
+      await _mount(t, w);
+      expect(
+        _callsTo(a, 'GET', '/servers/s1/machines/m1/runtime-auth'),
+        greaterThan(0),
+      );
+      a.routes['GET /servers/s1/setup-projection'] = (_) => {
+        'phase': 'complete',
+        'surface': 'complete',
+        'blocksChat': false,
+        'postSetup': {'surveyPending': false, 'handoffPending': false},
+      };
+      await t.tap(find.byKey(const Key('setup-computer-next')));
+      await _settle(t);
+      expect(find.text('Conversation'), findsOneWidget);
+      final mark = a.calls.length;
+      runtimeAuthClientOf(w).invalidate('s1', 'm1');
+      await _settle(t);
+      expect(
+        _callsTo(a, 'GET', '/servers/s1/machines/m1/runtime-auth', mark: mark),
+        0,
+      );
+    });
+
+    testWidgets('an owner whose machine list failed is not told to ask '
+        'someone else', (t) async {
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(a, runtimeStatus: 'unknown');
+      // The projection says a Computer is online; the list did not load.
+      a.statuses['GET /servers/s1/machines'] = 500;
+      await _mount(t, w);
+      await t.pump(const Duration(seconds: 15));
+      expect(_hint, findsOneWidget);
+      expect(
+        find.textContaining(_notAllowed, findRichText: true),
+        findsNothing,
+      );
     });
   });
 }

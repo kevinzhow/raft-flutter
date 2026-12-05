@@ -281,6 +281,17 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     _surveyFailure.clear();
     createdAgentId = null;
     notice = null;
+    // What the steps watched belongs to the server or account just left.
+    _recheck.reset();
+    _stopStepWatches();
+  }
+
+  /// Off the computer step and the handoff: nothing reads their Computer or
+  /// re-renders for her start any more.
+  void _stopStepWatches() {
+    _watchRuntimeAuth(null, null);
+    _handoffShown = false;
+    _handoffSignature = null;
   }
 
   @override
@@ -526,6 +537,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   @override
   Widget build(BuildContext context) {
     if (!blocked) {
+      _stopStepWatches();
       // The child keeps its place in the tree whether or not the bar shows.
       return Stack(
         fit: StackFit.passthrough,
@@ -543,6 +555,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     }
     final current = projection!;
     if (current['surface'] == 'create_agent') {
+      _stopStepWatches();
       return PopScope(
         canPop: false,
         child: Center(
@@ -556,6 +569,7 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     final post = managementMap(current['postSetup']);
     final completed = current['surface'] == 'complete';
     if (completed && post['surveyPending'] == true) {
+      _stopStepWatches();
       return stepPage(
         RaftSetupSurveyCard(
           key: const ValueKey('setup-survey'),
@@ -690,8 +704,10 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
       // Her runtime is changed on her profile: finish setup there.
       onSwitchRuntime: () async {
         if (busy) return;
+        final generation = w.client.generation, scope = authority;
         await handoffDone();
-        if (mounted && error == null) {
+        // Not on a server the owner moved to meanwhile.
+        if (error == null && accepts(generation) && scope == authority) {
           w.openProfile(RaftProfileKind.agent, agentId);
         }
       },
@@ -708,6 +724,8 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     String runtime,
     String authRuntime,
   ) async {
+    final generation = w.client.generation, scope = authority;
+    bool current() => accepts(generation) && scope == authority;
     final client = runtimeAuthClientOf(w);
     await showComputerRuntimeSignInDialog(
       context,
@@ -718,10 +736,13 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
       runtimeId: runtime,
       runtime: authRuntime,
     );
+    // Closed after the owner left this server (or the step): not hers now.
+    if (!current()) return;
     client.invalidate(serverId, machineId);
     try {
       final latest = await client.read(serverId, machineId);
-      if (runtimeSignInState(latest, runtime) != RuntimeSignInState.signedIn) {
+      if (!current() ||
+          runtimeSignInState(latest, runtime) != RuntimeSignInState.signedIn) {
         return;
       }
       await w.command('POST', '/agents/$agentId/start', data: {});
@@ -819,7 +840,9 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     // The Computer's own detection state, and Check again's wait for it.
     final detection = computer?['runtimeDetection'];
     final detectionStatus = detection is Map ? detection['status'] : null;
-    final answerKey = runtimeDetectionAnswerKey(computer);
+    // Whose answer: a press on another server or Computer says nothing here.
+    final answerKey =
+        '$serverId/$computerId/${runtimeDetectionAnswerKey(computer)}';
     final recheck = _recheck.statusFor(answerKey);
     final detecting =
         online &&
@@ -879,15 +902,16 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
                   computer != null &&
                   canRescanComputerRuntimes(w, computer) &&
                   !_recheck.forbiddenFor(answerKey),
-              onCheckAgain: () => _recheck.start(
-                answerKey,
-                () async {
-                  if (computerId != null) {
-                    await rescanComputerRuntimes(w, computerId);
-                  }
-                },
-                forbidden: (e) => e is RaftRuntimeRescanFailure && e.forbidden,
-              ),
+              // No machine list (a failed read): nothing to ask, and nobody
+              // to send the owner to.
+              onCheckAgain: computerId == null
+                  ? null
+                  : () => _recheck.start(
+                      answerKey,
+                      () => rescanComputerRuntimes(w, computerId),
+                      forbidden: (e) =>
+                          e is RaftRuntimeRescanFailure && e.forbidden,
+                    ),
               onStartOver: canReset ? reset : null,
             ),
       signInNotice: serverId == null || computerId == null
