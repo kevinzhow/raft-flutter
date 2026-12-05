@@ -301,6 +301,7 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
   Widget build(BuildContext context) {
     hydrateProfile();
     final user = controller.client.user, t = RaftTokens.of(context);
+    final emailVerified = user?.json['emailVerified'] == true;
     final muted = RaftSettingsText(t).muted;
     final card = RaftSettingsProfileCard(
       // AccountSection: the avatar is the way to change it (HumanAvatarEditMenu:
@@ -407,18 +408,17 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
                     ),
                   ),
                   const SizedBox(width: RaftSpace.x2),
-                  user?.json['emailVerified'] == true
-                      ? const RaftSettingsRecipeBadge(
-                          label: 'Verified',
-                          variant: RaftBadgeRecipeVariant.success,
-                          appearance: RaftBadgeRecipeAppearance.soft,
-                          glyph: RaftGlyph.shield,
-                        )
-                      : const RaftSettingsRecipeBadge(
-                          label: 'Unverified',
-                          variant: RaftBadgeRecipeVariant.warning,
-                          appearance: RaftBadgeRecipeAppearance.soft,
-                        ),
+                  RaftBadge(
+                    label: raftText(
+                      context,
+                      emailVerified ? 'Verified' : 'Unverified',
+                    ),
+                    variant: emailVerified
+                        ? RaftBadgeRecipeVariant.success
+                        : RaftBadgeRecipeVariant.warning,
+                    appearance: RaftBadgeRecipeAppearance.soft,
+                    glyph: emailVerified ? RaftGlyph.shield : null,
+                  ),
                 ],
               ),
             ),
