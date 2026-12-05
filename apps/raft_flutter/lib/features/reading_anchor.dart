@@ -351,11 +351,16 @@ class RaftListAnchor {
   final RaftReadingAnchorController controller;
 
   List<String> _keys = const [];
+  List<Object?> _rowStates = const [];
   Object? _view;
 
   /// Records the next [keys] of [view] while the list builds them, before they
   /// are laid out. A different [view] (another workspace, filter or section)
   /// starts over: its rows are not updates of the previous ones.
+  ///
+  /// [rowStates] is what a row shows that can change its height in place (a
+  /// card's ended label), compared by value: a row above the reader that grows
+  /// moves them as much as one that arrives.
   ///
   /// Called on every build of the list, so an unchanged list costs a compare:
   /// a rebuild that moves no row (a hover, a read mark) is not an update.
@@ -364,11 +369,17 @@ class RaftListAnchor {
   void observe({
     required Object? view,
     required List<String> keys,
+    List<Object?> rowStates = const [],
     ScrollPosition? position,
   }) {
-    if (view == _view && listEquals(keys, _keys)) return;
+    if (view == _view &&
+        listEquals(keys, _keys) &&
+        listEquals(rowStates, _rowStates)) {
+      return;
+    }
     final previous = _keys, sameView = view == _view && previous.isNotEmpty;
     _keys = keys;
+    _rowStates = rowStates;
     _view = view;
     if (!sameView) {
       controller.clear();
@@ -376,6 +387,8 @@ class RaftListAnchor {
     }
     if (position == null || !position.hasPixels) return;
     if (raftNearTop(position)) {
+      // A hold from before the reader came back up would carry them off it.
+      controller.clear();
       // A reader at the top is watching the newest end, so what arrives there
       // is theirs to see: holding the row they are level with would push the
       // arrival off the top. A new first row is worth the small jump up to it.
@@ -397,6 +410,41 @@ class RaftListAnchor {
     });
     controller.captureVisibleRow(position, unmoved.contains);
   }
+}
+
+/// A list's own anchored scroller and [RaftListAnchor], kept across rebuilds.
+///
+/// [builder] builds the list on `controller`; it reports its rows to
+/// `anchor` ([RaftListAnchor.observe]) and wraps each in a [RaftAnchoredRow].
+class RaftAnchoredScroller extends StatefulWidget {
+  const RaftAnchoredScroller({super.key, required this.builder});
+
+  final Widget Function(
+    BuildContext context,
+    ScrollController controller,
+    RaftListAnchor anchor,
+  )
+  builder;
+
+  @override
+  State<RaftAnchoredScroller> createState() => _RaftAnchoredScrollerState();
+}
+
+class _RaftAnchoredScrollerState extends State<RaftAnchoredScroller> {
+  final anchor = RaftListAnchor();
+  late final controller = RaftAnchoredScrollController(anchor.controller);
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RaftReadingAnchor(
+    controller: anchor.controller,
+    child: widget.builder(context, controller, anchor),
+  );
 }
 
 class RaftReadingAnchor extends SingleChildRenderObjectWidget {
