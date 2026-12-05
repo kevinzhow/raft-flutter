@@ -28,6 +28,7 @@ import 'installed_app_permissions.dart';
 import 'link_preview_consents.dart';
 import 'mcp_app_editor.dart';
 import 'second_factor_step_up.dart';
+import 'yours_apps.dart';
 
 const integrationScopeLabels = <String, String>{
   'openid': 'OpenID identity',
@@ -1103,7 +1104,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   }
 
   Future<void> openInstalled(
-    _InstalledApp app, {
+    InstalledConnectedApp app, {
     bool fromBotLink = false,
   }) async {
     final source = authority;
@@ -1243,7 +1244,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     filterListings();
   }
 
-  bool _awaitsApproval(_InstalledApp app) =>
+  bool _awaitsApproval(InstalledConnectedApp app) =>
       app.source['permissionApprovalRequired'] == true ||
       marketplace.any(
         (row) =>
@@ -1271,8 +1272,8 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   /// IntegrationsSection.
   ({
     List<Map<String, dynamic>> listings,
-    List<_InstalledApp> entries,
-    List<_InstalledApp> installed,
+    List<InstalledConnectedApp> entries,
+    List<InstalledConnectedApp> installed,
     List<Map<String, dynamic>> registered,
   })
   get projection {
@@ -1293,7 +1294,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     final entries = [
       for (final app in marketplace)
         if (app['installedAt'] != null && !editable.contains('${app['id']}'))
-          _InstalledApp(
+          InstalledConnectedApp(
             id: '${app['id']}',
             source: app,
             name: '${app['name'] ?? ''}',
@@ -1306,7 +1307,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
           ),
       for (final app in apps)
         if (editable.contains('${app['id']}'))
-          _InstalledApp(
+          InstalledConnectedApp(
             id: '${app['id']}',
             source: app,
             name: '${app['name'] ?? ''}',
@@ -1883,26 +1884,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   String _filterTitle(String title) => title == 'Newest'
       ? raftTextZh(context, 'Newest', '最新上架')
       : raftText(context, title);
-}
-
-/// IntegrationsSection `InstalledConnectedApp`.
-class _InstalledApp {
-  _InstalledApp({
-    required this.id,
-    required this.source,
-    required this.name,
-    required this.developer,
-    required this.category,
-    required this.editable,
-    required this.privateShared,
-    required this.grantedScopes,
-  });
-  final String id, name, developer;
-  final String? category;
-  final Map<String, dynamic> source;
-  final bool editable, privateShared;
-  final List<String> grantedScopes;
-  String? get logoUrl => source['logoUrl'] as String?;
 }
 
 List<String> parseIntegrationScopes(String input) =>
