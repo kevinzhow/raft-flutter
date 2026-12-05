@@ -113,6 +113,7 @@ const zhTwDisplayCatalog = <String, String>{
   "A message you start and don't send waits here, from any conversation.": "在任何對話裡寫了但沒送出的訊息，都會留在這裡。",
   "A new version of Raft is available.": "有新版的 Raft 可供使用。",
   "A newer deletion request is still scheduled. Review it before cancelling.": "新的刪除請求仍在等待執行，請先核對再撤銷。",
+  "A newer migration started after this one. Refresh the migration status.": "這次遷移之後又發起了新的遷移。請重新整理遷移狀態。",
   "A newer version of Raft is available.": "有新版的 Raft 可供使用。",
   "A person in this server": "此伺服器中的一位成員",
   "A reminder is due": "有一則提醒到時間了",
@@ -2896,6 +2897,7 @@ const zhTwDisplayCatalog = <String, String>{
   "One or more selected items can't be forwarded. Select regular messages instead.": "有一或多個所選項目無法轉傳。請改選一般訊息。",
   "One or more selected messages are no longer available. Review the original conversation and try again.": "有一或多則所選訊息已無法使用。請檢查原始對話後再試一次。",
   "Only PNG, JPEG, WebP and GIF images can be attached.": "只能新增 PNG、JPEG、WebP 和 GIF 圖片。",
+  "Only a failed migration can be dismissed. Refresh the migration status.": "只有失敗的遷移才能關閉。請重新整理遷移狀態。",
   "Only a public channel can be visible to visitors.": "只有公開頻道可以對遊客可見。",
   "Only a server owner or admin can install this marketplace app. The agent cannot install it automatically.": "只有伺服器擁有者或管理員能安裝這個市集應用程式；Agent 無法自動安裝。",
   "Only an admin of {target} can connect it. Choose it again to ask an admin to approve.": "只有 {target} 的管理員可以連結這個伺服器。再次選擇它，即可請一位管理員核准。",
@@ -3252,6 +3254,7 @@ const zhTwDisplayCatalog = <String, String>{
   "Raft can show web pages beside the conversation, or hand them to your browser. You can change this in Settings › Appearance.": "Raft 可以在對話旁邊顯示網頁，也可以交給你的瀏覽器開啟。可在 設定 › 外觀 中修改。",
   "Raft channel": "Raft 頻道",
   "Raft collects usage data to improve the product. You can turn it off anytime in Settings.": "Raft 會收集使用資料來改善產品，你可以隨時在設定中關閉。",
+  "Raft could not dismiss this migration. Refresh the migration status and try again.": "Raft 無法關閉這筆遷移紀錄。請重新整理遷移狀態，然後再試一次。",
   "Raft could not prepare a secure transfer between these computers. Make sure both computers are online and up to date, then try again.": "Raft 無法在這兩台電腦之間建立安全傳輸。請確認兩台電腦都已上線且為最新版本，然後再試一次。",
   "Raft could not prepare the transfer. Make sure both computers are online, then try again.": "Raft 無法準備這次傳輸。請確認兩台電腦都已上線，然後再試一次。",
   "Raft could not request cancellation. Refresh the migration status and try again.": "Raft 無法送出取消要求。請重新整理遷移狀態，然後再試一次。",
@@ -5906,6 +5909,7 @@ const zhTwDisplayVariants = <(String, String), String>{
 
 const zhTwDisplayKeyed = <(String, String), String>{
   ("Account", "settings.tabs.account"): "帳號",
+  ("Dismiss", "agent.migration.dismissFailed"): "關閉",
   ("Feedback", "settings.about.feedbackTitle"): "意見回饋",
   ("Saved", "layout.sidebar.saved"): "已儲存",
   ("Saved", "message.messageItem.saved"): "已儲存",

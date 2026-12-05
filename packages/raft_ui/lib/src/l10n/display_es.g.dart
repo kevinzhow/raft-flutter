@@ -113,6 +113,7 @@ const esDisplayCatalog = <String, String>{
   "A message you start and don't send waits here, from any conversation.": "Un mensaje que empiezas y no envías espera aquí, de cualquier conversación.",
   "A new version of Raft is available.": "Hay una nueva versión de Raft disponible.",
   "A newer deletion request is still scheduled. Review it before cancelling.": "Hay una nueva solicitud de eliminación programada. Revísala antes de cancelarla.",
+  "A newer migration started after this one. Refresh the migration status.": "Se inició una migración más reciente después de esta. Actualiza el estado de la migración.",
   "A newer version of Raft is available.": "Hay una versión más reciente de Raft disponible.",
   "A person in this server": "Una persona de este servidor",
   "A reminder is due": "Tienes un recordatorio",
@@ -2884,6 +2885,7 @@ const esDisplayCatalog = <String, String>{
   "One or more selected messages are no longer available. Review the original conversation and try again.": "Uno o más de los mensajes seleccionados ya no están disponibles. Revisa la conversación original e inténtalo de nuevo.",
   "Online": "En línea",
   "Only PNG, JPEG, WebP and GIF images can be attached.": "Solo se pueden adjuntar imágenes PNG, JPEG, WebP y GIF.",
+  "Only a failed migration can be dismissed. Refresh the migration status.": "Solo se puede descartar una migración fallida. Actualiza el estado de la migración.",
   "Only a public channel can be visible to visitors.": "Solo un canal público puede ser visible para visitantes.",
   "Only a server owner or admin can install this marketplace app. The agent cannot install it automatically.": "Solo un propietario o administrador del servidor puede instalar esta app del Marketplace. El agente no puede instalarla automáticamente.",
   "Only an admin of {target} can connect it. Choose it again to ask an admin to approve.": "Solo un administrador de {target} puede conectarlo. Vuelve a elegirlo para pedirle la aprobación a un administrador.",
@@ -3241,6 +3243,7 @@ const esDisplayCatalog = <String, String>{
   "Raft can show web pages beside the conversation, or hand them to your browser. You can change this in Settings › Appearance.": "Raft puede mostrar las páginas web junto a la conversación o pasarlas a tu navegador. Puedes cambiarlo en Configuración › Apariencia.",
   "Raft channel": "Canal de Raft",
   "Raft collects usage data to improve the product. You can turn it off anytime in Settings.": "Raft recopila datos de uso para mejorar el producto. Puedes desactivarlo en cualquier momento en Configuración.",
+  "Raft could not dismiss this migration. Refresh the migration status and try again.": "Raft no pudo descartar esta migración. Actualiza el estado de la migración e inténtalo de nuevo.",
   "Raft could not prepare a secure transfer between these computers. Make sure both computers are online and up to date, then try again.": "Raft no pudo preparar una transferencia segura entre estas computadoras. Asegúrate de que ambas estén en línea y actualizadas, e inténtalo de nuevo.",
   "Raft could not prepare the transfer. Make sure both computers are online, then try again.": "Raft no pudo preparar la transferencia. Asegúrate de que ambas computadoras estén en línea e inténtalo de nuevo.",
   "Raft could not request cancellation. Refresh the migration status and try again.": "Raft no pudo solicitar la cancelación. Actualiza el estado de la migración e inténtalo de nuevo.",
@@ -5876,6 +5879,7 @@ const esDisplayVariants = <(String, String), String>{
 
 const esDisplayKeyed = <(String, String), String>{
   ("Account", "settings.tabs.account"): "Cuenta",
+  ("Dismiss", "agent.migration.dismissFailed"): "Descartar",
   ("Feedback", "settings.about.feedbackTitle"): "Comentarios",
   ("Saved", "layout.sidebar.saved"): "Guardados",
   ("Saved", "message.messageItem.saved"): "Guardado",

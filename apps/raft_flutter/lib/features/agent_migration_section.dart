@@ -411,6 +411,25 @@ class _AgentMigrationSectionState
     }
   }
 
+  /// Web `LastMigration` dismiss: closes a failed move, so the section reads
+  /// as if there were no last migration. The ref and revision the card shows
+  /// go with the request, so a stale click cannot close a newer migration, and
+  /// what is current is re-read either way.
+  Future<void> _dismissLastMigration(Map<String, dynamic> migration) async {
+    try {
+      await w.command(
+        'POST',
+        '/agents/$_agentId/migration/dismiss',
+        data: {
+          'migrationRef': migration['migrationRef'],
+          'expectedRevision': migration['revision'],
+        },
+      );
+    } finally {
+      await _status.reload();
+    }
+  }
+
   Future<void> cancel() async {
     if (!canCancelMigration(_status.migration)) return;
     final generation = w.client.generation, sourceAuthority = authority;
@@ -480,7 +499,7 @@ class _AgentMigrationSectionState
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final migration = _status.migration;
+    final migration = migrationNotice(_status.migration);
     final phase = migrationPhase(migration['state'] as String?);
     final shown = migration.isNotEmpty;
     final canRetry = migrationPhase(migration['state'] as String?) == 'failed';
@@ -492,12 +511,7 @@ class _AgentMigrationSectionState
       return const SizedBox.shrink();
     }
     final summary = hostedReviewSummary(migration);
-    final ended =
-        shown &&
-        !arrival &&
-        !isHostedMigration(migration) &&
-        migration['cancelNeedsAttention'] != true &&
-        (phase == 'completed' || phase == 'failed' || phase == 'canceled');
+    final ended = !arrival && endedComputerMigration(migration) != null;
     final agentName =
         (widget.agent['displayName'] as String?)?.trim().isNotEmpty == true
         ? widget.agent['displayName'] as String
@@ -583,6 +597,9 @@ class _AgentMigrationSectionState
                 : null,
             formatTimestamp: formatTimestamp,
             failurePanel: phase == 'failed' ? progress() : null,
+            onDismiss: canDismissMigration(migration)
+                ? () => _dismissLastMigration(migration)
+                : null,
             openComputer: (id) =>
                 _openLastMigrationEntity(RaftRoute.computer, id),
             openMember: (id) => _openLastMigrationEntity(RaftRoute.human, id),
@@ -595,15 +612,7 @@ class _AgentMigrationSectionState
             size: RaftBannerRecipeSize.sm,
             title: raftText(context, "Can't load migration status"),
             descriptionBuilder: (style) => MigrationErrorContent(
-              presentation: migrationErrorPresentation(
-                code: statusError is RaftApiException
-                    ? statusError.details['code'] as String?
-                    : null,
-                rawMessage: statusError is RaftApiException
-                    ? statusError.message
-                    : null,
-                context: MigrationErrorContext.status,
-              ),
+              presentation: migrationStatusErrorPresentation(statusError),
               style: style,
             ),
           ),

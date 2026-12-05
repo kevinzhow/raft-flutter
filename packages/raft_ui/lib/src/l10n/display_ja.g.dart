@@ -112,6 +112,7 @@ const jaDisplayCatalog = <String, String>{
   "A message you start and don't send waits here, from any conversation.": "どの会話でも、書きかけで送っていないメッセージはここに残ります。",
   "A new version of Raft is available.": "新しいバージョンの Raft を利用できます。",
   "A newer deletion request is still scheduled. Review it before cancelling.": "新しい削除リクエストが予約されています。取り消す前に確認してください。",
+  "A newer migration started after this one. Refresh the migration status.": "この移行の後に新しい移行が開始されました。移行の状態を更新してください。",
   "A newer version of Raft is available.": "新しいバージョンの Raft を利用できます。",
   "A person in this server": "このサーバーのメンバー",
   "A reminder is due": "リマインダーの時間です",
@@ -2902,6 +2903,7 @@ const jaDisplayCatalog = <String, String>{
   "One or more selected messages are no longer available. Review the original conversation and try again.": "選択したメッセージの一部が利用できなくなりました。元の会話を確認して、もう一度お試しください。",
   "Online": "オンライン",
   "Only PNG, JPEG, WebP and GIF images can be attached.": "添付できるのは PNG、JPEG、WebP、GIF の画像だけです。",
+  "Only a failed migration can be dismissed. Refresh the migration status.": "閉じられるのは失敗した移行だけです。移行の状態を更新してください。",
   "Only a public channel can be visible to visitors.": "訪問者に表示できるのは公開チャンネルのみです。",
   "Only a server owner or admin can install this marketplace app. The agent cannot install it automatically.": "このマーケットプレイスアプリをインストールできるのは、サーバーのオーナーまたは管理者のみです。エージェントが自動でインストールすることはできません。",
   "Only an admin of {target} can connect it. Choose it again to ask an admin to approve.": "{target} を接続できるのは、そのサーバーの管理者のみです。もう一度選択すると、管理者に承認を依頼できます。",
@@ -3262,6 +3264,7 @@ const jaDisplayCatalog = <String, String>{
   "Raft can show web pages beside the conversation, or hand them to your browser. You can change this in Settings › Appearance.": "Raft はウェブページを会話の横に表示することも、お使いのブラウザーに渡すこともできます。設定 › 外観 で変更できます。",
   "Raft channel": "Raft チャンネル",
   "Raft collects usage data to improve the product. You can turn it off anytime in Settings.": "Raft は製品の改善のために使用状況データを収集します。設定でいつでもオフにできます。",
+  "Raft could not dismiss this migration. Refresh the migration status and try again.": "この移行を閉じられませんでした。移行の状態を更新して、もう一度お試しください。",
   "Raft could not prepare a secure transfer between these computers. Make sure both computers are online and up to date, then try again.": "Raft はこれらのコンピューター間の安全な転送を準備できませんでした。両方のコンピューターがオンラインで最新の状態であることを確認してから、もう一度お試しください。",
   "Raft could not prepare the transfer. Make sure both computers are online, then try again.": "Raft は転送を準備できませんでした。両方のコンピューターがオンラインであることを確認してから、もう一度お試しください。",
   "Raft could not request cancellation. Refresh the migration status and try again.": "Raft はキャンセルをリクエストできませんでした。移行の状態を更新して、もう一度お試しください。",
@@ -5903,6 +5906,7 @@ const jaDisplayVariants = <(String, String), String>{
 
 const jaDisplayKeyed = <(String, String), String>{
   ("Account", "settings.tabs.account"): "アカウント",
+  ("Dismiss", "agent.migration.dismissFailed"): "閉じる",
   ("Feedback", "settings.about.feedbackTitle"): "フィードバック",
   ("Saved", "layout.sidebar.saved"): "保存済み",
   ("Saved", "message.messageItem.saved"): "保存済み",

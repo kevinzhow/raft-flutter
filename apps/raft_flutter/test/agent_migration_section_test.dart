@@ -15,8 +15,10 @@ import 'package:raft_ui/raft_ui.dart';
 class _Transport implements HttpClientAdapter {
   Map<String, dynamic>? migration;
   Map<String, dynamic>? startError;
+  Map<String, dynamic>? dismissError;
   Completer<void>? gate;
   final posted = <String>[];
+  final dismissed = <Map<String, dynamic>>[];
   @override
   Future<ResponseBody> fetch(
     RequestOptions o,
@@ -41,6 +43,14 @@ class _Transport implements HttpClientAdapter {
         await gate?.future;
         status = startError == null ? 200 : 409;
         data = startError ?? {'migration': {}};
+      case 'POST /agents/a1/migration/dismiss':
+        dismissed.add(Map<String, dynamic>.from(o.data as Map));
+        if (dismissError == null) {
+          // The server stamps the migration it closed; the next read has it.
+          migration = {...?migration, 'dismissedAt': '2026-12-05T10:00:00Z'};
+        }
+        status = dismissError == null ? 200 : 409;
+        data = dismissError ?? {'ok': true};
       default:
         data = {'error': 'Unexpected endpoint'};
         status = 404;
@@ -128,6 +138,14 @@ void main() {
     transport = _Transport();
     opened = [];
   });
+  /// Leaves the agent and opens it again, so nothing of the first visit's
+  /// widget state can carry over.
+  Future<void> reopen(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await mount(tester);
+  }
+
 
   final migrate = find.widgetWithText(RaftButton, 'Move to Another Computer');
   final dialogMigrate = find.descendant(
@@ -301,6 +319,99 @@ void main() {
     expect(find.byType(RaftFormDialog), findsNothing);
     expect(find.textContaining('Discard'), findsNothing);
     expect(transport.posted, isEmpty);
+  });
+
+  final dismiss = find.byKey(const ValueKey('agent-last-migration-dismiss'));
+  final lastMigration = find.byKey(
+    const ValueKey('agent-last-migration-toggle'),
+  );
+  Map<String, dynamic> failedMigration() => {
+    'migrationRef': 'fixture-ref',
+    'revision': 2,
+    'state': 'failed',
+    'sourceMachineId': 'c1',
+    'targetMachineId': 'c2',
+    'failureReason': 'MIGRATION_LEASE_EXPIRED',
+  };
+
+  testWidgets('a closed failed move leaves no last migration, on this visit '
+      'and the next', (tester) async {
+    transport.migration = failedMigration();
+    await mount(tester);
+    expect(lastMigration, findsOneWidget);
+    expect(dismiss, findsOneWidget);
+    await tester.tap(dismiss);
+    await tester.pumpAndSettle();
+    // The ref and revision the card showed go with the request, so a stale
+    // click cannot close a newer migration.
+    expect(transport.dismissed, [
+      {'migrationRef': 'fixture-ref', 'expectedRevision': 2},
+    ]);
+    expect(lastMigration, findsNothing);
+    expect(
+      find.text('Move this agent and its workspace to another computer.'),
+      findsOneWidget,
+    );
+    // Reopening the agent reads the dismissed migration and still shows none.
+    await reopen(tester);
+    expect(lastMigration, findsNothing);
+    expect(dismiss, findsNothing);
+  });
+
+  // The three refusals this route sends, each with its own sentence
+  // (errors.ts:385,386,414): a stale click after a newer move started, a move
+  // that did not fail, and a write the server could not make.
+  for (final (code, words) in [
+    (
+      'MIGRATION_SUPERSEDED',
+      'A newer migration started after this one. Refresh the migration status.',
+    ),
+    (
+      'MIGRATION_NOT_DISMISSIBLE',
+      'Only a failed migration can be dismissed. Refresh the migration status.',
+    ),
+    (
+      'MIGRATION_DISMISS_FAILED',
+      'Raft could not dismiss this migration. Refresh the migration status and try again.',
+    ),
+  ]) {
+    testWidgets('a close refused with $code says why and keeps the card', (
+      tester,
+    ) async {
+      transport.migration = failedMigration();
+      transport.dismissError = {'error': 'Nope', 'code': code};
+      await mount(tester);
+      await tester.tap(dismiss);
+      await tester.pumpAndSettle();
+      expect(lastMigration, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('agent-last-migration-dismiss-error')),
+        findsOneWidget,
+      );
+      expect(find.textContaining(words), findsOneWidget);
+    });
+  }
+
+  testWidgets('a move that did not fail offers no close', (tester) async {
+    transport.migration = {...failedMigration(), 'state': 'completed'};
+    await mount(tester);
+    expect(lastMigration, findsOneWidget);
+    expect(dismiss, findsNothing);
+  });
+
+  testWidgets('a move someone already closed is no last migration', (
+    tester,
+  ) async {
+    transport.migration = {
+      ...failedMigration(),
+      'dismissedAt': '2026-12-05T10:00:00Z',
+    };
+    await mount(tester);
+    expect(lastMigration, findsNothing);
+    expect(
+      find.text('Move this agent and its workspace to another computer.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the copy button is named with the migration ID', (tester) async {

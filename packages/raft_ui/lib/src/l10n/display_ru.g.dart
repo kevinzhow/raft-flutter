@@ -111,6 +111,7 @@ const ruDisplayCatalog = <String, String>{
   "A message you start and don't send waits here, from any conversation.": "Начатые, но не отправленные сообщения из любого чата ждут вас здесь.",
   "A new version of Raft is available.": "Доступна новая версия Raft.",
   "A newer deletion request is still scheduled. Review it before cancelling.": "Новый запрос на удаление всё ещё запланирован. Проверьте его перед отменой.",
+  "A newer migration started after this one. Refresh the migration status.": "После этого переноса был запущен новый. Обновите статус переноса.",
   "A newer version of Raft is available.": "Доступна новая версия Raft.",
   "A person in this server": "Участник этого сервера",
   "A reminder is due": "Сработало напоминание",
@@ -2833,6 +2834,7 @@ const ruDisplayCatalog = <String, String>{
   "One or more selected messages are no longer available. Review the original conversation and try again.": "Одно или несколько выбранных сообщений больше недоступны. Проверьте исходный чат и попробуйте ещё раз.",
   "Online": "В сети",
   "Only PNG, JPEG, WebP and GIF images can be attached.": "Прикрепить можно только изображения PNG, JPEG, WebP и GIF.",
+  "Only a failed migration can be dismissed. Refresh the migration status.": "Скрыть можно только неудавшийся перенос. Обновите статус переноса.",
   "Only a public channel can be visible to visitors.": "Видимым для посетителей может быть только публичный канал.",
   "Only a server owner or admin can install this marketplace app. The agent cannot install it automatically.": "Установить это приложение из Marketplace может только владелец или администратор сервера. Агент не может установить его автоматически.",
   "Only an admin of {target} can connect it. Choose it again to ask an admin to approve.": "Подключить сервер {target} может только его администратор. Выберите этот сервер ещё раз, чтобы запросить одобрение у администратора.",
@@ -3186,6 +3188,7 @@ const ruDisplayCatalog = <String, String>{
   "Raft can show web pages beside the conversation, or hand them to your browser. You can change this in Settings › Appearance.": "Raft может показывать веб-страницы рядом с беседой или передавать их вашему браузеру. Изменить это можно в разделе «Настройки › Оформление».",
   "Raft channel": "Канал Raft",
   "Raft collects usage data to improve the product. You can turn it off anytime in Settings.": "Raft собирает данные об использовании, чтобы улучшать продукт. Это можно отключить в любой момент в разделе «Настройки».",
+  "Raft could not dismiss this migration. Refresh the migration status and try again.": "Raft не удалось скрыть этот перенос. Обновите статус переноса и попробуйте ещё раз.",
   "Raft could not prepare a secure transfer between these computers. Make sure both computers are online and up to date, then try again.": "Raft не удалось подготовить защищённую передачу данных между этими компьютерами. Убедитесь, что оба компьютера в сети и обновлены, затем попробуйте ещё раз.",
   "Raft could not prepare the transfer. Make sure both computers are online, then try again.": "Raft не удалось подготовить передачу данных. Убедитесь, что оба компьютера в сети, и попробуйте ещё раз.",
   "Raft could not request cancellation. Refresh the migration status and try again.": "Raft не удалось запросить отмену. Обновите статус переноса и попробуйте ещё раз.",
@@ -5783,6 +5786,7 @@ const ruDisplayVariants = <(String, String), String>{
 
 const ruDisplayKeyed = <(String, String), String>{
   ("Account", "settings.tabs.account"): "Аккаунт",
+  ("Dismiss", "agent.migration.dismissFailed"): "Скрыть",
   ("Feedback", "settings.about.feedbackTitle"): "Обратная связь",
   ("Saved", "layout.sidebar.saved"): "Сохранённое",
   ("Saved", "message.messageItem.saved"): "Сохранено",

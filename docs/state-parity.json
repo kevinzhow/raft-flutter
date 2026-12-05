@@ -2693,6 +2693,15 @@
           "caseValidity": "react-checked"
         },
         {
+          "state": "error",
+          "variant": "refused close of a failed move",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "Both show a refused dismiss in a small warning banner on the card. Flutter puts it after the card rather than between the summary row and the details, because RaftCollapsibleSectionHeader owns both; no official visual case covers this path."
+        },
+        {
           "state": "partial",
           "web": "no",
           "flutter": "missing",
