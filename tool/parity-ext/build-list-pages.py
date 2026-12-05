@@ -429,23 +429,23 @@ for plat, box in (('desktop', {'w': 1280, 'h': 800}), ('phone', {'w': 390, 'h': 
         viewport={**(DESKTOP if plat == 'desktop' else MOBILE),
                   'width': intent_box['w'], 'height': intent_box['h']},
         viewport_capture=True)
-    submit = ('[data-slot="narrow-dialog-commit"] button[type="submit"]'
-              if plat == 'phone' else 'form button[type="submit"]')
+    next_step = click(tid('create-channel-next'))
+    create = [*next_step, *click(tid('create-channel-submit'), 600)]
     base = {**box, 'name': 'android-artifacts', 'description': 'Build reports, screenshots, release blockers'}
     add(f'create-channel.{plat}-name-error', f'Create channel ({plat}): invalid name error', 'create-channel',
-        platform=platform, hint=CC_HINT, props={**box, 'name': 'Bad Name!'}, interactions=[*click(submit, 300)],
+        platform=platform, hint=CC_HINT, props={**box, 'name': 'Bad Name!'}, interactions=next_step,
         viewport_capture=plat == 'desktop', selector='body' if plat == 'desktop' else '[data-visual-case]')
     add(f'create-channel.{plat}-archived-name', f'Create channel ({plat}): archived name held, Unarchive',
         'create-channel', platform=platform, hint=CC_HINT, props=base, route_set='create-archived',
-        interactions=[*click(submit, 600)],
+        interactions=create,
         viewport_capture=plat == 'desktop', selector='body' if plat == 'desktop' else '[data-visual-case]')
     add(f'create-channel.{plat}-failed', f'Create channel ({plat}): create failed', 'create-channel',
         platform=platform, hint=CC_HINT, props=base, route_set='create-failed',
-        interactions=[*click(submit, 600)],
+        interactions=create,
         viewport_capture=plat == 'desktop', selector='body' if plat == 'desktop' else '[data-visual-case]')
     add(f'create-channel.{plat}-creating', f'Create channel ({plat}): creating', 'create-channel',
         platform=platform, hint=CC_HINT, props=base, route_set='create-pending',
-        interactions=[*click(submit, 600)],
+        interactions=create,
         viewport_capture=plat == 'desktop', selector='body' if plat == 'desktop' else '[data-visual-case]')
 
 # --------------------------------------------------------------------------- Phone Computers (8.02 8.03 8.04 8.05)

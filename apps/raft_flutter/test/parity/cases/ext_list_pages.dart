@@ -57,7 +57,7 @@ Map<String, dynamic> _routes(ParityContext ctx) => {
 /// The official fixture workspace answering the listpages routes first.
 class _ListWorkspace extends ParityFixtureWorkspace {
   _ListWorkspace(super.client, super.ctx);
-  int archivedCreateReplies = 0;
+  int channelCreateRequests = 0;
 
   @override
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
@@ -121,19 +121,13 @@ class _ListWorkspace extends ParityFixtureWorkspace {
 
   @override
   Future<dynamic> command(String method, String path, {dynamic data}) async {
+    if (method == 'POST' && path == '/channels') channelCreateRequests++;
     final answer = _routes(ctx)['$method $path'];
     if (answer is Map && answer['\$pending'] == true) {
       return Completer<dynamic>().future;
     }
     if (answer is Map && answer['\$status'] != null) {
       final body = answer['\$body'];
-      if (method == 'POST' &&
-          path == '/channels' &&
-          answer['\$status'] == 409 &&
-          body is Map &&
-          body['code'] == 'archived_name_collision') {
-        archivedCreateReplies++;
-      }
       throw RaftApiException.response(
         body is Map && body['error'] != null
             ? '${body['error']}'
@@ -703,21 +697,50 @@ Future<void> _interact(WidgetTester t, ParityContext ctx) async {
         ),
       );
       await t.pumpAndSettle();
-      final submit = find.widgetWithText(
-        RaftButton,
-        k.startsWith('create-channel.phone') ? 'Create' : 'Create Channel',
-      );
-      expect(submit, findsOneWidget);
-      await _tap(t, submit, 600);
-      if (k.endsWith('-archived-name')) {
-        final dialog = t.widget<CreateChannelDialog>(
-          find.byType(CreateChannelDialog),
+      final next = find.widgetWithText(RaftButton, 'Next').hitTestable();
+      expect(next, findsOneWidget);
+      await _tap(t, next, 600);
+      expect(w.channelCreateRequests, 0);
+      if (k.endsWith('-name-error')) {
+        expect(
+          find.text('Start with a letter, then letters, numbers, - or _'),
+          findsOneWidget,
         );
-        expect((dialog.controller as _ListWorkspace).archivedCreateReplies, 1);
+        expect(
+          find.byKey(const ValueKey('create-channel-name')),
+          findsOneWidget,
+        );
+        break;
+      }
+      final create = find
+          .widgetWithText(
+            RaftButton,
+            k.startsWith('create-channel.phone') ? 'Create' : 'Create Channel',
+          )
+          .hitTestable();
+      expect(find.text('Add people to #${ctx.props['name']}'), findsOneWidget);
+      expect(create, findsOneWidget);
+      await _tap(t, create, 600);
+      expect(w.channelCreateRequests, 1);
+      if (k.endsWith('-archived-name')) {
         expect(
           find.byKey(const ValueKey('archived-name-collision')),
           findsOneWidget,
         );
+        expect(
+          find.byKey(const ValueKey('create-channel-name')),
+          findsOneWidget,
+        );
+      } else if (k.endsWith('-failed')) {
+        expect(find.text('Could not create the channel.'), findsOneWidget);
+        expect(
+          find.text('Add people to #${ctx.props['name']}'),
+          findsOneWidget,
+        );
+      } else if (k.endsWith('-creating')) {
+        final pending = find.widgetWithText(RaftButton, 'Creating…');
+        expect(pending, findsOneWidget);
+        expect(t.widget<RaftButton>(pending).onPressed, isNull);
       }
   }
   await t.pump(const Duration(milliseconds: 600));
@@ -731,9 +754,11 @@ ParityCase _case() => ParityCase(
     'panel' => _panel(ctx),
     'notification' => _notification(ctx),
     'shell' => _shell(ctx),
-    'create-channel' => const Scaffold(
-      key: ValueKey('create-channel-host'),
-      backgroundColor: Colors.white,
+    'create-channel' => Builder(
+      builder: (context) => Scaffold(
+        key: const ValueKey('create-channel-host'),
+        backgroundColor: RaftTokens.of(context).ui.layerCanvas,
+      ),
     ),
     'remove-member' => _removeMember(ctx),
     'add-members' => _addMembers(ctx),
