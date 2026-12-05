@@ -1316,6 +1316,69 @@ void main() {
       expect(find.textContaining('after .'), findsNothing);
       expect(find.text('Too many requests. Try again later.'), findsOne);
     });
+
+    testWidgets('Enter while a new code is being sent sends nothing else', (
+      t,
+    ) async {
+      final sent = Completer<(int, Object?)>();
+      var codes = 0;
+      final (w, _, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list()),
+        'POST /me/data-exports/email-code': (_) =>
+            ++codes == 1 ? (200, {'sent': true}) : sent.future,
+        'POST /me/data-exports': (_) => (
+          403,
+          {
+            'error': "Confirm it's you.",
+            'code': 'reauth_required',
+            'details': {
+              'methods': ['email_code'],
+            },
+          },
+        ),
+      });
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pumpAndSettle();
+      final field = find.descendant(
+        of: find.byKey(const ValueKey('second-factor-answer-totp')),
+        matching: find.byType(EditableText),
+      );
+      await t.enterText(field, '123456');
+      await t.pumpAndSettle();
+      final before = adapter.of('POST /me/data-exports').length;
+      await t.tap(find.byKey(const ValueKey('data-export-email-resend')));
+      await t.pump();
+      await t.showKeyboard(field);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pump();
+      sent.complete((200, {'sent': true}));
+      await t.pumpAndSettle();
+      expect(adapter.of('POST /me/data-exports'), hasLength(before));
+    });
+
+    testWidgets('a request taken after Settings closed reads no list for the '
+        'page that is gone', (t) async {
+      final taken = Completer<(int, Object?)>();
+      final (w, _, adapter) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list()),
+        'POST /me/data-exports': (_) => taken.future,
+      });
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('data-export-submit')));
+      await t.pump();
+      await _pump(t, w, shown: false, settle: false);
+      final reads = adapter.of('GET /me/data-exports').length;
+      taken.complete((202, {'export': _item(status: 'queued')}));
+      await t.pumpAndSettle();
+      expect(adapter.of('GET /me/data-exports'), hasLength(reads));
+    });
   });
 
   group('what a row keeps saying', () {
@@ -1350,6 +1413,39 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('Expired'), findsOne);
       expect(find.text("Couldn't download it. Try again."), findsNothing);
+    });
+
+    testWidgets('the wait ends while the page stays open: Export comes '
+        'back', (t) async {
+      var now = DateTime.utc(2026, 11, 17, 9, 59, 30);
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) =>
+            (200, _list(nextAllowedAt: '2026-11-17T10:00:00.000Z')),
+      });
+      await _pump(t, w, now: () => now);
+      expect(_enabled(t, _request), isFalse);
+      now = DateTime.utc(2026, 11, 17, 10, 0, 30);
+      await t.pump(const Duration(minutes: 1));
+      expect(_enabled(t, _request), isTrue);
+    });
+
+    testWidgets('no wait to count down: the card is not built again every '
+        'minute for nothing', (t) async {
+      var reads = 0;
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list()),
+      });
+      await _pump(
+        t,
+        w,
+        now: () {
+          reads++;
+          return DateTime.utc(2026, 11, 10, 12);
+        },
+      );
+      final before = reads;
+      await t.pump(const Duration(minutes: 3));
+      expect(reads, before);
     });
   });
 

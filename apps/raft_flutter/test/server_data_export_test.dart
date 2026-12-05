@@ -453,6 +453,68 @@ void main() {
       expect(adapter.of('POST /servers/s2/data-exports'), isEmpty);
     });
 
+    testWidgets("a refused save of the last server's switch is not said on "
+        'the next one', (t) async {
+      final refused = Completer<(int, Object?)>();
+      final (w, _) = _workspace(
+        _routes(
+          extra: {
+            'PATCH /servers/s1/data-export-settings': (_) => refused.future,
+          },
+        ),
+      );
+      await _pump(
+        t,
+        w,
+        page: ServerContextExportSwitch(controller: w, serverId: 's1'),
+      );
+      await t.tap(_contextSwitch);
+      await t.pump();
+      w.server = RaftRecord({
+        'id': 's2',
+        'name': 'Other',
+        'slug': 'other',
+        'role': 'owner',
+      });
+      refused.complete((403, {'error': 'No', 'code': 'forbidden'}));
+      await t.pumpAndSettle();
+      expect(find.textContaining("Couldn't save this setting"), findsNothing);
+    });
+
+    testWidgets("the switch moved to another server reads that server's", (
+      t,
+    ) async {
+      final (w, adapter) = _workspace(
+        _routes(
+          extra: {
+            'GET /servers/s2/data-export-settings': (_) => (
+              200,
+              const {'memberContextExportEnabled': true, 'canManage': true},
+            ),
+          },
+        ),
+      );
+      await _pump(
+        t,
+        w,
+        page: ServerContextExportSwitch(controller: w, serverId: 's1'),
+      );
+      expect(t.widget<RaftSwitch>(_contextSwitch).value, isFalse);
+      w.server = RaftRecord({
+        'id': 's2',
+        'name': 'Other',
+        'slug': 'other',
+        'role': 'owner',
+      });
+      await _pump(
+        t,
+        w,
+        page: ServerContextExportSwitch(controller: w, serverId: 's2'),
+      );
+      expect(adapter.of('GET /servers/s2/data-export-settings'), hasLength(1));
+      expect(t.widget<RaftSwitch>(_contextSwitch).value, isTrue);
+    });
+
     testWidgets('a phone at the largest text (3.1x): the export row keeps '
         'its words', (t) async {
       final (w, _) = _workspace(_routes(list: _list(exports: [_item()])));

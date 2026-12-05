@@ -122,6 +122,7 @@ class _DataExportLoadState extends State<DataExportLoad> {
   }
 
   Future<void> reload() async {
+    if (!mounted) return;
     final identity = _readFor = _identity, ticket = ++_ticket;
     DataExportList? read;
     var failed = false;
@@ -197,14 +198,40 @@ class DataExportCard extends StatefulWidget {
 class _DataExportCardState extends State<DataExportCard> {
   WorkspaceController get w => widget.controller;
   RaftForegroundPeriodic? tick;
+  bool visible = true;
+
+  /// The wait ends while the page stays open (Web `useNow`): a minute tick
+  /// runs only while there is a wait and the page is shown.
+  void syncTick() {
+    final waiting =
+        dataExportCooldownUntil(
+          widget.view.list.nextAllowedAt,
+          (widget.now ?? DateTime.now)(),
+        ) !=
+        null;
+    if (visible && waiting) {
+      tick ??= RaftForegroundPeriodic(const Duration(minutes: 1), () {
+        if (!mounted) return;
+        setState(() {});
+        syncTick();
+      });
+    } else {
+      tick?.dispose();
+      tick = null;
+    }
+  }
 
   @override
-  void initState() {
-    super.initState();
-    // The wait ends while the page stays open (Web `useNow`).
-    tick = RaftForegroundPeriodic(const Duration(minutes: 1), () {
-      if (mounted) setState(() {});
-    });
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    visible = TickerMode.valuesOf(context).enabled;
+    syncTick();
+  }
+
+  @override
+  void didUpdateWidget(DataExportCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    syncTick();
   }
 
   @override

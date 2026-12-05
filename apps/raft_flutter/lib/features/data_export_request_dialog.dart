@@ -293,7 +293,7 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
   );
 
   Future<void> sendCode() async {
-    if (!stay()) return;
+    if (sending || busy || !stay()) return;
     setState(() {
       sending = true;
       fieldError = bannerError = null;
@@ -322,7 +322,9 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
   }
 
   void commit() {
-    if (!stay()) return;
+    // Enter while a code is being sent or the request is in flight does
+    // nothing; the field is disabled then too.
+    if (sending || busy || !stay()) return;
     switch (step) {
       case _Step.scope:
         if (validate()) unawaited(submit(const DataExportProof.none()));
@@ -367,7 +369,7 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
           SecondFactorAnswerField(
             kind: SecondFactorAnswerKind.password,
             controller: answer,
-            enabled: !busy,
+            enabled: !working,
             error: fieldError,
             onChanged: changed,
             onSubmitted: commit,
@@ -385,7 +387,7 @@ class _DataExportRequestDialogState extends State<_DataExportRequestDialog>
               'email': email,
             }),
             controller: answer,
-            enabled: !busy,
+            enabled: !working,
             error: fieldError,
             onChanged: changed,
             onSubmitted: commit,

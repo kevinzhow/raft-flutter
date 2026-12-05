@@ -105,27 +105,43 @@ class _ServerContextExportSwitchState extends State<ServerContextExportSwitch> {
   ServerDataExportSettings? settings;
   bool saving = false, failed = false;
 
+  /// The page, controller and server an answer belongs to; an answer for
+  /// another one changes nothing here.
+  Object get identity => (w, pageIdentity(w), widget.serverId);
+
   @override
   void initState() {
     super.initState();
     unawaited(read());
   }
 
+  @override
+  void didUpdateWidget(ServerContextExportSwitch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.serverId == widget.serverId &&
+        oldWidget.controller == widget.controller) {
+      return;
+    }
+    settings = null;
+    saving = failed = false;
+    unawaited(read());
+  }
+
   Future<void> read() async {
-    final identity = pageIdentity(w);
+    final identity = this.identity;
     try {
       final value = await w.client.serverDataExportSettings(widget.serverId);
-      if (!mounted || identity != pageIdentity(w)) return;
+      if (!mounted || identity != this.identity) return;
       setState(() => settings = value);
     } catch (_) {
-      if (mounted && identity == pageIdentity(w)) {
+      if (mounted && identity == this.identity) {
         setState(() => failed = true);
       }
     }
   }
 
   Future<void> change(bool checked) async {
-    final identity = pageIdentity(w);
+    final identity = this.identity;
     setState(() {
       saving = true;
       failed = false;
@@ -135,12 +151,12 @@ class _ServerContextExportSwitchState extends State<ServerContextExportSwitch> {
         widget.serverId,
         checked,
       );
-      if (!mounted || identity != pageIdentity(w)) return;
+      if (!mounted || identity != this.identity) return;
       setState(() => settings = saved);
     } catch (_) {
-      if (mounted) setState(() => failed = true);
+      if (mounted && identity == this.identity) setState(() => failed = true);
     } finally {
-      if (mounted) setState(() => saving = false);
+      if (mounted && identity == this.identity) setState(() => saving = false);
     }
   }
 
