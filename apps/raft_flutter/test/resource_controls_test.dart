@@ -114,7 +114,8 @@ class _Workspace extends WorkspaceController {
     if (path == '/tasks/server/counts') {
       final lane = tasks
           .where(
-            (row) => query?['status'] == null || row['status'] == query?['status'],
+            (row) =>
+                query?['status'] == null || row['status'] == query?['status'],
           )
           .toList();
       return {
@@ -180,10 +181,15 @@ void main() {
     w.dispose();
     await c.dispose();
   });
+
   /// [channelId] mounts a channel's own page: its Tasks tab, where the task
   /// filter toolbar lives (the server-wide Tasks page is the v2 TasksPage,
   /// with the fit toolbar tasks_page_toolbar_test covers).
-  Future<void> mount(WidgetTester t, String section, {String? channelId}) async {
+  Future<void> mount(
+    WidgetTester t,
+    String section, {
+    String? channelId,
+  }) async {
     await t.pumpWidget(
       MaterialApp(
         theme: raftTheme(),

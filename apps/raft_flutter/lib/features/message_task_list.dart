@@ -79,8 +79,7 @@ RaftTaskChipRow messageTaskChipRow(
   RaftMessage message,
 ) {
   final presented = projection.presentFor(message);
-  if (presented == null ||
-      presented.presence == MessageTaskPresence.accepted) {
+  if (presented == null || presented.presence == MessageTaskPresence.accepted) {
     return null;
   }
   final task = presented.task;

@@ -63,14 +63,12 @@ void main() {
       await settleTasks(t);
     }
 
-    testWidgets('the new page, and the old loader reads nothing', (
-      t,
-    ) async {
+    testWidgets('the new page, and the old loader reads nothing', (t) async {
       final (w, server) = (await t.runAsync(
         () => tasksFixture(tasks: fixtureTasks()),
       ))!;
       addTearDown(w.dispose);
-          await mountResource(t, w);
+      await mountResource(t, w);
       expect(find.byType(TasksPage), findsOneWidget);
       expect(find.byKey(const ValueKey('tasks-page-toolbar')), findsOneWidget);
       // Every page read is a lane of the new page (`relation`, 20 rows), none
@@ -350,7 +348,7 @@ void main() {
         () => tasksFixture(tasks: fixtureTasks()),
       ))!;
       addTearDown(w.dispose);
-          server.routes['POST /tasks/channel/c1'] = (_) => (
+      server.routes['POST /tasks/channel/c1'] = (_) => (
         200,
         {
           'tasks': [pageTask('n1', number: 30)],

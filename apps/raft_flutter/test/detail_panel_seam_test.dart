@@ -400,7 +400,7 @@ void main() {
       };
       api.routes['POST /channels/task-conv/read'] = (_) => {};
       api.routes['GET /tasks/task-1'] = (_) => {'task': v2Task};
-          w.messageDomain.ledger.ingest([
+      w.messageDomain.ledger.ingest([
         row('accepted-main', 'c1', 1),
       ], expectedGeneration: w.messageDomain.ledger.generation);
       await mountWorkspace(t, w, dark);

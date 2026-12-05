@@ -487,7 +487,7 @@ void main() {
         'and opens no dialog', (t) async {
       final (w, _) = (await t.runAsync(() => _fixture(tasks)))!;
       addTearDown(w.dispose);
-          var turnedOn = 0;
+      var turnedOn = 0;
       final off = ComposerTaskModeTargets.register('c1', () => turnedOn++);
       addTearDown(off);
       late BuildContext context;
@@ -520,7 +520,7 @@ void main() {
       testWidgets('opens the New task dialog when $why', (t) async {
         final (w, _) = (await t.runAsync(() => _fixture(tasks)))!;
         addTearDown(w.dispose);
-              var turnedOn = 0;
+        var turnedOn = 0;
         if (registered) {
           final off = ComposerTaskModeTargets.register('c1', () => turnedOn++);
           addTearDown(off);
