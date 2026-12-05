@@ -324,12 +324,21 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
     if (!saving.add(volume.index)) return;
     setState(() => failure = null);
     final name = dataExportFileName(widget.mount, item, volume.index);
+    // The part is the account's (or the server's) it was asked under: once
+    // the row is gone, the download stopped, or another account or server is
+    // open, no save dialog opens and nothing is written.
+    final identity = dataExportFence(w, widget.mount);
+    bool current() =>
+        mounted &&
+        !cancel.isCancelled &&
+        identity == dataExportFence(w, widget.mount);
     try {
       final answer = await w.client.downloadDataExportVolume(
         widget.mount,
         item.id,
         volume.index,
       );
+      if (!current()) return;
       final files = widget.files ?? AttachmentFiles();
       final saved = switch (answer) {
         // Object storage signed a link that works for five minutes: the file
@@ -339,7 +348,7 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
           filename: name,
           mimeType: 'application/zip',
           cancel: cancel,
-          authorized: () => mounted,
+          authorized: current,
           onProgress: (_, _) {},
         ),
         // A server that keeps files on its own disk streamed the zip itself.
@@ -347,10 +356,10 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
           bytes: bytes,
           filename: name,
           mimeType: 'application/zip',
-          authorized: () => mounted,
+          authorized: current,
         ),
       };
-      if (!mounted) return;
+      if (!current()) return;
       // Null is the save dialog closed: nothing downloaded, nothing to say.
       if (saved != null) {
         showRaftToast(
