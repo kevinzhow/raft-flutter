@@ -106,10 +106,7 @@ void main() {
         await t.pump();
         await drag.moveBy(const Offset(-250, 0));
         await t.pump(const Duration(milliseconds: 16));
-        expect(
-          t.widget<PageView>(find.byType(PageView)).controller!.page,
-          0,
-        );
+        expect(t.widget<PageView>(find.byType(PageView)).controller!.page, 0);
         await drag.up();
         await t.pumpAndSettle();
         expect(w.location.chatTab, isNull);

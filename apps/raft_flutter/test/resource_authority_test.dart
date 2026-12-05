@@ -9,6 +9,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'support/server_tasks_wire.dart';
+
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_flutter/features/task_surface.dart';
@@ -134,9 +135,8 @@ void _taskRoutes(_Workspace w, _Adapter a) {
   a.routes['GET /agents'] = (_) => <dynamic>[];
   serveServerTasks(
     a.routes,
-    () => w.server?.string('role') == 'guest' || w.channels.isEmpty
-        ? []
-        : [task],
+    () =>
+        w.server?.string('role') == 'guest' || w.channels.isEmpty ? [] : [task],
   );
   // The channel's Tasks tab reads the channel's own list (ResourceView
   // `taskPath`); the server-wide page is the v2 TasksPage.

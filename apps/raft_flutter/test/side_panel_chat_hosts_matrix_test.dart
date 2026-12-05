@@ -189,7 +189,7 @@ void main() {
           route: RaftRoute.activity,
         ).withQuery({'open': 'channel:c1'}),
       );
-    
+
       await t.pumpWidget(
         MaterialApp(
           theme: raftTheme(),

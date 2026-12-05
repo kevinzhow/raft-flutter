@@ -198,7 +198,7 @@ void main() {
     api.routes['GET /tasks/channel/c1'] = (_) => {'tasks': []};
     api.routes['GET /channels/c1/announcement'] = (_) => {'announcement': null};
     api.routes['GET /announcements/active'] = (_) => {'announcements': []};
-      t.view.devicePixelRatio = 1;
+    t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(1440, 800);
     addTearDown(t.view.reset);
     try {

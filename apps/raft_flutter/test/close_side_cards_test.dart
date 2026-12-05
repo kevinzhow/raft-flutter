@@ -48,7 +48,7 @@ void main() {
         ChannelSideFlags.of(w);
         await Future<void>.delayed(const Duration(milliseconds: 20));
       });
-          final phone = size.width < 768;
+      final phone = size.width < 768;
       await t.pumpWidget(
         MaterialApp(
           theme: raftTheme(),
@@ -100,7 +100,7 @@ void main() {
         size,
         platform: closePlatform(size),
       );
-          ChannelSideCards.toggle(w, ChannelSideCard.tasks);
+      ChannelSideCards.toggle(w, ChannelSideCard.tasks);
       w.openProfile(RaftProfileKind.human, 'bob');
       await frames(t, 25);
       await tapAndSettle(t, find.byKey(const Key('channel-profile-move')));

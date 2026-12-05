@@ -81,9 +81,7 @@ void main() {
             final workspaceState = t.state(find.byType(WorkspaceView));
             final adaptiveState = adaptiveStates(t).last;
             if (!tasksRoute) {
-              await t.tap(
-                find.byKey(const Key('channel-tasks-toggle')),
-              );
+              await t.tap(find.byKey(const Key('channel-tasks-toggle')));
               await flush(t);
             }
             final revision = w.navigationRevision;
@@ -221,9 +219,7 @@ void main() {
         var adaptiveState = t.state(
           find.byType(RaftAdaptiveWorkspace, skipOffstage: false),
         );
-        await t.tap(
-          find.byKey(const Key('channel-tasks-toggle')),
-        );
+        await t.tap(find.byKey(const Key('channel-tasks-toggle')));
         await flush(t);
         await t.tap(find.text('Read-only task fixture'));
         await flush(t);
@@ -292,9 +288,7 @@ void main() {
         await t.tap(find.byKey(const ValueKey('task-close')));
         await flush(t);
         expect(owner.closed, isTrue);
-        await t.tap(
-          find.byKey(const Key('channel-tasks-toggle')),
-        );
+        await t.tap(find.byKey(const Key('channel-tasks-toggle')));
         await flush(t);
         // The phone fold rebuilt the composer; the accepted draft text is the
         // contract that survives it.
@@ -302,9 +296,7 @@ void main() {
           t.widget<TextField>(editor).controller!.text,
           'Actual legacy panel draft',
         );
-        await t.tap(
-          find.byKey(const Key('channel-tasks-toggle')),
-        );
+        await t.tap(find.byKey(const Key('channel-tasks-toggle')));
         await flush(t);
         await t.tap(find.text('Read-only task fixture'));
         await flush(t);
