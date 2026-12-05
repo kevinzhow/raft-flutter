@@ -804,7 +804,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   String get snapshotSection => widget.channelId == null
       ? widget.section
       : '${widget.section}:${widget.channelId}';
-  ScrollController? taskListScroll, taskBoardScroll;
+
+  /// [taskListScroll] is anchored: the Tasks list reads its reading anchor
+  /// off it, so the reader's row is held inside the viewport's own layout.
+  RaftAnchoredScrollController? taskListScroll;
+  ScrollController? taskBoardScroll;
   double taskListOffset = 0, taskBoardOffset = 0;
 
   bool restoreTaskSnapshot() {
@@ -831,13 +835,16 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     taskListOffset = snapshot?.listOffset ?? 0;
     taskBoardOffset = snapshot?.boardOffset ?? 0;
     // Children unmount before this state disposes; track the offsets live.
-    taskListScroll = ScrollController(initialScrollOffset: taskListOffset)
-      ..addListener(() {
-        final scroll = taskListScroll;
-        if (scroll != null && scroll.positions.length == 1) {
-          taskListOffset = scroll.offset;
-        }
-      });
+    taskListScroll =
+        RaftAnchoredScrollController(
+          RaftReadingAnchorController(),
+          initialScrollOffset: taskListOffset,
+        )..addListener(() {
+          final scroll = taskListScroll;
+          if (scroll != null && scroll.positions.length == 1) {
+            taskListOffset = scroll.offset;
+          }
+        });
     taskBoardScroll = ScrollController(initialScrollOffset: taskBoardOffset)
       ..addListener(() {
         final scroll = taskBoardScroll;

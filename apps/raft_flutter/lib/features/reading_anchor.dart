@@ -280,7 +280,12 @@ class _RenderAnchoredRow extends RenderProxyBox {
 /// viewport. Rows that arrive above the reader's own row are then compensated
 /// by the next layout, within the same frame.
 class RaftListAnchor {
-  final controller = RaftReadingAnchorController();
+  /// [controller] when the list's scroller already made one, so the two are
+  /// the anchored pair; otherwise its own.
+  RaftListAnchor([RaftReadingAnchorController? controller])
+    : controller = controller ?? RaftReadingAnchorController();
+
+  final RaftReadingAnchorController controller;
 
   List<String> _keys = const [];
   Object? _view;
