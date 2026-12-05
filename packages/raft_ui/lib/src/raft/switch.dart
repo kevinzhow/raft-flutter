@@ -1,9 +1,8 @@
 // raft-ui `Switch` (dist `switchRecipe`), painted in the Raft look from the generated recipe (raft_theme
 // recipes/switch_recipe.g.dart): the root slot is the 50x30 round track (`border-[1.5px]`, `p-[2.5px]`, `fill-muted`
-// off, `brand` with the `sticker-edge` ring on, `foreground-disabled` ink when disabled, `shadow-focus` on keyboard
-// focus) and the thumb slot the 22px disc with its own `0 0 0 1.5px` ring that translates 20px when checked. Sizes,
-// colours, rings, translate and the transition durations and curves are read from the resolved slots; nothing here
-// restates them. The ring-edge / square-shape paint of a user theme pack lives in switch_frozen.dart.
+// off, `selected` with the `sticker-edge` ring on, dimmed as a group when checked and disabled) and the thumb slot the
+// 22px disc with its own `0 0 0 1.5px` ring that translates 20px when checked. Geometry, colours, opacity, rings,
+// translate and motion read from the resolved slots. Custom ring-edge and square-shape paint lives in switch_frozen.dart.
 import 'package:flutter/material.dart';
 
 import '../design_primitives.dart';
@@ -300,7 +299,7 @@ class _RecipeSwitch extends StatelessWidget {
               ? (width - thumbWidth - 2 * inset) * slide
               : thumbOff.translate +
                     (thumbOn.translate - thumbOff.translate) * slide;
-          return RaftCssBox(
+          final control = RaftCssBox(
             radius: height / 2,
             fill: track.fill,
             borderWidth: track.border,
@@ -325,6 +324,10 @@ class _RecipeSwitch extends StatelessWidget {
               ),
             ),
           );
+          final opacity = root.opacity ?? 1;
+          return opacity < 1
+              ? Opacity(opacity: opacity, child: control)
+              : control;
         },
       ),
     );
