@@ -20,6 +20,9 @@ import 'mcp_web_sign_in.dart';
 /// The parts of the page: the viewer's own, the team's and other members'.
 enum _Part { mine, shared, members }
 
+/// 32rem: narrower than this, an account row's actions go under it.
+const double _stackBelow = 512;
+
 class AppAuthorizationsView extends StatefulWidget {
   const AppAuthorizationsView({super.key, required this.controller});
 
@@ -252,32 +255,54 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
     key: ValueKey('authorized-accounts-${part.name}'),
     title: raftText(context, title),
     description: description,
-    child: RaftListRowGroup(
-      children: rows.isEmpty
-          ? [
-              RaftListRow(
-                variant: RaftListRowVariant.plain,
-                interactive: false,
-                children: [
-                  RaftListRowBody(
-                    children: [
-                      RaftListRowDescription(
-                        raftText(
-                          context,
-                          "You haven't connected an account of your own to any app yet. Connect one from an app in Apps, or when an agent asks for it.",
-                        ),
-                        wrap: true,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ]
-          : [
-              for (final row in rows)
-                _row(part, row, someUseOwn: ownInUse.contains(row.appId)),
-            ],
+    // Web AuthorizedAccountRow: below 32rem of the list's width the actions
+    // go under the account instead of squeezing it (a phone); larger text
+    // reaches that point sooner.
+    child: LayoutBuilder(
+      builder: (context, constraints) => _rows(
+        part,
+        rows,
+        ownInUse,
+        stack: RaftScaled.grows(context) || constraints.maxWidth < _stackBelow,
+      ),
     ),
+  );
+
+  Widget _rows(
+    _Part part,
+    List<McpAccount> rows,
+    Set<String> ownInUse, {
+    required bool stack,
+  }) => RaftListRowGroup(
+    children: rows.isEmpty
+        ? [
+            RaftListRow(
+              variant: RaftListRowVariant.plain,
+              interactive: false,
+              children: [
+                RaftListRowBody(
+                  children: [
+                    RaftListRowDescription(
+                      raftText(
+                        context,
+                        "You haven't connected an account of your own to any app yet. Connect one from an app in Apps, or when an agent asks for it.",
+                      ),
+                      wrap: true,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ]
+        : [
+            for (final row in rows)
+              _row(
+                part,
+                row,
+                someUseOwn: ownInUse.contains(row.appId),
+                stack: stack,
+              ),
+          ],
   );
 
   String _agentName(String id) {
@@ -305,7 +330,12 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
     return names.join(', ');
   }
 
-  RaftListRow _row(_Part part, McpAccount row, {required bool someUseOwn}) {
+  RaftListRow _row(
+    _Part part,
+    McpAccount row, {
+    required bool someUseOwn,
+    required bool stack,
+  }) {
     final label = row.labelOr(_unnamed());
     final accountName = '${row.appName} · $label';
     final members = part == _Part.members;
@@ -333,6 +363,64 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
           onPressed: () => _signOut(row),
         ),
     ];
+    final actions = RaftButtonWrap(
+      children: [
+        if (canSignIn && row.expired)
+          RaftButton(
+            key: ValueKey('authorized-account-sign-in-$id'),
+            label: raftText(context, 'Sign in again'),
+            semanticLabel: raftFormat(context, 'Sign in again to {name}', {
+              'name': accountName,
+            }),
+            uiSize: RaftButtonSize.md,
+            uiVariant: RaftButtonVariant.standard,
+            onPressed: busy ? null : _signIn,
+          ),
+        if (!members)
+          RaftButton(
+            key: ValueKey('authorized-account-edit-$id'),
+            label: raftText(context, 'Edit agents'),
+            semanticLabel: raftFormat(context, 'Edit agents of {name}', {
+              'name': accountName,
+            }),
+            uiSize: RaftButtonSize.md,
+            uiVariant: RaftButtonVariant.ghost,
+            onPressed: busy ? null : () => _editAgents(row),
+          ),
+        if (part != _Part.shared)
+          RaftButton(
+            key: ValueKey('authorized-account-disconnect-$id'),
+            label: raftText(context, 'Disconnect'),
+            semanticLabel: raftFormat(context, 'Disconnect {name}', {
+              'name': accountName,
+            }),
+            uiSize: RaftButtonSize.md,
+            uiVariant: RaftButtonVariant.ghost,
+            onPressed: busy ? null : () => _disconnect(row, member: members),
+          ),
+        if (menu.isNotEmpty)
+          RaftDropdownMenu(
+            key: ValueKey('authorized-account-actions-$id'),
+            label: raftFormat(context, 'More actions for {name}', {
+              'name': accountName,
+            }),
+            surfaceKey: const ValueKey('authorized-account-menu'),
+            triggerBuilder: (context, focus, press) => RaftButton(
+              glyph: RaftGlyph.ellipsis,
+              tooltip: raftFormat(context, 'More actions for {name}', {
+                'name': accountName,
+              }),
+              uiSize: RaftButtonSize.iconMd,
+              uiVariant: RaftButtonVariant.ghost,
+              focusNode: focus,
+              onPressed: press,
+            ),
+            align: RaftDropdownAlign.end,
+            enabled: !busy,
+            entries: menu,
+          ),
+      ],
+    );
     return RaftListRow(
       key: ValueKey('authorized-account-$id'),
       variant: RaftListRowVariant.plain,
@@ -375,68 +463,14 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
               _agentsLine(row, someUseOwn: someUseOwn),
               wrap: true,
             ),
-          ],
-        ),
-        RaftButtonWrap(
-          children: [
-            if (canSignIn && row.expired)
-              RaftButton(
-                key: ValueKey('authorized-account-sign-in-$id'),
-                label: raftText(context, 'Sign in again'),
-                semanticLabel: raftFormat(context, 'Sign in again to {name}', {
-                  'name': accountName,
-                }),
-                uiSize: RaftButtonSize.md,
-                uiVariant: RaftButtonVariant.standard,
-                onPressed: busy ? null : _signIn,
-              ),
-            if (!members)
-              RaftButton(
-                key: ValueKey('authorized-account-edit-$id'),
-                label: raftText(context, 'Edit agents'),
-                semanticLabel: raftFormat(context, 'Edit agents of {name}', {
-                  'name': accountName,
-                }),
-                uiSize: RaftButtonSize.md,
-                uiVariant: RaftButtonVariant.ghost,
-                onPressed: busy ? null : () => _editAgents(row),
-              ),
-            if (part != _Part.shared)
-              RaftButton(
-                key: ValueKey('authorized-account-disconnect-$id'),
-                label: raftText(context, 'Disconnect'),
-                semanticLabel: raftFormat(context, 'Disconnect {name}', {
-                  'name': accountName,
-                }),
-                uiSize: RaftButtonSize.md,
-                uiVariant: RaftButtonVariant.ghost,
-                onPressed: busy
-                    ? null
-                    : () => _disconnect(row, member: members),
-              ),
-            if (menu.isNotEmpty)
-              RaftDropdownMenu(
-                key: ValueKey('authorized-account-actions-$id'),
-                label: raftFormat(context, 'More actions for {name}', {
-                  'name': accountName,
-                }),
-                surfaceKey: const ValueKey('authorized-account-menu'),
-                triggerBuilder: (context, focus, press) => RaftButton(
-                  glyph: RaftGlyph.ellipsis,
-                  tooltip: raftFormat(context, 'More actions for {name}', {
-                    'name': accountName,
-                  }),
-                  uiSize: RaftButtonSize.iconMd,
-                  uiVariant: RaftButtonVariant.ghost,
-                  focusNode: focus,
-                  onPressed: press,
-                ),
-                align: RaftDropdownAlign.end,
-                enabled: !busy,
-                entries: menu,
+            if (stack)
+              Padding(
+                padding: const EdgeInsets.only(top: RaftSpace.x2),
+                child: actions,
               ),
           ],
         ),
+        if (!stack) actions,
       ],
     );
   }

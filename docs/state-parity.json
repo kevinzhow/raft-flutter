@@ -6073,6 +6073,14 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._rows": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-10-03",
+        "reason": "One part's ListRowGroup; below 32rem of its width, or with larger text, each row's actions go under the account (Web AuthorizedAccountRow)."
+      },
       "apps/raft_flutter/lib/features/mcp_agent_account_choices.dart#class:McpAgentAccountChoices": {
         "role": "entry_composition",
         "familyRefs": [

@@ -98,6 +98,8 @@ Future<WorkspaceController> mount(
   WidgetTester tester,
   ScreenFixtureClient client, {
   bool settle = true,
+  Size size = const Size(1280, 900),
+  double textScale = 1,
 }) async {
   final workspace = WorkspaceController(client)
     ..server = RaftRecord({
@@ -108,12 +110,17 @@ Future<WorkspaceController> mount(
     });
   addTearDown(workspace.dispose);
   addTearDown(client.dispose);
-  tester.view.physicalSize = const Size(1280, 900);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
       theme: raftTheme(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: RaftToastHost(
         child: Scaffold(
           body: SingleChildScrollView(
@@ -164,6 +171,53 @@ void main() {
     expect(key('authorized-account-disconnect-c-team'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  for (final scale in [1.0, 3.1]) {
+    testWidgets(
+      'a 360px phone at ${scale}x stacks the actions under the account',
+      (tester) async {
+        final view = adminAccounts();
+        view['mine'] = [
+          account('c-old', label: 'old@acme.com', status: 'needs_auth'),
+          account('c-mine', label: 'me@acme.com', agents: ['agent-ada']),
+        ];
+        (view['shared']! as List)
+          ..clear()
+          ..add(
+            account(
+              'c-team',
+              app: 'Linear',
+              appId: 'app-linear',
+              kind: 'shared',
+              label: 'ops@acme.com',
+              status: 'needs_auth',
+              allAgents: true,
+            ),
+          );
+        final client = _Server(
+          (method, path, _) =>
+              consents(method, path) ??
+              (path == '/mcp/accounts' ? view : const <Object>[]),
+        );
+        await mount(
+          tester,
+          client,
+          size: const Size(360, 800),
+          textScale: scale,
+        );
+
+        expect(tester.takeException(), isNull, reason: 'nothing overflows');
+        final line = tester.getRect(find.text('old@acme.com'));
+        final signIn = tester.getRect(key('authorized-account-sign-in-c-old'));
+        expect(
+          signIn.top,
+          greaterThanOrEqualTo(line.bottom),
+          reason: 'the actions sit under the account, not beside it',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
 
   testWidgets('disconnecting a member account deletes it only once confirmed', (
     tester,
