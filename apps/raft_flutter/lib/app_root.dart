@@ -754,7 +754,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       // Not made yet: nothing to revoke, only the stored record.
       await sessionPersistence.clearAfter(origin, sessionOwner.claim());
     }
-    await logout();
+    if (mounted) await logout();
   }
 
   void retryRestore() {
