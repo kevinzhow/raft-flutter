@@ -183,7 +183,7 @@ class _TasksPageState extends State<TasksPage> {
     TasksSelectionEscape.consumed = false;
     selection.dispose();
     // Only the scroller this page made itself; the host keeps its own.
-    if (widget.scroll == null) _listScroll.dispose();
+    if (_ownsScroll) _listScroll.dispose();
     super.dispose();
   }
 
@@ -239,11 +239,15 @@ class _TasksPageState extends State<TasksPage> {
     store.collapsed,
   );
 
+  /// Whether this page made its own scroller, read while the first widget is
+  /// still the current one: [dispose] must not read a replacement's.
+  late final _ownsScroll = widget.scroll == null;
+
   /// Keeps the row a reader can see in place when live task changes reorder
   /// the list under them, with the scroller it was made against.
-  late final _listScroll =
-      widget.scroll ??
-      RaftAnchoredScrollController(RaftReadingAnchorController());
+  late final _listScroll = _ownsScroll
+      ? RaftAnchoredScrollController(RaftReadingAnchorController())
+      : widget.scroll!;
   late final _listAnchor = RaftListAnchor(_listScroll.anchor);
 
   /// The ids on screen, top to bottom (board columns left to right): a

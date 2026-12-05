@@ -27,6 +27,17 @@ Map<String, dynamic> _task(int number) => pageTask(
 
 bool _isRowKey(String key) => key.startsWith('tasks-page-row-task-');
 
+/// A task well below the viewport gets activity, so "Recently updated" moves
+/// it to the top of the list.
+void _promoteFromBelow(TasksClient client) => client.emit('task:updated', {
+  'serverId': 's1',
+  'task': pageTask(
+    'task-${_first + 2}',
+    claimedBy: meId,
+    activityAt: '2026-12-01T00:00:00.000Z',
+  ),
+});
+
 void main() {
   testWidgets('a live task update above a resting reader keeps their rows in '
       'place', (t) async {
@@ -76,17 +87,66 @@ void main() {
       'a live task update promotes a task from below the '
       'reader',
       Pinning.rows,
-      () {
-        (w.client as TasksClient).emit('task:updated', {
-          'serverId': 's1',
-          'task': pageTask(
-            'task-${_first + 2}',
-            claimedBy: meId,
-            activityAt: '2026-12-01T00:00:00.000Z',
-          ),
-        });
-      },
+      () => _promoteFromBelow(w.client as TasksClient),
     );
     watch.expectSteady();
+  });
+
+  // The control at the other end of the list: a reader at the top is watching
+  // the newest end, so a task that arrives there is theirs to see. Holding the
+  // row they happen to be level with would push the arrival off the top.
+  testWidgets('a task promoted while the reader is at the top of the list is '
+      'shown to them', (t) async {
+    final (w, _) = (await t.runAsync(
+      () =>
+          tasksFixture(tasks: [for (var n = _first; n < _last; n++) _task(n)]),
+    ))!;
+    addTearDown(w.dispose);
+    await mountPage(
+      t,
+      w,
+      size: const Size(390, 640),
+      platform: TargetPlatform.android,
+    );
+    addTearDown(() async {
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(const Duration(seconds: 1));
+    });
+
+    final list = find.byType(TasksPage);
+    final topRow = find.byKey(
+      const ValueKey('tasks-page-row-task-${_last - 1}'),
+    );
+    expect(topRow, findsOneWidget, reason: 'the newest task is listed first');
+    final position = Scrollable.of(t.element(topRow)).position;
+    expect(
+      position.pixels,
+      position.minScrollExtent,
+      reason: 'the reader has not scrolled: they are at the top',
+    );
+
+    _promoteFromBelow(w.client as TasksClient);
+    await t.pumpAndSettle();
+
+    expect(
+      position.pixels,
+      position.minScrollExtent,
+      reason:
+          'a reader at the top must be left at the top, not held on the '
+          'row they were level with',
+    );
+    final rows = paintedRows(t, of: list, where: _isRowKey);
+    final promoted = rows['tasks-page-row-task-${_first + 2}'];
+    expect(
+      promoted,
+      isNotNull,
+      reason: 'the promoted task must be in view, not above it',
+    );
+    final top = promoted!.top;
+    expect(
+      rows.values.every((row) => row.top >= top),
+      true,
+      reason: 'the promoted task is the first row the reader sees',
+    );
   });
 }
