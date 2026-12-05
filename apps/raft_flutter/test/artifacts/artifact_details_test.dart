@@ -12,9 +12,7 @@ import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/artifacts/artifact_recent.dart';
 import 'package:raft_flutter/features/artifacts/artifact_session.dart';
 import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
-import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
-import 'package:raft_flutter/features/server_rollout_flags.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -871,15 +869,9 @@ void main() {
   }
 
   /// The viewer stands beside a conversation, so what is opened here is
-  /// remembered beside it. [cards] remembers the Task v2 flag the
-  /// conversation's Files card needs, which is Web's `supportsSideCards`.
-  Future<void> beside({String? name = 'design', bool cards = false}) async {
+  /// remembered beside it.
+  Future<void> beside({String? name = 'design'}) async {
     await deviceStore();
-    if (cards) {
-      FeatureFlagMemory.write(serverRolloutMemoryScope(w), {
-        ChannelSideFlags.taskV2Key: true,
-      });
-    }
     w
       ..channel = RaftChannel({
         'id': 'c1',
@@ -964,8 +956,10 @@ void main() {
             ),
           )
           .map((row) => row.text),
-      ['probe', 'the brief', 'the plan'],
-      reason: 'most recently opened first; the viewer just opened this one',
+      ['probe', 'the brief', 'the plan', 'All Artifacts in #design'],
+      reason:
+          'most recently opened first; the viewer just opened this one; '
+          'then the conversation\'s Files card',
     );
     expect(
       find.descendant(of: recentSection, matching: find.text('v3 · 1h ago')),
@@ -1046,7 +1040,7 @@ void main() {
   testWidgets('the list ends with the conversation\'s Files card, where all '
       'its Artifacts are', (tester) async {
     reads(settled());
-    await beside(cards: true);
+    await beside();
     openedHere(otherArtifact, ago: const Duration(hours: 1));
     await open(tester);
     await openDetails(tester);
@@ -1069,27 +1063,10 @@ void main() {
     );
   });
 
-  testWidgets('no cards beside this conversation, no "All Artifacts" row', (
-    tester,
-  ) async {
-    reads(settled());
-    await beside();
-    openedHere(otherArtifact, ago: const Duration(hours: 1));
-    await open(tester);
-    await openDetails(tester);
-
-    expect(recentSection, findsOneWidget);
-    expect(
-      recentAll,
-      findsNothing,
-      reason: 'nothing would open, as Web leaves the row out without one',
-    );
-  });
-
   testWidgets('a conversation this page cannot name gets Web\'s plain '
       'heading', (tester) async {
     reads(settled());
-    await beside(name: null, cards: true);
+    await beside(name: null);
     openedHere(otherArtifact, ago: const Duration(hours: 1));
     await open(tester);
     await openDetails(tester);

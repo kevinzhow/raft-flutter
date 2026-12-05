@@ -310,7 +310,6 @@ class ArtifactRecentShown {
     required this.items,
     required this.current,
     required this.where,
-    required this.showAll,
   });
 
   /// Two entries or more, most recently opened first.
@@ -321,10 +320,6 @@ class ArtifactRecentShown {
 
   /// [artifactRecentWhere] of the conversation; '' where it has no name.
   final String where;
-
-  /// The conversation's Files card can be opened, so the list ends with "All
-  /// Artifacts in …" (Web's `place.onShowAll`, `supportsSideCards`).
-  final bool showAll;
 
   /// Web `isRecentTitleTrigger`.
   static bool switchable(List<ArtifactRecentEntry> items) => items.length >= 2;
