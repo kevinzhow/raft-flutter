@@ -174,4 +174,24 @@ class ReadStateLedger {
     generation++;
     _resetAt = generation;
   }
+
+  String? _serverId, _principalId;
+
+  /// The session's identity is now [serverId] and [principalId]. Every cursor
+  /// this ledger holds belongs to the identity it held before, so a change
+  /// drops them and fences the snapshots already in flight ([reset]). Both
+  /// absent is a sign-out.
+  ///
+  /// The same identity keeps them, as [MessageLedger.switchServer] keeps its
+  /// windows for the same server. A cursor for (serverId, principalId, scope)
+  /// is still that scope's cursor; dropping it on a selection that selects
+  /// what is already selected would make an already-read message count again
+  /// until the persisted frontiers are read back, and the socket does not
+  /// pause for that.
+  void switchIdentity({String? serverId, String? principalId}) {
+    if (_serverId == serverId && _principalId == principalId) return;
+    _serverId = serverId;
+    _principalId = principalId;
+    reset();
+  }
 }
