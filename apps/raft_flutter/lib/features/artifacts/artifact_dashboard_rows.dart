@@ -7,6 +7,7 @@ import 'package:raft_ui/recipes.dart' show RaftTableRecipe;
 import '../icu_message.dart';
 import 'artifact_dashboard_data.dart';
 import 'artifact_models.dart';
+import 'artifact_settled.dart';
 import 'artifact_text.dart';
 import 'artifact_scope_chip.dart';
 
@@ -288,6 +289,11 @@ class ArtifactDashboardRows extends StatelessWidget {
                               ),
                             ),
                             ?newsBadge(context, item.news),
+                            ?artifactSettledTag(
+                              context,
+                              card,
+                              readerId: readerId,
+                            ),
                           ],
                         ),
                       ),
@@ -400,6 +406,7 @@ class ArtifactDashboardRows extends StatelessWidget {
         children: [
           Flexible(child: author(context, card)),
           ?newsBadge(context, item.news),
+          ?artifactSettledTag(context, card, readerId: readerId),
         ],
       ),
       timestampAtRest: true,
@@ -515,6 +522,7 @@ class ArtifactDashboardRows extends StatelessWidget {
                   ],
                 ),
                 ?newsBadge(context, item.news),
+                ?artifactSettledTag(context, card, readerId: readerId),
               ],
             ),
           ),

@@ -40285,6 +40285,24 @@
         "owner": "Artifact viewer",
         "reason": "WP-ART1 Artifact viewer, cards and attachment save (Web v1.24); compositions of raft_ui parts, real-entry mapping stays with the viewer owner."
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_settled.dart#class:ArtifactSettledTag": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Settled tag (Web v1.45 `ArtifactSettledParts`); a composition of raft_ui Badge and Tooltip parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_settled.dart#function:artifactSettledTag": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Settled tag (Web v1.45 `ArtifactSettledParts`); a composition of raft_ui Badge and Tooltip parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_settled.dart#method:ArtifactSettledTag.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Settled tag (Web v1.45 `ArtifactSettledParts`); a composition of raft_ui Badge and Tooltip parts, real-entry mapping stays with the viewer owner."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_viewer_actions.dart#method:ArtifactViewerActions.copyLink": {
         "role": "unresolved",
         "familyRefs": [],
@@ -40302,6 +40320,12 @@
         "familyRefs": [],
         "owner": "Artifact viewer",
         "reason": "WP-ART1 Artifact viewer, cards and attachment save (Web v1.24); compositions of raft_ui parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_actions.dart#method:ArtifactViewerActions.setSettled": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-05 Settle and Unsettle of the Artifact viewer (Web v1.45 `useArtifactSettle`); a raft_ui toast says a refusal, real-entry mapping stays with the viewer owner."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#class:ArtifactWorkspaceViewer": {
         "role": "unresolved",
@@ -56798,6 +56822,15 @@
         ],
         "mountStatus": "unresolved",
         "reason": "WP-ART1 entry of the Artifact viewer (Web v1.24); widget tests cover it, no real-entry capture acceptance is inferred."
+      },
+      "surface:ArtifactViewerActions.setSettled": {
+        "owner": "Artifact viewer",
+        "kind": "dialog",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_viewer_actions.dart#method:ArtifactViewerActions.setSettled"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "W45-11-05 refusal toast of the Artifact viewer (Web v1.45 `useArtifactSettle`); widget tests cover it, no real-entry capture acceptance is inferred."
       },
       "surface:ArtifactViewerActions.downloadFile": {
         "owner": "Artifact viewer",

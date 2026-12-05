@@ -33,6 +33,7 @@ abstract final class ArtifactPaths {
   static String downloadZip(String id, [int? version]) =>
       '/artifacts/${_id(id)}/download.zip${_version(version)}';
   static String subscription(String id) => '/artifacts/${_id(id)}/subscription';
+  static String settle(String id) => '/artifacts/${_id(id)}/settle';
   static const saveAttachment = '/artifacts/save-attachment';
   static String attachmentSaves(List<String> ids) =>
       '/artifacts/attachment-saves?attachmentIds=${Uri.encodeComponent(ids.join(','))}';
@@ -102,6 +103,25 @@ class ArtifactApi {
     return body is Map && body['following'] is bool
         ? body['following'] as bool
         : following;
+  }
+
+  /// Settle it at the version that is current, or take it back to Working
+  /// (Web `setSettled`). `changed` is false where it already stood so and
+  /// nothing was written. Who may: whoever may comment on it, else 403
+  /// FORBIDDEN.
+  Future<({ArtifactSettled? settled, bool changed})> setSettled(
+    String id,
+    bool settled,
+  ) async {
+    final body = await client.request(
+      settled ? 'POST' : 'DELETE',
+      ArtifactPaths.settle(id),
+    );
+    final answer = body is Map ? body : const <String, Object?>{};
+    return (
+      settled: ArtifactSettled.fromJson(answer['settled']),
+      changed: answer['changed'] == true,
+    );
   }
 
   Future<void> deleteArtifact(String id) =>
