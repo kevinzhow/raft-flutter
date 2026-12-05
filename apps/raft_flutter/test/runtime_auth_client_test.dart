@@ -305,7 +305,7 @@ void main() {
         (await client.logout('s', 'c', 'pi', providerId: 'x'))['reason'],
         'timed_out',
       );
-      expect(posts.last.$2, {'providerId': 'x'});
+      expect(posts.last.$2, {'providerId': 'x', 'respondAsync': true});
       answer = {
         'result': {'kind': 'surprise'},
       };
@@ -357,7 +357,7 @@ void main() {
         posts.last.$1,
         endsWith('/runtime-account-usage/codex/limit-reset'),
       );
-      expect(posts.last.$2, {'idempotencyKey': 'key-1'});
+      expect(posts.last.$2, {'idempotencyKey': 'key-1', 'respondAsync': true});
       answer = {
         'result': {'kind': 'unknown'},
         'snapshot': {'accounts': 'no'},
@@ -384,9 +384,9 @@ void main() {
         'result': {'kind': 'read', 'resets': <Object>[]},
       };
       await client.readLimitResets('s', 'c', consent: true);
-      expect(posts.last.$2, {'consent': true});
+      expect(posts.last.$2, {'consent': true, 'respondAsync': true});
       await client.readLimitResets('s', 'c', consent: false);
-      expect(posts.last.$2, isEmpty);
+      expect(posts.last.$2, {'respondAsync': true});
     });
 
     test('runtimeAuthRequestError reads the status and code of a refusal', () {
@@ -403,6 +403,233 @@ void main() {
         status: null,
         code: null,
       ));
+    });
+  });
+
+  group('a request that waits on the Computer', () {
+    const operationId = '6f1d4a2e-9c3b-4f0a-8d75-1b2c3d4e5f60';
+    late DateTime started;
+    late List<Duration> slept;
+    late List<Object?> views;
+    late Object? startedAnswer;
+    late RuntimeAuthClient waiting;
+
+    setUp(() {
+      started = now;
+      slept = [];
+      views = [];
+      startedAnswer = {'operationId': operationId};
+      gets = [];
+      posts = [];
+      waiting = RuntimeAuthClient(
+        get: (path) async {
+          gets.add(path);
+          final view = views.isEmpty ? {'state': 'pending'} : views.removeAt(0);
+          if (view is Exception) throw view;
+          return view;
+        },
+        post: (path, body) async {
+          posts.add((path, body));
+          return startedAnswer;
+        },
+        events: events.stream,
+        now: () => now,
+        sleep: (duration) async {
+          slept.add(duration);
+          now = now.add(duration);
+        },
+      );
+    });
+    tearDown(() => waiting.dispose());
+
+    test('an older server answers the request itself, so nothing is '
+        'polled', () async {
+      startedAnswer = {'kind': 'logged_out'};
+      expect((await waiting.logout('s', 'c', 'claude'))['kind'], 'logged_out');
+      expect(posts.single.$2, {'respondAsync': true});
+      expect(gets, isEmpty);
+      expect(slept, isEmpty);
+      // An id that is not one is no handle: the answer is the answer.
+      startedAnswer = {'operationId': 'not-an-id', 'kind': 'logged_out'};
+      expect((await waiting.logout('s', 'c', 'claude'))['kind'], 'logged_out');
+      expect(gets, isEmpty);
+    });
+
+    test('a started request is read until the Computer answers', () async {
+      views = [
+        {'state': 'pending'},
+        {
+          'state': 'done',
+          'status': 200,
+          'body': {
+            'result': {'kind': 'logged_out'},
+          },
+        },
+      ];
+      expect((await waiting.logout('s', 'c', 'claude'))['kind'], 'logged_out');
+      expect(posts.single.$2, {'respondAsync': true});
+      expect(gets, [
+        '/servers/s/machine-operations/$operationId',
+        '/servers/s/machine-operations/$operationId',
+      ]);
+      // Every read waits first, so a started request never spins.
+      expect(slept, const [
+        Duration(milliseconds: 1500),
+        Duration(milliseconds: 1500),
+      ]);
+    });
+
+    test('a refusal the Computer answered throws as the direct request '
+        'would', () async {
+      views = [
+        {
+          'state': 'done',
+          'status': 409,
+          'body': {'error': 'no', 'code': 'computer_offline'},
+        },
+      ];
+      await expectLater(
+        waiting.logout('s', 'c', 'claude'),
+        throwsA(
+          isA<RaftApiException>().having((e) => e.status, 'status', 409),
+        ),
+      );
+      views = [
+        {
+          'state': 'done',
+          'status': 409,
+          'body': {'error': 'no', 'code': 'computer_offline'},
+        },
+      ];
+      try {
+        await waiting.logout('s', 'c', 'claude');
+      } catch (error) {
+        expect(runtimeAuthRequestError(error), (
+          status: 409,
+          code: 'computer_offline',
+        ));
+      }
+    });
+
+    test('an operation that is gone ends the wait at once', () async {
+      views = [RaftApiException.response('gone', status: 404)];
+      await expectLater(
+        waiting.logout('s', 'c', 'claude'),
+        throwsA(
+          isA<RaftApiException>().having((e) => e.status, 'status', isNull),
+        ),
+      );
+      expect(gets, hasLength(1));
+    });
+
+    test('a blip while reading does not end the wait', () async {
+      views = [
+        RaftApiException.response('nope', status: 503),
+        {
+          'state': 'done',
+          'status': 200,
+          'body': {
+            'result': {'kind': 'logged_out'},
+          },
+        },
+      ];
+      expect((await waiting.logout('s', 'c', 'claude'))['kind'], 'logged_out');
+      expect(gets, hasLength(2));
+    });
+
+    test('no answer within the relay budget is an outcome never '
+        'learned', () async {
+      await expectLater(
+        waiting.logout('s', 'c', 'claude'),
+        throwsA(
+          isA<RaftApiException>().having((e) => e.status, 'status', isNull),
+        ),
+      );
+      final waited = now.difference(started);
+      // It waits out the server's own 45 s relay budget before it gives up,
+      // and does not wait much past it.
+      expect(waited, greaterThanOrEqualTo(const Duration(seconds: 45)));
+      expect(waited, lessThan(const Duration(seconds: 57)));
+    });
+
+    // Each request waits out the budget the server itself keeps for it, plus
+    // the slack for the hop home: a shorter wait would call an answer the
+    // Computer can still send an outcome never learned.
+    for (final (what, call, budget) in <(String, Future<Object?> Function(),
+        Duration)>[
+      (
+        'a sign-out',
+        () => waiting.logout('s', 'c', 'claude'),
+        runtimeAuthLogoutRelayBudget,
+      ),
+      (
+        'a limit reset',
+        () => waiting.redeemLimitReset('s', 'c', 'codex', 'key-1'),
+        runtimeLimitResetRelayBudget,
+      ),
+      (
+        "a Claude kind's reset",
+        () => waiting.redeemLimitReset(
+          's',
+          'c',
+          'claude',
+          'key-1',
+          kind: 'five_hour',
+        ),
+        runtimeLimitResetClaudeRelayBudget,
+      ),
+      (
+        'a read of Claude resets',
+        () => waiting.readLimitResets('s', 'c', consent: false),
+        runtimeLimitResetClaudeRelayBudget,
+      ),
+    ]) {
+      test('$what waits out its own relay budget and the slack', () async {
+        await expectLater(call(), throwsA(isA<RaftApiException>()));
+        final waited = now.difference(started);
+        final least = budget + machineOperationSlack;
+        expect(waited, greaterThanOrEqualTo(least), reason: what);
+        expect(waited, lessThan(least + machineOperationPoll), reason: what);
+      });
+    }
+
+    test('Claude limit resets wait on the Computer too', () async {
+      views = [
+        {
+          'state': 'done',
+          'status': 200,
+          'body': {
+            'result': {'kind': 'read', 'resets': <Object>[]},
+          },
+        },
+      ];
+      expect(
+        (await waiting.readLimitResets('s', 'c', consent: true))['kind'],
+        'read',
+      );
+      expect(posts.single.$2, {'consent': true, 'respondAsync': true});
+      expect(gets, hasLength(1));
+    });
+
+    test('a limit reset waits on the Computer and keeps its snapshot',
+        () async {
+      views = [
+        {
+          'state': 'done',
+          'status': 200,
+          'body': {
+            'result': {'kind': 'reset'},
+            'snapshot': {'accounts': <Object>[]},
+          },
+        },
+      ];
+      final answer = await waiting.redeemLimitReset('s', 'c', 'codex', 'key-1');
+      expect(answer.result['kind'], 'reset');
+      expect(answer.snapshot, isNotNull);
+      expect(posts.single.$2, {
+        'idempotencyKey': 'key-1',
+        'respondAsync': true,
+      });
     });
   });
 

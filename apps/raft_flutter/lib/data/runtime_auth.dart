@@ -82,6 +82,35 @@ String? runtimeAuthRuntimeFor(String raftRuntimeId) {
 Map<String, dynamic>? _map(Object? value) =>
     value is Map ? Map<String, dynamic>.from(value) : null;
 
+/// MACHINE_OPERATION_POLL_MS: how often a client reads a request the server
+/// started on its own (`respondAsync`).
+const machineOperationPoll = Duration(milliseconds: 1500);
+
+/// The slack a client adds to the server's own relay budget before it calls
+/// the outcome never learned (MACHINE_OPERATION_SLACK_MS).
+const machineOperationSlack = Duration(seconds: 10);
+
+final _machineOperationId = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+);
+
+/// asMachineOperationId: the handle (a UUID) only the server mints for a
+/// request it started, or null when the answer carries none — an older
+/// server, which answered the request itself.
+String? asMachineOperationId(Object? value) =>
+    value is String && _machineOperationId.hasMatch(value) ? value : null;
+
+/// RUNTIME_AUTH_LOGOUT_RELAY_BUDGET_MS: how long the server waits on the
+/// Computer for a sign-out.
+const runtimeAuthLogoutRelayBudget = Duration(seconds: 45);
+
+/// RUNTIME_LIMIT_RESET_RELAY_BUDGET_MS.
+const runtimeLimitResetRelayBudget = Duration(seconds: 50);
+
+/// RUNTIME_LIMIT_RESET_CLAUDE_RELAY_BUDGET_MS: Claude's resets open one
+/// command per kind, so the server waits longer.
+const runtimeLimitResetClaudeRelayBudget = Duration(seconds: 120);
+
 /// RuntimeAuthAccount: the masked email, plan and method, any of them absent.
 class RuntimeAuthAccount {
   const RuntimeAuthAccount({
@@ -330,7 +359,13 @@ class RuntimeAuthClient {
     required this.post,
     required this.events,
     DateTime Function()? now,
-  }) : now = now ?? DateTime.now;
+    Future<void> Function(Duration)? sleep,
+  }) : now = now ?? DateTime.now,
+       sleep = sleep ?? _wait;
+
+  static Future<void> _wait(Duration duration) => Future<void>.delayed(
+    duration,
+  );
 
   static const cacheFor = Duration(seconds: 30);
   static const updatedEvent = 'machine:runtime_auth:updated';
@@ -340,6 +375,7 @@ class RuntimeAuthClient {
   final Future<dynamic> Function(String path) get;
   final Future<dynamic> Function(String path, Map<String, dynamic> body) post;
   final DateTime Function() now;
+  final Future<void> Function(Duration) sleep;
   final Stream<RaftEvent> events;
   StreamSubscription<RaftEvent>? _subscription;
   final _cache = <String, (RuntimeAuthView, DateTime)>{};
@@ -355,6 +391,58 @@ class RuntimeAuthClient {
   static String _base(String server, String machine) =>
       '/servers/${Uri.encodeComponent(server)}/machines/'
       '${Uri.encodeComponent(machine)}/runtime-auth';
+
+  /// A POST that waits on the Computer: the edge in front of the API closes a
+  /// request that sends nothing for 30 s, so the server starts the request
+  /// (`respondAsync`) and answers `{operationId}`; this reads the answer that
+  /// request would have had from `GET /servers/:id/machine-operations/:id`
+  /// until the server's own relay budget (plus slack) is over. An older
+  /// server answers directly. A refusal throws exactly as the direct request
+  /// would, so every caller reads its status and code the same way. No
+  /// answer in time throws with no status: an outcome never learned, which is
+  /// what a cut request was.
+  Future<Object?> _postWaitingOnComputer(
+    String server,
+    String path,
+    Map<String, dynamic> body,
+    Duration budget,
+  ) async {
+    final started = await post(path, {...body, 'respondAsync': true});
+    final operationId = asMachineOperationId(
+      started is Map ? started['operationId'] : null,
+    );
+    if (operationId == null) return started;
+    final operation =
+        '/servers/${Uri.encodeComponent(server)}/machine-operations/'
+        '$operationId';
+    final deadline = now().add(budget + machineOperationSlack);
+    while (now().isBefore(deadline)) {
+      await sleep(machineOperationPoll);
+      Object? answer;
+      try {
+        answer = await get(operation);
+      } catch (error) {
+        // Gone (it expired, or another replica restarted): never learned.
+        // Any other failure is a blip, so read again.
+        if (runtimeAuthRequestError(error).status == 404) break;
+        continue;
+      }
+      final view = _map(answer);
+      if (view == null || view['state'] != 'done') continue;
+      final status = view['status'];
+      if (status is int && status >= 400) {
+        throw RaftApiException.response(
+          'Request failed with status code $status',
+          status: status,
+          body: _map(view['body']),
+        );
+      }
+      return view['body'];
+    }
+    throw const RaftApiException(
+      "The Computer's answer did not arrive in time",
+    );
+  }
 
   /// The cached view for first paint, if still fresh.
   RuntimeAuthView? cached(String server, String machine) {
@@ -467,9 +555,12 @@ class RuntimeAuthClient {
     String runtime, {
     String? providerId,
   }) async {
-    final answer = await post('${_base(server, machine)}/$runtime/logout', {
-      'providerId': ?providerId,
-    });
+    final answer = await _postWaitingOnComputer(
+      server,
+      '${_base(server, machine)}/$runtime/logout',
+      {'providerId': ?providerId},
+      runtimeAuthLogoutRelayBudget,
+    );
     return _result(answer, const {'logged_out', 'failed', 'unsupported'});
   }
 
@@ -525,10 +616,14 @@ class RuntimeAuthClient {
   }) async {
     final answer = await RaftClient.runWithHeaders(
       runtimeUsageRequestHeaders,
-      () => post(
+      () => _postWaitingOnComputer(
+        server,
         '/servers/${Uri.encodeComponent(server)}/machines/'
         '${Uri.encodeComponent(machine)}/runtime-account-usage/$provider/limit-reset',
         {'idempotencyKey': idempotencyKey, 'kind': ?kind},
+        kind == null
+            ? runtimeLimitResetRelayBudget
+            : runtimeLimitResetClaudeRelayBudget,
       ),
     );
     final result = _result(answer is Map ? answer['result'] : null, const {
@@ -560,10 +655,12 @@ class RuntimeAuthClient {
     String machine, {
     required bool consent,
   }) async {
-    final answer = await post(
+    final answer = await _postWaitingOnComputer(
+      server,
       '/servers/${Uri.encodeComponent(server)}/machines/'
       '${Uri.encodeComponent(machine)}/runtime-account-usage/claude/limit-resets/read',
       consent ? {'consent': true} : <String, dynamic>{},
+      runtimeLimitResetClaudeRelayBudget,
     );
     final result = _result(answer is Map ? answer['result'] : null, const {
       'read',
