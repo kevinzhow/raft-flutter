@@ -15,7 +15,7 @@ class LiveUnread {
   const LiveUnread({required this.counts, required this.mention, this.viewer});
   final bool counts, mention;
 
-  /// The person reading (a system line they caused does not count on a thread).
+  /// The person reading (a system line they caused does not count on any row).
   final String? viewer;
 }
 
@@ -38,8 +38,10 @@ Map<String, dynamic> inPlaceUnreadOf(Map row) => {
   for (final key in inPlaceUnreadKeys) key: row[key],
 };
 
-// The followed-thread unread rule: these system lines never count.
-const _uncountedThreadSystemSubtypes = {
+// These system lines are never a person's unread, on a row of any kind: Web's
+// ACTIVITY_UNCOUNTED_SYSTEM_SUBTYPES and, for a `user` reader,
+// AGENT_ONLY_SYSTEM_SUBTYPES (packages/shared/src/activityUnreadPredicate.ts).
+const _uncountedSystemSubtypes = {
   'agent.server_role_hint',
   'channel.self_unfollow_thread',
   'task.deleted_summary',
@@ -60,16 +62,25 @@ bool quietLineLeavesActivityRow(Map message, String? viewer) {
       );
 }
 
-/// Does a system message count on a thread row? As the server counts it: yes,
+/// Does a system message count on this row? As the server counts it: yes,
 /// unless the person caused it or it is one of the uncounted subtypes; never on
-/// a task conversation's row. A message without its provenance
-/// (`systemSubtype` absent, not null) cannot be judged and does not count (the
-/// re-read brings the server's count).
-bool threadSystemMessageCounts(Map row, Map message, String? viewer) {
+/// a task conversation's row, which counts chat only. A message without its
+/// provenance (`systemSubtype` absent, not null) cannot be judged and does not
+/// count (the re-read brings the server's count).
+///
+/// The row's kind does not enter it. A channel or DM row counts a system line
+/// exactly as a thread row does, because one rule serves the count on every
+/// row: THE unread rule
+/// (packages/server/src/services/inboxUnreadEligibility.ts) and its pure copy
+/// `countsForViewer` (packages/shared/src/activityUnreadPredicate.ts), pinned
+/// by the agreed contract cases `predicate_channel_own_caused_system`,
+/// `predicate_dm_own_caused_system`, `predicate_channel_uncounted_subtype` and
+/// `predicate_channel_agent_only_line`.
+bool systemMessageCountsOnRow(Map row, Map message, String? viewer) {
   if (row['conversationKind'] == 'task') return false;
   if (!message.containsKey('systemSubtype')) return false;
   final subtype = message['systemSubtype'];
-  if (subtype is String && _uncountedThreadSystemSubtypes.contains(subtype)) {
+  if (subtype is String && _uncountedSystemSubtypes.contains(subtype)) {
     return false;
   }
   return !(message['causalActorType'] == 'user' &&
@@ -91,9 +102,8 @@ Map<String, dynamic> liveUnreadFields(Map row, Map message, LiveUnread? live) {
   final counts =
       live.counts &&
       message['quietForPeople'] != true &&
-      !(row['kind'] == 'thread' &&
-          message['messageType'] == 'system' &&
-          !threadSystemMessageCounts(row, message, live.viewer));
+      !(message['messageType'] == 'system' &&
+          !systemMessageCountsOnRow(row, message, live.viewer));
   final unread = _count(row['unreadCount']);
   return {
     if (counts) 'unreadCount': unread + 1,
