@@ -29,6 +29,7 @@ import 'package:raft_ui/test_themes.dart';
 import 'app_global_server_selector_test.dart' show RootFixture;
 import 'incoming_share_review_test.dart' show PickerClient;
 import 'mobile_computer_navigation_test.dart' show loadComputerPageFonts;
+import 'support/server_tasks_wire.dart';
 
 /// Pixel 8-class phone: 412x915 dp at 2.625.
 const _dpr = 2.625;
@@ -286,10 +287,9 @@ RootFixture richFixture() {
         },
     ],
   };
-  f.overrides['GET /tasks/server'] = (_) => {
-    'tasks': [for (var i = 1; i <= 14; i++) _task(i)],
-    'next_cursor': null,
-  };
+  // The Tasks page reads its lanes and the numbers beside them, newest first
+  // as `sort=activity` answers: the audited task is the row on top.
+  serveServerTasks(f.overrides, () => [for (var i = 14; i >= 1; i--) _task(i)]);
   f.overrides['GET /tasks/task-14/history'] = (_) => {'events': <dynamic>[]};
   f.overrides['GET /tasks/channel/ca/number/14'] = (_) => {'task': _task(14)};
   f.overrides['GET /messages/context/task-parent'] = (_) => {
