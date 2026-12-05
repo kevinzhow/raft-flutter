@@ -170,13 +170,17 @@ void main() {
         {'serverId': 'other', 'activityUnreadCount': 4},
       ];
       await poller.run();
-      expect(poller.totalUnread, 6);
+      expect(
+        poller.totalUnread,
+        12,
+        reason: 'the summary only, not the inbox page total (Web badge.ts)',
+      );
       client.summary = [
         {'serverId': 's', 'activityUnreadCount': 8},
         {'serverId': 'other', 'activityUnreadCount': 0},
       ];
       await poller.run();
-      expect(poller.totalUnread, 2);
+      expect(poller.totalUnread, 8);
       client.summaryRead = () async => throw StateError('unavailable');
       await poller.run();
       expect(

@@ -83,23 +83,19 @@ void main() {
       );
       expect(
         knownActivityBadgeTotal(
-          currentServerId: 's1',
-          currentTotal: 4,
           memberServerIds: ['s1', 's2', 's3'],
           summary: {'s1': 1, 's2': 6, 's3': null},
           silencedServerIds: {'s3'},
         ),
-        10,
+        7,
       );
       expect(
         knownActivityBadgeTotal(
-          currentServerId: 's1',
-          currentTotal: 4,
           memberServerIds: ['s1', 's2'],
           summary: {'s1': 1, 's2': 6},
           silencedServerIds: {'s2'},
         ),
-        4,
+        1,
       );
     });
 

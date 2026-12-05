@@ -1,31 +1,5 @@
 import 'resource_row_reconcile.dart' show activityScopeId;
 
-/// The one rule behind every number that says "how much needs me": the app
-/// icon badge, the system notification set and the in-app Activity badge.
-///
-/// Each server contributes its unread conversation messages and its separately
-/// reported unread objects, one per object. The server's mobile push badge
-/// still counts only conversation messages (pushService.loadMobilePushBadge).
-///
-/// The server the app has open uses its live inbox window (the number the
-/// Activity badge shows); every other member server uses its
-/// `/servers/unread-summary` Activity counts. An unknown count is 0: a broader
-/// per-conversation count never stands in for it.
-int activityBadgeTotal({
-  required String? currentServerId,
-  required int? currentTotal,
-  required Iterable<String> memberServerIds,
-  required int? Function(String serverId) summaryCount,
-}) {
-  var total = 0;
-  for (final id in {...memberServerIds, ?currentServerId}) {
-    total += id == currentServerId && currentTotal != null
-        ? currentTotal
-        : (summaryCount(id) ?? 0);
-  }
-  return total;
-}
-
 /// The unread count the accepted Activity window gives the conversation
 /// [scopeId] (a thread's own channel for a thread); null when it lists none.
 int? activityRowUnread(Iterable<Map> rows, String scopeId) {
@@ -65,31 +39,30 @@ int? _summaryCount(Object? value) => switch (value) {
   _ => null,
 };
 
-/// OS badges must not turn an unavailable member count into a smaller total.
+/// The app icon badge (Web `notifications/badge.ts`): each member server's
+/// `/servers/unread-summary` Activity count, its unread conversation messages
+/// plus its separately reported unread objects. No live message adds to it;
+/// the in-app Activity count keeps its own live window. The server's mobile
+/// push badge still counts only conversation messages
+/// (pushService.loadMobilePushBadge).
+///
+/// null when a counted member's summary is unknown: an OS badge must not turn
+/// an unavailable count into a smaller total.
 ///
 /// Servers whose notification level is `none` ([silencedServerIds]) do not
 /// count (Web v1.24 `notificationBadgeCount`: "Activity unread summed over
 /// every server whose level is not none"); their unknown count never blocks
 /// the total either.
 int? knownActivityBadgeTotal({
-  required String? currentServerId,
-  required int? currentTotal,
   required Iterable<String> memberServerIds,
   required Map<String, int?> summary,
   Set<String> silencedServerIds = const {},
 }) {
-  final members = memberServerIds.toSet().difference(silencedServerIds);
-  if (members.any(
-    (id) =>
-        (id == currentServerId ? currentTotal ?? summary[id] : summary[id]) ==
-        null,
-  )) {
-    return null;
+  var total = 0;
+  for (final id in memberServerIds.toSet().difference(silencedServerIds)) {
+    final count = summary[id];
+    if (count == null) return null;
+    total += count;
   }
-  return activityBadgeTotal(
-    currentServerId: members.contains(currentServerId) ? currentServerId : null,
-    currentTotal: currentTotal,
-    memberServerIds: members,
-    summaryCount: (id) => summary[id],
-  );
+  return total;
 }
