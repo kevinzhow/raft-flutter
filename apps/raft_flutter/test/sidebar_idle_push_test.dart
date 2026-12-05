@@ -26,7 +26,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
-import 'package:raft_ui/raft_ui.dart';
 
 import 'mounted_message_navigation_test.dart' show pageFixture, mountPage;
 import 'support/live_frame_stability.dart';

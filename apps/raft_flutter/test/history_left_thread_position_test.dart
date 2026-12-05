@@ -23,7 +23,6 @@ import 'package:raft_flutter/data/message_history_positions.dart';
 import 'package:raft_flutter/data/reading_positions.dart';
 import 'package:raft_flutter/platform/workspace_cache.dart';
 
-import 'history_capacity_test.dart' as fixture;
 import 'history_memory_test.dart' show HistoryClient, receiver;
 
 /// A receiver on a real file, with `chat` selected and its `thread` open and
