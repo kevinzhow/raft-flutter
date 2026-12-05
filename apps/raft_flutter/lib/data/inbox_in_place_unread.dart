@@ -7,6 +7,7 @@ import 'package:raft_sync/raft_sync.dart'
 
 import 'inbox_counted_ids.dart';
 import 'resource_row_reconcile.dart';
+import 'unread_eligibility.dart';
 
 /// What a live message does to its row's unread, decided where it arrives
 /// (Web `InboxLiveUnread`): one more unread (not the person's own, not read on
@@ -38,15 +39,6 @@ Map<String, dynamic> inPlaceUnreadOf(Map row) => {
   for (final key in inPlaceUnreadKeys) key: row[key],
 };
 
-// These system lines are never a person's unread, on a row of any kind: Web's
-// ACTIVITY_UNCOUNTED_SYSTEM_SUBTYPES and, for a `user` reader,
-// AGENT_ONLY_SYSTEM_SUBTYPES (packages/shared/src/activityUnreadPredicate.ts).
-const _uncountedSystemSubtypes = {
-  'agent.server_role_hint',
-  'channel.self_unfollow_thread',
-  'task.deleted_summary',
-};
-
 /// Web 1.45 keeps a quiet line out of a person's Activity position unless
 /// they sent it or it mentions them. The conversation still keeps the line.
 bool quietLineLeavesActivityRow(Map message, String? viewer) {
@@ -62,31 +54,20 @@ bool quietLineLeavesActivityRow(Map message, String? viewer) {
       );
 }
 
-/// Does a system message count on this row? As the server counts it: yes,
-/// unless the person caused it or it is one of the uncounted subtypes; never on
-/// a task conversation's row, which counts chat only. A message without its
-/// provenance (`systemSubtype` absent, not null) cannot be judged and does not
-/// count (the re-read brings the server's count).
+/// [personUnreadCounts] on one Activity row: a task conversation's row counts
+/// chat only, so no system line counts there, and a line the event could not
+/// prove does not count here because the row's re-read brings the server's
+/// number.
 ///
-/// The row's kind does not enter it. A channel or DM row counts a system line
-/// exactly as a thread row does, because one rule serves the count on every
-/// row: THE unread rule
-/// (packages/server/src/services/inboxUnreadEligibility.ts) and its pure copy
-/// `countsForViewer` (packages/shared/src/activityUnreadPredicate.ts), pinned
-/// by the agreed contract cases `predicate_channel_own_caused_system`,
-/// `predicate_dm_own_caused_system`, `predicate_channel_uncounted_subtype` and
+/// Apart from the task rule the row's kind does not enter it. A channel or DM
+/// row counts a system line exactly as a thread row does, because one rule
+/// serves the count on every row, pinned by the agreed contract cases
+/// `predicate_channel_own_caused_system`, `predicate_dm_own_caused_system`,
+/// `predicate_channel_uncounted_subtype` and
 /// `predicate_channel_agent_only_line`.
-bool systemMessageCountsOnRow(Map row, Map message, String? viewer) {
-  if (row['conversationKind'] == 'task') return false;
-  if (!message.containsKey('systemSubtype')) return false;
-  final subtype = message['systemSubtype'];
-  if (subtype is String && _uncountedSystemSubtypes.contains(subtype)) {
-    return false;
-  }
-  return !(message['causalActorType'] == 'user' &&
-      viewer != null &&
-      message['causalActorId'] == viewer);
-}
+bool systemMessageCountsOnRow(Map row, Map message, String? viewer) =>
+    row['conversationKind'] != 'task' &&
+    (personUnreadCounts(message, viewer: viewer) ?? false);
 
 /// The unread fields of a row a live message advanced (Web
 /// `liveUnreadFields`). An unfollowed thread row counts nothing, and a thread

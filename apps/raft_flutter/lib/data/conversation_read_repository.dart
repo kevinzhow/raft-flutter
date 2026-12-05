@@ -9,6 +9,7 @@ import 'marked_unread_flags.dart';
 import 'read_write_queue.dart';
 import 'resource_row_reconcile.dart';
 import 'source_read_all_transport.dart';
+import 'unread_eligibility.dart';
 import 'user_activity.dart';
 
 /// Read cursors and unread projections for one workspace receiver.
@@ -453,12 +454,23 @@ class ConversationReadRepository {
         BigInt.from(frontier['maxReadSeq']) >= seq) {
       return;
     }
-    unread = {...unread, id: (unread[id] ?? 0) + 1};
-    final held = queue.receipt(id);
-    if (held != null && (seq == null || seq > held.maxReadSeq)) {
-      queue.holdReceipt(id, held.withCount(held.unreadCount + 1));
+    // THE unread rule's kind half ([personUnreadCounts]): a line the server
+    // never counts for this reader must not count here either, or the sidebar
+    // and the rail dot show a number no `/channels/unread` answer will
+    // confirm. A line the event could not prove counts, because nothing
+    // re-reads one conversation's count on arrival; the next refresh settles
+    // it. The @ is the server's other rule and keeps no exclusions.
+    final counts = personUnreadCounts(row, viewer: client.user?.id) ?? true;
+    final mentioned = _mentionsMember(row);
+    if (!counts && !mentioned) return;
+    if (counts) {
+      unread = {...unread, id: (unread[id] ?? 0) + 1};
+      final held = queue.receipt(id);
+      if (held != null && (seq == null || seq > held.maxReadSeq)) {
+        queue.holdReceipt(id, held.withCount(held.unreadCount + 1));
+      }
     }
-    if (_mentionsMember(row)) mentions = {...mentions, id};
+    if (mentioned) mentions = {...mentions, id};
     persistUnread();
     unawaited(_prefetch());
   }
@@ -530,7 +542,13 @@ class ConversationReadRepository {
           .where(
             (row) =>
                 RaftMessage(row).seq > maxRead &&
-                !(row['senderType'] == 'user' && row['senderId'] == principal),
+                !(row['senderType'] == 'user' &&
+                    row['senderId'] == principal) &&
+                // The same rule the arrival answered to. A stored row carries
+                // the provenance a history read serves (`messageReadColumns`),
+                // so a line the server excludes is excluded here; one that
+                // reached the cache without it counts, as on arrival.
+                (personUnreadCounts(row, viewer: principal) ?? true),
           )
           .length;
     }
