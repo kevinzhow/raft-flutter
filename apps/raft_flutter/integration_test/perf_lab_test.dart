@@ -470,9 +470,14 @@ void main() {
           : null,
     );
     if (Platform.isLinux) {
-      lab.ticksPerSecond = int.tryParse(
-        (await Process.run('getconf', ['CLK_TCK'])).stdout.toString().trim(),
-      );
+      try {
+        lab.ticksPerSecond = int.tryParse(
+          // preflight-allow: CPU seconds need CLK_TCK; skipped when getconf is absent.
+          (await Process.run('getconf', ['CLK_TCK'])).stdout.toString().trim(),
+        );
+      } on ProcessException {
+        // No getconf: the lab reports no CPU seconds instead of failing.
+      }
     }
     final view = binding.platformDispatcher.views.first;
     await sampler.hello({
