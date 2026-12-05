@@ -1415,19 +1415,15 @@
    "status": "partial",
    "webEntry": "packages/web/src/components/message/MessageItem.tsx | MessageItem ctx menu task item",
    "gate": "only top-level messages (not thread replies) in non-thread channels, and not external (Slack-projected) messages",
-   "flutterEntry": "chat_view.dart actions() taskItems -> messageTaskMenuItem (Convert to Task, or Create task from message with task v2) -> POST /tasks/convert-message; PATCH /tasks/:id/status. Server v1.24 task v2 (task_v2_conversations_v0): \"Create task from message\" -> CreateTaskDialog with sourceMessageId; a 409 task_v2_use_create from convert opens the same dialog (message_task_actions.dart).",
+   "flutterEntry": "chat_view.dart actions() taskItems -> messageTaskMenuItem (Create task from message) -> CreateTaskDialog with sourceMessageId; PATCH /tasks/:id/status for Mark as Done / Reopen (message_task_actions.dart).",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/message_context_menu_sections.dart",
-     "needle": "messageTaskMenuItem(w, item)"
+     "needle": "messageTaskMenuItem(item)"
     },
     {
      "file": "apps/raft_flutter/lib/features/message_task_actions.dart",
-     "needle": "'Convert to task'"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/message_task_actions.dart",
-     "needle": "'/tasks/convert-message'"
+     "needle": "'Create task from message'"
     }
    ],
    "justification": "Flutter gates on !threadReply && supportsTasks but has no isExternal (external_projection) exclusion that Web applies (MessageItem.tsx:5268).",
@@ -10576,21 +10572,12 @@
    "area": "tasks",
    "capability": "Convert a message to a task (message context menu 'Convert to Task')",
    "background": false,
-   "status": "covered",
+   "status": "na",
    "webEntry": "packages/web/src/store/taskStore.ts | MessageItem context menu 'Convert to Task' (top-level channel messages, not thread replies/external)",
    "gate": "Channel type not thread; member with write access",
-   "flutterEntry": "chat_view.dart message menu -> message_task_actions.dart runMessageTaskAction. Server v1.24 task v2 (task_v2_conversations_v0): \"Create task from message\" -> CreateTaskDialog with sourceMessageId; a 409 task_v2_use_create from convert opens the same dialog (message_task_actions.dart).",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/message_task_actions.dart",
-     "needle": "/tasks/convert-message"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/message_task_actions.dart",
-     "needle": "Convert to task"
-    }
-   ],
-   "justification": "",
+   "flutterEntry": "",
+   "flutterRefs": [],
+   "justification": "Retired with task v2: Web v1.45 never converts a message (no client call left; MessageItem.tsx:5169 creates a task from it instead) and the server answers 409 task_v2_use_create. Flutter creates from the message too (message_task_actions.dart), so the endpoint has no caller on either side.",
    "impact": "",
    "size": ""
   },
@@ -10794,20 +10781,20 @@
    "kind": "ui",
    "id": "ui:tasks.convert-message-to-task",
    "area": "tasks",
-   "capability": "Message context menu 'Convert to Task'",
+   "capability": "Message context menu 'Create task from message'",
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/components/message/MessageItem.tsx | MessageItem ctx menu (top-level channel message, not external)",
    "gate": "member with write access",
-   "flutterEntry": "chat_view.dart message menu -> message_context_menu_sections.dart dispatch -> message_task_actions.dart messageTaskMenuItem. Server v1.24 task v2 (task_v2_conversations_v0): \"Create task from message\" -> CreateTaskDialog with sourceMessageId; a 409 task_v2_use_create from convert opens the same dialog (message_task_actions.dart).",
+   "flutterEntry": "chat_view.dart message menu -> message_context_menu_sections.dart dispatch -> message_task_actions.dart messageTaskMenuItem -> CreateTaskDialog with sourceMessageId. A task is created from the message, never converted (Web MessageItem.tsx:5169).",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/message_task_actions.dart",
-     "needle": "Convert to task"
+     "needle": "'Create task from message'"
     },
     {
      "file": "apps/raft_flutter/lib/features/message_context_menu_sections.dart",
-     "needle": "case 'task' || 'task-from-message':"
+     "needle": "case 'task-from-message':"
     }
    ],
    "justification": "",

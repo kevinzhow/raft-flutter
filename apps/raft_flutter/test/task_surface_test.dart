@@ -25,6 +25,9 @@ final modernTask = <String, dynamic>{
   'channelName': 'test',
   'messageId': 'task-parent',
   'threadChannelId': 'task-thread',
+  // Task v2: the task's own conversation, which the dialog opens instead of
+  // its source message's thread (Web useOpenTask.ts:32).
+  'conversationChannelId': 'task-thread',
   'status': 'todo',
   'createdByType': 'user',
   'createdById': 'alice',
@@ -132,7 +135,7 @@ void main() {
           ),
           isEmpty,
         );
-        await t.tap(find.byTooltip('Close Task'));
+        await t.tap(find.byTooltip('Close task'));
         await flush(t);
         expect(find.byType(SourceTaskSurface), findsNothing);
         expect(t.takeException(), isNull);
@@ -158,7 +161,7 @@ void main() {
             .widget<SourceTaskSurface>(find.byType(SourceTaskSurface))
             .owner;
         expect(find.byType(RaftComposer), findsOneWidget);
-        await t.tap(find.byTooltip('Close Task'));
+        await t.tap(find.byTooltip('Close task'));
         await flush(t);
         replies.complete({
           'messages': [row('private-late', 'task-thread', 1)],
@@ -311,13 +314,30 @@ void main() {
               history = Completer<dynamic>();
           api.routes['GET /servers/s1/members'] = (_) => <dynamic>[];
           api.routes['GET /agents'] = (_) => <dynamic>[];
+          // The page reads a relation lane and its counts (task v2): the
+          // task is its viewer's own, as taskRoutes stubs it.
           api.routes['GET /tasks/server'] = (request) => {
-            'tasks':
-                request.queryParameters['status'] == null ||
-                    request.queryParameters['status'] == 'todo'
-                ? [modernTask]
-                : [],
+            'tasks': request.queryParameters['relation'] != null
+                ? (request.queryParameters['relation'] == 'created_by_me'
+                      ? [modernTask]
+                      : [])
+                : (request.queryParameters['status'] == null ||
+                          request.queryParameters['status'] == 'todo'
+                      ? [modernTask]
+                      : []),
             'next_cursor': null,
+          };
+          api.routes['GET /tasks/server/counts'] = (request) => {
+            'counts': {
+              'todo':
+                  const [
+                    null,
+                    'created_by_me',
+                  ].contains(request.queryParameters['relation'])
+                  ? 1
+                  : 0,
+            },
+            'relations': <String, dynamic>{},
           };
           api.routes['GET /tasks/channel/c1/number/8'] = (_) => details.future;
           api.routes['GET /tasks/task-1/history'] = (_) => history.future;
@@ -347,7 +367,8 @@ void main() {
           expect(surface, findsOneWidget);
           final owner = t.widget<SourceTaskSurface>(surface).owner;
           final child = owner.discussion!;
-          expect(child.threadIdentity!.parentMessageId, 'task-parent');
+          // The discussion belongs to the task, not to its source message.
+          expect(child.threadIdentity!.parentMessageId, 'task:task-1');
           expect(child.threadChannelId, 'task-thread');
           expect(find.byType(RaftComposer), findsOneWidget);
           expect(
@@ -360,7 +381,8 @@ void main() {
           expect(find.text('Delete'), findsNothing);
           final bar = t.getRect(find.byKey(const ValueKey('task-modal-bar')));
           final composer = t.getRect(find.byType(RaftComposer));
-          expect(bar.height, 53);
+          // The task conversation's own bar (44), not the legacy 53.
+          expect(bar.height, 44);
           for (var i = 0; i < 4; i++) {
             await t.pump(const Duration(milliseconds: 16));
             expect(
@@ -423,7 +445,12 @@ void main() {
             'Scoped task draft',
           );
           await t.pump();
-          expect(child.drafts['thread:task-parent'], 'Scoped task draft');
+          // The draft belongs to the task's own conversation, not to the
+          // thread of the message the task hangs under (Web
+          // draftPlaces.ts:1-9 "a thread's or a task's own conversation id",
+          // keyed `task:<id>` by AuthenticatedThreadPanel.tsx:131).
+          expect(child.drafts['thread:task:task-1'], 'Scoped task draft');
+          expect(child.drafts['thread:task-parent'], isNull);
           expect(w.drafts['c1'], 'Main draft');
           expect(w.drafts['thread:side-parent'], 'Side draft');
           api.routes['POST /v2/messages'] = (r) {

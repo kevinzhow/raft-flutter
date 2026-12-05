@@ -67,9 +67,41 @@ RaftTaskChipRow messageTaskChipRow(
   );
 }
 
-/// The list under [message], or null when it has none (it keeps the single
-/// footer chip). [onTask] opens the task slot; [active] says whether the
-/// timeline is the presented one at tap time.
+/// The one row a message already known to carry a task stands in with until
+/// the channel's task rows are accepted, built from the message's own task
+/// fields ([provisionalMessageTask]) or, with nothing to say yet, held as
+/// invisible space. A task hangs under the message it was created from, so
+/// what the channel's rows bring is a list row: standing in with a row of the
+/// same shape in the same slot keeps the message's height final from the
+/// first frame (AGENTS.md 首帧即最终).
+({List<RaftTaskChipRow> rows, bool reserved})? _pendingRow(
+  MessageTaskProjection projection,
+  RaftMessage message,
+) {
+  final presented = projection.presentFor(message);
+  if (presented == null || presented.presence == MessageTaskPresence.accepted) {
+    return null;
+  }
+  final task = presented.task;
+  final reserved = presented.presence == MessageTaskPresence.reserved;
+  return (
+    reserved: reserved,
+    rows: [
+      RaftTaskChipRow(
+        id: message.id,
+        number: task?['taskNumber'] as int? ?? 0,
+        title: reserved ? '' : '${task?['title'] ?? ''}',
+        status: reserved ? 'todo' : '${task?['status']}',
+        assigneeName: reserved ? null : task?['claimedByName'] as String?,
+      ),
+    ],
+  );
+}
+
+/// The list under [message], or null when it has no task at all (a task the
+/// channel's rows hang under no message keeps the single footer chip).
+/// [onTask] opens the task slot; [active] says whether the timeline is the
+/// presented one at tap time.
 Widget? messageTaskList(
   WorkspaceController w,
   MessageTaskProjection projection,
@@ -81,14 +113,20 @@ Widget? messageTaskList(
   onTask,
   required bool Function() active,
 }) {
-  final tasks = projection.taskListFor(message);
-  if (tasks == null || tasks.isEmpty) return null;
+  final accepted = projection.taskListFor(message);
+  final listed = accepted != null && accepted.isNotEmpty;
+  final pending = listed ? null : _pendingRow(projection, message);
+  if (!listed && pending == null) return null;
   final authority = workspaceAuthority(w);
-  return ListenableBuilder(
+  final list = ListenableBuilder(
     listenable: w.services.followedThreads,
     builder: (_, _) => RaftTaskChipList(
       key: ValueKey('message-task-list-${message.id}'),
-      tasks: [for (final task in tasks) messageTaskChipRow(w, task)],
+      // A row's unread pixel reads the reader's followed conversations, so
+      // the rows are built again whenever those change.
+      tasks:
+          pending?.rows ??
+          [for (final task in accepted!) messageTaskChipRow(w, task)],
       onOpen: onTask == null
           ? null
           : (row) {
@@ -103,5 +141,16 @@ Widget? messageTaskList(
               });
             },
     ),
+  );
+  if (pending == null || !pending.reserved) return list;
+  // A message known to be a task whose row has nothing to say yet holds the
+  // space without painting anything in it.
+  return Visibility(
+    key: ValueKey('message-task-reserved-${message.id}'),
+    visible: false,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: list,
   );
 }

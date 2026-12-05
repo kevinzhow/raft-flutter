@@ -45,7 +45,7 @@ void main() {
       open();
       await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull);
-      final last = find.text('Convert to task');
+      final last = find.text('Create task from message');
       await tester.ensureVisible(last);
       await tester.pump(const Duration(milliseconds: 300));
       expect(last.hitTestable(), findsOneWidget);

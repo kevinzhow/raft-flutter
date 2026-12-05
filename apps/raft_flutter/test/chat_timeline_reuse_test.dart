@@ -86,7 +86,7 @@ void main() {
     final result = Completer<Map<String, dynamic>>();
     await open(tester, taskRows: result.future);
     final unaffected = find.byKey(const ValueKey('message-reuse-78'));
-    final chip = find.byKey(const ValueKey('message-task-reuse-79'));
+    final chip = find.byKey(const ValueKey('message-task-list-reuse-79'));
     final original = tester.widget(unaffected);
     expect(chip, findsNothing);
 

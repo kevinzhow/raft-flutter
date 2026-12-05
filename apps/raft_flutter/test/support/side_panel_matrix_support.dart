@@ -10,7 +10,6 @@ import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/channel_settings.dart';
 import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/quick_switcher.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -238,7 +237,6 @@ Future<(WorkspaceController, MessageAdapter)> mountSidePanelMatrixWorkspace(
     ChannelSideFlags.of(w);
     await Future<void>.delayed(const Duration(milliseconds: 20));
   });
-  TaskV2ConversationsFlag.of(w).markEnabled();
 
   await t.pumpWidget(
     MaterialApp(

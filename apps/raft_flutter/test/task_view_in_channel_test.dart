@@ -10,11 +10,21 @@ import 'support/app_services_fixture.dart';
 import 'task_surface_test.dart' show modernTask, taskRoutes, flush;
 import 'workspace_source_location_contract_test.dart' show pageFixture;
 
-// Web v1.21.23 TaskModalBar: an icon action "View in thread" leaves the task
-// for the ordinary thread of its message; legacy tasks and tasks whose message
-// is itself a thread reply have none.
+// Web TaskConversationDialog.tsx:323-337: the task bar's ⋯ menu offers "View
+// in channel", which leaves the task for the message it hangs under, in its
+// channel (the channel itself for a task with no message) -- never for that
+// message's thread. Every task's bar has it (ThreadOverflowMenu.tsx:108); the
+// read-only legacy panel has no menu at all.
 void main() {
-  const viewInThread = ValueKey('task-modal-view-in-thread');
+  const overflow = ValueKey('task-overflow-trigger');
+
+  Future<void> viewInChannel(WidgetTester t) async {
+    await t.tap(find.byKey(overflow));
+    await t.pumpAndSettle();
+    await t.tap(find.text('View in channel'));
+    await flush(t);
+    await t.pump(const Duration(milliseconds: 500));
+  }
 
   Future<(dynamic, dynamic)> openTask(
     WidgetTester t,
@@ -68,52 +78,57 @@ void main() {
 
   for (final width in [390.0, 1280.0]) {
     testWidgets(
-      'View in thread opens the message thread, not the task ($width)',
+      'View in channel opens the task\'s message, not its thread ($width)',
       (t) async {
-        final (w, api) = await openTask(t, width, modernTask);
+        final (w, api) = await openTask(t, width, {
+          ...modernTask,
+          'sourceMessageId': 'task-parent',
+        });
         expect(find.byType(SourceTaskSurface), findsOneWidget);
-        expect(find.byKey(viewInThread), findsOneWidget);
-        expect(find.byTooltip('View in thread'), findsOneWidget);
-        final icon = find.descendant(
-          of: find.byKey(viewInThread),
-          matching: find.byType(RaftThreadIcon),
-        );
-        final artwork = find.descendant(
-          of: icon,
-          matching: find.byType(CustomPaint),
-        );
-        expect(t.getSize(artwork), const Size.square(14));
-        await t.tap(find.byKey(viewInThread));
-        await flush(t);
-        await t.pump(const Duration(milliseconds: 500));
+        await viewInChannel(t);
         expect(find.byType(SourceTaskSurface), findsNothing);
         final RaftLocation location = w.location;
         expect(location.task, isNull);
         expect(location.route, RaftRoute.channel);
         expect(location.entityId, 'c1');
-        expect(location.thread!.toString(), 'c1:task-parent');
         expect(location.messageId, 'task-parent');
-        expect(w.threadIdentity?.parentMessageId, 'task-parent');
-        expect(w.threadChannelId, 'task-thread');
+        // The message in its channel, not the thread hanging off it.
+        expect(location.thread, isNull);
+        expect(w.threadIdentity, isNull);
         expect(t.takeException(), isNull);
         expect(api.calls.where((r) => r.method == 'PATCH'), isEmpty);
       },
     );
   }
 
-  testWidgets('a legacy task has no View in thread', (t) async {
+  testWidgets('a task with no message opens its channel', (t) async {
+    final (w, _) = await openTask(t, 1280, modernTask);
+    expect(find.byType(SourceTaskSurface), findsOneWidget);
+    await viewInChannel(t);
+    expect(find.byType(SourceTaskSurface), findsNothing);
+    final RaftLocation location = w.location;
+    expect(location.route, RaftRoute.channel);
+    expect(location.entityId, 'c1');
+    expect(location.messageId, isNull);
+    expect(location.thread, isNull);
+  });
+
+  testWidgets('the read-only legacy panel has no task actions', (t) async {
     await openTask(t, 1280, {
       ...modernTask,
       'id': 'legacy-id',
       'isLegacy': true,
     });
     expect(find.byKey(const ValueKey('legacy-task-panel')), findsOneWidget);
-    expect(find.byKey(viewInThread), findsNothing);
+    expect(find.byKey(overflow), findsNothing);
+    expect(find.text('View in channel'), findsNothing);
   });
 
-  testWidgets('a task on a thread reply has no View in thread', (t) async {
+  testWidgets('a task on a thread reply is offered it too', (t) async {
     await openTask(t, 1280, {...modernTask, 'channelType': 'thread'});
     expect(find.byType(SourceTaskSurface), findsOneWidget);
-    expect(find.byKey(viewInThread), findsNothing);
+    await t.tap(find.byKey(overflow));
+    await t.pumpAndSettle();
+    expect(find.text('View in channel'), findsOneWidget);
   });
 }

@@ -192,7 +192,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       thread: widget.thread,
       scope: scope,
       revision: windowRevision,
-      taskRevision: taskProjection.byMessage,
+      taskRevision: taskProjection.bucket,
       references: referenceDirectory.references,
       taskByNumber: taskProjection.taskByNumber,
       onLink: link,
@@ -2298,7 +2298,12 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
 
   Widget? taskReference(RaftMessage message) {
     final presented = taskProjection.presentFor(message);
-    if (presented == null) return null;
+    // A task still to be accepted, or one already accepted under a message,
+    // is a row of the list ([messageTaskList]) and holds its own space there.
+    if (presented == null ||
+        presented.presence != MessageTaskPresence.accepted) {
+      return null;
+    }
     final task = presented.task;
     RaftMessageTaskStatus? statusOf(Object? value) => switch (value) {
       'backlog' => RaftMessageTaskStatus.backlog,
@@ -2309,23 +2314,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       'closed' => RaftMessageTaskStatus.closed,
       _ => null,
     };
-    if (presented.presence == MessageTaskPresence.reserved) {
-      // A message known to be a task whose details are pending keeps the
-      // chip's footer space from the first frame; the row never grows later.
-      return Visibility(
-        key: ValueKey('message-task-reserved-${message.id}'),
-        visible: false,
-        maintainSize: true,
-        maintainAnimation: true,
-        maintainState: true,
-        child: RaftMountedMessageTaskChip(
-          number: task?['taskNumber'] as int? ?? 0,
-          status: RaftMessageTaskStatus.todo,
-          title: '',
-          openLabel: '',
-        ),
-      );
-    }
     final status = statusOf(task!['status']);
     if (status == null) return null;
     final claimant = task['claimedByName'] as String?;
@@ -2350,8 +2338,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           ? null
           : () {
               if (!presentationActive) return;
-              // Open the accepted task current at tap time; a chip built from
-              // the message's own fields waits for the channel's task rows.
+              // Open the task current at tap time.
               final current = taskProjection.taskFor(message);
               if (authority == workspaceAuthority(w) &&
                   current != null &&

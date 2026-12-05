@@ -1,6 +1,6 @@
-// With Task v2 the channel and DM headers carry the Tasks and Files toggles
-// between Search and Settings, the chat has no Chat/Tasks/Files tab row, and
-// the phone's header Back closes the open cards before the channel.
+// The channel and DM headers carry the Tasks and Files toggles between Search
+// and Settings, the chat has no Chat/Tasks/Files tab row, and the phone's
+// header Back closes the open cards before the channel.
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
@@ -12,7 +12,6 @@ import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
 import 'package:raft_flutter/features/conversation_panel.dart';
 import 'package:raft_flutter/features/channel_side_area.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/workspace_channel_header.dart';
 import 'package:raft_flutter/features/workspace_dm_header.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -21,7 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'flutter_test_config.dart' show leakDebt;
 import 'message_presentation_test.dart' show fixture;
 
-Future<WorkspaceController> rig(WidgetTester t, {required bool taskV2}) async {
+Future<WorkspaceController> rig(WidgetTester t) async {
   DevicePreferences.reset();
   SharedPreferences.setMockInitialValues({});
   await t.runAsync(() async {
@@ -47,7 +46,6 @@ Future<WorkspaceController> rig(WidgetTester t, {required bool taskV2}) async {
     ChannelSideFlags.of(w);
     await Future<void>.delayed(const Duration(milliseconds: 20));
   });
-  if (taskV2) TaskV2ConversationsFlag.of(w).markEnabled();
   return w;
 }
 
@@ -98,18 +96,11 @@ void main() {
   leakDebt(const ['SourceChannelFilesStore']);
 
   group('the channel header', () {
-    testWidgets('flag off: no toggles', (t) async {
-      final w = await rig(t, taskV2: false);
-      await pumpChannelHeader(t, w);
-      expect(find.byKey(const Key('channel-tasks-toggle')), findsNothing);
-      expect(find.byKey(const Key('channel-files-toggle')), findsNothing);
-    });
-
     testWidgets(
-      'flag on: Tasks and Files between Search and Settings, pressed when open, labelled',
+      'Tasks and Files between Search and Settings, pressed when open, labelled',
       (t) async {
         final semantics = t.ensureSemantics();
-        final w = await rig(t, taskV2: true);
+        final w = await rig(t);
         await pumpChannelHeader(t, w);
         final tasks = find.byKey(const Key('channel-tasks-toggle'));
         final files = find.byKey(const Key('channel-files-toggle'));
@@ -150,7 +141,7 @@ void main() {
     );
 
     testWidgets('a thread gets none', (t) async {
-      final w = await rig(t, taskV2: true);
+      final w = await rig(t);
       w.channel = RaftChannel({'id': 'c1', 'name': 't', 'type': 'thread'});
       await pumpChannelHeader(t, w, type: 'thread');
       expect(find.byKey(const Key('channel-tasks-toggle')), findsNothing);
@@ -159,7 +150,7 @@ void main() {
     testWidgets('Back closes the open cards first, then the channel', (
       t,
     ) async {
-      final w = await rig(t, taskV2: true);
+      final w = await rig(t);
       var back = 0;
       await pumpChannelHeader(t, w, onBack: () => back++);
       final store = ChannelSideStore.of(w);
@@ -179,7 +170,7 @@ void main() {
   testWidgets('the DM header has the toggles too, after the Lounge slot', (
     t,
   ) async {
-    final w = await rig(t, taskV2: true);
+    final w = await rig(t);
     final dm = RaftChannel({'id': 'c1', 'name': 'bob', 'type': 'dm'});
     await t.pumpWidget(
       MaterialApp(
@@ -235,41 +226,19 @@ void main() {
       await drain(t);
     }
 
-    testWidgets('flag off: the Chat / Tasks / Files tabs stay', (t) async {
-      final w = await rig(t, taskV2: false);
-      await pumpPanel(t, w);
-      expect(find.byKey(const Key('conversation-tabs')), findsOne);
-    });
-
-    testWidgets('flag on: no tab row', (t) async {
-      final w = await rig(t, taskV2: true);
+    testWidgets('no tab row beside the chat', (t) async {
+      final w = await rig(t);
       await pumpPanel(t, w);
       expect(find.byKey(const Key('conversation-tabs')), findsNothing);
       expect(find.byType(RaftComposer), findsOne);
     });
 
-    testWidgets(
-      'flag on outside a side area (Search / Activity detail): tabs stay',
-      (t) async {
-        final w = await rig(t, taskV2: true);
-        await pumpPanel(t, w, area: false);
-        expect(find.byKey(const Key('conversation-tabs')), findsOne);
-      },
-    );
-
-    testWidgets(
-      'the flag turning on takes the tab row away without remounting the chat',
-      (t) async {
-        final w = await rig(t, taskV2: false);
-        await pumpPanel(t, w);
-        final composer = t.state(find.byType(RaftComposer));
-        expect(find.byKey(const Key('conversation-tabs')), findsOne);
-        TaskV2ConversationsFlag.of(w).markEnabled();
-        await t.pump();
-        expect(find.byKey(const Key('conversation-tabs')), findsNothing);
-        expect(t.state(find.byType(RaftComposer)), same(composer));
-        await drain(t);
-      },
-    );
+    testWidgets('outside a side area (Search / Activity detail): tabs stay', (
+      t,
+    ) async {
+      final w = await rig(t);
+      await pumpPanel(t, w, area: false);
+      expect(find.byKey(const Key('conversation-tabs')), findsOne);
+    });
   });
 }

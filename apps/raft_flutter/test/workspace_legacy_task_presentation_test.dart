@@ -81,10 +81,7 @@ void main() {
             final workspaceState = t.state(find.byType(WorkspaceView));
             final adaptiveState = adaptiveStates(t).last;
             if (!tasksRoute) {
-              final tabs = find.byKey(const Key('conversation-tabs'));
-              await t.tap(
-                find.descendant(of: tabs, matching: find.text('Tasks')),
-              );
+              await t.tap(find.byKey(const Key('channel-tasks-toggle')));
               await flush(t);
             }
             final revision = w.navigationRevision;
@@ -222,12 +219,7 @@ void main() {
         var adaptiveState = t.state(
           find.byType(RaftAdaptiveWorkspace, skipOffstage: false),
         );
-        await t.tap(
-          find.descendant(
-            of: find.byKey(const Key('conversation-tabs')),
-            matching: find.text('Tasks'),
-          ),
-        );
+        await t.tap(find.byKey(const Key('channel-tasks-toggle')));
         await flush(t);
         await t.tap(find.text('Read-only task fixture'));
         await flush(t);
@@ -296,12 +288,7 @@ void main() {
         await t.tap(find.byKey(const ValueKey('task-close')));
         await flush(t);
         expect(owner.closed, isTrue);
-        await t.tap(
-          find.descendant(
-            of: find.byKey(const Key('conversation-tabs')),
-            matching: find.text('Chat'),
-          ),
-        );
+        await t.tap(find.byKey(const Key('channel-tasks-toggle')));
         await flush(t);
         // The phone fold rebuilt the composer; the accepted draft text is the
         // contract that survives it.
@@ -309,12 +296,7 @@ void main() {
           t.widget<TextField>(editor).controller!.text,
           'Actual legacy panel draft',
         );
-        await t.tap(
-          find.descendant(
-            of: find.byKey(const Key('conversation-tabs')),
-            matching: find.text('Tasks'),
-          ),
-        );
+        await t.tap(find.byKey(const Key('channel-tasks-toggle')));
         await flush(t);
         await t.tap(find.text('Read-only task fixture'));
         await flush(t);

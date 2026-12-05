@@ -48,7 +48,7 @@ class _Workspace extends WorkspaceController {
     if (server?.string('role') == 'guest') {
       return {'tasks': [], 'saved': [], 'items': [], 'hasMore': false};
     }
-    if (path == '/tasks/server') {
+    if (path == '/tasks/server' || path == '/tasks/channel/channel-design') {
       return {
         'tasks': (pageTasksFixture['tasks'] as List)
             .where(
@@ -95,6 +95,7 @@ void main() {
     String section,
     Size size, {
     bool dark = false,
+    String? channelId,
     Future<void> Function(String, String?)? onMessage,
   }) async {
     t.view.physicalSize = size;
@@ -108,6 +109,7 @@ void main() {
           body: ResourceView(
             controller: w,
             section: section,
+            channelId: channelId,
             onMessage: onMessage ?? (_, _) async {},
           ),
         ),
@@ -151,7 +153,14 @@ void main() {
   testWidgets(
     'desktop starts on Board and terminal groups remain reachable without revealing cards',
     (t) async {
-      await mount(t, 'tasks', const Size(1200, 800));
+      // A channel's own tasks: the workspace Tasks page is the new page now
+      // (tasks_page_test, tasks_board_view_test).
+      await mount(
+        t,
+        'tasks',
+        const Size(1200, 800),
+        channelId: 'channel-design',
+      );
       final dynamic state = t.state(find.byType(ResourceView));
       expect(state.taskLayout, 'board');
       expect(find.text('Publish the visual parity report'), findsNothing);
@@ -169,7 +178,12 @@ void main() {
   testWidgets(
     'phone starts grouped List with source metadata and no overflow',
     (t) async {
-      await mount(t, 'tasks', const Size(390, 844));
+      await mount(
+        t,
+        'tasks',
+        const Size(390, 844),
+        channelId: 'channel-design',
+      );
       final dynamic state = t.state(find.byType(ResourceView));
       expect(state.taskLayout, 'list');
       expect(find.text('Publish the visual parity report'), findsNothing);
@@ -289,7 +303,12 @@ void main() {
   testWidgets(
     'retained Board status mutation cannot affect a changed role or channel membership',
     (t) async {
-      await mount(t, 'tasks', const Size(1200, 800));
+      await mount(
+        t,
+        'tasks',
+        const Size(1200, 800),
+        channelId: 'channel-design',
+      );
       final card = t.widget<RaftTaskCard>(
         find.byKey(const ValueKey('task-msg-task-visual-214')),
       );

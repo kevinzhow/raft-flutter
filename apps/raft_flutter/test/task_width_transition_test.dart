@@ -58,7 +58,7 @@ void main() {
             findsOneWidget,
             reason: 'loaded Activity channel before opening its task',
           );
-          await t.tap(find.byKey(const ValueKey('message-task-first-channel')));
+          await t.tap(find.byKey(const ValueKey('message-task-chip-task-1')));
         } else {
           await t.tap(find.text('Scoped actual task'));
         }
@@ -118,7 +118,7 @@ void main() {
         if (origin == 'tasks') {
           await t.binding.handlePopRoute();
         } else {
-          await t.tap(find.byTooltip('Close Task'));
+          await t.tap(find.byTooltip('Close task'));
         }
         await flush(t);
         await t.pumpAndSettle();
@@ -135,7 +135,7 @@ void main() {
           await t.tap(find.byKey(const ValueKey('activity-channel-c1')));
           await flush(t);
           await t.pumpAndSettle();
-          await t.tap(find.byKey(const ValueKey('message-task-first-channel')));
+          await t.tap(find.byKey(const ValueKey('message-task-chip-task-1')));
         } else {
           expect(find.text('Scoped actual task'), findsOneWidget);
           await t.tap(find.text('Scoped actual task'));

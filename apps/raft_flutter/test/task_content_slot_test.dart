@@ -1,6 +1,6 @@
-// Web v1.24 TaskContentSlot (TaskContentSlot.tsx, tasksPageOpen.ts): with
-// task v2 a task opened from the Tasks page shows beside the list, not as the
-// centered modal: the list stays, the address is `?open=task:<id>` beside
+// Web TaskContentSlot (TaskContentSlot.tsx, tasksPageOpen.ts): a task opened
+// from the Tasks page shows beside the list, not as the centered modal: the
+// list stays, the address is `?open=task:<id>` beside
 // `?task=<channel>:task:<id>`, its × and Escape close it and focus goes back
 // to the task's card. On a phone it is the task's page, its Back returning to
 // the list. Activity / Search open the same slot in their detail column.
@@ -11,7 +11,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/task_content_slot.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
@@ -48,7 +47,6 @@ Future<WorkspaceController> mountTasks(
   WidgetTester t,
   Size size, {
   String section = 'tasks',
-  bool v2 = true,
   TargetPlatform? platform,
   List<Map<String, dynamic>> discussionMessages = const [],
   bool twoTasks = false,
@@ -124,7 +122,6 @@ Future<WorkspaceController> mountTasks(
   };
   api.routes['POST /channels/task-conv/read'] = (_) => {};
   api.routes['GET /tasks/task-1'] = (_) => {'task': v2Task};
-  if (v2) TaskV2ConversationsFlag.of(w).markEnabled();
   w.messageDomain.ledger.ingest([
     row('accepted-main', 'c1', 1),
   ], expectedGeneration: w.messageDomain.ledger.generation);
@@ -151,8 +148,7 @@ Future<void> settle(WidgetTester t) async {
   await flush(t);
 }
 
-/// The task's card on the status board (task v2 off), or its row on the
-/// Tasks page (on).
+/// The task's row on the Tasks page (or its card on a status board).
 final card = find.byWidgetPredicate(
   (w) =>
       (w is RaftTaskCard && w.key == const ValueKey('task-task-1')) ||
@@ -350,7 +346,10 @@ void main() {
       expect(viewInChannel, findsNothing);
       expect(w.location.query('open'), 'task:task-2');
 
-      final head = find.byKey(const ValueKey('task-conversation-head'));
+      // Beside the list the slot shows the same task page a phone does (Web
+      // TaskContentSlot.tsx:163), so the head is the conversation's first row
+      // and the timeline starts with it.
+      final head = find.byType(RaftTaskHeadInView);
       final titleParagraph = t.renderObject<RenderParagraph>(
         find.descendant(of: title, matching: find.byType(RichText)),
       );
@@ -365,15 +364,19 @@ void main() {
       final timeline = find.byKey(const ValueKey('current-timeline'));
       final composer = find.byType(RaftComposer);
       final composerTop = t.getTopLeft(composer).dy;
+      final timelineTopBefore = t.getTopLeft(timeline).dy;
+      expect(t.getTopLeft(head).dy, timelineTopBefore);
+      final headHeight = t.getSize(head).height;
       final toggle = find.text('Show more').hitTestable();
       expect(toggle, findsOneWidget);
       await t.tap(toggle);
       await settle(t);
-      expect(
-        t.getSize(head).height,
-        closeTo(t.getSize(slot).height * .45, .01),
-      );
-      expect(t.getTopLeft(timeline).dy, t.getBottomLeft(head).dy);
+      // A row, so the whole description grows it and the messages move down
+      // with it inside the timeline; nothing below the timeline moves, and no
+      // frame caps the head at 45% of the slot any more.
+      expect(t.getSize(head).height, greaterThan(headHeight));
+      expect(t.getSize(head).height, greaterThan(t.getSize(slot).height * .45));
+      expect(t.getTopLeft(timeline).dy, timelineTopBefore);
       expect(t.getTopLeft(composer).dy, composerTop);
 
       await t.tap(close.hitTestable());
@@ -445,8 +448,9 @@ void main() {
     expect(w.location.query('open'), 'task:task-1');
   });
 
-  testWidgets('task v2: the Tasks page has New task, the dialog asks for '
-      'the channel; off, it has none', (t) async {
+  testWidgets('the Tasks page has New task, the dialog asks for the channel', (
+    t,
+  ) async {
     await mountTasks(t, desktop);
     // The page's own toolbar (a wide window shows its words).
     final newTask = find.byKey(const ValueKey('tasks-page-new-task'));
@@ -455,20 +459,6 @@ void main() {
     await settle(t);
     expect(find.byKey(const ValueKey('create-task-channel-field')), findsOne);
     expect(find.byKey(const ValueKey('create-task-status')), findsOne);
-    await t.pumpWidget(const SizedBox());
-    await mountTasks(t, desktop, v2: false);
-    expect(find.byType(RaftNewTaskButton), findsNothing);
-  });
-
-  testWidgets('desktop, task v2 off: the Tasks page keeps the dialog', (
-    t,
-  ) async {
-    final w = await mountTasks(t, desktop, v2: false);
-    await t.tap(card);
-    await settle(t);
-    expect(find.byType(SourceTaskSurface), findsOneWidget);
-    expect(slot, findsNothing);
-    expect(w.location.query('open'), isNull);
   });
 
   testWidgets('phone: the task is a page over the list, Back returns to it', (

@@ -168,8 +168,7 @@ Future<WorkspaceController> openTask(
   );
   await flush(t);
   if (!tasksRoute) {
-    final tabs = find.byKey(const Key('conversation-tabs'));
-    await t.tap(find.descendant(of: tabs, matching: find.text('Tasks')));
+    await t.tap(find.byKey(const Key('channel-tasks-toggle')));
     await flush(t);
   }
   await t.tap(find.text(task['title'] as String));
@@ -178,10 +177,20 @@ Future<WorkspaceController> openTask(
   return w;
 }
 
-SurfaceProbe taskProbe(Size size) => SurfaceProbe(
+/// The read-only legacy panel keeps Web's own ids: `task-close` for its X and
+/// the arrow that leaves it below `lg` (LegacyTaskPanel.tsx:84-166), not the
+/// task conversation bar's `task-modal-*`.
+SurfaceProbe legacyTaskProbe() => SurfaceProbe(
   isOpen: () => find.byType(SourceTaskSurface).evaluate().isNotEmpty,
   x: find.byKey(const ValueKey('task-close')),
   back: find.byKey(const ValueKey('task-back')),
+  scrim: const Offset(8, 8),
+);
+
+SurfaceProbe taskProbe() => SurfaceProbe(
+  isOpen: () => find.byType(SourceTaskSurface).evaluate().isNotEmpty,
+  x: find.byKey(const ValueKey('task-modal-close')),
+  back: find.byKey(const ValueKey('task-modal-mobile-back')),
   scrim: const Offset(8, 8),
 );
 
@@ -323,21 +332,17 @@ void main() => registerCloseViewerTests(TestPart(0, 3));
 
 void registerCloseViewerTests(TestPart part) {
   final harness = <String, OpenSurface>{
-    'task-modern-tasks-route': (t, size) async {
-      await openTask(t, size, modernTask, tasksRoute: true);
-      return taskProbe(size);
-    },
     'task-modern-channel': (t, size) async {
       await openTask(t, size, modernTask, tasksRoute: false);
-      return taskProbe(size);
+      return taskProbe();
     },
     'task-legacy-tasks-route': (t, size) async {
       await openTask(t, size, legacyTask, tasksRoute: true);
-      return taskProbe(size);
+      return legacyTaskProbe();
     },
     'task-legacy-channel': (t, size) async {
       await openTask(t, size, legacyTask, tasksRoute: false);
-      return taskProbe(size);
+      return legacyTaskProbe();
     },
     'public-thread-panel': (t, size) async {
       tolerateOverflow();
@@ -791,16 +796,20 @@ void registerCloseViewerTests(TestPart part) {
   testWidgets('Escape closes the profile panel after a shell control took '
       'focus', (t) async {
     final (w, _) = await mountWorkspace(t, const Size(1280, 800));
-    // A tap on a control gives it focus (here: the channel's Tasks tab).
-    final tabs = find.byKey(const Key('conversation-tabs'));
-    await t.tap(find.descendant(of: tabs, matching: find.text('Tasks')));
+    // A tap on a control gives it focus (here: the channel header's Tasks
+    // card toggle, Web ChannelHeader's panel buttons).
+    await t.tap(find.byKey(const Key('channel-tasks-toggle')));
     await frames(t, 20);
     w.openProfile(RaftProfileKind.human, 'bob');
     await frames(t, 25);
+    final focused = FocusManager.instance.primaryFocus?.context;
+    expect(focused, isNotNull, reason: 'nothing took focus');
     expect(
-      FocusManager.instance.primaryFocus?.context
-          ?.findAncestorWidgetOfExactType<RaftTabButton>(),
-      isNotNull,
+      find.descendant(
+        of: find.byKey(const Key('channel-tasks-toggle')),
+        matching: find.byWidget(focused!.widget),
+      ),
+      findsOneWidget,
       reason: 'a shell control must hold focus for this check',
     );
     await pressEscape(t);

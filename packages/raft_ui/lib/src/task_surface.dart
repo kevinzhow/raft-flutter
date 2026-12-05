@@ -151,21 +151,6 @@ class RaftTaskSurface extends StatefulWidget {
   State<RaftTaskSurface> createState() => _RaftTaskSurfaceState();
 }
 
-enum _TaskDetailsPlacement { drawer, pinned }
-
-_TaskDetailsPlacement? _detailsPlacement(RaftTaskSurface surface) {
-  if (surface.tasksPage ||
-      surface.legacy ||
-      surface.conversation == null ||
-      surface.unresolvedBody != null ||
-      surface.error != null && !surface.loading) {
-    return null;
-  }
-  if (surface.inPlace) return _TaskDetailsPlacement.pinned;
-  if (surface.page) return _TaskDetailsPlacement.drawer;
-  return null;
-}
-
 class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
   bool historyOpen = false, descriptionExpanded = false;
 
@@ -207,13 +192,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
   final barFocus = FocusNode(debugLabel: 'task bar summary');
   bool headPanelOpen = false;
 
-  final detailsFocus = FocusNode(debugLabel: 'task details toggle');
-  bool detailsOpen = false;
-
-  _TaskDetailsPlacement? get detailsPlacement => _detailsPlacement(widget);
-  bool get drawerOpen =>
-      detailsPlacement == _TaskDetailsPlacement.drawer && detailsOpen;
-
   /// Someone other than the viewer chosen in the picker: the reason step
   /// shows in the picker before the write.
   ({Map<String, String> value, String name})? handoff;
@@ -222,10 +200,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
   @override
   void didUpdateWidget(RaftTaskSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.task['id'] != widget.task['id'] ||
-        _detailsPlacement(oldWidget) != detailsPlacement) {
-      detailsOpen = false;
-    }
     if (oldWidget.task['id'] != widget.task['id'] ||
         oldWidget.task['description'] != widget.task['description']) {
       descriptionExpanded = false;
@@ -236,20 +210,12 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
   void dispose() {
     headInView.dispose();
     barFocus.dispose();
-    detailsFocus.dispose();
     assigneeSearch.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.tasksPage && widget.inPlace
-      ? LayoutBuilder(
-          builder: (context, constraints) =>
-              buildSurface(context, taskColumnHeight: constraints.maxHeight),
-        )
-      : buildSurface(context);
-
-  Widget buildSurface(BuildContext context, {double? taskColumnHeight}) {
+  Widget build(BuildContext context) {
     final t = RaftTokens.of(context), size = MediaQuery.sizeOf(context);
     final mobile = size.width < 768;
     final legacy = widget.legacy;
@@ -263,9 +229,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     final overlay = side || fullscreen;
     final body =
         widget.unresolvedBody ??
-        (legacy
-            ? legacyBody(context)
-            : modernBody(context, taskColumnHeight: taskColumnHeight));
+        (legacy ? legacyBody(context) : modernBody(context));
     // Web: modern modal `rounded-lg border border-line-muted bg-layer-popover
     // shadow-raft-xl` (theme-brutal: square, `border-2 border-black bg-white
     // shadow-brutal`); legacy modal is square with `shadow-raft-md`. CSS
@@ -292,7 +256,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
             ? size.height
             : math.min(legacy ? 720 : 900, size.height * (legacy ? .78 : .86)) -
                   2 * borderWidth,
-        child: pullDown(context, mobile, (dismissable) {
+        child: pullDown(context, (dismissable) {
           final conversation = Column(
             children: [
               CompositedTransformTarget(
@@ -316,21 +280,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                               ? null
                               : RaftPanelEdge.left(context),
                         ),
-                        child: detailsPlacement == _TaskDetailsPlacement.drawer
-                            ? raftTaskPullDownHost(
-                                link: barLink,
-                                open: drawerOpen,
-                                onClose: closeDetailsDrawer,
-                                pageDrawer: true,
-                                panel: drawerOpen
-                                    ? RaftBackDismiss(
-                                        onDismiss: closeDetailsDrawer,
-                                        child: properties(context),
-                                      )
-                                    : const SizedBox.shrink(),
-                                child: body,
-                              )
-                            : dismissable(body),
+                        child: dismissable(body),
                       ),
               ),
             ],
@@ -388,9 +338,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         actions: {
           DismissIntent: CallbackAction<DismissIntent>(
             onInvoke: (_) {
-              if (drawerOpen) {
-                closeDetailsDrawer();
-              } else if (headPanelOpen && !headInView.value) {
+              if (headPanelOpen && !headInView.value) {
                 closeHeadPanel(restoreFocus: true);
               } else {
                 widget.onClose();
@@ -438,14 +386,10 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         bottomBorder: widget.inPlace || widget.tasksPage
             ? RaftSidePanelFrame.headerRule(t)
             : null,
-        detailsToggle: detailsPlacement == null ? null : detailsToggle(context),
         focusMode: widget.focusMode,
         compactPage: widget.tasksPage && phone,
         desktopBar: t.desktop && !phone && RaftInteraction.of(context).pointer,
-        pageStatus: detailsPlacement == _TaskDetailsPlacement.drawer
-            ? RaftTaskStatus(status: '${task['status']}')
-            : null,
-        summary: !summarizes(mobile)
+        summary: !summarizes
             ? null
             : (label) => ValueListenableBuilder<bool>(
                 valueListenable: headInView,
@@ -483,8 +427,8 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
             ? RaftThreadPresentation.mobileModal
             : RaftThreadPresentation.modal,
         threadLabel: raftText(context, 'Thread'),
-        backLabel: raftText(context, 'Close Task'),
-        closeLabel: raftText(context, 'Close Task'),
+        backLabel: raftText(context, 'Close task'),
+        closeLabel: raftText(context, 'Close task'),
         jumpLabel: raftText(context, 'Jump to Beginning'),
         onBack: widget.onBack ?? widget.onClose,
         onClose: widget.onClose,
@@ -523,7 +467,9 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                     : 0,
               ),
               child: RaftTooltip(
-                message: raftText(context, 'Close Task'),
+                // Web task.modal.close: one label for this surface and the
+                // task conversation's own bar (TaskConversationDialog.tsx:263).
+                message: raftText(context, 'Close task'),
                 excludeFromSemantics: true,
                 child: RaftRecipeButton(
                   key: const ValueKey('task-back'),
@@ -533,7 +479,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                   size: RaftButtonRecipeSize.iconSm,
                   glyph: RaftGlyph.arrowLeft,
                   glyphSize: 14,
-                  tooltip: 'Close Task',
+                  tooltip: 'Close task',
                   onPressed: widget.legacy
                       ? widget.onClose
                       : widget.onBack ?? widget.onClose,
@@ -589,11 +535,11 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
             // Web `CloseButton` (brutal: bordered, white, shadow-brutal-sm);
             // icon-only, so it carries its name as a tooltip.
             RaftTooltip(
-              message: raftText(context, 'Close Task'),
+              message: raftText(context, 'Close task'),
               excludeFromSemantics: true,
               child: RaftCloseButton(
                 key: const ValueKey('task-close'),
-                tooltip: 'Close Task',
+                tooltip: 'Close task',
                 onPressed: widget.onClose,
               ),
             ),
@@ -602,44 +548,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     );
   }
 
-  Widget detailsToggle(BuildContext context) {
-    final expanded = detailsOpen;
-    final label = raftText(
-      context,
-      expanded ? 'Hide task details' : 'Show task details',
-    );
-    return RaftButton(
-      key: const ValueKey('task-details-toggle'),
-      glyph: expanded ? RaftGlyph.chevronUp : RaftGlyph.chevronDown,
-      uiVariant: RaftButtonVariant.ghost,
-      uiSize: RaftButtonSize.iconSm,
-      minimumTargetSize: RaftInteraction.of(context).touch
-          ? RaftMetrics.touchTarget
-          : null,
-      expandTouchTarget: false,
-      tooltip: label,
-      semanticLabel: label,
-      semanticContainer: false,
-      surfaceBuilder: (context, surface) =>
-          Semantics(expanded: expanded, child: surface),
-      focusNode: detailsFocus,
-      onPressed: () {
-        if (drawerOpen) {
-          closeDetailsDrawer();
-        } else {
-          setState(() => detailsOpen = !detailsOpen);
-        }
-      },
-    );
-  }
-
-  void closeDetailsDrawer() {
-    if (!drawerOpen) return;
-    setState(() => detailsOpen = false);
-    detailsFocus.requestFocus();
-  }
-
-  Widget modernBody(BuildContext context, {double? taskColumnHeight}) {
+  Widget modernBody(BuildContext context) {
     if (widget.error != null && widget.loading == false) {
       // ThreadPanel `resolveFailed`: title, body and an outline Retry; the
       // exception itself is never shown.
@@ -657,24 +566,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
       );
     }
     final buildDiscussion = widget.discussionBuilder;
-    final placement = detailsPlacement;
-    if (placement != null) {
-      final discussion =
-          buildDiscussion?.call(const SizedBox.shrink()) ??
-          (widget.loading
-              ? const Align(
-                  alignment: Alignment.topCenter,
-                  child: RaftSkeleton(height: 16),
-                )
-              : const SizedBox.expand());
-      return placement == _TaskDetailsPlacement.drawer
-          ? discussion
-          : raftTaskPinnedHead(
-              head: detailsOpen ? properties(context) : null,
-              child: discussion,
-            );
-    }
-    final inline = summarizes(MediaQuery.sizeOf(context).width < 768);
     final head = properties(context);
     if (buildDiscussion == null) {
       return SingleChildScrollView(
@@ -684,25 +575,20 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
       );
     }
     if (widget.conversation == null) return buildDiscussion(head);
-    // Task v2: pinned above the conversation, but on a phone its first row.
-    return inline
-        ? buildDiscussion(
-            RaftTaskHeadInView(visibility: headInView, child: head),
-          )
-        : raftTaskPinnedHead(
-            head: head,
-            frameHeight: taskColumnHeight,
-            child: buildDiscussion(const SizedBox.shrink()),
-          );
+    // The head is the conversation's first row and scrolls away with the
+    // messages, wherever the task is shown.
+    return buildDiscussion(
+      RaftTaskHeadInView(visibility: headInView, child: head),
+    );
   }
 
-  /// On compact Tasks pages and phone modals the head scrolls with the
-  /// conversation and the bar summarises the task once it is out of view.
-  bool summarizes(bool mobile) =>
-      widget.conversation != null &&
-      !widget.legacy &&
-      !widget.inPlace &&
-      (widget.page ? widget.tasksPage : mobile);
+  /// The head is the conversation's first row and the bar summarises the task
+  /// once it has scrolled out of view: a phone's task, a desktop's and a task
+  /// window's alike, and beside a list too, where the slot shows the same task
+  /// page (Web TaskConversationDialog.tsx:575-604 "first on a phone ... then on
+  /// a desktop and in a task window too", TaskContentSlot.tsx:163,
+  /// TaskHeadPullDown.tsx:16-25 -- the same head as the first row).
+  bool get summarizes => widget.conversation != null && !widget.legacy;
 
   /// Closes the pulled-down head; focus goes back to the bar unless a press
   /// outside closed it (Web `TaskHeadPullDown`).
@@ -719,10 +605,9 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
   /// press or a scroll start closes it from (never the bar itself).
   Widget pullDown(
     BuildContext context,
-    bool mobile,
     Widget Function(Widget Function(Widget body) dismissable) build,
   ) {
-    if (!summarizes(mobile)) return build((body) => body);
+    if (!summarizes) return build((body) => body);
     return ValueListenableBuilder<bool>(
       valueListenable: headInView,
       builder: (context, inView, _) {

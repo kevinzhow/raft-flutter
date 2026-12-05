@@ -95,6 +95,7 @@ Map<String, dynamic> taskRow(String messageId, {String? threadChannelId}) => {
   'channelName': 'general',
   'messageId': messageId,
   'threadChannelId': ?threadChannelId,
+  'conversationChannelId': ?threadChannelId,
   'status': 'todo',
   'createdByType': 'user',
   'createdById': 'alice',
@@ -277,7 +278,11 @@ void main() {
             tails = f.client.count('GET /messages/channel/t1');
         expect(origin.task, isNull);
         final chip = find
-            .byKey(ValueKey('message-task-${mobile ? 'p1' : 'task-parent'}'))
+            .byKey(
+              ValueKey(
+                'message-task-chip-task-${mobile ? 'p1' : 'task-parent'}',
+              ),
+            )
             .hitTestable();
         expect(chip, findsOneWidget);
         await t.tap(chip);
@@ -297,7 +302,7 @@ void main() {
         expect(find.byType(SourceTaskSurface), findsOneWidget);
         expect(
           w.location.task?.toString(),
-          mobile ? 'c1:p1' : 'c1:task-parent',
+          mobile ? 'c1:task:task-p1' : 'c1:task:task-task-parent',
         );
         expect(w.location.thread?.toString(), 'c1:p1');
         // Exactly one new history entry; the thread entry is untouched.
@@ -361,16 +366,18 @@ void main() {
       }
 
       await t.tap(
-        find.byKey(const ValueKey('message-task-task-parent')).hitTestable(),
+        find
+            .byKey(const ValueKey('message-task-chip-task-task-parent'))
+            .hitTestable(),
       );
       await frames(t, check: unchanged);
       expect(find.byType(SourceTaskSurface), findsOneWidget);
       final withTask = w.location,
           entries = w.navigation.entries.length,
           index = w.navigation.index;
-      expect(withTask.task?.toString(), 'c1:task-parent');
+      expect(withTask.task?.toString(), 'c1:task:task-task-parent');
 
-      await t.tap(find.byTooltip('Close Task').hitTestable().first);
+      await t.tap(find.byTooltip('Close task').hitTestable().first);
       await frames(t, check: unchanged);
       expect(find.byType(SourceTaskSurface), findsNothing);
       expect(w.location, withTask.withQuery({'task': null}));
@@ -413,7 +420,7 @@ void main() {
             generation = w.messageDomain.threadGeneration,
             lookups = f.client.count('GET /channels/c1/threads/p1');
         await t.tap(
-          find.byKey(const ValueKey('message-task-p1')).hitTestable(),
+          find.byKey(const ValueKey('message-task-chip-task-p1')).hitTestable(),
         );
         await frames(t);
         expect(find.byType(SourceTaskSurface), findsOneWidget);
@@ -421,7 +428,9 @@ void main() {
         if (systemBack) {
           await t.binding.handlePopRoute();
         } else {
-          await t.tap(find.byKey(const ValueKey('task-back')).hitTestable());
+          await t.tap(
+            find.byKey(const ValueKey('task-modal-mobile-back')).hitTestable(),
+          );
         }
         await frames(t);
         // The task page stays live while the platform pop transition runs.

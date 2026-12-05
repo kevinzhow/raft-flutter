@@ -26,7 +26,6 @@ import 'package:raft_flutter/features/artifacts/artifact_session.dart';
 import 'package:raft_flutter/features/artifacts/shell_artifact_column.dart';
 import 'package:raft_flutter/features/desktop_master_detail.dart';
 import 'package:raft_flutter/features/member_profile_view.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -401,7 +400,6 @@ void main() {
       };
       api.routes['POST /channels/task-conv/read'] = (_) => {};
       api.routes['GET /tasks/task-1'] = (_) => {'task': v2Task};
-      TaskV2ConversationsFlag.of(w).markEnabled();
       w.messageDomain.ledger.ingest([
         row('accepted-main', 'c1', 1),
       ], expectedGeneration: w.messageDomain.ledger.generation);

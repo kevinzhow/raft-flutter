@@ -16,7 +16,6 @@ import 'package:raft_flutter/features/channel_side_store.dart'
     show ChannelTasksFilter;
 import 'package:raft_flutter/features/channel_side_tasks_panel.dart';
 import 'package:raft_flutter/features/composer_task_mode.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 class _Adapter implements HttpClientAdapter {
@@ -488,7 +487,6 @@ void main() {
         'and opens no dialog', (t) async {
       final (w, _) = (await t.runAsync(() => _fixture(tasks)))!;
       addTearDown(w.dispose);
-      await t.runAsync(() => TaskV2ConversationsFlag.of(w).ensure());
       var turnedOn = 0;
       final off = ComposerTaskModeTargets.register('c1', () => turnedOn++);
       addTearDown(off);
@@ -522,7 +520,6 @@ void main() {
       testWidgets('opens the New task dialog when $why', (t) async {
         final (w, _) = (await t.runAsync(() => _fixture(tasks)))!;
         addTearDown(w.dispose);
-        await t.runAsync(() => TaskV2ConversationsFlag.of(w).ensure());
         var turnedOn = 0;
         if (registered) {
           final off = ComposerTaskModeTargets.register('c1', () => turnedOn++);

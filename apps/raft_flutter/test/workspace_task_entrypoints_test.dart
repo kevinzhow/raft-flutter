@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/raft_navigation_history.dart';
 import 'package:raft_flutter/features/conversation_panel.dart';
+import 'package:raft_flutter/features/channel_side_store.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -23,8 +24,9 @@ void main() {
         testWidgets(
           '[K10b entry] actual ${chip ? 'message footer chip' : 'channel Tasks tab card'} owns task URI ${dark ? 'dark' : 'light'}/$width',
           (t) async {
-            // Source TasksPanel964–987 and MessageItem3685–3700 distinguish
-            // board arbitration from footer task intent; neither steals side.
+            // The channel Tasks card (Web ChannelTasksPanel.tsx:75) and a
+            // message's footer chip (MessageItem.tsx:4847) each open the task
+            // on its own URI; neither steals the open side thread.
             t.view.physicalSize = Size(width, 844);
             t.view.devicePixelRatio = 1;
             addTearDown(t.view.reset);
@@ -90,49 +92,68 @@ void main() {
             );
             final composerState = t.state(mainComposer);
             if (!chip) {
-              final tabs = find.byKey(const Key('conversation-tabs'));
-              await t.tap(
-                find.descendant(of: tabs, matching: find.text('Tasks')),
-              );
+              // Tasks is a card beside the chat, opened from the header.
+              await t.tap(find.byKey(const Key('channel-tasks-toggle')));
               await flush(t);
-              expect(w.location.chatTab, 'tasks');
+              expect(
+                ChannelSideStore.of(w).cardOpen(ChannelSideCard.tasks),
+                isTrue,
+              );
             }
             final mainRevision = w.navigationRevision;
             final historyIndex = w.navigation.index;
             if (chip) {
               await t.tap(
-                find.byKey(const ValueKey('message-task-task-parent')),
+                find.byKey(const ValueKey('message-task-chip-task-1')),
               );
             } else {
-              await t.tap(find.text('Scoped actual task'));
+              // The same task is a row of the card and a row under its
+              // message: this entry point is the card's.
+              await t.tap(
+                find.descendant(
+                  of: find.byKey(const ValueKey('channel-tasks-list')),
+                  matching: find.text('Scoped actual task'),
+                ),
+              );
             }
             await flush(t);
             final surface = find.byType(SourceTaskSurface);
             expect(surface, findsOneWidget);
-            expect(w.location.query('task'), 'c1:task-parent');
+            expect(w.location.query('task'), 'c1:task:task-1');
             expect(w.location.query('kept'), 'yes');
             expect(
               w.location.thread?.itemId,
               width >= 768 ? 'ordinary-parent' : null,
             );
             expect(w.threadChannelId, width >= 768 ? 'ordinary-side' : null);
+            // Either entry closes the profile beside it: a message's task
+            // list opens through the same `useOpenTask` the card does (Web
+            // MessageItem.tsx:3453,4847 `onOpenTask={openTaskFromList}`,
+            // useOpenTask.ts:40 `closeProfile()`), and so does an in-body
+            // `#N` reference (openTaskRef.ts:29). Only the pre-v2 single
+            // chip, which the list replaced (MessageItem.tsx:4845-4847),
+            // opened one without closing it.
+            expect(w.location.query('profile'), isNull);
+            // The card is no longer a chat tab to arbitrate for: a task opens
+            // from it in one step, as from any other entry point (Web
+            // useOpenTask.ts:29-30 "so a task opens in the same container
+            // wherever it is clicked"), and that step is one history entry
+            // Back closes the task from. Retiring a panel with it is still a
+            // replacing change: the chip's open is the one that finds a
+            // profile still open (the card closed it as it opened, and a
+            // phone's profile is a page over the chat), so there it takes the
+            // entry it was opened from instead of adding one.
+            final retires = chip && width >= 768;
             expect(
               w.navigationRevision,
-              // Board activation drops an open profile (a retiring change);
-              // a phone has none (its profile page covers the chat).
-              chip || width < 768 ? mainRevision : mainRevision + 1,
+              retires ? mainRevision + 1 : mainRevision,
             );
-            // Board activation removes profile, so its Source sync replaces;
-            // footer-chip activation changes only its independent task slot.
             expect(
               w.navigation.index,
-              chip || width < 768 ? historyIndex + 1 : historyIndex,
+              retires ? historyIndex : historyIndex + 1,
             );
-            expect(
-              w.location.query('profile'),
-              chip && width >= 768 ? 'human:alice' : null,
-            );
-            expect(w.location.chatTab, chip ? null : 'tasks');
+            // A card beside the chat is not a chat tab.
+            expect(w.location.chatTab, isNull);
             detail.complete({'task': modernTask});
             await flush(t);
             expect(
@@ -157,10 +178,7 @@ void main() {
               );
             }
             if (!chip) {
-              final tabs = find.byKey(const Key('conversation-tabs'));
-              await t.tap(
-                find.descendant(of: tabs, matching: find.text('Chat')),
-              );
+              await t.tap(find.byKey(const Key('channel-tasks-toggle')));
               await flush(t);
             }
             expect(t.state(mainComposer), same(composerState));

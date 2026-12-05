@@ -5,7 +5,6 @@ import 'package:raft_flutter/features/channel_side_card.dart'
     show ChannelSideMode;
 import 'package:raft_flutter/features/channel_side_layout.dart';
 import 'package:raft_flutter/features/channel_side_stack.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -199,7 +198,6 @@ void main() {
     api.routes['GET /tasks/channel/c1'] = (_) => {'tasks': []};
     api.routes['GET /channels/c1/announcement'] = (_) => {'announcement': null};
     api.routes['GET /announcements/active'] = (_) => {'announcements': []};
-    TaskV2ConversationsFlag.of(w).markEnabled();
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(1440, 800);
     addTearDown(t.view.reset);

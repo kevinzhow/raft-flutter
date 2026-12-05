@@ -37,9 +37,7 @@ extension _WorkspacePanelDismissal on _WorkspaceViewState {
       return;
     }
     if (w.location.task != null || w.location.legacyTask != null) {
-      final previous = w.location;
-      wide ? w.navigation.back() : backMobilePage(w.navigation);
-      unawaited(followHistoryEntry(w, previous));
+      leaveOpenTask(w, compact: !wide);
       return;
     }
     if (threadSelection.dismiss() || mainSelection.dismiss()) return;

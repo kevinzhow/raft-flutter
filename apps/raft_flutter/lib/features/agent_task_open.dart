@@ -3,7 +3,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/raft_navigation_history.dart';
 import '../data/workspace_controller.dart';
-import 'message_task_actions.dart' show taskSurfaceItemFor;
+import 'task_v2_mode.dart' show taskSurfaceItemId;
 import 'qualified_task_navigation.dart';
 import 'task_content_slot.dart' show taskOpenLocation;
 
@@ -22,7 +22,7 @@ Future<void> openAgentActivityTask(
   final row = await readTaskReference(w, channelId, taskNumber);
   if (row == null || !context.mounted) return;
   final rowChannel = row['channelId'];
-  final itemId = taskSurfaceItemFor(w, row);
+  final itemId = taskSurfaceItemId(row);
   if (rowChannel is! String || itemId == null || itemId.isEmpty) return;
   final wide = !RaftAdaptiveWorkspace.compactOf(context);
   openQualifiedTaskSurface(w, row, (task) {

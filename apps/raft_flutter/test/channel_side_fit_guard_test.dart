@@ -33,7 +33,6 @@ import 'package:raft_flutter/features/channel_side_layout.dart';
 import 'package:raft_flutter/features/channel_side_stack.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
 import 'package:raft_flutter/features/channel_side_web_preview.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -191,7 +190,6 @@ Future<_Rig> _pumpArea(
     ChannelSideFlags.of(w);
     await Future<void>.delayed(const Duration(milliseconds: 20));
   });
-  TaskV2ConversationsFlag.of(w).markEnabled();
   final profile = ValueNotifier(false);
   addTearDown(profile.dispose);
   await t.pumpWidget(
@@ -438,7 +436,6 @@ void main() {
       'humans': [],
       'agents': [],
     };
-    TaskV2ConversationsFlag.of(w).markEnabled();
     ChannelDetailsStore.of(w).open(w.channel!);
     await frames(t, 12);
     ChannelSideCards.toggle(w, ChannelSideCard.tasks);
@@ -479,7 +476,6 @@ void main() {
       'displayName': 'Bob',
       'role': 'member',
     };
-    TaskV2ConversationsFlag.of(w).markEnabled();
     w.openProfile(RaftProfileKind.human, 'bob');
     await frames(t, 20);
     final panel = find.byKey(const Key('workspace-profile-panel'));

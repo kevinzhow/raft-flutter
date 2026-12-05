@@ -39806,12 +39806,6 @@
         "owner": "design-system alignment",
         "reason": "Resolved paint_owner; real-entry/family/state mapping remains unreviewed."
       },
-      "packages/raft_ui/lib/src/task_head_pull_down.dart#function:raftTaskPinnedHead": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
-      },
       "packages/raft_ui/lib/src/task_head_pull_down.dart#function:raftTaskPullDownDismiss": {
         "role": "unresolved",
         "familyRefs": [],
@@ -49565,23 +49559,6 @@
         "familyRefs": [
           "card"
         ]
-      },
-      "packages/raft_ui/lib/src/task_surface.dart#function:_detailsPlacement": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "task v2",
-        "reason": "Selects the details presentation for the current task surface and its host."
-      },
-      "packages/raft_ui/lib/src/task_surface.dart#method:_RaftTaskSurfaceState.detailsToggle": {
-        "role": "internal_wrapper",
-        "familyRefs": [
-          "button"
-        ],
-        "owner": "task v2",
-        "delegatesTo": [
-          "packages/raft_ui/lib/src/raft/button.dart#class:RaftButton"
-        ],
-        "reason": "Task details disclosure uses the shared button and exposes its expanded state."
       },
       "apps/raft_flutter/lib/platform/desktop_title_bar.dart#method:_DesktopTitleBarState._syncLayout": {
         "role": "entry_composition",

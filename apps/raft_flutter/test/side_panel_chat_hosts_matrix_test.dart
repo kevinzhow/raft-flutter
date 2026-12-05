@@ -7,7 +7,6 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/features/channel_side_area.dart';
 import 'package:raft_flutter/features/channel_side_cards.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'flutter_test_config.dart' show leakDebt;
@@ -190,7 +189,6 @@ void main() {
           route: RaftRoute.activity,
         ).withQuery({'open': 'channel:c1'}),
       );
-      TaskV2ConversationsFlag.of(w).markEnabled();
 
       await t.pumpWidget(
         MaterialApp(

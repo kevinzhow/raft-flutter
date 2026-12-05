@@ -76,8 +76,7 @@ import 'search_app_results.dart';
 import 'search_sections.dart';
 import 'search_snapshot.dart';
 import 'task_content_slot.dart';
-import 'message_task_actions.dart' show TaskV2ConversationsFlag;
-import 'task_v2_mode.dart' show taskV2StatusOptions;
+import 'task_v2_mode.dart' show taskStatusOptions;
 import 'tasks_page/tasks_page.dart';
 import 'task_surface.dart';
 import 'task_status_request.dart';
@@ -195,6 +194,15 @@ class ResourceView extends StatefulWidget {
   @override
   State<ResourceView> createState() => _ResourceViewState();
 }
+
+/// The controllers of the task dialogs one page opened. A dialog owns its
+/// task's own conversation (a child workspace), and a page disposed while one
+/// is still open never reaches that dialog's own close: it hands the
+/// controllers back here. This hangs off the page state instead of being a
+/// field of it, which the structure audit counts.
+Set<TaskSurfaceController> taskOwners(State page) =>
+    _taskOwners[page] ??= <TaskSurfaceController>{};
+final _taskOwners = Expando<Set<TaskSurfaceController>>();
 
 class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   final query = SearchPageQuery();
@@ -2124,6 +2132,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => dragFeedbackRevision.dispose(),
     );
+    for (final owner in taskOwners(this).toList()) {
+      if (taskOwners(this).remove(owner)) owner.dispose();
+    }
     final owned = dialogs.toList();
     dialogs.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2169,7 +2180,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       reloadWhenActive = true;
       return;
     }
-    if (tasksPageV2) return;
+    // The server Tasks page is its own page (Web TasksRoute shows TasksPage):
+    // it reads through its own store, so this loader stays quiet.
+    if (serverTaskPage) return;
     final acceptActivityWindow = widget.onActivityWindowAccepted;
     saveSearchState();
     final request = ++requestGeneration, scope = authority;
@@ -2670,27 +2683,16 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         : t.sidebar;
   }
 
-  /// The server Tasks page with task v2 on is its own page (Web TasksRoute
-  /// shows TasksPage, else TasksPanel): it reads through its own store, so
-  /// this loader stays quiet. The flag still loading (or off): this page.
-  bool get tasksPageV2 =>
-      serverTaskPage && TaskV2ConversationsFlag.of(w).enabled;
-
   @override
   Widget build(BuildContext context) => serverTaskPage
       ? TasksPageDetailDock(
-          child: TaskV2FlagBuilder(
+          child: TasksPage(
             controller: w,
-            builder: (context, v2) => v2
-                ? TasksPage(
-                    controller: w,
-                    scroll: taskListScroll,
-                    currentTaskId: TaskSlotScope.maybeOf(context)?.taskId,
-                    onOpenTask: (row) => widget.onTask != null
-                        ? widget.onTask!(row, () async {})
-                        : unawaited(taskDetails(row)),
-                  )
-                : buildResource(context),
+            scroll: taskListScroll,
+            currentTaskId: TaskSlotScope.maybeOf(context)?.taskId,
+            onOpenTask: (row) => widget.onTask != null
+                ? widget.onTask!(row, () async {})
+                : unawaited(taskDetails(row)),
           ),
         )
       : buildResource(context);
@@ -5068,143 +5070,139 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           padding: rightGap != null
               ? EdgeInsets.only(right: rightGap)
               : EdgeInsets.zero,
-          child: TaskV2FlagBuilder(
-            controller: w,
-            builder: (_, v2) => Wrap(
-              spacing: RaftSpace.x2,
-              runSpacing: RaftSpace.x2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (final field in [
-                  if (widget.channelId == null) 'Channel',
-                  'Creator',
-                  'Assignee',
-                ])
-                  Builder(
-                    builder: (context) {
-                      final selection = switch (field) {
-                        'Channel' => taskAdvanced.channels,
-                        'Creator' => taskAdvanced.creators,
-                        _ => taskAdvanced.assignees,
-                      };
-                      final self = w.client.user;
-                      final options = field == 'Channel'
-                          ? channelOptions
-                          : <String, String>{
-                              // IdentityFilterChip: "me" first, then Unassigned.
-                              if (self != null)
-                                'user:${self.id}': raftTextZh(
-                                  context,
-                                  field == 'Creator'
-                                      ? 'Created by me'
-                                      : 'Assigned to me',
-                                  field == 'Creator' ? '我创建的' : '分配给我的',
-                                ),
-                              if (field == 'Assignee')
-                                'unassigned': raftTextZh(
-                                  context,
-                                  'Unassigned',
-                                  '未分配',
-                                ),
-                              for (final entry in ordered)
-                                if (entry.key != 'user:${self?.id}')
-                                  entry.key: entry.value,
-                            };
-                      return TaskSelectionFilter(
-                        key: ValueKey('$scope:$field'),
-                        field: field,
-                        options: options,
-                        selfIdentity: self == null
-                            ? null
-                            : ResourceSender(self.id, 'user', self.name),
-                        identityAvatars: field != 'Channel'
-                            ? projectTaskFilterAvatars(
-                                origin: w.client.origin,
-                                identityKeys: names.keys,
-                                agents: rowAgents,
-                                members: rowPeople,
-                                currentUser: self?.json,
-                              )
-                            : const {},
-                        selection: selection,
-                        beforeOpen: (active) {
-                          for (final menu in filterMenus) {
-                            if (!identical(menu, active) && menu.isOpen) {
-                              menu.close();
-                            }
+          child: Wrap(
+            spacing: RaftSpace.x2,
+            runSpacing: RaftSpace.x2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final field in [
+                if (widget.channelId == null) 'Channel',
+                'Creator',
+                'Assignee',
+              ])
+                Builder(
+                  builder: (context) {
+                    final selection = switch (field) {
+                      'Channel' => taskAdvanced.channels,
+                      'Creator' => taskAdvanced.creators,
+                      _ => taskAdvanced.assignees,
+                    };
+                    final self = w.client.user;
+                    final options = field == 'Channel'
+                        ? channelOptions
+                        : <String, String>{
+                            // IdentityFilterChip: "me" first, then Unassigned.
+                            if (self != null)
+                              'user:${self.id}': raftTextZh(
+                                context,
+                                field == 'Creator'
+                                    ? 'Created by me'
+                                    : 'Assigned to me',
+                                field == 'Creator' ? '我创建的' : '分配给我的',
+                              ),
+                            if (field == 'Assignee')
+                              'unassigned': raftTextZh(
+                                context,
+                                'Unassigned',
+                                '未分配',
+                              ),
+                            for (final entry in ordered)
+                              if (entry.key != 'user:${self?.id}')
+                                entry.key: entry.value,
+                          };
+                    return TaskSelectionFilter(
+                      key: ValueKey('$scope:$field'),
+                      field: field,
+                      options: options,
+                      selfIdentity: self == null
+                          ? null
+                          : ResourceSender(self.id, 'user', self.name),
+                      identityAvatars: field != 'Channel'
+                          ? projectTaskFilterAvatars(
+                              origin: w.client.origin,
+                              identityKeys: names.keys,
+                              agents: rowAgents,
+                              members: rowPeople,
+                              currentUser: self?.json,
+                            )
+                          : const {},
+                      selection: selection,
+                      beforeOpen: (active) {
+                        for (final menu in filterMenus) {
+                          if (!identical(menu, active) && menu.isOpen) {
+                            menu.close();
                           }
-                        },
-                        valid: () => accepts(scope),
-                        aliases: {
-                          for (final person in senders)
-                            person.key: '${person.handle} ${person.label}',
-                        },
-                        onController: (menu, add) {
-                          if (add) {
-                            filterMenus.add(menu);
-                          } else {
-                            filterMenus.remove(menu);
-                          }
-                        },
-                        onToggle: (key) {
-                          if (accepts(scope)) {
-                            setState(() {
-                              if (!selection.remove(key)) selection.add(key);
-                            });
-                          }
-                        },
-                        onClear: () {
-                          if (accepts(scope)) setState(selection.clear);
-                        },
-                      );
-                    },
-                  ),
-                // TasksPanel.tsx: "New Task" (Plus 12) is channel mode only;
-                // task v2's Tasks page has it too (TasksPageToolbar.tsx).
-                if ((widget.channelId != null || v2) &&
-                    raftCanReadAdmittedConversation(w.server?.string('role')))
-                  RaftNewTaskButton(
-                    onPressed: () => createTask(sourceScope: scope),
-                  ),
-                RaftSegmentedControl<String>(
-                  value: taskLayout,
-                  visualHeight: RaftMetrics.buttonMd,
-                  minimumTargetSize: RaftMetrics.buttonMd,
-                  label: raftText(context, 'Task view'),
-                  items: const [
-                    RaftSegmentedOption(
-                      value: 'board',
-                      label: 'Board',
-                      tooltip: 'Show Task Board',
-                      glyph: RaftGlyph.columns3,
-                    ),
-                    RaftSegmentedOption(
-                      value: 'list',
-                      label: 'List',
-                      tooltip: 'Show Task List',
-                      glyph: RaftGlyph.layoutList,
-                    ),
-                  ],
-                  onChanged: (layout) {
-                    if (accepts(scope) && taskLayout != layout) {
-                      taskLayout = layout;
-                      rememberTaskView(layout);
-                      load();
-                    }
+                        }
+                      },
+                      valid: () => accepts(scope),
+                      aliases: {
+                        for (final person in senders)
+                          person.key: '${person.handle} ${person.label}',
+                      },
+                      onController: (menu, add) {
+                        if (add) {
+                          filterMenus.add(menu);
+                        } else {
+                          filterMenus.remove(menu);
+                        }
+                      },
+                      onToggle: (key) {
+                        if (accepts(scope)) {
+                          setState(() {
+                            if (!selection.remove(key)) selection.add(key);
+                          });
+                        }
+                      },
+                      onClear: () {
+                        if (accepts(scope)) setState(selection.clear);
+                      },
+                    );
                   },
                 ),
-                if (!taskAdvanced.isEmpty)
-                  RaftTouchTargetExpander(
-                    minSize: const Size.square(RaftMetrics.touchTarget),
-                    child: RaftTaskFilterButton(
-                      onPressed: () {
-                        if (accepts(scope)) setState(taskAdvanced.clear);
-                      },
-                      child: Text(raftText(context, 'Clear All')),
-                    ),
+              // TasksPanel.tsx: "New Task" (Plus 12) is channel mode only;
+              // the Tasks page has it too (TasksPageToolbar.tsx).
+              if (raftCanReadAdmittedConversation(w.server?.string('role')))
+                RaftNewTaskButton(
+                  onPressed: () => createTask(sourceScope: scope),
+                ),
+              RaftSegmentedControl<String>(
+                value: taskLayout,
+                visualHeight: RaftMetrics.buttonMd,
+                minimumTargetSize: RaftMetrics.buttonMd,
+                label: raftText(context, 'Task view'),
+                items: const [
+                  RaftSegmentedOption(
+                    value: 'board',
+                    label: 'Board',
+                    tooltip: 'Show Task Board',
+                    glyph: RaftGlyph.columns3,
                   ),
-              ],
-            ),
+                  RaftSegmentedOption(
+                    value: 'list',
+                    label: 'List',
+                    tooltip: 'Show Task List',
+                    glyph: RaftGlyph.layoutList,
+                  ),
+                ],
+                onChanged: (layout) {
+                  if (accepts(scope) && taskLayout != layout) {
+                    taskLayout = layout;
+                    rememberTaskView(layout);
+                    load();
+                  }
+                },
+              ),
+              if (!taskAdvanced.isEmpty)
+                RaftTouchTargetExpander(
+                  minSize: const Size.square(RaftMetrics.touchTarget),
+                  child: RaftTaskFilterButton(
+                    onPressed: () {
+                      if (accepts(scope)) setState(taskAdvanced.clear);
+                    },
+                    child: Text(raftText(context, 'Clear All')),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -5288,10 +5286,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         current != null &&
         current['status'] != next &&
         taskWritable(current) &&
-        taskV2StatusOptions(
-          current,
-          TaskV2ConversationsFlag.of(w).enabled,
-        ).contains(next);
+        taskStatusOptions(current).contains(next);
   }
 
   Widget draggableTask(Map<String, dynamic> row, String scope) {
@@ -5495,10 +5490,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         return const SizedBox.shrink();
       }
       final status = rowStatus;
-      final allowed = taskV2StatusOptions(
-        row,
-        TaskV2ConversationsFlag.of(w).enabled,
-      );
+      final allowed = taskStatusOptions(row);
       final card = RaftTaskCard(
         key: ValueKey('task-${row['id']}'),
         title: name,
@@ -5654,6 +5646,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         }
       },
     );
+    taskOwners(this).add(owner);
     unawaited(owner.start());
     String? result;
     Map<String, dynamic> task;
@@ -5675,7 +5668,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       }, sourceModal: true);
       task = {...owner.task};
     } finally {
-      owner.dispose();
+      // Unless this page's own disposal already closed it.
+      if (taskOwners(this).remove(owner)) owner.dispose();
     }
     if (!accepts(scope)) return;
     if (result == 'delete' && mounted) {

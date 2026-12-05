@@ -1,6 +1,8 @@
-// Web v1.24 TaskConversationDialog: off a phone the head is pinned above the
-// conversation (at most 45%); on a phone it is the conversation's first row,
-// the bar names the task's state once it has scrolled away and pulls it down.
+// Web v1.45 TaskConversationDialog: the head is the conversation's first row
+// and scrolls away with the messages, "first on a phone ... then on a desktop
+// and in a task window too" (TaskConversationDialog.tsx:575-604); while it is
+// out of view the bar names the task's state and pulls the head back down.
+// v1.24's pinned head, at most 45% of the dialog off a phone, is gone.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,20 +67,31 @@ Widget _surface(Size size) => MaterialApp(
 );
 
 void main() {
-  testWidgets('wide: the head stays pinned above the conversation, no '
-      'summary in the bar', (t) async {
+  testWidgets('wide: the head is a row of the conversation too, and the bar '
+      'names the task once it has scrolled away', (t) async {
     t.view.physicalSize = const Size(1280, 900);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(_surface(const Size(1280, 900)));
     await t.pump();
-    expect(
-      find.byKey(const ValueKey('task-conversation-head')),
-      findsOneWidget,
-    );
-    await t.drag(find.byType(CustomScrollView), const Offset(0, -900));
     await t.pump();
     expect(find.byKey(const ValueKey('task-modal-bar-summary')), findsNothing);
+    expect(find.text('Review the release'), findsOneWidget);
+
+    await t.drag(find.byType(CustomScrollView), const Offset(0, -900));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Review the release'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('task-modal-bar-summary')),
+      findsOneWidget,
+    );
+
+    // The same pull-down a phone's bar has.
+    await t.tap(find.byKey(const ValueKey('task-modal-bar-summary')));
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(const ValueKey('task-head-pull-down')), findsOneWidget);
     expect(find.text('Review the release'), findsOneWidget);
   });
 
@@ -90,7 +103,6 @@ void main() {
     await t.pumpWidget(_surface(const Size(390, 844)));
     await t.pump();
     await t.pump();
-    expect(find.byKey(const ValueKey('task-conversation-head')), findsNothing);
     expect(find.byKey(const ValueKey('task-modal-bar-summary')), findsNothing);
     expect(find.text('Review the release'), findsOneWidget);
 

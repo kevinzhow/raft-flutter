@@ -6,7 +6,6 @@ import 'activity_object_row.dart';
 import 'activity_row_host.dart';
 import 'activity_swipe_actions.dart';
 import 'agent_lounge.dart' show loungeAgentName;
-import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 import 'public_page_live.dart' show channelOnPublicPage;
 
 export 'activity_row_host.dart' show ActivityRowHost, cardHeight;
@@ -88,7 +87,6 @@ class _ListedActivityCardState extends State<ListedActivityCard> {
           : loungeAgentName(workspace, channel!),
       channel != null && channelOnPublicPage(workspace, channel),
       thread ? workspace.drafts[row['threadChannelId']] : null,
-      host.taskV2 ?? TaskV2ConversationsFlag.of(workspace).enabled,
       row['kind'] != 'object' && activityRowMarkedUnread(workspace, row),
       swipe?.muted(row),
     );

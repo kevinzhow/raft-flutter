@@ -1029,8 +1029,22 @@ void main() {
         expect(find.byType(RaftTaskCard, skipOffstage: false), findsWidgets);
         final pager = find.byType(PageView).first;
         final bounds = t.getRect(pager);
-        final visibleTags = find.byType(RaftMountedMessageTaskChip).evaluate()
-            .where((e) => t.getRect(find.byWidget(e.widget)).overlaps(bounds)).length;
+        // A task hangs under its message as a row of that message's list.
+        Iterable<({int number, Rect rect})> visibleRows() => [
+          for (final e in find.byType(RaftTaskChipList).evaluate())
+            for (final row in (e.widget as RaftTaskChipList).tasks)
+              if (find
+                  .byKey(ValueKey('message-task-chip-${row.id}'))
+                  .evaluate()
+                  .isNotEmpty)
+                (
+                  number: row.number,
+                  rect: t.getRect(
+                    find.byKey(ValueKey('message-task-chip-${row.id}')),
+                  ),
+                ),
+        ].where((r) => r.rect.overlaps(bounds));
+        final visibleTags = visibleRows().length;
         // The five-tag requirement belongs to the held-drag color replay.
         // Detection's shorter viewport still visits the populated Tasks/Files
         // pages above; its cycle records and checks each accepted section.
@@ -1044,10 +1058,9 @@ void main() {
         // on-screen geometry so colors can be compared after translation.
         Future<void> captureTags(String label) async {
           final tags = <Map<String, Object?>>[];
-          for (final e in find.byType(RaftMountedMessageTaskChip).evaluate()) {
-            final rect = t.getRect(find.byWidget(e.widget));
-            if (!rect.overlaps(bounds)) continue;
-            tags.add({'number': (e.widget as RaftMountedMessageTaskChip).number,
+          for (final row in visibleRows()) {
+            final rect = row.rect;
+            tags.add({'number': row.number,
               'rect': [rect.left, rect.top, rect.right, rect.bottom]});
           }
           await sampler.send('note', {'theme': name, 'capture': label,

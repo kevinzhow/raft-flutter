@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/activity_filter_choice.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/resource_snapshot_cache.dart';
-import 'package:raft_flutter/features/message_task_actions.dart';
 
 import 'support/activity_list_harness.dart';
 
@@ -79,76 +78,69 @@ void main() {
     expect(item['firstUnreadMessageId'], isNull);
   });
 
-  testWidgets(
-    'a paged task accepts a local reply and opens as read with task v2 off',
-    (t) async {
-      client.responses['POST /feature-flags/evaluate'] = {
-        'evaluations': [
-          {'key': taskV2ConversationsFlag, 'enabled': false},
-        ],
-      };
-      expect(await TaskV2ConversationsFlag.of(w).ensure(), isFalse);
-      client.responses['POST /channels/$_scope/read-all'] = {
-        'maxReadSeq': 1011,
-        'readStateVersion': 1,
-      };
-      w.navigation.navigate(
-        RaftLocation.at(
-          serverSlug: w.location.serverSlug,
-          route: RaftRoute.activity,
-        ),
-      );
-      w.inbox = [
-        for (var i = 0; i < activityPageSize; i++) dayRow(i),
-        _servedTask(),
-        _servedTask(),
-      ];
-      final dynamic state = await mountActivity(t, w, desktop);
-      await state.load(append: true);
-      await t.pumpAndSettle();
-      expect(w.inboxQueries.last['offset'], activityPageSize);
+  testWidgets('a paged task accepts a local reply and opens as read', (
+    t,
+  ) async {
+    client.responses['POST /channels/$_scope/read-all'] = {
+      'maxReadSeq': 1011,
+      'readStateVersion': 1,
+    };
+    w.navigation.navigate(
+      RaftLocation.at(
+        serverSlug: w.location.serverSlug,
+        route: RaftRoute.activity,
+      ),
+    );
+    w.inbox = [
+      for (var i = 0; i < activityPageSize; i++) dayRow(i),
+      _servedTask(),
+      _servedTask(),
+    ];
+    final dynamic state = await mountActivity(t, w, desktop);
+    await state.load(append: true);
+    await t.pumpAndSettle();
+    expect(w.inboxQueries.last['offset'], activityPageSize);
 
-      client.emit('message:new', {
-        'id': 'new-task-reply',
-        'channelId': _scope,
-        'conversationContext': {'channelType': 'task'},
-        'seq': '1011',
-        'content': 'New reply in the local task conversation',
-        'senderId': 'bob',
-        'senderType': 'user',
-        'senderName': 'Bob',
-        'createdAt': '2026-10-12T12:06:00Z',
-      });
-      await t.pump();
-      final item = row(_key);
-      expect(item, findsOneWidget);
-      final loaded = state.rows as List<Map<String, dynamic>>;
-      expect(
-        loaded.where((row) => row['threadChannelId'] == _scope),
-        hasLength(1),
-      );
-      expect(
-        find.descendant(
-          of: item,
-          matching: find.textContaining(
-            'New reply in the local task conversation',
-            findRichText: true,
-          ),
+    client.emit('message:new', {
+      'id': 'new-task-reply',
+      'channelId': _scope,
+      'conversationContext': {'channelType': 'task'},
+      'seq': '1011',
+      'content': 'New reply in the local task conversation',
+      'senderId': 'bob',
+      'senderType': 'user',
+      'senderName': 'Bob',
+      'createdAt': '2026-10-12T12:06:00Z',
+    });
+    await t.pump();
+    final item = row(_key);
+    expect(item, findsOneWidget);
+    final loaded = state.rows as List<Map<String, dynamic>>;
+    expect(
+      loaded.where((row) => row['threadChannelId'] == _scope),
+      hasLength(1),
+    );
+    expect(
+      find.descendant(
+        of: item,
+        matching: find.textContaining(
+          'New reply in the local task conversation',
+          findRichText: true,
         ),
-        findsOneWidget,
-      );
-      expect(
-        t.getTopLeft(item).dy,
-        lessThan(t.getTopLeft(row('activity-channel-ch0')).dy),
-      );
-      await t.tap(item);
-      await t.pumpAndSettle();
-      expect(w.location.uri.queryParameters['open'], 'task:task-7');
-      expect(w.location.uri.queryParameters['task'], 'ch1:task:task-7');
-      expect(client.posts, contains('POST /channels/$_scope/read-all'));
-      expect(client.posts, isNot(contains('POST /channels/ch1/read-all')));
-    },
-  );
+      ),
+      findsOneWidget,
+    );
+    expect(
+      t.getTopLeft(item).dy,
+      lessThan(t.getTopLeft(row('activity-channel-ch0')).dy),
+    );
+    await t.tap(item);
+    await t.pumpAndSettle();
+    expect(w.location.uri.queryParameters['open'], 'task:task-7');
+    expect(w.location.uri.queryParameters['task'], 'ch1:task:task-7');
+    expect(client.posts, contains('POST /channels/$_scope/read-all'));
+    expect(client.posts, isNot(contains('POST /channels/ch1/read-all')));
+  });
 
   testWidgets(
     'a scoped refresh accepts task facets and restores raw cached windows',

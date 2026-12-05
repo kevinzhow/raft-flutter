@@ -102,9 +102,6 @@ abstract final class RaftFeatureFlags {
   /// featureFlags.ts:116.
   static const mobileInboxInplace = 'mobile_inbox_inplace_v0';
 
-  /// featureFlags.ts:162, serverFeatureFlags.ts:87.
-  static const taskV2Conversations = 'task_v2_conversations_v0';
-
   /// featureFlags.ts:174.
   static const continuationsPilot = 'continuations_pilot_v0';
 
