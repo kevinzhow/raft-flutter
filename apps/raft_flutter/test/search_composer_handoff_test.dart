@@ -72,6 +72,85 @@ void main() {
       .focusNode
       .hasFocus;
 
+  group('the target keeps the hand-off until its composer takes focus', () {
+    late bool active, composer;
+    late StateSetter rebuild;
+    late WorkspaceController w;
+
+    Future<void> host(WidgetTester t) async {
+      active = true;
+      composer = true;
+      w = WorkspaceController(
+        RaftClient(
+          origin: 'https://fixture.invalid',
+          sessionStore: MemorySessionStore(),
+        ),
+      );
+      addTearDown(w.dispose);
+      final handle = RaftComposerHandle();
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                rebuild = setState;
+                return Column(
+                  children: [
+                    SearchComposerHandoffTarget(
+                      controller: w,
+                      channelId: 'c1',
+                      handle: handle,
+                      active: () => active,
+                    ),
+                    if (composer)
+                      RaftComposer(handle: handle, onSend: (_) async => true),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    bool focused(WidgetTester t) =>
+        find.byType(RaftComposer).evaluate().isNotEmpty && composerFocused(t);
+
+    testWidgets('not current for a frame: it focuses once it is', (t) async {
+      await host(t);
+      active = false;
+      SearchComposerHandoff.of(w).handOff('c1');
+      // The overlay closing draws a frame while the composer is not current.
+      rebuild(() {});
+      await t.pump();
+      await t.pump();
+      expect(focused(t), isFalse);
+      rebuild(() => active = true);
+      await t.pump();
+      await t.pump();
+      expect(focused(t), isTrue);
+      expect(SearchComposerHandoff.of(w).pendingFor('c1'), isFalse);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+    testWidgets('no composer to focus yet: it focuses the one drawn next', (
+      t,
+    ) async {
+      await host(t);
+      rebuild(() => composer = false);
+      await t.pump();
+      SearchComposerHandoff.of(w).handOff('c1');
+      rebuild(() {});
+      await t.pump();
+      await t.pump();
+      expect(SearchComposerHandoff.of(w).pendingFor('c1'), isTrue);
+      rebuild(() => composer = true);
+      await t.pump();
+      await t.pump();
+      expect(focused(t), isTrue);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  });
+
   Future<WorkspaceController> mount(WidgetTester t) async {
     final (w, api) = await pageFixture(t);
     w.channels = [

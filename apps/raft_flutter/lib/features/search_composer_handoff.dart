@@ -55,11 +55,18 @@ class SearchComposerHandoff implements Listenable {
       channelId != null && _pending?.channelId == channelId;
 
   /// The composer of [channelId] is shown: true, once, when focus is its.
-  bool claim(String channelId) {
+  /// When [focus] is given and fails (no composer takes it yet), the hand-off
+  /// stays for the composer drawn next.
+  bool claim(String channelId, [bool Function()? focus]) {
     final pending = _pending;
     if (pending == null || pending.channelId != channelId) return false;
+    if (_clock().difference(pending.at) > window) {
+      _pending = null;
+      return false;
+    }
+    if (focus != null && !focus()) return false;
     _pending = null;
-    return _clock().difference(pending.at) <= window;
+    return true;
   }
 }
 
@@ -105,10 +112,12 @@ class _SearchComposerHandoffTargetState
       handoff.removeListener(take);
       handoff = next..addListener(take);
     }
-    if (oldWidget.channelId != widget.channelId) take();
+    // The page rebuilds as its composer becomes the current one.
+    take();
   }
 
-  /// Waits a frame for the overlay to let go of the page, then focuses.
+  /// Waits a frame for the overlay to let go of the page, then focuses. A
+  /// composer that is not current yet keeps the hand-off for a later build.
   void take() {
     if (queued || !handoff.pendingFor(widget.channelId)) return;
     queued = true;
@@ -117,7 +126,7 @@ class _SearchComposerHandoffTargetState
       final id = widget.channelId;
       if (!mounted || id == null || !widget.active()) return;
       final keyboard = RaftDensityScope.of(context) == RaftDensity.desktop;
-      if (handoff.claim(id) && keyboard) widget.handle.focus();
+      handoff.claim(id, keyboard ? widget.handle.focus : null);
     });
   }
 
