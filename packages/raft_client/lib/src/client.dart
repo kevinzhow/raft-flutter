@@ -1757,6 +1757,10 @@ class RaftClient {
   /// JSON (bytes for [getBytes], a stream for [postStream]).
   static const _responseTypeKey = #raftResponseType;
 
+  /// Requests started in this zone answer a redirect instead of following
+  /// it ([getStream] follows it itself).
+  static const _ownRedirectsKey = #raftOwnRedirects;
+
   /// An authenticated read of a binary response (an image the server holds
   /// behind the session, not behind a signed link). Failures are the usual
   /// [RaftApiException]s; the error body is not decoded.
@@ -1797,21 +1801,72 @@ class RaftClient {
   /// the rest of a file (`Range`) and see a 206. [cancellation] stops it,
   /// also while it is being read; a stall of [receiveTimeout] fails it. A
   /// refusal (a 416 included) is the usual [RaftApiException].
+  ///
+  /// A redirect within the Raft origin is followed with the session; one to
+  /// another origin (presigned storage) is followed with [headers] only, so
+  /// neither the access token nor `X-Server-Id` leaves the Raft origin.
   Future<ResponseBody> getStream(
     String path, {
     Map<String, String>? headers,
     UploadCancellation? cancellation,
     Duration receiveTimeout = const Duration(seconds: 45),
-  }) => _stream(
-    () => _request(
-      'GET',
-      path,
-      headers: headers,
-      cancellation: cancellation,
-      receiveTimeout: receiveTimeout,
-    ),
-    cancellation,
-  );
+  }) async {
+    final raft = Uri.parse(origin);
+    var target = path;
+    for (var hop = 0; ; hop++) {
+      final answer = await _stream(
+        () => runZoned(
+          () => _request(
+            'GET',
+            target,
+            headers: headers,
+            cancellation: cancellation,
+            receiveTimeout: receiveTimeout,
+          ),
+          zoneValues: {_ownRedirectsKey: true},
+        ),
+        cancellation,
+      );
+      final location = answer.headers['location']?.firstOrNull;
+      if (answer.statusCode < 300 || answer.statusCode >= 400) return answer;
+      unawaited(answer.stream.listen(null).cancel());
+      if (location == null || hop >= 4) {
+        throw RaftApiException.response(
+          'The request failed. Try again.',
+          status: answer.statusCode,
+        );
+      }
+      final api = http.options.baseUrl;
+      final from = Uri.parse(target.startsWith('/') ? '$api$target' : target);
+      final next = from.resolve(location);
+      if (!next.isScheme('http') && !next.isScheme('https')) {
+        throw RaftApiException.response(
+          'The request failed. Try again.',
+          status: answer.statusCode,
+        );
+      }
+      if (next.scheme != raft.scheme ||
+          next.host != raft.host ||
+          next.port != raft.port) {
+        return _stream(
+          () async => (await http.getUri<ResponseBody>(
+            next,
+            cancelToken: cancellation?._token,
+            options: Options(
+              headers: headers,
+              receiveTimeout: receiveTimeout,
+              responseType: ResponseType.stream,
+            ),
+          )).data,
+          cancellation,
+        );
+      }
+      final address = next.toString();
+      target = address.startsWith('$api/')
+          ? address.substring(api.length)
+          : address;
+    }
+  }
 
   Future<ResponseBody> _stream(
     Future<dynamic> Function() send,
@@ -2384,6 +2439,13 @@ class RaftClient {
                 receiveTimeout: receiveTimeout,
                 headers: requestHeaders,
                 responseType: Zone.current[_responseTypeKey] as ResponseType?,
+                followRedirects: Zone.current[_ownRedirectsKey] == true
+                    ? false
+                    : null,
+                validateStatus: Zone.current[_ownRedirectsKey] == true
+                    ? (status) =>
+                          status != null && status >= 200 && status < 400
+                    : null,
               ),
             );
       governor.observe(
