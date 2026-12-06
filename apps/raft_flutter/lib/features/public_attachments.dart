@@ -17,12 +17,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/attachment_downloads.dart';
 import '../data/user_error.dart';
 import '../platform/attachment_files.dart';
 import '../platform/attachment_http.dart';
 import '../platform/attachment_preview_files.dart';
 import '../platform/native_sharing.dart' show SharedFileLease;
 import 'attachment_preview_dialog.dart' show attachmentPreviewRoute;
+import 'attachment_transfer_view.dart' show AttachmentTransferFraction;
+import 'download_notices.dart';
 
 /// `PublicAttachment`: file metadata only; storage and thumbnail URLs are
 /// never projected.
@@ -270,13 +273,43 @@ class PublicAttachments extends StatelessWidget {
   }
 }
 
+/// The download scope of [urls]' public server: anonymous, so one per API
+/// origin and server, whoever is signed in.
+Object publicDownloadScope(PublicAttachmentUrls urls) =>
+    ('public', urls.api, urls.slug);
+
 /// Saves a public attachment through the platform picker (`?download=1`).
+/// In the app the bytes come through its downloads
+/// ([AttachmentDownloadsScope]): the save goes on when the message leaves the
+/// screen, shows its progress in a toast, and resumes with Range.
 Future<void> downloadPublicAttachment(
   BuildContext context,
   PublicAttachment a,
   PublicAttachmentUrls urls, {
   AttachmentFiles? files,
 }) async {
+  final downloads = AttachmentDownloadsScope.maybeOf(context);
+  if (downloads != null) {
+    final saver = files ?? AttachmentFiles();
+    final scope = publicDownloadScope(urls);
+    final url = urls.download(a.id);
+    await saveThroughDownloads(
+      downloadNotices(context),
+      files: saver,
+      downloads: downloads,
+      url: url,
+      scope: scope,
+      id: a.id,
+      filename: a.filename,
+      mimeType: a.mimeType.isEmpty ? 'application/octet-stream' : a.mimeType,
+      partial: () => saver.resumableStaging('$scope|${a.id}'),
+      open: signedAttachmentOpen(({required refresh}) async => url),
+      authorized: () => true,
+      sizeBytes: a.sizeBytes,
+      where: 'public attachment download',
+    );
+    return;
+  }
   final cancel = CancelToken();
   try {
     final saved = await (files ?? AttachmentFiles()).save(
@@ -434,16 +467,34 @@ class _PublicFileCardState extends State<_PublicFileCard> {
 
   @override
   Widget build(BuildContext context) {
-    final preview = kind != null;
-    return RaftAttachmentCard(
-      filename: a.filename,
-      mimeType: a.mimeType,
-      sizeBytes: a.sizeBytes,
-      metaLabel: a.mimeType.isEmpty ? raftText(context, 'file') : a.mimeType,
-      previewAffordance: preview,
-      previewPending: loading,
-      onOpen: loading ? null : () => unawaited(open()),
-    );
+    final downloads = AttachmentDownloadsScope.maybeOf(context);
+    Widget card() {
+      final preview = kind != null;
+      // A save of this file runs app-wide: its progress shows here again
+      // when the message comes back on screen.
+      final job = downloads?.of(publicDownloadScope(widget.urls), a.id);
+      return RaftAttachmentCard(
+        filename: a.filename,
+        mimeType: a.mimeType,
+        sizeBytes: a.sizeBytes,
+        metaLabel: a.mimeType.isEmpty ? raftText(context, 'file') : a.mimeType,
+        previewAffordance: preview,
+        previewPending: loading,
+        busy: job != null,
+        progress: job == null
+            ? null
+            : AttachmentTransferFraction(
+                job.progress,
+                fallbackTotal: a.sizeBytes,
+              ),
+        onCancel: job?.cancel,
+        onOpen: loading || job != null ? null : () => unawaited(open()),
+      );
+    }
+
+    return downloads == null
+        ? card()
+        : ListenableBuilder(listenable: downloads, builder: (_, _) => card());
   }
 }
 
