@@ -122,12 +122,13 @@ void _enableLeakTracking() {
   LeakTesting.settings = LeakTesting.settings.withIgnored(
     allNotGCed: true,
     classes: const [
-      // Process-wide singletons (static `shared` / `instance`).
+      // Process-wide singletons (static `shared` / `instance` / `platform`).
       'RaftFocusVisible',
       'NativeAppIcon',
       'AppUpdater',
       'InviteRequests',
       'MacosVoiceOver',
+      'ValueNotifier<DesktopTitleBarState>',
       // Expando-attached caches: live exactly as long as their controller or
       // client and are released with it by GC.
       '_ComposerShared',
