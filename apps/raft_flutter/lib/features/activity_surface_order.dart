@@ -7,10 +7,9 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:raft_sync/raft_sync.dart' show canonicalUint64;
 
 import '../data/resource_row_reconcile.dart'
-    show activityItemKey, activityScopeId;
+    show activityFrontier, activityItemKey, activityScopeId;
 import 'activity_day_groups.dart';
 
 /// Where each Activity row sorts, for one workspace identity. Lives beside the
@@ -23,20 +22,42 @@ class _RowFacts {
       unread = (row['unreadCount'] as num? ?? 0) > 0,
       sender = _userSender(row),
       scope = activityScopeId(row),
-      seq = canonicalUint64(row['latestActivitySeq']);
+      seq = _cursorSeq(row);
   final String? key;
   final DateTime? at;
   final bool unread;
 
-  /// The row's read scope and the seq of the activity it shows: what a read
-  /// cursor is judged against ([ActivitySurfaceOrder.observe]). Both null for
-  /// a row that is not a conversation (an object or mention row).
+  /// The row's read scope, null for a row that is not a conversation (an
+  /// object or mention row).
   final String? scope;
+
+  /// The newest activity the row is known to hold, in a read cursor's own seq
+  /// domain: what a cursor is judged against
+  /// ([ActivitySurfaceOrder.observe]). Null when no cursor can judge the row
+  /// ([_cursorSeq]).
   final BigInt? seq;
 
   /// The user who wrote the row's newest activity; null when an agent or the
   /// system did, or it is unknown.
   final Object? sender;
+
+  /// The seq a read cursor is judged against: the row's read-state frontier
+  /// and the seq it displays, whichever is newer ([activityFrontier]), so a
+  /// cursor covers the row only when it covers both, as a read that clears a
+  /// row has to (`clearedByReadThrough`, Web `clearActivityRowReadThrough`).
+  /// A partial read, and a reply-less thread showing its parent channel's
+  /// seq, leave the frontier past the displayed seq.
+  ///
+  /// Null for a joint conversation: its seqs are this server's display domain
+  /// while the cursor is the canonical storage server's, so the two never
+  /// compare (Web `applyDoneEvent` answers `joint` rather than compare them),
+  /// and null for a row carrying no seq at all.
+  static BigInt? _cursorSeq(Map<String, dynamic> row) {
+    final type = row['kind'] == 'thread'
+        ? row['parentChannelType']
+        : row['channelType'];
+    return type == 'joint' ? null : activityFrontier(row);
+  }
 
   static Object? _userSender(Map<String, dynamic> row) {
     final (type, id) = switch (row) {
@@ -78,7 +99,8 @@ class ActivitySurfaceOrder {
   final _surfaced = <String, ActivitySortKey>{};
   int _moves = 0, _listed = 0;
 
-  /// Whether each row was unread when last observed.
+  /// Whether each row was unread when last observed, as the read ledger left
+  /// it ([observe]).
   final _unread = <String, bool>{};
 
   /// The activity time of each read [noteReads] learned that the list has not
@@ -86,13 +108,15 @@ class ActivitySurfaceOrder {
   /// unread at or before that time is stale and cannot undo the read.
   final _readElsewhere = <String, DateTime>{};
 
-  /// The scope and activity seq each unread row last showed the list. A read
-  /// cursor at or past that seq has read everything that put the row where it
-  /// sits, so the row's next message is a move ([observe]'s `readThrough`).
-  /// A row past the first page of every accepted window never comes back read
-  /// ([noteReads] sees no row for it at all), and the read ledger is the only
-  /// source that holds that read.
-  final _unreadSeen = <String, ({String scope, BigInt seq})>{};
+  /// What each row the list believes unread last showed it ([_RowFacts.seq]).
+  /// A read cursor that reaches that seq afterwards has read everything that
+  /// put the row where it sits, so what arrives past the cursor is a move
+  /// ([observe]'s `readThrough`): a row past the first page of every accepted
+  /// window never comes back read ([noteReads] sees no row for it at all), and
+  /// the read ledger is the only source that holds that read. Dropped as soon
+  /// as the row is read or shows a seq no cursor can judge, so no cursor
+  /// stands on what an older row showed.
+  final _unreadSeen = <String, BigInt>{};
 
   /// Moves held while the reader touches or scrolls the list.
   final _pending = <String, ActivitySortKey>{};
@@ -155,7 +179,10 @@ class ActivitySurfaceOrder {
   /// source of a read of a row no accepted window carries (it sits past their
   /// first page). Web reads every row's read seq from the same ledger
   /// (store/inboxRowReadSeq.ts `takeLedgerReadEvents`, folded before every
-  /// answer merge).
+  /// answer merge). The cursor says two things. At or past everything a row
+  /// holds, it leaves that row read, whatever count the row carries. Reaching
+  /// what a row last showed unread ([_unreadSeen]), it makes the next
+  /// activity there a move.
   void observe(
     List<Map<String, dynamic>> rows, {
     BigInt? Function(String scope)? readThrough,
@@ -174,19 +201,32 @@ class ActivitySurfaceOrder {
     final moved = <String>{};
     for (final row in rows) {
       final facts = _of(row);
-      final key = facts.key, at = facts.at, unread = facts.unread;
+      final key = facts.key, at = facts.at;
       if (key == null || at == null) continue;
+      final scope = facts.scope, seq = facts.seq;
+      final read = scope == null ? null : readThrough?.call(scope);
+      // What the ledger leaves unread. A cursor at or past everything the row
+      // holds has read all of it, whatever count the row carries: the count
+      // belongs to an answer the read has not reached yet (a served row keeps
+      // it at its own cursor: `activityUnreadCountOwnsCursor`) or to an older
+      // copy of the row, and nothing there is left to surface. Web clears
+      // such a row outright (`clearedByReadThrough`).
+      final unread =
+          facts.unread && !(read != null && seq != null && read >= seq);
       final readAt = _readElsewhere[key];
       if (readAt != null) {
         if (unread && !at.isAfter(readAt)) continue;
         _readElsewhere.remove(key);
       }
       var wasUnread = _unread[key];
-      if (wasUnread == true && _readPast(key, readThrough)) wasUnread = false;
+      if (wasUnread == true && _readPast(key, read)) wasUnread = false;
       _unread[key] = unread;
-      final scope = facts.scope, seq = facts.seq;
       if (unread && scope != null && seq != null) {
-        _unreadSeen[key] = (scope: scope, seq: seq);
+        _unreadSeen[key] = seq;
+      } else {
+        // Read, or unread with nothing a cursor can judge: a later cursor
+        // cannot stand on the seq an older row showed.
+        _unreadSeen.remove(key);
       }
       final known = _surfaced[key];
       final appended = known == null && (floor == null || !at.isAfter(floor));
@@ -221,13 +261,12 @@ class ActivitySurfaceOrder {
     _arrive(moved);
   }
 
-  /// Whether the read ledger has read everything the list last saw of [key]
-  /// while it was unread ([_unreadSeen]).
-  bool _readPast(String key, BigInt? Function(String scope)? readThrough) {
+  /// Whether [read], the ledger's cursor for [key]'s scope, has read
+  /// everything the list last saw of [key] while it was unread
+  /// ([_unreadSeen]), so what arrives past it is a move.
+  bool _readPast(String key, BigInt? read) {
     final seen = _unreadSeen[key];
-    if (readThrough == null || seen == null) return false;
-    final read = readThrough(seen.scope);
-    return read != null && read >= seen.seq;
+    return read != null && seen != null && read >= seen;
   }
 
   /// Learns the rows of [rows] that are read, from a source other than the
@@ -241,6 +280,7 @@ class ActivitySurfaceOrder {
       if (key == null || at == null || _unread[key] != true) continue;
       _unread[key] = false;
       _readElsewhere[key] = at;
+      _unreadSeen.remove(key);
       _pending.remove(key);
     }
   }
