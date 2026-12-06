@@ -10,6 +10,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/personal_presentation.dart';
 import '../data/raft_location.dart' show RaftProfileKind;
 import '../data/workspace_controller.dart';
+import 'composer_directory.dart' show cachedChannelRoster, channelRosterChanges;
 import 'conversation_worker_state.dart';
 import 'sender_avatar_projection.dart';
 import 'worker_observability_text.dart';
@@ -61,6 +62,7 @@ class _WorkerConversationLineState extends State<WorkerConversationLine> {
     listened = Listenable.merge([
       store,
       widget.controller.services.entityDirectory,
+      channelRosterChanges(widget.controller),
     ]);
   }
 
@@ -165,6 +167,17 @@ class _WorkerConversationLineState extends State<WorkerConversationLine> {
     final reduced = presentation != null && !presentation.value.liveActivity;
     final states = store.statesOf(target);
     if (states.isEmpty) return const [];
+    // Web `agentById`: the conversation's channel members (another server's
+    // agents in a joint channel too), else this server's agents.
+    final roster = {
+      for (final row
+          in cachedChannelRoster(
+                w,
+                w.messageDomain.threadParentChannelId ?? target.channelId,
+              )?.agents ??
+              const <Map<String, dynamic>>[])
+        '${row['id']}': row,
+    };
     final nowMs = states.fold(
       store.now(),
       (latest, held) => held.receivedAtMs > latest ? held.receivedAtMs : latest,
@@ -176,7 +189,7 @@ class _WorkerConversationLineState extends State<WorkerConversationLine> {
         if (!widget.typingAgentIds.contains(held.state.agentId))
           ?() {
             final id = held.state.agentId;
-            final agent = w.services.entityDirectory.agent(id);
+            final agent = roster[id] ?? w.services.entityDirectory.agent(id);
             final handle = agent?['name'] is String && agent!['name'] != ''
                 ? agent['name'] as String
                 : null;

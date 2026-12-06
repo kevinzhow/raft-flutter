@@ -11,6 +11,8 @@ import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/thread_visit.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/chat_view.dart';
+import 'package:raft_flutter/features/composer_directory.dart'
+    show rememberChannelRoster;
 import 'package:raft_flutter/features/conversation_worker_state.dart';
 import 'package:raft_flutter/features/worker_conversation_line.dart';
 import 'package:raft_flutter/features/worker_ended_record.dart';
@@ -512,6 +514,53 @@ void main() {
       );
       await flush(t);
       expect(find.byKey(const Key('agent-typing-trigger')), findsNothing);
+    });
+
+    // Web WorkerConversationLine `agentById` (the channel's members, which in
+    // a joint channel list another server's agents): an agent only the
+    // channel roster knows is named from it, once that roster is read.
+    testWidgets('a joint channel\'s peer agent is named from the roster', (
+      t,
+    ) async {
+      const peer = '55555555-5555-4555-8555-555555555555';
+      final w = await setUpLine(t, [wire(agent: peer)]);
+      addTearDown(w.dispose);
+      await t.pumpWidget(
+        app(
+          WorkerConversationLine(
+            controller: w,
+            target: thread,
+            typingAgentIds: const {},
+          ),
+        ),
+      );
+      await flush(t);
+      expect(
+        find.bySemanticsLabel('A Worker is handling this · 12m'),
+        findsOneWidget,
+      );
+      rememberChannelRoster(
+        w,
+        RaftChannel({'id': _c, 'name': 'joint', 'type': 'joint'}),
+        humans: const [],
+        agents: const [
+          {
+            'id': peer,
+            'name': 'otto',
+            'displayName': 'Otto',
+            'serverId': 's2',
+            'serverName': 'Peer',
+          },
+        ],
+      );
+      await t.pump();
+      expect(
+        find.bySemanticsLabel('Worker w3 of @otto is handling this · 12m'),
+        findsOneWidget,
+      );
+      await t.tap(find.byKey(const Key('agent-typing-trigger')));
+      await t.pump();
+      expect(find.text('Otto · w3'), findsOneWidget);
     });
 
     for (final scale in [1.0, 3.1]) {
