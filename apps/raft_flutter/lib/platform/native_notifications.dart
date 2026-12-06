@@ -83,10 +83,18 @@ class NativeNotificationService extends ChangeNotifier {
   String? _scope, _detachedAccount;
   int _epoch = 0, _id = 0;
 
-  /// The conversations that have a live system notification, by Activity
-  /// scope id (a thread's own channel for a thread). One notification per
-  /// conversation: a later message replaces it in place.
-  final Map<String, LiveNotice> _live = {};
+  /// The conversations that have a live system notification, by server and
+  /// Activity scope id (a thread's own channel for a thread): Web's groupKey
+  /// (retractConsumer.ts). One notification per conversation: a later message
+  /// replaces it in place. A desktop shows other servers' notifications too,
+  /// and two servers can use the same conversation id.
+  final Map<_LiveKey, LiveNotice> _live = {};
+
+  /// The signed-in server (the last field of the bound scope).
+  String? get _server => _scope?.split('\n').last;
+
+  _LiveKey _here(String conversation) =>
+      (server: _server, conversation: conversation);
 
   /// Completes when every queued delivery and removal has reached the OS.
   Future<void> get idle async {
@@ -97,10 +105,15 @@ class NativeNotificationService extends ChangeNotifier {
     } while (!identical(tail, _tail));
   }
 
-  /// Unread count shown on each live conversation notification.
-  Map<String, int> get liveUnread => {
-    for (final e in _live.entries) e.key: e.value.unread,
-  };
+  /// Unread count shown on each of the signed-in server's live conversation
+  /// notifications.
+  Map<String, int> get liveUnread {
+    final server = _server;
+    return {
+      for (final e in _live.entries)
+        if (e.key.server == server) e.key.conversation: e.value.unread,
+    };
+  }
 
   /// Localizes the few fixed words the system notifications carry (the
   /// unread count). Identity until the app installs its display language.
@@ -388,23 +401,23 @@ class NativeNotificationService extends ChangeNotifier {
     _tail = _tail
         .then((_) async {
           if (!current()) return;
-          final server = _scope!.split('\n').last;
-          if (total == 0 || !members.contains(server)) {
+          if (total == 0 || !members.contains(_server)) {
             await _cancelAll();
             if (!current()) return;
             return;
           }
-          final residual = _live[residualKey];
+          final key = _here(residualKey);
+          final residual = _live[key];
           if (residual == null) return;
           final accounted = _live.entries
-              .where((entry) => entry.key != residualKey)
+              .where((entry) => entry.key != key)
               .fold<int>(0, (sum, entry) => sum + entry.value.unread);
           final wanted = total > accounted ? total - accounted : 0;
           if (wanted == residual.unread) return;
           if (wanted == 0) {
             await _cancel(residual.id);
             if (!current()) return;
-            _live.remove(residualKey);
+            _live.remove(key);
           } else {
             await refreshPermission();
             if (!current() || !enabled || !permitted || !available) return;
@@ -420,7 +433,7 @@ class NativeNotificationService extends ChangeNotifier {
               update: true,
             );
             if (!current()) return;
-            _live[residualKey] = LiveNotice(
+            _live[key] = LiveNotice(
               id: residual.id,
               unread: wanted,
               quiet: true,
@@ -650,8 +663,12 @@ class NativeNotificationService extends ChangeNotifier {
       }
       try {
         error = null;
-        final key = conversation ?? _conversationOf(payload);
-        final id = _notificationId(payload, key);
+        final server = _serverOf(payload);
+        final conversationId = conversation ?? _conversationOf(payload);
+        final id = _notificationId(payload, server, conversationId);
+        final key = conversationId == null
+            ? null
+            : (server: server, conversation: conversationId);
         final previous = key == null ? null : _live[key];
         final count = (unread ?? 0) > 0 ? unread! : (previous?.unread ?? 0) + 1;
         // A count refresh keeps the notification where it is (an alert that
@@ -686,36 +703,41 @@ class NativeNotificationService extends ChangeNotifier {
     await _tail;
   }
 
-  /// Removes the notifications of [conversations] (each as soon as it is read,
-  /// here or elsewhere). Unknown ones are ignored.
+  /// Removes the signed-in server's notifications of [conversations] (each as
+  /// soon as it is read, here or elsewhere). Unknown ones are ignored.
   Future<void> cancelConversations(Iterable<String> conversations) =>
-      _remove(conversations.toList(), (_) => true);
+      _remove([for (final c in conversations) _here(c)], (_) => true);
 
   /// `notification:retract` (contract §5): [conversation] was read on some
   /// device, so its notification closes when it shows a message up to
   /// [throughSeq] (whatever it shows when null). One whose seq this device
   /// never learned closes too: each conversation has one notification, and
   /// an older shell clears the whole group (Web desktopBridge clearGroup).
-  Future<void> retractConversation(String conversation, {int? throughSeq}) =>
-      _remove([conversation], (live) {
-        final seq = live.seq;
-        return throughSeq == null || seq == null || seq <= throughSeq;
-      });
+  /// Only [server]'s notification closes: another server may use the same
+  /// conversation id.
+  Future<void> retractConversation(
+    String conversation, {
+    required String server,
+    int? throughSeq,
+  }) => _remove([(server: server, conversation: conversation)], (live) {
+    final seq = live.seq;
+    return throughSeq == null || seq == null || seq <= throughSeq;
+  });
 
   /// Removes the live notifications of [conversations] that [match] picks,
   /// judged when the removal reaches the queue (a later post may replace one).
   Future<void> _remove(
-    List<String> conversations,
+    List<_LiveKey> conversations,
     bool Function(LiveNotice live) match,
   ) async {
     final epoch = _epoch;
     if (!conversations.any(_live.containsKey)) return;
     _tail = _tail.then((_) async {
       if (epoch != _epoch || !available) return;
-      for (final conversation in conversations) {
-        final live = _live[conversation];
+      for (final key in conversations) {
+        final live = _live[key];
         if (live == null || !match(live)) continue;
-        _live.remove(conversation);
+        _live.remove(key);
         try {
           await _cancel(live.id);
         } catch (_) {
@@ -743,15 +765,34 @@ class NativeNotificationService extends ChangeNotifier {
     }
   }
 
-  int _notificationId(String payload, String? conversation) {
+  /// The server a notification payload belongs to: the signed-in one unless
+  /// it names another.
+  String? _serverOf(String payload) {
+    try {
+      final p = jsonDecode(payload);
+      if (p is Map && p['serverId'] is String) return p['serverId'] as String;
+    } catch (_) {}
+    return _server;
+  }
+
+  /// The bound scope with [server] in place of the signed-in server, so each
+  /// server's notifications have their own OS ids.
+  String _scopeOf(String? server) {
+    final scope = _scope!;
+    if (server == null || server == _server) return scope;
+    return '${scope.substring(0, scope.lastIndexOf('\n') + 1)}$server';
+  }
+
+  int _notificationId(String payload, String? server, String? conversation) {
+    final scope = _scopeOf(server);
     if (conversation != null) {
-      return conversationNotificationId(_scope!, conversation);
+      return conversationNotificationId(scope, conversation);
     }
     try {
       final p = jsonDecode(payload);
       final uri = Uri.parse(p['uri'] as String);
       final message = uri.queryParameters['messageId'] ?? uri.pathSegments.last;
-      return messageNotificationId(_scope!, message);
+      return messageNotificationId(scope, message);
     } catch (_) {
       return ++_id;
     }
@@ -800,7 +841,7 @@ class NativeNotificationService extends ChangeNotifier {
   }
 
   // The Android group of the signed-in server's notifications.
-  String get _groupKey => 'raft.messages.${_scope!.split('\n').last}';
+  String get _groupKey => 'raft.messages.$_server';
 
   /// Posts one test notification and reports whether the system accepted it.
   /// It does not depend on the member's opt-in: desktop notifications are owned
@@ -966,6 +1007,9 @@ int? notificationSeq(Object? value) =>
     value is num && value.isFinite && value == value.truncate()
     ? value.toInt()
     : null;
+
+/// A live notification's identity: its server and conversation.
+typedef _LiveKey = ({String? server, String conversation});
 
 class LiveNotice {
   const LiveNotice({

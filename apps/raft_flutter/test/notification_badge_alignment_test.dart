@@ -241,12 +241,13 @@ class BadgeRig {
     int unread, {
     String kind = 'channel',
     int? seq,
+    String server = 's1',
   }) {
     final uri = switch (kind) {
       'thread' =>
-        'raft://v1/servers/s1/channels/p-$id/threads/$id?parentMessageId=pm-$id&messageId=m-$id',
-      'dm' => 'raft://v1/servers/s1/dms/$id/messages/m-$id',
-      _ => 'raft://v1/servers/s1/channels/$id/messages/m-$id',
+        'raft://v1/servers/$server/channels/p-$id/threads/$id?parentMessageId=pm-$id&messageId=m-$id',
+      'dm' => 'raft://v1/servers/$server/dms/$id/messages/m-$id',
+      _ => 'raft://v1/servers/$server/channels/$id/messages/m-$id',
     };
     return service.show(
       title: '#general-$id',
@@ -254,7 +255,7 @@ class BadgeRig {
       payload: jsonEncode({
         'origin': 'https://fixture.invalid',
         'principal': 'alice',
-        'serverId': 's1',
+        'serverId': server,
         'uri': uri,
       }),
       unread: unread,
@@ -672,7 +673,29 @@ void main() {
       expect(r.plugin.live, isEmpty);
     });
 
-    test('a notification without a seq closes too, whichever server the frame names; a malformed frame does nothing', () async {
+    test(
+      'two servers\' notifications for one conversation id stay apart',
+      () async {
+        final r = await rig(platform: TargetPlatform.macOS);
+        await r.alert('c1', 1, seq: 5);
+        await r.alert('c1', 2, seq: 5, server: 's2');
+        await r.settle();
+        expect(
+          r.plugin.live,
+          hasLength(2),
+          reason: 'a show for s2 replaced s1',
+        );
+        // The reconciler sees the signed-in server's conversations only.
+        expect(r.service.liveUnread, {'c1': 1});
+        await r.retract('c1', throughSeq: 5, serverId: 's2');
+        expect(r.plugin.live, hasLength(1), reason: 'only s2\'s closes');
+        expect(r.service.liveUnread, {'c1': 1});
+        await r.retract('c1', throughSeq: 5);
+        expect(r.plugin.live, isEmpty);
+      },
+    );
+
+    test('a notification without a seq closes too; another server\'s frame or a malformed one does nothing', () async {
       final r = await rig();
       await r.alert('c1', 1);
       await r.alert('c3', 1, seq: 2);
@@ -689,6 +712,8 @@ void main() {
       expect(r.service.liveUnread, {'c1': 1, 'c3': 1});
       await r.retract('c1', throughSeq: 3);
       await r.retract('c3', throughSeq: 2, serverId: 's2');
+      expect(r.service.liveUnread, {'c3': 1});
+      await r.retract('c3', throughSeq: 2);
       expect(r.service.liveUnread, isEmpty);
     });
   });
