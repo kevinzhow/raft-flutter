@@ -236,6 +236,34 @@ void main() {
     expect(client.requests.where((r) => r == 'GET $linksPath'), hasLength(1));
   });
 
+  testWidgets('after the workspace authority changes, a retried frame gets no '
+      'labels read under the old one', (tester) async {
+    answerViewer();
+    client.answers['GET $linksPath'] = (_) => linksJson();
+    client.answers['POST /artifacts/$artifactId/frame'] = (_) =>
+        artifactFrameJson('retry');
+    await open(tester);
+    send('ready', {});
+    await tester.pump();
+    expect(labelCalls(), [labelsScript('Deleted', 'No access to this')]);
+    // Another server and role: the viewer's reads under the owner's authority are not this
+    // reader's.
+    w.server = RaftRecord({'id': 's2', 'role': 'member', 'name': 'Other'});
+    await tester.pump();
+    send('fallback', {
+      'fallback': {'kind': 'failed'},
+    });
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('artifact-frame-retry')));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    FakeArtifactWebView.scripts.clear();
+    send('ready', {});
+    await tester.pump();
+    expect(labelCalls(), isEmpty);
+  });
+
   testWidgets('a PDF has no links to label: nothing is asked', (tester) async {
     answerViewer(kind: 'pdf');
     await open(tester);

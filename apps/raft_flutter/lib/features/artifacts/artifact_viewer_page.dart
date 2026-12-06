@@ -1299,15 +1299,19 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   );
 
   /// The links route's answer for each version framed, asked once (Web asks once per version:
-  /// a retry, another file of the version or a reload of the frame reuses it). Null for an answer
-  /// that arrived after the viewer moved to another session or workspace.
+  /// a retry, another file of the version or a reload of the frame reuses it). Null whenever the
+  /// viewer is no longer on the session and workspace authority it opened under: an answer read
+  /// under one is never given to a frame under another, from the cache or late.
   final _frameLinksAsked = <String, Future<Object?>>{};
 
-  Future<Object?> _frameLinks(String id, int version) =>
-      _frameLinksAsked['$id@$version'] ??= () async {
-        final answer = await api.links(id, version);
-        return current ? answer : null;
-      }();
+  Future<Object?> _frameLinks(String id, int version) async {
+    if (!current) return null;
+    final answer = await (_frameLinksAsked['$id@$version'] ??= api.links(
+      id,
+      version,
+    ));
+    return current ? answer : null;
+  }
 
   Widget _frame(BuildContext context, ArtifactViewerData data) {
     final card = data.card;
