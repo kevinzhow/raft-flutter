@@ -253,7 +253,7 @@ class _AgentWorkersListState extends State<AgentWorkersList> {
         key: const ValueKey('workers-list'),
         leading: [
           ..._workersGroup(context, view),
-          ..._recentGroup(context, ended),
+          ..._recentGroup(context, view, ended),
         ],
         running: [
           for (final g in groups)
@@ -339,11 +339,15 @@ class _AgentWorkersListState extends State<AgentWorkersList> {
 
   /// Web `RecentWorkersGroup`: "Recently ended", one row per launch that
   /// ended; nothing while none did (or before the first read).
-  List<Widget> _recentGroup(BuildContext context, List<RecentWorker> ended) {
+  List<Widget> _recentGroup(
+    BuildContext context,
+    AgentWorkers view,
+    List<RecentWorker> ended,
+  ) {
     if (ended.isEmpty) return const [];
     final f = agentTimeFormatter(context, widget.controller);
     final copy = RowTimeCopy.of(context);
-    final now = DateTime.now();
+    final now = DateTime.fromMillisecondsSinceEpoch(view.nowMs);
     final tr = workerTranslate(context);
     final parent = widget.panel.parentHandle;
     RaftWorkerRow row(RecentWorker r) {

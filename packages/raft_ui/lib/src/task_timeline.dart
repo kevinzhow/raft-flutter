@@ -95,7 +95,7 @@ class RaftTimelineSm extends StatelessWidget {
     Color rail, {
     required bool last,
   }) {
-    final (color, fill) = _tones(t, e.status, e.variant);
+    final (color, _) = _tones(t, e.status, e.variant);
     final title = RaftTypography.body(
       t,
       size: 12,

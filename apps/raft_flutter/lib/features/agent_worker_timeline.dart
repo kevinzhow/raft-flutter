@@ -299,7 +299,7 @@ List<_EventItem> _eventItems(
           e,
           neutral,
           kind == 'progress'
-              ? text != null
+              ? text != null && text.isNotEmpty
                     ? fmt('Progress: {text}', {'text': text})
                     : fmt('Progress reported')
               : kind == 'needs_decision'
@@ -431,20 +431,21 @@ List<_EventItem> _eventItems(
 }
 
 /// `intl.formatNumber(n, {notation: "compact", maximumFractionDigits: 1})`
-/// in English: 950, 1.2K, 3.4M.
+/// in English: 950, 1.2K, 3.4M; one that rounds up to 1000 of a unit is one
+/// of the next (999950: 1M).
 String compactWorkerTokens(int n) {
-  String cut(double v, String unit) {
-    final rounded = (v * 10).round() / 10;
-    final text = rounded == rounded.roundToDouble()
-        ? rounded.toInt().toString()
-        : rounded.toStringAsFixed(1);
-    return '$text$unit';
-  }
-
   if (n < 1000) return '$n';
-  if (n < 1000000) return cut(n / 1000, 'K');
-  if (n < 1000000000) return cut(n / 1000000, 'M');
-  return cut(n / 1000000000, 'B');
+  const units = ['K', 'M', 'B', 'T'];
+  var unit = 0;
+  double rounded(int unit) => (n / math.pow(1000, unit + 1) * 10).round() / 10;
+  var value = rounded(unit);
+  while (value >= 1000 && unit < units.length - 1) {
+    value = rounded(++unit);
+  }
+  final text = value == value.roundToDouble()
+      ? value.toInt().toString()
+      : value.toStringAsFixed(1);
+  return '$text${units[unit]}';
 }
 
 /// Web `STATE_CHIP` / `stateOf`: the head's state.

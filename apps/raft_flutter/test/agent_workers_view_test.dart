@@ -11,6 +11,8 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/features/agent_detail_view.dart';
+import 'package:raft_flutter/features/agent_worker_timeline.dart'
+    show compactWorkerTokens;
 import 'package:raft_flutter/features/agent_workers.dart';
 import 'package:raft_flutter/features/worker_observability_text.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -947,5 +949,30 @@ void main() {
       await t.pumpAndSettle();
       expect(recentReads, 3);
     });
+
+    testWidgets('an empty progress line is "Progress reported"', (t) async {
+      final server = _Server();
+      server.timeline = () => {
+        'launchId': 'worker-w1-abc',
+        'events': [
+          _event(1, 'reported', {'reportKind': 'progress', 'text': ''}),
+        ],
+      };
+      await _open(t, server);
+      await _openWorkers(t);
+      await t.tap(find.text('w1'));
+      await t.pumpAndSettle();
+      expect(find.text('Progress reported'), findsOneWidget);
+      expect(find.textContaining('Progress: '), findsNothing);
+    });
+  });
+
+  test('token counts in short (intl compact notation)', () {
+    expect(compactWorkerTokens(950), '950');
+    expect(compactWorkerTokens(1234), '1.2K');
+    expect(compactWorkerTokens(999949), '999.9K');
+    expect(compactWorkerTokens(999950), '1M');
+    expect(compactWorkerTokens(3400000), '3.4M');
+    expect(compactWorkerTokens(999950000), '1B');
   });
 }
