@@ -313,7 +313,7 @@ SECTIONS = [
         R('4.02', 'Create channel states (name error, archived name held + Unarchive, plan limit, creating)', 'components/channel/CreateChannelDialog.tsx', 'DP',
           d=['components.list-pages.create-channel.desktop-*'], p=['components.list-pages.create-channel.phone-*'], prio=3,
           note='Plan-limit state is unreachable in the pinned source (every plan has maxChannels -1).'),
-        R('4.03', 'Create shared (joint) channel dialog', 'components/channel/CreateJointChannelDialog.tsx', 'DP',
+        R('4.03', 'Create external channel dialog (External section entry)', 'components/channel/CreateChannelDialog.tsx', 'DP',
           d=['components.list-pages.members.desktop-create-joint'], p=['components.list-pages.members.phone-create-joint'], prio=3),
         R('4.04', 'Channel settings drawer (owner, admin, member, guest, private, archived, dirty, #all, DM, members overflow, tall windows)', 'components/channel/EditChannelDialog.tsx, agent/ChannelMembers.tsx', 'DP',
           off=['components.channel.settings.panel'], d=['components.channelsettings.desktop.*'], p=['components.channelsettings.mobile.*']),

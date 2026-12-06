@@ -15,7 +15,6 @@
 import parityExtLpFixture from "virtual:parity-ext/listpages";
 import ParityExtLpNotificationTrigger from "../src/components/layout/NotificationTrigger";
 import ParityExtLpAddMembersDialog from "../src/components/channel/AddMembersDialog";
-import ParityExtLpCreateJointChannelDialog from "../src/components/channel/CreateJointChannelDialog";
 import ParityExtLpMobileComputersPanel from "../src/components/machine/MobileComputersPanel";
 import { setServerFeatureFlagForTests as setParityExtListPagesFlag } from "../src/store/serverFeatureFlags";
 
@@ -247,7 +246,8 @@ function ParityExtLpMobileMachine({ props }: { props: ParityExtLpProps }) {
   );
 }
 
-// Channel member dialogs: ChannelMembers panel -> remove confirm, AddMembersDialog, CreateJointChannelDialog.
+// Channel member dialogs: ChannelMembers panel -> remove confirm, AddMembersDialog, and the External
+// section's create entry (features/sidebar/SidebarDialogs.tsx: CreateChannelDialog with External chosen).
 function parityExtLpGrantChannelCaps() {
   const caps = { addChannelMembers: true, removeChannelMembers: true };
   useChannelStore.setState({
@@ -284,7 +284,7 @@ function ParityExtLpMemberDialog({ props }: { props: ParityExtLpProps }) {
             onSubmitted={() => undefined}
           />
         ) : (
-          <ParityExtLpCreateJointChannelDialog onClose={() => undefined} />
+          <CreateChannelDialog prefilledVisibility="external" inviteEntry="sidebar_section_menu" onClose={() => undefined} />
         )}
       </div>
     </main>

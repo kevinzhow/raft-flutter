@@ -527,8 +527,9 @@ for plat, box in (('desktop', {}), ('phone', {})):
     add(f'members.{plat}-add-dialog', f'Add members to a channel dialog ({plat})', 'add-members',
         platform=platform, hint=CH + 'AddMembersDialog.tsx', props=caps,
         interactions=[{'type': 'wait', 'ms': 600}], viewport_capture=True)
-    add(f'members.{plat}-create-joint', f'Create shared (joint) channel dialog ({plat})', 'create-joint',
-        platform=platform, hint=CH + 'CreateJointChannelDialog.tsx',
+    add(f'members.{plat}-create-joint', f'Create external channel dialog ({plat})', 'create-joint',
+        platform=platform, hint=CH + 'CreateChannelDialog.tsx (External chosen, features/sidebar/SidebarDialogs.tsx)',
+        route_set='create-external-intent',
         interactions=[{'type': 'wait', 'ms': 400}], viewport_capture=True)
 
 def build_cases():
