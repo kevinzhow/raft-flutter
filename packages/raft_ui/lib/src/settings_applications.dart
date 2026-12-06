@@ -1455,8 +1455,9 @@ class RaftAppPermissionsSummary extends StatelessWidget {
 /// The head of an App's detail (Web 1.45 ConnectedAppDetail `identity`):
 /// the logo, an optional eyebrow, the name with its badge, the App's one
 /// line on when to use it, who makes it, and its homepage; [actions] sit at
-/// the top right. Separate from [RaftConnectedAppDetailCard] so a page can
-/// host the same head.
+/// the top right where there is room for them beside the identity, and
+/// under it otherwise (Web's narrow panel). Separate from
+/// [RaftConnectedAppDetailCard] so a page can host the same head.
 class RaftConnectedAppDetailHead extends StatelessWidget {
   const RaftConnectedAppDetailHead({
     super.key,
@@ -1478,74 +1479,99 @@ class RaftConnectedAppDetailHead extends StatelessWidget {
   final Widget? link;
   final List<Widget> actions;
 
+  /// The narrowest head that still has the actions beside the identity, at
+  /// the default text size: the logo, about 200 px for the name, and a
+  /// button. A desktop dialog's head is wider; a phone's is not.
+  static const double _besideWidth = 360;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final text = RaftSettingsText(t);
-    return Row(
+    const gap = 12.0;
+    final logo = RaftAppLogo(
+      initials: initials,
+      logoUrl: logoUrl,
+      size: RaftAppLogoSize.lg,
+    );
+    final identity = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
       children: [
-        RaftAppLogo(
-          initials: initials,
-          logoUrl: logoUrl,
-          size: RaftAppLogoSize.lg,
-        ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (eyebrow != null) ...[
-                RaftSectionEyebrow(raftText(context, eyebrow!)),
-                const SizedBox(height: 4),
-              ],
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      name,
-                      style: t.scale(
-                        RaftTypeScale.headline,
-                        color: text.strong,
-                      ),
-                    ),
-                  ),
-                  if (badge != null) _Badge(badge!),
-                ],
+        if (eyebrow != null) ...[
+          RaftSectionEyebrow(raftText(context, eyebrow!)),
+          const SizedBox(height: 4),
+        ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                name,
+                style: t.scale(RaftTypeScale.headline, color: text.strong),
               ),
-              if (tagline case final line? when line.trim().isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  line,
-                  key: const ValueKey('connected-app-detail-tagline'),
-                  style: t.scale(RaftTypeScale.callout, color: text.strong),
-                ),
-              ],
-              if (byline case final line? when line.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  line,
-                  style: t.scale(
-                    RaftTypeScale.footnote,
-                    color: t.ui.foregroundMuted,
-                  ),
-                ),
-              ],
-              if (link != null) ...[const SizedBox(height: 4), link!],
-            ],
-          ),
+            ),
+            if (badge != null) _Badge(badge!),
+          ],
         ),
-        if (actions.isNotEmpty)
-          Wrap(
-            spacing: RaftSpace.x2,
-            runSpacing: RaftSpace.x2,
-            children: actions,
+        if (tagline case final line? when line.trim().isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            line,
+            key: const ValueKey('connected-app-detail-tagline'),
+            style: t.scale(RaftTypeScale.callout, color: text.strong),
           ),
+        ],
+        if (byline case final line? when line.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            line,
+            style: t.scale(RaftTypeScale.footnote, color: t.ui.foregroundMuted),
+          ),
+        ],
+        if (link != null) ...[const SizedBox(height: 4), link!],
       ],
+    );
+    Widget withLogo(List<Widget> after) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: gap,
+      children: [
+        logo,
+        Expanded(child: identity),
+        ...after,
+      ],
+    );
+    if (actions.isEmpty) return withLogo(const []);
+    final buttons = Wrap(
+      spacing: RaftSpace.x2,
+      runSpacing: RaftSpace.x2,
+      children: actions,
+    );
+    final grows = RaftScaled.grows(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (!grows && box.maxWidth >= _besideWidth) return withLogo([buttons]);
+        // Under the identity, lined up with the name while the text is at
+        // its default size; with larger text they take the whole width.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: RaftSpace.x3,
+          children: [
+            withLogo(const []),
+            Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: grows ? 0 : RaftAppLogoSize.lg.box + gap,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: buttons,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -1630,42 +1656,55 @@ class RaftConnectedAppDetailCard extends StatelessWidget {
       size: RaftDialogSize.lg,
       semanticLabel: head.name,
       onClose: onClose,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!grows) header,
-          Flexible(
-            child: grows
-                ? SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [header, body],
-                    ),
-                  )
-                : body,
-          ),
-          if (footer.isNotEmpty)
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                footerInset,
-                0,
-                footerInset,
-                footerInset,
+      child: LayoutBuilder(
+        builder: (context, box) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Pinned at the default text size, as long as it leaves the
+            // sections half the dialog: past that (a short window) the head
+            // scrolls in its own place.
+            if (!grows)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: box.hasBoundedHeight
+                      ? box.maxHeight / 2
+                      : double.infinity,
+                ),
+                child: SingleChildScrollView(child: header),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: RaftSpace.x4,
-                children: [
-                  const RaftSeparator(),
-                  RaftDialogActions(children: footer),
-                ],
-              ),
-            )
-          else
-            SizedBox(height: footerInset),
-        ],
+            Flexible(
+              child: grows
+                  ? SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [header, body],
+                      ),
+                    )
+                  : body,
+            ),
+            if (footer.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  footerInset,
+                  0,
+                  footerInset,
+                  footerInset,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: RaftSpace.x4,
+                  children: [
+                    const RaftSeparator(),
+                    RaftDialogActions(children: footer),
+                  ],
+                ),
+              )
+            else
+              SizedBox(height: footerInset),
+          ],
+        ),
       ),
     );
   }

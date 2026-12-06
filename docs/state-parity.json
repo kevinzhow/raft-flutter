@@ -7244,6 +7244,14 @@
         "owner": "W45-10-02",
         "reason": "Composes the app detail head's identity column and its action Buttons."
       },
+      "packages/raft_ui/lib/src/settings_applications.dart#local-function:CLASS:RaftConnectedAppDetailHead/METHOD:build/FUNCTION:withLogo": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-10-07",
+        "reason": "The logo beside the identity column, with the actions after it where the head has room for them."
+      },
       "packages/raft_ui/lib/src/settings_applications.dart#class:_AppsHeading": {
         "role": "entry_composition",
         "familyRefs": [],
