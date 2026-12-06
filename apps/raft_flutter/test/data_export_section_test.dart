@@ -15,10 +15,15 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/raft_location.dart';
+import 'package:raft_flutter/data/raft_navigation_history.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/account_data_privacy_section.dart';
+import 'package:raft_flutter/features/data_export_link.dart';
 import 'package:raft_flutter/features/data_export_section.dart'
-    show dataExportFiles;
+    show DataExportCard, DataExportLoad, dataExportFiles;
+import 'package:raft_flutter/features/server_data_privacy_section.dart'
+    show ServerDataPrivacyBody, serverDataExportMount;
 import 'package:raft_flutter/platform/attachment_files.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -1548,5 +1553,204 @@ void main() {
         await t.pumpWidget(const SizedBox());
       });
     }
+  });
+
+  // utils/dataExportLink.ts and dataExportHooks.ts useLinkedDataExport: the
+  // email's `/?data_export=<id>` lands on the export's settings page, which
+  // marks it and takes the link off the address.
+  group('the emailed link', () {
+    const otherExport = '55555555-5555-4555-8555-555555555555';
+    final servers = [
+      RaftRecord({'id': 's1', 'slug': 'fixture'}),
+      RaftRecord({'id': _otherServer, 'slug': 'side'}),
+    ];
+    Uri link(String query) => Uri.parse('https://app.raft.build/?$query');
+
+    test('a personal export opens the account settings of the server open '
+        'now, on its section', () {
+      final at = dataExportLanding(
+        link('data_export=${_exportId.toUpperCase()}'),
+        servers,
+        currentSlug: 'side',
+      );
+      expect(
+        at?.uri.toString(),
+        '/s/side/settings/account?data_export=$_exportId#data-export',
+      );
+      // No server open: the first one.
+      expect(
+        dataExportLanding(link('data_export=$_exportId'), servers)?.serverSlug,
+        'fixture',
+      );
+    });
+
+    test("a server export opens that server's administration, unless it is "
+        'not one of the person\'s', () {
+      expect(
+        dataExportLanding(
+          link('data_export=$_exportId&data_export_server=$_otherServer'),
+          servers,
+          currentSlug: 'fixture',
+        )?.uri.toString(),
+        '/s/side/settings/administration?data_export=$_exportId'
+        '#server-data-export',
+      );
+      expect(
+        dataExportLanding(
+          link(
+            'data_export=$_exportId&'
+            'data_export_server=77777777-7777-4777-8777-777777777777',
+          ),
+          servers,
+          currentSlug: 'fixture',
+        )?.uri.path,
+        '/s/fixture/settings/account',
+      );
+    });
+
+    test('anything else is no landing', () {
+      for (final other in [
+        'https://app.raft.build/?data_export=not-an-id',
+        'https://app.raft.build/?data_export=$_exportId&x=1',
+        'https://app.raft.build/?data_export=$_exportId&data_export=$_exportId',
+        'https://app.raft.build/?data_export=$_exportId&data_export_server=x',
+        'https://app.raft.build/s/fixture?data_export=$_exportId',
+        'https://app.raft.build/?data_export=$_exportId#x',
+      ]) {
+        expect(
+          dataExportLanding(Uri.parse(other), servers),
+          isNull,
+          reason: other,
+        );
+      }
+      expect(
+        dataExportLanding(link('data_export=$_exportId'), const []),
+        isNull,
+      );
+    });
+
+    // The address the app root would have opened (bound to its server
+    // first, as the root binds a server's history).
+    void open(WorkspaceController w, String address) {
+      final next = RaftLocation.parse(address);
+      if (w.location.serverSlug != next.serverSlug) {
+        w.navigation.bind('fixture', next);
+      } else {
+        w.navigation.navigate(next, kind: RaftNavigationKind.push);
+      }
+      w.notifyListeners();
+    }
+
+    // The settings page builds its sections again whenever its address
+    // changes: so does this host.
+    Future<void> pumpFollowing(
+      WidgetTester t,
+      WorkspaceController w,
+      Widget Function() section,
+    ) async {
+      t.view.physicalSize = const Size(1200, 4000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ListenableBuilder(
+                listenable: w,
+                builder: (_, _) => section(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+    }
+
+    bool marked(WidgetTester t, String id) => t
+        .widget<RaftListRow>(
+          find.descendant(
+            of: find.byKey(ValueKey('data-export-row-$id')),
+            matching: find.byType(RaftListRow),
+          ),
+        )
+        .selected;
+
+    testWidgets('marks its export, takes the link off the address and keeps '
+        'the mark when the page is built again', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (
+          200,
+          _list(
+            exports: [
+              _item(),
+              _item(id: otherExport),
+            ],
+          ),
+        ),
+      });
+      open(w, '/s/fixture/settings/account?data_export=$_exportId#data-export');
+      await pumpFollowing(t, w, () => AccountDataPrivacySection(controller: w));
+      expect(marked(t, _exportId), isTrue);
+      expect(marked(t, otherExport), isFalse);
+      expect(
+        w.location.uri.toString(),
+        '/s/fixture/settings/account#data-export',
+      );
+      // A resize or a layout switch builds the section anew: still marked.
+      await t.pumpWidget(const SizedBox());
+      await pumpFollowing(t, w, () => AccountDataPrivacySection(controller: w));
+      expect(marked(t, _exportId), isTrue);
+      // A second link, with the page open, marks the other one.
+      open(w, '/s/fixture/settings/account?data_export=$otherExport');
+      await t.pumpAndSettle();
+      expect(marked(t, otherExport), isTrue);
+      expect(marked(t, _exportId), isFalse);
+      expect(w.location.query(dataExportLinkParam), isNull);
+    });
+
+    testWidgets('with data export off here, the link still comes off the '
+        'address', (t) async {
+      final (w, _, adapter) = _workspace(const {});
+      open(w, '/s/fixture/settings/account?data_export=$_exportId#data-export');
+      await pumpFollowing(t, w, () => AccountDataPrivacySection(controller: w));
+      expect(adapter.of('GET /me/data-exports'), hasLength(1));
+      expect(
+        w.location.uri.toString(),
+        '/s/fixture/settings/account#data-export',
+      );
+    });
+
+    testWidgets("a server export is marked in that server's list, and only "
+        'on its administration page', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /servers/s1/data-exports': (_) => (200, _list(exports: [_item()])),
+      });
+      final mount = serverDataExportMount(w)!;
+      Widget server() => DataExportLoad(
+        controller: w,
+        mount: mount,
+        builder: (_, view) => view == null
+            ? const SizedBox()
+            : ServerDataPrivacyBody(controller: w, mount: mount, view: view),
+      );
+      // The account page's address is not this section's.
+      open(w, '/s/fixture/settings/account?data_export=$_exportId');
+      await pumpFollowing(t, w, server);
+      expect(find.byType(DataExportCard), findsOne);
+      expect(marked(t, _exportId), isFalse);
+      expect(w.location.query(dataExportLinkParam), _exportId);
+      open(
+        w,
+        '/s/fixture/settings/administration?data_export=$_exportId'
+        '&data_export_server=s1#server-data-export',
+      );
+      await t.pumpAndSettle();
+      expect(marked(t, _exportId), isTrue);
+      expect(
+        w.location.uri.toString(),
+        '/s/fixture/settings/administration#server-data-export',
+      );
+    });
   });
 }

@@ -232,6 +232,9 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       if (mounted) await receiveAppLocation(location);
     };
     content.onIncomingShare = () => unawaited(sharing.resume());
+    content.onOpenLocation = (location) async {
+      if (mounted) await receiveAppLocation(location);
+    };
     content.onForegroundChanged = syncWorkspaceForeground;
     // Notifications follow the member's display language.
     content.notifications.localize = (source) =>
@@ -2154,6 +2157,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     appearance.removeListener(rebuildRoot);
     appearance.dispose();
     content.onPrivateAppInvite = null;
+    content.onOpenLocation = null;
     unawaited(content.dispose());
     AttachmentHttp.close();
     sessionEvents?.cancel();
