@@ -3110,6 +3110,14 @@ class _RaftComposerState extends State<RaftComposer> {
   }
 
   @override
+  void deactivate() {
+    // Leaving the tree (its route closing): no longer a floor for the toast,
+    // and no box to measure. build counts it again if it is reinserted.
+    toastAvoidActive = false;
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     focusVisibility.removeRingListener(focusRingChanged);
     widget.suggestionsChanged?.removeListener(refreshSuggestions);

@@ -472,7 +472,8 @@ class RaftToastController extends ChangeNotifier {
   final Map<GlobalKey, bool Function()> _avoided = {};
 
   /// Keeps a narrow-layout toast above the box [key] is attached to while
-  /// [active] is true (a covered route's composer does not count).
+  /// [active] is true (a covered route's composer does not count). [active]
+  /// must turn false once the surface leaves the tree (State.deactivate).
   void avoid(GlobalKey key, bool Function() active) {
     _avoided[key] = active;
   }
@@ -490,9 +491,11 @@ class RaftToastController extends ChangeNotifier {
   double? avoidedTop(RenderBox overlay, {double? reachesBottom}) {
     double? top;
     for (final entry in _avoided.entries) {
+      // Asked first: a surface leaving the tree reports inactive, and its
+      // render object must not be read.
+      if (!entry.value()) continue;
       final box = entry.key.currentContext?.findRenderObject();
-      if (!entry.value() ||
-          box is! RenderBox ||
+      if (box is! RenderBox ||
           !box.attached ||
           !box.hasSize ||
           !overlay.attached) {
