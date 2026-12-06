@@ -94,7 +94,7 @@ function mount(options) {
     },
     confirm: (request) => ask("confirm", { capability: request.capability, args: request.args, title: request.display.title }),
     theme: () => theme,
-    hostInfo: { name: "raft-flutter", version: "1.24" },
+    hostInfo: { name: "raft-flutter", version: "1.45" },
     locator: {
       async locate() {
         if (first) {
