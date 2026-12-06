@@ -403,85 +403,85 @@ void main() {
       expect(find.text('Open'), findsOneWidget);
     },
   );
-  for (final scale in [1.0, 3.1]) {
-    testWidgets(
-      'the forward success toast on a 360x800 phone stays bottom at ${scale}x',
-      (tester) async {
-        tester.view
-          ..physicalSize = const Size(360, 800)
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        // A second write: every destination takes the forward.
-        final t = _Transport()..writes.add({});
-        // The toast's own text scale. The phone Forward page is driven at
-        // 1.0x: its target step does not lay out at 3.1x yet.
-        final textScale = ValueNotifier(1.0);
-        addTearDown(textScale.dispose);
-        final client = (await tester.runAsync(() async {
-          final c = RaftClient(
-            origin: 'https://example.invalid',
-            sessionStore: MemorySessionStore(),
-            transport: Dio()..httpClientAdapter = t,
-          );
-          await c.login('fixture', 'fixture');
-          return c;
-        }))!;
-        client.selectServer('s1');
-        final w = WorkspaceController(client)
-          ..server = RaftRecord({'id': 's1', 'slug': 'demo', 'role': 'owner'});
-        addTearDown(w.dispose);
-        await tester.pumpWidget(
-          MaterialApp(
-            builder: (context, child) => ValueListenableBuilder(
-              valueListenable: textScale,
-              builder: (context, value, _) => MediaQuery(
+  // A layout error at any step (an overflow) fails the test with its report.
+  for (final width in [360.0, 320.0, 280.0]) {
+    for (final scale in [1.0, 1.3, 2.0, 3.1]) {
+      testWidgets(
+        'a ${width.toInt()}x800 phone forwards at ${scale}x and shows the toast',
+        (tester) async {
+          tester.view
+            ..physicalSize = Size(width, 800)
+            ..devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          // A second write: every destination takes the forward.
+          final t = _Transport()..writes.add({});
+          final client = (await tester.runAsync(() async {
+            final c = RaftClient(
+              origin: 'https://example.invalid',
+              sessionStore: MemorySessionStore(),
+              transport: Dio()..httpClientAdapter = t,
+            );
+            await c.login('fixture', 'fixture');
+            return c;
+          }))!;
+          client.selectServer('s1');
+          final w = WorkspaceController(
+            client,
+          )..server = RaftRecord({'id': 's1', 'slug': 'demo', 'role': 'owner'});
+          addTearDown(w.dispose);
+          await tester.pumpWidget(
+            MaterialApp(
+              builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(value)),
+                    .copyWith(textScaler: TextScaler.linear(scale)),
                 child: RaftToastHost(child: child!),
               ),
-            ),
-            theme: raftTheme(),
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => TextButton(
-                  onPressed: () => forwardMessages(context, w, [
-                    RaftMessage({
-                      'id': 'm1',
-                      'messageType': 'chat',
-                      'channelId': 'source',
-                    }),
-                  ]),
-                  child: const Text('Open'),
+              theme: raftTheme(),
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => forwardMessages(context, w, [
+                      RaftMessage({
+                        'id': 'm1',
+                        'messageType': 'chat',
+                        'channelId': 'source',
+                      }),
+                    ]),
+                    child: const Text('Open'),
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-        await tester.tap(find.text('Open'));
-        await tester.pumpAndSettle();
-        expect(find.byType(ForwardComposerPage), findsOneWidget);
-        await tester.enterText(
-          find.widgetWithText(TextField, 'Search targets'),
-          'c',
-        );
-        await tester.pump(const Duration(milliseconds: 500));
-        await tester.pump(const Duration(milliseconds: 500));
-        await tester.tap(find.text('#c1'));
-        await tester.pump();
-        await tester.tap(find.byKey(const Key('composer-submit')));
-        await tester.pump(const Duration(milliseconds: 500));
-        await tester.pump(const Duration(milliseconds: 500));
-        expect(find.byType(ForwardComposerPage), findsNothing);
-        textScale.value = scale;
-        await tester.pump();
-        final toast = find.byKey(const ValueKey('raft-toast'));
-        expect(toast, findsOneWidget);
-        expect(tester.getCenter(toast).dy, greaterThan(400));
-        expect(tester.getRect(toast).left, greaterThanOrEqualTo(16));
-        expect(tester.getRect(toast).right, lessThanOrEqualTo(344));
-        expect(_toastGlyph(tester), RaftGlyph.checkCircle2);
-        expect(tester.takeException(), isNull);
-      },
-    );
+          );
+          await tester.tap(find.text('Open'));
+          await tester.pumpAndSettle();
+          expect(find.byType(ForwardComposerPage), findsOneWidget);
+          await tester.enterText(
+            find.widgetWithText(TextField, 'Search targets'),
+            'c',
+          );
+          await tester.pump(const Duration(milliseconds: 500));
+          await tester.pump(const Duration(milliseconds: 500));
+          await tester.ensureVisible(find.text('#c1'));
+          await tester.tap(find.text('#c1'));
+          await tester.pump();
+          final submit = find.byKey(const Key('composer-submit'));
+          await tester.ensureVisible(submit);
+          await tester.pump();
+          await tester.tap(submit);
+          await tester.pump(const Duration(milliseconds: 500));
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.byType(ForwardComposerPage), findsNothing);
+          final toast = find.byKey(const ValueKey('raft-toast'));
+          expect(toast, findsOneWidget);
+          expect(tester.getCenter(toast).dy, greaterThan(400));
+          expect(tester.getRect(toast).left, greaterThanOrEqualTo(16));
+          expect(tester.getRect(toast).right, lessThanOrEqualTo(width - 16));
+          expect(tester.getRect(toast).top, greaterThanOrEqualTo(0));
+          expect(tester.getRect(toast).bottom, lessThanOrEqualTo(800 - 16));
+          expect(_toastGlyph(tester), RaftGlyph.checkCircle2);
+        },
+      );
+    }
   }
 }

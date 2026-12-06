@@ -30559,6 +30559,12 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "packages/raft_ui/lib/src/panel_layout.dart#class:_RaftPanelHeaderRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
       "packages/raft_ui/lib/src/panel_layout.dart#class:_RaftPanelTabBarState": {
         "role": "entry_composition",
         "familyRefs": [
@@ -30681,6 +30687,12 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/panel_layout.dart#method:_RaftInlineIconButtonState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/panel_layout.dart#method:_RaftPanelHeaderRow.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",

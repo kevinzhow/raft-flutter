@@ -2519,6 +2519,10 @@ class _RaftComposerState extends State<RaftComposer> {
     return true;
   }
 
+  /// The route the composer is on: once it is popped (closing, still
+  /// animating out) the composer is no floor, as Web's dialog is gone.
+  ModalRoute<Object?>? toastRoute;
+
   void queueInitialFocus() {
     if (initialFocusHandled || initialFocusQueued || !widget.autofocus) return;
     initialFocusQueued = true;
@@ -2946,7 +2950,10 @@ class _RaftComposerState extends State<RaftComposer> {
     RaftTextInputRefresh.retain();
     updateSuggestionPortal(defer: true);
     toastHost = RaftToastHost.maybeOf(context)
-      ?..avoid(toastAvoidKey, () => mounted && toastAvoidActive);
+      ?..avoid(
+        toastAvoidKey,
+        () => mounted && toastAvoidActive && (toastRoute?.isActive ?? true),
+      );
   }
 
   @override
@@ -3604,6 +3611,7 @@ class _RaftComposerState extends State<RaftComposer> {
     final submitEnabled = submitReady;
     // A composer under a covered route stops counting.
     toastAvoidActive = TickerMode.valuesOf(context).enabled;
+    toastRoute = ModalRoute.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.hasBoundedWidth

@@ -784,7 +784,15 @@ class RaftPanelHeaderBar extends StatelessWidget {
       color: fill,
       child: Container(
         height: grows ? null : height,
-        constraints: BoxConstraints(minHeight: height),
+        // Larger text grows the bar with its wrapped title, up to half the
+        // screen; past that the bar scrolls its own content, so the page
+        // under it keeps the other half.
+        constraints: BoxConstraints(
+          minHeight: height,
+          maxHeight: grows
+              ? math.max(height, MediaQuery.sizeOf(context).height / 2)
+              : double.infinity,
+        ),
         padding: (contentInsets ?? compactInsets ?? edges).copyWith(
           top: grows ? 8 : 0,
           bottom: grows ? 8 : 0,
@@ -794,7 +802,14 @@ class RaftPanelHeaderBar extends StatelessWidget {
           border:
               bottomBorder ?? Border(bottom: BorderSide(color: t.ui.lineSeam)),
         ),
-        child: Row(
+        child: _RaftPanelHeaderRow(
+          gap: gap,
+          grows: grows,
+          actions: actions,
+          actionSpacing: narrow ? 2 : 4,
+          // Under larger text: the bar's height limit (half the screen) and
+          // the row's own minimum, the bar's height less its 8px insets.
+          scrollMinHeight: grows ? math.max(0.0, height - 16) : null,
           children: [
             if (onBack != null) ...[
               RaftPanelAction(
@@ -889,14 +904,6 @@ class RaftPanelHeaderBar extends StatelessWidget {
                     ],
                   ),
             ),
-            if (actions.isNotEmpty) ...[
-              SizedBox(width: gap),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: narrow ? 2 : 4,
-                children: actions,
-              ),
-            ],
           ],
         ),
       ),
@@ -1138,6 +1145,99 @@ class RaftPanelHeaderBar extends StatelessWidget {
       child: profileBody && t.dark
           ? ColoredBox(color: t.card, child: header)
           : header,
+    );
+  }
+}
+
+/// The header bar's row: [children] (back, leading, icon and the expanded
+/// title) then the actions. A labelled action gives up width before the row
+/// overflows: at the default size it leaves the title [_minTitle], and with
+/// larger text it takes at most half the row (its label wraps), so neither a
+/// narrow phone nor a large text size pushes the row past the edge. Icon
+/// actions keep their size; a bar without a labelled action lays out as
+/// before.
+class _RaftPanelHeaderRow extends StatelessWidget {
+  const _RaftPanelHeaderRow({
+    required this.gap,
+    required this.grows,
+    required this.actions,
+    required this.actionSpacing,
+    required this.scrollMinHeight,
+    required this.children,
+  });
+
+  final double gap, actionSpacing;
+  final bool grows;
+
+  /// Non-null under larger text: the row scrolls within the bar's height
+  /// limit, at least this tall so a short row stays centred in the bar.
+  final double? scrollMinHeight;
+  final List<Widget> actions, children;
+
+  static const _minTitle = 40.0;
+
+  @override
+  Widget build(BuildContext context) {
+    // Only a labelled button can give up width; icon actions cannot.
+    final labelled = [
+      for (final action in actions)
+        action is RaftButton && action.label.isNotEmpty,
+    ];
+    final Widget row;
+    if (!labelled.contains(true)) {
+      row = Row(
+        children: [
+          ...children,
+          if (actions.isNotEmpty) ...[
+            SizedBox(width: gap),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: actionSpacing,
+              children: actions,
+            ),
+          ],
+        ],
+      );
+    } else {
+      row = LayoutBuilder(
+        builder: (context, bounds) => Row(
+          children: [
+            ...children,
+            SizedBox(width: gap),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: math.max(
+                  0,
+                  grows
+                      ? bounds.maxWidth / 2
+                      : bounds.maxWidth -
+                            RaftMetrics.touchTarget -
+                            2 * gap -
+                            _minTitle,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: actionSpacing,
+                children: [
+                  for (final (i, action) in actions.indexed)
+                    labelled[i] ? Flexible(child: action) : action,
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final minHeight = scrollMinHeight;
+    if (minHeight == null) return row;
+    return SingleChildScrollView(
+      // Not the page's scroll: the primary controller stays with the body.
+      primary: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minHeight),
+        child: row,
+      ),
     );
   }
 }

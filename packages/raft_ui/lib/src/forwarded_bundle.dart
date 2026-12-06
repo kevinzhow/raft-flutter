@@ -488,12 +488,16 @@ class _RaftForwardedBundleState extends State<RaftForwardedBundle> {
                             color: raft.label.color,
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            raftText(context, 'Forwarded'),
-                            style: raft.label,
+                          // Large text on a narrow card: the words wrap
+                          // within the card instead of running past it.
+                          Flexible(
+                            child: Text(
+                              raftText(context, 'Forwarded'),
+                              style: raft.label,
+                            ),
                           ),
                           SizedBox(width: raft.headerGap),
-                          Text(countLabel, style: raft.count),
+                          Flexible(child: Text(countLabel, style: raft.count)),
                         ],
                       ),
                       if (first.sourceLabel != null)
