@@ -210,8 +210,10 @@ RaftRuntimeVersionLineData? runtimeVersionLine(
   final offer = outcome != null
       ? runtimeUpgradeAgainAfter(state)
       : runtimeUpgradeButtonShown(update, state, tooOld: tooOld);
-  final check = runtimeUpdateCheckSpans(context, update, version);
-  final bare = version?.trim();
+  // `runtimeVersion?.trim() || null`: a blank version is none.
+  final trimmed = version?.trim();
+  final bare = trimmed == null || trimmed.isEmpty ? null : trimmed;
+  final check = runtimeUpdateCheckSpans(context, update, bare);
   final (spans, key, tone) = outcome != null
       ? (
           [(text: outcome.text, mono: false)],
@@ -226,7 +228,7 @@ RaftRuntimeVersionLineData? runtimeVersionLine(
           const ValueKey('runtime-update-check'),
           RaftRuntimeVersionTone.hint,
         )
-      : bare != null && bare.isNotEmpty
+      : bare != null
       ? (
           [(text: bare, mono: true)],
           const ValueKey('runtime-usage-version'),

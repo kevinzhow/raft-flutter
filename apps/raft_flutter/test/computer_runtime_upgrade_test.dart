@@ -35,14 +35,14 @@ class _Workspace extends FixtureWorkspace {
   bool posted(String suffix) => posts.any((p) => p.$1.endsWith(suffix));
 }
 
-Map<String, dynamic> machine() => {
+Map<String, dynamic> machine({String version = '1.0.0'}) => {
   'id': 'c',
   'name': 'build-box',
   'isComputer': true,
   'status': 'online',
   'computerVersion': '1.4.0',
   'runtimes': ['claude'],
-  'runtimeVersions': {'claude': '1.0.0'},
+  'runtimeVersions': {'claude': version},
   'computerAttachedByCurrentUser': true,
 };
 
@@ -79,6 +79,7 @@ void main() {
     Size size = const Size(900, 1800),
     double textScale = 1,
     bool touch = false,
+    String version = '1.0.0',
   }) async {
     final client = FixtureClient();
     w = _Workspace(client)..view = view;
@@ -99,7 +100,10 @@ void main() {
           platform: touch ? TargetPlatform.android : TargetPlatform.linux,
         ),
         home: Scaffold(
-          body: ComputerDetailPanel(controller: w, machine: machine()),
+          body: ComputerDetailPanel(
+            controller: w,
+            machine: machine(version: version),
+          ),
         ),
       ),
     );
@@ -159,6 +163,36 @@ void main() {
     await openCard(t);
     expect(rich('1.0.0'), findsOneWidget);
     expect(key('runtime-upgrade-action'), findsOneWidget);
+  });
+
+  testWidgets('a blank version reads as none: the check stands alone, '
+      'with no stray separator (Web trims it)', (t) async {
+    final unavailable = {
+      'kind': 'unavailable',
+      'reason': 'network',
+      'checkedAt': DateTime.now()
+          .subtract(const Duration(hours: 1))
+          .toUtc()
+          .toIso8601String(),
+    };
+    await mount(t, _view(update: unavailable), version: '   ');
+    await openCard(t);
+    expect(rich("Couldn't check for updates"), findsOneWidget);
+    expect(find.textContaining('·', findRichText: true), findsNothing);
+  });
+
+  testWidgets('a padded version is trimmed in the check line', (t) async {
+    final managed = {
+      'kind': 'unavailable',
+      'reason': 'package_manager',
+      'checkedAt': DateTime.now()
+          .subtract(const Duration(hours: 1))
+          .toUtc()
+          .toIso8601String(),
+    };
+    await mount(t, _view(update: managed), version: ' 1.0.0 ');
+    await openCard(t);
+    expect(rich('1.0.0 · Updates are managed outside Raft'), findsOneWidget);
   });
 
   testWidgets('where the server does not offer it the card keeps the bare '
