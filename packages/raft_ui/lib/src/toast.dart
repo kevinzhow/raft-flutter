@@ -181,16 +181,13 @@ class RaftToast extends StatelessWidget {
         Flexible(child: body),
       ],
     );
-    final trailing = [
-      if (close != null) close,
-      if (close != null && action != null)
-        SizedBox(width: s.actions.columnGap ?? 16),
-      if (action != null) action,
-    ];
     // Above the default text size an action or close beside the text would
     // squeeze it below its own mark: they go under it instead, and wrap onto
-    // another line when a narrow phone has no room for both.
-    final Widget row = trailing.isNotEmpty && RaftScaled.grows(context)
+    // another line when a narrow phone has no room for both. At the default
+    // size the action label wraps within half of `bounds` (the row's room
+    // before the width snap), so on a narrow phone the copy keeps the rest.
+    final stacked =
+        (close != null || action != null) && RaftScaled.grows(context)
         ? Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -205,14 +202,7 @@ class RaftToast extends StatelessWidget {
               ),
             ],
           )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(child: copy),
-              SizedBox(width: bodyToActionsGap),
-              ...trailing,
-            ],
-          );
+        : null;
     Widget root = RaftRecipeBox(
       style: s.root,
       tokens: rt,
@@ -226,7 +216,29 @@ class RaftToast extends StatelessWidget {
                 ? math.max(0, (s.content.minWidth ?? 112) - padding.horizontal)
                 : 0,
           ),
-          child: _ToastSnapWidth(child: row),
+          child: LayoutBuilder(
+            builder: (context, bounds) => _ToastSnapWidth(
+              child:
+                  stacked ??
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(child: copy),
+                      SizedBox(width: bodyToActionsGap),
+                      ?close,
+                      if (close != null && action != null)
+                        SizedBox(width: s.actions.columnGap ?? 16),
+                      if (action != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: bounds.maxWidth / 2,
+                          ),
+                          child: action,
+                        ),
+                    ],
+                  ),
+            ),
+          ),
         ),
       ),
     );
