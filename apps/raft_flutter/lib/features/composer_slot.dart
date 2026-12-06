@@ -1,7 +1,10 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:raft_ui/raft_ui.dart' show RaftComposerHandle;
+
 import '../data/workspace_controller.dart';
 import 'notification_activation_banner.dart';
+import 'search_composer_handoff.dart';
 
 /// Keeps a conversation's composer alive when the window crosses the phone /
 /// desktop breakpoint.
@@ -25,11 +28,17 @@ class ComposerSlot extends StatefulWidget {
     required this.controller,
     required this.thread,
     this.inputs,
+    this.handoff,
     required this.builder,
   });
   final WorkspaceController controller;
   final bool thread;
   final Object? inputs;
+
+  /// Focuses this composer when a search result hands off to it. The target
+  /// is rebuilt with the slot every time, outside the cached composer, so it
+  /// retries as the composer becomes the current one.
+  final ({RaftComposerHandle handle, bool Function() active})? handoff;
 
   /// Builds the composer. It runs again when the conversation's draft changes
   /// (the composer follows drafts that arrive from elsewhere).
@@ -123,23 +132,36 @@ class _ComposerSlotState extends State<ComposerSlot> {
       w.sharedBlocked(thread: thread),
       !thread && w.can('viewChannel', resource: channel),
     );
-    if (widget.inputs != null && inputs == _draftInputs) return _draftBuilder!;
-    _draftInputs = inputs;
-    return _draftBuilder = ValueListenableBuilder<int>(
-      valueListenable: listenable,
-      builder: (context, _, _) {
-        final composer = NotificationActivationComposer(
-          controller: widget.controller,
-          thread: widget.thread,
-          child: RepaintBoundary(child: widget.builder(context)),
-        );
-        final name = slot;
-        if (name == null) return composer;
-        return KeyedSubtree(
-          key: registry.keys[name] ??= GlobalKey(debugLabel: 'composer:$name'),
-          child: composer,
-        );
-      },
+    if (widget.inputs == null || inputs != _draftInputs) {
+      _draftInputs = inputs;
+      _draftBuilder = ValueListenableBuilder<int>(
+        valueListenable: listenable,
+        builder: (context, _, _) {
+          final composer = NotificationActivationComposer(
+            controller: widget.controller,
+            thread: widget.thread,
+            child: RepaintBoundary(child: widget.builder(context)),
+          );
+          final name = slot;
+          if (name == null) return composer;
+          return KeyedSubtree(
+            key: registry.keys[name] ??= GlobalKey(
+              debugLabel: 'composer:$name',
+            ),
+            child: composer,
+          );
+        },
+      );
+    }
+    final handoff = widget.handoff;
+    if (handoff == null) return _draftBuilder!;
+    // Rebuilt with the slot every time, outside the cached composer.
+    return SearchComposerHandoffTarget(
+      controller: w,
+      channelId: thread ? w.threadChannelId : channel?.id,
+      handle: handoff.handle,
+      active: handoff.active,
+      child: _draftBuilder!,
     );
   }
 }
