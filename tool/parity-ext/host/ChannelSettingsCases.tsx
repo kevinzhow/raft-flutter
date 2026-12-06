@@ -69,7 +69,6 @@ function parityExtCsPrimeStores(props: ParityExtCsProps) {
   }
   // Resolve every registered server flag (all off) so no evaluation request is
   // in flight when the drawer opens; only server_guest follows the case.
-  setServerFeatureFlagForTests(fxServer.id, SERVER_GUEST_FEATURE_FLAG_KEY, props.guestFlag);
 }
 
 function ParityExtCsView({ props }: { props: ParityExtCsProps }) {

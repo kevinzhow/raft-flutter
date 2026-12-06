@@ -1,11 +1,12 @@
 import ParityExtDiscussionViewer from "../src/apps/artifacts/ArtifactViewer";
 import type { ArtifactId as ParityExtDiscussionId } from "@botiverse/raft-shared";
 import parityExtDiscussionFixture from "virtual:parity-ext/artifact-discussion";
+import { setServerFeatureFlagForTests as setParityExtArtifactDiscussionFlag } from "../src/store/serverFeatureFlags";
 
 function ParityExtDiscussion({ caseId, phone }: { caseId: string; phone: boolean }) {
   useMemo(() => {
     primeDirectVisualStores(caseId);
-    setServerFeatureFlagForTests(fxServer.id, "workspace_artifacts_v0", true);
+    setParityExtArtifactDiscussionFlag(fxServer.id, "workspace_artifacts_v0", true);
   }, [caseId]);
   const id = parityExtDiscussionFixture.artifactId as ParityExtDiscussionId;
   const target = useMemo(() => ({ id, version: null }), [id]);

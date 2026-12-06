@@ -1,5 +1,6 @@
 import parityExtSearchPageFixture from "virtual:parity-ext/search-page";
 import { SearchScopeContext as ParityExtSearchPageScope } from "../src/features/search/searchScope";
+import { setServerFeatureFlagForTests as setParityExtSearchPageFlag } from "../src/store/serverFeatureFlags";
 
 const parityExtSearchPageParams = new URLSearchParams(window.location.search);
 const parityExtSearchPageId = parityExtSearchPageParams.get("case") ?? "";
@@ -15,7 +16,7 @@ function ParityExtSearchPage() {
     primeDirectVisualStores(parityExtSearchPageId);
     const channel = { ...parityExtSearchPageFixture.privateChannel, serverId: fxServer.id };
     useChannelStore.setState((store) => ({ channels: [...store.channels, channel as Channel] }));
-    setServerFeatureFlagForTests(fxServer.id, "workspace_artifacts_v0", parityExtSearchPageState === "artifacts");
+    setParityExtSearchPageFlag(fxServer.id, "workspace_artifacts_v0", parityExtSearchPageState === "artifacts");
   }, []);
   const phone = parityExtSearchPageParams.get("platform") === "mobile";
   return (

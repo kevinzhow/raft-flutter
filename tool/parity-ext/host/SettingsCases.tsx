@@ -14,6 +14,7 @@
 import ParityExtReleaseNotesPanel from "../src/components/settings/ReleaseNotesPanel";
 import ParityExtRaftBenchPage from "../src/raftbench/RaftBenchPage";
 import parityExtSettingsFixture from "virtual:parity-ext/settings";
+import { setServerFeatureFlagForTests as setParityExtSettingsFlag } from "../src/store/serverFeatureFlags";
 
 type ParityExtSettingsProps = {
   caseId: string;
@@ -75,11 +76,11 @@ function parityExtPrimeSettingsStores(props: ParityExtSettingsProps) {
   });
   // Resolved flags up front: the gated tabs (Labs / AI Providers / IM Bridges)
   // must not wait on (or be reset by) a feature-flag fetch.
-  setServerFeatureFlagForTests(fxServer.id, "server_labs_ui_v0", props.flags.has("labs"));
-  setServerFeatureFlagForTests(fxServer.id, "provider_connections_v0", props.flags.has("providers"));
-  setServerFeatureFlagForTests(fxServer.id, "slack_bridge_v0", props.flags.has("bridge"));
-  setServerFeatureFlagForTests(fxServer.id, "product_analytics_settings_v0", props.flags.has("analytics"));
-  setServerFeatureFlagForTests(fxServer.id, "raftbench_overview_v0", props.flags.has("raftbench"));
+  setParityExtSettingsFlag(fxServer.id, "server_labs_ui_v0", props.flags.has("labs"));
+  setParityExtSettingsFlag(fxServer.id, "provider_connections_v0", props.flags.has("providers"));
+  setParityExtSettingsFlag(fxServer.id, "slack_bridge_v0", props.flags.has("bridge"));
+  setParityExtSettingsFlag(fxServer.id, "product_analytics_settings_v0", props.flags.has("analytics"));
+  setParityExtSettingsFlag(fxServer.id, "raftbench_overview_v0", props.flags.has("raftbench"));
   if (props.routeSet === "admin-all-visible") {
     const channels = useChannelStore.getState().channels;
     if (!channels.some((channel) => channel.name === "all")) {

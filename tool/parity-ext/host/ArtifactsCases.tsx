@@ -1,10 +1,11 @@
 import ParityExtArtifactsDashboard from "../src/apps/artifacts/ArtifactsDashboard";
 import { installArtifactShareHost as parityExtInstallArtifactShareHost } from "../src/components/message/artifactShareHost";
+import { setServerFeatureFlagForTests as setParityExtArtifactsFlag } from "../src/store/serverFeatureFlags";
 
 function ParityExtArtifactsPage({ caseId, phone }: { caseId: string; phone: boolean }) {
   useMemo(() => {
     primeDirectVisualStores(caseId);
-    setServerFeatureFlagForTests(fxServer.id, "workspace_artifacts_v0", true);
+    setParityExtArtifactsFlag(fxServer.id, "workspace_artifacts_v0", true);
     parityExtInstallArtifactShareHost();
     window.localStorage.setItem("raft:artifacts:dashboard:v1", JSON.stringify({ view: "grid" }));
   }, [caseId]);

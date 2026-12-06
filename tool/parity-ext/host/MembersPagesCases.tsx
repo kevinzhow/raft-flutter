@@ -21,6 +21,7 @@ import "../src/components/profile/ExternalIdentityDetailPanel";
 import ParityExtMpReportIssueDialog from "../src/components/agent/ReportIssueDialog";
 import parityExtMpFixture from "virtual:parity-ext/members-pages";
 import type { CSSProperties as ParityExtMpCSSProperties, ReactNode as ParityExtMpReactNode } from "react";
+import { setServerFeatureFlagForTests as setParityExtMembersPagesFlag } from "../src/store/serverFeatureFlags";
 
 type ParityExtMpProps = {
   extCase: string;
@@ -78,7 +79,7 @@ function parityExtMpPrimeStores(props: ParityExtMpProps) {
   });
   useServerStore.setState({ members: humanRows as never, membersLoadError: props.params.get("membersError") === "true" });
   if (props.params.get("routeSet")?.startsWith("agent-usage-")) {
-    setServerFeatureFlagForTests(fxServer.id, "agent_usage_v0", true);
+    setParityExtMembersPagesFlag(fxServer.id, "agent_usage_v0", true);
   }
 }
 
@@ -120,7 +121,6 @@ function ParityExtMpInvite({ props, caseId }: { props: ParityExtMpProps; caseId:
         : null,
       loadBilling: async () => {},
     } as never);
-    setServerFeatureFlagForTests(fxServer.id, SERVER_GUEST_FEATURE_FLAG_KEY, guest);
   }, [guest, props]);
   return (
     <ParityExtMpDialogBox props={props} caseId={caseId}>

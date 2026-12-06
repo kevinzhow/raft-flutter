@@ -15,6 +15,7 @@ import { HowWebLinksOpenSetting as ParityBrowserLinkSetting } from "../src/featu
 import type { DesktopWebPreviewBridge as ParityWebPreviewBridge } from "@botiverse/raft-shared";
 import { ContextMenu as ParityBrowserContextMenu, ContextMenuTrigger as ParityBrowserContextTrigger, ContextMenuContent as ParityBrowserContextContent, ContextMenuItem as ParityBrowserContextItem, ListRowGroup as ParityBrowserListRowGroup } from "@botiverse/raft-ui";
 import { PanelRight as ParityBrowserPanelRight, ArrowUpRight as ParityBrowserArrowUpRight } from "lucide-react";
+import { setServerFeatureFlagForTests as setParityExtBrowserFlag } from "../src/store/serverFeatureFlags";
 
 const parityBrowserBridge: ParityBrowserBridge = {
   open() {},
@@ -40,7 +41,7 @@ function ParityBrowserView({ id, state, artifactTitle }: { id: string; state: st
     store.close(conversation);
     if (artifact) {
       primeDirectVisualStores(id);
-      setServerFeatureFlagForTests(fxServer.id, "workspace_artifacts_v0", true);
+      setParityExtBrowserFlag(fxServer.id, "workspace_artifacts_v0", true);
     }
     if (artifactTitle) {
       const artifactId = parityBrowserArtifactFixture.artifactId;
@@ -118,7 +119,7 @@ function ParityBrowserWebLink({ id, state }: { id: string; state: string }) {
   const [offeredUrl, offerLinkMenu] = useState<string>();
   useMemo(() => {
     primeDirectVisualStores(id);
-    setServerFeatureFlagForTests(fxServer.id, "desktop_web_preview_view_v0", true);
+    setParityExtBrowserFlag(fxServer.id, "desktop_web_preview_view_v0", true);
     const webPreview: ParityWebPreviewBridge = {
       ...parityBrowserBridge,
       offerLinkMenu,

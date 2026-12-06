@@ -18,6 +18,7 @@ import { MachineDetailPanel as ParityExtMachineDetailPanel } from "../src/featur
 import ParityExtAddMachineDialog from "../src/components/machine/AddMachineDialog";
 import parityExtFixture from "virtual:parity-ext/computers";
 import type { CSSProperties as ParityExtCSSProperties } from "react";
+import { setServerFeatureFlagForTests as setParityExtComputerFlag } from "../src/store/serverFeatureFlags";
 
 const PARITY_EXT_THEME_SUFFIXES = [".elegant-dark", ".elegant", ".brutal"];
 
@@ -107,7 +108,7 @@ function parityExtPrimeStores(props: ParityExtProps) {
     }])) as never,
   });
   if (props.machine?.endsWith("-one-click")) {
-    setServerFeatureFlagForTests(fxServer.id, "remote_computer_upgrade_v2", true);
+    setParityExtComputerFlag(fxServer.id, "remote_computer_upgrade_v2", true);
   }
 }
 

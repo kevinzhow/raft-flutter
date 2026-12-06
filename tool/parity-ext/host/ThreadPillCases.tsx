@@ -13,6 +13,7 @@ import { ThreadUnreadJumpPill as ParityExtTpPill } from "../src/components/messa
 import { useThreadStore as parityExtTpUseThreadStore } from "../src/store/threadStore";
 import { ArrowDown as ParityExtTpArrowDown } from "lucide-react";
 import { Button as ParityExtTpButton } from "@botiverse/raft-ui";
+import { setServerFeatureFlagForTests as setParityExtThreadPillFlag } from "../src/store/serverFeatureFlags";
 
 function parityExtTpProps() {
   const params = new URLSearchParams(window.location.search);
@@ -45,7 +46,7 @@ function parityExtTpThread(id: string, parentAt: string) {
 function ParityExtTpView({ p }: { p: NonNullable<ReturnType<typeof parityExtTpProps>> }) {
   useMemo(() => {
     primeDirectVisualStores(p.raw);
-    setServerFeatureFlagForTests(fxServer.id, "thread_unread_badge_v0", true);
+    setParityExtThreadPillFlag(fxServer.id, "thread_unread_badge_v0", true);
     const parentAt = p.variant === "top" ? "2026-06-19T08:00:00.000Z" : "2026-06-19T13:00:00.000Z";
     parityExtTpUseThreadStore.setState({
       followedThreads: [parityExtTpThread("a", parentAt), parityExtTpThread("b", parentAt)] as never,

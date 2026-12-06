@@ -2,6 +2,7 @@
 // /activity or /search?q=plan; the case clicks the row, so the slot opens the way a person opens it
 // (beside the list from 768px, a page over the list on a phone). Data: fixtures/list-artifact.json.
 import { installArtifactShareHost as parityExtListArtifactShareHost } from "../src/components/message/artifactShareHost";
+import { setServerFeatureFlagForTests as setParityExtListArtifactFlag } from "../src/store/serverFeatureFlags";
 
 const PARITY_EXT_LIST_ARTIFACT_PREFIX = "components.pages.list-artifact.";
 
@@ -24,7 +25,7 @@ function parityExtListArtifactProps() {
 function ParityExtListArtifactView({ id }: { id: string }) {
   useMemo(() => {
     primeDirectVisualStores(id);
-    setServerFeatureFlagForTests(fxServer.id, "workspace_artifacts_v0", true);
+    setParityExtListArtifactFlag(fxServer.id, "workspace_artifacts_v0", true);
     parityExtListArtifactShareHost();
   }, [id]);
   return (
