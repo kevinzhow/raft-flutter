@@ -101,6 +101,15 @@ void _longHandleCases() {
         expect(t.getRect(link).right, lessThanOrEqualTo(width));
       });
 
+      testWidgets('a long Owner handle gives way too on a ${width}x800 phone '
+          'at text scale $scale', (t) async {
+        await _openLong(t, width, scale, attached: false);
+        final owner = find.byKey(const ValueKey('computer-owner'));
+        await t.ensureVisible(owner);
+        await t.pump();
+        expect(t.takeException(), isNull);
+        expect(t.getRect(owner).right, lessThanOrEqualTo(width));
+      });
     }
   }
 }

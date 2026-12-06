@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';
+import 'name_handle_line.dart';
 
 /// The owner shown in the row (`machine.owner`).
 class RaftComputerOwner {
@@ -85,25 +86,32 @@ class _RaftComputerOwnerValueState extends State<RaftComputerOwnerValue> {
             slot: RaftAvatarSlotContext.creatorLink,
           ),
           const SizedBox(width: 8),
+          // `truncate`: the name gives way to the handle, then the handle to
+          // the line.
           Flexible(
-            child: RaftCssText(
-              owner.name,
-              style: raftCssText.merge(
-                RaftTypography.body(
-                  t,
-                  size: 14,
-                  line: 20,
-                  color: strong,
-                  weight: FontWeight.w700,
+            child: NameHandleLine(
+              name: RaftCssText(
+                owner.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: raftCssText.merge(
+                  RaftTypography.body(
+                    t,
+                    size: 14,
+                    line: 20,
+                    color: strong,
+                    weight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          RaftCssText(
-            '@${owner.handle}',
-            style: raftCssText.merge(
-              RaftTypography.mono(t, size: 12, line: 16, color: hint),
+              handle: RaftCssText(
+                '@${owner.handle}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: raftCssText.merge(
+                  RaftTypography.mono(t, size: 12, line: 16, color: hint),
+                ),
+              ),
             ),
           ),
         ],
