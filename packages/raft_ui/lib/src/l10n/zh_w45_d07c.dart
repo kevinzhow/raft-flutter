@@ -6,8 +6,6 @@ const Map<String, String> zhCatalogW45D07C = {
   // MachineAgentList.tsx (machine.procJobs.*).
   "Jobs": "后台任务",
   "Running {duration}": "已运行 {duration}",
-  "{minutes}m": "{minutes} 分钟",
-  "{days}d {hours}h": "{days} 天 {hours} 小时",
   "{reason} · {ago}": "{reason} · {ago}",
   "Stopped by @{handle}": "已被 @{handle} 停止",
   "Stopped by a person": "已被他人停止",
