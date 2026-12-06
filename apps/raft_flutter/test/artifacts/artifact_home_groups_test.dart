@@ -267,15 +267,8 @@ void main() {
             textScale: scale,
           );
           if (!grid) await _listView(tester);
-          // The new parts only. The base's own phone rows overflow at 3.1,
-          // and so does its "Artifacts aren't on" page in the frames before
-          // the flags answer: neither is this change.
-          final parts = [
-            find.byKey(const Key('artifacts-toolbar')),
-            _sectionHeads,
-            find.byKey(const Key('artifacts-settled-strip')),
-          ];
-          tester.takeException();
+          final parts = [find.byType(ArtifactDashboard)];
+          expect(tester.takeException(), isNull);
           expect(_overflowing(tester, parts), isEmpty);
           expect(
             find.byKey(const Key('artifacts-group-foryou')),

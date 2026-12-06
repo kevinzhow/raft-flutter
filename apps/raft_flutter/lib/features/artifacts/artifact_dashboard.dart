@@ -719,7 +719,9 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
       );
     }
     final narrowed = answered?.narrowed == true;
-    return RaftEmptyState(
+    // Centred where it fits; where the text has grown past the room under
+    // the toolbar, it scrolls.
+    final empty = RaftEmptyState(
       glyph: RaftGlyph.fileText,
       detail: '',
       title: raftText(
@@ -745,6 +747,14 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
               onPressed: failed ? read : () => clear(all: true),
             )
           : null,
+    );
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Center(child: empty),
+        ),
+      ),
     );
   }
 }

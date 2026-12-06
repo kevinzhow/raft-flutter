@@ -130,6 +130,8 @@ class RaftInboxItem extends StatefulWidget {
   final bool timestampAtRest;
 
   /// Draw the timestamp in InboxItemTrailing, centered beside the content.
+  /// While the text is larger than at the default size it goes under the
+  /// content instead, so the content keeps the row's width.
   final bool timestampTrailing;
 
   /// The time in words ("Today at 5:20 PM"), a [RaftTooltip] on the shown
@@ -321,6 +323,7 @@ class _RaftInboxItemState extends State<RaftInboxItem>
               ),
             )
           : null;
+      final timeUnder = widget.timestampTrailing && RaftScaled.grows(context);
       final headingHeight = style.itemTitle.lineHeightPx ?? 22;
       final lineHeight = style.itemLine.height ?? 22;
       final columnGap = style.item.columnGap ?? 12;
@@ -532,11 +535,12 @@ class _RaftInboxItemState extends State<RaftInboxItem>
                                 child: metadata,
                               ),
                             ),
+                          if (timeUnder) ?timestamp,
                         ],
                       ),
                     ),
                   ),
-                  if (widget.timestampTrailing) ?timestamp,
+                  if (widget.timestampTrailing && !timeUnder) ?timestamp,
                 ],
               ),
             ),

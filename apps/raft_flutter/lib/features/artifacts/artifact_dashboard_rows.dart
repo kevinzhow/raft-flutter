@@ -446,10 +446,14 @@ class ArtifactDashboardRows extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      metadata: Row(
+      // Web `flex-wrap`: the badges go under the author when the line is
+      // too narrow for them, as the text grows or the news is long.
+      metadata: Wrap(
         spacing: RaftSpace.x1_5,
+        runSpacing: RaftSpace.x1,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Flexible(child: author(context, card)),
+          author(context, card),
           ?newsBadge(context, item.news),
           ?artifactSettledTag(context, card, readerId: readerId),
         ],
