@@ -2137,44 +2137,60 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
             RaftCard(
               key: const ValueKey('computer-section-delete'),
               padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RaftCssText(
-                          'Delete computer',
-                          style: _Ink(t).body(
-                            14,
-                            20,
-                            color: _Ink(t).strong,
-                            w: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        RaftCssText(
-                          'Permanently remove this computer. All agents must be deleted first.',
-                          style: _Ink(t).body(12, 16, color: _Ink(t).muted(.6)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  _actionButton(
-                    'Delete computer',
-                    key: const ValueKey('computer-delete'),
-                    glyph: RaftGlyph.trash2,
-                    variant: RaftButtonRecipeVariant.danger,
-                    horizontal: 16,
-                    onPressed: deleteComputer,
-                  ),
-                ],
-              ),
+              child: _deleteRow(t),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// The Delete computer card's copy and button side by side; under large
+  /// text the button goes under the copy and scales down to the card's
+  /// width rather than running past it.
+  Widget _deleteRow(RaftTokens t) {
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RaftCssText(
+          'Delete computer',
+          style: _Ink(t)
+              .body(14, 20, color: _Ink(t).strong, w: FontWeight.w700),
+        ),
+        const SizedBox(height: 2),
+        RaftCssText(
+          'Permanently remove this computer. All agents must be deleted first.',
+          style: _Ink(t).body(12, 16, color: _Ink(t).muted(.6)),
+        ),
+      ],
+    );
+    final button = _actionButton(
+      'Delete computer',
+      key: const ValueKey('computer-delete'),
+      glyph: RaftGlyph.trash2,
+      variant: RaftButtonRecipeVariant.danger,
+      horizontal: 16,
+      onPressed: deleteComputer,
+    );
+    if (MediaQuery.textScalerOf(context).scale(1) < 2) {
+      return Row(
+        children: [
+          Expanded(child: copy),
+          const SizedBox(width: 16),
+          button,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        copy,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FittedBox(fit: BoxFit.scaleDown, child: button),
+        ),
+      ],
     );
   }
 

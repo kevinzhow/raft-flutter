@@ -6525,6 +6525,14 @@
         "owner": "W45-07-03",
         "reason": "Paints the tail in one line with ellipsis as a last resort."
       },
+      "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._deleteRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "Computer detail",
+        "reason": "The Delete computer card's copy and button: a row, or stacked with the button scaled to fit at 2x text and above."
+      },
       "apps/raft_flutter/lib/features/app_card_buttons.dart#class:AppCardButtons": {
         "role": "entry_composition",
         "familyRefs": [
