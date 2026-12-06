@@ -137,6 +137,45 @@ Widget workingAgentsDesktopPreview() => SingleChildScrollView(
   ),
 );
 
+/// A conversation's Worker line popover: a named agent's row (its Worker in
+/// mono, a button) and one that can't be named (a plain row, warning ink).
+@RaftPreviews('Working agents · Worker line popover', size: Size(360, 260))
+Widget workingAgentsWorkerPopoverPreview() => const Padding(
+  padding: EdgeInsets.all(16),
+  child: RaftWorkingNow(
+    title: 'Workers handling this conversation',
+    onOpenAgent: _ignore,
+    agents: [
+      RaftWorkingAgent(
+        id: 'sage',
+        name: 'Sage',
+        tag: 'w3',
+        text: 'Worker w3 of @sage is handling this',
+        textTail: '12m',
+        avatar: RaftAvatarContent(
+          name: 'Sage',
+          kind: RaftAvatarContentKind.agent,
+          pixelKey: 'cat',
+        ),
+      ),
+      RaftWorkingAgent(
+        id: 'unknown',
+        name: 'A Worker of an agent here',
+        text: 'A message went back to its agent',
+        textTail: 'waiting 3m',
+        tone: RaftWorkingLineTone.warningAll,
+        opens: false,
+        avatar: RaftAvatarContent(
+          name: 'A Worker of an agent here',
+          kind: RaftAvatarContentKind.agent,
+        ),
+      ),
+    ],
+  ),
+);
+
+void _ignore(String _) {}
+
 /// A row text that never changes (a preview has nothing to notify).
 class _Text implements ValueListenable<String?> {
   const _Text(this.value);

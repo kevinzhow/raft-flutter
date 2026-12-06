@@ -32,6 +32,12 @@ Set<String> workerLineAgentIds(
   };
 }
 
+RaftWorkingLineTone _tone(WorkerLineTone tone) => switch (tone) {
+  WorkerLineTone.normal => RaftWorkingLineTone.normal,
+  WorkerLineTone.warningTail => RaftWorkingLineTone.warningTail,
+  WorkerLineTone.warningAll => RaftWorkingLineTone.warningAll,
+};
+
 class WorkerConversationLine extends StatefulWidget {
   const WorkerConversationLine({
     super.key,
@@ -127,10 +133,6 @@ class _WorkerConversationLineState extends State<WorkerConversationLine> {
           : combineWorkerLines([
               for (final row in rows) row.parts,
             ], translate: translate);
-      final named = {
-        for (final row in rows)
-          if (row.named) row.agent.id,
-      };
       return SizedBox(
         key: const Key('worker-conversation-line'),
         height: raftAgentTypingLineHeight,
@@ -140,24 +142,18 @@ class _WorkerConversationLineState extends State<WorkerConversationLine> {
             agents: [for (final row in rows) row.agent],
             sentence: line.who,
             sentenceTail: line.tail,
-            tone: switch (line.tone) {
-              WorkerLineTone.normal => RaftWorkingLineTone.normal,
-              WorkerLineTone.warningTail => RaftWorkingLineTone.warningTail,
-              WorkerLineTone.warningAll => RaftWorkingLineTone.warningAll,
-            },
+            tone: _tone(line.tone),
             title: raftText(context, 'Workers handling this conversation'),
-            onOpenAgent: (id) {
-              // An agent that can't be named opens nothing.
-              if (!named.contains(id)) return;
-              widget.controller.openProfile(RaftProfileKind.agent, id);
-            },
+            // An agent that can't be named has no row button (`opens`).
+            onOpenAgent: (id) =>
+                widget.controller.openProfile(RaftProfileKind.agent, id),
           ),
         ),
       );
     },
   );
 
-  List<({RaftWorkingAgent agent, WorkerLineParts parts, bool named})> _rows(
+  List<({RaftWorkingAgent agent, WorkerLineParts parts})> _rows(
     BuildContext context,
   ) {
     final target = widget.target;
@@ -214,12 +210,18 @@ class _WorkerConversationLineState extends State<WorkerConversationLine> {
               agents: agent == null ? const [] : [agent],
               members: const [],
             );
-            final worker = handle == null ? null : held.state.worker;
             return (
               agent: RaftWorkingAgent(
                 id: id,
-                name: worker == null ? name : '$name · $worker',
-                text: '${parts.who} · ${parts.tail}',
+                name: name,
+                // Web: the Worker's name in mono after a named agent's, and
+                // the row's line in the line's own warning ink; a row that
+                // can't be named opens nothing.
+                tag: handle == null ? null : held.state.worker,
+                text: parts.who,
+                textTail: parts.tail,
+                tone: _tone(parts.tone),
+                opens: handle != null,
                 avatar: RaftAvatarContent(
                   name: name,
                   kind: RaftAvatarContentKind.agent,
@@ -228,7 +230,6 @@ class _WorkerConversationLineState extends State<WorkerConversationLine> {
                 ),
               ),
               parts: parts,
-              named: handle != null,
             );
           }(),
     ];

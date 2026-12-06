@@ -27,16 +27,34 @@ class RaftWorkingAgent {
     required this.name,
     required this.text,
     required this.avatar,
+    this.tag,
+    this.textTail,
+    this.tone = RaftWorkingLineTone.normal,
+    this.opens = true,
   });
 
   final String id, name;
 
   /// What the agent is doing, already localized ("Editing Flow.tsx · #25",
-  /// or its state: Thinking…, Working…).
+  /// or its state: Thinking…, Working…). With [textTail]: the part before
+  /// " · ".
   final String text;
 
   /// Authorized artwork inside the avatar frame (pixel art or an image).
   final Widget avatar;
+
+  /// A mono word after the name in its Working now row (a Worker's name,
+  /// Web `Text.Mono size="meta"`).
+  final String? tag;
+
+  /// After [text] and " · " in its Working now row, never cut first (a
+  /// Worker's time or warning); [tone] says where the warning ink goes.
+  final String? textTail;
+  final RaftWorkingLineTone tone;
+
+  /// Its Working now row opens the agent. False: a plain row, no button (an
+  /// agent that can't be named).
+  final bool opens;
 }
 
 /// "2 agents working": the summary's accessible name and the channel line.
@@ -646,7 +664,7 @@ class RaftWorkingNow extends StatelessWidget {
                           return RaftWorkingNowRow(
                             key: ValueKey('working-now-row-${agent.id}'),
                             agent: agent,
-                            onPressed: onOpenAgent == null
+                            onPressed: onOpenAgent == null || !agent.opens
                                 ? null
                                 : () => onOpenAgent!(agent.id),
                           );
@@ -665,7 +683,8 @@ class RaftWorkingNow extends StatelessWidget {
 }
 
 /// One Working now row: the agent's 27px avatar with its still yellow light,
-/// its name in bold and what it is doing on up to two lines.
+/// its name in bold (and its mono tag) and what it is doing on up to two
+/// lines. Without [onPressed] it is a plain row, not a button.
 class RaftWorkingNowRow extends StatelessWidget {
   const RaftWorkingNowRow({super.key, required this.agent, this.onPressed});
   final RaftWorkingAgent agent;
@@ -674,60 +693,133 @@ class RaftWorkingNowRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    return RaftInteractive(
-      onPressed: onPressed,
-      semanticLabel: '${agent.name}, ${agent.text}',
-      builder: (context, state) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        color: state.hovered || state.focusVisible || state.pressed
-            ? t.colors['brand-soft']
-            : null,
-        child: ExcludeSemantics(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              RaftMountedAvatarFrame(
-                name: agent.name,
-                avatarContext: RaftMountedAvatarContext.compactRow,
-                identity: RaftMountedAvatarIdentity.agent,
-                presence: const RaftAvatarPresence(
-                  activity: RaftAvatarActivity.working,
-                  online: true,
-                ),
-                child: agent.avatar,
+    final tag = agent.tag, tail = agent.textTail;
+    final label = [
+      tag == null ? agent.name : '${agent.name} · $tag',
+      tail == null ? agent.text : '${agent.text} · $tail',
+    ].join(', ');
+    TextStyle ink(bool warning) => t.scale(
+      RaftTypeScale.footnote,
+      weight: warning ? FontWeight.w600 : null,
+      color: warning
+          ? t.colors['warning-strong']
+          : t.colors['foreground-muted'],
+    );
+    Widget row(bool highlighted) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: highlighted ? t.colors['brand-soft'] : null,
+      child: ExcludeSemantics(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RaftMountedAvatarFrame(
+              name: agent.name,
+              avatarContext: RaftMountedAvatarContext.compactRow,
+              identity: RaftMountedAvatarIdentity.agent,
+              presence: const RaftAvatarPresence(
+                activity: RaftAvatarActivity.working,
+                online: true,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    RaftCssText(
-                      agent.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.scale(
-                        RaftTypeScale.callout,
-                        weight: FontWeight.w700,
+              child: agent.avatar,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Flexible(
+                        child: RaftCssText(
+                          agent.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.scale(
+                            RaftTypeScale.callout,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (tag != null) ...[
+                        const SizedBox(width: 6),
+                        RaftCssText(
+                          tag,
+                          key: const Key('working-now-tag'),
+                          maxLines: 1,
+                          style: t.scale(
+                            RaftTypeScale.monoMeta,
+                            color: t.colors['foreground-muted'],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (tail == null)
                     RaftCssText(
                       agent.text,
                       key: const Key('working-now-text'),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: t.scale(
-                        RaftTypeScale.footnote,
-                        color: t.colors['foreground-muted'],
+                      style: ink(false),
+                    )
+                  else
+                    // Web WorkerConversationLine `LineText wrap`: the who in
+                    // its ink, the tail with the warning ink and icon.
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: agent.text,
+                            style: ink(
+                              agent.tone == RaftWorkingLineTone.warningAll,
+                            ),
+                          ),
+                          TextSpan(text: ' · ', style: ink(false)),
+                          if (agent.tone != RaftWorkingLineTone.normal)
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: 2,
+                                ),
+                                child: RaftIcon(
+                                  RaftGlyph.triangleAlert,
+                                  size: 14,
+                                  color: ink(true).color,
+                                ),
+                              ),
+                            ),
+                          TextSpan(
+                            text: tail,
+                            style: ink(
+                              agent.tone != RaftWorkingLineTone.normal,
+                            ),
+                          ),
+                        ],
                       ),
+                      key: const Key('working-now-text'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+    );
+    final onPressed = this.onPressed;
+    if (onPressed == null) {
+      return Semantics(container: true, label: label, child: row(false));
+    }
+    return RaftInteractive(
+      onPressed: onPressed,
+      semanticLabel: label,
+      builder: (context, state) =>
+          row(state.hovered || state.focusVisible || state.pressed),
     );
   }
 }

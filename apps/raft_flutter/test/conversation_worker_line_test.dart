@@ -560,7 +560,81 @@ void main() {
       );
       await t.tap(find.byKey(const Key('agent-typing-trigger')));
       await t.pump();
-      expect(find.text('Otto · w3'), findsOneWidget);
+      expect(find.text('Otto'), findsOneWidget);
+    });
+
+    // Web WorkerConversationLine popover rows: the Worker's name in mono
+    // after the agent's, the row's line in the line's warning ink, and an
+    // agent that can't be named a plain row (no button).
+    testWidgets('the popover: the Worker tag, the warning, a plain row', (
+      t,
+    ) async {
+      const stranger = '66666666-6666-4666-8666-666666666666';
+      final w = await setUpLine(t, [
+        wire(),
+        wire(
+          agent: stranger,
+          state: 'handed_back',
+          worker: null,
+          waitingSince: const Duration(minutes: 2),
+          waitingFrom: 'alice',
+        ),
+      ]);
+      addTearDown(w.dispose);
+      await t.pumpWidget(
+        app(
+          WorkerConversationLine(
+            controller: w,
+            target: thread,
+            typingAgentIds: const {},
+          ),
+        ),
+      );
+      await flush(t);
+      await t.tap(find.byKey(const Key('agent-typing-trigger')));
+      await t.pump();
+      final named = find.byKey(ValueKey('working-now-row-$_a1'));
+      final plain = find.byKey(const ValueKey('working-now-row-$stranger'));
+      expect(
+        t
+            .widget<RaftCssText>(
+              find.descendant(
+                of: named,
+                matching: find.byKey(const Key('working-now-tag')),
+              ),
+            )
+            .data,
+        'w3',
+      );
+      expect(
+        find.descendant(of: named, matching: find.byType(RaftInteractive)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: plain,
+          matching: find.text('A Worker of an agent here'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: plain, matching: find.byType(RaftInteractive)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: plain,
+          matching: find.byWidgetPredicate(
+            (w) => w is RaftIcon && w.glyph == RaftGlyph.triangleAlert,
+          ),
+        ),
+        findsOneWidget,
+      );
+      // Tapping the plain row neither opens anything nor closes the popover.
+      await t.tap(plain);
+      await t.pump();
+      expect(find.text('Workers handling this conversation'), findsOneWidget);
+      expect(t.takeException(), isNull);
     });
 
     for (final scale in [1.0, 3.1]) {
