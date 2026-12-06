@@ -602,7 +602,7 @@ class _ListFixture {
           initialQuery: surface == 'search' ? 'Lab search result' : null,
           onMessage: (_, _) async {},
           onActivityWindowAccepted: surface == 'activity'
-              ? (window, {bool firstPage = false}) {
+              ? (window, {bool firstPage = false, bool local = false}) {
                   if (firstPage && window?['items'] is List) {
                     acceptedActivity = (window!['items'] as List)
                         .whereType<Map>();
