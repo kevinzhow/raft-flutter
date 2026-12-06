@@ -193,7 +193,8 @@ class RaftToast extends StatelessWidget {
       if (action != null) action,
     ];
     // Above the default text size an action or close beside the text would
-    // squeeze it below its own mark: they go under it instead.
+    // squeeze it below its own mark: they go under it instead, and wrap onto
+    // another line when a narrow phone has no room for both.
     final Widget row = trailing.isNotEmpty && RaftScaled.grows(context)
         ? Column(
             mainAxisSize: MainAxisSize.min,
@@ -201,7 +202,12 @@ class RaftToast extends StatelessWidget {
             children: [
               copy,
               SizedBox(height: columnGap),
-              Row(mainAxisSize: MainAxisSize.min, children: trailing),
+              Wrap(
+                spacing: s.actions.columnGap ?? 16,
+                runSpacing: columnGap,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [?close, ?action],
+              ),
             ],
           )
         : Row(

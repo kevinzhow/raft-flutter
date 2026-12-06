@@ -404,4 +404,65 @@ void main() {
       expect(t.getRect(find.byType(RaftToast)).bottom, 844 - 16);
     });
   });
+
+  // A download toast on a narrow phone: the long title, the progress line and
+  // Cancel (plus the close mark) fit at every text size, top and bottom.
+  for (final placement in RaftToastPlacement.values) {
+    for (final width in [360.0, 320.0, 280.0]) {
+      for (final scale in [1.0, 1.3, 2.0, 3.1]) {
+        for (final withAction in [true, false]) {
+          testWidgets('${placement.name} ${width.toInt()}x800 at ${scale}x '
+              '${withAction ? 'with' : 'without'} an action stays inside', (
+            t,
+          ) async {
+            t.view
+              ..physicalSize = Size(width, 800)
+              ..devicePixelRatio = 1;
+            addTearDown(t.view.reset);
+            final controller = RaftToastController();
+            addTearDown(controller.dispose);
+            await t.pumpWidget(
+              MaterialApp(
+                theme: raftTheme(dark: false),
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                ),
+                home: Scaffold(
+                  body: RaftToastPortal(
+                    controller: controller,
+                    placement: placement,
+                  ),
+                ),
+              ),
+            );
+            controller.show(
+              'Downloading quarterly-report-with-a-long-name-final-v2.zip',
+              description: '12.3 / 45.6 MB · 27%',
+              dismissible: true,
+              actionLabel: withAction ? 'Cancel' : null,
+              onAction: withAction ? () {} : null,
+            );
+            await _motion(t);
+            expect(t.takeException(), isNull);
+            final toast = t.getRect(find.byType(RaftToast));
+            expect(toast.left, greaterThanOrEqualTo(0));
+            expect(toast.right, lessThanOrEqualTo(width));
+            final parts = [
+              find.byKey(const Key('toast-close')),
+              if (withAction) find.byKey(const Key('toast-action')),
+            ];
+            for (final part in parts) {
+              final rect = t.getRect(part);
+              expect(toast.left, lessThanOrEqualTo(rect.left + .5));
+              expect(toast.right, greaterThanOrEqualTo(rect.right - .5));
+            }
+            controller.clear();
+            await _motion(t);
+          });
+        }
+      }
+    }
+  }
 }
