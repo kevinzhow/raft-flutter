@@ -604,6 +604,40 @@ void main() {
     );
   });
 
+  testWidgets('while a move to the whole server is on its way, another '
+      'choice sends nothing and opens no dialog', (tester) async {
+    final gate = Completer<void>();
+    var moved = false;
+    client.answers[_viewerRoute] = (_) =>
+        moved ? viewerJson(home: {'kind': 'server'}) : viewerJson();
+    client.answers[_homeRoute] = (_) async {
+      await gate.future;
+      moved = true;
+      return viewerJson(home: {'kind': 'server'});
+    };
+    await open(tester);
+    await openShare(tester);
+    await tester.tap(scope);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Everyone in Dev').last);
+    await tester.pumpAndSettle();
+    // The same choice again, then the public one, while the first is held.
+    for (final choice in ['Everyone in Dev', 'Anyone with the link']) {
+      await tester.tap(scope);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(choice).last);
+      await tester.pumpAndSettle();
+    }
+    expect(client.requests.where((r) => r == _homeRoute), hasLength(1));
+    expect(find.byKey(const ValueKey('artifact-manage-dialog')), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: scope, matching: find.text('Everyone in Dev')),
+      findsOneWidget,
+    );
+  });
+
   for (final scale in [1.0, 3.1]) {
     testWidgets('a 360x800 phone at text scale $scale shows the whole panel '
         'without overflow', (tester) async {

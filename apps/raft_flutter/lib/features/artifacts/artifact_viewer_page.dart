@@ -1729,10 +1729,17 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     ];
   }
 
+  /// A move without a dialog is on its way to the server. Until it answers,
+  /// another choice from the Share panel's select is ignored: a second
+  /// POST, or a later answer landing after a newer one, would show a home
+  /// the Artifact no longer has.
+  bool _movingHome = false;
+
   Future<void> _changeVisibility(ArtifactHomeTarget target) async {
     final shown = data;
-    if (shown == null || !current) return;
+    if (shown == null || !current || _movingHome) return;
     if (shown.card.home.kind == 'conversation' && target.kind == 'server') {
+      _movingHome = true;
       try {
         final result = await ArtifactSharingApi(w.client)
             .move(shown.card.id, target);
@@ -1753,6 +1760,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         if (artifactStaleHomeRefusal(code)) {
           unawaited(_readHomeAgain(shown.card.id));
         }
+      } finally {
+        _movingHome = false;
       }
       return;
     }
