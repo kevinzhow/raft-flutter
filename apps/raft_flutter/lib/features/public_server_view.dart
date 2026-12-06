@@ -1218,21 +1218,22 @@ class _PublicServerViewState extends State<PublicServerView> {
     final message = authenticated
         ? "{server} is view only. You can read its public channels, but can't send messages here."
         : '{server} is view only. Create a Raft account to build a server of your own.';
-    // Web 1.24: a signed-in visitor who is not a member only reads.
+    // Web 1.24: a signed-in visitor who is not a member only reads. Create
+    // account comes first (PublicServerPage.tsx bottomBanner).
     final actions = authenticated
         ? const <Widget>[]
         : [
-            RaftPublicActionButton(
-              label: tr('Sign in'),
-              glyph: RaftGlyph.logIn,
-              accent: false,
-              onPressed: widget.onSignIn,
-            ),
             RaftPublicActionButton(
               label: tr('Create account'),
               glyph: RaftGlyph.userPlus,
               accent: true,
               onPressed: widget.onRegister,
+            ),
+            RaftPublicActionButton(
+              label: tr('Sign in'),
+              glyph: RaftGlyph.logIn,
+              accent: false,
+              onPressed: widget.onSignIn,
             ),
           ];
     final widths = panels;

@@ -321,39 +321,46 @@ void main() {
       );
     });
 
-    testWidgets('the banner keeps its copy and actions on one row', (t) async {
-      await _mount(t, _Client(translation: false), size: const Size(620, 900));
-      final banner = find.byKey(const ValueKey('public-server-bottom-action'));
-      expect(t.getSize(banner).width, 620);
-      // One row: the actions sit beside the copy, not under it. Measured on
-      // geometry, not on the banner height: since Web v1.24 retired Guest join
-      // a signed-out visitor always gets the 80-character view-only sentence
-      // (PublicServerPage.tsx:664-669, pages.publicServer.viewOnlyAnonymousBanner),
-      // which the Ahem test font wraps over several lines; Web keeps copy and
-      // actions on one row above ~400px (PublicServerPage.tsx:680-689).
-      final copy = t.getRect(
-        find.descendant(
-          of: banner,
-          matching: find.textContaining('is view only'),
-        ),
-      );
-      final buttons = [
-        for (final e
-            in find
-                .descendant(
-                  of: banner,
-                  matching: find.byType(RaftPublicActionButton),
-                )
-                .evaluate())
-          t.getRect(find.byWidget(e.widget)),
-      ];
-      expect(buttons, hasLength(2));
-      for (final b in buttons) {
-        expect(b.left, greaterThanOrEqualTo(copy.right));
-        expect(b.top, lessThan(copy.bottom));
-        expect(b.bottom, greaterThan(copy.top));
-      }
-    });
+    testWidgets(
+      'phone: the actions sit under the full-width copy, end aligned, Create account first',
+      (t) async {
+        // Web PublicServerPage.tsx bottomBanner on a phone: raft-ui's Banner
+        // grid puts BannerAction under the copy (`mt-2`, `justify-end`) below
+        // its 452px container query, the copy reads at full width in the
+        // root's 14px callout, and the padding is `max-sm:!px-3 !py-2`.
+        await _mount(
+          t,
+          _Client(translation: false),
+          size: const Size(390, 844),
+          channel: 'c1',
+        );
+        final banner = t.getRect(
+          find.byKey(const ValueKey('public-server-bottom-action')),
+        );
+        expect(banner.width, 390);
+        final copyFinder = find.textContaining('is view only');
+        final copy = t.getRect(copyFinder);
+        expect(copy.left, banner.left + 12);
+        expect(copy.width, 390 - 2 * 12);
+        expect(t.widget<Text>(copyFinder).style?.fontSize, 14);
+        final create = t.getRect(
+          find.widgetWithText(RaftPublicActionButton, 'Create account'),
+        );
+        final signIn = t.getRect(
+          find.widgetWithText(RaftPublicActionButton, 'Sign in'),
+        );
+        expect(create.top, copy.bottom + 8);
+        expect(
+          create.top < signIn.top || create.right <= signIn.left,
+          isTrue,
+          reason: 'Create account comes before Sign in',
+        );
+        // End aligned (the test font's wide glyphs may wrap the two buttons
+        // onto two runs; the last still ends at the content edge).
+        expect(signIn.right, banner.right - 12);
+        expect(banner.bottom, closeTo(signIn.bottom + 8, 0.5));
+      },
+    );
   });
 
   testWidgets(

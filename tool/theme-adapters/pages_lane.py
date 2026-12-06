@@ -63,9 +63,6 @@ _OPTIONS = {
     # builds them from the same SidebarRoot / SidebarHeader) or the page's own
     # column of a57b9dab.
     'publicServer.sidebar': 'shared',
-    # Bottom banner at sm and up: copy over the action row (v1.21.23 grid) or
-    # copy and actions on one row (a57b9dab).
-    'publicServer.banner': 'stacked',
     # Channel header icon of the public page: the yellow location sticker
     # (`iconTone="location"`, v1.21.23) or the neutral tile (a57b9dab).
     'publicServer.channelTile': 'sticker',

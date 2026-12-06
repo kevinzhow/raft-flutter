@@ -197,7 +197,6 @@ const Map<String, Set<String>> raftStructuralOptions = {
   'auth.links': {'underlined', 'hover'},
   'auth.fieldLabel': {'tokens', 'recipe'},
   'publicServer.sidebar': {'shared', 'legacy'},
-  'publicServer.banner': {'stacked', 'row'},
   'publicServer.channelTile': {'sticker', 'plain'},
   'panelTabs.style': {'sticker', 'underline'},
   'agentWorkspace.look': {'web23', 'legacy'},

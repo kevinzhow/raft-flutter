@@ -231,4 +231,122 @@ void main() {
     expect(find.byType(RaftMountedSidebarFrame), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  // Web PublicServerPage.tsx bottomBanner: raft-ui's Banner grid. The actions
+  // sit at the end of the copy's line, centred on it, while the content box is
+  // at least 452px wide and the copy fits beside them; otherwise they take
+  // their own row `mt-2` under the copy, end aligned.
+  group('bottom banner', () {
+    Widget banner(String message, {List<Widget>? actions}) => Align(
+      alignment: Alignment.bottomCenter,
+      child: RaftPublicBottomBanner(
+        message: message,
+        actions:
+            actions ??
+            [
+              RaftPublicActionButton(
+                label: 'Join',
+                glyph: RaftGlyph.userPlus,
+                accent: true,
+                onPressed: () {},
+              ),
+              RaftPublicActionButton(
+                label: 'Sign in',
+                glyph: RaftGlyph.logIn,
+                accent: false,
+                onPressed: () {},
+              ),
+            ],
+      ),
+    );
+    Rect rectOf(WidgetTester tester, String text) =>
+        tester.getRect(find.widgetWithText(RaftPublicActionButton, text));
+
+    testWidgets('desktop: a copy that fits keeps the actions on its line', (
+      tester,
+    ) async {
+      await mount(tester, banner('Read only.'));
+      final box = tester.getRect(
+        find.byKey(const ValueKey('public-server-bottom-action')),
+      );
+      final copy = tester.getRect(find.text('Read only.'));
+      final create = rectOf(tester, 'Join');
+      final signIn = rectOf(tester, 'Sign in');
+      expect(copy.left, box.left + 20);
+      expect(signIn.right, box.right - 20);
+      expect(create.right, lessThanOrEqualTo(signIn.left));
+      for (final b in [create, signIn]) {
+        expect(b.center.dy, closeTo(copy.center.dy, 0.5));
+        expect(b.left, greaterThan(copy.right));
+      }
+      // One line of copy, not a copy row over an action row.
+      expect(box.height, lessThan(copy.height + 2 * 16));
+    });
+
+    testWidgets(
+      'desktop: a copy too long for the line puts the actions under it',
+      (tester) async {
+        final long = List.filled(12, 'view only').join(' ');
+        await mount(tester, banner(long));
+        final box = tester.getRect(
+          find.byKey(const ValueKey('public-server-bottom-action')),
+        );
+        final copy = tester.getRect(find.text(long));
+        final signIn = rectOf(tester, 'Sign in');
+        expect(copy.width, box.width - 2 * 20);
+        expect(signIn.top, copy.bottom + 8);
+        expect(signIn.right, box.right - 20);
+      },
+    );
+
+    testWidgets(
+      'below 452px the actions take their own row even for a short copy',
+      (tester) async {
+        await mount(tester, banner('Read only.'), size: const Size(390, 844));
+        final box = tester.getRect(
+          find.byKey(const ValueKey('public-server-bottom-action')),
+        );
+        final copy = tester.getRect(find.text('Read only.'));
+        final signIn = rectOf(tester, 'Sign in');
+        expect(copy.left, box.left + 12);
+        expect(signIn.top, copy.bottom + 8);
+        expect(signIn.right, box.right - 12);
+        expect(
+          tester.widget<Text>(find.text('Read only.')).style?.fontSize,
+          14,
+        );
+      },
+    );
+
+    testWidgets('no actions: the copy alone, no action row', (tester) async {
+      await mount(
+        tester,
+        banner('Read only.', actions: const []),
+        size: const Size(390, 844),
+      );
+      final box = tester.getRect(
+        find.byKey(const ValueKey('public-server-bottom-action')),
+      );
+      final copy = tester.getRect(find.text('Read only.'));
+      expect(box.bottom, closeTo(copy.bottom + 8, 0.5));
+    });
+
+    for (final scale in [1.0, 3.1]) {
+      testWidgets('360x800 at text scale $scale does not overflow', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await mount(
+          tester,
+          banner(
+            'Raft Design is view only. Create a Raft account to build a '
+            'server of your own.',
+          ),
+          size: const Size(360, 800),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 }

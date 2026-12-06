@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'banner.dart';
+import 'banner_action_slot.dart';
+import 'banner_recipe.dart' show raftBannerSlots;
 import 'channel_header.dart' show raftCollapseWhitespace;
 import 'components.dart' show RaftConversationNavKind, RaftNavItem;
 import 'computer_surfaces.dart' show RaftPanelHeaderIconTile;
@@ -256,8 +258,12 @@ class RaftPublicChannelSidebar extends StatelessWidget {
 }
 
 /// The `bottomBanner`: an info Banner pinned under every column
-/// (`z-10 w-full shrink-0 !items-center rounded-none border-x-0 border-b-0
-/// !px-5`) with the copy and the action buttons.
+/// (`z-chrome w-full shrink-0 !items-center rounded-none border-x-0 border-b-0
+/// !px-5 max-sm:!px-3 max-sm:!py-2`) with the copy and the action buttons.
+/// The copy and the actions are raft-ui's Banner grid: the actions sit at the
+/// end of the copy's line while the banner is at least 452px wide and the copy
+/// fits beside them on one line; otherwise they take their own row under the
+/// full-width copy, end aligned.
 class RaftPublicBottomBanner extends StatelessWidget {
   const RaftPublicBottomBanner({
     super.key,
@@ -269,39 +275,38 @@ class RaftPublicBottomBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context), tokens = t.recipeTokens;
-    final recipe = RaftBannerRecipe.resolve(
-      status: RaftBannerRecipeStatus.info,
-      size: RaftBannerRecipeSize.sm,
-      states: t.recipeStates(
-        extra: {
-          'group/banner:data-size=sm',
-          'group/banner:data-status=info',
-          'has:>data-slot=banner-action',
-        },
+    // The Banner's own slots, as RaftBanner resolves them: `text-callout`
+    // (14/22 with a mouse from 768px), `sm` padding with room for a button.
+    final recipe = raftBannerSlots(
+      t,
+      RaftBannerRecipe.resolve(
+        status: RaftBannerRecipeStatus.info,
+        size: RaftBannerRecipeSize.sm,
+        states: t.recipeStates(
+          extra: {
+            'group/banner:data-size=sm',
+            'group/banner:data-status=info',
+            if (actions.isNotEmpty) 'has:>data-slot=banner-action',
+          },
+        ),
+        tokens: tokens,
       ),
-      tokens: tokens,
+      RaftBannerRecipeSize.sm,
+      RaftBannerRecipeStatus.info,
+      hasButton: actions.isNotEmpty,
     );
     final base = recipe.root.text(
       tokens,
       base: DefaultTextStyle.of(context).style,
     );
-    // `text-callout font-bold max-sm:text-footnote`.
-    final narrow = raftBreakpointWidth(context) < 640;
+    // The copy is a `font-bold` span in the description.
     final copy = Text(
       raftText(context, message),
       style: recipe.description
           .text(tokens, base: base)
-          .copyWith(
-            fontSize: narrow ? 12 : 14,
-            fontWeight: FontWeight.w700,
-            color: t.colors['foreground-banner-body'],
-          ),
+          .copyWith(fontWeight: FontWeight.w700),
     );
-    final buttons = Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: RaftSpace.x2,
-      children: actions,
-    );
+    final narrow = raftBreakpointWidth(context) < 640;
     return Semantics(
       key: const ValueKey('public-server-bottom-action'),
       container: true,
@@ -311,7 +316,6 @@ class RaftPublicBottomBanner extends StatelessWidget {
         tokens: tokens,
         width: double.infinity,
         applyText: false,
-        // `!px-5 max-sm:!px-3 max-sm:!py-2`.
         padding: EdgeInsets.zero,
         decorationOverride: (d) => d.copyWith(
           borderRadius: BorderRadius.zero,
@@ -320,10 +324,6 @@ class RaftPublicBottomBanner extends StatelessWidget {
               : d.border,
           boxShadow: const [],
         ),
-        // On phones the copy and the actions stay on one row (small text and
-        // small buttons): stacked, the banner was ~105px tall on a 390px phone.
-        // From sm up v1.21.23 stacks them (the action slot is `mt-2` under the
-        // description); the pre-theme looks kept the row (publicServer.banner).
         child: RaftBottomInsetSurface(
           avoidKeyboard: true,
           avoidSides: true,
@@ -331,39 +331,20 @@ class RaftPublicBottomBanner extends StatelessWidget {
             horizontal: narrow ? RaftSpace.x3 : RaftSpace.x5,
             vertical: narrow ? RaftSpace.x2 : recipe.root.padding.top,
           ),
-          child:
-              !narrow &&
-                  t.option('publicServer.banner', or: 'stacked') == 'stacked'
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    copy,
-                    const SizedBox(height: RaftSpace.x2),
-                    Align(alignment: Alignment.centerLeft, child: buttons),
-                  ],
-                )
+          child: actions.isEmpty
+              ? copy
+              // The `@min-[452px]` container query measures the content box.
               : LayoutBuilder(
-                  builder: (context, box) => Row(
+                  builder: (context, box) => RaftBannerBody(
+                    besideAllowed: box.maxWidth >= 452,
+                    gap: recipe.root.columnGap ?? RaftSpace.x2,
+                    belowGap: recipe.action.margin.top,
                     children: [
-                      Expanded(child: copy),
-                      const SizedBox(width: RaftSpace.x2),
-                      // The copy keeps at least 120px beside the actions; wider
-                      // actions (large text, long labels) shrink to fit instead
-                      // of squeezing the sentence into a tall one-word column.
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: box.maxWidth.isFinite
-                              ? (box.maxWidth - RaftSpace.x2 - 120).clamp(
-                                  0,
-                                  1e9,
-                                )
-                              : double.infinity,
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: buttons,
-                        ),
+                      copy,
+                      RaftBannerActionSlot(
+                        style: recipe.action,
+                        inline: true,
+                        children: actions,
                       ),
                     ],
                   ),
