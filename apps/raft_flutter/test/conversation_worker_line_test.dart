@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart' show RequestOptions;
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/agent_typing_store.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/conversation_worker_state.dart';
 import 'package:raft_flutter/features/worker_conversation_line.dart';
 import 'package:raft_flutter/features/worker_ended_record.dart';
@@ -541,6 +543,122 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
+
+    testWidgets('in a thread: the typing slot, the list end and the record', (
+      t,
+    ) async {
+      final (w, api) = (await t.runAsync(() => fixture('member')))!;
+      addTearDown(w.dispose);
+      const WorkerConversationTarget target = (
+        channelId: 'c1',
+        parentMessageId: 'parent',
+        taskId: null,
+      );
+      api.routes['POST /feature-flags/evaluate'] = (_) => {
+        'evaluations': [
+          {'key': 'worker_v1', 'enabled': true},
+        ],
+      };
+      api.routes['GET /conversations/worker-state'] = (_) => {
+        'states': [wire(channel: 'c1', parent: 'parent')],
+      };
+      api.routes['GET /channels/threads/followed'] = (_) => {'threads': []};
+      api.routes['GET /agents'] = (_) => [
+        {'id': _a1, 'name': 'sage', 'displayName': 'Sage', 'status': 'active'},
+      ];
+      api.routes['GET /servers/s1/members'] = (_) => [];
+      api.routes['GET /channels/unread'] = (_) => {'channels': {}};
+      w.messageDomain.ledger.switchServer('s1');
+      Map<String, dynamic> row(String id, int seq, String channel) => {
+        'id': id,
+        'channelId': channel,
+        'seq': seq,
+        'senderId': 'bob',
+        'senderType': 'user',
+        'senderName': 'Bob',
+        'content': '$id body',
+        'createdAt': '2026-12-01T10:00:00Z',
+      };
+      w.messageDomain.state.threadParent = RaftMessage(row('parent', 1, 'c1'));
+      w.threadChannelId = 'thread-c1';
+      const record = 'Worker w3 of @sage ended: finished after 12m.';
+      w.messageDomain.ledger.ingest([
+        row('reply', 2, 'thread-c1'),
+        {
+          ...row('end', 3, 'thread-c1'),
+          'messageType': 'system',
+          'systemSubtype': 'worker.ended',
+          'senderType': 'system',
+          'content': record,
+        },
+      ], expectedGeneration: w.messageDomain.ledger.generation);
+      w.messageDomain.visibleIds['thread-c1'] = {'reply', 'end'};
+      late final ConversationWorkerStates store;
+      await t.runAsync(() async {
+        store = ConversationWorkerStates.of(w)
+          ..now = () => at(const Duration(minutes: 12));
+        await w.services.entityDirectory.preload();
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        store.mount(target);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      });
+      addTearDown(() => store.unmount(target));
+      t.view.physicalSize = const Size(1200, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: RaftConversationSurface(
+              role: RaftConversationSurfaceRole.threadTimeline,
+              child: RaftChatView(controller: w, thread: true),
+            ),
+          ),
+        ),
+      );
+      await flush(t);
+      expect(find.byKey(const Key('worker-conversation-line')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Worker w3 of @sage is handling this · 12m'),
+        findsOneWidget,
+      );
+      // The list's end makes room for the line, as for typing.
+      final listEnd = find.byWidgetPredicate(
+        (widget) =>
+            widget is SizedBox && widget.height == raftAgentTypingListEnd,
+      );
+      expect(listEnd, findsOneWidget);
+      // The ended record is its own row and opens to its whole text.
+      expect(find.text(record), findsNothing);
+      await t.tap(find.byKey(const ValueKey('worker-ended-record-toggle')));
+      await t.pump();
+      expect(find.text(record), findsOneWidget);
+      // That agent starts typing: the typing line has the slot.
+      AgentTypingStore.of(w.client).receive(
+        const RaftEvent('agent:typing', {
+          'agentId': _a1,
+          'serverId': 's1',
+          'channelId': 'c1',
+          'parentMessageId': 'parent',
+          'callId': 'x',
+          'state': 'start',
+          'expiresAt': 0,
+        }),
+      );
+      await t.pump();
+      expect(find.byKey(const Key('worker-conversation-line')), findsNothing);
+      expect(find.text('Sage is typing…'), findsOneWidget);
+      expect(listEnd, findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      // The thread view's own reads (paced, in the fake zone) answer.
+      for (var i = 0; i < 5; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    });
 
     test('a worker.ended system message is the ended record', () {
       expect(
