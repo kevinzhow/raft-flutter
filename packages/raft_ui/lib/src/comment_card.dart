@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'dashed_rounded_border.dart';
@@ -95,7 +97,8 @@ class RaftCommentCard extends StatelessWidget {
 /// py-0.5`, a `h-[1.5px] flex-1 bg-brand` rule either side of the [label] in
 /// `font-mono text-mono-meta font-bold text-foreground`. A separator to
 /// assistive technology, read as its label. The label wraps before the rules
-/// give way: each keeps a tenth of the line.
+/// give way: each keeps a tenth of the line. On a line narrower than its two
+/// gaps (a panel folding away) the gaps shrink with it.
 class RaftCommentNewDivider extends StatelessWidget {
   const RaftCommentNewDivider({super.key, required this.label});
 
@@ -120,28 +123,32 @@ class RaftCommentNewDivider extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: RaftSpace.half),
           child: LayoutBuilder(
-            builder: (context, constraints) => Row(
-              spacing: RaftSpace.x2,
-              children: [
-                line,
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * .8 - 2 * RaftSpace.x2,
-                  ),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: t.scale(
-                      RaftTypeScale.monoMeta,
-                      mono: true,
-                      weight: FontWeight.w700,
-                      color: t.ui.foreground,
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final gap = math.min(RaftSpace.x2, width / 4);
+              return Row(
+                spacing: gap,
+                children: [
+                  line,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: math.max(0, width * .8 - 2 * gap),
+                    ),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: t.scale(
+                        RaftTypeScale.monoMeta,
+                        mono: true,
+                        weight: FontWeight.w700,
+                        color: t.ui.foreground,
+                      ),
                     ),
                   ),
-                ),
-                line,
-              ],
-            ),
+                  line,
+                ],
+              );
+            },
           ),
         ),
       ),
