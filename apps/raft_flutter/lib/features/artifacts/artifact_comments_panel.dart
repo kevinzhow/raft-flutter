@@ -918,6 +918,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
         ? _resolvedOpen
         : _searchResolvedOpen ?? true;
     return ListView(
+      key: const ValueKey('artifact-comments-list'),
       // The report sheet's handle needs its scroll position to move detents.
       controller: _discussionScroll,
       padding: const EdgeInsets.all(RaftSpace.x3),

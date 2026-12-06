@@ -260,7 +260,9 @@ void main() {
         40,
         scrollable: find
             .descendant(
-              of: find.byKey(const ValueKey('artifact-comments-panel')),
+              // The list, not the head: under larger text the panel head
+              // scrolls its own row too.
+              of: find.byKey(const ValueKey('artifact-comments-list')),
               matching: find.byType(Scrollable),
             )
             .first,
