@@ -17,6 +17,7 @@ import '../data/workspace_controller.dart';
 import '../platform/attachment_files.dart';
 import '../platform/native_sharing.dart';
 import 'attachment_image_loader.dart';
+import 'download_notices.dart';
 
 /// The authority of one operation: [alive] while the owner still shows the
 /// same attachment binding, [current] when it is also still authorized.
@@ -202,7 +203,12 @@ class AttachmentTransfers {
       channelId: ownerChannel,
     );
     if (job == null) throw const AttachmentDownloadCancelled();
-    final toast = _progressToast(job, notices);
+    final toast = showDownloadProgress(
+      notices,
+      job,
+      filename: name,
+      sizeBytes: (metadata['sizeBytes'] as num?)?.toInt(),
+    );
     try {
       await job.done;
     } finally {
@@ -216,46 +222,18 @@ class AttachmentTransfers {
     return file;
   }
 
-  /// `Downloading {file}` with `1.2 / 3.4 MB · 35%` and Cancel; it stays while
-  /// the transfer runs (Web DesktopDownloadToasts, `timeout: 0`).
-  RaftToastHandle? _progressToast(
-    AttachmentDownload job,
-    BuildContext? Function() notices,
-  ) {
+  /// `{file}` · `Saving…` while the downloaded file is written where the
+  /// person picked.
+  RaftToastHandle? _savingNotice(BuildContext? Function() notices) {
     final c = notices();
     final host = c == null ? null : RaftToastHost.maybeOf(c);
     if (c == null || host == null) return null;
-    final connecting = raftText(c, 'Connecting…');
-    final size = (metadata['sizeBytes'] as num?)?.toInt();
-    String detail() {
-      final now = job.progress.value;
-      final progress = RaftTransferProgress(
-        received: now?.received ?? 0,
-        total: now?.total,
-      ).withFallbackTotal(size);
-      final fraction = progress.fraction;
-      if (progress.waiting) return connecting;
-      return fraction == null
-          ? progress.sizeLabel
-          : '${progress.sizeLabel} · ${(fraction * 100).floor()}%';
-    }
-
-    final handle = host.show(
-      raftFormat(c, 'Downloading {file}', {'file': name}),
-      description: detail(),
+    return host.show(
+      name,
+      description: raftText(c, 'Saving…'),
       tone: RaftToastRecipeTone.info,
-      actionLabel: raftText(c, 'Cancel'),
-      onAction: job.cancel,
       duration: RaftToastController.untilClosed,
     );
-    void update() => handle.updateDescription(detail());
-    job.progress.addListener(update);
-    unawaited(
-      job.done
-          .then<void>((_) {}, onError: (Object _) {})
-          .whenComplete(() => job.progress.removeListener(update)),
-    );
-    return handle;
   }
 
   void _notify(
@@ -276,14 +254,15 @@ class AttachmentTransfers {
     );
   }
 
-  void _failed(BuildContext? Function() notices, Object error, String fallback,
-      String where) {
+  void _failed(
+    BuildContext? Function() notices,
+    Object error,
+    String fallback,
+    String where,
+  ) {
     final c = notices();
     if (c == null) return;
-    showRaftToast(
-      c,
-      userErrorText(error, fallback: fallback, where: where),
-    );
+    showRaftToast(c, userErrorText(error, fallback: fallback, where: where));
   }
 
   /// The original's bytes: the stored copy, else one on-demand fetch (the
@@ -389,10 +368,14 @@ class AttachmentTransfers {
         final destination = await files.chooseDestination(name, mime);
         if (destination == null || !current()) return;
         final stored = await _download(current, notices);
+        // Writing a big file into the picked place takes a while on Android
+        // (a document provider); the notice says so until it is written.
+        final writing = current() ? _savingNotice(notices) : null;
         try {
           if (!current()) return;
           await files.writeChosen(stored.file, destination);
         } finally {
+          writing?.dismiss();
           stored.release();
         }
         saved = destination;

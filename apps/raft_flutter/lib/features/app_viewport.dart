@@ -18,9 +18,12 @@ import 'display_language_follower.dart';
 import 'composer_send_key_setting.dart';
 import '../platform/system_bars.dart';
 import 'private_app_invite.dart';
+import 'download_notices.dart';
 
 /// Shared application viewport scopes. Navigation, account and update-service
-/// ownership stay above this presentation-only composition in the app root.
+/// ownership stay above this presentation-only composition in the app root;
+/// the one owner here is [AttachmentDownloadsHost] (downloads no workspace
+/// holds, which must outlive every page below it).
 Widget buildAppViewport({
   required GlobalKey screenshotKey,
   required WorkspaceController? workspace,
@@ -45,10 +48,12 @@ Widget buildAppViewport({
                 child: RaftToastHost(
                   child: KeyboardInsetGuard(
                     imeVisible: platformImeVisibility,
-                    child: PrivateAppInviteScope(
-                      coordinator: coordinator,
-                      onOpen: openLocation,
-                      child: child,
+                    child: AttachmentDownloadsHost(
+                      child: PrivateAppInviteScope(
+                        coordinator: coordinator,
+                        onOpen: openLocation,
+                        child: child,
+                      ),
                     ),
                   ),
                 ),

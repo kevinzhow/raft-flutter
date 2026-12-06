@@ -4,7 +4,6 @@
 // and stops without writing when the account or server changes.
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,76 +14,7 @@ import 'package:raft_flutter/features/attachment_view.dart';
 import 'package:raft_flutter/platform/attachment_files.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// A storage host that serves one body, honours `Range: bytes=N-` (206 with
-/// `Content-Range`), can hold the body after [holdAfter] bytes until [release]
-/// and can cut the first response after [cutAfter] bytes.
-class _Storage {
-  _Storage._(this.server);
-  final HttpServer server;
-  late Uint8List body;
-  int? holdAfter, cutAfter;
-  Completer<void> gate = Completer<void>();
-  final ranges = <String?>[];
-  final ifRanges = <String?>[];
-
-  static Future<_Storage> start(int length) async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final storage = _Storage._(server)
-      ..body = Uint8List.fromList([for (var i = 0; i < length; i++) i % 251]);
-    server.listen(storage._serve);
-    return storage;
-  }
-
-  Future<void> _serve(HttpRequest request) async {
-    final range = request.headers.value('range');
-    ranges.add(range);
-    ifRanges.add(request.headers.value('if-range'));
-    final response = request.response;
-    var start = 0;
-    final match = RegExp(r'^bytes=(\d+)-$').firstMatch(range ?? '');
-    if (match != null) start = int.parse(match[1]!);
-    response.headers.set('etag', '"v1"');
-    response.headers.set('accept-ranges', 'bytes');
-    if (start > 0) {
-      response.statusCode = 206;
-      response.headers.set(
-        'content-range',
-        'bytes $start-${body.length - 1}/${body.length}',
-      );
-    }
-    response.contentLength = body.length - start;
-    final rest = body.sublist(start);
-    final cut = ranges.length == 1 ? cutAfter : null;
-    if (cut != null) {
-      // Headers promise the whole body; the connection dies part way.
-      final socket = await response.detachSocket();
-      socket.add(rest.sublist(0, cut));
-      await socket.flush();
-      socket.destroy();
-      return;
-    }
-    final hold = holdAfter;
-    if (hold != null && start < hold) {
-      response.add(rest.sublist(0, hold - start));
-      await response.flush();
-      await gate.future;
-      response.add(rest.sublist(hold - start));
-    } else {
-      response.add(rest);
-    }
-    await response.close();
-  }
-
-  void release() {
-    if (!gate.isCompleted) gate.complete();
-  }
-
-  String url(String path) => 'http://127.0.0.1:${server.port}$path';
-  Future<void> close() async {
-    release();
-    await server.close(force: true);
-  }
-}
+import 'support/range_storage.dart';
 
 class _Client extends RaftClient {
   _Client(this.storage)
@@ -92,7 +22,7 @@ class _Client extends RaftClient {
         origin: 'https://example.invalid',
         sessionStore: MemorySessionStore(),
       );
-  final _Storage storage;
+  final RangeStorage storage;
   int signed = 0;
   @override
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
@@ -102,6 +32,17 @@ class _Client extends RaftClient {
     }
     if (path.contains('attachment-preview/enabled')) return {'enabled': true};
     return <String, dynamic>{};
+  }
+}
+
+/// Holds the write into the picked place until [gate] opens.
+class _HeldWrite extends AttachmentFiles {
+  _HeldWrite(this.gate, {super.pickDestination, super.stagingDirectory});
+  final Future<void> gate;
+  @override
+  Future<void> writeChosen(File source, String destination) async {
+    await gate;
+    await super.writeChosen(source, destination);
   }
 }
 
@@ -115,7 +56,7 @@ class _Pushes extends NavigatorObserver {
 
 class _Rig {
   _Rig(this.storage, this.client, this.w, this.cache, this.saved);
-  final _Storage storage;
+  final RangeStorage storage;
   final _Client client;
   final WorkspaceController w;
   final AttachmentDiskCache cache;
@@ -135,6 +76,7 @@ Future<_Rig> _mount(
   double textScale = 1,
   int? holdAfter,
   int? cutAfter,
+  Future<void>? writeGate,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -142,7 +84,7 @@ Future<_Rig> _mount(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final setup = await tester.runAsync(() async {
-    final storage = await _Storage.start(_length)
+    final storage = await RangeStorage.start(_length)
       ..holdAfter = holdAfter
       ..cutAfter = cutAfter;
     final root = await Directory.systemTemp.createTemp('raft-dl398-cache');
@@ -159,10 +101,12 @@ Future<_Rig> _mount(
     ..channel = RaftChannel({'id': 'channel', 'joined': true});
   w.channels = [w.channel!];
   final rig = _Rig(storage, client, w, cache, saved);
-  final files = AttachmentFiles(
-    pickDestination: (name, _) async => rig.destination(name).path,
-    stagingDirectory: () async => staging,
-  );
+  Future<String?> pick(String name, String _) async =>
+      rig.destination(name).path;
+  Future<Directory> stage() async => staging;
+  final files = writeGate == null
+      ? AttachmentFiles(pickDestination: pick, stagingDirectory: stage)
+      : _HeldWrite(writeGate, pickDestination: pick, stagingDirectory: stage);
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox());
     rig.card.dispose();
@@ -293,6 +237,34 @@ void main() {
     expect(find.text('Saved report.zip'), findsOneWidget);
     final bytes = await tester.runAsync(file.readAsBytes);
     expect(bytes, rig.storage.body);
+  });
+
+  _testWidgets('writing into the picked place says Saving… until it is done', (
+    tester,
+  ) async {
+    final write = Completer<void>();
+    final rig = await _mount(tester, writeGate: write.future);
+    await _tapCard(tester);
+    bool saving() => find
+        .descendant(
+          of: find.byType(RaftToastPortal),
+          matching: find.text('Saving…'),
+        )
+        .evaluate()
+        .isNotEmpty;
+    await _settle(tester, saving);
+    expect(saving(), isTrue);
+    expect(find.text('report.zip'), findsWidgets);
+    write.complete();
+    await _settle(
+      tester,
+      () => find.text('Saved report.zip').evaluate().isNotEmpty,
+    );
+    expect(saving(), isFalse);
+    expect(
+      await tester.runAsync(rig.destination('report.zip').readAsBytes),
+      rig.storage.body,
+    );
   });
 
   _testWidgets('a card shown again shows the running download\'s progress', (
