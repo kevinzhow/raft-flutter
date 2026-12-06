@@ -183,17 +183,20 @@ Future<void> _flush(WidgetTester t, [int rounds = 4]) async {
 
 Future<TaskSurfaceControllerProbe> _open(
   WidgetTester t,
-  WorkspaceController w,
-) async {
+  WorkspaceController w, {
+  Size size = const Size(1280, 900),
+}) async {
   t.view
     ..devicePixelRatio = 1
-    ..physicalSize = const Size(1280, 900);
+    ..physicalSize = size;
   addTearDown(t.view.reset);
+  addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
   // The page's store lives with the session; the test lets it go.
   addTearDown(() => TasksPageStore.of(w).dispose());
   await t.pumpWidget(
     MaterialApp(
       theme: raftTheme(),
+      builder: (context, child) => RaftTextScaling(child: child!),
       home: Scaffold(
         body: ResourceView(
           controller: w,
@@ -269,6 +272,86 @@ void main() {
       },
     );
   }
+
+  // Web TaskConversationDialog.tsx:119 / TaskConversationReadOnly.tsx: a
+  // task from before its channel became joint, seen from a participant
+  // server (`readOnlyReason`), reads its discussion here but takes no
+  // writes; where opening the discussion answers 403 there is nothing to
+  // read here at all: it stays on the host server.
+  Map<String, dynamic> historicalJoint(
+    Map<String, dynamic> task, {
+    bool facts = true,
+  }) => task
+    ..['channelType'] = 'joint'
+    ..['readOnlyReason'] = 'historical_joint_task'
+    ..['conversationChannelId'] = 'conv-host'
+    // The Source and Earlier discussion rows already overflow a 360 phone
+    // (RaftTaskPropertyLink); the phone runs look at the discussion only.
+    ..['hostMessageId'] = facts ? 'host-7' : null
+    ..['sourceMessageId'] = facts ? 'src' : null
+    ..['sourceRecorded'] = facts;
+  const readOnlyNotice =
+      'This task was created before other servers connected. Its discussion is read-only here.';
+  for (final size in [const Size(1280, 900), const Size(360, 800)]) {
+    testWidgets('a historical joint task whose discussion answers 403 says it '
+        'stays on the host server (${size.width.toInt()})', (t) async {
+      final (w, a, task) = (await t.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      historicalJoint(task, facts: size.width > 360);
+      a.routes['POST /tasks/task-7/conversation'] = (_) =>
+          (403, {'code': 'joint_task_read_only', 'error': 'Read-only here'});
+      await _open(t, w, size: size);
+      expect(t.takeException(), isNull);
+      expect(
+        a.calls.where((c) => c.path == '/tasks/task-7/conversation'),
+        hasLength(1),
+      );
+      expect(
+        find.byKey(const ValueKey('task-conversation-elsewhere')),
+        findsOneWidget,
+      );
+      expect(find.text('This discussion stays on the host server'), findsOne);
+      expect(
+        find.text(
+          'This task was created before other servers connected. Its discussion can only be read on the host server.',
+        ),
+        findsOne,
+      );
+      expect(find.text('No discussion in this task yet'), findsNothing);
+      expect(find.text(readOnlyNotice), findsOne);
+      expect(find.byType(RaftComposer), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('a historical joint task readable here keeps the read-only '
+      'notice in the composer\'s place', (t) async {
+    final (w, a, task) = (await t.runAsync(_fixture))!;
+    addTearDown(w.dispose);
+    historicalJoint(task);
+    a.routes['POST /tasks/task-7/conversation'] = (_) =>
+        (200, {'conversationChannelId': 'conv-local'});
+    a.routes['GET /messages/channel/conv-local'] = (_) =>
+        (200, {'messages': <dynamic>[]});
+    a.routes['POST /channels/conv-local/read'] = (_) => (200, {});
+    await _open(t, w);
+    expect(find.text(readOnlyNotice), findsOne);
+    expect(find.byType(RaftComposer), findsNothing);
+    expect(
+      find.byKey(const ValueKey('task-conversation-elsewhere')),
+      findsNothing,
+    );
+    // Its earlier discussion invites no first message here.
+    expect(find.text('No discussion in this task yet'), findsOne);
+    expect(
+      find.text(
+        "Its earlier discussion is in the replies of the message it came from. Write here to start the task's own.",
+      ),
+      findsNothing,
+    );
+    await _close(t);
+    await t.pumpWidget(const SizedBox());
+  });
 
   testWidgets('a task v2 task opens on its own conversation; the first send '
       'creates it', (t) async {

@@ -66,7 +66,7 @@ import 'private_route_guard.dart';
 import 'message_selection.dart';
 import 'system_message_grouping.dart';
 import 'task_conversation_surface.dart'
-    show isTaskDiscussionSubject, threadEmptyContent;
+    show isTaskDiscussionSubject, taskDiscussionComposer, threadEmptyContent;
 import 'task_handoff_notice.dart';
 import 'task_v2_mode.dart' show threadComposerHint;
 import 'copy_selection_links.dart';
@@ -3259,7 +3259,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       parent: threadParentTile(),
     );
     final (channelFooter, channelGraceBanner) = thread
-        ? (threadFooterWidget(), null)
+        ? (
+            taskDiscussionComposer(widget.threadParentSlot) ??
+                threadFooterWidget(),
+            null,
+          )
         : channelFooterWidgets();
     final aboveChannelComposer =
         !thread && channelFooter == null && !selection.active;

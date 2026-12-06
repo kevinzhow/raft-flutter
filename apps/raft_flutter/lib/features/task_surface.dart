@@ -260,7 +260,12 @@ class _SourceTaskSurfaceState extends State<SourceTaskSurface> {
           hideThreadParent: header != null,
           threadParentSlot: v2 == null || header == null
               ? header
-              : taskDiscussionSubject(context, o.task, header),
+              : taskDiscussionSubject(
+                  context,
+                  o.task,
+                  header,
+                  access: o.discussionAccess,
+                ),
           onTask: widget.onTask,
           onViewBilling: widget.onViewBilling,
         ),

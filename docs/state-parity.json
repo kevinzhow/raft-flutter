@@ -2157,6 +2157,17 @@
           "justification": "The task supplies its own EmptyState to the discussion timeline. The Tasks route mounts this state in the v1.24 detail-open cases."
         },
         {
+          "state": "empty",
+          "variant": "This discussion stays on the host server (historical joint task, discussion answers 403)",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "W45-13-03: Flutter draws Web TaskConversationEmptyState `elsewhere` with the read-only notice in the composer's place (task_v2_conversation_test, task_discussion_read_only_layout_test); no parity case captures a historical joint task yet.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
           "state": "error",
           "variant": "task gone (deleted / 404)",
           "web": "no",
@@ -52593,6 +52604,7 @@
         "owner": "Task conversation",
         "reason": "Selects the task discussion placeholder without the message timeline footer."
       },
+      "apps/raft_flutter/lib/features/task_conversation_surface.dart#function:taskDiscussionComposer": {"role": "entry_composition", "familyRefs": ["banner"], "owner": "W45-13", "reason": "Web TaskReadOnlyDiscussionNotice in ReadOnlyComposer (W45-13-03): hands the task discussion's composer stand-in, RaftChannelReadOnlyComposer with an info sm RaftBanner, to the shared discussion renderer."},
       "apps/raft_flutter/lib/features/task_conversation_surface.dart#function:threadEmptyContent": {
         "role": "entry_composition",
         "familyRefs": [],

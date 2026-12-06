@@ -13,6 +13,21 @@ import '../data/workspace_message_ingress.dart';
 import 'task_status_request.dart';
 import 'task_v2_mode.dart';
 
+/// Web TaskDiscussionAccess (TaskConversationReadOnly.tsx): what this server
+/// may do with a task's discussion.
+enum TaskDiscussionAccess {
+  /// Read it and write into it.
+  writable,
+
+  /// A task from before its channel became joint, seen from a participant
+  /// server (`readOnlyReason`): it reads here and nobody writes into it.
+  readOnly,
+
+  /// Such a task whose discussion answered 403: nothing to read on this
+  /// server, the discussion stays on the host server.
+  elsewhere,
+}
+
 /// Source taskModal owns a separate discussion identity, never the main or
 /// side-thread window. Its borrowed controller cannot tear down the session.
 class TaskSurfaceController extends ChangeNotifier {
@@ -181,6 +196,16 @@ class TaskSurfaceController extends ChangeNotifier {
   /// Which discussion [discussion] shows: the task's own conversation, or the
   /// thread of the message a message-keyed link named.
   bool discussionIsConversation = false;
+
+  /// The task whose discussion answered 403 here (Web `unreadable`).
+  String? _unreadable;
+  String get _discussionVisit => '${task['channelId']}:${task['id']}';
+
+  TaskDiscussionAccess get discussionAccess => task['readOnlyReason'] == null
+      ? TaskDiscussionAccess.writable
+      : _unreadable == _discussionVisit
+      ? TaskDiscussionAccess.elsewhere
+      : TaskDiscussionAccess.readOnly;
 
   /// Whether the reader follows the task's conversation.
   bool get followed => followOverride ?? task['conversationFollowed'] == true;
@@ -491,13 +516,25 @@ class TaskSurfaceController extends ChangeNotifier {
         channelId == null &&
         canonical is String &&
         canonical.isNotEmpty) {
+      final visit = _discussionVisit;
+      final generation = parent.client.generation, server = parent.server?.id;
+      bool pinned() =>
+          current &&
+          _discussionVisit == visit &&
+          generation == parent.client.generation &&
+          server == parent.server?.id;
       unawaited(() async {
         try {
           final data = await parent.client.post(
             '/tasks/${Uri.encodeComponent(id)}/conversation',
           );
+          if (!pinned()) return;
           final local = data is Map ? data['conversationChannelId'] : null;
           if (local is String && local.isNotEmpty) bindConversation(local);
+        } on RaftApiException catch (e) {
+          if (e.status != 403 || !pinned()) return;
+          _unreadable = visit;
+          changed();
         } catch (_) {
           // The conversation stays empty; a send creates or resolves it.
         }

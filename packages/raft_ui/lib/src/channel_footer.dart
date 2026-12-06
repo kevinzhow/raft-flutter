@@ -175,9 +175,12 @@ class RaftChannelJoinFooter extends StatelessWidget {
 /// `ReadOnlyComposer` (components/message/ReadOnlyComposer.tsx): the composer's
 /// stand-in where nobody can write: a disabled field that reads
 /// "Chat is unavailable", with no typing, attachments or send. ChatPanel shows
-/// it for a Lounge the viewer may read but not post in.
+/// it for a Lounge the viewer may read but not post in; a read-only task
+/// discussion shows it with its [notice] above (`gap-2`).
 class RaftChannelReadOnlyComposer extends StatelessWidget {
-  const RaftChannelReadOnlyComposer({super.key});
+  const RaftChannelReadOnlyComposer({super.key, this.notice});
+
+  final Widget? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -186,42 +189,59 @@ class RaftChannelReadOnlyComposer extends StatelessWidget {
       color: t.colors['layer-canvas'] ?? t.panel,
     );
     final radius = t.size('radius.container', fallback: 10);
-    return RaftBottomInsetSurface(
-      key: const ValueKey('channel-read-only-composer'),
-      decoration: decoration,
-      // `px-3 pt-2 pb-3`.
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.forbidden,
-        child: Semantics(
-          container: true,
-          textField: true,
-          enabled: false,
-          child: ConstrainedBox(
-            // `min-h-11`: the box is a minimum and grows with the text size.
-            constraints: const BoxConstraints(minHeight: 44),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: t.colors['fill-muted'],
-                borderRadius: BorderRadius.circular(radius),
-                border: Border.all(color: t.colors['line-hairline']!),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    raftText(context, 'Chat is unavailable'),
-                    style: t.scale(
-                      RaftTypeScale.body,
-                      color: t.colors['foreground-disabled'],
-                    ),
+    final field = MouseRegion(
+      cursor: SystemMouseCursors.forbidden,
+      child: Semantics(
+        container: true,
+        textField: true,
+        enabled: false,
+        child: ConstrainedBox(
+          // `min-h-11`: the box is a minimum and grows with the text size.
+          constraints: const BoxConstraints(minHeight: 44),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: t.colors['fill-muted'],
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: t.colors['line-hairline']!),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  raftText(context, 'Chat is unavailable'),
+                  style: t.scale(
+                    RaftTypeScale.body,
+                    color: t.colors['foreground-disabled'],
                   ),
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+    return RaftBottomInsetSurface(
+      key: const ValueKey('channel-read-only-composer'),
+      decoration: decoration,
+      // `px-3 pt-2 pb-3`.
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          if (notice case final notice?)
+            // In large text the notice scrolls in at most a quarter of the
+            // window instead of pushing the conversation off the screen.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height / 4,
+              ),
+              child: SingleChildScrollView(child: notice),
+            ),
+          field,
+        ],
       ),
     );
   }

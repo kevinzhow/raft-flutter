@@ -149,26 +149,68 @@ RaftTaskConversation taskConversation(
 }
 
 class _TaskDiscussionSubject extends StatelessWidget {
-  const _TaskDiscussionSubject({required this.head, required this.empty});
+  const _TaskDiscussionSubject({
+    required this.head,
+    required this.empty,
+    required this.composer,
+  });
 
   final Widget head, empty;
+
+  /// What stands in the composer's place, or null for the composer.
+  final Widget? composer;
 
   @override
   Widget build(BuildContext context) => head;
 }
 
+/// The task dialog's discussion (Web TaskConversationTimeline): [head] as its
+/// first row, the empty state for [access] (TaskConversationEmptyState), and
+/// where nobody writes from here, the read-only notice in the composer's place
+/// (TaskReadOnlyDiscussionNotice).
 Widget taskDiscussionSubject(
   BuildContext context,
   Map<String, dynamic> task,
-  Widget head,
-) {
+  Widget head, {
+  required TaskDiscussionAccess access,
+}) {
   final host = task['hostMessageId'];
+  final elsewhere = access == TaskDiscussionAccess.elsewhere;
   return _TaskDiscussionSubject(
     head: head,
+    composer: access == TaskDiscussionAccess.writable
+        ? null
+        : RaftChannelReadOnlyComposer(
+            notice: RaftBanner(
+              key: const ValueKey('task-conversation-read-only'),
+              status: RaftBannerRecipeStatus.info,
+              size: RaftBannerRecipeSize.sm,
+              glyph: RaftGlyph.info,
+              live: false,
+              description: raftText(
+                context,
+                'This task was created before other servers connected. Its discussion is read-only here.',
+              ),
+            ),
+          ),
     empty: RaftProductEmptyState(
-      key: const ValueKey('task-conversation-empty'),
-      title: raftText(context, 'No discussion in this task yet'),
-      description: host is String && host.isNotEmpty
+      key: ValueKey(
+        elsewhere ? 'task-conversation-elsewhere' : 'task-conversation-empty',
+      ),
+      title: raftText(
+        context,
+        elsewhere
+            ? 'This discussion stays on the host server'
+            : 'No discussion in this task yet',
+      ),
+      description: elsewhere
+          ? raftText(
+              context,
+              'This task was created before other servers connected. Its discussion can only be read on the host server.',
+            )
+          : host is String &&
+                host.isNotEmpty &&
+                access == TaskDiscussionAccess.writable
           ? raftText(
               context,
               "Its earlier discussion is in the replies of the message it came from. Write here to start the task's own.",
@@ -200,6 +242,10 @@ Widget threadEmptyContent(BuildContext context, Widget? subject) =>
 
 bool isTaskDiscussionSubject(Widget? subject) =>
     subject is _TaskDiscussionSubject;
+
+/// The composer's stand-in of a task discussion nobody writes into from here.
+Widget? taskDiscussionComposer(Widget? subject) =>
+    subject is _TaskDiscussionSubject ? subject.composer : null;
 
 /// A status or assignee write with the reason its popover collected (moving
 /// into Backlog, handing to someone else). False when the write failed.
