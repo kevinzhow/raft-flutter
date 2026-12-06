@@ -773,6 +773,30 @@ void main() {
       );
       await t.pump();
       expect(find.byKey(const Key('worker-conversation-line')), findsOneWidget);
+      // That agent types in the task conversation (server
+      // agentTypingTaskTarget: the conversation channel, no root message;
+      // Web `typingChannelId`): the typing line has the slot, then gives it
+      // back.
+      void typing(String state) => AgentTypingStore.of(w.client).receive(
+        RaftEvent('agent:typing', {
+          'agentId': _a1,
+          'serverId': 's1',
+          'channelId': 'task-c1',
+          'parentMessageId': null,
+          'taskId': 'k1',
+          'callId': 'task-call',
+          'state': state,
+          'expiresAt': 0,
+        }),
+      );
+      typing('start');
+      await t.pump();
+      expect(find.byKey(const Key('worker-conversation-line')), findsNothing);
+      expect(find.text('Sage is typing…'), findsOneWidget);
+      typing('end');
+      await t.pump();
+      expect(find.text('Sage is typing…'), findsNothing);
+      expect(find.byKey(const Key('worker-conversation-line')), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       for (var i = 0; i < 5; i++) {
         await t.runAsync(

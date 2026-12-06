@@ -195,6 +195,12 @@ typedef AgentTypingLineState = ({
 });
 
 (String?, String?) _scopeOf(WorkspaceController w, bool thread) {
+  // A task conversation (Web AuthenticatedThreadPanel `typingChannelId`):
+  // its agents type into the conversation channel itself, with no root
+  // message (server agentTypingTaskTarget).
+  if (thread && w.threadIdentity?.taskId != null) {
+    return (w.threadChannelId, null);
+  }
   final parent = thread ? w.presentedThreadParent : null;
   if (thread && parent == null) return (null, null);
   return (parent?.channelId ?? w.channel?.id, parent?.id);
