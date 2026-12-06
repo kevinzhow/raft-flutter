@@ -398,6 +398,23 @@ class _Rig {
     return seen;
   }
 
+  /// Scrolls the list away from the top and waits until held moves apply.
+  Future<void> scrollAway() async {
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+  }
+
+  /// Time for a move to apply and the list to settle.
+  Future<void> settle() async {
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> push(String name, Map<String, dynamic> payload) async {
     client.ingress.add(RaftEvent(name, payload));
     await frames(4);
@@ -640,5 +657,84 @@ void main() {
       'channel-x0',
     ]);
     expect(find.byType(RaftNewUpdatesButton), findsNothing);
+  });
+
+  // The pill counts every row that lands above the row the reader holds, not
+  // only the rows above the previous first row.
+  testWidgets('away from the top, a row that turns unread with an earlier '
+      'time than the rows that moved before it is counted', (tester) async {
+    final rig = _Rig(tester, width: 1440, rows: _longRows);
+    await rig.mount();
+    await rig.scrollAway();
+    final held = rig.visible();
+    await rig.live('x28', 129, minute: 2);
+    await rig.live('x29', 130, minute: 3);
+    await rig.settle();
+    expect(find.text('2 new updates'), findsOneWidget);
+    await rig.live('x27', 128, minute: 1);
+    await rig.settle();
+    expect(rig.visible(), held);
+    expect(find.text('3 new updates'), findsOneWidget);
+    await tester.tap(find.byType(RaftNewUpdatesButton));
+    await tester.pumpAndSettle();
+    expect(rig.order().take(4), [
+      'channel-x29',
+      'channel-x28',
+      'channel-x27',
+      'channel-x0',
+    ]);
+  });
+
+  testWidgets('away from the top, a refetch that surfaces a row at the same '
+      'time as the first row is counted', (tester) async {
+    final rig = _Rig(tester, width: 1440, rows: _longRows);
+    await rig.mount();
+    await rig.scrollAway();
+    final held = rig.visible();
+    await rig.live('x29', 130, minute: 1);
+    await rig.settle();
+    expect(find.text('1 new update'), findsOneWidget);
+    Map<String, dynamic> surfaced(Map<String, dynamic> row) {
+      final id = row['channelId'] as String;
+      final seq = int.parse(row['latestActivitySeq'] as String) + 1;
+      return {..._channel(id, seq, 10, unread: 1), 'lastMessageAt': _at(10, 1)};
+    }
+
+    final rows = _longRows();
+    rig.served = [
+      surfaced(rows[29]),
+      surfaced(rows[27]),
+      for (final row in rows)
+        if (row != rows[29] && row != rows[27]) row,
+    ];
+    await rig.push('rooms:joined', {});
+    await rig.settle();
+    expect(rig.visible(), held);
+    expect(find.text('2 new updates'), findsOneWidget);
+    await tester.tap(find.byType(RaftNewUpdatesButton));
+    await tester.pumpAndSettle();
+    expect(rig.order().take(3).toSet(), {
+      'channel-x29',
+      'channel-x27',
+      'channel-x0',
+    });
+  });
+
+  testWidgets('away from the top, a row that turns unread below the first row '
+      'but above the reader is counted', (tester) async {
+    final rig = _Rig(tester, width: 1440, rows: _longRows);
+    await rig.mount();
+    await rig.live('x0', 101, minute: 5);
+    await rig.settle();
+    await rig.scrollAway();
+    final held = rig.visible();
+    expect(held.keys, isNot(contains('channel-x1')));
+    await rig.live('x28', 129, minute: 1);
+    await rig.settle();
+    expect(rig.visible(), held);
+    expect(find.text('1 new update'), findsOneWidget);
+    await tester.tap(find.byType(RaftNewUpdatesButton));
+    await tester.pumpAndSettle();
+    expect(rig.order().take(3), ['channel-x0', 'channel-x28', 'channel-x1']);
   });
 }

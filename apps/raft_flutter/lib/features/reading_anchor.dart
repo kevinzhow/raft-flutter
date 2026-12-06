@@ -85,14 +85,16 @@ class RaftReadingAnchorController {
   /// Several rows can share one list item (the cards of one row of a grid);
   /// [order] then picks the first of them in the list's own order, the one a
   /// reader reads from, as a browser's scroll anchoring picks the first.
-  void captureVisibleRow(
+  ///
+  /// Returns the key of the row held, or null when none was.
+  String? captureVisibleRow(
     ScrollPosition position,
     bool Function(String rowKey) holdable, {
     int Function(String rowKey)? order,
   }) {
     final anchor = host;
     if (anchor == null || !anchor.attached || !position.hasViewportDimension) {
-      return;
+      return null;
     }
     final low = position.pixels,
         high = position.pixels + position.viewportDimension;
@@ -125,9 +127,11 @@ class RaftReadingAnchorController {
         partialAt = offset;
       }
     }
-    if (whole ?? partial case final row?) {
-      capture(row, position, rowKey: whole != null ? wholeKey : partialKey);
-    }
+    final row = whole ?? partial;
+    if (row == null) return null;
+    final rowKey = whole != null ? wholeKey : partialKey;
+    capture(row, position, rowKey: rowKey);
+    return rowKey;
   }
 
   void _declare(String rowKey, RenderBox row) => _declared[rowKey] = row;
