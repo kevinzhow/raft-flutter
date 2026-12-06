@@ -11,7 +11,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:raft_client/raft_client.dart' show RaftChannel;
+import 'package:raft_client/raft_client.dart'
+    show RaftChannel, UploadCancellation;
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/recipes.dart' show CssNum;
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart'
@@ -21,6 +22,7 @@ import '../../data/raft_location.dart';
 import '../../data/workspace_controller.dart';
 import '../../platform/attachment_files.dart';
 import '../../platform/macos_voice_over.dart';
+import '../../platform/native_sharing.dart';
 import '../channel_artifact_place.dart' show ChannelArtifactPlace;
 import '../channel_side_cards.dart' show ChannelSideCards;
 import '../channel_side_store.dart' show ChannelSideCard, ChannelSideStore;
@@ -54,6 +56,7 @@ import 'artifact_review_store.dart';
 import 'artifact_scope_chip.dart';
 import 'artifact_session.dart';
 import 'artifact_settled.dart';
+import 'artifact_share_panel.dart';
 import 'artifact_sharing_api.dart';
 import 'artifact_text.dart';
 import 'artifact_viewer_actions.dart';
@@ -95,6 +98,7 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
     this.voiceOver,
     this.hostScript,
     this.commentClock,
+    this.sharing,
   });
 
   final ArtifactSession session;
@@ -123,6 +127,10 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
   final ValueListenable<bool>? voiceOver;
   final Future<String> Function()? hostScript;
   final DateTime Function()? commentClock;
+
+  /// The system share sheet for Share's Share to other apps and Send as
+  /// file. Tests replace it; null: this device's, made on first use.
+  final NativeSharing? sharing;
 
   @override
   State<ArtifactWorkspaceViewer> createState() =>
@@ -161,6 +169,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     _data = value;
     _rememberRecent();
     _tellDetails();
+    if (value != null) _shareModel?.value = value;
   }
 
   bool unavailable = false, switching = false, failedLatest = false;
@@ -202,6 +211,15 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// [setState] after dispose. Both are null exactly while it is closed.
   RaftPresentedRoute<void>? detailsSheet;
   ValueNotifier<ArtifactDetails>? _detailsModel;
+
+  /// The open Share panel and the data it shows, held as [detailsSheet] is.
+  RaftPresentedRoute<void>? shareSheet;
+  ValueNotifier<ArtifactViewerData>? _shareModel;
+
+  /// This device's share sheet, made on first use, and the private copy
+  /// Send as file last handed to it (dropped with the viewer).
+  NativeSharing? _ownSharing;
+  SharedFileLease? _sharedLease;
 
   /// Who is here now and who has read this Artifact: the answer of the one
   /// read, made each time the Details opens, and kept after it closes so the
@@ -512,6 +530,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     }
     _removeReportSheet();
     _removeDetailsSheet();
+    _removeShareSheet();
+    unawaited(_sharedLease?.dispose());
+    unawaited(_ownSharing?.dispose());
     poll?.dispose();
     viewerSession.removeListener(_discussionAvailability);
     review?.dispose();
@@ -1562,23 +1583,20 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           menuComments != null ||
           menuDetails != null)
         const RaftMenuEntry.separator(),
+      // Web ArtifactViewerMenu's share group: Share (who can open it, Send to
+      // conversation and the rest), then Copy link.
+      RaftMenuEntry(
+        label: tr('Share'),
+        glyph: RaftGlyph.share,
+        onPressed: () => unawaited(_openShare()),
+      ),
       RaftMenuEntry(
         label: tr('Copy link'),
         glyph: RaftGlyph.link,
         onPressed: () => unawaited(actions.copyLink(context, card)),
       ),
-      RaftMenuEntry(
-        label: tr('Send to conversation'),
-        glyph: RaftGlyph.forward,
-        onPressed: () => unawaited(_forward(card)),
-      ),
-      if (!widget.inCollection) ?rename,
       if (!widget.inCollection)
-        RaftMenuEntry(
-          label: tr('Who can see it'),
-          glyph: artifactScopeGlyph(card.home),
-          onPressed: () => unawaited(_manage(ArtifactManageAction.visibility)),
-        )
+        ?rename
       else if (_visibilityChoices(context, data) case final choices
           when choices.isNotEmpty)
         RaftMenuEntry(
@@ -1731,12 +1749,15 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     await _manage(ArtifactManageAction.visibility, initialTarget: target);
   }
 
-  Future<void> _manage(
+  /// The rename or move dialog; what the server answered once saved, shown
+  /// here already, else null.
+  Future<ArtifactViewerData?> _manage(
     ArtifactManageAction action, {
     ArtifactHomeTarget? initialTarget,
+    bool embed = false,
   }) async {
     final before = data;
-    if (before == null) return;
+    if (before == null) return null;
     final original = before.originalConversationId;
     final result = await showArtifactManageDialog(
       context,
@@ -1748,8 +1769,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       current: () => current,
       serverName: w.server?.name,
       conversationName: original == null ? null : w.channelById(original)?.name,
+      embed: embed,
     );
     if (result != null) _applyManageResult(result);
+    return result;
   }
 
   void _applyManageResult(ArtifactViewerData result) {
@@ -1792,6 +1815,161 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       raftText(context, 'Sent'),
       tone: RaftToastRecipeTone.success,
     );
+  }
+
+  /// Share's system rows are offered where the share sheet is.
+  bool get _systemSharing =>
+      widget.sharing?.supported ?? NativeSharing.platformSupported;
+  NativeSharing get _sharing =>
+      widget.sharing ?? (_ownSharing ??= NativeSharing());
+
+  /// Web ArtifactShareMenu: one panel for who can open it and every way of
+  /// passing it on, opened from ⋯.
+  Future<void> _openShare() async {
+    final shown = data;
+    if (shown == null || shareSheet != null) return;
+    final model = ValueNotifier(shown);
+    final route = artifactShareRoute(
+      context,
+      data: model,
+      panel: (value) => ArtifactSharePanel(
+        data: value,
+        serverName: w.server?.name,
+        originalConversationName: switch (value.originalConversationId) {
+          final id? => w.channelById(id)?.name,
+          null => null,
+        },
+        embedOrigin: deployment?.embedOrigin,
+        systemSharing: _systemSharing,
+        onCopyLink: () => _copyText(actions.addressOf(value.card).toString()),
+        onSend: () {
+          // Web closes Share, then opens the send dialog.
+          _removeShareSheet();
+          unawaited(_forward(value.card));
+        },
+        onMove: (target) => unawaited(_changeVisibility(target)),
+        onCopyEmbed: _copyEmbed,
+        onShareLink: () => _shareLink(value.card),
+        onSendFile: _sendFile,
+      ),
+    );
+    _shareModel = model;
+    shareSheet = route;
+    await Navigator.of(context, rootNavigator: true).push(route);
+    if (identical(shareSheet, route)) _removeShareSheet();
+  }
+
+  /// Takes the Share panel away, as [_removeDetailsSheet] does the Details.
+  void _removeShareSheet() {
+    final route = shareSheet;
+    shareSheet = null;
+    _shareModel?.dispose();
+    _shareModel = null;
+    if (route == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route.isActive) route.navigator?.removeRoute(route);
+    });
+  }
+
+  /// Copies [text] for a row that then says Copied; a copy the system
+  /// refused says so (Web `copyFailed`).
+  Future<bool> _copyText(String text) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      return true;
+    } catch (_) {
+      if (mounted) showRaftToast(context, raftText(context, "Couldn't copy"));
+      return false;
+    }
+  }
+
+  /// Web `embedInPanel`: a public Artifact's code is copied at once. Any other
+  /// asks to turn link sharing on, and the code is copied only once the
+  /// server answered that it is on, for the Artifact still shown here.
+  Future<bool> _copyEmbed(ArtifactEmbedOffer offer, String code) async {
+    if (offer == ArtifactEmbedOffer.copy) return _copyText(code);
+    final id = data?.card.id;
+    if (id == null || !current) return false;
+    final moved = await _manage(
+      ArtifactManageAction.visibility,
+      initialTarget: const ArtifactHomeTarget.public(),
+      embed: true,
+    );
+    if (moved == null ||
+        moved.card.home.kind != 'public' ||
+        !current ||
+        data?.card.id != id ||
+        !await _copyText(code) ||
+        !mounted) {
+      return false;
+    }
+    showRaftToast(
+      context,
+      raftText(context, 'Embed code copied.'),
+      tone: RaftToastRecipeTone.success,
+    );
+    return false;
+  }
+
+  /// Share to other apps: the address, as Copy link copies it, to the
+  /// system share sheet (Web `navigator.share({title, url})`).
+  Future<void> _shareLink(ArtifactCard card) async {
+    if (!current) return;
+    try {
+      await _sharing.shareText(
+        actions.addressOf(card).toString(),
+        title: card.title,
+      );
+    } catch (_) {
+      if (mounted && current) {
+        showRaftToast(context, raftText(context, 'Share failed'));
+      }
+    }
+  }
+
+  /// Send as file: the version's one file read now, on the press, then a
+  /// private copy of it to the system share sheet. Everything stops where
+  /// the panel went ([cancel]), the account, server or session changed, or
+  /// another version or Artifact is shown.
+  Future<void> _sendFile(ArtifactFile file, UploadCancellation cancel) async {
+    final card = data?.card;
+    if (card == null || !current) return;
+    final authority = workspaceAuthority(w);
+    bool still() =>
+        current &&
+        !cancel.cancelled &&
+        workspaceAuthority(w) == authority &&
+        data?.card.id == card.id &&
+        data?.card.version == card.version;
+    final sharing = _sharing;
+    try {
+      final bytes = await actions.readFile(
+        card,
+        file,
+        cancellation: cancel,
+        alive: still,
+        limit: artifactShareMaxBytes,
+      );
+      if (bytes == null || !still()) return;
+      final lease = await sharing.prepareBytes(
+        bytes,
+        filename: file.name,
+        authorized: still,
+      );
+      if (lease == null) return;
+      if (!still()) {
+        await lease.dispose();
+        return;
+      }
+      final previous = _sharedLease;
+      _sharedLease = lease;
+      unawaited(previous?.dispose());
+      await sharing.shareFile(lease, artifactMimeType(file.name));
+    } catch (_) {
+      if (mounted && still()) {
+        showRaftToast(context, raftText(context, 'Share failed'));
+      }
+    }
   }
 
   Future<void> _openOrigin(ArtifactOrigin origin) async {

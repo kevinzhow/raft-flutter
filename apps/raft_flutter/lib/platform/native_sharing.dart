@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -121,7 +122,7 @@ class NativeSharing {
        _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory,
        _stagingDirectory = stagingDirectory ?? cacheStagingDirectory,
        _ios = ios ?? Platform.isIOS,
-       supported = supported ?? (Platform.isAndroid || Platform.isIOS) {
+       supported = supported ?? platformSupported {
     inbox = IncomingShareInbox(
       incomingDirectory ?? _incomingDirectory,
       _readContent,
@@ -157,6 +158,12 @@ class NativeSharing {
       });
     }
   }
+
+  /// The hosts with a share sheet bridge (`app.raft/sharing`): Android and
+  /// iOS. Desktop hosts and the web have none.
+  static bool get platformSupported =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
   int _copyIds = 0;
   final _copyProgress = <int, void Function(int)>{};
   late final IncomingShareInbox inbox;
@@ -352,6 +359,22 @@ class NativeSharing {
     await channel.invokeMethod<void>('share', {
       'path': lease.file.path,
       'mimeType': mimeType,
+    });
+  }
+
+  /// Hands [text] (a link) to the system share sheet; [title] names the
+  /// Android chooser. Both hosts' `share` take text where no file is given.
+  Future<void> shareText(String text, {String? title}) async {
+    if (!supported || text.isEmpty) {
+      throw PlatformException(
+        code: 'unsupported',
+        message: 'System sharing is unavailable on this platform.',
+      );
+    }
+    await channel.invokeMethod<void>('share', {
+      'text': text,
+      'mimeType': 'text/plain',
+      'title': ?title,
     });
   }
 

@@ -33,9 +33,14 @@ class ArtifactFakeClient extends RaftClient {
   @override
   bool get signedIn => true;
 
+  /// The deployment's `artifactsEmbedOrigin`; null: embeds are off.
+  String? embedOrigin;
+
   @override
-  Future<RaftClientConfig> clientConfig() async =>
-      const RaftClientConfig(appHosts: ['app.raft.build']);
+  Future<RaftClientConfig> clientConfig() async => RaftClientConfig(
+    appHosts: const ['app.raft.build'],
+    artifactsEmbedOrigin: embedOrigin,
+  );
 
   @override
   Future<dynamic> request(

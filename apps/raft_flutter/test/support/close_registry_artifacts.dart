@@ -145,6 +145,33 @@ const artifactSurfaces = <CloseSurface>[
     status: 'approved',
     fix: "Placement approved by Kevin in place of Web's title popover: a bottom sheet below 768 and a 420px dialog card from 768, opened from the head's info button or from ⋯ where the head folds it. A modal surface adds the X, system back and (sheet) a drag down. The scrim press is Web's outside press.",
   ),
+  CloseSurface(
+    'artifact-share',
+    kind: SurfaceKind.dialog,
+    web: "ArtifactShareMenu.tsx:443-471,479-551: the head's Share button (or ⋯ → Share on a narrow phone head) opens a 320px non-modal Popover on desktop, closed by Escape, an outside press and useCloseOnExternalLeave; on a phone a bottom Drawer, closed by its scrim, a drag down and Escape.",
+    webOutside: WebOutside.closes,
+    phone: {
+      Affordance.x,
+      Affordance.esc,
+      Affordance.scrim,
+      Affordance.systemBack,
+      Affordance.drag,
+    },
+    fold: {
+      Affordance.x,
+      Affordance.esc,
+      Affordance.scrim,
+      Affordance.systemBack,
+    },
+    desktop: {
+      Affordance.x,
+      Affordance.esc,
+      Affordance.scrim,
+      Affordance.systemBack,
+    },
+    files: ['lib/features/artifacts/artifact_share_panel.dart'],
+    fix: "Placed as artifact-details is: a bottom sheet below 768 and a 320px dialog card from 768, opened from ⋯ → Share. The modal surface adds the X and system back; the scrim press is Web's outside press, the drag down the Drawer's.",
+  ),
 ];
 
 const artifactDiscussionSurfaces = <CloseSurface>[

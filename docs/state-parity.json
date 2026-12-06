@@ -5803,6 +5803,41 @@
       ]
     },
     {
+      "id": "artifact.share",
+      "title": "Workspace Artifact Share panel",
+      "webEntry": "packages/web/src/apps/artifacts/ArtifactShareMenu.tsx (Web 1.45.0)",
+      "flutterEntry": "apps/raft_flutter/lib/features/artifacts/artifact_share_panel.dart",
+      "states": [
+        {
+          "state": "loading",
+          "variant": "Send as file is reading the version's file",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "Both clients disable the Send as file row while its bytes are read (ArtifactShareMenu.tsx:409 `disabled={sendFileDisabled}`). Web reads them when the phone sheet opens, because Safari only shares inside the click's user activation (ArtifactShareMenu.tsx:213-240); the native share sheet has no such rule, so this app reads on the press instead and never downloads a file nobody asked to send. The row is disabled from the press until the share sheet opens; closing the panel, another server or another version shown stops the read and shares nothing (artifact_share_system_test.dart)."
+        },
+        {
+          "state": "error",
+          "variant": "a copy, a share or link sharing fails",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "No state of the panel: Web says it in a toast and the panel stays as it was (`message.share.failed` for Share to other apps and Send as file, `artifacts.frame.copyFailed` for a refused copy, the home refusal for link sharing; ArtifactShareMenu.tsx:251-275, ArtifactViewerMenu.tsx:345-361). This app shows the same toasts ('Share failed', \"Couldn't copy\") and the move dialog's own refusal line; a refused link sharing copies no embed code in either client."
+        },
+        {
+          "state": "empty",
+          "variant": "rows the Artifact or the device does not offer",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "Rows that do not apply are absent, never disabled or empty: Copy embed code needs an embed origin, a framed kind and a public Artifact or a reader who may make it public (artifactEmbed.ts:48 offersEmbed); Share to other apps and Send as file need the system share sheet (Web: a phone with navigator.share; here Android and iOS, the `app.raft/sharing` hosts), and Send as file a single non-HTML file of at most 50 MB of the reader's own server (artifactShareFile.ts:32). Who can open turns into a line ('<audience> can open') with the reason where there is nowhere to move it (ArtifactShareMenu.tsx:338-352). Send to conversation is always there here: Web gives another server's reader Fork in Raft (the same dialog) in its header instead, which this app does not have."
+        }
+      ]
+    },
+    {
       "id": "artifact.delete",
       "title": "Delete Artifact confirmation",
       "webEntry": "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx",
@@ -53251,6 +53286,95 @@
         "owner": "WP-ART3",
         "reason": "Mounts the existing comments panel in the Drawer on compact layouts. The Drawer family has no canonical binding in the registry yet."
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_share_panel.dart#class:ArtifactSharePanel": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "select",
+          "list_row"
+        ],
+        "owner": "W45-11-02",
+        "reason": "Web v1.45 ArtifactShareMenu `SharePanelBody`: a RaftField with the RaftSelectField of where it may move (or the read-only line and its reason), a RaftSeparator, then entry RaftListRows for Copy link, Send to conversation, Copy embed code, Share to other apps and Send as file."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_share_panel.dart#class:_ArtifactSharePanelState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "select",
+          "list_row"
+        ],
+        "owner": "W45-11-02",
+        "reason": "Holds the 1.5 s Copied mark (Web COPIED_FEEDBACK_MS) and Send as file's read, cancelled when the panel goes."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_share_panel.dart#method:ArtifactSharePanel.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-02"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_share_panel.dart#method:_ArtifactSharePanelState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-11-02",
+        "reason": "Web v1.45 ArtifactShareMenu `SharePanelBody`: a RaftField with the RaftSelectField of where it may move (or the read-only line and its reason), a RaftSeparator, then entry RaftListRows for Copy link, Send to conversation, Copy embed code, Share to other apps and Send as file."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_share_panel.dart#method:_ArtifactSharePanelState.row": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-11-02",
+        "reason": "One entry RaftListRow (ListRow variant entry) with its RaftListRowIcon and title, as Web's share rows."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_share_panel.dart#method:_ArtifactSharePanelState.who": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "select"
+        ],
+        "owner": "W45-11-02",
+        "reason": "Who can open: RaftField over RaftSelectField with the homes' icons and descriptions (Web ScopeSelect), or the scope glyph and '<audience> can open' with the reason as the field's description."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_share_panel.dart#function:artifactShareRoute": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-11-02",
+        "reason": "The Share surface through raftFormRoute: RaftDialog.card titled Share, a sheet below 768 and a 320px card from 768, over the viewer's data."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._openShare": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-11-02",
+        "reason": "Pushes artifactShareRoute from ⋯ → Share and keeps it, with the data it shows, so it goes with the viewer."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._copyText": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-02",
+        "reason": "Copies the link or the embed code for Share's rows; a refused copy says Couldn't copy in a toast."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._copyEmbed": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-11-02",
+        "reason": "Share's Copy embed code: copies at once when public, else opens the manage dialog's Turn on link sharing? (embed body) and copies once the server answered public, with the Embed code copied. toast."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._shareLink": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-02",
+        "reason": "Share to other apps: the address to the system share sheet; a failure says Share failed in a toast."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._sendFile": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-02",
+        "reason": "Send as file: reads the one file on the press, fenced by the session, server, client generation and version shown, then shares a private copy; a failure says Share failed in a toast."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._changeVisibility": {
         "role": "entry_composition",
         "familyRefs": [
@@ -59635,6 +59759,17 @@
         "mountStatus": "unresolved",
         "reason": "W45-11-05 Artifact details surface of the viewer (Web v1.45 `ArtifactDetailsTitle`); a sheet below 768 and a dialog card from 768 through raftFormRoute, which the viewer pushes and keeps so the surface goes with it; widget tests cover it, no real-entry capture acceptance is inferred."
       },
+      "screen:artifact.share": {
+        "owner": "Artifact viewer",
+        "kind": "dialog",
+        "lifecycleScreenId": "artifact.share",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_share_panel.dart#function:artifactShareRoute",
+          "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._openShare"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "W45-11-02 the Artifact's Share panel (Web v1.45 `ArtifactShareMenu`): a sheet below 768 and a 320px dialog card from 768 through raftFormRoute, opened from the viewer's ⋯ and kept by the viewer so it goes with it; widget tests cover it, no real-entry capture acceptance is inferred."
+      },
       "surface:ArtifactViewerActions.setSettled": {
         "owner": "Artifact viewer",
         "kind": "dialog",
@@ -60903,6 +61038,42 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "Dispatches the Viewer visibility action to the management flow or shows a toast if a direct move fails."
+      },
+      "surface:apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._copyText": {
+        "owner": "W45-11-02",
+        "kind": "surface_factory",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._copyText"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Copies the link or the embed code for Share's rows; a refused copy says Couldn't copy in a toast."
+      },
+      "surface:apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._copyEmbed": {
+        "owner": "W45-11-02",
+        "kind": "surface_factory",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._copyEmbed"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Share's Copy embed code: copies at once when public, else opens the manage dialog's Turn on link sharing? (embed body) and copies once the server answered public, with the Embed code copied. toast."
+      },
+      "surface:apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._shareLink": {
+        "owner": "W45-11-02",
+        "kind": "surface_factory",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._shareLink"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Share to other apps: the address to the system share sheet; a failure says Share failed in a toast."
+      },
+      "surface:apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._sendFile": {
+        "owner": "W45-11-02",
+        "kind": "surface_factory",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._sendFile"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Send as file: reads the one file on the press, fenced by the session, server, client generation and version shown, then shares a private copy; a failure says Share failed in a toast."
       },
       "surface:apps/raft_flutter/lib/features/artifacts/artifact_review_batch_bar.dart#method:_ArtifactReviewBatchBarState._send": {
         "owner": "Artifact discussion",

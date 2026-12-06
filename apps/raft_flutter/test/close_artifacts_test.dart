@@ -95,6 +95,19 @@ void main() {
             : null,
       );
     },
+    'artifact-share': (t, size) async {
+      await _openViewerAction(t, size, 'Share');
+      final panel = find.byKey(const ValueKey('artifact-share-panel'));
+      final sheet = size.width < RaftLayoutMetrics.desktopBreakpoint;
+      return SurfaceProbe(
+        isOpen: () => _viewerChildIsOpen(panel),
+        x: find.descendant(of: panel, matching: anyX),
+        scrim: const Offset(6, 6),
+        dragHandle: sheet
+            ? find.byKey(const ValueKey('raft-sheet-handle'))
+            : null,
+      );
+    },
   };
   registerCloseTests(artifactSurfaces, harness);
   registerNoScrimTests(artifactSurfaces, harness);

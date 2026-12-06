@@ -5,6 +5,7 @@
 // ArtifactViewerMenu.tsx} at v1.24.0-source.1.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -142,6 +143,31 @@ class ArtifactViewerActions {
         );
       },
     );
+  }
+
+  /// The bytes of [file] of the version [card] shows, for Send as file. Null
+  /// once [alive] says the read is no longer wanted (the read stops there);
+  /// a file over [limit] bytes is an error.
+  Future<Uint8List?> readFile(
+    ArtifactCard card,
+    ArtifactFile file, {
+    required UploadCancellation cancellation,
+    required bool Function() alive,
+    required int limit,
+  }) async {
+    final body = await api.client.getStream(
+      ArtifactPaths.file(card.id, file.path, card.version),
+      cancellation: cancellation,
+    );
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in body.stream) {
+      if (!alive()) return null;
+      if (bytes.length + chunk.length > limit) {
+        throw const FormatException('The file is too large to share.');
+      }
+      bytes.add(chunk);
+    }
+    return alive() ? bytes.takeBytes() : null;
   }
 
   /// The Artifact's address: pinned when the card is (Web `artifactUrl`).

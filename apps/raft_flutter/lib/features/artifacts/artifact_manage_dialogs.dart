@@ -21,6 +21,7 @@ Future<ArtifactViewerData?> showArtifactManageDialog(
   String? serverName,
   ArtifactHomeTarget? initialTarget,
   bool opaqueHost = false,
+  bool embed = false,
 }) => showRaftDialog<ArtifactViewerData>(
   context: context,
   barrierDismissible: false,
@@ -33,6 +34,7 @@ Future<ArtifactViewerData?> showArtifactManageDialog(
     conversationName: conversationName,
     serverName: serverName,
     initialTarget: initialTarget,
+    embed: embed,
   ),
 );
 
@@ -46,6 +48,7 @@ class ArtifactManageDialog extends StatefulWidget {
     this.conversationName,
     this.serverName,
     this.initialTarget,
+    this.embed = false,
   });
 
   final ArtifactSharingApi api;
@@ -54,6 +57,10 @@ class ArtifactManageDialog extends StatefulWidget {
   final bool Function() current;
   final String? conversationName, serverName;
   final ArtifactHomeTarget? initialTarget;
+
+  /// Turning link sharing on for Share's Copy embed code: the body also says
+  /// the code is copied once it is on (Web `WidenPublicConfirmation embed`).
+  final bool embed;
 
   @override
   State<ArtifactManageDialog> createState() => _ArtifactManageDialogState();
@@ -285,7 +292,9 @@ class _ArtifactManageDialogState extends State<ArtifactManageDialog> {
               if (target?.kind == 'public')
                 RaftDialogDescription(
                   text(
-                    "Anyone with the link can view it, and it won't show up in search engines.",
+                    widget.embed
+                        ? "Anyone with the link can view it, and it won't show up in search engines. The embed code is copied once link sharing is on."
+                        : "Anyone with the link can view it, and it won't show up in search engines.",
                   ),
                 ),
               if (previewing) Text(text('Checking who would lose access…')),

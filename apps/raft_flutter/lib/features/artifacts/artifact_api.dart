@@ -254,6 +254,7 @@ class ArtifactDeployment {
     required this.webOrigin,
     required this.contentDomain,
     required this.appHosts,
+    this.embedOrigin,
   });
 
   /// The Web app's origin: the wrapper page's base URL (the content Worker's
@@ -266,6 +267,11 @@ class ArtifactDeployment {
 
   /// The hosts an Artifact link may name (Web `artifactAppHosts`).
   final List<String> appHosts;
+
+  /// Where a public Artifact's embed page is served (the client config's
+  /// `artifactsEmbedOrigin`); null: embeds are off, and Share offers no embed
+  /// code (Web artifactsEmbedOrigin.ts).
+  final String? embedOrigin;
 
   /// The official deployment's content domain (Web's production build pins
   /// `VITE_ARTIFACTS_CONTENT_DOMAIN`; app.raft.build frames from
@@ -324,6 +330,7 @@ class ArtifactDeployment {
       webOrigin: Uri.parse(web.origin),
       contentDomain: domain,
       appHosts: List.unmodifiable(hosts),
+      embedOrigin: embedOrigin,
     );
   }
 }
