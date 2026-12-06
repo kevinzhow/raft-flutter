@@ -749,4 +749,134 @@ void main() {
     expect(rotations, 1);
     expect(find.text('rotated-once'), findsOneWidget);
   });
+
+  // AppServerVouchSwitch (W45-10-07): the server vouch of an App built here.
+  group('the server vouch in the editor', () {
+    const vouchSwitch = ValueKey('connected-app-server-vouch-switch');
+
+    testWidgets('an App built here and not added here switches it in its '
+        'editor, behind the second step', (t) async {
+      final (w, a) = (await t.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      _routes(a, [Map<String, dynamic>.from(_app)]);
+      final sent = <Object?>[];
+      a.routes['PUT /integrations/clients/app-1/server-vouch'] = (o) {
+        sent.add(o.data);
+        return {..._app, 'serverVouched': o.data['vouched']};
+      };
+      await _mount(t, w);
+      await t.tap(find.byKey(_card));
+      await t.pumpAndSettle();
+      expect(find.byKey(editor), findsOneWidget);
+      await t.ensureVisible(find.byKey(vouchSwitch));
+      await t.pumpAndSettle();
+      expect(find.text('All agents on this server can use it'), findsOne);
+      expect(
+        find.text(
+          'They get access without anyone approving each agent, even after whoever made the app leaves or stops being an admin. Turning this off stops new access only; access already given stays.',
+        ),
+        findsOne,
+      );
+      expect(t.widget<RaftSwitch>(find.byKey(vouchSwitch)).value, isFalse);
+      await t.tap(find.byKey(vouchSwitch));
+      await t.pumpAndSettle();
+      expect(sent, [
+        {'vouched': true},
+      ]);
+      expect(t.widget<RaftSwitch>(find.byKey(vouchSwitch)).value, isTrue);
+    });
+
+    testWidgets('a refused vouch says why in the editor', (t) async {
+      final (w, a) = (await t.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      _routes(a, [Map<String, dynamic>.from(_app)]);
+      a.routes['PUT /integrations/clients/app-1/server-vouch'] = (_) => {
+        'error': 'Only server owners and admins can vouch for an App.',
+      };
+      a.statuses['PUT /integrations/clients/app-1/server-vouch'] = 409;
+      await _mount(t, w);
+      await t.tap(find.byKey(_card));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.byKey(vouchSwitch));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(vouchSwitch));
+      await t.pumpAndSettle();
+      expect(
+        find.text('Only server owners and admins can vouch for an App.'),
+        findsOne,
+      );
+      expect(t.widget<RaftSwitch>(find.byKey(vouchSwitch)).value, isFalse);
+    });
+
+    testWidgets('a published App has none', (t) async {
+      final (w, a) = (await t.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      _routes(a, [
+        {..._app, 'appType': 'third_party_global'},
+      ]);
+      await _mount(t, w);
+      await t.tap(find.byKey(_card));
+      await t.pumpAndSettle();
+      expect(find.byKey(editor), findsOneWidget);
+      expect(find.byKey(vouchSwitch, skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('added here, it is set on the details, which the editor '
+        'opens', (t) async {
+      t.view
+        ..physicalSize = const Size(1280, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final (w, a) = (await t.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      _routes(a, [
+        {
+          ..._app,
+          'installationId': 'inst-1',
+          'installedAt': '2026-12-01T00:00:00.000Z',
+          'serverVouched': false,
+          'agentAccess': {
+            'allAgents': false,
+            'mode': 'selected',
+            'agentIds': <String>[],
+            'exceptAgentIds': <String>[],
+          },
+        },
+      ]);
+      a.routes['GET /integrations/clients/app-1/install/app-notifications'] =
+          (_) => {
+            'requested_groups': <String>[],
+            'approved_groups': <String>[],
+            'subscribed_events': <String>[],
+            'effective_groups': <String>[],
+            'effective_events': <String>[],
+            'app_review_pending': false,
+            'approval_required': false,
+          };
+      await _mount(t, w);
+      await t.tap(find.byKey(_card));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('connected-app-installed-edit')));
+      await t.pumpAndSettle();
+      expect(find.byKey(editor), findsOneWidget);
+      expect(find.byKey(vouchSwitch, skipOffstage: false), findsNothing);
+      final open = find.byKey(
+        const ValueKey('connected-app-server-vouch-open-details'),
+      );
+      await t.ensureVisible(open);
+      await t.pumpAndSettle();
+      expect(
+        find.text('Which agents can use it is set on this app’s details.'),
+        findsOne,
+      );
+      await t.tap(open);
+      await t.pumpAndSettle();
+      expect(find.byKey(editor), findsNothing);
+      expect(
+        find.byKey(const ValueKey('connected-app-installed-detail')),
+        findsOne,
+      );
+      expect(find.byKey(vouchSwitch), findsOne);
+    });
+  });
 }

@@ -1529,6 +1529,73 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     ];
   }
 
+  /// The server vouch of an App built here (Web AppServerVouchSwitch): on,
+  /// every agent of this Server can use it with no one's approval, whoever
+  /// made it. Owners and admins only. Added here, the App's details set it
+  /// beside the agents it reaches, so this says so and opens them; otherwise
+  /// the switch is here and acts when flipped (on asks the second step).
+  Widget? serverVouch() {
+    final app = editing;
+    if (app == null ||
+        app['appType'] != 'server_local' ||
+        !w.can('manageExternalAuth')) {
+      return null;
+    }
+    const title = 'All agents on this server can use it';
+    final openDetails = widget.onOpenInstalledApp;
+    if (app['installationId'] != null && openDetails != null) {
+      return RaftAppEditorActionRow(
+        key: const ValueKey('connected-app-server-vouch-moved'),
+        title: title,
+        description: 'Which agents can use it is set on this app’s details.',
+        action: RaftSettingsRecipeButton(
+          key: const ValueKey('connected-app-server-vouch-open-details'),
+          label: 'Open details',
+          onPressed: openDetails,
+        ),
+      );
+    }
+    return RaftAppEditorActionRow(
+      key: const ValueKey('connected-app-server-vouch'),
+      title: title,
+      description: 'They get access without anyone approving each agent, even after whoever made the app leaves or stops being an admin. Turning this off stops new access only; access already given stays.',
+      action: RaftSwitch(
+        key: const ValueKey('connected-app-server-vouch-switch'),
+        value: app['serverVouched'] == true,
+        enabled: savingId == null,
+        semanticLabel: tr(title),
+        onChanged: setServerVouch,
+      ),
+    );
+  }
+
+  Future<void> setServerVouch(bool vouched) async {
+    final app = editing;
+    if (app == null || savingId != null || !live) return;
+    final id = '${app['id']}';
+    await guarded(
+      () async {
+        final updated = managementMap(
+          await withSecondFactorStepUp(
+            context,
+            w.client,
+            () => w.client.request(
+              'PUT',
+              '$base/server-vouch',
+              data: {'vouched': vouched},
+            ),
+            reason: StepUpReason.agentAccess,
+          ),
+        );
+        if (!live || editing?['id'] != id) return;
+        editing = {...app, ...updated};
+        widget.onUpdated?.call(editing!);
+      },
+      'Failed to update app',
+      busy: (busy) => savingId = busy ? 'server-vouch' : null,
+    );
+  }
+
   Widget distributionSection() {
     final app = editing;
     final status = publishStatus;
@@ -1540,6 +1607,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     final shareable = status == 'private' || status == 'rejected';
     return RaftAppEditorStack(
       children: [
+        ?serverVouch(),
         if (app == null)
           RaftAppEditorCallout(
             'Save the app before creating a share link or requesting Marketplace review.',
