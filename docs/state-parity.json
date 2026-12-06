@@ -6262,6 +6262,199 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#class:AppCardButtons": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "list_row",
+          "switch",
+          "dialog",
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Web 1.45 ConnectedAppCardButtonsSection: an App's card buttons as the editor section (the action endpoint) or the installed detail's row (a switch)."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:AppCardButtons.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-10",
+        "reason": "Creates the section's state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#class:_AppCardButtonsState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "list_row",
+          "switch",
+          "dialog",
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Draws the state the server gave; Allow, Revoke and Switch off confirm first, switching an App made here back on does not."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "list_row"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Nothing until a read lands; then the official line or the view in its frame."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.body": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "list_row"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Picks the official line or row, or the view in the editor or row frame."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.rowView": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch"
+        ],
+        "owner": "W45-10-10",
+        "reason": "The installed row: the state line, the badge for a changed or paused endpoint, and the switch."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.editorView": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-10",
+        "reason": "The editor section: the paused banner, the failed switch-on, and the Action endpoint row for the state with its copyable address."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#local-function:CLASS:_AppCardButtonsState/METHOD:editorView/FUNCTION:action": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-10-10",
+        "reason": "The Action endpoint row with its description, button and what goes under it."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#local-function:CLASS:_AppCardButtonsState/METHOD:editorView/FUNCTION:button": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-10-10",
+        "reason": "The row's settings button, off while switching."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#local-function:CLASS:_AppCardButtonsState/METHOD:editorView/FUNCTION:code": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-10",
+        "reason": "The endpoint as copyable code (Web ActionEndpoint)."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#local-function:CLASS:_AppCardButtonsState/METHOD:editorView/FUNCTION:mono": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-10",
+        "reason": "An endpoint shown, not allowable: pending review or allowed before (Web Text.Mono note)."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openAllow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Opens the allow confirmation over the editor or the App's detail (showRaftDialog, no second backdrop)."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openRevoke": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Opens Revoke card actions or Switch off card buttons, warning, Cancel focused."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#class:InstalledAppCardButtons": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Web InstalledAppCardButtons: reads the App's card buttons while its detail is open and draws the row once read."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:InstalledAppCardButtons.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-10",
+        "reason": "Creates the row's state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#class:_InstalledAppCardButtonsState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Owns the loader for the installed App and disposes it with the detail."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_InstalledAppCardButtonsState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Draws the section in the row frame."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#class:_CardButtonsRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "banner"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Web CardButtonsRow: icon, title and badge, what the buttons are, the state line, a failed switch and the switch."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_CardButtonsRow.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "banner"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Composes the plain list row with wrapping descriptions."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#class:_AllowDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Web ConfirmDialog allow on RaftConfirmDialog: who gets each press and what follows, sent exactly as shown."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AllowDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-10",
+        "reason": "Creates the confirmation's state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#class:_AllowDialogState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Holds the endpoint shown; a 409 with a new one replaces it and the dialog says the App changed it."
+      },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AllowDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-10",
+        "reason": "Composes the lead, the endpoint (editor) and the rest."
+      },
       "apps/raft_flutter/lib/features/installed_app_privacy.dart#class:InstalledAppPrivacy": {
         "role": "entry_composition",
         "familyRefs": [
@@ -55895,6 +56088,24 @@
       }
     },
     "entries": {
+      "surface:apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openAllow": {
+        "owner": "W45-10-10",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Turning the installed row's switch on, or Allow card buttons to run actions in the editor, mounts the allow confirmation; source review only.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openAllow"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openRevoke": {
+        "owner": "W45-10-10",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Turning the switch off, or Revoke or Switch off in the editor, mounts the withdraw confirmation; source review only.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openRevoke"
+        ]
+      },
       "screen:apps.installed.privacy": {
         "owner": "W45-10-11",
         "kind": "route_or_panel_candidate",

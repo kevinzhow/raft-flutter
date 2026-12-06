@@ -93,4 +93,73 @@ const Map<String, String> zhCatalogW45D10c = {
   'What it keeps itself': '它自己保留什么',
   'Stated by {developer}': '由 {developer} 声明',
   'The developer hasn’t said.': '开发者没有说明。',
+  // W45-10-10 card buttons
+  'Action endpoint': '操作端点',
+  'Allow card buttons to run actions': '允许卡片按钮执行操作',
+  'Allow card buttons to run actions?': '允许卡片按钮执行操作？',
+  'Allowed before': '之前允许的地址',
+  'Allowed by {name} on {date}': '{name} 于 {date} 允许',
+  "Allowed by {name} on {date}. Members' presses on this App's cards are sent here.":
+      '由 {name} 于 {date}允许。成员在此应用卡片上的操作会发送到这里。',
+  "Allowed on {date}. Members' presses on this App's cards are sent here.":
+      '{date}允许。成员在此应用卡片上的操作会发送到这里。',
+  "Card buttons work again once it's back.": '恢复后，按钮会自动可用。',
+  'Changed': '已变更',
+  "Couldn't save this change. Try again.": '没能保存这项更改，请重试。',
+  "Its card buttons only open links for now. Once you allow them, a member's press is sent to this address and the App acts on it.":
+      '目前它的卡片按钮只能打开链接。允许后，成员按下按钮时会发送到这个地址，由应用处理。',
+  'Off. Cards still unfurl; their buttons only open links.':
+      '已关闭。卡片照常展开，按钮只能打开链接。',
+  "On by default for an App made in this server. Members' presses on its cards are sent here.":
+      '本服务器做的应用默认开启。成员在它的卡片上按按钮，会发到这个地址。',
+  'Once {app}’s links unfurl into cards, members can press the buttons on them.':
+      '{app} 的链接展开成卡片后，成员可以直接点卡片上的按钮。',
+  'Once {app}’s links unfurl into cards, members can press the buttons on them. Once allowed, Raft sends each press, and who pressed it, to {app}.':
+      '{app} 的链接展开成卡片后，成员可以直接点卡片上的按钮。允许后，成员点按钮时，Raft 会把这次操作和点的人是谁发给 {app}。',
+  "Paused: Raft can't verify this App's domain right now.":
+      '已暂停：Raft 暂时验证不了这个应用的域名。',
+  'Raft can’t verify {app}’s site right now, so its buttons are paused. They work again once it’s back.':
+      'Raft 暂时验证不了 {app} 的网站，按钮先停用，恢复后自动可用。',
+  'Raft is reviewing where the buttons send presses. You can turn them on once it’s reviewed; until then they only open links.':
+      '按钮的接收地址正在等 Raft 审核。审核通过后才能开启，在那之前按钮只能打开链接。',
+  'Revoke card actions?': '撤销卡片操作权限？',
+  'Switch off': '关闭',
+  'Switch off card buttons?': '关闭卡片按钮？',
+  'Switch on': '开启',
+  'Switched off by {name} on {date}. Its card buttons only open links until you switch them on.':
+      '{name} 于 {date} 关闭。重新开启之前，它的卡片按钮只能打开链接。',
+  'Switched off on {date}. Its card buttons only open links until you switch them on.':
+      '于 {date} 关闭。重新开启之前，它的卡片按钮只能打开链接。',
+  "Switched off: its card buttons only open links. Switch them on to send members' presses to this address.":
+      '已关闭：它的卡片按钮只能打开链接。开启后，成员按按钮会发到这个地址。',
+  "Switched on by {name} on {date}. Members' presses on this App's cards are sent here.":
+      '{name} 于 {date} 开启。成员在这个应用的卡片上按按钮，会发到这个地址。',
+  "Switched on on {date}. Members' presses on this App's cards are sent here.":
+      '于 {date} 开启。成员在这个应用的卡片上按按钮，会发到这个地址。',
+  "The App changed this address. Approve it in Approve update on the App's page; until then its buttons only open links.":
+      '应用更改了这个地址。请在应用页面的批准更新中批准；在此之前按钮只能打开链接。',
+  "This App hasn't set an action endpoint, so its card buttons only open links.":
+      '此应用还没有设置操作端点，卡片按钮只能打开链接。',
+  "This App's action endpoint is waiting for Raft's review. You can allow it here once it's reviewed; until then its card buttons only open links.":
+      '这个应用的操作地址正在等 Raft 审核。审核通过后可以在这里允许；在那之前，它的卡片按钮只能打开链接。',
+  'This update changes where the buttons send presses. Until you approve it, they only open links.':
+      '这次更新换了按钮的接收地址。批准更新前按钮先停用，卡片只能打开链接。',
+  'Waiting for review': '等待审核',
+  'Waiting for update approval': '等批准更新',
+  "When a member presses a button on {app}'s cards in {server}, Raft sends the press, and who pressed it, to:":
+      '成员在 {server} 中按下 {app} 卡片上的按钮时，Raft 会把这次操作和按下的人发送到：',
+  'When a member presses a button on {app}’s cards in {server}, Raft sends the press, and who pressed it, to {app}.':
+      '成员在 {server} 点 {app} 卡片上的按钮时，Raft 会把这次操作和点的人是谁发给 {app}。',
+  '{app} changed its action endpoint just now. Check the new address before you allow it.':
+      '{app} 刚刚更改了操作端点。请先确认新地址再允许。',
+  '{app} changed where its card buttons send presses just now. Allow again to turn them on with the change.':
+      '{app} 刚刚换了卡片按钮的接收地址。再允许一次，就按新的地址开启。',
+  "{app} is an official App: Raft reviewed it, and its card buttons work in every server. There's nothing to change here.":
+      '{app} 是官方应用：Raft 审核过它，它的卡片按钮在所有服务器上都能用，这里不需要设置。',
+  "{app} then acts on it with its own access. Raft hasn't reviewed this App. This applies in this server only, and if the App changes the address you'll be asked again.":
+      '之后由 {app} 用它自己的权限执行。此应用未经 Raft 审核。仅在本服务器生效；应用更改地址后需要重新允许。',
+  "{app}'s card buttons go back to only opening links, on cards already posted too. You can allow them again later.":
+      '{app} 的卡片按钮将只能打开链接，已发出的卡片也一样。之后可以再次允许。',
+  "{app}'s card buttons go back to only opening links, on cards already posted too. You can switch them on again later.":
+      '{app} 的卡片按钮将只能打开链接，已发出的卡片也一样。之后可以再次开启。',
 };
