@@ -237,9 +237,11 @@ class _ComputerWorkerRuntimesSectionState
     final rows = workerRuntimeRows(m);
     final canChange = m['canChangeWorkerRuntimes'] == true;
     final owner = m['owner'];
-    final ownerName = owner is Map && m['ownerUserId'] != null
-        ? owner['name'] as String?
+    final name = owner is Map && m['ownerUserId'] != null
+        ? owner['name']
         : null;
+    // Web `!ownerName`: an empty name reads as no Owner.
+    final ownerName = name is String && name.isNotEmpty ? name : null;
     final publicComputer =
         m['workerRuntimesChangeBy'] != 'owner_or_admin' || ownerName == null;
     final makeMine = computerOwnerActions(context, w, m).makeMine;

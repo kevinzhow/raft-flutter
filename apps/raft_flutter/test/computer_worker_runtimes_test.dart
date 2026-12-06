@@ -257,6 +257,23 @@ void main() {
     expect(h.switchOf(t, 'claude').value, isTrue);
   });
 
+  testWidgets('an Owner with an empty name reads as Public, as Web\'s '
+      '`!ownerName`', (t) async {
+    final h = _Runtimes(
+      extra: {
+        'owner': {'id': 'alice', 'name': '', 'displayName': 'Alice'},
+      },
+    );
+    await h.open(t);
+    await h.see(t, h.changeBy);
+    expect(
+      find.text(
+        'This Computer is Public: any member of this server can change this.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   for (final (scale, beside) in [(1.0, true), (3.1, false)]) {
     testWidgets('fits a 360x800 phone at text scale $scale, Make it mine '
         '${beside ? 'beside' : 'under'} its line', (t) async {
