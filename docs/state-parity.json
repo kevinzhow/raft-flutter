@@ -7015,6 +7015,18 @@
         "owner": "W45-10-01",
         "reason": "Composes RaftAppPermissionsSummary, then either the update Banner with AppUpdateReviewSections and the outline Approve update Button or the confirmed prompt text."
       },
+      "apps/raft_flutter/lib/features/installed_app_permissions.dart#method:_InstalledAppPermissionsState._snapshotKey": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-11",
+        "reason": "The page cache key of the installation as last read."
+      },
+      "apps/raft_flutter/lib/features/installed_app_permissions.dart#method:_InstalledAppPermissionsState.initState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-11",
+        "reason": "Paints the installation as last read on a revisit, then reads it again."
+      },
       "apps/raft_flutter/lib/features/installed_app_permissions.dart#method:_InstalledAppPermissionsState.didUpdateWidget": {
         "role": "entry_composition",
         "familyRefs": [],
