@@ -6213,6 +6213,22 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/app_agent_access.dart#class:InstallAgentAccessChoice": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "radio_group"
+        ],
+        "owner": "W45-10-09",
+        "reason": "Web 1.45 InstallAgentAccessChoice: Who can use it in an App's install confirmation, All agents or Selected agents as a RadioGroup sent with the install."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#method:InstallAgentAccessChoice.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "radio_group"
+        ],
+        "owner": "W45-10-09",
+        "reason": "Composes the field label, the App's suggestion and the two radio items with their descriptions."
+      },
       "apps/raft_flutter/lib/features/data_export_section.dart#method:_DataExportRowTileState.didUpdateWidget": {
         "role": "entry_composition",
         "familyRefs": [

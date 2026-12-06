@@ -424,6 +424,7 @@ void main() {
         'expected_scopes': ['openid', 'profile'],
         'expected_groups': ['messages'],
         'expected_text_revision_id': _revision,
+        'agentAccess': 'all',
       });
       final flags = server.to('/feature-flags/evaluate').single;
       expect((flags.data as Map)['serverId'], 's1');
@@ -456,12 +457,14 @@ void main() {
       expect(server.to(_installPath).single.data, {
         'expected_scopes': ['openid', 'profile'],
         'expected_groups': ['messages'],
+        'agentAccess': 'all',
       });
       await t.tap(find.byKey(const ValueKey('connected-app-install')));
       await t.pumpAndSettle();
       expect(server.to(_installPath).last.data, {
         'expected_scopes': ['openid'],
         'expected_groups': <String>[],
+        'agentAccess': 'all',
       });
     });
   });
