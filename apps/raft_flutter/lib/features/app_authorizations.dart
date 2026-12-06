@@ -2,12 +2,14 @@
 // AuthorizedAccountsTab, AuthorizedAccountsSections, AuthorizedAccountRow):
 // the accounts the viewer connected for agents, with an admin's Team accounts
 // and Members' accounts after them, while the Server's MCP App accounts are
-// on (`GET /mcp/accounts` says `personalAccounts`); then the viewer's own
-// link previews. Sign in again opens Raft Web, as every OAuth sign-in here
+// on (the `mcp_personal_accounts` flag, then `GET /mcp/accounts` says
+// `personalAccounts`); then the viewer's own link previews. Sign in again opens Raft Web, as every OAuth sign-in here
 // does (mcp_web_sign_in.dart).
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/app_install_expectation.dart' show serverFlagOn;
+import '../data/feature_flag_client_facts.dart';
 import '../data/managed_mcp_apps.dart';
 import '../data/mcp_accounts.dart';
 import '../data/workspace_controller.dart';
@@ -38,6 +40,11 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
   late final api = McpAccountsApi(ManagedMcpAppsApi(w.client));
   McpAccounts? accounts;
 
+  /// The Server's `mcp_personal_accounts` flag; null until read. Accounts
+  /// are only asked for (and waited on) while it is on, as Web's
+  /// AppAuthorizationsTab mounts AuthorizedAccountsTab only then.
+  bool? accountsOn;
+
   @override
   void initState() {
     super.initState();
@@ -45,10 +52,24 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
   }
 
   @override
-  void clearData() => accounts = null;
+  void clearData() {
+    accounts = null;
+    accountsOn = null;
+  }
 
   @override
   Future<void> loadData(int request, int generation) async {
+    final serverId = w.server?.id;
+    final on =
+        serverId != null &&
+        await serverFlagOn(
+          w.client,
+          serverId,
+          RaftFeatureFlags.mcpPersonalAccounts,
+        );
+    if (!accepts(generation, request)) return;
+    setState(() => accountsOn = on);
+    if (!on) return;
     final next = await api.accounts();
     if (accepts(generation, request)) setState(() => accounts = next);
   }
@@ -180,17 +201,22 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
       key: const ValueKey('app-authorizations-page'),
       gap: RaftSpace.x6,
       children: [
-        if (accounts == null && error != null)
-          RaftLoadError(
-            "Couldn't load the accounts.",
-            expand: false,
-            onRetry: reload,
-          )
-        else if (accounts == null)
-          const Center(child: RaftSpinner())
-        else if (accounts.personalAccounts) ...[
-          if (error case final message?) RaftErrorBanner(message, small: true),
-          ..._parts(accounts),
+        // Nothing for the accounts until the flag is known on: no spinner
+        // above the link previews on a server without them.
+        if (accountsOn == true) ...[
+          if (accounts == null && error != null)
+            RaftLoadError(
+              "Couldn't load the accounts.",
+              expand: false,
+              onRetry: reload,
+            )
+          else if (accounts == null)
+            const Center(child: RaftSpinner())
+          else if (accounts.personalAccounts) ...[
+            if (error case final message?)
+              RaftErrorBanner(message, small: true),
+            ..._parts(accounts),
+          ],
         ],
         LinkPreviewConsents(
           key: ValueKey(('link-preview-consents', authority)),

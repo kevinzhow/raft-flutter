@@ -69,6 +69,7 @@ class _Server extends ScreenFixtureClient {
   _Server(super.route) : super(user: const {'id': 'owner'}, server: 'server');
 
   final writes = <List<Object?>>[];
+  var flagReads = 0, accountReads = 0;
 
   @override
   Future<dynamic> request(
@@ -84,15 +85,31 @@ class _Server extends ScreenFixtureClient {
     bool acceptServerExit = false,
     Duration? receiveTimeout,
   }) {
-    if (method != 'GET') writes.add([method, path, data]);
+    if (path == flagPath) flagReads++;
+    if (path == '/mcp/accounts') accountReads++;
+    if (method != 'GET' && path != flagPath) writes.add([method, path, data]);
     return super.request(method, path, data: data, query: query);
   }
 }
 
-Object? consents(String method, String path) =>
-    path == '/integrations/link-preview-consents'
-    ? {'allowed': <Object>[], 'declined': <Object>[]}
-    : null;
+const flagPath = '/feature-flags/evaluate';
+
+Map<String, Object?> flag({required bool on}) => {
+  'evaluations': [
+    {'key': 'mcp_personal_accounts', 'enabled': on},
+  ],
+};
+
+/// What every page reads besides the accounts: the Server's accounts flag
+/// (on) and the viewer's link previews.
+Object? consents(String method, String path) => switch (path) {
+  flagPath => flag(on: true),
+  '/integrations/link-preview-consents' => {
+    'allowed': <Object>[],
+    'declined': <Object>[],
+  },
+  _ => null,
+};
 
 Future<WorkspaceController> mount(
   WidgetTester tester,
@@ -499,6 +516,31 @@ void main() {
       find.textContaining("You haven't connected an account of your own"),
       findsOneWidget,
     );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('with the accounts flag off nothing is read or waited on', (
+    tester,
+  ) async {
+    final answer = Completer<Object?>();
+    final client = _Server((method, path, _) {
+      if (path == flagPath) return answer.future;
+      return consents(method, path) ?? adminAccounts();
+    });
+    await mount(tester, client, settle: false);
+    await tester.pump();
+    expect(client.flagReads, 1);
+    expect(
+      find.byType(RaftSpinner),
+      findsNothing,
+      reason: 'no spinner while the flag is read',
+    );
+    answer.complete(flag(on: false));
+    await tester.pumpAndSettle();
+    expect(client.accountReads, 0, reason: 'GET /mcp/accounts is never sent');
+    expect(find.byType(RaftSpinner), findsNothing);
+    expect(find.text('Accounts you connected'), findsNothing);
+    expect(find.text('No link previews yet'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
