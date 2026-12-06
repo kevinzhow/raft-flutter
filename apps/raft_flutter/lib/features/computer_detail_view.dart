@@ -411,19 +411,23 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     super.dispose();
   }
 
+  /// Whichever listener sees a new session, server or role first moves
+  /// [bulkScope] and asks again what the page may read and do (Web
+  /// re-renders with the new authority); the other then finds it current.
   void _changed() {
     if (!mounted) return;
-    if (bulkScope != pageIdentity(w)) bulkScope = pageIdentity(w);
+    final identity = pageIdentity(w);
+    if (bulkScope != identity) {
+      bulkScope = identity;
+      _watchProcJobs();
+      _watchHandover();
+    }
     _scheduleReceipt();
     setState(() {});
   }
 
-  /// A new session, server or role: what the page may read and do is asked
-  /// again (Web re-renders with the new authority).
   void _authorityChanged() {
     if (!mounted || bulkScope == pageIdentity(w)) return;
-    _watchProcJobs();
-    _watchHandover();
     _changed();
   }
 
