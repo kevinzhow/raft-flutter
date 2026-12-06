@@ -591,6 +591,16 @@ class WorkerStopControl extends StatelessWidget {
 
   Future<void> _ask(BuildContext context) async {
     final objects = row.fullObjects;
+    // Taken now: the row can go while the dialog is open (the Worker ended;
+    // a Stop then says it had already), and the toast outlives both.
+    final toasts = WorkerStopToasts.of(
+      context,
+      worker: row.worker,
+      objects: objects,
+      objectList: workerObjectList(context, objects),
+      parentHandle: parentHandle,
+    );
+    final markStopped = view.markStopped;
     await showRaftDialog<bool>(
       context: context,
       builder: (dialog) => RaftConfirmDialog(
@@ -602,19 +612,13 @@ class WorkerStopControl extends StatelessWidget {
         confirmVariant: RaftButtonRecipeVariant.warning,
         confirmKey: const ValueKey('worker-stop-confirm'),
         size: RaftDialogSize.sm,
-        onConfirm: () async {
-          // The page's context: the toast outlives the dialog.
-          await stopWorkerWithFeedback(
-            context,
-            controller,
-            agentId: agentId,
-            worker: row.worker,
-            objects: objects,
-            objectList: workerObjectList(context, objects),
-            parentHandle: parentHandle,
-            onStopped: view.markStopped,
-          );
-        },
+        onConfirm: () => stopWorkerWithFeedback(
+          controller,
+          toasts,
+          agentId: agentId,
+          worker: row.worker,
+          onStopped: markStopped,
+        ),
       ),
     );
   }

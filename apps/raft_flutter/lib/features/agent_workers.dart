@@ -18,7 +18,6 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
-import 'private_route_guard.dart' show workspaceAuthority;
 
 /// shared workersSnapshot.ts `WORKERS_SNAPSHOT_STALE_MS`.
 const workersSnapshotStaleMs = 30000;
@@ -571,92 +570,126 @@ Future<WorkerStopOutcome> stopWorker(
 
 /// Web `REFUSAL_MESSAGE_IDS`: a 409 the server explains; retrying will not
 /// help. Offline reuses the stop-turn copy.
+const _workerStopRefusals = {
+  'computer_offline': "This agent's Computer is offline.",
+  'workers_snapshot_stale': "Nothing was stopped: this agent's Computer hasn't reported its Workers for a while. Check that the Computer is online, then try again.",
+  'computer_upgrade_required':
+      "Upgrade this agent's Computer to stop a Worker.",
+};
+
+/// Why the server refused a Stop, as its words (English source), or null.
 String? workerStopRefusal(Object error) => switch (error) {
-  RaftApiException(code: 'computer_offline') =>
-    "This agent's Computer is offline.",
-  RaftApiException(code: 'workers_snapshot_stale') => "Nothing was stopped: this agent's Computer hasn't reported its Workers for a while. Check that the Computer is online, then try again.",
-  RaftApiException(code: 'computer_upgrade_required') =>
-    "Upgrade this agent's Computer to stop a Worker.",
+  RaftApiException(:final code?) => _workerStopRefusals[code],
   _ => null,
 };
+
+/// Who asked for a Stop and where: the account and the server (a Stop and
+/// its Retry are not about the channel on screen).
+String _stopAuthority(WorkspaceController w) =>
+    '${w.client.generation}|${w.client.user?.id}|${w.server?.id}';
+
+/// What a Stop says, in the app's language, and the toast host that says it,
+/// taken while its control is on screen: the outcome and its Retry outlive the
+/// row (a Worker that ended, the timeline opened), as Web's app-wide
+/// `showToast` does.
+@immutable
+class WorkerStopToasts {
+  /// [objects] are the conversations it holds in full, [objectList] the same
+  /// as the locale lists them.
+  WorkerStopToasts.of(
+    BuildContext context, {
+    required String worker,
+    required List<String> objects,
+    required String objectList,
+    required String parentHandle,
+  }) : host = RaftToastHost.maybeOf(context),
+       stopped = objects.isEmpty
+           ? raftFormat(context, 'Stopped {worker}.', {'worker': worker})
+           : objects.length == 1
+           ? raftFormat(
+               context,
+               'Stopped {worker}. {object} is back with @{parent}.',
+               {
+                 'worker': worker,
+                 'object': objects.single,
+                 'parent': parentHandle,
+               },
+             )
+           : raftFormat(
+               context,
+               'Stopped {worker}. {objects} are back with @{parent}.',
+               {
+                 'worker': worker,
+                 'objects': objectList,
+                 'parent': parentHandle,
+               },
+             ),
+       ended = raftFormat(context, '{worker} had already ended.', {
+         'worker': worker,
+       }),
+       failed = raftFormat(context, "Couldn't stop {worker}.", {
+         'worker': worker,
+       }),
+       retry = raftText(context, 'Retry'),
+       refused = {
+         for (final words in _workerStopRefusals.values)
+           words: raftText(context, words),
+       };
+
+  final RaftToastController? host;
+  final String stopped, ended, failed, retry;
+
+  /// Each refusal's English source, in the app's language.
+  final Map<String, String> refused;
+}
 
 /// Web `stopWorkerWithFeedback`: stop one Worker (after the confirmation) and
 /// say what happened in one short toast; Retry on a plain failure. [onStopped]
 /// once it no longer runs, from the first try or a Retry. True when it is.
-/// [objects] are the conversations it holds in full, [objectList] the same as
-/// the locale lists them.
+/// Nothing is said, and Retry does nothing, once the account or server
+/// changed.
 Future<bool> stopWorkerWithFeedback(
-  BuildContext context,
-  WorkspaceController w, {
+  WorkspaceController w,
+  WorkerStopToasts toasts, {
   required String agentId,
   required String worker,
-  required List<String> objects,
-  required String objectList,
-  required String parentHandle,
   ValueChanged<String>? onStopped,
 }) async {
-  final authority = workspaceAuthority(w);
+  final authority = _stopAuthority(w);
+  final host = toasts.host;
   try {
     final outcome = await stopWorker(w, agentId, worker);
     // The Retry of a failed Stop gets here too: the row goes either way.
     onStopped?.call(worker);
-    if (!context.mounted || authority != workspaceAuthority(w)) return true;
+    if (authority != _stopAuthority(w)) return true;
     if (outcome == WorkerStopOutcome.stopped) {
-      showRaftToast(
-        context,
-        objects.isEmpty
-            ? raftFormat(context, 'Stopped {worker}.', {'worker': worker})
-            : objects.length == 1
-            ? raftFormat(
-                context,
-                'Stopped {worker}. {object} is back with @{parent}.',
-                {
-                  'worker': worker,
-                  'object': objects.single,
-                  'parent': parentHandle,
-                },
-              )
-            : raftFormat(
-                context,
-                'Stopped {worker}. {objects} are back with @{parent}.',
-                {
-                  'worker': worker,
-                  'objects': objectList,
-                  'parent': parentHandle,
-                },
-              ),
-        tone: RaftToastRecipeTone.success,
-      );
+      host?.show(toasts.stopped, tone: RaftToastRecipeTone.success);
     } else {
-      showRaftToast(
-        context,
-        raftFormat(context, '{worker} had already ended.', {'worker': worker}),
-        tone: RaftToastRecipeTone.info,
-      );
+      host?.show(toasts.ended, tone: RaftToastRecipeTone.info);
     }
     return true;
   } catch (error) {
-    if (!context.mounted || authority != workspaceAuthority(w)) return false;
+    if (authority != _stopAuthority(w)) return false;
     final refusal = workerStopRefusal(error);
     if (refusal != null) {
-      showRaftToast(context, refusal);
+      host?.show(
+        toasts.refused[refusal] ?? refusal,
+        tone: RaftToastRecipeTone.error,
+      );
       return false;
     }
-    showRaftToast(
-      context,
-      raftFormat(context, "Couldn't stop {worker}.", {'worker': worker}),
-      actionLabel: 'Retry',
+    host?.show(
+      toasts.failed,
+      tone: RaftToastRecipeTone.error,
+      actionLabel: toasts.retry,
       onAction: () {
-        if (!context.mounted) return;
+        if (authority != _stopAuthority(w)) return;
         unawaited(
           stopWorkerWithFeedback(
-            context,
             w,
+            toasts,
             agentId: agentId,
             worker: worker,
-            objects: objects,
-            objectList: objectList,
-            parentHandle: parentHandle,
             onStopped: onStopped,
           ),
         );

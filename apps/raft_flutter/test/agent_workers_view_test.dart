@@ -3,6 +3,8 @@
 // AgentWorkerTimeline.tsx, AgentActivityLog.tsx `WorkersList`; server
 // routes/agents.ts `GET /agents/:id/workers`, `/workers/recent`,
 // `/workers/:launchId/timeline`, `POST /workers/:worker/stop`).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -91,7 +93,11 @@ class _Server {
   };
   int reads = 0;
 
+  /// More reads a test answers (a message's context, a conversation).
+  Map<String, Object? Function()> more = {};
+
   Map<String, Object? Function()> get routes => {
+    ...more,
     '/agents/a/activity-log': () => <Object?>[],
     '/agents/a/workers': () {
       reads++;
@@ -138,6 +144,15 @@ List<(String, String, dynamic)> _stops(AgentPanelWorkspace w) => [
   for (final c in w.calls)
     if (c.$2.contains('/workers/')) c,
 ];
+
+/// The agent's Workers changed (the nudge with a new digest).
+void _nudge(AgentPanelClient client, String digest) => client.stream.add(
+  RaftEvent('agent:workers:changed', {
+    'agentId': 'a',
+    'digest': digest,
+    'receivedAt': _ago(Duration.zero),
+  }),
+);
 
 Future<void> _confirmStop(WidgetTester t, {String worker = 'w1'}) async {
   await t.tap(_stop(worker));
@@ -518,6 +533,85 @@ void main() {
         find.text('It holds no conversation, so nothing goes back to @alpha.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('its row went while the dialog was open: Stop still asks', (
+      t,
+    ) async {
+      final server = _Server();
+      final (w, client) = await _open(t, server);
+      await _openWorkers(t);
+      w.onCommand = (m, p, d) async => {'outcome': 'not_found'};
+      await t.tap(_stop('w1'));
+      await t.pumpAndSettle();
+      server.workers = () => _known([], digest: 'd2');
+      _nudge(client, 'd2');
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('worker-row-w1')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('worker-stop-confirm')));
+      await t.pumpAndSettle();
+      expect(_stops(w), hasLength(1));
+      expect(find.byKey(const ValueKey('worker-stop-dialog')), findsNothing);
+      expect(find.text('w1 had already ended.'), findsOneWidget);
+    });
+
+    testWidgets('its row went while the Stop was out: it still says so', (
+      t,
+    ) async {
+      final server = _Server();
+      final (w, client) = await _open(t, server);
+      await _openWorkers(t);
+      final reply = Completer<Object?>();
+      w.onCommand = (m, p, d) => reply.future;
+      await t.tap(_stop('w1'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('worker-stop-confirm')));
+      await t.pump();
+      server.workers = () => _known([], digest: 'd2');
+      _nudge(client, 'd2');
+      await t.pump();
+      expect(find.byKey(const ValueKey('worker-row-w1')), findsNothing);
+      reply.complete({'outcome': 'stopped'});
+      await t.pumpAndSettle();
+      expect(
+        find.text('Stopped w1. #eng:#7 is back with @alpha.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Retry still stops once its row went (the timeline opened)', (
+      t,
+    ) async {
+      final (w, _) = await _open(t, _Server());
+      await _openWorkers(t);
+      var calls = 0;
+      w.onCommand = (m, p, d) async {
+        calls++;
+        if (calls == 1) throw RaftApiException('down', status: 503);
+        return {'outcome': 'stopped'};
+      };
+      await _confirmStop(t);
+      expect(find.text("Couldn't stop w1."), findsOneWidget);
+      await t.tap(find.text('w1'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('worker-timeline')), findsOneWidget);
+      await t.tap(find.text('Retry'));
+      await t.pumpAndSettle();
+      expect(calls, 2);
+      expect(find.textContaining('Stopped w1.'), findsOneWidget);
+    });
+
+    testWidgets('Retry does nothing for another account', (t) async {
+      final (w, client) = await _open(t, _Server());
+      await _openWorkers(t);
+      w.onCommand = (m, p, d) async =>
+          throw RaftApiException('down', status: 503);
+      await _confirmStop(t);
+      expect(find.text("Couldn't stop w1."), findsOneWidget);
+      client.user = RaftRecord({'id': 'bob', 'displayName': 'Bob'});
+      await t.tap(find.text('Retry'));
+      await t.pumpAndSettle();
+      expect(_stops(w), hasLength(1));
     });
   });
 
