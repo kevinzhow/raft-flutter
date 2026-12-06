@@ -73,10 +73,11 @@ const server = nodeServer({ content, app });
 await new Promise((resolve) => server.listen(port, resolve));
 content.start();
 
-const browser = await chromium.launch();
 const results = [];
 const check = (name, ok, detail) => { results.push({ name, ok, detail }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail === undefined ? "" : `: ${JSON.stringify(detail)}`}`); };
+let browser = null;
 try {
+  browser = await chromium.launch();
   const page = await browser.newPage();
   // The wrapper's CSP allows no fetch: Dart answers `locate` from outside the page, as here.
   await page.exposeFunction("__issue", () => content.server.issue(instance, { viewer: "ada" }));
@@ -140,7 +141,7 @@ try {
   const errors = await messages("hostError");
   check("no host errors", errors.length === 0, errors);
 } finally {
-  await browser.close();
+  await browser?.close();
   server.close();
   content.close();
 }
