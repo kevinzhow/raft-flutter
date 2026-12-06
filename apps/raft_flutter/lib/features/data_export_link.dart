@@ -95,14 +95,40 @@ RaftLocation? dataExportLanding(
 String _tabOf(DataExportMount mount) =>
     mount.serverId == null ? 'account' : 'administration';
 
-/// The export each mount's link marked, per workspace: kept apart from the
-/// section's widgets, so a resize or a layout switch that builds them again
-/// keeps the mark (the address no longer has it).
-final _linked = Expando<Map<String, String>>();
+/// The export each mount's link marked, per workspace, while the address
+/// stays on that mount's settings tab (Web keeps it in the section's state,
+/// which leaving the tab ends). Kept apart from the section's widgets, so a
+/// resize or a layout switch that builds them again keeps the mark (the
+/// address no longer has it).
+final _linked = Expando<_LinkMarks>();
+
+class _LinkMarks {
+  _LinkMarks(this.w) {
+    w.addListener(_follow);
+  }
+
+  final WorkspaceController w;
+
+  /// Per mount: the export, and the server and tab it was marked on.
+  final marks = <String, ({String id, String slug, String tab})>{};
+
+  /// Every navigation notifies the workspace: a mark whose tab the address
+  /// left goes, so coming back shows none.
+  void _follow() {
+    if (marks.isEmpty) return;
+    final at = w.location;
+    marks.removeWhere(
+      (_, mark) =>
+          at.serverSlug != mark.slug ||
+          at.route != RaftRoute.settings ||
+          at.settingsPath.firstOrNull != mark.tab,
+    );
+  }
+}
 
 /// The export the emailed link marked on [mount], if any.
 String? linkedDataExport(WorkspaceController w, DataExportMount mount) =>
-    _linked[w]?[mount.base];
+    _linked[w]?.marks[mount.base]?.id;
 
 /// Reads the emailed link while [mount]'s section is the page open (called
 /// from its build): marks its export (an id that is no export id marks none)
@@ -110,17 +136,18 @@ String? linkedDataExport(WorkspaceController w, DataExportMount mount) =>
 /// had the link.
 bool takeDataExportLink(WorkspaceController w, DataExportMount mount) {
   final location = w.location;
+  final tab = _tabOf(mount);
   if (location.route != RaftRoute.settings ||
-      location.settingsPath.firstOrNull != _tabOf(mount) ||
+      location.settingsPath.firstOrNull != tab ||
       !location.uri.queryParametersAll.containsKey(dataExportLinkParam)) {
     return false;
   }
-  final marks = _linked[w] ??= {};
+  final marks = (_linked[w] ??= _LinkMarks(w)).marks;
   final id = dataExportIdOf(location.query(dataExportLinkParam));
   if (id == null) {
     marks.remove(mount.base);
   } else {
-    marks[mount.base] = id;
+    marks[mount.base] = (id: id, slug: location.serverSlug, tab: tab);
   }
   dropDataExportLink(w);
   return true;
