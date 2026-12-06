@@ -540,25 +540,26 @@ class NotificationContentCard extends StatelessWidget {
                       : (on) => save(context, {'sound': on}),
                 ),
               ),
-              RaftSettingsRowSpec(
-                key: const ValueKey('notification-followed-thread-replies'),
-                title: 'Replies in threads I follow',
-                description: 'Off: a reply in a thread or task you follow notifies you only when it @mentions you. The thread stays in Activity.',
-                wrapNarrow: false,
-                control: RaftSwitch(
-                  key: const ValueKey(
-                    'notification-followed-thread-replies-switch',
+              if (followedThreadRepliesShown(account))
+                RaftSettingsRowSpec(
+                  key: const ValueKey('notification-followed-thread-replies'),
+                  title: 'Replies in threads I follow',
+                  description: 'Off: a reply in a thread or task you follow notifies you only when it @mentions you. The thread stays in Activity.',
+                  wrapNarrow: false,
+                  control: RaftSwitch(
+                    key: const ValueKey(
+                      'notification-followed-thread-replies-switch',
+                    ),
+                    value: account?.followedThreadReplies != false,
+                    semanticLabel: raftText(
+                      context,
+                      'Replies in threads I follow',
+                    ),
+                    onChanged: disabled
+                        ? null
+                        : (on) => save(context, {'followedThreadReplies': on}),
                   ),
-                  value: account?.followedThreadReplies != false,
-                  semanticLabel: raftText(
-                    context,
-                    'Replies in threads I follow',
-                  ),
-                  onChanged: disabled
-                      ? null
-                      : (on) => save(context, {'followedThreadReplies': on}),
                 ),
-              ),
             ],
           ),
         ],

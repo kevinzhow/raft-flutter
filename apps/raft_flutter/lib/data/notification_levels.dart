@@ -171,7 +171,11 @@ class NotificationAccountSettings {
   final NotificationPreviewMode previewMode;
   final bool sound;
   final NotificationMobileDelay mobileDelay;
-  final bool followedThreadReplies;
+
+  /// Sent only while the server offers the switch (contract v1.2, its flag
+  /// notification_followed_thread_replies_switch); null: not offered, the
+  /// server treats it as on and Settings doesn't show it.
+  final bool? followedThreadReplies;
 
   /// Optimistic concurrency: sent back on PATCH; a stale one gets 409.
   final int version;
@@ -207,8 +211,11 @@ class NotificationAccountSettings {
       mobileDelay:
           NotificationMobileDelay.parse(value['mobileDelay']) ??
           NotificationMobileDelay.inactive,
-      // Contract v1.2; an older server sends none (its behaviour is on).
-      followedThreadReplies: value['followedThreadReplies'] != false,
+      // Contract v1.2; sent only while the server offers the switch.
+      followedThreadReplies: switch (value['followedThreadReplies']) {
+        final bool on => on,
+        _ => null,
+      },
       version: version,
     );
   }
@@ -218,6 +225,13 @@ class NotificationAccountSettings {
   bool quietAt(DateTime now) =>
       isPausedNow(pausedUntil, now) || isWithinQuietHours(quietHours, now);
 }
+
+/// Whether Settings shows "Replies in threads I follow" (the row and its
+/// search entry): while the settings load (null) the row stands, disabled;
+/// once loaded, only when the server sent the field (Web
+/// followedThreadRepliesShown).
+bool followedThreadRepliesShown(NotificationAccountSettings? account) =>
+    account == null || account.followedThreadReplies != null;
 
 bool isPausedNow(DateTime? pausedUntil, DateTime now) =>
     pausedUntil != null && pausedUntil.isAfter(now);

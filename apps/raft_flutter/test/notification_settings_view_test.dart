@@ -18,6 +18,7 @@ import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/notification_level_menu.dart';
 import 'package:raft_flutter/features/notification_settings_view.dart';
+import 'package:raft_flutter/features/workspace_settings_shell.dart';
 import 'package:raft_flutter/platform/battery_optimization.dart';
 import 'package:raft_flutter/platform/native_notifications.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -73,7 +74,7 @@ Map<String, dynamic> settings({
   String previewMode = 'full',
   bool sound = true,
   String mobileDelay = 'inactive',
-  bool followed = true,
+  bool? followed = true,
 }) => {
   'pausedUntil': pausedUntil,
   'quietHours': {
@@ -85,7 +86,7 @@ Map<String, dynamic> settings({
   'previewMode': previewMode,
   'sound': sound,
   'mobileDelay': mobileDelay,
-  'followedThreadReplies': followed,
+  'followedThreadReplies': ?followed,
   'version': version,
 };
 
@@ -449,6 +450,43 @@ void main() {
           {'followedThreadReplies': false, 'version': 3},
         ],
       );
+    },
+  );
+
+  testWidgets(
+    'Replies in threads I follow: shown only while the server sends its field, in the page and in Settings search',
+    (t) async {
+      final (w, a) = await fixture(t);
+      bool searchable() => workspaceSettingsSearchHost(
+        t.element(find.byType(NotificationSettingsView)),
+        w,
+        open: (_, {fromKeyboard = false}) {},
+      ).shown('notification-followed-thread-replies');
+      a.routes['GET /me/notification-settings'] = (_) => (
+        status: 200,
+        body: {'settings': settings(followed: null), 'servers': []},
+      );
+      await t.pumpWidget(host(w, Service()));
+      await settle(t);
+      expect(
+        find.byKey(const ValueKey('notification-sound-switch')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('notification-followed-thread-replies')),
+        findsNothing,
+      );
+      expect(searchable(), isFalse);
+      // The server starts offering the switch (another device's frame).
+      NotificationSettingsStore.of(
+        w.client,
+      ).applyPrefsUpdate({'type': 'account', 'settings': settings(version: 6)});
+      await settle(t);
+      expect(
+        find.byKey(const ValueKey('notification-followed-thread-replies')),
+        findsOneWidget,
+      );
+      expect(searchable(), isTrue);
     },
   );
 
