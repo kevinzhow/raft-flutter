@@ -2,6 +2,8 @@
 // ComputerHandoverNotice.tsx, HandOverComputerDialog.tsx): hand a Computer
 // over to another owner or admin, the pending handover with Cancel handover
 // or Decline, and "upgrade this Computer first".
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/raft_location.dart';
@@ -380,6 +382,25 @@ void main() {
       expect(h.dialog, findsNothing);
     });
   }
+
+  testWidgets('a role that drops to member reads the handover again: Hand '
+      'over goes and its open dialog closes', (t) async {
+    final h = _Handover();
+    await h.open(t, width: 1280);
+    expect(h.reads, 1);
+    await h.openDialog(t);
+    h.state = {..._Handover.idle, 'canDesignate': false};
+    for (final s in h.f.servers) {
+      s['role'] = 'member';
+    }
+    unawaited(h.f.workspace(t).revalidateServerDirectory());
+    await h.f.flush(t);
+    expect(h.f.workspace(t).server!.string('role'), 'member');
+    expect(h.reads, 2);
+    expect(h.dialog, findsNothing);
+    expect(h.button, findsNothing);
+    expect(h.writes, isEmpty);
+  });
 
   for (final scale in [1.0, 3.1]) {
     testWidgets('the banner, Hand over and the dialog fit a 360x800 phone at '

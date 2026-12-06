@@ -418,8 +418,13 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     setState(() {});
   }
 
+  /// A new session, server or role: what the page may read and do is asked
+  /// again (Web re-renders with the new authority).
   void _authorityChanged() {
-    if (mounted && bulkScope != pageIdentity(w)) _changed();
+    if (!mounted || bulkScope == pageIdentity(w)) return;
+    _watchProcJobs();
+    _watchHandover();
+    _changed();
   }
 
   void _scheduleReceipt() {

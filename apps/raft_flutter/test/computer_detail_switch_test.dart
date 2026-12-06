@@ -277,6 +277,37 @@ void main() {
     });
   }
 
+  // The role drops while a dialog is open: the dialog closes at the end of
+  // the next frame, and a press that lands before then sends nothing.
+  testWidgets('Hand over pressed before its dialog closes on a role change '
+      'sends nothing', (t) async {
+    await page(t);
+    await openHandOver(t);
+    w.server = RaftRecord({'id': 's', 'slug': 'studio', 'role': 'member'});
+    w.notifyListeners();
+    await t.tap(
+      find.descendant(
+        of: handOverDialog,
+        matching: find.widgetWithText(RaftButton, 'Hand over'),
+      ),
+    );
+    await settle(t);
+    expect(client.writes, isEmpty);
+    expect(handOverDialog, findsNothing);
+  });
+
+  testWidgets('Stop confirmed before its dialog closes on a role change '
+      'sends nothing', (t) async {
+    await page(t);
+    await press(t, find.byKey(const ValueKey('proc-job-stop-dev-server')));
+    w.server = RaftRecord({'id': 's', 'slug': 'studio', 'role': 'member'});
+    w.notifyListeners();
+    await t.tap(find.byKey(const ValueKey('proc-job-stop-confirm')));
+    await settle(t);
+    expect(client.writes, isEmpty);
+    expect(stopDialog, findsNothing);
+  });
+
   testWidgets('Stop: the Computer going offline closes the dialog and '
       'nothing is sent', (t) async {
     await page(t);
@@ -286,6 +317,22 @@ void main() {
     await confirmIfOpen(t);
     expect(client.writes, isEmpty);
     expect(stopDialog, findsNothing);
+  });
+
+  testWidgets('a role that drops to member reads the handover again: Hand '
+      'over goes and its dialog closes', (t) async {
+    await page(t);
+    expect(client.reads('/handover'), 1);
+    await press(t, handOver);
+    expect(handOverDialog, findsOneWidget);
+    client.canDesignate = false;
+    w.server = RaftRecord({'id': 's', 'slug': 'studio', 'role': 'member'});
+    w.notifyListeners();
+    await settle(t);
+    expect(client.reads('/handover'), 2);
+    expect(handOver, findsNothing);
+    expect(handOverDialog, findsNothing);
+    expect(client.writes, isEmpty);
   });
 
   // A route outlives the widget that pushed it until that widget removes it
