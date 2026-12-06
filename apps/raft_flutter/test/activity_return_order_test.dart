@@ -1,0 +1,554 @@
+// Task #396, Kevin's Activity order (an intentional divergence from Web's
+// last-activity sort): a row moves only when it turns from read to unread, to
+// the top, and never under the reader's finger or scroll. Opening, reading,
+// replying and refetching move nothing, so returning from a conversation shows
+// the order the reader left (ActivitySurfaceOrder, ActivitySurfaceHold).
+//
+// The server lists a new message in the inbox about a second after the socket
+// announces it (source_activity_unread_store.dart), so every answer here is
+// the one served before the live messages.
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/device_preferences.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/workspace_view.dart';
+import 'package:raft_ui/raft_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'message_presentation_test.dart' show MessageAdapter;
+import 'support/app_services_fixture.dart';
+
+class _Client extends RaftClient {
+  _Client(MessageAdapter api)
+    : super(
+        origin: 'https://example.invalid',
+        sessionStore: MemorySessionStore(),
+        transport: Dio()..httpClientAdapter = api,
+      );
+  final ingress = StreamController<RaftEvent>.broadcast(sync: true);
+  @override
+  Stream<RaftEvent> get events => ingress.stream;
+  @override
+  Future<void> dispose() async {
+    await ingress.close();
+    await super.dispose();
+  }
+}
+
+String _at(int hour, [int minute = 0]) =>
+    '2026-10-10T${hour.toString().padLeft(2, '0')}:'
+    '${minute.toString().padLeft(2, '0')}:00Z';
+
+Map<String, dynamic> _message(
+  String channel,
+  int seq, {
+  String sender = 'bob',
+  int minute = 0,
+}) => {
+  'id': '$channel-m$seq',
+  'channelId': channel,
+  'seq': '$seq',
+  'senderType': 'user',
+  'senderId': sender,
+  'senderName': sender == 'alice' ? 'Alice' : 'Bob',
+  'content': 'Message $seq in $channel',
+  'createdAt': _at(10, minute),
+};
+
+Map<String, dynamic> _readState(String id, int seq, int unread) => {
+  'kind': 'present',
+  'maxReadSeq': '${seq - unread}',
+  'readStateVersion': 1,
+  'latestActivity': {'messageId': '$id-m$seq', 'seq': '$seq'},
+};
+
+Map<String, dynamic> _channel(String id, int seq, int hour, {int unread = 0}) =>
+    {
+      'kind': 'channel',
+      'channelId': id,
+      'channelName': id,
+      'channelType': 'channel',
+      'lastMessageId': '$id-m$seq',
+      'lastMessagePreview': 'Message $seq in $id',
+      'lastMessageSenderType': 'user',
+      'lastMessageSenderId': 'bob',
+      'lastMessageSenderName': 'Bob',
+      'lastMessageAt': _at(hour),
+      'latestActivitySeq': '$seq',
+      'readState': _readState(id, seq, unread),
+      'unreadCount': unread,
+      'firstUnreadMessageId': unread > 0 ? '$id-m${seq - unread + 1}' : null,
+      'hasMention': false,
+    };
+
+Map<String, dynamic> _thread(
+  String id,
+  String parent,
+  int seq,
+  int hour, {
+  int unread = 0,
+}) => {
+  'kind': 'thread',
+  'threadChannelId': id,
+  'parentChannelId': parent,
+  'parentChannelName': parent,
+  'parentChannelType': 'channel',
+  'parentMessageId': '$id-parent',
+  'parentMessagePreview': 'Parent of $id',
+  'latestActivityMessageId': '$id-m$seq',
+  'latestActivityPreview': 'Message $seq in $id',
+  'latestActivitySenderType': 'user',
+  'latestActivitySenderId': 'bob',
+  'latestActivitySenderName': 'Bob',
+  'lastActivityAt': _at(hour),
+  'lastReplyAt': _at(hour),
+  'replyCount': 3,
+  'isFollowing': true,
+  'latestActivitySeq': '$seq',
+  'readState': _readState(id, seq, unread),
+  'unreadCount': unread,
+  'firstUnreadMessageId': unread > 0 ? '$id-m${seq - unread + 1}' : null,
+  'hasMention': false,
+};
+
+/// Newest first: c1 9h, t1 8h (unread), c2 7h (unread), t2 6h (unread, its
+/// latest reply older than every row above it), c3 5h.
+List<Map<String, dynamic>> _rows() => [
+  _channel('c1', 50, 9),
+  _thread('t1', 'c1', 40, 8, unread: 2),
+  _channel('c2', 30, 7, unread: 1),
+  _thread('t2', 'c2', 20, 6, unread: 1),
+  _channel('c3', 10, 5),
+];
+
+/// Thirty read channels a minute apart, newest first, for a list that scrolls.
+List<Map<String, dynamic>> _longRows() => [
+  for (var i = 0; i < 30; i++)
+    {
+      ..._channel('x$i', 100 + i, 9),
+      'lastMessageAt':
+          '2026-10-10T09:${(59 - i).toString().padLeft(2, '0')}:00Z',
+    },
+];
+
+class _Rig {
+  _Rig(this.tester, {required this.width, this.rows = _rows});
+  final WidgetTester tester;
+  final double width;
+  final List<Map<String, dynamic>> Function() rows;
+  late MessageAdapter api;
+  late _Client client;
+  late WorkspaceController w;
+
+  /// What GET /channels/inbox answers.
+  late List<Map<String, dynamic>> served;
+
+  bool get phone => width < 768;
+
+  Future<void> frames([int n = 12]) async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 25)),
+    );
+    for (var i = 0; i < n; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
+
+  void _conversation(String id, int latest) {
+    final messages = [
+      for (var n = latest - 4; n <= latest; n++)
+        if (n > 0) _message(id, n),
+    ];
+    api.routes['GET /messages/channel/$id'] = (_) => {'messages': messages};
+    for (final m in messages) {
+      api.routes['GET /messages/context/${m['id']}'] = (_) => {
+        'messages': messages,
+        'targetMessageId': m['id'],
+        'hasOlder': false,
+        'hasNewer': false,
+      };
+    }
+    api.routes['GET /messages/context/$id-parent'] = (_) => {
+      'messages': [
+        {..._message('c1', 1), 'id': '$id-parent'},
+      ],
+    };
+    api.routes['GET /channels/$id/followers'] = (_) => [];
+    for (final path in ['read', 'read-all']) {
+      api.routes['POST /channels/$id/$path'] = (_) => {
+        'maxReadSeq': latest,
+        'readStateVersion': 2,
+      };
+    }
+  }
+
+  Future<void> mount() async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.runAsync(DevicePreferences.load);
+    tester.view.physicalSize = Size(width, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    api = MessageAdapter();
+    api.routes['POST /auth/login'] = (_) => {
+      'accessToken': 'fixture-only',
+      'refreshToken': 'fixture-only',
+      'user': {'id': 'alice'},
+    };
+    final made = (await tester.runAsync(() async {
+      final client = _Client(api);
+      await client.login('fixture', 'fixture');
+      client.selectServer('s1');
+      return (client, WorkspaceController(client, mobileNavigation: phone));
+    }))!;
+    client = made.$1;
+    w = made.$2;
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      w.dispose();
+    });
+    w.server = RaftRecord({'id': 's1', 'role': 'owner'});
+    served = rows();
+    w.channels = [
+      for (final row in served)
+        if (row['kind'] == 'channel')
+          RaftChannel({
+            'id': row['channelId'],
+            'name': row['channelId'],
+            'joined': true,
+          }),
+    ];
+    w.loading = false;
+    w.connected = true;
+    // The session starts the shared Activity store at server selection
+    // (SessionScope ServerSelectionStage.domains).
+    w.activityUnread.start();
+    w.messageDomain.ledger.switchServer('s1');
+    w.section = 'activity';
+    api.routes['GET /channels/inbox'] = (_) => {
+      'items': served,
+      'totalCount': served.length,
+      'totalUnreadCount': served.fold<int>(
+        0,
+        (sum, row) => sum + (row['unreadCount'] as int),
+      ),
+      'hasMore': false,
+    };
+    api.routes['GET /agents'] = (_) => [];
+    api.routes['GET /servers/s1/members'] = (_) => [];
+    api.routes['GET /channels/unread'] = (_) => {'channels': {}};
+    for (final c in w.channels) {
+      api.routes['GET /channels/${c.id}'] = (_) => c.json;
+    }
+    api.routes['GET /channels/threads/followed'] = (_) => {'threads': []};
+    for (final row in served) {
+      final id = (row['threadChannelId'] ?? row['channelId']) as String;
+      _conversation(id, int.parse(row['latestActivitySeq'] as String));
+    }
+    api.routes['POST /feature-flags/evaluate'] = (_) => {'evaluations': []};
+    api.routes['GET /servers/s1/setup-projection'] = (_) => {
+      'phase': 'complete',
+      'surface': 'complete',
+      'blocksChat': false,
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(dark: false),
+        home: withAppServices(
+          WorkspaceView(
+            controller: w,
+            appearance: RaftAppearance(),
+            onAppearance: (_) async {},
+            onLogout: () async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// The Activity rows on screen, top to bottom.
+  List<String> order() {
+    final pattern = RegExp(r'^activity-(thread|channel|dm)-');
+    final cards = <(double, String)>[];
+    for (final element
+        in find
+            .byWidgetPredicate(
+              (widget) =>
+                  widget.key is ValueKey<String> &&
+                  pattern.hasMatch((widget.key! as ValueKey<String>).value),
+            )
+            .evaluate()) {
+      final box = element.renderObject;
+      if (box is! RenderBox || !box.attached) continue;
+      final key = (element.widget.key! as ValueKey<String>).value;
+      cards.add((box.localToGlobal(Offset.zero).dy, key.substring(9)));
+    }
+    cards.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, key) in cards) key];
+  }
+
+  Future<void> open(String key) async {
+    await tester.tap(find.byKey(ValueKey('activity-$key')));
+    await frames(30);
+    await tester.pumpAndSettle();
+  }
+
+  /// Back to the list: every distinct order it paints on the way, with time
+  /// for the store's convergence re-reads (0.7 s, 1.5 s, 3 s).
+  Future<List<List<String>>> back() async {
+    final backKey = find.byKey(const Key('mobile-detail-back'));
+    if (phone && backKey.evaluate().isNotEmpty) {
+      await tester.tap(backKey);
+    } else {
+      await tester.binding.handlePopRoute();
+    }
+    final seen = <List<String>>[];
+    void note() {
+      final now = order();
+      if (now.isNotEmpty && (seen.isEmpty || seen.last.join() != now.join())) {
+        seen.add(now);
+      }
+    }
+
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      note();
+      if (i % 4 == 0) await frames(1);
+    }
+    await tester.pumpAndSettle();
+    note();
+    return seen;
+  }
+
+  /// Every distinct order painted over [seconds] (the store re-reads at
+  /// 0.7 s, 1.5 s and 3 s after a live message).
+  Future<List<List<String>>> watch({double seconds = 4}) async {
+    final seen = <List<String>>[order()];
+    for (var i = 0; i < seconds * 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (i % 4 == 0) await frames(1);
+      final now = order();
+      if (now.join() != seen.last.join()) seen.add(now);
+    }
+    return seen;
+  }
+
+  /// Screen y of each row card painted inside the list's viewport.
+  Map<String, double> visible() {
+    final viewport = tester.getRect(find.byType(CustomScrollView).first);
+    final pattern = RegExp(r'^activity-(thread|channel|dm)-');
+    return {
+      for (final element
+          in find
+              .byWidgetPredicate(
+                (widget) =>
+                    widget.key is ValueKey<String> &&
+                    pattern.hasMatch((widget.key! as ValueKey<String>).value),
+              )
+              .evaluate())
+        if (element.renderObject case final RenderBox box
+            when box.attached &&
+                box.localToGlobal(Offset.zero).dy >= viewport.top &&
+                box.localToGlobal(Offset.zero).dy < viewport.bottom)
+          (element.widget.key! as ValueKey<String>).value.substring(9): box
+              .localToGlobal(Offset.zero)
+              .dy,
+    };
+  }
+
+  Future<void> push(String name, Map<String, dynamic> payload) async {
+    client.ingress.add(RaftEvent(name, payload));
+    await frames(4);
+  }
+
+  /// A message in [channel] the inbox does not list yet.
+  Future<void> live(
+    String channel,
+    int seq, {
+    String sender = 'bob',
+    int minute = 0,
+  }) => push(
+    'message:new',
+    _message(channel, seq, sender: sender, minute: minute),
+  );
+}
+
+const _start = [
+  'channel-c1',
+  'thread-t1',
+  'channel-c2',
+  'thread-t2',
+  'channel-c3',
+];
+
+void main() {
+  for (final width in [390.0, 1440.0]) {
+    final px = '${width.toInt()}px';
+
+    testWidgets('$px the cold start shows the server order', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      expect(await rig.watch(), [_start]);
+    });
+
+    testWidgets('$px a read row that turns unread moves to the top, and only '
+        'it moves', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      await rig.live('c3', 11, minute: 1);
+      expect((await rig.watch()).last, [
+        'channel-c3',
+        'channel-c1',
+        'thread-t1',
+        'channel-c2',
+        'thread-t2',
+      ]);
+      expect(await rig.watch(seconds: 1), hasLength(1));
+    });
+
+    testWidgets('$px an unread row that gets more messages stays in place', (
+      tester,
+    ) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      await rig.live('t2', 21, minute: 1);
+      await rig.live('c2', 31, minute: 2);
+      expect(await rig.watch(), [_start]);
+    });
+
+    testWidgets('$px opening an unread row moves nothing on return', (
+      tester,
+    ) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      await rig.open('channel-c2');
+      expect(await rig.back(), [_start]);
+    });
+
+    testWidgets('$px replying in the opened row moves nothing', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      await rig.live('c3', 11, minute: 1);
+      await rig.watch();
+      final before = rig.order();
+      await rig.open('channel-c2');
+      await rig.live('c2', 31, sender: 'alice', minute: 2);
+      await rig.push('message:updated', {
+        ..._message('c2', 31, sender: 'alice', minute: 2),
+        'content': 'Edited',
+      });
+      expect(await rig.back(), [before]);
+    });
+
+    testWidgets('$px opening a thread whose latest reply is older than other '
+        'rows leaves every row in place', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      await rig.open('thread-t2');
+      expect(await rig.back(), [_start]);
+    });
+
+    testWidgets('$px a background activity:changed while a row is open '
+        'moves nothing on return', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      await rig.open('thread-t1');
+      await rig.push('activity:changed', {
+        'serverId': 's1',
+        'source': 'object',
+      });
+      await rig.frames(30);
+      expect(await rig.back(), [_start]);
+    });
+
+    testWidgets('$px while a row is open, a live message moves only a read row '
+        'that turns unread', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      await rig.open('thread-t1');
+      await rig.live('t2', 21, minute: 1);
+      await rig.live('c3', 11, minute: 2);
+      expect((await rig.back()).last, [
+        'channel-c3',
+        'channel-c1',
+        'thread-t1',
+        'channel-c2',
+        'thread-t2',
+      ]);
+    });
+
+    testWidgets('$px a refresh that serves newer times for read rows does not '
+        'reshuffle', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      // The reader replied in c3 and t2 from another device: newer, read.
+      rig.served = [
+        {..._channel('c3', 12, 10), 'lastMessageSenderId': 'alice'},
+        _thread('t2', 'c2', 22, 10)..['lastActivityAt'] = _at(9, 30),
+        _channel('c1', 50, 9),
+        _thread('t1', 'c1', 40, 8, unread: 2),
+        _channel('c2', 30, 7, unread: 1),
+      ];
+      await rig.push('rooms:joined', {});
+      expect(await rig.watch(), [_start]);
+    });
+
+    testWidgets('$px a move under a held finger waits until 500 ms after it '
+        'lifts', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('activity-channel-c1'))),
+      );
+      await rig.live('c3', 11, minute: 1);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(rig.order(), _start);
+      await finger.cancel();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(rig.order(), _start);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      expect(rig.order().first, 'channel-c3');
+    });
+  }
+
+  testWidgets('a move during a scroll waits until 500 ms after the scroll '
+      'stops; away from the top the rows on screen keep their place and the '
+      'pill counts the rows that moved up', (tester) async {
+    final rig = _Rig(tester, width: 1440, rows: _longRows);
+    await rig.mount();
+    final list = find.byType(CustomScrollView).first;
+    final finger = await tester.startGesture(tester.getCenter(list));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, -40));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final held = rig.visible();
+    // Two read rows below the screen turn unread mid-scroll.
+    await rig.live('x28', 129, minute: 1);
+    await rig.live('x29', 130, minute: 2);
+    // The finger rests before it lifts, so the list does not fling.
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(rig.visible(), held);
+    await finger.up();
+    await tester.pump();
+    final settled = rig.visible();
+    expect(settled, held);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(rig.visible(), settled);
+    expect(find.byType(RaftNewUpdatesButton), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(rig.visible(), settled);
+    expect(find.text('2 new updates'), findsOneWidget);
+    await tester.tap(find.byType(RaftNewUpdatesButton));
+    await tester.pumpAndSettle();
+    expect(rig.order().take(3), ['channel-x29', 'channel-x28', 'channel-x0']);
+    expect(find.byType(RaftNewUpdatesButton), findsNothing);
+  });
+}

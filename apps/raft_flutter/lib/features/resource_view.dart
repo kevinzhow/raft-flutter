@@ -59,6 +59,8 @@ import 'activity_page_state.dart';
 import 'activity_to_answer_list.dart';
 import 'activity_unread_scope.dart';
 import 'activity_list_view.dart';
+import 'activity_surface_hold.dart';
+import 'activity_surface_order.dart';
 import 'activity_swipe_actions.dart';
 import 'activity_toolbar_mount.dart';
 import 'activity_undo.dart';
@@ -3200,7 +3202,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final scope = authority;
     final phone = activityPhoneBar;
     final swipe = RaftInteraction.of(context).touch && phone;
-    final facets = activityFacets;
+    final facets = activityFacets, order = activityOrder;
     Widget bar(Widget child) =>
         swipe ? ActivitySwipeBarGuard(open: facets.open, child: child) : child;
     final list = ActivityListView(
@@ -3208,6 +3210,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       controller: listScroll,
       groups: facets.shown.groups(
         shown,
+        order: order,
         formatter: activityRowFormatter(context, w.client.user?.json),
         now: sourceTimeNow(),
         stamp: (
@@ -3223,8 +3226,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       phoneBar: phone ? bar(activityToolbar(scope)) : null,
       keyFor: (row) => listUpdates.keyOf(rowKey(row)),
       indexOfKey: listUpdates.indexOf,
-      rowBuilder: (context, row, index) =>
-          anchoredRow(rowKey(row), activityCard(row, scope)),
+      rowBuilder: (context, row, index) => ActivityRowArrival(
+        order: order,
+        rowKey: rowKey(row),
+        child: anchoredRow(rowKey(row), activityCard(row, scope)),
+      ),
       tail: hasMore
           ? RaftButton.text(
               onPressed: () => load(append: true),
@@ -3232,7 +3238,15 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             )
           : null,
     );
-    return ActivitySwipeScope(open: facets.open, child: list);
+    return ActivitySwipeScope(
+      open: facets.open,
+      child: ActivitySurfaceHold(
+        order: order,
+        controller: listScroll,
+        onFlush: () => setState(() {}),
+        child: list,
+      ),
+    );
   }
 
   bool get scopedSearch =>
@@ -5052,12 +5066,17 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     visit: ActivityUnreadScope.of(w).visit.current,
   );
 
+  ActivitySurfaceOrder get activityOrder =>
+      ActivitySurfaceOrder.of(w)
+        ..bind(identityAuthority, viewer: w.client.user?.id);
+
   List<Map<String, dynamic>> get visibleRows {
     if (widget.section == 'activity') {
       final base = activityGestureCurrent
           ? ActivityRowWindow.from(rows).retaining(activityGestureRows!)
           : unreadSnapshotRows(rows);
-      return activityFacets.shown.order(activityUndoShown(base));
+      final shown = activityUndoShown(base);
+      return activityFacets.shown.order(shown, activityOrder..observe(shown));
     }
     if (widget.section != 'tasks') return rows;
     return rows.where(matchesTask).toList()..sort((a, b) {
