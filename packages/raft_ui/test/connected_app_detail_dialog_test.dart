@@ -153,4 +153,85 @@ void main() {
       expect(opener.hasFocus, isTrue);
     });
   }
+
+  // An installed App built here has Edit in its head (W45-10-07): beside the
+  // name it squeezed the identity out of a phone's width, and the head out
+  // of its height.
+  for (final width in [360.0, 320.0, 280.0]) {
+    for (final scale in [1.0, 1.3, 2.0, 3.1]) {
+      testWidgets('a head with Edit fits ${width.toInt()}x800 at text scale '
+          '$scale', (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        var edits = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: raftTheme().copyWith(platform: TargetPlatform.android),
+            builder: (context, page) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: page!,
+            ),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showRaftDialog<void>(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (modal) => RaftConnectedAppDetailCard(
+                      head: RaftConnectedAppDetailHead(
+                        name: 'Garden Journal',
+                        initials: 'GJ',
+                        tagline: 'Use it to look up what was planted where.',
+                        byline: 'Garden Team',
+                        link: const RaftConnectedAppUrlLink(
+                          url: 'https://garden.example',
+                          label: 'garden.example',
+                        ),
+                        actions: [
+                          RaftButton(
+                            key: const ValueKey('head-edit'),
+                            label: 'Edit',
+                            glyph: RaftGlyph.pencil,
+                            glyphSize: 14,
+                            uiVariant: RaftButtonVariant.outline,
+                            uiSize: RaftButtonSize.md,
+                            onPressed: () => edits++,
+                          ),
+                        ],
+                      ),
+                      onClose: () => Navigator.of(modal).pop(),
+                      closeLabel: 'Close app detail',
+                      sections: [
+                        for (var index = 0; index < 3; index++)
+                          RaftConnectedAppDetailSection(
+                            title: 'Section $index',
+                            child: const Text('Garden details'),
+                          ),
+                      ],
+                      dismiss: RaftConnectedAppButton(
+                        label: 'Close',
+                        onPressed: () => Navigator.of(modal).pop(),
+                      ),
+                    ),
+                  ),
+                  child: const Text('Open Garden'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open Garden'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'nothing overflows');
+        final edit = find.byKey(const ValueKey('head-edit'));
+        await tester.ensureVisible(edit);
+        await tester.pumpAndSettle();
+        await tester.tap(edit);
+        expect(edits, 1);
+        expect(find.text('Close').hitTestable(), findsOneWidget);
+      });
+    }
+  }
 }
