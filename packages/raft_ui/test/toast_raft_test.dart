@@ -407,9 +407,15 @@ void main() {
 
   // A download toast on a narrow phone: the long title, the progress line and
   // Cancel (plus the close mark) fit at every text size, top and bottom.
+  // matrix: nightly-full -- the gate runs the two narrow phones at the
+  // default and the largest text size (where the stacked controls overflowed);
+  // RAFT_TEST_TIER=full adds 360 wide and the 1.3x and 2.0x steps.
   for (final placement in RaftToastPlacement.values) {
     for (final width in [360.0, 320.0, 280.0]) {
       for (final scale in [1.0, 1.3, 2.0, 3.1]) {
+        if (!raftFullMatrix && (width == 360 || scale == 1.3 || scale == 2.0)) {
+          continue;
+        }
         for (final withAction in [true, false]) {
           testWidgets('${placement.name} ${width.toInt()}x800 at ${scale}x '
               '${withAction ? 'with' : 'without'} an action stays inside', (
