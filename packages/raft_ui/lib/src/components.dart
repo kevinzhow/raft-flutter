@@ -874,6 +874,7 @@ class RaftNavItem extends StatelessWidget {
     this.contextMenuOnLongPress = true,
     this.menuOpen = false,
     this.activityText,
+    this.quietActivity,
     this.metaText,
     this.fullWidthCell = false,
   }) : assert(icon != null || glyph != null || leading != null),
@@ -974,6 +975,11 @@ class RaftNavItem extends StatelessWidget {
   /// row's label and the light already carries the state).
   final ValueListenable<String?>? activityText;
 
+  /// Shown as [activityText] is while that has none, with its whole
+  /// sentence on hover: an agent busy only through its Workers says
+  /// "Working…" ("Working through 2 Workers"; Web SidebarAgentMeta).
+  final ValueListenable<RaftNavQuietActivity?>? quietActivity;
+
   /// Stable right-hand agent metadata (its runtime); live activity replaces it.
   final String? metaText;
   bool get _channel => conversationKind == RaftConversationNavKind.channel;
@@ -1023,14 +1029,26 @@ class RaftNavItem extends StatelessWidget {
           style: style,
         );
   @override
-  Widget build(BuildContext context) => activityText == null
-      ? _build(context, null)
-      : ValueListenableBuilder<String?>(
-          valueListenable: activityText!,
-          builder: (context, value, _) => _build(context, value),
+  Widget build(BuildContext context) => quietActivity == null
+      ? _live(context, null)
+      : ValueListenableBuilder<RaftNavQuietActivity?>(
+          valueListenable: quietActivity!,
+          builder: (context, quiet, _) => _live(context, quiet),
         );
 
-  Widget _build(BuildContext context, String? activityValue) {
+  Widget _live(BuildContext context, RaftNavQuietActivity? quiet) =>
+      activityText == null
+      ? _build(context, null, quiet)
+      : ValueListenableBuilder<String?>(
+          valueListenable: activityText!,
+          builder: (context, value, _) => _build(context, value, quiet),
+        );
+
+  Widget _build(
+    BuildContext context,
+    String? activityValue, [
+    RaftNavQuietActivity? quietActivity,
+  ]) {
     final t = RaftTokens.of(context);
     if (role != RaftNavItemRole.generic) {
       return RaftMouseDoubleClick(
@@ -1043,9 +1061,18 @@ class RaftNavItem extends StatelessWidget {
       t.size('stroke.sidebarItem', fallback: 1),
     );
     final itemGap = t.size('space.sidebarItemGap', fallback: 6);
-    final activity = unread == 0 && (activityValue?.isNotEmpty ?? false)
-        ? activityValue
+    final live = activityValue?.isNotEmpty ?? false;
+    final quiet = live ? null : quietActivity;
+    final activity = unread == 0
+        ? live
+              ? activityValue
+              : quiet == null
+              ? null
+              : raftText(context, quiet.word)
         : null;
+    final activityTooltip = quiet == null
+        ? null
+        : raftFormat(context, quiet.sentence, quiet.values);
     final uniform =
         t.option('sidebarItem.sectionContent', or: 'sectionScoped') ==
         'uniform';
@@ -1346,58 +1373,61 @@ class RaftNavItem extends StatelessWidget {
                   const SizedBox(width: 6),
                 if (metadata?.isNotEmpty == true)
                   Flexible(
-                    child: ExcludeSemantics(
-                      child: RaftSidebarText(
-                        metadata!,
-                        key: Key(
-                          activity == null
-                              ? 'nav-item-runtime'
-                              : 'nav-item-activity',
+                    child: _NavMetaTooltip(
+                      message: activity == null ? null : activityTooltip,
+                      child: ExcludeSemantics(
+                        child: RaftSidebarText(
+                          metadata!,
+                          key: Key(
+                            activity == null
+                                ? 'nav-item-runtime'
+                                : 'nav-item-activity',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: activity == null
+                              ? RaftTypography.mono(
+                                  t,
+                                  size: t.size(
+                                    'type.sidebarMeta.size',
+                                    fallback: 12,
+                                  ),
+                                  line: t.size(
+                                    'type.sidebarMeta.line',
+                                    fallback: 16,
+                                  ),
+                                  color: selected
+                                      ? t.colors['foreground-sidebar-item-active']
+                                      : t.colors['foreground-sidebar-meta'],
+                                ).copyWith(
+                                  fontWeight: raftFontWeight(
+                                    t.size(
+                                      'type.sidebarMeta.weight',
+                                      fallback: 400,
+                                    ),
+                                  ),
+                                )
+                              : RaftTypography.heading(
+                                  t,
+                                  size: t.size(
+                                    'type.sidebarSubtitle.size',
+                                    fallback: 13,
+                                  ),
+                                  line: t.size(
+                                    'type.sidebarSubtitle.line',
+                                    fallback: 18,
+                                  ),
+                                  weight: raftFontWeight(
+                                    t.size(
+                                      'type.sidebarSubtitle.weight',
+                                      fallback: 400,
+                                    ),
+                                  ),
+                                  color: selected
+                                      ? t.colors['foreground-sidebar-item-active']
+                                      : t.colors['foreground-muted'],
+                                ),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: activity == null
-                            ? RaftTypography.mono(
-                                t,
-                                size: t.size(
-                                  'type.sidebarMeta.size',
-                                  fallback: 12,
-                                ),
-                                line: t.size(
-                                  'type.sidebarMeta.line',
-                                  fallback: 16,
-                                ),
-                                color: selected
-                                    ? t.colors['foreground-sidebar-item-active']
-                                    : t.colors['foreground-sidebar-meta'],
-                              ).copyWith(
-                                fontWeight: raftFontWeight(
-                                  t.size(
-                                    'type.sidebarMeta.weight',
-                                    fallback: 400,
-                                  ),
-                                ),
-                              )
-                            : RaftTypography.heading(
-                                t,
-                                size: t.size(
-                                  'type.sidebarSubtitle.size',
-                                  fallback: 13,
-                                ),
-                                line: t.size(
-                                  'type.sidebarSubtitle.line',
-                                  fallback: 18,
-                                ),
-                                weight: raftFontWeight(
-                                  t.size(
-                                    'type.sidebarSubtitle.weight',
-                                    fallback: 400,
-                                  ),
-                                ),
-                                color: selected
-                                    ? t.colors['foreground-sidebar-item-active']
-                                    : t.colors['foreground-muted'],
-                              ),
                       ),
                     ),
                   ),
@@ -4264,4 +4294,28 @@ class RaftArchivedBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A row's short activity word while it has no live one, and the sentence
+/// said on hover (catalog sources; [values] fill the sentence).
+typedef RaftNavQuietActivity = ({
+  String word,
+  String sentence,
+  Map<String, Object?> values,
+});
+
+/// The hover sentence over a row's short activity word, when it has one.
+class _NavMetaTooltip extends StatelessWidget {
+  const _NavMetaTooltip({required this.message, required this.child});
+  final String? message;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => message == null
+      ? child
+      : RaftTooltip(
+          message: message!,
+          excludeFromSemantics: true,
+          child: child,
+        );
 }

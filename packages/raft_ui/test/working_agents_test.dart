@@ -294,8 +294,10 @@ void main() {
       required ValueNotifier<String?> activity,
       int unread = 0,
       String? description = 'codex',
+      ValueNotifier<RaftNavQuietActivity?>? quiet,
+      double width = 280,
     }) => SizedBox(
-      width: 280,
+      width: width,
       child: RaftNavItem(
         label: 'Bugen',
         glyph: RaftGlyph.user,
@@ -304,6 +306,7 @@ void main() {
         metaText: 'Codex CLI',
         unread: unread,
         activityText: activity,
+        quietActivity: quiet,
         onTap: () {},
       ),
     );
@@ -376,5 +379,69 @@ void main() {
       expect(find.byKey(const Key('nav-item-activity')), findsNothing);
       expect(find.text('3'), findsOneWidget);
     });
+
+    // Web SidebarAgentMeta: busy only through its Workers, "Working…" with
+    // the sentence on hover; a live activity of its own wins.
+    for (final scale in [1.0, 3.1]) {
+      testWidgets('the Workers word at 360x800, text ${scale}x', (t) async {
+        final activity = ValueNotifier<String?>(null);
+        final quiet = ValueNotifier<RaftNavQuietActivity?>(null);
+        addTearDown(activity.dispose);
+        addTearDown(quiet.dispose);
+        t.view.physicalSize = const Size(360, 800);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: const Size(360, 800),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: Scaffold(
+                body: SafeArea(
+                  child: row(activity: activity, quiet: quiet, width: 360),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(find.text('Codex CLI'), findsOneWidget);
+        quiet.value = (
+          word: 'Working…',
+          sentence: 'Working through {count} Workers',
+          values: {'count': 2},
+        );
+        await t.pump();
+        final word = find.byKey(const Key('nav-item-activity'));
+        expect(
+          find.descendant(of: word, matching: find.text('Working…')),
+          findsOneWidget,
+        );
+        expect(find.text('Codex CLI'), findsNothing);
+        expect(
+          find.ancestor(
+            of: word,
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is RaftTooltip && w.message == 'Working through 2 Workers',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(t.takeException(), isNull);
+        activity.value = 'Editing Flow.tsx · #25';
+        await t.pump();
+        expect(find.text('Working…'), findsNothing);
+        expect(find.byType(RaftTooltip), findsNothing);
+        expect(find.text('Editing Flow.tsx · #25'), findsOneWidget);
+        quiet.value = null;
+        activity.value = null;
+        await t.pump();
+        expect(find.text('Codex CLI'), findsOneWidget);
+        expect(t.takeException(), isNull);
+      });
+    }
   });
 }
