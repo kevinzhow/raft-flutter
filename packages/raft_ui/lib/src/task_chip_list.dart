@@ -78,27 +78,67 @@ class RaftTaskChipRow {
   final Widget? time;
 }
 
-/// Web v1.24 `TaskChipList` (components/task/TaskChipList.tsx), the boxed
+/// Web `foldCompletedTasks` (taskDoneFold.ts): the open tasks in their
+/// order, then the Done and Closed ones. Null where there is nothing to fold,
+/// or nothing would be left above the fold (every task completed).
+({List<RaftTaskChipRow> open, List<RaftTaskChipRow> completed})?
+_foldCompletedTasks(List<RaftTaskChipRow> tasks) {
+  final open = <RaftTaskChipRow>[], completed = <RaftTaskChipRow>[];
+  for (final task in tasks) {
+    (const {'done', 'closed'}.contains(task.status) ? completed : open).add(
+      task,
+    );
+  }
+  return open.isEmpty || completed.isEmpty
+      ? null
+      : (open: open, completed: completed);
+}
+
+/// Web `TaskChipList` (components/task/TaskChipList.tsx), the boxed
 /// variant under a message: the tasks created from it (task v2), one row
 /// each: the number, the title on one line with its reply count right after
 /// it, then the assignee and the status grouped at the right (raft-design
 /// patterns/tasks.md, compactRow.ts). A box sized by its content, at least
 /// 320px and at most the message column, its hairlines meeting its border.
-class RaftTaskChipList extends StatelessWidget {
+class RaftTaskChipList extends StatefulWidget {
   const RaftTaskChipList({
     super.key,
     required this.tasks,
     required this.onOpen,
+    this.foldDone = false,
   });
   final List<RaftTaskChipRow> tasks;
 
   /// Null paints the rows inert (a host without a task slot).
   final ValueChanged<RaftTaskChipRow>? onOpen;
 
+  /// The thread's first message (Web `foldDone`, v1.45): while any task is
+  /// still open, Done and Closed fold into one "N completed" row after the
+  /// open ones, opened in place.
+  final bool foldDone;
+
+  @override
+  State<RaftTaskChipList> createState() => _RaftTaskChipListState();
+}
+
+class _RaftTaskChipListState extends State<RaftTaskChipList> {
+  bool doneOpen = false;
+
   @override
   Widget build(BuildContext context) {
+    final tasks = widget.tasks;
     if (tasks.isEmpty) return const SizedBox.shrink();
     final t = RaftTokens.of(context);
+    final fold = widget.foldDone ? _foldCompletedTasks(tasks) : null;
+    final onOpen = widget.onOpen;
+    Widget row(RaftTaskChipRow task, {required bool divider}) =>
+        _TaskChipListRow(
+          key: ValueKey('message-task-chip-${task.id}'),
+          task: task,
+          divider: divider,
+          onOpen: onOpen == null ? null : () => onOpen(task),
+        );
+    final shown = fold?.open ?? tasks;
     return Padding(
       // `mt-1.5`.
       padding: const EdgeInsets.only(top: 6),
@@ -123,15 +163,18 @@ class RaftTaskChipList extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (var i = 0; i < tasks.length; i++)
-                        _TaskChipListRow(
-                          key: ValueKey('message-task-chip-${tasks[i].id}'),
-                          task: tasks[i],
-                          divider: i > 0,
-                          onOpen: onOpen == null
-                              ? null
-                              : () => onOpen!(tasks[i]),
+                      for (var i = 0; i < shown.length; i++)
+                        row(shown[i], divider: i > 0),
+                      if (fold != null) ...[
+                        _TaskDoneFoldRow(
+                          count: fold.completed.length,
+                          open: doneOpen,
+                          onToggle: () => setState(() => doneOpen = !doneOpen),
                         ),
+                        if (doneOpen)
+                          for (final task in fold.completed)
+                            row(task, divider: true),
+                      ],
                     ],
                   ),
                 ),
@@ -139,6 +182,78 @@ class RaftTaskChipList extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Web `TaskDoneFoldRow`: the row the completed tasks fold behind, a row of
+/// the list (its hairline, its hover) with the count in the list's quiet
+/// text and a chevron that turns open.
+class _TaskDoneFoldRow extends StatelessWidget {
+  const _TaskDoneFoldRow({
+    required this.count,
+    required this.open,
+    required this.onToggle,
+  });
+  final int count;
+  final bool open;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final touch = RaftInteraction.of(context).touch;
+    final label = raftFormat(context, '{count} completed', {'count': count});
+    return RaftInteractive(
+      key: const ValueKey('message-task-chip-done-fold'),
+      semanticLabel: label,
+      expanded: open,
+      onPressed: onToggle,
+      builder: (context, state) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: state.hovered || state.pressed
+              ? t.ui.fillPressed.withValues(
+                  alpha: t.ui.fillPressed.a * (state.pressed ? 1 : .5),
+                )
+              : null,
+          border: Border(top: BorderSide(color: t.ui.lineHairline)),
+        ),
+        child: ExcludeSemantics(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: touch ? 44 : 36),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                spacing: 8,
+                children: [
+                  AnimatedRotation(
+                    turns: open ? .25 : 0,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 160),
+                    child: RaftIcon(
+                      RaftGlyph.chevronRight,
+                      size: 14,
+                      color: t.ui.foregroundHint,
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.scale(
+                        RaftTypeScale.caption,
+                        color: t.ui.foregroundHint,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

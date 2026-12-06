@@ -114,6 +114,7 @@ Future<Fixture> overlayFixture(
   WidgetTester t, {
   required double width,
   required Map<String, dynamic> task,
+  List<Map<String, dynamic>> moreTasks = const [],
   int replyCount = 3,
   Map<String, dynamic>? summary,
   Completer<Map<String, dynamic>>? heldReplies,
@@ -176,7 +177,7 @@ Future<Fixture> overlayFixture(
     };
   }
   client.routes['GET /tasks/channel/c1'] = (_) => {
-    'tasks': [task],
+    'tasks': [task, ...moreTasks],
     'nextCursor': null,
   };
   client.routes['GET /tasks/channel/c1/number/8'] = (_) => {'task': task};

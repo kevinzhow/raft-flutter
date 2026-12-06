@@ -101,7 +101,8 @@ RaftTaskChipRow messageTaskChipRow(
 /// The list under [message], or null when it has no task at all (a task the
 /// channel's rows hang under no message keeps the single footer chip).
 /// [onTask] opens the task slot; [active] says whether the timeline is the
-/// presented one at tap time.
+/// presented one at tap time. [foldDone]: the thread's first message, whose
+/// Done and Closed tasks fold behind one row (Web ThreadPanelReplies).
 Widget? messageTaskList(
   WorkspaceController w,
   MessageTaskProjection projection,
@@ -112,6 +113,7 @@ Widget? messageTaskList(
   )?
   onTask,
   required bool Function() active,
+  bool foldDone = false,
 }) {
   final accepted = projection.taskListFor(message);
   final listed = accepted != null && accepted.isNotEmpty;
@@ -122,6 +124,7 @@ Widget? messageTaskList(
     listenable: w.services.followedThreads,
     builder: (_, _) => RaftTaskChipList(
       key: ValueKey('message-task-list-${message.id}'),
+      foldDone: foldDone,
       // A row's unread pixel reads the reader's followed conversations, so
       // the rows are built again whenever those change.
       tasks:

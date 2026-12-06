@@ -47719,6 +47719,12 @@
         "owner": "Channel side area",
         "reason": "Delegates to the shared plain task chip row with the compact row inset; adds no visual of its own."
       },
+      "packages/raft_ui/lib/src/task_chip_list.dart#method:RaftTaskChipList.createState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Creates the list's state, which holds whether the thread's done fold is open (Web TaskChipList foldDone)."},
+      "packages/raft_ui/lib/src/task_chip_list.dart#class:_RaftTaskChipListState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Web TaskChipList (W45-13-09): the boxed task list under a message; with foldDone, the open rows, then the done fold row and, opened, the Done and Closed rows."},
+      "packages/raft_ui/lib/src/task_chip_list.dart#method:_RaftTaskChipListState.build": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Composes the shared task chip rows and the done fold row in the list's box; no styling beyond the existing box."},
+      "packages/raft_ui/lib/src/task_chip_list.dart#local-function:CLASS:_RaftTaskChipListState/METHOD:build/FUNCTION:row": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Builds one shared task chip row (_TaskChipListRow) with its divider and open callback."},
+      "packages/raft_ui/lib/src/task_chip_list.dart#class:_TaskDoneFoldRow": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Web TaskDoneFoldRow (W45-13-09): a row of the compact task list (its hairline, hover and minimum height) with the turning chevron and the count in caption hint text."},
+      "packages/raft_ui/lib/src/task_chip_list.dart#method:_TaskDoneFoldRow.build": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Composes RaftInteractive (button, expanded state), RaftIcon and the caption hint text from tokens."},
       "packages/raft_ui/lib/src/selection_bar.dart#class:RaftSelectionBar": {
         "role": "unresolved",
         "familyRefs": [],

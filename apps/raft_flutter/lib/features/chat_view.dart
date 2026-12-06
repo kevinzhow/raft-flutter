@@ -2681,6 +2681,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         m,
         onTask: widget.onTask,
         active: () => presentationActive,
+        foldDone: parent,
       ),
       threadRepliesBadge: threadRepliesBadge(m, parentTile: parent),
       threadLabel: _messages.threadSummaries[m.id] is Map
