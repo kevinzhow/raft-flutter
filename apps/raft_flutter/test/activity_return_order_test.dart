@@ -361,6 +361,43 @@ class _Rig {
     };
   }
 
+  /// What the [key] row shows: its preview and unread badge.
+  ({bool preview, int? badge}) content(String key, String preview) {
+    final card = find.byKey(ValueKey('activity-$key'));
+    final badge = find.descendant(
+      of: card,
+      matching: find.byType(RaftSidebarUnreadCount),
+    );
+    return (
+      preview: find
+          .descendant(of: card, matching: find.textContaining(preview))
+          .evaluate()
+          .isNotEmpty,
+      badge: badge.evaluate().isEmpty
+          ? null
+          : tester.widget<RaftSidebarUnreadCount>(badge.first).count,
+    );
+  }
+
+  /// Every distinct [content] of [key] over [seconds], while its card is
+  /// built.
+  Future<List<({bool preview, int? badge})>> watchContent(
+    String key,
+    String preview, {
+    double seconds = 4,
+  }) async {
+    final card = find.byKey(ValueKey('activity-$key'));
+    final seen = <({bool preview, int? badge})>[];
+    for (var i = 0; i <= seconds * 10; i++) {
+      if (i > 0) await tester.pump(const Duration(milliseconds: 100));
+      if (i % 4 == 0) await frames(1);
+      if (card.evaluate().isEmpty) continue;
+      final now = content(key, preview);
+      if (seen.isEmpty || now != seen.last) seen.add(now);
+    }
+    return seen;
+  }
+
   Future<void> push(String name, Map<String, dynamic> payload) async {
     client.ingress.add(RaftEvent(name, payload));
     await frames(4);
@@ -516,6 +553,45 @@ void main() {
       expect(rig.order().first, 'channel-c3');
     });
   }
+
+  for (final width in [390.0, 1440.0]) {
+    testWidgets('${width.toInt()}px a row a live message moved never shows '
+        'older data again after a row is opened', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      await rig.live('c3', 11, minute: 1);
+      expect(rig.content('channel-c3', 'Message 11 in c3'), (
+        preview: true,
+        badge: 1,
+      ));
+      await rig.open('thread-t1');
+      if (rig.phone) await tester.binding.handlePopRoute();
+      expect(await rig.watchContent('channel-c3', 'Message 11 in c3'), [
+        (preview: true, badge: 1),
+      ]);
+    });
+  }
+
+  testWidgets('1440px with a row open beside the list, a move waits until '
+      '500 ms after a finger on the list lifts', (tester) async {
+    final rig = _Rig(tester, width: 1440);
+    await rig.mount();
+    await rig.open('thread-t1');
+    final before = rig.order();
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('activity-channel-c1'))),
+    );
+    await rig.live('c3', 11, minute: 1);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(rig.order(), before);
+    await finger.cancel();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(rig.order(), before);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(rig.order().first, 'channel-c3');
+    await rig.watch();
+  });
 
   testWidgets('a move during a scroll waits until 500 ms after the scroll '
       'stops; away from the top the rows on screen keep their place and the '

@@ -278,11 +278,17 @@ class InboxInPlaceUnread {
   /// still behind a row patched in place stays as the live message left it,
   /// with its unread, and where it put it (Web `preserveNewer*Activity` with
   /// `inPlaceUnreadOf`). Returns the rows and the unread they add over [served].
+  ///
+  /// Only a server answer shows that the server reached a held row's message:
+  /// a [localWindow] (rows this client already shows, after a read, Done or
+  /// follow made here) keeps every hold, as Web's markRead leaves the
+  /// high-water of its rows alone.
   ({List<Map<String, dynamic>> rows, int delta}) keepAhead(
     List<Map<String, dynamic>> served,
     List<Map<String, dynamic>> current, {
     required DateTime now,
     bool newestFirst = true,
+    bool localWindow = false,
   }) {
     if (_highWater.isEmpty) return (rows: served, delta: 0);
     final shown = {for (final row in current) ?activityScopeId(row): row};
@@ -298,12 +304,13 @@ class InboxInPlaceUnread {
           if (local == null) return row;
           final here = shown[scope];
           final seen = canonicalUint64(row['latestActivitySeq']);
+          final reached = seen != null && seen >= local.seq;
           if (here == null ||
               canonicalUint64(here['latestActivitySeq']) != local.seq ||
               now.isAfter(local.until) ||
               seen == null ||
-              seen >= local.seq) {
-            _highWater.remove(scope);
+              reached) {
+            if (!reached || !localWindow) _highWater.remove(scope);
             return row;
           }
           // The row as the live message left it, over the served frontier

@@ -35,15 +35,17 @@ void main() {
             controller: workspace,
             section: 'activity',
             onMessage: (_, _) async {},
-            onActivityWindowAccepted: (window, {firstPage = false}) {
-              if (window != null) {
-                store.acceptWindow(
-                  window,
-                  scope: store.scope,
-                  firstPage: firstPage,
-                );
-              }
-            },
+            onActivityWindowAccepted:
+                (window, {firstPage = false, local = false}) {
+                  if (window != null) {
+                    store.acceptWindow(
+                      window,
+                      scope: store.scope,
+                      firstPage: firstPage,
+                      local: local,
+                    );
+                  }
+                },
           ),
         ),
       ),
@@ -167,15 +169,17 @@ void main() {
             controller: workspace,
             section: 'activity',
             onMessage: (_, _) async {},
-            onActivityWindowAccepted: (window, {firstPage = false}) {
-              if (window != null) {
-                store.acceptWindow(
-                  window,
-                  scope: store.scope,
-                  firstPage: firstPage,
-                );
-              }
-            },
+            onActivityWindowAccepted:
+                (window, {firstPage = false, local = false}) {
+                  if (window != null) {
+                    store.acceptWindow(
+                      window,
+                      scope: store.scope,
+                      firstPage: firstPage,
+                      local: local,
+                    );
+                  }
+                },
           ),
         ),
       ),
