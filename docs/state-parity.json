@@ -2513,7 +2513,7 @@
             "components.members.agent-detail.status.runtime-error-code-manager"
           ],
           "status": "covered",
-          "justification": "Web v1.24 AgentStatusBadge + AgentRuntimeErrorNotice: the reason or the code's title in the chip with Retry, the code sentence (member) or manager sentence over the scrubbed two-line detail, the billing banner. Builders registered in test/parity/cases/members_settings.dart; the official phone list pinned at v1.21.23 does not carry these ids yet, so they run once the pin moves.",
+          "justification": "Web v1.24 AgentStatusBadge + AgentRuntimeErrorNotice: the reason or the code's title in the chip with Retry, the code sentence (member) or manager sentence over the scrubbed two-line detail, the billing banner. Builders registered in test/parity/cases/members_settings.dart, each with its .dark twin (the dark ids are not listed here); the pinned Web 1.45 manifest carries all ten and the harness captures them.",
           "caseValidity": "unchecked"
         },
         {
