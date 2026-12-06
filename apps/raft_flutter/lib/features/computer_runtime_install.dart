@@ -288,6 +288,62 @@ RaftDialogRoute<bool> runtimeInstallDialogRoute(
     RuntimeInstallManual(:final steps, :final plan) => (steps, plan.source),
     _ => (const <String>[], null),
   };
+  // Built here, from the caller's context, while it is still mounted: the
+  // route may rebuild after the caller is gone (until the row removes it at
+  // the end of that frame), and a lookup through a deactivated context throws.
+  final dialog = RaftConfirmDialog(
+    surfaceKey: const ValueKey('runtime-install-dialog'),
+    title: raftFormat(
+      context,
+      manual != null ? 'Install {runtime} yourself' : 'Install {runtime}?',
+      values,
+    ),
+    plainMessage: true,
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: RaftSpace.x3,
+      children: [
+        RaftCssText(
+          manual != null
+              ? raftFormat(
+                  context,
+                  runtimeInstallUnsupportedSource(manual.plan.reason),
+                  values,
+                )
+              : raftFormat(
+                  context,
+                  "{computer} will run {runtime}'s official installer, which downloads the latest version:",
+                  values,
+                ),
+          style: muted,
+        ),
+        if (manual?.plan.detail case final detail?)
+          RaftCssText(
+            detail,
+            key: const ValueKey('runtime-install-detail'),
+            style: muted,
+          ),
+        if (manual != null)
+          RaftCssText(
+            raftFormat(
+              context,
+              'To install it, run these on {computer} yourself:',
+              values,
+            ),
+            style: muted,
+          ),
+        runtimeInstallSteps(context, steps, source, prefix: 'runtime-install'),
+      ],
+    ),
+    confirmLabel: raftText(context, manual != null ? 'Close' : 'Install'),
+    confirmVariant: manual != null
+        ? RaftButtonRecipeVariant.outline
+        : RaftButtonRecipeVariant.primary,
+    confirmKey: const ValueKey('runtime-install-confirm'),
+    showCancel: manual == null,
+    cancelLabel: raftText(context, 'Cancel'),
+  );
   // RaftConfirmDialog.show's route.
   return RaftDialogRoute<bool>(
     dismissible: false,
@@ -296,64 +352,7 @@ RaftDialogRoute<bool> runtimeInstallDialogRoute(
       from: context,
       to: Navigator.of(context, rootNavigator: true).context,
     ),
-    builder: (_) => RaftConfirmDialog(
-      surfaceKey: const ValueKey('runtime-install-dialog'),
-      title: raftFormat(
-        context,
-        manual != null ? 'Install {runtime} yourself' : 'Install {runtime}?',
-        values,
-      ),
-      plainMessage: true,
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        spacing: RaftSpace.x3,
-        children: [
-          RaftCssText(
-            manual != null
-                ? raftFormat(
-                    context,
-                    runtimeInstallUnsupportedSource(manual.plan.reason),
-                    values,
-                  )
-                : raftFormat(
-                    context,
-                    "{computer} will run {runtime}'s official installer, which downloads the latest version:",
-                    values,
-                  ),
-            style: muted,
-          ),
-          if (manual?.plan.detail case final detail?)
-            RaftCssText(
-              detail,
-              key: const ValueKey('runtime-install-detail'),
-              style: muted,
-            ),
-          if (manual != null)
-            RaftCssText(
-              raftFormat(
-                context,
-                'To install it, run these on {computer} yourself:',
-                values,
-              ),
-              style: muted,
-            ),
-          runtimeInstallSteps(
-            context,
-            steps,
-            source,
-            prefix: 'runtime-install',
-          ),
-        ],
-      ),
-      confirmLabel: raftText(context, manual != null ? 'Close' : 'Install'),
-      confirmVariant: manual != null
-          ? RaftButtonRecipeVariant.outline
-          : RaftButtonRecipeVariant.primary,
-      confirmKey: const ValueKey('runtime-install-confirm'),
-      showCancel: manual == null,
-      cancelLabel: raftText(context, 'Cancel'),
-    ),
+    builder: (_) => dialog,
   );
 }
 
