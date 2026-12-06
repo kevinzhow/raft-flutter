@@ -8,6 +8,10 @@
 import 'package:dio/dio.dart' show RequestOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/data/workspace_entity_directory.dart'
+    show WorkspaceEntityKind;
+import 'package:raft_flutter/features/app_agent_access.dart';
 import 'package:raft_flutter/features/integrations_views.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -85,6 +89,13 @@ void main() {
           ...listing,
           'installedAt': installed ? '2026-12-01T00:00:00.000Z' : null,
           if (installed) 'installationId': 'inst1',
+          if (installed)
+            'agentAccess': {
+              'allAgents': false,
+              'mode': 'selected',
+              'agentIds': <String>[],
+              'exceptAgentIds': <String>[],
+            },
         },
       ];
       a.routes['GET /integrations/clients'] = (_) => <dynamic>[];
@@ -179,6 +190,12 @@ void main() {
         find.byKey(const ValueKey('connected-app-installed-detail')),
         findsOne,
       );
+      expect(find.byKey(const ValueKey('connected-app-usage')), findsOne);
+      expect(
+        find.text('Selected agents. An owner or admin chooses.'),
+        findsNothing,
+        reason: 'an owner changes the range',
+      );
     });
 
     for (final scale in [1.0, 3.1]) {
@@ -195,6 +212,332 @@ void main() {
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: 'nothing overflows');
         expect(find.text('Acme suggests Selected agents.'), findsOne);
+      });
+    }
+  });
+
+  // InstalledAppAgentAccess / AgentAccessChangeConfirm (W45-10-08): the range
+  // of an App added from another Server, changed after a preview of the
+  // agents it changes.
+  group('who can use an installed App', () {
+    const agents = [
+      {'id': 'a1', 'name': 'nova', 'displayName': 'Nova'},
+      {'id': 'a2', 'name': 'zed'},
+      {'id': 'a3', 'name': 'iris', 'displayName': 'Iris'},
+    ];
+    Map<String, dynamic> record({
+      String mode = 'all',
+      List<String> on = const ['a1', 'a2', 'a3'],
+      List<String> off = const [],
+    }) => {
+      'id': 'app1',
+      'appType': 'third_party_global',
+      'installationId': 'inst1',
+      'agentAccess': {
+        'allAgents': mode == 'all',
+        'mode': mode,
+        'agentIds': on,
+        'exceptAgentIds': off,
+      },
+    };
+
+    Future<(WorkspaceController, IntegAdapter, List<int>)> open(
+      WidgetTester t,
+      Map<String, dynamic> app, {
+      String role = 'owner',
+      Size size = const Size(1280, 2400),
+      double textScale = 1,
+    }) async {
+      final (w, a) = (await t.runAsync(() => integFixture(role)))!;
+      addTearDown(w.dispose);
+      a.routes['GET /agents'] = (_) => agents;
+      await t.runAsync(
+        () => w.entityDirectory.refresh(WorkspaceEntityKind.agents),
+      );
+      final reloads = <int>[];
+      await _pump(
+        t,
+        InstalledAppAgentAccess(
+          workspace: w,
+          appId: 'app1',
+          appName: 'Acme',
+          record: app,
+          serverName: 'Test workspace',
+          onChanged: () async => reloads.add(reloads.length),
+        ),
+        size: size,
+        textScale: textScale,
+      );
+      return (w, a, reloads);
+    }
+
+    Finder inDialog(Finder matching) => find.descendant(
+      of: find.byKey(const ValueKey('agent-access-change-confirm')),
+      matching: matching,
+    );
+
+    Future<void> pick(WidgetTester t, String mode) async {
+      await t.tap(find.byKey(ValueKey('agent-access-scope-$mode')));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('to Selected agents: the preview names who turns off and who '
+        'stays on, and the change is sent with those lists', (t) async {
+      final (_, a, reloads) = await open(t, record());
+      expect(find.text('Who can use it'), findsOne);
+      expect(
+        find.text('Each signs in as itself, never with anyone’s account.'),
+        findsOne,
+      );
+      expect(find.text('Available to'), findsOne);
+      final previews = <Map<String, dynamic>>[];
+      a.routes['GET /integrations/installs/inst1/agent-access'] = (request) {
+        previews.add(request.queryParameters);
+        return {
+          'installationId': 'inst1',
+          'clientId': 'app1',
+          'currentMode': 'all',
+          'mode': 'selected',
+          'turningOff': ['a1', 'a2'],
+          'stayingOn': ['a3'],
+          'turningOn': <String>[],
+          'stayingOff': <String>[],
+        };
+      };
+      final sent = <Object?>[];
+      a.routes['PUT /integrations/installs/inst1/agent-access'] = (request) {
+        sent.add(request.data);
+        return {'ok': true};
+      };
+      await pick(t, 'selected');
+      expect(previews, [
+        {'mode': 'selected'},
+      ]);
+      expect(sent, isEmpty, reason: 'nothing changes before the confirm');
+      expect(find.text('Turn off Acme for 2 agents?'), findsOne);
+      expect(
+        find.text(
+          'Only selected agents will be able to use it. New agents start off.',
+        ),
+        findsOne,
+      );
+      expect(inDialog(find.text('Turns off · 2')), findsOne);
+      expect(inDialog(find.text('Stays on · 1')), findsOne);
+      for (final name in ['Nova', 'zed', 'Iris']) {
+        expect(inDialog(find.text(name)), findsOne);
+      }
+      await t.tap(
+        find.byKey(const ValueKey('agent-access-change-confirm-button')),
+      );
+      await t.pumpAndSettle();
+      expect(sent, [
+        {
+          'mode': 'selected',
+          'expected': {
+            'turningOff': ['a1', 'a2'],
+            'stayingOn': ['a3'],
+          },
+        },
+      ]);
+      expect(reloads, isNotEmpty, reason: 'the record is read again');
+      expect(
+        find.byKey(const ValueKey('agent-access-change-confirm')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('Cancel sends nothing', (t) async {
+      final (_, a, reloads) = await open(t, record());
+      a.routes['GET /integrations/installs/inst1/agent-access'] = (_) => {
+        'mode': 'selected',
+        'turningOff': ['a1'],
+        'stayingOn': <String>[],
+        'turningOn': <String>[],
+        'stayingOff': <String>[],
+      };
+      await pick(t, 'selected');
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+      expect(a.calls.where((call) => call.method == 'PUT'), isEmpty);
+      expect(reloads, isEmpty);
+    });
+
+    testWidgets('agents that moved since the preview: the dialog shows the '
+        'fresh lists and says so, and the next confirm sends those', (t) async {
+      final (_, a, _) = await open(t, record());
+      a.routes['GET /integrations/installs/inst1/agent-access'] = (_) => {
+        'mode': 'selected',
+        'turningOff': ['a1', 'a2'],
+        'stayingOn': ['a3'],
+        'turningOn': <String>[],
+        'stayingOff': <String>[],
+      };
+      final sent = <Object?>[];
+      a.routes['PUT /integrations/installs/inst1/agent-access'] = (request) {
+        sent.add(request.data);
+        return sent.length == 1
+            ? const IntegReply(409, {
+                'code': 'install_agent_access_changed',
+                'error': 'The agents this change affects changed',
+                'preview': {
+                  'installationId': 'inst1',
+                  'mode': 'selected',
+                  'currentMode': 'all',
+                  'turningOff': ['a1'],
+                  'stayingOn': ['a2', 'a3'],
+                  'turningOn': <String>[],
+                  'stayingOff': <String>[],
+                },
+              })
+            : {'ok': true};
+      };
+      await pick(t, 'selected');
+      await t.tap(
+        find.byKey(const ValueKey('agent-access-change-confirm-button')),
+      );
+      await t.pumpAndSettle();
+      expect(
+        find.text(
+          'The agents this changes are different now. Check the lists again.',
+        ),
+        findsOne,
+      );
+      expect(find.text('Turn off Acme for 1 agent?'), findsOne);
+      expect(inDialog(find.text('Stays on · 2')), findsOne);
+      expect(find.text('Turn off for 1 agent'), findsOne);
+      await t.tap(
+        find.byKey(const ValueKey('agent-access-change-confirm-button')),
+      );
+      await t.pumpAndSettle();
+      expect(sent.last, {
+        'mode': 'selected',
+        'expected': {
+          'turningOff': ['a1'],
+          'stayingOn': ['a2', 'a3'],
+        },
+      });
+      expect(
+        find.byKey(const ValueKey('agent-access-change-confirm')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('to All agents: who turns on, and who stays off because '
+        'someone turned them off', (t) async {
+      final (_, a, _) = await open(
+        t,
+        record(mode: 'selected', on: ['a3'], off: ['a1', 'a2']),
+      );
+      a.routes['GET /integrations/installs/inst1/agent-access'] = (_) => {
+        'mode': 'all',
+        'currentMode': 'selected',
+        'turningOff': <String>[],
+        'stayingOn': <String>[],
+        'turningOn': ['a1'],
+        'stayingOff': ['a2'],
+      };
+      final sent = <Object?>[];
+      a.routes['PUT /integrations/installs/inst1/agent-access'] = (request) {
+        sent.add(request.data);
+        return {'ok': true};
+      };
+      await pick(t, 'all');
+      expect(find.text('Turn on Acme for 1 agent?'), findsOne);
+      expect(find.text('New agents will be able to use it too.'), findsOne);
+      expect(inDialog(find.text('Turns on · 1')), findsOne);
+      expect(inDialog(find.text('Stays off · 1')), findsOne);
+      await t.tap(
+        find.byKey(const ValueKey('agent-access-change-confirm-button')),
+      );
+      await t.pumpAndSettle();
+      expect(sent, [
+        {
+          'mode': 'all',
+          'expected': {
+            'turningOn': ['a1'],
+            'stayingOff': ['a2'],
+          },
+        },
+      ]);
+    });
+
+    testWidgets('a change that names no agent asks to switch', (t) async {
+      final (_, a, _) = await open(t, record(on: [], off: []));
+      expect(find.text('No agents in Test workspace yet.'), findsOne);
+      a.routes['GET /integrations/installs/inst1/agent-access'] = (_) => {
+        'mode': 'selected',
+        'turningOff': <String>[],
+        'stayingOn': <String>[],
+        'turningOn': <String>[],
+        'stayingOff': <String>[],
+      };
+      await pick(t, 'selected');
+      expect(find.text('Switch Acme to selected agents?'), findsOne);
+      expect(find.text('Switch'), findsOne);
+      expect(find.textContaining('Turns off'), findsNothing);
+    });
+
+    testWidgets('a preview that fails says so and opens nothing', (t) async {
+      final (_, a, _) = await open(t, record());
+      a.routes['GET /integrations/installs/inst1/agent-access'] = (_) =>
+          const IntegReply(500, {'error': 'boom'});
+      await pick(t, 'selected');
+      expect(
+        find.text('Couldn’t read which agents this changes. Try again.'),
+        findsOne,
+      );
+      expect(
+        find.byKey(const ValueKey('agent-access-change-confirm')),
+        findsNothing,
+      );
+      expect(a.calls.where((call) => call.method == 'PUT'), isEmpty);
+    });
+
+    testWidgets('anyone but an owner or admin reads the range', (t) async {
+      await open(t, record(mode: 'selected'), role: 'member');
+      expect(
+        find.text('Selected agents. An owner or admin chooses.'),
+        findsOne,
+      );
+      expect(
+        find.byKey(const ValueKey('agent-access-scope-all')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('an older server that sends no access: nothing', (t) async {
+      await open(t, {'id': 'app1', 'installationId': 'inst1'});
+      expect(find.text('Who can use it'), findsNothing);
+    });
+
+    for (final scale in [1.0, 3.1]) {
+      testWidgets('the card and its confirmation fit a phone at text scale '
+          '$scale', (t) async {
+        final (_, a, _) = await open(
+          t,
+          record(),
+          size: const Size(360, 800),
+          textScale: scale,
+        );
+        expect(t.takeException(), isNull, reason: 'the card fits');
+        a.routes['GET /integrations/installs/inst1/agent-access'] = (_) => {
+          'mode': 'selected',
+          'turningOff': ['a1', 'a2'],
+          'stayingOn': ['a3'],
+          'turningOn': <String>[],
+          'stayingOff': <String>[],
+        };
+        await t.ensureVisible(
+          find.byKey(const ValueKey('agent-access-scope-selected')),
+        );
+        await pick(t, 'selected');
+        expect(t.takeException(), isNull, reason: 'the dialog fits');
+        final confirm = find.byKey(
+          const ValueKey('agent-access-change-confirm-button'),
+        );
+        await t.ensureVisible(confirm);
+        await t.pumpAndSettle();
+        expect(confirm.hitTestable(), findsOne);
       });
     }
   });

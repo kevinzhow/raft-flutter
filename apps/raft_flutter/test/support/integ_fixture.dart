@@ -20,11 +20,13 @@ class IntegAdapter implements HttpClientAdapter {
   ) async {
     calls.add(o);
     final route = routes['${o.method} ${o.path}'];
+    final answer = route == null
+        ? const IntegReply(404, {'error': 'Unexpected endpoint'})
+        : await route(o);
+    final reply = answer is IntegReply ? answer : IntegReply(200, answer);
     return ResponseBody.fromString(
-      jsonEncode(
-        route == null ? {'error': 'Unexpected endpoint'} : await route(o),
-      ),
-      route == null ? 404 : 200,
+      jsonEncode(reply.body),
+      reply.status,
       headers: {
         Headers.contentTypeHeader: ['application/json'],
       },
@@ -33,6 +35,13 @@ class IntegAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+/// A route's answer with a status other than 200 (a refusal's body).
+class IntegReply {
+  const IntegReply(this.status, this.body);
+  final int status;
+  final Object? body;
 }
 
 Future<(WorkspaceController, IntegAdapter)> integFixture(String role) async {

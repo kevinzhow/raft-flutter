@@ -194,4 +194,29 @@ void main() {
     expect(error.toString(), 'Request failed');
     expect(const RaftApiException('Legacy').details, isEmpty);
   });
+
+  test('an agent-access change that moved keeps only the fresh preview\'s '
+      'modes and agent ids', () async {
+    final error = await rejection({
+      'error': 'The agents this change affects changed',
+      'code': 'install_agent_access_changed',
+      'preview': {
+        'installationId': 'inst1',
+        'mode': 'selected',
+        'currentMode': 'all',
+        'turningOff': ['a1', 7, 'a2'],
+        'stayingOn': ['a3'],
+        'turningOn': <String>[],
+        'stayingOff': 'x',
+      },
+    }, 409);
+    expect(error.details['preview'], {
+      'mode': 'selected',
+      'currentMode': 'all',
+      'turningOff': ['a1', 'a2'],
+      'stayingOn': ['a3'],
+      'turningOn': <String>[],
+      'stayingOff': <String>[],
+    });
+  });
 }

@@ -57,13 +57,15 @@ RaftConnectedAppDetailHead installedAppHead(
 }
 
 /// The body: what waits on an admin first (an update to approve, or the
-/// App's bot), its setup, what it may do in Raft, and for another Server's
-/// App the Remove section ([onRemove], App managers).
+/// App's bot), its setup, what it may do in Raft, who can use it
+/// ([agentAccess]), and for another Server's App the Remove section
+/// ([onRemove], App managers).
 List<Widget> installedAppSections(
   BuildContext context, {
   required WorkspaceController workspace,
   required InstalledConnectedApp app,
   required Widget? permissions,
+  required Widget agentAccess,
   required bool awaitingApproval,
   required bool fromBotLink,
   required ValueChanged<Map<String, dynamic>> onBotChanged,
@@ -127,6 +129,7 @@ List<Widget> installedAppSections(
         if (!awaitingApproval) ?permissions,
       ],
     ),
+    agentAccess,
     // Another Server's App: Remove from this Server (an App built here is
     // deleted from its editor).
     if (onRemove != null)
