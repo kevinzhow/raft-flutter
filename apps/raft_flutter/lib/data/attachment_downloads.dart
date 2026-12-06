@@ -65,15 +65,52 @@ class AttachmentDownloads extends ChangeNotifier {
     this.retryDelays = attachmentDownloadRetryDelays,
   });
 
-  /// The storage client; the shared attachment client when null.
+  /// The storage client for signed addresses ([signedAttachmentOpen]); the
+  /// shared attachment client when null.
   final Dio? dio;
   final List<Duration> retryDelays;
-  final _running = <(AttachmentImageScope, String), AttachmentDownload>{};
+  final _running = <(Object, String), AttachmentDownload>{};
   bool _disposed = false;
 
   /// The running download of [attachmentId] under [scope], if any.
-  AttachmentDownload? of(AttachmentImageScope scope, String attachmentId) =>
+  AttachmentDownload? of(Object scope, String attachmentId) =>
       _running[(scope, attachmentId)];
+
+  /// Starts a download with no cache entry behind it (a save to a place the
+  /// person picked): the bytes collect in [partial], a private file that
+  /// stays when it stops so a later request resumes from it. When [done]
+  /// completes, [partial] holds the whole file and is the caller's to move.
+  /// Asking again while it runs joins it.
+  AttachmentDownload stage({
+    required Object scope,
+    required String id,
+    required File partial,
+    required AttachmentDownloadOpen open,
+  }) => _start((scope, id), (download) async {
+    await _sweep(partial.parent);
+    if (!_disposed) notifyListeners();
+    await resumeAttachmentDownload(
+      open: open,
+      partial: partial,
+      cancel: download._token,
+      onProgress: download.progress.report,
+      retryDelays: retryDelays,
+    );
+  });
+
+  /// Partials nobody resumed for [AttachmentDiskCache.resumeMaxAge] go.
+  static Future<void> _sweep(Directory folder) async {
+    final cutoff = DateTime.now().subtract(AttachmentDiskCache.resumeMaxAge);
+    try {
+      await for (final entry in folder.list()) {
+        if (entry is File && (await entry.lastModified()).isBefore(cutoff)) {
+          await entry.delete();
+        }
+      }
+    } on FileSystemException {
+      // Not there yet, or another sweep took it.
+    }
+  }
 
   /// Starts the download, or joins the one already running.
   AttachmentDownload fetch({
@@ -83,9 +120,38 @@ class AttachmentDownloads extends ChangeNotifier {
     required AttachmentImageStoreKey key,
     required String filename,
     int? expectedBytes,
-    required Future<String> Function({required bool refresh}) url,
-  }) {
-    final id = (scope, attachmentId);
+    required AttachmentDownloadOpen open,
+  }) => _start((scope, attachmentId), (download) async {
+    final partial = await cache.partialFile(key, filename: filename);
+    if (partial == null) throw const AttachmentCacheUnavailable();
+    // Callers may be building (a preview's first load): listeners hear of
+    // the new download after this await, never inside the caller's frame.
+    if (!_disposed) notifyListeners();
+    final held = await cache.fetchFile(
+      key,
+      filename: filename,
+      expectedBytes: expectedBytes,
+      cancel: download._token,
+      onProgress: download.progress.report,
+      download: (destination, shared, report) async {
+        await resumeAttachmentDownload(
+          open: open,
+          partial: partial,
+          cancel: shared,
+          onProgress: report,
+          retryDelays: retryDelays,
+        );
+        await partial.rename(destination.path);
+      },
+    );
+    if (held == null) throw const AttachmentDownloadCancelled();
+    held.release();
+  });
+
+  AttachmentDownload _start(
+    (Object, String) id,
+    Future<void> Function(AttachmentDownload download) run,
+  ) {
     final running = _running[id];
     if (running != null) return running;
     final download = AttachmentDownload._();
@@ -99,31 +165,7 @@ class AttachmentDownloads extends ChangeNotifier {
     _running[id] = download;
     unawaited(() async {
       try {
-        final partial = await cache.partialFile(key, filename: filename);
-        if (partial == null) throw const AttachmentCacheUnavailable();
-        // Callers may be building (a preview's first load): listeners hear of
-        // the new download after this await, never inside the caller's frame.
-        if (!_disposed) notifyListeners();
-        final held = await cache.fetchFile(
-          key,
-          filename: filename,
-          expectedBytes: expectedBytes,
-          cancel: download._token,
-          onProgress: download.progress.report,
-          download: (destination, shared, report) async {
-            await resumeAttachmentDownload(
-              dio: dio ?? AttachmentHttp.shared,
-              url: url,
-              partial: partial,
-              cancel: shared,
-              onProgress: report,
-              retryDelays: retryDelays,
-            );
-            await partial.rename(destination.path);
-          },
-        );
-        if (held == null) throw const AttachmentDownloadCancelled();
-        held.release();
+        await run(download);
         download.progress.flush();
         download._done.complete();
       } catch (error, trace) {
@@ -146,7 +188,7 @@ class AttachmentDownloads extends ChangeNotifier {
   /// The workspace's scope is now [scope]: downloads of any other account,
   /// server or session generation stop at once and write nothing more. Their
   /// bytes so far stay in their own scope's folder (a purge removes them).
-  void synchronize(AttachmentImageScope scope) {
+  void synchronize(Object scope) {
     for (final entry in _running.entries.toList()) {
       if (entry.key.$1 != scope) entry.value.cancel();
     }
@@ -197,6 +239,41 @@ class _Truncated implements Exception {
   const _Truncated();
 }
 
+/// Opens one request of a download with [headers] added (Range, If-Range)
+/// and answers its status, headers and body; 200, 206 and 416 are answers,
+/// anything else throws. [refresh] asks for a fresh signed address: the
+/// request before failed.
+typedef AttachmentDownloadOpen = Future<ResponseBody> Function(
+  Map<String, String> headers,
+  CancelToken cancel, {
+  required bool refresh,
+});
+
+/// [AttachmentDownloadOpen] for a signed storage address from [url], read
+/// with [dio] (the shared attachment client by default: no Raft session).
+AttachmentDownloadOpen signedAttachmentOpen(
+  Future<String> Function({required bool refresh}) url, {
+  Dio? dio,
+}) => (headers, cancel, {required refresh}) async {
+  final address = await url(refresh: refresh);
+  if (cancel.isCancelled) throw const AttachmentDownloadCancelled();
+  final response = await (dio ?? AttachmentHttp.shared).get<ResponseBody>(
+    AttachmentFiles.attachmentUri(address).toString(),
+    cancelToken: cancel,
+    options: Options(
+      responseType: ResponseType.stream,
+      // Storage answers at once; a connection that sends nothing this long
+      // is dead (a network that dropped and came back), so the retry
+      // resumes from the last byte instead of waiting on it.
+      receiveTimeout: const Duration(seconds: 20),
+      headers: headers,
+      validateStatus: (status) =>
+          status == 200 || status == 206 || status == 416,
+    ),
+  );
+  return response.data!;
+};
+
 /// Downloads into [partial], continuing from its length when a validator file
 /// beside it says which response those bytes came from: `Range: bytes=N-`
 /// (and `If-Range` with the strong ETag or Last-Modified when the server sent
@@ -207,8 +284,7 @@ class _Truncated implements Exception {
 /// received resets the delays. Client errors other than an expired signature
 /// fail at once. [cancel] stops it between chunks; the partial stays.
 Future<void> resumeAttachmentDownload({
-  required Dio dio,
-  required Future<String> Function({required bool refresh}) url,
+  required AttachmentDownloadOpen open,
   required File partial,
   required CancelToken cancel,
   required void Function(int received, int total) onProgress,
@@ -230,26 +306,27 @@ Future<void> resumeAttachmentDownload({
         : 0;
     if (known?.total != null && offset > known!.total!) offset = 0;
     try {
-      final address = await url(refresh: refresh);
-      if (cancel.isCancelled) throw const AttachmentDownloadCancelled();
-      final response = await dio.get<ResponseBody>(
-        AttachmentFiles.attachmentUri(address).toString(),
-        cancelToken: cancel,
-        options: Options(
-          responseType: ResponseType.stream,
-          receiveTimeout: const Duration(seconds: 45),
-          headers: {
-            if (offset > 0) 'range': 'bytes=$offset-',
-            if (offset > 0 && known?.validator != null)
-              'if-range': known!.validator,
-          },
-          validateStatus: (status) =>
-              status == 200 || status == 206 || status == 416,
-        ),
+      final response = await open(
+        {
+          if (offset > 0) 'range': 'bytes=$offset-',
+          if (offset > 0 && known?.validator != null)
+            'if-range': known!.validator!,
+        },
+        cancel,
+        refresh: refresh,
       );
-      final body = response.data!.stream;
+      if (cancel.isCancelled) {
+        unawaited(response.stream.listen(null).cancel());
+        throw const AttachmentDownloadCancelled();
+      }
+      final headers = {
+        for (final entry in response.headers.entries)
+          entry.key.toLowerCase(): entry.value.firstOrNull,
+      };
+      String? header(String name) => headers[name];
+      final body = response.stream;
       final status = response.statusCode;
-      final range = _contentRange(response.headers.value('content-range'));
+      final range = _contentRange(header('content-range'));
       final continues =
           status == 206 &&
           offset > 0 &&
@@ -269,11 +346,11 @@ Future<void> resumeAttachmentDownload({
       final start = continues ? offset : 0;
       final total = continues
           ? range.total
-          : int.tryParse(response.headers.value('content-length') ?? '');
-      final etag = response.headers.value('etag');
+          : int.tryParse(header('content-length') ?? '');
+      final etag = header('etag');
       final validator = etag != null && !etag.startsWith('W/')
           ? etag
-          : response.headers.value('last-modified');
+          : header('last-modified');
       await validators.writeAsString(
         jsonEncode({'total': total, 'validator': validator}),
         flush: true,
@@ -342,6 +419,14 @@ Future<void> resumeAttachmentDownload({
         RaftApiException(:final status) => status,
         _ => null,
       };
+      // A client that throws for 416 (the Raft API client): the held bytes
+      // are past the end, as above.
+      if (status == 416) {
+        await restart();
+        if (attempt >= retryDelays.length) rethrow;
+        attempt++;
+        continue;
+      }
       // Storage refusing the signature means it lapsed; the API refusing to
       // sign is an answer.
       final expired = error is DioException && (status == 401 || status == 403);

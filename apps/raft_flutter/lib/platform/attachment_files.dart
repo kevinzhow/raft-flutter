@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
@@ -90,6 +92,9 @@ class AttachmentFiles {
 
   /// Prompts before transferring. A cancelled picker makes no network request.
   /// Files remain private and temporary until the complete download succeeds.
+  ///
+  /// [transfer] fills the private copy instead of one plain GET of [url] (a
+  /// resumable download that outlives the page).
   Future<String?> save({
     required String url,
     required String filename,
@@ -97,6 +102,7 @@ class AttachmentFiles {
     required CancelToken cancel,
     required bool Function() authorized,
     required void Function(int, int) onProgress,
+    Future<void> Function(File temporary)? transfer,
   }) async {
     final name = safeFilename(filename);
     final String? destination;
@@ -165,12 +171,16 @@ class AttachmentFiles {
           );
         }
       }
-      await _dio.download(
-        attachmentUri(url).toString(),
-        temporary.path,
-        cancelToken: cancel,
-        onReceiveProgress: onProgress,
-      );
+      if (transfer != null) {
+        await transfer(temporary);
+      } else {
+        await _dio.download(
+          attachmentUri(url).toString(),
+          temporary.path,
+          cancelToken: cancel,
+          onReceiveProgress: onProgress,
+        );
+      }
       if (cancel.isCancelled || !authorized()) return null;
       final result = await _writeSaved(
         temporary,
@@ -299,6 +309,27 @@ class AttachmentFiles {
     } finally {
       if (await folder.exists()) await folder.delete(recursive: true);
     }
+  }
+
+  /// Where a resumable save keeps the bytes so far for [key] (one file per
+  /// key, private staging storage), so an interrupted save continues from
+  /// them. The download owner deletes ones nobody resumed.
+  Future<File> resumableStaging(String key) async {
+    final folder = Directory(
+      p.join((await _stagingDirectory()).path, 'raft-downloads'),
+    );
+    if (!await folder.exists()) {
+      await folder.create(recursive: true);
+      if (Platform.isLinux &&
+          (await Process.run('chmod', ['700', folder.path])).exitCode != 0) {
+        throw const FileSystemException(
+          'Private attachment storage is unavailable.',
+        );
+      }
+    }
+    return File(
+      p.join(folder.path, sha256.convert(utf8.encode(key)).toString()),
+    );
   }
 
   /// The save picker alone: where the user wants [filename], or null when

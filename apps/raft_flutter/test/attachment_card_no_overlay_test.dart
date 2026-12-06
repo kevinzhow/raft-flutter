@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -56,6 +58,7 @@ class _Files extends AttachmentFiles {
     required CancelToken cancel,
     required bool Function() authorized,
     required void Function(int, int) onProgress,
+    Future<void> Function(File temporary)? transfer,
   }) async {
     saved.add(filename);
     return null;

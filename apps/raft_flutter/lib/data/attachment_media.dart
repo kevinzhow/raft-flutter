@@ -229,8 +229,10 @@ class AttachmentMedia {
       key: cacheKey(metadata, 'file', channelId: channelId),
       filename: fileName(metadata),
       expectedBytes: (metadata['sizeBytes'] as num?)?.toInt(),
-      url: ({required refresh}) =>
-          url(id, channelId: channelId, refresh: refresh),
+      open: signedAttachmentOpen(
+        ({required refresh}) => url(id, channelId: channelId, refresh: refresh),
+        dio: downloads.dio,
+      ),
     );
   }
 

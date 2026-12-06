@@ -1,6 +1,8 @@
 // The Public server page's rich messages (Web v1.21.23): attachments from the
 // public route only, `@token` mentions, reaction counts and the inline reply
 // preview of a thread.
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -105,6 +107,7 @@ class _Files extends AttachmentFiles {
     required CancelToken cancel,
     required bool Function() authorized,
     required void Function(int, int) onProgress,
+    Future<void> Function(File temporary)? transfer,
   }) async {
     saved.add('$url|$filename|$mimeType');
     return '/tmp/$filename';

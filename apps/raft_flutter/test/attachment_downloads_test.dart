@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart' show RaftApiException;
 import 'package:raft_flutter/data/attachment_downloads.dart';
 import 'package:raft_flutter/data/attachment_image_repository.dart';
 
@@ -83,8 +84,10 @@ void main() {
 
   Future<void> run({List<Duration> delays = noWait, CancelToken? cancel}) =>
       resumeAttachmentDownload(
-        dio: dio,
-        url: ({required refresh}) async => host.url,
+        open: signedAttachmentOpen(
+          ({required refresh}) async => host.url,
+          dio: dio,
+        ),
         partial: partial,
         cancel: cancel ?? CancelToken(),
         onProgress: (_, _) {},
@@ -156,12 +159,11 @@ void main() {
         await _whole(request);
       };
       await resumeAttachmentDownload(
-        dio: dio,
-        url: ({required refresh}) async {
+        open: signedAttachmentOpen(({required refresh}) async {
           signed++;
           if (signed > 1) expect(refresh, isTrue);
           return host.url;
-        },
+        }, dio: dio),
         partial: partial,
         cancel: CancelToken(),
         onProgress: (_, _) {},
@@ -198,8 +200,10 @@ void main() {
     };
     var received = 0;
     final running = resumeAttachmentDownload(
-      dio: dio,
-      url: ({required refresh}) async => host.url,
+      open: signedAttachmentOpen(
+        ({required refresh}) async => host.url,
+        dio: dio,
+      ),
       partial: partial,
       cancel: cancel,
       onProgress: (bytes, _) => received = bytes,
@@ -213,6 +217,82 @@ void main() {
     gate.complete();
     expect(await partial.length(), 1000);
     expect(File('${partial.path}.json').existsSync(), isTrue);
+  });
+
+  test(
+    'a staged save keeps its bytes when stopped; the next one resumes',
+    () async {
+      final gate = Completer<void>();
+      host.respond = (request, index) async {
+        if (index > 0) return _from(request, 1000);
+        request.response
+          ..bufferOutput = false
+          ..headers.set('etag', '"e1"')
+          ..contentLength = _body.length
+          ..add(_body.sublist(0, 1000));
+        await request.response.flush();
+        await gate.future;
+        request.response.add(_body.sublist(1000));
+        await request.response.close();
+      };
+      final downloads = AttachmentDownloads(retryDelays: noWait);
+      addTearDown(downloads.dispose);
+      AttachmentDownload start() => downloads.stage(
+        scope: 'visitor',
+        id: 'a',
+        partial: partial,
+        open: signedAttachmentOpen(
+          ({required refresh}) async => host.url,
+          dio: dio,
+        ),
+      );
+      final first = start();
+      expect(identical(downloads.of('visitor', 'a'), first), isTrue);
+      expect(identical(start(), first), isTrue, reason: 'asking again joins');
+      while (!await partial.exists() || await partial.length() < 1000) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      first.cancel();
+      await expectLater(
+        first.done,
+        throwsA(isA<AttachmentDownloadCancelled>()),
+      );
+      gate.complete();
+      expect(await partial.length(), 1000);
+
+      final second = start();
+      await second.done;
+      expect(host.ranges, [null, 'bytes=1000-']);
+      expect(await partial.readAsBytes(), _body);
+      expect(downloads.of('visitor', 'a'), isNull);
+    },
+  );
+
+  test('an API client that throws 416 starts over too', () async {
+    await leave(1500);
+    var calls = 0;
+    await resumeAttachmentDownload(
+      open: (headers, cancel, {required refresh}) async {
+        if (calls++ == 0) {
+          expect(headers['range'], 'bytes=1500-');
+          throw const RaftApiException('Range Not Satisfiable', status: 416);
+        }
+        expect(headers, isEmpty);
+        return ResponseBody.fromBytes(
+          _body,
+          200,
+          headers: {
+            'content-length': ['${_body.length}'],
+          },
+        );
+      },
+      partial: partial,
+      cancel: CancelToken(),
+      onProgress: (_, _) {},
+      retryDelays: noWait,
+    );
+    expect(calls, 2);
+    expect(await partial.readAsBytes(), _body);
   });
 
   test(

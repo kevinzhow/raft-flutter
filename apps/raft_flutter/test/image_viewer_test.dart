@@ -16,6 +16,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/attachment_downloads.dart';
 import 'package:raft_flutter/data/attachment_image_repository.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/attachment_image_loader.dart';
@@ -47,6 +48,32 @@ final _tallPng = base64Decode(
 /// decoders), so a test can tell which rendition was saved.
 Uint8List pngFor(String tag) =>
     Uint8List.fromList([..._png, ...utf8.encode('|$tag')]);
+
+/// The original the storage behind the signed addresses holds: as long as
+/// the message says (`sizeBytes`), which the attachment cache checks.
+final _storageBytes = Uint8List.fromList([for (var i = 0; i < 100; i++) i]);
+
+/// The storage behind the signed addresses: every read answers [_storageBytes].
+class _Storage implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final bytes = _storageBytes;
+    return ResponseBody.fromBytes(
+      bytes,
+      200,
+      headers: {
+        'content-length': ['${bytes.length}'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
 
 class _Client extends RaftClient {
   _Client()
@@ -131,6 +158,7 @@ class _Files extends AttachmentFiles {
     required CancelToken cancel,
     required bool Function() authorized,
     required void Function(int, int) onProgress,
+    Future<void> Function(File temporary)? transfer,
   }) async {
     networkSaves.add(url);
     File('${out.path}/$filename').writeAsBytesSync(pngFor('net'));
@@ -325,6 +353,9 @@ Future<_Rig> _mount(
       WorkspaceController(
           client,
           attachmentImageStore: AttachmentDiskCache(() async => cacheDir),
+          attachmentDownloads: AttachmentDownloads(
+            dio: Dio()..httpClientAdapter = _Storage(),
+          ),
         )
         ..server = RaftRecord({'id': 'server', 'role': 'owner'})
         ..channel = RaftChannel({'id': 'channel', 'joined': true});
@@ -701,7 +732,7 @@ void registerImageViewerTests(TestPart part) {
       await _finish(tester, rig);
     });
 
-    testWidgets('without a stored copy it signs on demand and downloads', (
+    testWidgets('without a stored copy it downloads the original', (
       tester,
     ) async {
       final rig = await _mount(tester, size: _wide, count: 1, thumbnails: true);
@@ -709,10 +740,14 @@ void registerImageViewerTests(TestPart part) {
       // Let queued writes finish before evicting through the cache owner.
       await _clearTestCache(tester, rig.w.attachmentMedia.diskCache!);
       await tester.tap(find.byKey(const ValueKey('attachment-download')));
-      await _settle(tester);
-      expect(rig.client.attachmentSigned, ['img0']);
-      expect(rig.files.networkSaves, hasLength(1));
-      expect(File('${rig.out.path}/photo-0.png').existsSync(), isTrue);
+      final saved = File('${rig.out.path}/photo-0.png');
+      for (var i = 0; i < 20 && !saved.existsSync(); i++) {
+        await _settle(tester);
+      }
+      // #398: the original comes through the workspace's downloads
+      // (resumable, not the viewer's), then goes where the person picked.
+      expect(rig.files.networkSaves, isEmpty);
+      expect(saved.readAsBytesSync(), _storageBytes);
       await _finish(tester, rig);
       await _finish(tester, rig);
     });
