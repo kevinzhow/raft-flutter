@@ -6525,6 +6525,22 @@
         "owner": "W45-07-03",
         "reason": "Paints the tail in one line with ellipsis as a last resort."
       },
+      "packages/raft_ui/lib/src/computer_revoked_notice.dart#class:RaftComputerRevokedNotice": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "W45-07-10",
+        "reason": "Web ComputerRevokedNotice: the shared warning banner with the cause and agent count, then the recovery block with the shared copyable setup command."
+      },
+      "packages/raft_ui/lib/src/computer_revoked_notice.dart#method:RaftComputerRevokedNotice.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "W45-07-10",
+        "reason": "Composes the banner, the section eyebrow, the copyable command and the help text."
+      },
       "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._deleteRow": {
         "role": "entry_composition",
         "familyRefs": [

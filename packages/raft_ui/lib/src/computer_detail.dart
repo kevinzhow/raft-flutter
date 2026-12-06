@@ -198,8 +198,14 @@ class RaftComputerDetailData {
     this.deviceGlyph = RaftGlyph.monitor,
     this.restartProgress,
     this.restartShared = false,
+    this.revoked,
   });
   final String id, name, slug, createdLabel;
+
+  /// Every Computer of this machine was revoked (Web `machine.revocation`):
+  /// its notice replaces "Migrate to Computer", and the status reads "Key
+  /// revoked".
+  final RaftComputerRevokedData? revoked;
 
   /// A restart in flight / just ended that the app shares with the rack row
   /// (Web computerOperationProgress); used when [restartShared]. Otherwise
@@ -921,8 +927,11 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                       ),
                       child: _gapColumn(RaftSpace.x2, [
                         _gapColumn(RaftSpace.x6, [
-                          if (!isComputer && manage) ?_migrateBlock(t),
-                          if (!isComputer && !manage && !online)
+                          if (d.revoked case final revoked?)
+                            RaftComputerRevokedNotice(data: revoked)
+                          else if (!isComputer && manage)
+                            ?_migrateBlock(t)
+                          else if (!isComputer && !online)
                             _connectionAdminOnly(t),
                           if (isComputer &&
                               !online &&
@@ -1033,6 +1042,8 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                           ? 'Online'
                           : upgrading
                           ? 'Updating…'
+                          : d.revoked != null
+                          ? 'Key revoked'
                           : 'Offline',
                     ),
                     appearance: RaftBadgeRecipeAppearance.soft,

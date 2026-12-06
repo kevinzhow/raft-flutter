@@ -29,6 +29,7 @@ import 'computer_restart_request.dart';
 import 'computer_upgrade_hint.dart';
 import 'computer_runtime_chip_groups.dart';
 import 'computer_runtime_detection.dart';
+import 'computer_revoked_notice.dart';
 import 'computer_version_tier.dart';
 import 'computers_rack/computers_rack_model.dart' show hostProviderLabels;
 import 'computers_rack/computers_rack_view.dart'
@@ -701,7 +702,17 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
           runtimeLabelWithStatus(context, rid, deprecated: deprecatedHere(rid)),
     );
     final service = isComputer && online ? this.service(fact, reconnect) : null;
+    final revocation = isComputer ? null : ComputerRevocation.of(m);
+    final commands = this.commands;
     return RaftComputerDetailData(
+      revoked: revocation == null
+          ? null
+          : computerRevokedData(
+              context,
+              revocation,
+              agentCount: agents.length,
+              setupCommand: commands?.setup,
+            ),
       versionNotice: _versionNotice(service),
       deviceGlyph: rackDeviceGlyph(m),
       restartShared: true,
