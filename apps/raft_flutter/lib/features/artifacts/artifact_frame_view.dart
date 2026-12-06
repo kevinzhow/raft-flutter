@@ -4,7 +4,7 @@
 //
 // Source: packages/web/src/apps/artifacts/ArtifactFrame.tsx at
 // v1.24.0-source.1 (locating, the one automatic reload of an expired view,
-// the error codes and fallbacks); Porthole 0.16.0's `createHost` runs in the
+// the error codes and fallbacks); Porthole 0.23.0's `createHost` runs in the
 // wrapper page (tool/artifact-porthole-host). WP-ART0 (draft #593) proved the
 // approach on Android, iOS and macOS.
 import 'dart:async';

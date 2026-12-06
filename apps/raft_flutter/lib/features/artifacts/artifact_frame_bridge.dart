@@ -1,7 +1,7 @@
 // The Dart side of Raft Web v1.24's Artifact frame (Porthole) in an app WebView.
 //
 // Source: packages/web/src/apps/artifacts/ArtifactFrame.tsx (v1.24.0) for the frame location
-// check, `openLink` and the sandbox; Porthole 0.16.0's `createHost` for the host. The host script
+// check, `openLink` and the sandbox; Porthole 0.23.0's `createHost` for the host. The host script
 // (tool/artifact-porthole-host) runs in a wrapper page whose origin the content Worker lets frame
 // pages; this file builds that page and checks every message the page sends.
 import 'dart:convert';
