@@ -695,6 +695,19 @@ void main() {
       },
     );
 
+    test(
+      'a retract that arrives while the show is still queued closes it',
+      () async {
+        final r = await rig();
+        final shown = r.alert('c1', 1, seq: 5);
+        await r.retract('c1', throughSeq: 5);
+        await shown;
+        await r.settle();
+        expect(r.service.liveUnread, isEmpty);
+        expect(r.plugin.children, isEmpty);
+      },
+    );
+
     test('a notification without a seq closes too; another server\'s frame or a malformed one does nothing', () async {
       final r = await rig();
       await r.alert('c1', 1);
