@@ -90,8 +90,14 @@ Widget host(
   Future<List<Map<String, dynamic>>> Function(String)? messages,
   ValueNotifier<int>? changes,
   bool dark = false,
+  double textScale = 1,
 }) => MaterialApp(
   theme: raftTheme(dark: dark),
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context)
+        .copyWith(textScaler: TextScaler.linear(textScale)),
+    child: child!,
+  ),
   home: Scaffold(
     body: Material(
       type: MaterialType.transparency,
@@ -244,6 +250,26 @@ void main() {
       expect(shown, isNot(contains('design-box')));
     },
   );
+
+  for (final scale in [1.0, 3.1]) {
+    testWidgets('the overlay fits a 360x800 phone at text scale $scale', (
+      t,
+    ) async {
+      t.view.physicalSize = const Size(360, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(
+        host(() => data(visited: const ['c-ops']), Opened(), textScale: scale),
+      );
+      await t.pump();
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const Key('quick-switcher-footer')), findsOneWidget);
+      await t.enterText(find.byType(EditableText), 'des');
+      await t.pump();
+      expect(t.takeException(), isNull);
+    });
+  }
 
   testWidgets('empty workspace shows the empty state', (t) async {
     size(t);

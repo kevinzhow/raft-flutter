@@ -129,9 +129,12 @@ class RaftQuickSwitcherFrame extends StatelessWidget {
                     horizontal: 12,
                     vertical: 6,
                   ),
-                  child: Row(
+                  // Wraps rather than overflow a narrow card at large text.
+                  child: Wrap(
                     key: const Key('quick-switcher-footer'),
                     spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const RaftKbd('↑'),
                       const RaftKbd('↓'),
