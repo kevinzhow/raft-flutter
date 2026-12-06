@@ -1,7 +1,3 @@
-import {
-  setServerFeatureFlagForTests as setParityExtTasksV124Flag,
-  TASK_V2_CONVERSATIONS_FLAG_KEY as PARITY_EXT_TASKS_V124_FLAG,
-} from "../src/store/serverFeatureFlags";
 import parityExtTasksV124Fixture from "virtual:parity-ext/tasks-v124";
 
 const PARITY_EXT_TASKS_V124_PREFIX = "components.pages.tasks-v124.";
@@ -19,7 +15,6 @@ const PARITY_EXT_TASKS_V124_PREFIX = "components.pages.tasks-v124.";
 function ParityExtTasksV124View({ id }: { id: string }) {
   useMemo(() => {
     primeNavigationVisualStores();
-    setParityExtTasksV124Flag(fxServer.id, PARITY_EXT_TASKS_V124_FLAG, true);
     if (id.includes(".guest-create.")) {
       useServerStore.setState({ current: { ...fxServer, role: "guest" } as never });
     }
