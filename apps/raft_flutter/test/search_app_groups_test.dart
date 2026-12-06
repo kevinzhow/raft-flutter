@@ -10,6 +10,7 @@ import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'support/core_search.dart';
 import 'support/search_text.dart';
 
 typedef _Request = ({Map<String, dynamic> params, Completer<Object?> answer});
@@ -38,6 +39,7 @@ class _Workspace extends WorkspaceController {
 
   @override
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
+    if (coreSearchAnswer(path, query) case final answer?) return answer;
     if (path == '/search') {
       final answer = Completer<Object?>();
       appRequests.add((params: {...?query}, answer: answer));

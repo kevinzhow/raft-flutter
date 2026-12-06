@@ -74,6 +74,7 @@ import 'create_task_channel.dart' show createTaskChannelOptions;
 import 'desktop_navigation_policy.dart' show DesktopContentTarget;
 import 'search_home.dart';
 import 'search_app_results.dart';
+import 'search_core_groups.dart';
 import 'search_sections.dart';
 import 'search_snapshot.dart';
 import 'task_content_slot.dart';
@@ -2952,6 +2953,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   Widget resourceResultsBody(BuildContext context) {
     final scope = authority;
+    final entityGroups = widget.section == 'search'
+        ? currentEntityGroups
+        : SearchEntityGroups.empty;
     final searchHomeNow = atSearchHome;
     final activityEmptyPadding = widget.section == 'activity'
         ? activityScrollPadding(
@@ -2981,7 +2985,16 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             controller: searchScroll,
             query: query.text,
             rows: rows,
-            entities: currentSearchEntities,
+            entities: entityGroups.results,
+            entitiesPending: entityGroups.pending,
+            entityNote: SearchEntityIncompleteNote(
+              groups: entityGroups,
+              onRetry: () => query.core?.retry(),
+              padding: const EdgeInsets.symmetric(
+                horizontal: RaftSpace.x4,
+                vertical: RaftSpace.x1,
+              ),
+            ),
             entitiesExpanded: searchEntitiesExpanded,
             onToggleEntities: toggleSearchEntities,
             onEntityMenu: openSearchEntityMenu,
@@ -3238,16 +3251,25 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     return '$prefix${channel.name}';
   }
 
-  List<SearchEntity> get currentSearchEntities => scopedSearch
-      ? []
-      : searchEntities(
-          query.text,
-          channels: w.channels.map((c) => c.json).toList(),
-          computers: searchComputers,
-          agents: searchAgents,
-          people: searchPeople,
-          principal: w.client.user?.id,
-        ).take(searchEntityLimit).toList(growable: false);
+  /// The destinations sections: the local first paint, each core group's
+  /// server answer in its place once it arrives (Web useSearchEntityResults).
+  SearchEntityGroups get currentEntityGroups => scopedSearch
+      ? SearchEntityGroups.empty
+      : composeSearchEntityGroups(
+          query: query.value.isComposingRangeValid ? '' : query.text,
+          local: searchEntities(
+            query.text,
+            channels: w.channels.map((c) => c.json).toList(),
+            computers: searchComputers,
+            agents: searchAgents,
+            people: searchPeople,
+            principal: w.client.user?.id,
+          ).take(searchEntityLimit).toList(growable: false),
+          channels: query.core?.channels ?? const CoreGroupIdle(),
+          people: query.core?.people ?? const CoreGroupIdle(),
+        );
+
+  List<SearchEntity> get currentSearchEntities => currentEntityGroups.results;
 
   String get entitySearchKey => '${memoryScope?.key}\u0000${query.text.trim()}';
   SearchEntityExpansion get entityExpansion =>

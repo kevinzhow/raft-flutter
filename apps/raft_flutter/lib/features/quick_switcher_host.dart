@@ -412,10 +412,13 @@ class QuickSwitcherHost {
     }
     unawaited(remember(entity: entity, query: query));
     if (entity.kind == 'channel') {
-      final channel = [
-        ...w.channels,
-        ...w.dms,
-      ].where((c) => c.id == entity.id).firstOrNull;
+      // A channel core's search found that isn't loaded opens from its row.
+      final channel =
+          [
+            ...w.channels,
+            ...w.dms,
+          ].where((c) => c.id == entity.id).firstOrNull ??
+          (entity.status == null ? null : RaftChannel({...entity.row}));
       if (channel != null) {
         handoff.handOff(channel.id);
         await actions.openConversation(channel);

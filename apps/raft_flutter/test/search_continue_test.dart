@@ -9,6 +9,7 @@ import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_flutter/features/search_continuation.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'support/core_search.dart';
 import 'support/search_text.dart';
 
 typedef _Request = ({Map<String, dynamic> query, Completer<dynamic> response});
@@ -18,6 +19,7 @@ class _Workspace extends WorkspaceController {
   final requests = <_Request>[];
   @override
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
+    if (coreSearchAnswer(path, query) case final answer?) return answer;
     if (path == '/messages/search') {
       final response = Completer<dynamic>();
       requests.add((query: {...?query}, response: response));

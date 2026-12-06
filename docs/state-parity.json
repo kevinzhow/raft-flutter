@@ -1818,6 +1818,17 @@
           ],
           "status": "covered",
           "caseValidity": "react-checked"
+        },
+        {
+          "state": "partial",
+          "variant": "channels and people search failed or offline: local rows, note with Retry",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 SearchEntityResultsIncompleteNote: when core's channels/people search can't answer, the local rows stay and the summary's second line says the search failed (Retry) or that the device is offline. Flutter renders it (search_core_groups.dart, widget-tested in search_core_groups_test.dart); no visual parity case yet because the shared fixtures answer every core request.",
+          "size": "S",
+          "gapKind": "case-missing"
         }
       ]
     },
@@ -1894,6 +1905,17 @@
           "parityCase": [],
           "status": "gap",
           "justification": "Web v1.21.23 (MessageSearchContinueHint): a search that stopped at the scan budget shows the \"Searched messages back to\" note and Continue searching, or \"No matches yet\" when nothing was found. Flutter renders both (search_continue_footer.dart, widget-tested in search_continue_test.dart); there is no visual parity case yet because the shared fixtures carry no incomplete page.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "partial",
+          "variant": "channels and people search failed or offline: local rows, note with Retry",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 SearchEntityResultsIncompleteNote: when core's channels/people search can't answer, the local rows stay and the summary's second line says the search failed (Retry) or that the device is offline. Flutter renders it (search_core_groups.dart, widget-tested in search_core_groups_test.dart); no visual parity case yet because the shared fixtures answer every core request.",
           "size": "S",
           "gapKind": "case-missing"
         }
