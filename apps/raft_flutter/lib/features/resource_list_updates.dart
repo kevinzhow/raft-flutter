@@ -126,7 +126,6 @@ class ResourceListUpdates {
       }
       return false;
     }
-    count += above.length;
     // Hold a row the reader can see that kept its place, so the next layout
     // moves the scroll position by however much landed above it. The rows
     // before [above] are not the test: a row can land in the middle of the
@@ -134,10 +133,20 @@ class ResourceListUpdates {
     final unmoved = raftUnmovedRows(keys, {
       for (var i = 0; i < previous.length; i++) ?previous[i]: i,
     });
-    anchor.captureVisibleRow(
+    final held = anchor.captureVisibleRow(
       position,
       (key) => _indexOf(key) != null && unmoved.contains(key),
     );
+    // Count every row above the held one (with none held, above [oldTop])
+    // that did not keep its place: a row can surface below [oldTop] and still
+    // land above the reader.
+    final readerAt = switch (held ?? oldTop) {
+      final key? => _indexOf(key) ?? 0,
+      null => 0,
+    };
+    for (final key in keys.take(readerAt)) {
+      if (key != null && !unmoved.contains(key)) count++;
+    }
     return before != count;
   }
 
