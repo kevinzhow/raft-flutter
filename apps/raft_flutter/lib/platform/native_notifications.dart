@@ -717,17 +717,16 @@ class NativeNotificationService extends ChangeNotifier {
   /// `notification:retract` (contract §5): [conversation] was read on some
   /// device, so its notification closes when it shows a message up to
   /// [throughSeq] (whatever it shows when null). One whose seq this device
-  /// never learned closes too: each conversation has one notification, and
-  /// an older shell clears the whole group (Web desktopBridge clearGroup).
-  /// Only [server]'s notification closes: another server may use the same
-  /// conversation id.
+  /// never learned stays on a bounded retract: it may show a newer message
+  /// (Web closeGroupNotifications, retractConsumer.ts). Only [server]'s
+  /// notification closes: another server may use the same conversation id.
   Future<void> retractConversation(
     String conversation, {
     required String server,
     int? throughSeq,
   }) => _remove([(server: server, conversation: conversation)], (live) {
     final seq = live.seq;
-    return throughSeq == null || seq == null || seq <= throughSeq;
+    return throughSeq == null || (seq != null && seq <= throughSeq);
   });
 
   /// Removes the live notifications of [conversations] that [match] picks,
