@@ -1777,18 +1777,48 @@ class RaftClient {
     String? forServer,
     bool waitOut429 = true,
     UploadCancellation? cancellation,
-  }) async {
+  }) => _stream(
+    () => _request(
+      'POST',
+      path,
+      data: data,
+      workspaceScoped: false,
+      headers: forServer == null ? null : {'X-Server-Id': forServer},
+      waitOut429: waitOut429,
+      cancellation: cancellation,
+      receiveTimeout: Duration.zero,
+    ),
+    cancellation,
+  );
+
+  /// An authenticated read whose answer may be a large file (an Artifact's
+  /// file): the answer comes as a stream with its status and headers, never
+  /// held whole. [headers] go with the request, so a download can ask for
+  /// the rest of a file (`Range`) and see a 206. [cancellation] stops it,
+  /// also while it is being read; a stall of [receiveTimeout] fails it. A
+  /// refusal (a 416 included) is the usual [RaftApiException].
+  Future<ResponseBody> getStream(
+    String path, {
+    Map<String, String>? headers,
+    UploadCancellation? cancellation,
+    Duration receiveTimeout = const Duration(seconds: 45),
+  }) => _stream(
+    () => _request(
+      'GET',
+      path,
+      headers: headers,
+      cancellation: cancellation,
+      receiveTimeout: receiveTimeout,
+    ),
+    cancellation,
+  );
+
+  Future<ResponseBody> _stream(
+    Future<dynamic> Function() send,
+    UploadCancellation? cancellation,
+  ) async {
     final result = await runZoned(
-      () => _request(
-        'POST',
-        path,
-        data: data,
-        workspaceScoped: false,
-        headers: forServer == null ? null : {'X-Server-Id': forServer},
-        waitOut429: waitOut429,
-        cancellation: cancellation,
-        receiveTimeout: Duration.zero,
-      ),
+      send,
       zoneValues: {_responseTypeKey: ResponseType.stream},
     );
     if (result is! ResponseBody) {
