@@ -1,8 +1,8 @@
 // Chinese (zh) strings, see the catalog header in ../localization.dart.
 // English source text is the key. Part of `raftChinese` (merged by the generated zh_index.g.dart).
 //
-// Raft Web v1.45 domain 7 (W45-07-08, W45-07-10): runtime Install on the
-// Computer page, and a revoked Computer's page. Chinese taken from
+// Raft Web v1.45 domain 7 (W45-07-08 to -10): runtime Install and Upgrade on
+// the Computer page, and a revoked Computer's page. Chinese taken from
 // packages/web/src/i18n/messages/zh-cn.ts.
 const Map<String, String> zhCatalogW45D07d = {
   // Install a runtime that is not on the Computer (W45-07-08): MachineRuntimeChips InstallCard, RuntimeInstallDialog, RuntimeInstallOutcome, runtimeInstallCopy (`machine.runtimeInstall.*`).
@@ -58,6 +58,35 @@ const Map<String, String> zhCatalogW45D07d = {
   "Last lines of the install output:": "安装输出的最后几行：",
   "To install it yourself, run this on {computer}. If it fails there too, its output says why:":
       "要自己安装，请在 {computer} 上运行以下命令。如果在那里也失败，它的输出会说明原因：",
+  // Upgrade a runtime's own tool and its update check (W45-07-09): RuntimeVersionLine, runtimeUpgradeOutcomeCopy (`machine.runtimeUpgrade.*`).
+  "This Computer is too old to upgrade runtimes from here. Update the Computer first.":
+      "这台 Computer 版本太旧，无法在这里升级运行时。请先更新这台 Computer。",
+  "The Computer didn't answer in time. The upgrade may still finish there; check the runtime's version on the Computer's page.":
+      "这台 Computer 没有及时响应。升级可能仍会在那里完成；请在这台 Computer 的页面上查看运行时的版本。",
+  "Couldn't upgrade {runtime}. Try again.": "无法升级 {runtime}，请重试。",
+  "Upgraded {runtime} from {from} to {to}.": "已将 {runtime} 从 {from} 升级到 {to}。",
+  "Upgraded {runtime}.": "已升级 {runtime}。",
+  "{runtime} {version} is already the latest version.":
+      "{runtime} {version} 已经是最新版本。",
+  "{runtime} is already the latest version.": "{runtime} 已经是最新版本。",
+  "The updater ran, but {runtime}'s version did not change. Update it on the Computer.":
+      "更新程序已运行，但 {runtime} 的版本没有变化。请在这台 Computer 上更新它。",
+  "{runtime}'s updater failed. Update it on the Computer.":
+      "{runtime} 的更新程序失败了。请在这台 Computer 上更新它。",
+  "{runtime}'s updater needs a terminal. Update it on the Computer.":
+      "{runtime} 的更新程序需要终端。请在这台 Computer 上更新它。",
+  "This copy of {runtime} can't be upgraded from here. Update it on the Computer.":
+      "这份 {runtime} 无法在这里升级。请在这台 Computer 上更新它。",
+  "{runtime} is already being upgraded on this Computer.":
+      "这台 Computer 上的 {runtime} 已经在升级中。",
+  "{installed} → {latest} available": "{installed} → {latest} 可更新",
+  "{version} · Latest": "{version} · 已是最新",
+  "{version} · Updates are managed outside Raft": "{version} · 更新在 Raft 之外管理",
+  "Updates are managed outside Raft": "更新在 Raft 之外管理",
+  "{version} · Couldn't check for updates": "{version} · 无法检查更新",
+  "Upgrading…": "正在升级…",
+  "This runtime's command-line tool is too old to sign in from here.":
+      "这个运行时的命令行工具版本太旧，无法在这里登录。",
   // A revoked Computer (W45-07-10): ComputerRevokedNotice, computerRevocationCopy (`machine.revoked.*`).
   "{name} left the server, so this Computer's key was revoked.":
       "{name} 退出了服务器，这台 Computer 的密钥随之撤销。",

@@ -1,8 +1,8 @@
 // zh_catalog_test only sees literals handed straight to raftText / raftFormat.
-// The Computer page's Web v1.45 runtime install and revoked notice pass
-// their copy through local helpers (`say`, `runtimeInstallUnsupportedSource`,
-// icuText) and through widget props that draw it as given, so a missing
-// Chinese entry there shows the user English.
+// The Computer page's Web v1.45 runtime install, runtime upgrade and revoked
+// notice pass their copy through local helpers (`say`, `_spans`,
+// `runtimeInstallUnsupportedSource`, icuText) and through widget props that
+// draw it as given, so a missing Chinese entry there shows the user English.
 // This scans every English sentence literal in those sources and requires a
 // catalog entry for each.
 import 'dart:io';
@@ -13,6 +13,7 @@ import 'package:raft_ui/raft_ui.dart' show raftChinese;
 /// Each is scanned whole: any UI sentence in them reaches the user.
 const _sources = [
   'lib/features/computer_runtime_install.dart',
+  'lib/features/computer_runtime_upgrade.dart',
   'lib/features/computer_revoked_notice.dart',
 ];
 
@@ -45,7 +46,7 @@ Iterable<String> _literals(String source) sync* {
 }
 
 void main() {
-  test('every English sentence in the Computer runtime install and revoked notice has a Chinese entry', () {
+  test('every English sentence in the Computer runtime install, upgrade and revoked notice has a Chinese entry', () {
     final missing = <String>[];
     for (final path in _sources) {
       final file = File(path);

@@ -256,6 +256,7 @@ export 'src/hover_card.dart';
 export 'src/hover_dismiss_scope.dart';
 export 'src/profile_preview_card.dart';
 export 'src/runtime_usage_card.dart';
+export 'src/runtime_version_line.dart';
 
 export 'src/message_toolbar_glyphs.dart';
 export 'src/mounted_reaction_recipe.dart';

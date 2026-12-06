@@ -6651,6 +6651,22 @@
         "owner": "W45-07-08",
         "reason": "Composes the outcome sentence, output tail and manual steps."
       },
+      "packages/raft_ui/lib/src/runtime_version_line.dart#class:RaftRuntimeVersionLine": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "spinner"
+        ],
+        "owner": "W45-07-09",
+        "reason": "Web RuntimeVersionLine: the update check or the upgrade outcome in caption and mono type, then Upgrade as the shared strong text link with the shared spinner while it runs."
+      },
+      "packages/raft_ui/lib/src/runtime_version_line.dart#method:RaftRuntimeVersionLine.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "spinner"
+        ],
+        "owner": "W45-07-09",
+        "reason": "Composes the version text runs and the Upgrade text link."
+      },
       "packages/raft_ui/lib/src/computer_revoked_notice.dart#class:RaftComputerRevokedNotice": {
         "role": "entry_composition",
         "familyRefs": [

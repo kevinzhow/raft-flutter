@@ -25,6 +25,7 @@ import 'computer_runtime_sign_in_notice.dart'
     show RuntimeAuthViewWatch, runtimeAuthClientOf;
 import 'computer_runtime_sign_in_dialog.dart';
 import 'computer_runtime_sign_out_dialog.dart';
+import 'computer_runtime_upgrade.dart';
 import 'computers_rack/computers_rack_model.dart' show rackRuntimeDisplayName;
 import 'icu_message.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
@@ -212,6 +213,9 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
   late final authWatch = RuntimeAuthViewWatch(onChange: authChanged);
   RuntimeAuthView? get authView => authWatch.view;
 
+  /// Upgrade of this runtime on this Computer, where the server offers it.
+  late final upgrade = RuntimeUpgradeRunner(onChange: changed);
+
   /// What the last limit reset did, said once in the action row; the subject
   /// is the one it was made for.
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared by the next manual refresh and by a change of subject (didUpdateWidget); shown once in the action row.
@@ -295,6 +299,7 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
       refreshState = 'idle';
       limitResetNote = null;
       limitResetTarget = null;
+      upgrade.reset();
       startAuth();
       start();
     }
@@ -306,6 +311,7 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     subject++;
     poll++;
     authWatch.dispose();
+    upgrade.dispose();
     ticker?.cancel();
     reread?.cancel();
     model.dispose();
@@ -329,6 +335,50 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
   }
 
   void rereadAuth() => authWatch.reread();
+
+  /// Runs the runtime's own updater on the Computer: only on the person's
+  /// press, for the subject and session it was pressed on.
+  void startUpgrade() {
+    final runtime = authRuntime;
+    if (runtime == null) return;
+    final server = widget.serverId, machine = widget.machineId;
+    final client = authClient;
+    final generation = widget.controller.client.generation;
+    unawaited(
+      upgrade.start(
+        client: client,
+        server: server,
+        machine: machine,
+        runtime: runtime,
+        sameSession: () =>
+            mounted &&
+            generation == widget.controller.client.generation &&
+            server == widget.serverId &&
+            machine == widget.machineId &&
+            client == authClient,
+      ),
+    );
+  }
+
+  /// A CLI too old to sign in (`version_unsupported`).
+  bool get tooOld =>
+      authStatus?.kind == 'unavailable' &&
+      authStatus?.reason == 'version_unsupported';
+
+  /// RuntimeVersionLine, where Upgrade is offered for this runtime here.
+  RaftRuntimeVersionLineData? versionLine(BuildContext context) {
+    final view = authView, runtime = authRuntime;
+    if (view == null || !view.upgradeOffered(runtime)) return null;
+    return runtimeVersionLine(
+      context,
+      runtimeName: rackRuntimeDisplayName(widget.runtimeId),
+      version: widget.runtimeVersion,
+      update: view.updateOf(runtime, authClient.now()),
+      state: upgrade.state,
+      tooOld: tooOld,
+      onUpgrade: startUpgrade,
+    );
+  }
 
   void authChanged() {
     if (!mounted) return;
@@ -700,9 +750,15 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
           // can't connect a provider either.
           action = RaftRuntimeAuthActionKind.unavailable;
           final reason = status!.reason;
+          // Too old, where Upgrade is offered: the version line's Upgrade
+          // replaces the "update it there" guidance.
+          final upgradeHere =
+              reason == 'version_unsupported' && view.upgradeOffered(runtime);
           unavailableText = raftText(
             context,
-            reason == 'not_installed'
+            upgradeHere
+                ? "This runtime's command-line tool is too old to sign in from here."
+                : reason == 'not_installed'
                 ? "Install this runtime's command-line tool on the Computer, then use Rescan runtimes on the Computer's page."
                 : reason == 'version_unsupported'
                 ? (widget.runtimeId == 'opencode'
@@ -710,7 +766,7 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
                       : "Update this runtime's command-line tool on the Computer, then use Rescan runtimes on the Computer's page.")
                 : 'Sign in to this runtime on the Computer itself.',
           );
-          if (reason != 'unsupported_installation') {
+          if (reason != 'unsupported_installation' && !upgradeHere) {
             install = runtimeInstallCommands[widget.runtimeId];
           }
         } else if (perProvider) {
@@ -860,6 +916,7 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
       runtimeName: name,
       runtimeId: widget.runtimeId,
       version: widget.runtimeVersion,
+      versionLine: versionLine(context),
       dialogLabel: raftFormat(
         context,
         p != null

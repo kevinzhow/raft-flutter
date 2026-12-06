@@ -21,6 +21,7 @@ import 'recipes/badge.g.dart';
 import 'recipes/card.g.dart';
 import 'recipes/progress.g.dart';
 import 'recipes/status.g.dart';
+import 'runtime_version_line.dart';
 import 'theme.dart';
 
 /// One usage window (`5h`, `weekly`…) of a runtime account.
@@ -230,7 +231,13 @@ class RaftRuntimeUsageData {
     this.claudeLimitReset,
     this.readiness,
     this.dialogLabel,
+    this.versionLine,
   });
+
+  /// The version line where Upgrade is offered (RuntimeVersionLine): the
+  /// update check or the last Upgrade's outcome, and Upgrade. Null keeps
+  /// the bare [version].
+  final RaftRuntimeVersionLineData? versionLine;
 
   /// The card's accessible name ("Claude Code runtime account usage",
   /// "Qoder sign-in", "Qwen Code provider"); defaults to the usage one.
@@ -349,7 +356,9 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
                     usageShowsAccount: usageShowsAccount,
                     authOnly: authOnly,
                   ),
-                if (data.version?.trim().isNotEmpty == true)
+                if (data.versionLine case final line?)
+                  RaftRuntimeVersionLine(data: line)
+                else if (data.version?.trim().isNotEmpty == true)
                   Text(
                     data.version!.trim(),
                     key: const ValueKey('runtime-usage-version'),

@@ -280,6 +280,9 @@ class RuntimeAuthView {
     this.claudeLimitResets,
     this.claudeLimitResetCanUse = true,
     this.claudeLimitResetCanConsent = true,
+    this.runtimeUpgrade = false,
+    this.upgradableRuntimes = const [],
+    this.runtimeUpdates = const {},
     this.runtimeInstall = false,
     this.installableRuntimes = const [],
   });
@@ -302,6 +305,7 @@ class RuntimeAuthView {
     final availability = map['availability'];
     final resets = map['claudeLimitResets'];
     final access = _map(map['claudeLimitResetAccess']);
+    final updates = _map(map['runtimeUpdates']) ?? const <String, dynamic>{};
     return RuntimeAuthView(
       statuses: statuses,
       availability: availability is String ? availability : 'computer_offline',
@@ -314,6 +318,13 @@ class RuntimeAuthView {
       claudeLimitResetCanUse: access == null || access['canUse'] == true,
       claudeLimitResetCanConsent:
           access == null || access['canConsent'] == true,
+      runtimeUpgrade: map['runtimeUpgrade'] == true,
+      upgradableRuntimes: names(map['upgradableRuntimes']) ?? const [],
+      runtimeUpdates: {
+        for (final entry in updates.entries)
+          if (runtimeAuthRuntimes.contains(entry.key))
+            entry.key: ?RuntimeUpdateCheck.tryParse(entry.value),
+      },
       runtimeInstall: map['runtimeInstall'] == true,
       installableRuntimes: names(map['installableRuntimes']) ?? const [],
     );
@@ -333,9 +344,34 @@ class RuntimeAuthView {
   final String? claudeLimitResets;
   final bool claudeLimitResetCanUse, claudeLimitResetCanConsent;
 
+  /// Behind `runtime_upgrade_button` (evaluated by the server): Upgrade is
+  /// offered on this Computer for [upgradableRuntimes], with the update
+  /// checks it reported for them ([runtimeUpdates]).
+  final bool runtimeUpgrade;
+  final List<String> upgradableRuntimes;
+  final Map<String, RuntimeUpdateCheck> runtimeUpdates;
+
   /// Install is offered on this Computer for [installableRuntimes].
   final bool runtimeInstall;
   final List<String> installableRuntimes;
+
+  /// runtimeUpgradeOffered.
+  bool upgradeOffered(String? runtime) =>
+      runtimeUpgrade &&
+      canAct &&
+      runtime != null &&
+      upgradableRuntimes.contains(runtime);
+
+  /// runtimeUpdateOf: the update check of a runtime Upgrade is offered for,
+  /// or null (none reported, or older than [runtimeUpdateCheckMaxAge]).
+  RuntimeUpdateCheck? updateOf(String? runtime, DateTime now) {
+    if (!upgradeOffered(runtime)) return null;
+    final update = runtimeUpdates[runtime];
+    if (update == null) return null;
+    return now.difference(update.checkedAt) <= runtimeUpdateCheckMaxAge
+        ? update
+        : null;
+  }
 
   /// runtimeInstallOffered.
   bool installOffered(String? runtime) =>
@@ -715,6 +751,25 @@ class RuntimeAuthClient {
   static String _runtimes(String server, String machine) =>
       '/servers/${Uri.encodeComponent(server)}/machines/'
       '${Uri.encodeComponent(machine)}/runtimes';
+
+  /// Runs the runtime's own updater on the Computer (a person pressed
+  /// Upgrade) and answers its outcome. The Computer re-detects its runtimes
+  /// afterwards and reports the new status on its own.
+  Future<RuntimeUpgradeResult> upgradeRuntime(
+    String server,
+    String machine,
+    String runtime,
+  ) async {
+    final answer = await _postWaitingOnComputer(
+      server,
+      '${_runtimes(server, machine)}/$runtime/upgrade',
+      const {},
+      runtimeUpgradeRelayBudget,
+    );
+    return _shaped(
+      () => RuntimeUpgradeResult.parse(answer is Map ? answer['result'] : null),
+    );
+  }
 
   /// What installing the runtime would run on the Computer (a person pressed
   /// Install), read there without running anything. Only the runtime is
