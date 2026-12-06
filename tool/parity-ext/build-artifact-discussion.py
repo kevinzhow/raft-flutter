@@ -45,6 +45,8 @@ def case(device, state, suffix, theme, clock):
     interactions = [{"type": "click", "target": test_id(step)} for step in steps]
     if state == "comments":
         root = f'{test_id("artifact-comment-thread")}[data-thread-id="discussion-root"]'
+        # A collapsed thread mounts its body only once expanded (Web 1.45 ArtifactCommentThreadCard).
+        interactions.append({"type": "click", "target": f'{root} {test_id("artifact-comment-thread-expand")}'})
         interactions.append({"type": "click", "target": f'{root} {test_id("artifact-comment-body")}'})
         selector += f':has({root}[aria-current="true"])'
     return {
