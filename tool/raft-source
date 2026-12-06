@@ -43,7 +43,7 @@ def say(line):
     print(line, flush=True)
 
 
-def prepare(dest=None, *, install=True, mirror=None, root=ROOT, home=None, run=subprocess.run, log=say):
+def prepare(dest=None, *, install=True, mirror=None, root=ROOT, home=None, env=None, run=subprocess.run, log=say):
     commit = raft_source.pinned_commit(root)
     dest = pathlib.Path(dest).expanduser() if dest else raft_source.canonical_dir(commit, home)
     if dest.exists():
@@ -62,10 +62,15 @@ def prepare(dest=None, *, install=True, mirror=None, root=ROOT, home=None, run=s
         log(f'raft-source: cloning {commit} into {dest}')
         run(['git', 'clone', '--quiet', '--no-checkout', str(mirror), str(dest)], check=True)
         run(['git', '-C', str(dest), 'checkout', '--quiet', '--detach', commit], check=True)
+    check_env = {k: v for k, v in (os.environ if env is None else env).items() if k != raft_source.ENV}
     if install and raft_source.missing_files(dest):
         log(f'raft-source: pnpm install --frozen-lockfile in {dest}')
-        run(['pnpm', 'install', '--frozen-lockfile'], cwd=dest, env=toolchain_env(), check=True)
-    found = raft_source.problems(dest, {}, root=root, needs=raft_source.NEEDED if install else ())
+        run(['pnpm', 'install', '--frozen-lockfile'], cwd=dest, env=toolchain_env(env), check=True)
+    if install and raft_source.missing_playwright_browser(dest, check_env, home=home):
+        log(f'raft-source: installing Playwright chromium-headless-shell in {dest / "packages/web"}')
+        run(['node', 'node_modules/@playwright/test/cli.js', 'install', 'chromium-headless-shell'],
+            cwd=dest / 'packages/web', env=toolchain_env(env), check=True)
+    found = raft_source.problems(dest, check_env, root=root, home=home, needs=raft_source.NEEDED if install else ())
     if found:
         raise raft_source.RaftSourceError('\n'.join(found))
     return dest

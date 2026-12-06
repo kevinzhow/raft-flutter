@@ -169,6 +169,118 @@ class ResolverTests(unittest.TestCase):
         self.assertIn('raft-source checkout not found', done.stderr)
         self.assertIn(raft_source.pinned_commit(), done.stderr)
 
+    def _write_browsers_json(self, checkout_dir, revision='1255', *, pnpm_layout=False):
+        payload = json.dumps({'browsers': [{'name': 'chromium-headless-shell', 'revision': revision}]})
+        if not pnpm_layout:
+            browsers_json = checkout_dir / 'packages/web/node_modules/playwright-core/browsers.json'
+            browsers_json.parent.mkdir(parents=True, exist_ok=True)
+            browsers_json.write_text(payload)
+            return browsers_json
+        pnpm = checkout_dir / 'node_modules/.pnpm'
+        pw_core_dir = pnpm / 'playwright-core@1.65.1/node_modules/playwright-core'
+        pw_core_dir.mkdir(parents=True, exist_ok=True)
+        browsers_json = pw_core_dir / 'browsers.json'
+        browsers_json.write_text(payload)
+        pw_dir = pnpm / 'playwright@1.65.1/node_modules/playwright'
+        pw_dir.mkdir(parents=True, exist_ok=True)
+        (pw_dir.parent / 'playwright-core').symlink_to(pw_core_dir)
+        pw_test_dir = pnpm / '@playwright+test@1.65.1/node_modules/@playwright/test'
+        pw_test_dir.mkdir(parents=True, exist_ok=True)
+        (pw_test_dir / 'package.json').write_text('{}')
+        (pw_test_dir.parent.parent / 'playwright').symlink_to(pw_dir)
+        link = checkout_dir / 'packages/web/node_modules/@playwright/test'
+        if link.exists() or link.is_symlink():
+            if link.is_dir() and not link.is_symlink():
+                for child in link.iterdir():
+                    child.unlink()
+                link.rmdir()
+            else:
+                link.unlink()
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(pw_test_dir)
+        return browsers_json
+
+    def test_missing_playwright_browser_is_reported_and_passes_when_present(self):
+        pinned = checkout(self.cache / 'raft-source-pw', 'v1.45.0')
+        self.pin(pinned)
+        checkout_dir = self.cache / 'raft-source-pw'
+        self._write_browsers_json(checkout_dir, '1255', pnpm_layout=True)
+
+        with self.assertRaises(raft_source.RaftSourceError) as error:
+            self.require()
+        message = str(error.exception)
+        self.assertIn('missing Playwright chromium-headless-shell (rev 1255)', message)
+        self.assertIn(raft_source.PREPARE, message)
+
+        _, expected_bin = raft_source.playwright_headless_shell_executable(checkout_dir, {}, home=self.home)
+        expected_bin.parent.mkdir(parents=True, exist_ok=True)
+        expected_bin.write_text('')
+        self.assertEqual(self.require(), checkout_dir)
+        self.assertIn('): ok', raft_source.describe({}, root=self.root, home=self.home))
+
+    def test_playwright_browsers_path_override_and_zero_mode(self):
+        pinned = checkout(self.cache / 'raft-source-pw-env', 'v1.45.0')
+        self.pin(pinned)
+        checkout_dir = self.cache / 'raft-source-pw-env'
+        browsers_json = self._write_browsers_json(checkout_dir, '1255')
+
+        custom_cache = Path(self.tmp.name) / 'custom-browsers'
+        env = {raft_source.PLAYWRIGHT_BROWSERS_ENV: str(custom_cache)}
+        with self.assertRaises(raft_source.RaftSourceError) as error:
+            self.require(env)
+        self.assertIn(str(custom_cache), str(error.exception))
+
+        _, custom_bin = raft_source.playwright_headless_shell_executable(checkout_dir, env, home=self.home)
+        self.assertTrue(str(custom_bin).startswith(str(custom_cache)))
+        custom_bin.parent.mkdir(parents=True, exist_ok=True)
+        custom_bin.write_text('')
+        self.assertEqual(self.require(env), checkout_dir)
+
+        rel_env = {raft_source.PLAYWRIGHT_BROWSERS_ENV: 'rel-browsers', 'INIT_CWD': str(self.tmp.name)}
+        _, rel_bin = raft_source.playwright_headless_shell_executable(checkout_dir, rel_env, home=self.home)
+        self.assertTrue(str(rel_bin).startswith(str(Path(self.tmp.name) / 'rel-browsers')))
+
+        zero_env = {raft_source.PLAYWRIGHT_BROWSERS_ENV: '0'}
+        _, zero_bin = raft_source.playwright_headless_shell_executable(checkout_dir, zero_env, home=self.home)
+        self.assertTrue(str(zero_bin).startswith(str(browsers_json.parent / '.local-browsers')))
+        zero_bin.parent.mkdir(parents=True, exist_ok=True)
+        zero_bin.write_text('')
+        self.assertEqual(self.require(zero_env), checkout_dir)
+
+    def test_prepare_installs_missing_playwright_browser(self):
+        upstream = Path(self.tmp.name) / 'upstream-pw'
+        pinned = checkout(upstream, 'v1.45.0', needs=())
+        mirror = Path(self.tmp.name) / 'mirror-pw.git'
+        git('clone', '--quiet', '--mirror', str(upstream), str(mirror), cwd=self.tmp.name)
+        self.pin(pinned)
+        custom_cache = Path(self.tmp.name) / 'pw-cache'
+        env = {raft_source.PLAYWRIGHT_BROWSERS_ENV: str(custom_cache)}
+        calls = []
+
+        def run(cmd, **kw):
+            calls.append((cmd, kw.get('cwd')))
+            if cmd[0] == 'pnpm':
+                for need in raft_source.NEEDED:
+                    (Path(kw['cwd']) / need).parent.mkdir(parents=True, exist_ok=True)
+                    (Path(kw['cwd']) / need).write_text('{}')
+                self._write_browsers_json(Path(kw['cwd']), '1255')
+                return subprocess.CompletedProcess(cmd, 0)
+            if cmd[:4] == ['node', 'node_modules/@playwright/test/cli.js', 'install', 'chromium-headless-shell']:
+                _, binary = raft_source.playwright_headless_shell_executable(
+                    Path(kw['cwd']).parent.parent, env, home=self.home)
+                binary.parent.mkdir(parents=True, exist_ok=True)
+                binary.write_text('')
+                return subprocess.CompletedProcess(cmd, 0)
+            return subprocess.run(cmd, check=True, capture_output=True)
+
+        dest = cli.prepare(mirror=mirror, root=self.root, home=self.home, env=env, run=run, log=lambda _: None)
+        self.assertIn((['node', 'node_modules/@playwright/test/cli.js', 'install', 'chromium-headless-shell'],
+                       dest / 'packages/web'), calls)
+        calls.clear()
+        self.assertEqual(
+            cli.prepare(mirror=mirror, root=self.root, home=self.home, env=env, run=run, log=lambda _: None), dest)
+        self.assertEqual(calls, [])
+
 
 class NoPrivateCheckoutTests(unittest.TestCase):
     def test_no_tool_hardcodes_a_raft_source_checkout(self):
