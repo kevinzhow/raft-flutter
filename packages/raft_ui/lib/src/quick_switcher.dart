@@ -333,13 +333,21 @@ class RaftQuickSwitcherIconBox extends StatelessWidget {
     this.glyph, {
     super.key,
     this.searchEntity = false,
+    this.mark,
   });
   final RaftGlyph glyph;
   final bool searchEntity;
+
+  /// Draws in place of [glyph] at its size and colour (a mark that is not a
+  /// Lucide glyph, such as the external channel's).
+  final Widget Function(double size, Color? color)? mark;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context), rt = t.recipeTokens;
     final extent = searchEntity ? 27.0 : RaftQuickSwitcherMetrics.leadingExtent;
+    final color = searchEntity
+        ? t.ui.foregroundMuted
+        : t.colors['foreground-icon'];
     return Container(
       width: extent,
       height: extent,
@@ -348,13 +356,7 @@ class RaftQuickSwitcherIconBox extends StatelessWidget {
           ? RaftSearchRecipe(t, mobile: false).flatEntityIconSurface
           : RaftSearchEntityRecipe.resolve(tokens: rt).entityIcon
                 .decoration(rt),
-      child: RaftIcon(
-        glyph,
-        size: 14,
-        color: searchEntity
-            ? t.ui.foregroundMuted
-            : t.colors['foreground-icon'],
-      ),
+      child: mark?.call(14, color) ?? RaftIcon(glyph, size: 14, color: color),
     );
   }
 }

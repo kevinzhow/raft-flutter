@@ -8,9 +8,13 @@ class SearchHighlight extends StatelessWidget {
     required this.query,
     required this.style,
     this.maxLines = 2,
+    this.lead,
   });
 
   final String text, query;
+
+  /// Plain text before [text], never highlighted (a "Not joined · " mark).
+  final TextSpan? lead;
   final TextStyle style;
   final int maxLines;
 
@@ -24,7 +28,7 @@ class SearchHighlight extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final recipe = RaftSearchRecipe(RaftTokens.of(context), mobile: false);
-    final spans = <InlineSpan>[];
+    final spans = <InlineSpan>[?lead];
     var start = 0;
     for (final match
         in pattern(query)?.allMatches(text) ?? const <RegExpMatch>[]) {
@@ -42,7 +46,7 @@ class SearchHighlight extends StatelessWidget {
       child: RaftUnderlines(
         child: Text.rich(
           TextSpan(children: spans),
-          semanticsLabel: text,
+          semanticsLabel: '${lead?.toPlainText() ?? ''}$text',
           style: style,
           maxLines: maxLines,
           overflow: TextOverflow.ellipsis,

@@ -16,9 +16,9 @@ import 'resource_search.dart';
 import 'search_app_results.dart';
 import 'search_continuation.dart';
 import 'search_continue_footer.dart';
+import 'search_entity_row.dart';
 import 'search_filter_bar.dart';
 import 'search_sections.dart';
-import 'sender_avatar_projection.dart';
 
 /// One immutable view of the workspace the switcher reads. The host builds it
 /// from data it already holds (channels, DMs, the shared entity directory and
@@ -991,44 +991,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
   String _sourceLabel(Map<String, dynamic> row, QuickSwitcherData data) =>
       searchSourceLabel(row, data.dms);
 
-  Widget _leading(SearchEntity entity, QuickSwitcherData data) {
-    if (entity.kind == 'channel') {
-      return RaftQuickSwitcherIconBox(
-        entity.row['type'] == 'private' ? RaftGlyph.lock : RaftGlyph.hash,
-      );
-    }
-    if (entity.kind == 'computer') {
-      return const RaftQuickSwitcherIconBox(RaftGlyph.monitor);
-    }
-    final agent = entity.kind == 'agent';
-    final projection = projectSenderAvatar(
-      origin: data.origin,
-      senderId: entity.id,
-      senderType: agent ? 'agent' : 'user',
-      agents: data.agents,
-      members: data.members,
-      currentUser: data.currentUser,
-    );
-    return RaftAvatar(
-      name: entity.title,
-      kind: agent ? RaftAvatarKind.agent : RaftAvatarKind.human,
-      mountedContext: RaftMountedAvatarContext.sidebarList,
-      content: RaftAvatarContent(
-        name: entity.title,
-        kind: agent ? RaftAvatarContentKind.agent : RaftAvatarContentKind.human,
-        uploadedUrl: projection.uploadedUrl,
-        pixelKey: agent ? projection.pixelKey ?? 'robot' : null,
-        fallback: RaftMountedAvatarFallback(
-          avatarContext: RaftMountedAvatarContext.sidebarList,
-          identity: agent
-              ? RaftMountedAvatarIdentity.agent
-              : RaftMountedAvatarIdentity.human,
-          initials: entity.title,
-        ),
-      ),
-    );
-  }
-
   /// Source handleChannelResultContextMenu: right-clicking a live channel
   /// offers "Open" and keeps the row marked while the menu is up.
   Future<void> _channelMenu(
@@ -1053,29 +1015,21 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     bool hint,
     VoidCallback onPressed,
   ) {
-    final kind = switch (entity.kind) {
-      'channel' => 'Channel',
-      'computer' => 'Computer',
-      'agent' => 'Agent',
-      _ => 'Human',
-    };
-    final row = RaftQuickSwitcherRow(
+    final row = SearchEntityRow(
       key: ValueKey('quick-switcher-${entity.key}'),
-      leading: _leading(entity, data),
-      title: entity.title,
-      subtitle: raftText(context, entity.subtitle),
-      badges: [
-        raftText(context, kind),
-        if (entity.row['archivedAt'] != null)
-          '${RaftQuickSwitcherRow.warningPrefix}${raftText(context, 'Archived')}',
-      ],
+      entity: entity,
+      query: query,
       selected: selected || contextMenuKey == entity.key,
       returnHint: hint,
       onPressed: onPressed,
+      avatars: (
+        origin: data.origin,
+        agents: data.agents,
+        members: data.members,
+        currentUser: data.currentUser,
+      ),
     );
-    if (entity.kind != 'channel' || entity.row['archivedAt'] != null) {
-      return row;
-    }
+    if (entity.kind != 'channel' || entity.archived) return row;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onSecondaryTapDown: (details) =>

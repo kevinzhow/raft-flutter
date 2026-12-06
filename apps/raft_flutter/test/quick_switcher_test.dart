@@ -213,7 +213,7 @@ void main() {
               matching: find.byType(Text),
             ),
           ))
-            w.data,
+            w.data ?? w.textSpan?.toPlainText(),
         ];
         expect(titles.indexOf('ops') < titles.indexOf('Cindy'), isTrue);
         expect(titles.indexOf('Cindy') < titles.indexOf('design'), isTrue);
@@ -241,7 +241,7 @@ void main() {
             matching: find.byType(Text),
           ),
         ))
-          w.data,
+          w.data ?? w.textSpan?.toPlainText(),
       ];
       // Activity order: general (10-09), Cindy (10-08), ops (10-05), design (10-01).
       expect(
