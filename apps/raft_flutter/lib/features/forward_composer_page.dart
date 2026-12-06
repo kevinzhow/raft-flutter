@@ -476,7 +476,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
       tone: RaftToastRecipeTone.success,
       actionLabel: open == null ? null : 'View in chat',
       onAction: open,
-      placement: RaftToastPlacement.top,
     );
   }
 
@@ -571,7 +570,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
         tone: delivered == 0
             ? RaftToastRecipeTone.error
             : RaftToastRecipeTone.warning,
-        placement: RaftToastPlacement.top,
       );
     } catch (e) {
       if (current) {
@@ -582,7 +580,7 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
             : forwardRequestFailureMessage(e);
         logUserError(e, where: 'forward messages');
         setState(() => errorNotice.raise(message));
-        showRaftToast(context, message, placement: RaftToastPlacement.top);
+        showRaftToast(context, message);
       }
     } finally {
       if (current) setState(() => busy = false);

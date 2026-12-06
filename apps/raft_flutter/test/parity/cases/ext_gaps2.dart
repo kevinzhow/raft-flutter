@@ -89,7 +89,6 @@ final _toast = ParityCase(
               tone: RaftToastRecipeTone.success,
               actionLabel: 'View in chat',
               onAction: () {},
-              placement: RaftToastPlacement.top,
             ),
           ),
         ),

@@ -36,7 +36,7 @@ for surface, selector, key, path, trigger in [
      'agentMigration/LastMigration.tsx', None),
     ('working-now', '[data-testid="working-now-list"]', 'working-now',
      'layout/WorkingNowSummary.tsx', 'working-now-summary'),
-    ('forward-toast', '[data-testid="localized-toast-row"]', 'raft-toast-top',
+    ('forward-toast', '[data-testid="localized-toast-row"]', 'raft-toast',
      'message/forwardToast.ts', 'forward-toast-trigger'),
 ]:
     for platform, width, height, density in [('desktop', 1280, 900, 1), ('phone', 390, 844, 3)]:
