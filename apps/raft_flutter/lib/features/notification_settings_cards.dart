@@ -550,7 +550,11 @@ class NotificationContentCard extends StatelessWidget {
                     key: const ValueKey(
                       'notification-followed-thread-replies-switch',
                     ),
-                    value: account?.followedThreadReplies != false,
+                    // Off until the settings load, or a stored off flashes
+                    // on (Web ContentCard).
+                    value:
+                        account != null &&
+                        account.followedThreadReplies != false,
                     semanticLabel: raftText(
                       context,
                       'Replies in threads I follow',

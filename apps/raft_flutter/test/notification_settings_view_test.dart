@@ -454,6 +454,28 @@ void main() {
   );
 
   testWidgets(
+    'Replies in threads I follow: off until the settings load, so a stored off never flashes on',
+    (t) async {
+      final (w, a) = await fixture(t);
+      final loaded = Completer<Reply>();
+      a.routes['GET /me/notification-settings'] = (_) => loaded.future;
+      await t.pumpWidget(host(w, Service()));
+      await t.pump();
+      final row = find.byKey(
+        const ValueKey('notification-followed-thread-replies-switch'),
+      );
+      expect(row, findsOneWidget);
+      expect(t.widget<RaftSwitch>(row).value, isFalse);
+      loaded.complete((
+        status: 200,
+        body: {'settings': settings(followed: false), 'servers': []},
+      ));
+      await settle(t);
+      expect(t.widget<RaftSwitch>(row).value, isFalse);
+    },
+  );
+
+  testWidgets(
     'Replies in threads I follow: shown only while the server sends its field, in the page and in Settings search',
     (t) async {
       final (w, a) = await fixture(t);
