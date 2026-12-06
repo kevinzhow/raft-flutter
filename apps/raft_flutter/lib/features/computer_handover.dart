@@ -231,7 +231,7 @@ bool computerHandoverHasNotice(ComputerHandoverState? state) =>
 
 /// Web `dateStyle: "medium", timeStyle: "short"` in the display language.
 String handoverExpires(BuildContext context, DateTime at) {
-  final zh = Localizations.localeOf(context).languageCode == 'zh';
+  final zh = Localizations.maybeLocaleOf(context)?.languageCode == 'zh';
   final local = at.toLocal();
   try {
     final date = DateFormat.yMMMd(zh ? 'zh_CN' : 'en').format(local);

@@ -417,6 +417,23 @@ void main() {
     handover.dispose();
   });
 
+  testWidgets('the expiry reads without a Localizations above it', (t) async {
+    String? text;
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Builder(
+          builder: (context) {
+            text = handoverExpires(context, DateTime.utc(2026, 12, 8, 12));
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    expect(text, contains('2026'));
+  });
+
   for (final scale in [1.0, 3.1]) {
     testWidgets('the banner, Hand over and the dialog fit a 360x800 phone at '
         'text scale $scale', (t) async {
