@@ -667,6 +667,10 @@ void main() {
       tester.getTopLeft(section).dy,
       greaterThan(tester.getBottomLeft(find.byType(RaftOAuthScopeSummary)).dy),
     );
+    // The detail scrolls (Privacy and permissions sits above Remove): its
+    // end, then the footer.
+    await tester.ensureVisible(section);
+    await tester.pumpAndSettle();
     final footer = find.byType(RaftSeparator).last;
     final footerGap =
         tester.getTopLeft(footer).dy - tester.getBottomLeft(section).dy;

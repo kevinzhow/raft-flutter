@@ -31,6 +31,7 @@ import 'discover_apps.dart';
 import 'installed_app_detail.dart';
 import 'connected_app_prompt_text_panel.dart';
 import 'installed_app_permissions.dart';
+import 'installed_app_privacy.dart' show InstalledAppAccess;
 import 'link_preview_consents.dart';
 import 'mcp_app_detail.dart';
 import 'mcp_app_editor.dart';
@@ -1261,6 +1262,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     final source = authority;
     setState(appActionNotice.clear);
     final modalError = CauseNotice(scope: () => authority);
+    InstalledAppAccess? installAccess;
     await presentAppDetail(
       context,
       detailSlot,
@@ -1292,6 +1294,13 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                       AppPermissionUpdates.of(w).refresh(changed: true),
                     ]);
                   },
+                  onRead: (state) {
+                    if (modal.mounted && source == authority) {
+                      setModal(
+                        () => installAccess = InstalledAppAccess.of(state),
+                      );
+                    }
+                  },
                 )
               : null;
           return RaftConnectedAppDetailCard(
@@ -1315,6 +1324,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               app: app,
               permissions: permissions,
               // From the records as last read: a change reads them again.
+              access: installAccess,
               agentAccess: InstalledAppAgentAccess(
                 workspace: w,
                 appId: app.id,

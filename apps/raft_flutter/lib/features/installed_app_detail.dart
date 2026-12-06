@@ -9,6 +9,7 @@ import '../data/workspace_controller.dart';
 import 'app_link_store.dart';
 import 'app_setup.dart';
 import 'connected_app_bot.dart';
+import 'installed_app_privacy.dart';
 import 'integrations_views.dart'
     show
         integrationDomain,
@@ -58,14 +59,16 @@ RaftConnectedAppDetailHead installedAppHead(
 
 /// The body: what waits on an admin first (an update to approve, or the
 /// App's bot), its setup, what it may do in Raft, who can use it
-/// ([agentAccess]), and for another Server's App the Remove section
-/// ([onRemove], App managers).
+/// ([agentAccess]), what it can see and keeps ([access]: the installation as
+/// last read, null until then), and for another Server's App the Remove
+/// section ([onRemove], App managers).
 List<Widget> installedAppSections(
   BuildContext context, {
   required WorkspaceController workspace,
   required InstalledConnectedApp app,
   required Widget? permissions,
   required Widget agentAccess,
+  required InstalledAppAccess? access,
   required bool awaitingApproval,
   required bool fromBotLink,
   required ValueChanged<Map<String, dynamic>> onBotChanged,
@@ -130,6 +133,18 @@ List<Widget> installedAppSections(
       ],
     ),
     agentAccess,
+    InstalledAppPrivacy(
+      canManage: workspace.can('manageIntegrations'),
+      access: access,
+      developer: app.developer,
+      dataAccessSummary: app.source['dataAccessSummary'] as String?,
+      privacyPolicyUrl: app.source['privacyPolicyUrl'] as String?,
+      // The account it posts as reads where it is, while it is added or
+      // offered (not declined or removed).
+      senderHandle: hasBot && offeredBot['grant'] != 'revoked'
+          ? offeredBot['handle'] as String?
+          : null,
+    ),
     // Another Server's App: Remove from this Server (an App built here is
     // deleted from its editor).
     if (onRemove != null)

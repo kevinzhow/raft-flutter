@@ -3467,6 +3467,36 @@
       ]
     },
     {
+      "id": "apps.installed.privacy",
+      "title": "Apps › an installed App's details › Privacy and permissions",
+      "webEntry": "packages/web/src/features/apps/InstalledAppPrivacy.tsx#InstalledAppPrivacy",
+      "flutterEntry": "apps/raft_flutter/lib/features/installed_app_privacy.dart",
+      "states": [
+        {
+          "state": "loading",
+          "variant": "the installation not read yet",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-10-11: until the installation is read only What it keeps itself shows (Web access null); covered by installed_app_privacy_test.dart, no parity case yet."
+        },
+        {
+          "state": "empty",
+          "variant": "the developer said nothing",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-10-11: What it keeps itself says the developer hasn't said (Web connected-app-privacy-keeps-none); covered by installed_app_privacy_test.dart, no parity case yet."
+        }
+      ]
+    },
+    {
       "id": "settings.server",
       "title": "Settings: Server profile and public visibility",
       "webEntry": "packages/web/src/components/settings/SettingsPanel.tsx (ProfileSection, PublicVisibilitySection)",
@@ -6232,6 +6262,94 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#class:InstalledAppPrivacy": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-11",
+        "reason": "Web 1.45 InstalledAppPrivacy: Privacy and permissions on an installed App's detail, what it can see (App managers, once read) and what it keeps."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#method:InstalledAppPrivacy.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-11",
+        "reason": "Lays the two parts side by side from 36rem of its own width, else stacked."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#class:_CardHead": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-11",
+        "reason": "A part's title and the line under it (Web CardHeader)."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#method:_CardHead.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-11",
+        "reason": "Composes the title and its description."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#class:_SeesCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-11",
+        "reason": "What it can see in Raft: the approved login scopes and data groups, an update's additions marked, Messages and Files."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#method:_SeesCard.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-11",
+        "reason": "Composes the scope lines, the Messages and Files lines and what it reads with no one signed in."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#class:_Line": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-11",
+        "reason": "One checklist line: its mark, text and note or Awaiting approval badge, wrapping."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#method:_Line.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-11",
+        "reason": "Composes the mark and the wrapping text with its note or badge."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#class:_Mark": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-11",
+        "reason": "The check or minus mark on its fill (Web hand-rolls it too: raft-ui has no checklist)."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#method:_Mark.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-11",
+        "reason": "Draws the round mark from tokens."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#class:_KeepsCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-11",
+        "reason": "What it keeps itself: the developer's statement or that it gave none, and its privacy policy link."
+      },
+      "apps/raft_flutter/lib/features/installed_app_privacy.dart#method:_KeepsCard.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-10-11",
+        "reason": "Composes the statement and the policy link."
+      },
       "apps/raft_flutter/lib/features/app_agent_access.dart#class:_VouchRow": {
         "role": "entry_composition",
         "familyRefs": [
@@ -55777,6 +55895,16 @@
       }
     },
     "entries": {
+      "screen:apps.installed.privacy": {
+        "owner": "W45-10-11",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "apps.installed.privacy",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/installed_app_privacy.dart#class:InstalledAppPrivacy"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Mounted by installedAppSections in an installed App's detail, fed by InstalledAppPermissions' read. Widget evidence only (installed_app_privacy_test.dart); no visual PASS is asserted."
+      },
       "screen:apps.installed.agent-access": {
         "owner": "W45-10-08",
         "kind": "route_or_panel_candidate",
