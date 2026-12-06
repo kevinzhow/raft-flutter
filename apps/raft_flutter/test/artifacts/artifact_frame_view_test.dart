@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -244,6 +245,18 @@ void main() {
       FakeArtifactWebView.scripts.last,
       'RaftArtifactHost.find("probe", "next")',
     );
+  });
+
+  test('the bundled host names the Porthole version whose license ships', () {
+    final banner = File('assets/artifacts/porthole_host.js')
+        .readAsLinesSync()
+        .first;
+    final license = RegExp(
+      r'\((docs/licenses/porthole-([0-9.]+)-Apache-2\.0\.txt)\)',
+    ).firstMatch(banner)!;
+    expect(banner, contains('@botiverse/porthole ${license.group(2)},'));
+    expect(license.group(2), '0.23.0');
+    expect(File('../../${license.group(1)}').existsSync(), isTrue);
   });
 
   test('macOS opens Artifacts in the browser only while VoiceOver is on', () {
