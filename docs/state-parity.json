@@ -6243,6 +6243,33 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/app_agent_access.dart#class:_VouchRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "switch",
+          "list_row"
+        ],
+        "owner": "W45-10-07",
+        "reason": "Web 1.45 AgentAccessVouchRow: the server vouch in place of the range on an App built here, a Switch for owners and admins, read-only for anyone else."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#method:_VouchRow.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "switch",
+          "list_row"
+        ],
+        "owner": "W45-10-07",
+        "reason": "Composes the wrapping title, the description by who reads it and the Switch."
+      },
+      "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.serverVouch": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "switch",
+          "button"
+        ],
+        "owner": "W45-10-07",
+        "reason": "Web 1.45 AppServerVouchSwitch at the head of Distribution: the vouch's Switch for an App built here and not added here, or the row that opens its details where it is set."
+      },
       "apps/raft_flutter/lib/features/app_agent_access.dart#class:InstalledAppAgentAccess": {
         "role": "entry_composition",
         "familyRefs": [

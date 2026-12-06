@@ -52,4 +52,16 @@ const Map<String, String> zhCatalogW45D10c = {
   'Changing…': '正在更改…',
   'The agents this changes are different now. Check the lists again.':
       '受影响的 Agent 有变化，请再看一下名单。',
+  // AppServerVouchSwitch.tsx, AgentAccessVouchRow.tsx (W45-10-07).
+  'All agents on this server can use it': '本服务器的所有 Agent 都可以使用',
+  'They get access without anyone approving each agent, even after whoever made the app leaves or stops being an admin. Turning this off stops new access only; access already given stays.':
+      '无需逐个批准，Agent 即可获得访问权限，即使创建此应用的人之后离开或不再是管理员。关闭后只停止新的授权，已授予的访问权限保留。',
+  'Which agents can use it is set on this app’s details.':
+      '能用它的 Agent 在这个应用的详情里设置。',
+  'Open details': '打开详情',
+  'No approval needed for each agent.': '无需逐个批准 Agent。',
+  'No approval needed for each agent. An owner or admin chooses.':
+      '无需逐个批准 Agent。由所有者或管理员决定。',
+  'New agents will be able to use it too. It keeps working if whoever made it leaves or stops being an admin. Turning it off later only stops new access.':
+      '以后新建的 Agent 也能用它。即使创建它的人离开或不再是管理员，它也照常可用。之后关闭只会停止新的访问。',
 };

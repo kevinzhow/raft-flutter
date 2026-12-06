@@ -541,4 +541,171 @@ void main() {
       });
     }
   });
+
+  // AgentAccessVouchRow / AgentAccessChangeConfirm `vouchBody` (W45-10-07):
+  // an App built on this Server has the server vouch in place of the range.
+  group('the server vouch on an App built here', () {
+    Map<String, dynamic> builtHere({bool vouched = false}) => {
+      'id': 'app1',
+      'appType': 'server_local',
+      'installationId': 'inst1',
+      'serverVouched': vouched,
+      'agentAccess': {
+        'allAgents': vouched,
+        'mode': vouched ? 'all' : 'selected',
+        'agentIds': ['a3'],
+        'exceptAgentIds': ['a1', 'a2'],
+        'turnedOff': [
+          {'agentId': 'a2', 'at': '2026-12-01T00:00:00.000Z', 'byAdmin': true},
+        ],
+      },
+    };
+
+    Future<(IntegAdapter, List<int>)> open(
+      WidgetTester t,
+      Map<String, dynamic> app, {
+      String role = 'owner',
+      Size size = const Size(1280, 2400),
+      double textScale = 1,
+    }) async {
+      final (w, a) = (await t.runAsync(() => integFixture(role)))!;
+      addTearDown(w.dispose);
+      a.routes['GET /agents'] = (_) => [
+        {'id': 'a1', 'name': 'nova', 'displayName': 'Nova'},
+        {'id': 'a2', 'name': 'zed'},
+        {'id': 'a3', 'name': 'iris'},
+      ];
+      await t.runAsync(
+        () => w.entityDirectory.refresh(WorkspaceEntityKind.agents),
+      );
+      final reloads = <int>[];
+      await _pump(
+        t,
+        InstalledAppAgentAccess(
+          workspace: w,
+          appId: 'app1',
+          appName: 'Acme',
+          record: app,
+          serverName: 'Test workspace',
+          onChanged: () async => reloads.add(reloads.length),
+        ),
+        size: size,
+        textScale: textScale,
+      );
+      return (a, reloads);
+    }
+
+    const vouchSwitch = ValueKey('connected-app-server-vouch-switch');
+
+    testWidgets('on asks first, as All agents: who turns on and who a person '
+        'turned off, then sends the vouch', (t) async {
+      final (a, reloads) = await open(t, builtHere());
+      expect(find.text('All agents on this server can use it'), findsOne);
+      expect(find.text('No approval needed for each agent.'), findsOne);
+      expect(find.text('Available to'), findsNothing);
+      final sent = <Object?>[];
+      a.routes['PUT /integrations/clients/app1/server-vouch'] = (request) {
+        sent.add(request.data);
+        return {'id': 'app1'};
+      };
+      await t.tap(find.byKey(vouchSwitch));
+      await t.pumpAndSettle();
+      expect(sent, isEmpty, reason: 'nothing changes before the confirm');
+      expect(find.text('Turn on Acme for 1 agent?'), findsOne);
+      expect(
+        find.text(
+          'New agents will be able to use it too. It keeps working if whoever made it leaves or stops being an admin. Turning it off later only stops new access.',
+        ),
+        findsOne,
+      );
+      expect(find.text('Turns on · 1'), findsOne);
+      expect(find.text('Nova'), findsOne);
+      expect(find.text('Stays off · 1'), findsOne);
+      expect(find.text('zed'), findsOne);
+      await t.tap(
+        find.byKey(const ValueKey('agent-access-change-confirm-button')),
+      );
+      await t.pumpAndSettle();
+      expect(sent, [
+        {'vouched': true},
+      ]);
+      expect(reloads, isNotEmpty);
+    });
+
+    testWidgets('off is sent at once', (t) async {
+      final (a, reloads) = await open(t, builtHere(vouched: true));
+      final sent = <Object?>[];
+      a.routes['PUT /integrations/clients/app1/server-vouch'] = (request) {
+        sent.add(request.data);
+        return {'id': 'app1'};
+      };
+      await t.tap(find.byKey(vouchSwitch));
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('agent-access-change-confirm')),
+        findsNothing,
+      );
+      expect(sent, [
+        {'vouched': false},
+      ]);
+      expect(reloads, isNotEmpty);
+    });
+
+    testWidgets('a refused change says why on the card', (t) async {
+      final (a, _) = await open(t, builtHere(vouched: true));
+      a.routes['PUT /integrations/clients/app1/server-vouch'] = (_) =>
+          const IntegReply(403, {
+            'code': 'SERVER_VOUCH_PERSON_ONLY',
+            'error': 'Only a server owner or admin, signed in themselves, can vouch for an App.',
+          });
+      await t.tap(find.byKey(vouchSwitch));
+      await t.pumpAndSettle();
+      expect(
+        find.text(
+          'Only a server owner or admin, signed in themselves, can vouch for an App.',
+        ),
+        findsOne,
+      );
+    });
+
+    testWidgets('anyone but an owner or admin reads it', (t) async {
+      await open(t, builtHere(vouched: true), role: 'member');
+      expect(
+        find.text(
+          'No approval needed for each agent. An owner or admin chooses.',
+        ),
+        findsOne,
+      );
+      expect(t.widget<RaftSwitch>(find.byKey(vouchSwitch)).value, isTrue);
+      await t.tap(find.byKey(vouchSwitch));
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('agent-access-change-confirm')),
+        findsNothing,
+      );
+    });
+
+    for (final scale in [1.0, 3.1]) {
+      testWidgets('the vouch and its confirmation fit a phone at text scale '
+          '$scale', (t) async {
+        await open(
+          t,
+          builtHere(),
+          size: const Size(360, 800),
+          textScale: scale,
+        );
+        expect(t.takeException(), isNull, reason: 'the row fits');
+        await t.ensureVisible(find.byKey(vouchSwitch));
+        await t.tap(find.byKey(vouchSwitch));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: 'the dialog fits');
+        final confirm = find.byKey(
+          const ValueKey('agent-access-change-confirm-button'),
+        );
+        await t.ensureVisible(confirm);
+        await t.pumpAndSettle();
+        expect(confirm.hitTestable(), findsOne);
+      });
+    }
+  });
 }

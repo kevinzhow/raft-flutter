@@ -139,13 +139,30 @@ class AppAgentAccess {
 /// A change the confirmation names (Web `PendingChange`): towards [mode],
 /// the agents it changes ([changing]: turned off towards Selected agents,
 /// turned on towards All agents) and the ones it leaves as they are
-/// ([staying]).
+/// ([staying]). [vouch]: the server vouch on rather than the range.
 class AgentAccessChange {
   const AgentAccessChange({
     required this.mode,
     required this.changing,
     required this.staying,
+    this.vouch = false,
   });
+
+  /// The server vouch on does what All agents does, read from the access
+  /// the record carries: the agents off turn on, except the ones a person
+  /// turned off, which stay off.
+  factory AgentAccessChange.vouchOn(AppAgentAccess access) => AgentAccessChange(
+    mode: AppAgentAccessMode.all,
+    changing: [
+      for (final id in access.exceptAgentIds)
+        if (!access.turnedOff.contains(id)) id,
+    ],
+    staying: [
+      for (final id in access.exceptAgentIds)
+        if (access.turnedOff.contains(id)) id,
+    ],
+    vouch: true,
+  );
 
   /// A preview (`GET /integrations/installs/:id/agent-access?mode=`, or the
   /// one a 409 carries) of the change to [mode].
@@ -165,6 +182,7 @@ class AgentAccessChange {
 
   final AppAgentAccessMode mode;
   final List<String> changing, staying;
+  final bool vouch;
 
   bool get turnsOff => mode == AppAgentAccessMode.selected;
 
@@ -179,10 +197,12 @@ class AgentAccessChange {
 /// each signing in as itself. "Available to" is the range, All agents or
 /// Selected agents; an owner or admin changes it, and each change shows the
 /// agents it names first ([AgentAccessChange]) and is sent with them, so a
-/// change that moved meanwhile asks again. Anyone else reads the range.
-/// [record] is the App's record (`agentAccess`, `installationId`); nothing
-/// shows when the server sent no access. [onChanged] reads the records
-/// again.
+/// change that moved meanwhile asks again. Anyone else reads the range. An
+/// App built here has the server vouch in its place: an owner or admin turns
+/// it on after the same confirmation (as All agents) and off at once.
+/// [record] is the App's record (`agentAccess`, `installationId`,
+/// `appType`, `serverVouched`); nothing shows when the server sent no access.
+/// [onChanged] reads the records again.
 class InstalledAppAgentAccess extends StatefulWidget {
   const InstalledAppAgentAccess({
     super.key,
@@ -210,6 +230,76 @@ class _InstalledAppAgentAccessState extends State<InstalledAppAgentAccess> {
 
   WorkspaceController get w => widget.workspace;
   String? get installationId => widget.record['installationId'] as String?;
+  String get vouchPath => '/integrations/clients/${widget.appId}/server-vouch';
+
+  /// On asks first, as All agents does; off is sent at once (Web
+  /// handleVouchChange).
+  Future<void> setVouch(bool vouched, AppAgentAccess access) async {
+    if (busy) return;
+    final identity = pageIdentity(w);
+    if (vouched) {
+      setState(notice.clear);
+      await showAgentAccessChange(
+        context,
+        w,
+        appName: widget.appName,
+        change: AgentAccessChange.vouchOn(access),
+        send: (_) => sendVouch(identity),
+      );
+      return;
+    }
+    setState(() {
+      notice.clear();
+      busy = true;
+    });
+    Object? refusal;
+    try {
+      await w.client.request('PUT', vouchPath, data: {'vouched': false});
+    } catch (e) {
+      refusal = e;
+    }
+    if (!mounted || identity != pageIdentity(w)) return;
+    if (refusal == null) await widget.onChanged();
+    if (!mounted || identity != pageIdentity(w)) return;
+    setState(() {
+      busy = false;
+      if (refusal != null) {
+        notice.raise(
+          userErrorText(
+            refusal,
+            fallback: 'Failed to update app',
+            where: 'app agent access',
+          ),
+        );
+      }
+    });
+  }
+
+  /// The vouch on, confirmed: letting every agent use it asks the second
+  /// step (Web reason agentAccess).
+  Future<AgentAccessChange?> sendVouch(String identity) async {
+    if (!mounted || identity != pageIdentity(w)) return null;
+    try {
+      await withSecondFactorStepUp(
+        context,
+        w.client,
+        () => w.client.request('PUT', vouchPath, data: {'vouched': true}),
+        reason: StepUpReason.agentAccess,
+      );
+    } on SecondFactorStepUpCancelled {
+      return null;
+    } catch (e) {
+      throw RaftUserError(
+        userErrorText(
+          e,
+          fallback: 'Failed to update app',
+          where: 'app agent access',
+        ),
+      );
+    }
+    if (mounted && identity == pageIdentity(w)) await widget.onChanged();
+    return null;
+  }
 
   /// Preview first, then confirm what it names.
   Future<void> requestRange(AppAgentAccessMode next) async {
@@ -309,12 +399,20 @@ class _InstalledAppAgentAccessState extends State<InstalledAppAgentAccess> {
         spacing: RaftSpace.x3,
         children: [
           if (error != null) RaftErrorBanner(raftText(context, error)),
-          _ScopeRow(
-            mode: mode,
-            editable: editable,
-            busy: busy,
-            onRequestChange: (next) => requestRange(next),
-          ),
+          if (widget.record['appType'] == 'server_local')
+            _VouchRow(
+              vouched: widget.record['serverVouched'] == true,
+              editable: w.can('manageExternalAuth'),
+              busy: busy,
+              onChanged: (vouched) => setVouch(vouched, access),
+            )
+          else
+            _ScopeRow(
+              mode: mode,
+              editable: editable,
+              busy: busy,
+              onRequestChange: (next) => requestRange(next),
+            ),
           if (access.agentIds.isEmpty && access.exceptAgentIds.isEmpty)
             RaftListRowDescription(
               key: const ValueKey('agent-access-no-agents'),
@@ -402,6 +500,63 @@ class _ScopeRow extends StatelessWidget {
                 ],
               );
       },
+    );
+  }
+}
+
+/// The server vouch (Web AgentAccessVouchRow), in place of the range on an
+/// App built here: on, every agent here can use it with no one's approval
+/// (as All agents); off, each needs a person's approval. Owners and admins
+/// switch it ([editable]); anyone else reads it, and that an owner or admin
+/// chooses it. The title is a sentence, so it wraps.
+class _VouchRow extends StatelessWidget {
+  const _VouchRow({
+    required this.vouched,
+    required this.editable,
+    required this.busy,
+    required this.onChanged,
+  });
+
+  final bool vouched, editable, busy;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final title = raftText(context, 'All agents on this server can use it');
+    return Row(
+      key: const ValueKey('connected-app-server-vouch'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: RaftSpace.x3,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: RaftSpace.half,
+            children: [
+              Text(
+                title,
+                style: t.scale(
+                  RaftTypeScale.subhead,
+                  weight: FontWeight.w600,
+                  color: t.ui.foreground,
+                ),
+              ),
+              RaftListRowDescription(
+                editable ? 'No approval needed for each agent.' : 'No approval needed for each agent. An owner or admin chooses.',
+                wrap: true,
+              ),
+            ],
+          ),
+        ),
+        RaftSwitch(
+          key: const ValueKey('connected-app-server-vouch-switch'),
+          value: vouched,
+          enabled: editable && !busy,
+          semanticLabel: title,
+          onChanged: onChanged,
+        ),
+      ],
     );
   }
 }
@@ -513,7 +668,10 @@ class _AgentAccessChangeDialogState extends State<_AgentAccessChangeDialog> {
           Text(
             raftText(
               context,
-              off
+              change.vouch
+                  // The vouch also says what it means beyond the agents.
+                  ? 'New agents will be able to use it too. It keeps working if whoever made it leaves or stops being an admin. Turning it off later only stops new access.'
+                  : off
                   ? 'Only selected agents will be able to use it. New agents start off.'
                   : 'New agents will be able to use it too.',
             ),
@@ -541,9 +699,7 @@ class _AgentAccessChangeDialogState extends State<_AgentAccessChangeDialog> {
                 off ? 'Stays on · {count}' : 'Stays off · {count}',
                 {'count': change.staying.length},
               ),
-              hint: off
-                  ? 'They already have access, so they keep it.'
-                  : 'Someone turned them off. Turn them on one by one in the list.',
+              hint: off ? 'They already have access, so they keep it.' : 'Someone turned them off. Turn them on one by one in the list.',
               agents: change.staying,
             ),
         ],
