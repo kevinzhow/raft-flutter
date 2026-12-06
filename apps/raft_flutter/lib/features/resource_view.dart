@@ -5073,13 +5073,32 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       ActivitySurfaceOrder.of(w)
         ..bind(identityAuthority, viewer: w.client.user?.id);
 
+  /// How far the read ledger has read [scope]: the only source of a read of a
+  /// row past the first page of every accepted window, which no served row
+  /// carries (ActivitySurfaceOrder.observe). A conversation marked unread by
+  /// hand reads as nothing known, so the mark, not a cursor the server may
+  /// not have rewound, decides (Web `takeLedgerReadEvents`).
+  BigInt? activityReadThrough(String scope) {
+    final server = w.client.serverId, user = w.client.user?.id;
+    if (server == null ||
+        user == null ||
+        w.conversationReads.marks.contains(scope)) {
+      return null;
+    }
+    final read = w.readState.state(server, user, scope)?['maxReadSeq'];
+    return read is int ? BigInt.from(read) : null;
+  }
+
   List<Map<String, dynamic>> get visibleRows {
     if (widget.section == 'activity') {
       final base = activityGestureCurrent
           ? ActivityRowWindow.from(rows).retaining(activityGestureRows!)
           : unreadSnapshotRows(rows);
       final shown = activityUndoShown(base);
-      return activityFacets.shown.order(shown, activityOrder..observe(shown));
+      return activityFacets.shown.order(
+        shown,
+        activityOrder..observe(shown, readThrough: activityReadThrough),
+      );
     }
     if (widget.section != 'tasks') return rows;
     return rows.where(matchesTask).toList()..sort((a, b) {

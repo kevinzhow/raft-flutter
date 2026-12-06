@@ -7,8 +7,10 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:raft_sync/raft_sync.dart' show canonicalUint64;
 
-import '../data/resource_row_reconcile.dart' show activityItemKey;
+import '../data/resource_row_reconcile.dart'
+    show activityItemKey, activityScopeId;
 import 'activity_day_groups.dart';
 
 /// Where each Activity row sorts, for one workspace identity. Lives beside the
@@ -19,10 +21,18 @@ class _RowFacts {
     : key = activityItemKey(row),
       at = activityRowTime(row),
       unread = (row['unreadCount'] as num? ?? 0) > 0,
-      sender = _userSender(row);
+      sender = _userSender(row),
+      scope = activityScopeId(row),
+      seq = canonicalUint64(row['latestActivitySeq']);
   final String? key;
   final DateTime? at;
   final bool unread;
+
+  /// The row's read scope and the seq of the activity it shows: what a read
+  /// cursor is judged against ([ActivitySurfaceOrder.observe]). Both null for
+  /// a row that is not a conversation (an object or mention row).
+  final String? scope;
+  final BigInt? seq;
 
   /// The user who wrote the row's newest activity; null when an agent or the
   /// system did, or it is unknown.
@@ -76,6 +86,14 @@ class ActivitySurfaceOrder {
   /// unread at or before that time is stale and cannot undo the read.
   final _readElsewhere = <String, DateTime>{};
 
+  /// The scope and activity seq each unread row last showed the list. A read
+  /// cursor at or past that seq has read everything that put the row where it
+  /// sits, so the row's next message is a move ([observe]'s `readThrough`).
+  /// A row past the first page of every accepted window never comes back read
+  /// ([noteReads] sees no row for it at all), and the read ledger is the only
+  /// source that holds that read.
+  final _unreadSeen = <String, ({String scope, BigInt seq})>{};
+
   /// Moves held while the reader touches or scrolls the list.
   final _pending = <String, ActivitySortKey>{};
 
@@ -119,6 +137,7 @@ class ActivitySurfaceOrder {
     _surfaced.clear();
     _unread.clear();
     _readElsewhere.clear();
+    _unreadSeen.clear();
     _pending.clear();
     arriving.clear();
     _observed = null;
@@ -131,7 +150,16 @@ class ActivitySurfaceOrder {
   /// [holding], such moves wait for [flush], except a new row that lands
   /// below every row already listed (the next page); unheld, every waiting
   /// move applies.
-  void observe(List<Map<String, dynamic>> rows) {
+  ///
+  /// [readThrough] is the read ledger's cursor for a row's scope, the only
+  /// source of a read of a row no accepted window carries (it sits past their
+  /// first page). Web reads every row's read seq from the same ledger
+  /// (store/inboxRowReadSeq.ts `takeLedgerReadEvents`, folded before every
+  /// answer merge).
+  void observe(
+    List<Map<String, dynamic>> rows, {
+    BigInt? Function(String scope)? readThrough,
+  }) {
     final hold = holding;
     if (identical(rows, _observed) && hold == _observedHeld) return;
     _observed = rows;
@@ -153,8 +181,13 @@ class ActivitySurfaceOrder {
         if (unread && !at.isAfter(readAt)) continue;
         _readElsewhere.remove(key);
       }
-      final wasUnread = _unread[key];
+      var wasUnread = _unread[key];
+      if (wasUnread == true && _readPast(key, readThrough)) wasUnread = false;
       _unread[key] = unread;
+      final scope = facts.scope, seq = facts.seq;
+      if (unread && scope != null && seq != null) {
+        _unreadSeen[key] = (scope: scope, seq: seq);
+      }
       final known = _surfaced[key];
       final appended = known == null && (floor == null || !at.isAfter(floor));
       if (known != null &&
@@ -186,6 +219,15 @@ class ActivitySurfaceOrder {
     }
     if (changed) _revision++;
     _arrive(moved);
+  }
+
+  /// Whether the read ledger has read everything the list last saw of [key]
+  /// while it was unread ([_unreadSeen]).
+  bool _readPast(String key, BigInt? Function(String scope)? readThrough) {
+    final seen = _unreadSeen[key];
+    if (readThrough == null || seen == null) return false;
+    final read = readThrough(seen.scope);
+    return read != null && read >= seen.seq;
   }
 
   /// Learns the rows of [rows] that are read, from a source other than the

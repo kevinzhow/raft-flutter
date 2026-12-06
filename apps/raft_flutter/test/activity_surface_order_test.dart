@@ -14,12 +14,21 @@ Map<String, dynamic> _row(String id, int minute, {int unread = 0}) => {
   'unreadCount': unread,
 };
 
+/// A row with the activity seq a read cursor is judged against.
+Map<String, dynamic> _seqRow(
+  String id,
+  int minute,
+  int seq, {
+  int unread = 0,
+}) => {..._row(id, minute, unread: unread), 'latestActivitySeq': '$seq'};
+
 /// The keys of [rows] as [order] shows them.
 List<String> _shown(
   ActivitySurfaceOrder order,
-  List<Map<String, dynamic>> rows,
-) {
-  order.observe(rows);
+  List<Map<String, dynamic>> rows, {
+  BigInt? Function(String scope)? readThrough,
+}) {
+  order.observe(rows, readThrough: readThrough);
   return [
     for (final row in ActivityShownRows().order(rows, order))
       row['channelId'] as String,
@@ -240,6 +249,40 @@ void main() {
       ]),
       ['a', 'b', 'c', 'd'],
     );
+  });
+
+  group('a read no window carries (the row sits past their first page)', () {
+    final listed = [_seqRow('a', 50, 90), _seqRow('b', 40, 40, unread: 1)];
+    final again = [listed[0], _seqRow('b', 56, 41, unread: 1)];
+
+    test('the read ledger still makes the next message a move', () {
+      _shown(order, listed);
+      expect(
+        _shown(
+          order,
+          again,
+          readThrough: (scope) => scope == 'b' ? BigInt.from(40) : null,
+        ),
+        ['b', 'a'],
+      );
+    });
+
+    test('a cursor short of what the row showed moves nothing', () {
+      _shown(order, listed);
+      expect(
+        _shown(
+          order,
+          again,
+          readThrough: (scope) => scope == 'b' ? BigInt.from(39) : null,
+        ),
+        ['a', 'b'],
+      );
+    });
+
+    test('nothing known for the scope moves nothing', () {
+      _shown(order, listed);
+      expect(_shown(order, again, readThrough: (_) => null), ['a', 'b']);
+    });
   });
 
   test('a read seen elsewhere drops a held move of that row', () {
