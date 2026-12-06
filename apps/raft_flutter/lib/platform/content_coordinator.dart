@@ -20,7 +20,8 @@ import '../data/workspace_controller.dart';
 import '../data/raft_location.dart';
 import '../data/raft_navigation_history.dart';
 import '../data/task_conversation_thread.dart' show authorizeTaskConversation;
-import '../features/data_export_link.dart' show dataExportLanding;
+import '../features/data_export_link.dart'
+    show dataExportAddress, isDataExportLink;
 import '../features/invite_accept_view.dart';
 import 'app_window.dart';
 import 'live_session_recovery.dart';
@@ -321,6 +322,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   }
 
   void _changed() {
+    _openWaitingDataExportLink();
     _seedLevels();
     if (!ownsSystemIntegration) return;
     unawaited(tray.configure(notifications.localize));
@@ -337,6 +339,21 @@ class NativeContentCoordinator with WidgetsBindingObserver {
           ? notifications.detachWorkspace(dockUnread.counts.notificationAccount)
           : notifications.bindAuthenticatedWorkspace(scope),
     );
+  }
+
+  /// A data export link that waited for the account's servers opens once
+  /// they are read.
+  void _openWaitingDataExportLink() {
+    final link = _pendingLink, w = _workspace;
+    if (link == null ||
+        w == null ||
+        w.client.user == null ||
+        w.servers.isEmpty ||
+        !isDataExportLink(link)) {
+      return;
+    }
+    _pendingLink = null;
+    receiveLink(link);
   }
 
   void _notificationSettingsChanged() {
@@ -453,15 +470,18 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       }
       return;
     }
-    // The data export email's link: the settings page of that export.
-    final landing = appLink
-        ? dataExportLanding(uri, w.servers, currentSlug: w.location.serverSlug)
-        : null;
-    if (landing != null) {
-      final open = onOpenLocation;
-      if (open != null) {
+    // The data export email's link: the settings page of that export, once
+    // the account's servers are read (a cold start binds the workspace
+    // before; [_changed] opens it when they land).
+    if (appLink && isDataExportLink(uri)) {
+      if (w.servers.isEmpty) {
+        _pendingLink = uri;
+        return;
+      }
+      final landing = dataExportAddress(uri, w), open = onOpenLocation;
+      if (landing != null && open != null) {
         unawaited(
-          Future<void>.sync(() => open(landing.uri)).catchError((Object _) {}),
+          Future<void>.sync(() => open(landing)).catchError((Object _) {}),
         );
       }
       return;
