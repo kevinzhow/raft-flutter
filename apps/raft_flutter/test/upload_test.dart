@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show Directory, File;
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/platform/attachment_files.dart';
@@ -154,4 +158,34 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test(
+    'a very long file name is shortened to 128 bytes, keeping its type',
+    () async {
+      for (final long in ['${'a' * 300}.pdf', '${'文' * 100}.txt']) {
+        final safe = AttachmentFiles.safeFilename(long);
+        expect(utf8.encode(safe).length, lessThanOrEqualTo(128));
+        expect(p.extension(safe), p.extension(long));
+        expect(long.startsWith(p.withoutExtension(safe)), isTrue);
+      }
+      final folder = await Directory.systemTemp.createTemp('raft-long-name');
+      addTearDown(() => folder.delete(recursive: true));
+      final files = AttachmentFiles(
+        pickDestination: (name, _) async => '${folder.path}/picked.pdf',
+        stagingDirectory: () async => folder,
+        androidSave: false,
+      );
+      final saved = await files.save(
+        url: 'https://storage.invalid/a',
+        filename: '${'a' * 300}.pdf',
+        mimeType: 'application/pdf',
+        cancel: CancelToken(),
+        authorized: () => true,
+        onProgress: (_, _) {},
+        transfer: (temporary) => temporary.writeAsBytes([1, 2, 3]),
+      );
+      expect(saved, '${folder.path}/picked.pdf');
+      expect(await File(saved!).readAsBytes(), [1, 2, 3]);
+    },
+  );
 }

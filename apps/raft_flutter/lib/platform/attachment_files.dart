@@ -54,13 +54,34 @@ class AttachmentFiles {
   final Future<Directory> Function() _stagingDirectory;
   static const channel = MethodChannel('app.raft/attachment-files');
 
+  /// The longest file name [safeFilename] gives, in UTF-8 bytes: well
+  /// inside the 255 a file system allows, with room for a suffix.
+  static const maxFilenameBytes = 128;
+
   static String safeFilename(String name) {
     final cleaned = p.posix
         .basename(p.windows.basename(name))
         .replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '_');
     return cleaned.isEmpty || cleaned == '.' || cleaned == '..'
         ? 'attachment'
-        : cleaned;
+        : _shortened(cleaned);
+  }
+
+  /// [name] cut to [maxFilenameBytes] at a character boundary, keeping a
+  /// short extension so the file still opens with its app.
+  static String _shortened(String name) {
+    if (utf8.encode(name).length <= maxFilenameBytes) return name;
+    final extension = p.extension(name);
+    final kept = extension.length <= 16 ? extension : '';
+    final budget = maxFilenameBytes - utf8.encode(kept).length;
+    final stem = StringBuffer();
+    var used = 0;
+    for (final rune in name.substring(0, name.length - kept.length).runes) {
+      used += utf8.encode(String.fromCharCode(rune)).length;
+      if (used > budget) break;
+      stem.writeCharCode(rune);
+    }
+    return '$stem$kept';
   }
 
   static Uri attachmentUri(String value) {
