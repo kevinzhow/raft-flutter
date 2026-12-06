@@ -5080,13 +5080,14 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   /// not have rewound, decides (Web `takeLedgerReadEvents`).
   BigInt? activityReadThrough(String scope) {
     final server = w.client.serverId, user = w.client.user?.id;
-    if (server == null ||
-        user == null ||
-        w.conversationReads.marks.contains(scope)) {
+    if (server == null || user == null || activityScopeMarkedUnread(w, scope)) {
       return null;
     }
     final read = w.readState.state(server, user, scope)?['maxReadSeq'];
-    return read is int ? BigInt.from(read) : null;
+    // Nothing read yet: seqs are 1-based (Web `inboxRowPosition` reads a
+    // cursor only above zero), and a zero cursor would judge a row showing
+    // seq 0 read.
+    return read is int && read > 0 ? BigInt.from(read) : null;
   }
 
   List<Map<String, dynamic>> get visibleRows {
