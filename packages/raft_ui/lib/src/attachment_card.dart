@@ -3,6 +3,7 @@ import 'hover_region.dart';
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
@@ -47,8 +48,14 @@ class RaftAttachmentCard extends StatelessWidget {
     this.previewAffordance = false,
     this.previewPending = false,
     this.downloadFailed = false,
+    this.progress,
   });
   final String filename, mimeType;
+
+  /// File cards: how far the running download is (0..1; null while its
+  /// length is unknown), drawn by the bar shown while [busy]. Only the bar
+  /// rebuilds when it changes.
+  final ValueListenable<double?>? progress;
 
   /// Web AttachmentChip summary line (e.g. "Document preview").
   final String? summary;
@@ -345,7 +352,16 @@ class RaftAttachmentCard extends StatelessWidget {
                 child: content,
               ),
             if (busy && !exportMode)
-              const RaftProgressBar(size: RaftProgressRecipeSize.sm),
+              if (progress case final progress?)
+                ValueListenableBuilder<double?>(
+                  valueListenable: progress,
+                  builder: (_, value, _) => RaftProgressBar(
+                    size: RaftProgressRecipeSize.sm,
+                    value: value == null ? null : value * 100,
+                  ),
+                )
+              else
+                const RaftProgressBar(size: RaftProgressRecipeSize.sm),
             if (downloadFailed && !busy && !exportMode)
               const RaftTransferBar(failed: true),
             if (!exportMode && busy && onCancel != null)
