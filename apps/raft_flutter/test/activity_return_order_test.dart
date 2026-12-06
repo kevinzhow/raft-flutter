@@ -714,6 +714,50 @@ void main() {
     });
   }
 
+  for (final width in [390.0, 1440.0]) {
+    testWidgets('${width.toInt()}px an unread row read elsewhere while the '
+        'list is closed, then unread again, moves to the top', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      rig.w
+        ..section = 'saved'
+        ..notifyListeners();
+      await rig.frames();
+      await tester.pumpAndSettle();
+      // c2 (unread) is read on another device, then gets a new message.
+      await rig.push('read_state:updated', {
+        'serverId': 's1',
+        'scopeId': 'c2',
+        'maxReadSeq': 30,
+        'readStateVersion': 2,
+      });
+      await rig.frames();
+      await rig.live('c2', 31, minute: 5);
+      expect(rig.order(), isEmpty);
+      // What the server now lists.
+      rig.served = [
+        {
+          ..._channel('c2', 31, 10, unread: 1),
+          'lastMessageAt': _at(10, 5),
+          'readState': _readState('c2', 31, 1),
+        },
+        ..._rows().where((row) => row['channelId'] != 'c2'),
+      ];
+      rig.w
+        ..section = 'activity'
+        ..notifyListeners();
+      await rig.frames();
+      await tester.pumpAndSettle();
+      expect((await rig.watch()).last, [
+        'channel-c2',
+        'channel-c1',
+        'thread-t1',
+        'thread-t2',
+        'channel-c3',
+      ]);
+    });
+  }
+
   // The pill counts every row that lands above the row the reader holds, not
   // only the rows above the previous first row.
   testWidgets('away from the top, a row that turns unread with an earlier '

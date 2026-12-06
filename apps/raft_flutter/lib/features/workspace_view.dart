@@ -84,6 +84,7 @@ import 'tab_root_retap.dart';
 import 'mobile_workspace_pages.dart';
 import 'desktop_navigation_policy.dart';
 import 'activity_destination.dart';
+import 'activity_surface_order.dart';
 import 'desktop_master_detail.dart';
 import 'desktop_directory_view.dart';
 import 'desktop_activity_flag.dart';
@@ -578,6 +579,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
   String? presentedAttention;
   void activityUnreadChanged() {
     if (!mounted) return;
+    // Reads reach the Activity order while its list is closed or filtered.
+    ActivitySurfaceOrder.of(w).noteReads(activityUnread.acceptedRows);
     // The workspace presents only the attention dot and the store authority
     // captured by the Activity page; accepted windows that change neither
     // do not rebuild the whole workspace.

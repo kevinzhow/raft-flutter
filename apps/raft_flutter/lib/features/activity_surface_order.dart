@@ -144,6 +144,20 @@ class ActivitySurfaceOrder {
     if (changed) _revision++;
   }
 
+  /// Learns the rows of [rows] that are read, from a source other than the
+  /// list (the workspace's Activity store), so a read the list never saw (it
+  /// was closed or filtered) still makes the next unread a move. A held move
+  /// of a row read meanwhile is dropped.
+  void noteReads(Iterable<Map<String, dynamic>> rows) {
+    for (final row in rows) {
+      if ((row['unreadCount'] as num? ?? 0) > 0) continue;
+      final key = activityItemKey(row);
+      if (key == null || _unread[key] != true) continue;
+      _unread[key] = false;
+      _pending.remove(key);
+    }
+  }
+
   /// Applies the held moves. Returns the keys of the rows that moved.
   Set<String> flush() {
     if (_pending.isEmpty) return const {};
