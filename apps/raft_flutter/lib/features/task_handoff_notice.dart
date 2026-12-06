@@ -7,8 +7,10 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/actor_directory.dart';
+import 'conversation_worker_state.dart' show WorkerV1Flag;
 import 'message_reference_directory.dart';
 import 'sender_avatar_projection.dart';
+import 'worker_ended_record.dart';
 
 typedef HandoffParty = ({
   String type,
@@ -144,12 +146,33 @@ Widget _systemTile(
   String? key,
   ActorDirectory? actors,
 ) =>
+    _workerEndedRecord(directory, message, clock, key) ??
     _handoffCard(context, message, rows, directory, clock, key, actors) ??
     RaftSystemMessage(
       key: key == null ? null : ValueKey('message-$key'),
       content: message.content,
       timestamp: message.createdAt == null ? '' : clock(message.createdAt!),
     );
+
+/// Worker v1: with `worker_v1` on, a Worker's ended record is its own event
+/// row; off, the plain system line.
+Widget? _workerEndedRecord(
+  MessageReferenceDirectory directory,
+  RaftMessage message,
+  String Function(DateTime) clock,
+  String? key,
+) {
+  if (!isWorkerEndedRecord(message)) return null;
+  final flag = WorkerV1Flag.of(directory.w);
+  final time = message.createdAt == null ? '' : clock(message.createdAt!);
+  return ListenableBuilder(
+    key: key == null ? null : ValueKey('message-$key'),
+    listenable: flag,
+    builder: (context, _) => flag.enabled
+        ? WorkerEndedRecordRow(time: time, content: message.content)
+        : RaftSystemMessage(content: message.content, timestamp: time),
+  );
+}
 
 Widget? _handoffCard(
   BuildContext context,

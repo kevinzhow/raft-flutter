@@ -4,10 +4,12 @@ import '../data/runtime_error.dart'
     show
         genericRuntimeErrorMessage,
         isRuntimeErrorCode,
+        runningWorkersOf,
         runtimeErrorCodeCopy,
         spawnFailureCarrier,
         spawnLookupReason;
 import 'agent_metadata_catalog.dart';
+import 'agent_profile_rules.dart' show isBoundedPublicAgent;
 // One rule for the held states and their words, shared with the profile's
 // status chip (Web `agentBlockedState` / `BLOCKED_STATUS_TEXT_IDS`).
 import 'agent_status_state.dart' show agentBlockedStateOf, agentBlockedText;
@@ -62,9 +64,18 @@ class AgentAmbientDisplay {
     required this.detail,
     this.heldText,
     this.errorCode,
+    this.runningWorkers,
+    this.workersPresenceOnly = false,
   });
   final String activity, detailKind, detail;
   final bool online, external, deactivated;
+
+  /// How many of its Workers are working (Web `displayRunningWorkers`): null
+  /// while none, or while its own state comes first (offline, an error, a
+  /// delivery or credential hold). [workersPresenceOnly]: a Guest's or another
+  /// server's view, which knows only that some are.
+  final int? runningWorkers;
+  final bool workersPresenceOnly;
 
   /// The status words that replace the activity text while the agent is held
   /// (Web `AgentDisplayState` `blocked` / `likelyOnline` / `paused`), as the
@@ -177,6 +188,7 @@ AgentAmbientDisplay agentRowAmbientDisplay(
   Map row, {
   Map? live,
   DateTime? now,
+  String? viewerServerId,
 }) {
   final status = row['status'] is String ? row['status'] as String : 'offline';
   var current = agentRowActivity(row);
@@ -231,19 +243,71 @@ AgentAmbientDisplay agentRowAmbientDisplay(
               live.containsKey('errorCode'))
       ? live['activityErrorCode'] ?? live['errorCode']
       : code;
-  return AgentAmbientDisplay(
-    activity: base.activity,
-    online: base.online,
-    external: base.external,
-    deactivated: base.deactivated,
-    detailKind: base.detailKind,
-    detail: base.detail,
-    heldText: held,
-    errorCode: base.activity == 'error' && isRuntimeErrorCode(liveCode)
-        ? liveCode as String
-        : null,
+  return withRunningWorkers(
+    AgentAmbientDisplay(
+      activity: base.activity,
+      online: base.online,
+      external: base.external,
+      deactivated: base.deactivated,
+      detailKind: base.detailKind,
+      detail: base.detail,
+      heldText: held,
+      errorCode: base.activity == 'error' && isRuntimeErrorCode(liveCode)
+          ? liveCode as String
+          : null,
+    ),
+    // A newer frame states its own Workers: one without them means none.
+    live != null && sourceAgentActivities.contains(liveActivity) ? live : row,
+    presenceOnly: isBoundedPublicAgent(row, viewerServerId),
   );
 }
+
+/// Web `displayRunningWorkers`: [display] with the Workers of [state] (the
+/// activity state it was resolved from). None while its own state comes
+/// first: held, offline, an error, or a delivery or credential hold (it can't
+/// respond, busy or not). [presenceOnly]: a Guest's or another server's view
+/// (the server sends those 1 for some, never the count).
+AgentAmbientDisplay withRunningWorkers(
+  AgentAmbientDisplay display,
+  Map state, {
+  required bool presenceOnly,
+}) {
+  final count = runningWorkersOf(state['runningWorkers']);
+  if (count == null ||
+      display.heldText != null ||
+      display.activity == 'offline' ||
+      display.activity == 'error' ||
+      state['deliveryHold'] != null ||
+      state['credentialHold'] != null) {
+    return display;
+  }
+  return AgentAmbientDisplay(
+    activity: display.activity,
+    online: display.online,
+    external: display.external,
+    deactivated: display.deactivated,
+    detailKind: display.detailKind,
+    detail: display.detail,
+    heldText: display.heldText,
+    errorCode: display.errorCode,
+    runningWorkers: presenceOnly ? 1 : count,
+    workersPresenceOnly: presenceOnly,
+  );
+}
+
+/// Web `runningWorkersTextDescriptor`.
+AgentActivityDescriptor runningWorkersDescriptor(
+  int count, {
+  bool presenceOnly = false,
+}) => (
+  source: presenceOnly
+      ? 'Working through Workers'
+      : count == 1
+      ? 'Working through a Worker'
+      : 'Working through {count} Workers',
+  values: presenceOnly || count == 1 ? const {} : {'count': count},
+  raw: false,
+);
 
 /// Source utils/activity.ts getActivityTextDescriptor: either a catalog
 /// [source] with [values], or a [raw] server string shown verbatim.
@@ -392,6 +456,16 @@ String agentDisplayText(
   if (display.external && !display.online && lastSeenAt != null) {
     final time = relativeTime?.call(lastSeenAt) ?? '';
     if (time.isNotEmpty) return translate('Last active {time}', {'time': time});
+  }
+  // Online, its Workers working: say so. Thinking or working itself reads as
+  // its own state.
+  final workers = display.runningWorkers;
+  if (workers != null && display.activity == 'online') {
+    final d = runningWorkersDescriptor(
+      workers,
+      presenceOnly: display.workersPresenceOnly,
+    );
+    return translate(d.source, d.values);
   }
   return withDetail
       ? agentActivityText(

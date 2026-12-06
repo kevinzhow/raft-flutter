@@ -4,6 +4,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/personal_presentation.dart';
 import '../data/workspace_controller.dart';
 import 'chat_agent_presentation.dart';
+import 'agent_metadata_projection.dart' show runningWorkersDescriptor;
 import 'composer_directory.dart' show cachedChannelRoster, channelRosterChanges;
 import 'route_transition_gate.dart';
 import 'sender_avatar_projection.dart';
@@ -20,29 +21,29 @@ List<RaftWorkingAgent> workingAgentEntries(
 }) => [
   for (final work in activities.working)
     if (only == null || only.contains(work.agentId))
-      ?_entry(context, activities, origin, work),
+      ?_entry(activities, origin, work.agentId, raftText(context, work.text)),
 ];
 
 RaftWorkingAgent? _entry(
-  BuildContext context,
   ChatAgentPresentation activities,
   String origin,
-  LiveAgentWork work,
+  String agentId,
+  String text,
 ) {
-  final agent = activities.agent(work.agentId);
+  final agent = activities.agent(agentId);
   if (agent == null) return null;
   final name = '${agent['displayName'] ?? agent['name'] ?? ''}';
   final avatar = projectSenderAvatar(
     origin: origin,
-    senderId: work.agentId,
+    senderId: agentId,
     senderType: 'agent',
     agents: [agent],
     members: const [],
   );
   return RaftWorkingAgent(
-    id: work.agentId,
+    id: agentId,
     name: name,
-    text: raftText(context, work.text),
+    text: text,
     avatar: RaftAvatarContent(
       name: name,
       kind: RaftAvatarContentKind.agent,
@@ -51,6 +52,23 @@ RaftWorkingAgent? _entry(
     ),
   );
 }
+
+/// The agents busy only through their Workers, after the live ones (Web
+/// useWorkingNowItems `workerBusyItem`): "Working through 2 Workers".
+List<RaftWorkingAgent> workerBusyEntries(
+  BuildContext context,
+  ChatAgentPresentation activities,
+  String origin,
+) => [
+  for (final busy in activities.workerBusy)
+    ?_entry(activities, origin, busy.agentId, () {
+      final text = runningWorkersDescriptor(
+        busy.count,
+        presenceOnly: busy.presenceOnly,
+      );
+      return raftFormat(context, text.source, text.values);
+    }()),
+];
 
 /// The summary at the top of the screen: faces and a count, opening Working
 /// now. Hidden when nobody is working or the personal "Live agent activity"
@@ -77,7 +95,10 @@ class NativeWorkingAgentsSummary extends StatelessWidget {
       if (!presentation.value.liveActivity) return const SizedBox.shrink();
       return RaftWorkingSummary(
         onFrame: onFrame,
-        agents: workingAgentEntries(context, activities, origin),
+        agents: [
+          ...workingAgentEntries(context, activities, origin),
+          ...workerBusyEntries(context, activities, origin),
+        ],
         onOpenAgent: onOpenAgent,
       );
     },

@@ -7,6 +7,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/thread_agent_followers.dart';
 import '../data/workspace_controller.dart';
 import 'channel_form_fields.dart';
+import 'agent_avatar_projection.dart' show agentAvatarActivity;
 import 'agent_metadata_projection.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
 import 'create_channel_dialog.dart' show ChannelMemberCandidate;
@@ -222,16 +223,9 @@ class _ThreadAgentFollowersViewState extends State<ThreadAgentFollowersView> {
     final live = w.services.entityDirectory.agent(agent.id);
     final display = agentRowAmbientDisplay(
       live ?? {'id': agent.id, 'status': followerAgentStatus(agent.status)},
+      viewerServerId: w.server?.id,
     );
-    final presence = RaftAvatarPresence(
-      activity: switch (display.activity) {
-        'thinking' => RaftAvatarActivity.thinking,
-        'working' => RaftAvatarActivity.working,
-        'error' => RaftAvatarActivity.error,
-        'offline' => RaftAvatarActivity.offline,
-        _ => RaftAvatarActivity.online,
-      },
-    );
+    final presence = RaftAvatarPresence(activity: agentAvatarActivity(display));
     final text = agentDisplayText(
       display,
       lastSeenAt: live?['lastSeenAt'] is String

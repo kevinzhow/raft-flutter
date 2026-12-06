@@ -91,6 +91,10 @@ abstract final class RaftFeatureFlags {
   /// keep their own accounts for it.
   static const mcpPersonalAccounts = 'mcp_personal_accounts';
 
+  /// Web v1.45 featureFlags.ts:472. Workers: a parent agent's long-running
+  /// helpers, their conversation line, ended record and panel.
+  static const workerV1 = 'worker_v1';
+
   /// featureFlags.ts:77.
   static const workspaceArtifacts = 'workspace_artifacts_v0';
 

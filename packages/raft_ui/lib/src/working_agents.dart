@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'dismiss_scope.dart';
+import 'icons.dart';
 import 'inline_badge_editor.dart' show RaftTouchTargetExpander;
 import 'design_primitives.dart';
 import 'localization.dart';
@@ -167,8 +168,21 @@ class RaftWorkingSummary extends StatefulWidget {
     this.onOpenAgent,
     this.onFrame = false,
     this.sentence,
+    this.sentenceTail,
+    this.tone = RaftWorkingLineTone.normal,
+    this.title,
   });
   final bool onFrame;
+
+  /// With [sentence]: the part after " · " that is never cut (a Worker's
+  /// time or warning); the sentence is cut first.
+  final String? sentenceTail;
+
+  /// With [sentence]: where the line's warning ink goes.
+  final RaftWorkingLineTone tone;
+
+  /// The popover's title (default "Working now").
+  final String? title;
 
   /// The agent typing line's form (Web 1.24 AgentTypingLine in a channel):
   /// still faces and this sentence ("3 agents working here", "Niko is
@@ -259,6 +273,7 @@ class _RaftWorkingSummaryState extends State<RaftWorkingSummary> {
                   },
                   child: RaftWorkingNow(
                     agents: agents,
+                    title: widget.title,
                     onOpenAgent: (id) {
                       setOpen(false);
                       widget.onOpenAgent?.call(id);
@@ -285,6 +300,8 @@ class _RaftWorkingSummaryState extends State<RaftWorkingSummary> {
                   ? _LineButton(
                       agents: agents,
                       sentence: widget.sentence!,
+                      tail: widget.sentenceTail,
+                      tone: widget.tone,
                       selected: open,
                       onPressed: () => setOpen(!open),
                     )
@@ -329,19 +346,35 @@ class _LineButton extends StatelessWidget {
     required this.agents,
     required this.sentence,
     required this.onPressed,
+    this.tail,
+    this.tone = RaftWorkingLineTone.normal,
     this.selected = false,
   });
   final List<RaftWorkingAgent> agents;
   final String sentence;
+  final String? tail;
+  final RaftWorkingLineTone tone;
   final VoidCallback onPressed;
   final bool selected;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
+    final tail = this.tail;
+    TextStyle ink(bool warning, bool hovered) =>
+        RaftTypography.body(
+          t,
+          size: 13,
+          line: 18,
+          weight: warning ? FontWeight.w600 : FontWeight.w400,
+          color: warning ? t.colors['warning-strong'] : t.muted,
+        ).copyWith(
+          decoration: hovered ? TextDecoration.underline : TextDecoration.none,
+          decorationThickness: 1.5,
+        );
     return Semantics(
       button: true,
-      label: sentence,
+      label: tail == null ? sentence : '$sentence · $tail',
       expanded: selected,
       excludeSemantics: true,
       onTap: onPressed,
@@ -367,24 +400,49 @@ class _LineButton extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Flexible(
-                child: Text(
-                  sentence,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      RaftTypography.body(
-                        t,
-                        size: 13,
-                        line: 18,
-                        color: t.muted,
-                      ).copyWith(
-                        decoration: state.hovered
-                            ? TextDecoration.underline
-                            : TextDecoration.none,
-                        decorationThickness: 1.5,
+                child: tail == null
+                    ? Text(
+                        sentence,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: ink(false, state.hovered),
+                      )
+                    // The sentence is cut first; the tail keeps up to three
+                    // quarters of the room and is cut only past that.
+                    : LayoutBuilder(
+                        builder: (context, box) => Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                sentence,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: ink(
+                                  tone == RaftWorkingLineTone.warningAll,
+                                  state.hovered,
+                                ),
+                              ),
+                            ),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: math.max(0, box.maxWidth * .75),
+                              ),
+                              child: _LineTail(
+                                tail: tail,
+                                warning: tone != RaftWorkingLineTone.normal,
+                                style: ink(
+                                  tone != RaftWorkingLineTone.normal,
+                                  false,
+                                ),
+                                separator: ink(false, false),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                ),
               ),
             ],
           ),
@@ -392,6 +450,48 @@ class _LineButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Where a working line's warning ink goes: none, its tail, or all of it.
+enum RaftWorkingLineTone { normal, warningTail, warningAll }
+
+/// " · " and the line's tail, with the warning icon when it warns.
+class _LineTail extends StatelessWidget {
+  const _LineTail({
+    required this.tail,
+    required this.warning,
+    required this.style,
+    required this.separator,
+  });
+  final String tail;
+  final bool warning;
+  final TextStyle style, separator;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: [
+        TextSpan(text: ' · ', style: separator),
+        if (warning)
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 2),
+              child: RaftIcon(
+                RaftGlyph.triangleAlert,
+                size: 14,
+                color: style.color,
+              ),
+            ),
+          ),
+        TextSpan(text: tail, style: style),
+      ],
+    ),
+    key: const Key('agent-typing-tail'),
+    maxLines: 1,
+    softWrap: false,
+    overflow: TextOverflow.ellipsis,
+  );
 }
 
 /// A ghost, small button around [child] with the summary's accessible name.
@@ -479,9 +579,17 @@ class _WorkingNowPlacement extends SingleChildLayoutDelegate {
 
 /// The Working now popover: a 300px list with one row per working agent.
 class RaftWorkingNow extends StatelessWidget {
-  const RaftWorkingNow({super.key, required this.agents, this.onOpenAgent});
+  const RaftWorkingNow({
+    super.key,
+    required this.agents,
+    this.onOpenAgent,
+    this.title,
+  });
   final List<RaftWorkingAgent> agents;
   final ValueChanged<String>? onOpenAgent;
+
+  /// The popover's title (default "Working now").
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -497,7 +605,7 @@ class RaftWorkingNow extends StatelessWidget {
               container: true,
               explicitChildNodes: true,
               role: SemanticsRole.dialog,
-              label: raftText(context, 'Working now'),
+              label: title ?? raftText(context, 'Working now'),
               child: Column(
                 key: const Key('working-now'),
                 mainAxisSize: MainAxisSize.min,
@@ -515,7 +623,7 @@ class RaftWorkingNow extends StatelessWidget {
                         ),
                       ),
                       child: RaftCssText(
-                        raftText(context, 'Working now'),
+                        title ?? raftText(context, 'Working now'),
                         style: t.scale(RaftTypeScale.headline),
                       ),
                     ),

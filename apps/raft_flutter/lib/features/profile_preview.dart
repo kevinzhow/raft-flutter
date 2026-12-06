@@ -380,7 +380,7 @@ class _ProfilePreviewContentState extends State<ProfilePreviewContent>
     final runtime = config?.runtime ?? '${row['runtime'] ?? 'unknown'}';
     final model = config?.model ?? '${row['model'] ?? ''}';
     final external = row['external'] == true || runtime == 'external';
-    final display = agentRowAmbientDisplay(row);
+    final display = agentRowAmbientDisplay(row, viewerServerId: w.server?.id);
     final statusText = agentDisplayText(
       display,
       lastSeenAt: DateTime.tryParse('${row['lastSeenAt']}'),

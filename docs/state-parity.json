@@ -6317,6 +6317,130 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "packages/raft_ui/lib/src/components.dart#class:_NavMetaTooltip": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "sidebar"
+        ],
+        "owner": "W45-07-02",
+        "reason": "Web 1.45 SidebarAgentMeta: the sentence on hover over a sidebar row's Workers word, through the shared RaftTooltip."
+      },
+      "packages/raft_ui/lib/src/components.dart#method:_NavMetaTooltip.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "sidebar"
+        ],
+        "owner": "W45-07-02",
+        "reason": "Web 1.45 SidebarAgentMeta: wraps the row's meta text in RaftTooltip only while a quiet activity sentence is shown."
+      },
+      "packages/raft_ui/lib/src/components.dart#method:RaftNavItem._live": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "sidebar"
+        ],
+        "owner": "W45-07-02",
+        "reason": "Web 1.45 SidebarAgentMeta: listens to the row's live activity text and passes it with the quiet Workers word to the existing row build."
+      },
+      "apps/raft_flutter/lib/features/task_handoff_notice.dart#function:_workerEndedRecord": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-03",
+        "reason": "Web 1.45 MessageItem: with worker_v1 on a worker.ended system message is the ended record row, off the plain system line."
+      },
+      "apps/raft_flutter/lib/features/worker_conversation_line.dart#class:WorkerConversationLine": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover"
+        ],
+        "owner": "W45-07-03",
+        "reason": "Web 1.45 WorkerConversationLine: the thread's Worker line in the typing slot, through the shared working summary and its popover."
+      },
+      "apps/raft_flutter/lib/features/worker_conversation_line.dart#class:_WorkerConversationLineState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover"
+        ],
+        "owner": "W45-07-03",
+        "reason": "Mounts the conversation in the shared Worker state store while shown and moves the times on with the foreground ticker."
+      },
+      "apps/raft_flutter/lib/features/worker_conversation_line.dart#method:WorkerConversationLine.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-03",
+        "reason": "Creates the line's state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/worker_conversation_line.dart#method:_WorkerConversationLineState._rows": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-03",
+        "reason": "Words one row per agent with the Worker line text; draws nothing itself."
+      },
+      "apps/raft_flutter/lib/features/worker_conversation_line.dart#method:_WorkerConversationLineState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover"
+        ],
+        "owner": "W45-07-03",
+        "reason": "Nothing while hidden or empty; else the shared working summary with the line's who, tail, tone and popover title."
+      },
+      "apps/raft_flutter/lib/features/worker_conversation_line.dart#method:_WorkerConversationLineState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-03",
+        "reason": "Moves the store mount to the new conversation; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/worker_ended_record.dart#class:WorkerEndedRecordRow": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-03",
+        "reason": "Web 1.45 WorkerEndedRecordRow: the ended record as the shared system-message disclosure with its whole text under it."
+      },
+      "apps/raft_flutter/lib/features/worker_ended_record.dart#class:_WorkerEndedRecordRowState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-03",
+        "reason": "Owns the disclosure's open state."
+      },
+      "apps/raft_flutter/lib/features/worker_ended_record.dart#method:WorkerEndedRecordRow.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-03",
+        "reason": "Creates the disclosure state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/worker_ended_record.dart#method:_WorkerEndedRecordRowState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-03",
+        "reason": "The shared system-message group with the time and text as its summary and the shared note under it."
+      },
+      "packages/raft_ui/lib/src/system_message.dart#class:RaftSystemMessageNote": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-03",
+        "reason": "A system event's whole text under its disclosure (Web WorkerEndedRecordRow panel: mono meta note in a subtle-fill block)."
+      },
+      "packages/raft_ui/lib/src/system_message.dart#method:RaftSystemMessageNote.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-03",
+        "reason": "Paints the wrapped mono note with theme tokens."
+      },
+      "packages/raft_ui/lib/src/working_agents.dart#class:_LineTail": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover"
+        ],
+        "owner": "W45-07-03",
+        "reason": "The typing line trigger's tail: the separator, the warning icon when it warns, and the never-cut-first tail text."
+      },
+      "packages/raft_ui/lib/src/working_agents.dart#method:_LineTail.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover"
+        ],
+        "owner": "W45-07-03",
+        "reason": "Paints the tail in one line with ellipsis as a last resort."
+      },
       "apps/raft_flutter/lib/features/app_card_buttons.dart#class:AppCardButtons": {
         "role": "entry_composition",
         "familyRefs": [

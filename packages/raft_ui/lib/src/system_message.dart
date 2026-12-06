@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'icons.dart';
 import 'message_rule_row.dart';
 import 'recipe_surface.dart';
+import 'raft/ui_tokens.dart';
 import 'recipes/message_system.g.dart';
 import 'theme.dart';
+import 'tokens/tokens.dart' show RaftRadius, RaftTypeScale;
 import 'tooltip.dart';
 
 /// The rows of an expanded [RaftSystemMessageGroup] (Web
@@ -82,6 +84,41 @@ class RaftSystemMessage extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A system event's whole text under its disclosure (Web
+/// WorkerEndedRecordRow's panel: `Text.Mono size="meta" variant="note"` in a
+/// subtle-fill block): wrapped, never cut.
+class RaftSystemMessageNote extends StatelessWidget {
+  const RaftSystemMessageNote({super.key, required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: t.colors['fill-subtle'],
+          borderRadius: BorderRadius.circular(
+            t.size('radius.control', fallback: RaftRadius.control),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Text(
+            text,
+            style: t.scale(
+              RaftTypeScale.monoMeta,
+              mono: true,
+              color: t.ui.foregroundMuted,
+            ),
+          ),
         ),
       ),
     );

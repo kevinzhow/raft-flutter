@@ -3324,6 +3324,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       description: description.isEmpty ? null : description,
       // What a working agent is doing takes the place of its runtime.
       activityText: liveActivities.rowText('${agent['id']}'),
+      quietActivity: liveActivities.rowWorkers('${agent['id']}'),
       metaText: runtimeDisplayNameOf('${agent['runtime'] ?? ''}'),
       selected:
           w.section == 'chat' &&
@@ -3420,6 +3421,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
       // What a working agent is doing takes the place of its runtime.
       activityText: agent && c.string('peerId').isNotEmpty
           ? liveActivities.rowText(c.string('peerId'))
+          : null,
+      quietActivity: agent && c.string('peerId').isNotEmpty
+          ? liveActivities.rowWorkers(c.string('peerId'))
           : null,
       metaText: agent
           ? runtimeDisplayNameOf('${peer.profile?['runtime'] ?? ''}')

@@ -54,7 +54,10 @@ class WorkspaceDmHeader extends StatelessWidget {
   Widget _header(BuildContext context, bool settingsPressed) {
     final display = !agent || profile == null
         ? null
-        : agentRowAmbientDisplay(profile!);
+        : agentRowAmbientDisplay(
+            profile!,
+            viewerServerId: controller.server?.id,
+          );
     final activity = !agent
         ? null
         : switch (display?.activity) {
@@ -62,6 +65,9 @@ class WorkspaceDmHeader extends StatelessWidget {
             'working' => RaftActivityTone.working,
             'error' => RaftActivityTone.error,
             'offline' => RaftActivityTone.offline,
+            // Online with its Workers working is busy (Web `activityPresence`).
+            'online' when display!.runningWorkers != null =>
+              RaftActivityTone.working,
             'online' => RaftActivityTone.online,
             _ => RaftActivityTone.offline,
           };

@@ -6,6 +6,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/device_preferences.dart';
 import '../data/machine_order.dart';
 import '../data/workspace_controller.dart';
+import 'agent_avatar_projection.dart' show agentIsBusy;
 import 'agent_metadata_projection.dart' show agentRowAmbientDisplay;
 import 'agent_profile_rules.dart';
 import 'agent_token_usage_pane.dart';
@@ -467,12 +468,9 @@ class _MembersPageState extends State<MembersPage>
                         'members': count(_Scope.all),
                         'working': agents
                             .where(
-                              (entry) =>
-                                  switch (agentRowAmbientDisplay(entry.record)
-                                      .activity) {
-                                    'working' || 'thinking' => true,
-                                    _ => false,
-                                  },
+                              (entry) => agentIsBusy(
+                                agentRowAmbientDisplay(entry.record),
+                              ),
                             )
                             .length,
                       },
