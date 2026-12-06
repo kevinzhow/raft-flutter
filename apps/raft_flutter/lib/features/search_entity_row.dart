@@ -31,6 +31,9 @@ SearchEntityMark? searchEntityMark(SearchEntity entity) {
   };
 }
 
+/// The most of a narrow title line an entity mark takes.
+const _markShare = .5;
+
 /// Who the avatars of person and agent rows are looked up in.
 typedef SearchAvatarDirectory = ({
   String origin,
@@ -195,31 +198,40 @@ class SearchEntityRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: recipe.entityContentGap(flat: flat),
       children: [
-        Row(
-          spacing: RaftSpace.x2,
-          children: [
-            Flexible(
-              child: SearchHighlight(
-                text: entity.title,
-                query: query,
-                maxLines: 1,
-                style: archivedChannel
-                    ? titleStyle.copyWith(color: t.ui.foregroundMuted)
-                    : titleStyle,
+        LayoutBuilder(
+          builder: (context, box) => Row(
+            spacing: RaftSpace.x2,
+            children: [
+              Flexible(
+                child: SearchHighlight(
+                  text: entity.title,
+                  query: query,
+                  maxLines: 1,
+                  style: archivedChannel
+                      ? titleStyle.copyWith(color: t.ui.foregroundMuted)
+                      : titleStyle,
+                ),
               ),
-            ),
-            if (mark != null)
-              RaftBadge(
-                key: ValueKey('search-entity-mark:${mark.name}'),
-                label: raftText(context, mark.label),
-                appearance: mark == SearchEntityMark.archived
-                    ? RaftBadgeRecipeAppearance.soft
-                    : RaftBadgeRecipeAppearance.outline,
-                variant: mark == SearchEntityMark.archived
-                    ? RaftBadgeRecipeVariant.muted
-                    : RaftBadgeRecipeVariant.default_,
-              ),
-          ],
+              if (mark != null)
+                // A narrow row at large text cuts the mark's label rather
+                // than overflow; the title keeps at least half.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: box.maxWidth * _markShare,
+                  ),
+                  child: RaftBadge(
+                    key: ValueKey('search-entity-mark:${mark.name}'),
+                    label: raftText(context, mark.label),
+                    appearance: mark == SearchEntityMark.archived
+                        ? RaftBadgeRecipeAppearance.soft
+                        : RaftBadgeRecipeAppearance.outline,
+                    variant: mark == SearchEntityMark.archived
+                        ? RaftBadgeRecipeVariant.muted
+                        : RaftBadgeRecipeVariant.default_,
+                  ),
+                ),
+            ],
+          ),
         ),
         subtitle,
       ],

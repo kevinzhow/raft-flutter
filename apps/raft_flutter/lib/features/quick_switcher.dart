@@ -721,6 +721,16 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       ),
     );
     if (!hasIntent) {
+      // A home with nothing to list: the notice over the centred empty state,
+      // scrolled when large text makes them taller than the card (as the
+      // Search page's empty home).
+      Widget emptyHome(Widget empty) => CustomScrollView(
+        primary: false,
+        slivers: [
+          if (notice != null) SliverToBoxAdapter(child: notice),
+          SliverFillRemaining(hasScrollBody: false, child: empty),
+        ],
+      );
       if (homeChannelId != null) {
         final scoped = RaftQuickSwitcherEmpty(
           key: const Key('quick-switcher-scoped-home'),
@@ -728,14 +738,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
             'conversation': homeConversation(context, data),
           }),
         );
-        return notice == null
-            ? scoped
-            : Column(
-                children: [
-                  notice,
-                  Expanded(child: scoped),
-                ],
-              );
+        return emptyHome(scoped);
       }
       if (rows.isEmpty) {
         final empty = RaftQuickSwitcherEmpty(
@@ -746,14 +749,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
             'Search channels, DMs, people, agents, and message history.',
           ),
         );
-        return notice == null
-            ? empty
-            : Column(
-                children: [
-                  notice,
-                  Expanded(child: empty),
-                ],
-              );
+        return emptyHome(empty);
       }
       return RaftQuickSwitcherList(
         key: const Key('quick-switcher-recent'),

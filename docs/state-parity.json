@@ -53555,6 +53555,13 @@
         ],
         "owner": "WP-SEARCH"
       },
+      "apps/raft_flutter/lib/features/quick_switcher.dart#local-function:CLASS:_QuickSwitcherState/METHOD:_body/FUNCTION:emptyHome": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
       "apps/raft_flutter/lib/features/quick_switcher.dart#local-function:CLASS:_QuickSwitcherState/METHOD:_body/FUNCTION:entityRow": {
         "role": "unresolved",
         "familyRefs": [],
