@@ -17,6 +17,7 @@ import 'raft/ui_tokens.dart';
 import 'localization.dart';
 import 'recipe_surface.dart';
 import 'recipes/toast_styles.g.dart';
+import 'text_scaling.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 
@@ -185,17 +186,32 @@ class RaftToast extends StatelessWidget {
         Flexible(child: body),
       ],
     );
-    final row = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(fit: top ? FlexFit.tight : FlexFit.loose, child: copy),
-        SizedBox(width: bodyToActionsGap),
-        if (close != null) close,
-        if (close != null && action != null)
-          SizedBox(width: s.actions.columnGap ?? 16),
-        if (action != null) action,
-      ],
-    );
+    final trailing = [
+      if (close != null) close,
+      if (close != null && action != null)
+        SizedBox(width: s.actions.columnGap ?? 16),
+      if (action != null) action,
+    ];
+    // Above the default text size an action or close beside the text would
+    // squeeze it below its own mark: they go under it instead.
+    final Widget row = trailing.isNotEmpty && RaftScaled.grows(context)
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              copy,
+              SizedBox(height: columnGap),
+              Row(mainAxisSize: MainAxisSize.min, children: trailing),
+            ],
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(fit: top ? FlexFit.tight : FlexFit.loose, child: copy),
+              SizedBox(width: bodyToActionsGap),
+              ...trailing,
+            ],
+          );
     Widget root = RaftRecipeBox(
       style: s.root,
       tokens: rt,
@@ -417,6 +433,10 @@ class RaftToastHandle {
 /// UI-owned transient feedback. No payload persistence or app/API dependency.
 /// A new notice replaces this owner's old notice and restarts its timeout.
 class RaftToastController extends ChangeNotifier {
+  /// Web toast `timeout: 0` (the desktop download toasts): the notice stays
+  /// until it is closed, replaced or its handle dismisses it.
+  static const untilClosed = Duration(days: 1);
+
   Timer? _timer;
   int _serial = 0;
   void Function(RaftToastCloseReason)? _onClose;
