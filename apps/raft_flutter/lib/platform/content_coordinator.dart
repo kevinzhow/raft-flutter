@@ -608,6 +608,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         body: text.body.substring(0, text.body.length.clamp(0, 512)),
         payload: notificationPayload(w.client, target),
         unread: unread,
+        seq: notificationSeq(p['seq']),
       );
       if (backgroundRefreshSupported &&
           !_closed &&
