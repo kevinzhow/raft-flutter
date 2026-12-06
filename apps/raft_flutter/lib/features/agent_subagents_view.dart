@@ -1,6 +1,8 @@
 // Web v1.24 AgentActivityLog.tsx `SubagentsList` / `SubagentDetail`: the
 // Activity tab's Subagents view, folded from the activity the page already
 // holds (subagentGroups.ts). Maps the groups onto raft_ui's presentation.
+// With worker_v1 on, the host's Workers list (Web 1.45 `WorkersList`) takes
+// the list's place and shows these rows under the agent's Workers.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -77,6 +79,36 @@ class _SubagentText {
   );
 }
 
+/// `SubagentRow`: one group's row. [runtimeTag] (Web 1.45, beside the agent's
+/// Workers) says it is the runtime's own sub-agent.
+RaftSubagentRowData subagentRowData(
+  BuildContext context,
+  AgentActivityLogSource source,
+  SubagentGroup group, {
+  bool runtimeTag = false,
+}) {
+  final text = _SubagentText(context);
+  final f = agentTimeFormatter(context, source.controller);
+  final facts = [
+    if (runtimeTag) raftText(context, 'runtime sub-agent'),
+    if (group.title != null) group.subagentType,
+    text.steps(group),
+    if (group.state == SubagentState.running && group.lastToolName != null)
+      raftFormat(context, 'now: {tool}', {
+        'tool': toolLogLabel(group.lastToolName!),
+      })
+    else
+      text.duration(group),
+  ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+  return RaftSubagentRowData(
+    id: group.key,
+    title: text.title(group),
+    time: f.clock(group.startedAt),
+    facts: facts,
+    chip: subagentStateChip(context, group.state),
+  );
+}
+
 /// The Subagents view: the list, or one subagent's detail when [openKey] names
 /// a group (a key no group has any more reads as the list, like Web).
 class AgentSubagentsView extends StatelessWidget {
@@ -88,6 +120,7 @@ class AgentSubagentsView extends StatelessWidget {
     required this.onBack,
     this.onStop,
     this.onOpenTask,
+    this.workersList,
   });
   final AgentActivityLogSource source;
   final String? openKey;
@@ -98,6 +131,10 @@ class AgentSubagentsView extends StatelessWidget {
   final ValueChanged<String>? onStop;
   final ActivityOpenTask? onOpenTask;
 
+  /// worker_v1 on: the Workers list in place of the list, given the groups.
+  final Widget Function(BuildContext context, List<SubagentGroup> groups)?
+  workersList;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: source,
@@ -106,7 +143,8 @@ class AgentSubagentsView extends StatelessWidget {
       final open = openKey == null
           ? null
           : groups.where((g) => g.key == openKey).firstOrNull;
-      return open == null ? _list(context, groups) : _detail(context, open);
+      if (open != null) return _detail(context, open);
+      return workersList?.call(context, groups) ?? _list(context, groups);
     },
   );
 
@@ -126,38 +164,18 @@ class AgentSubagentsView extends StatelessWidget {
         ),
       );
     }
-    final text = _SubagentText(context);
-    final f = agentTimeFormatter(context, source.controller);
-    RaftSubagentRowData row(SubagentGroup group) {
-      final facts = [
-        if (group.title != null) group.subagentType,
-        text.steps(group),
-        if (group.state == SubagentState.running && group.lastToolName != null)
-          raftFormat(context, 'now: {tool}', {
-            'tool': toolLogLabel(group.lastToolName!),
-          })
-        else
-          text.duration(group),
-      ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
-      return RaftSubagentRowData(
-        id: group.key,
-        title: text.title(group),
-        time: f.clock(group.startedAt),
-        facts: facts,
-        chip: subagentStateChip(context, group.state),
-      );
-    }
-
     return ColoredBox(
       color: RaftTokens.of(context).colors['layer-canvas']!,
       child: RaftSubagentsList(
         running: [
           for (final g in groups)
-            if (g.state == SubagentState.running) row(g),
+            if (g.state == SubagentState.running)
+              subagentRowData(context, source, g),
         ],
         ended: [
           for (final g in groups)
-            if (g.state != SubagentState.running) row(g),
+            if (g.state != SubagentState.running)
+              subagentRowData(context, source, g),
         ],
         runningLabel: raftText(context, 'Running'),
         endedLabel: raftText(context, 'Ended'),
