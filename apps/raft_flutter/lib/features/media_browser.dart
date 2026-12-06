@@ -49,7 +49,6 @@ class MediaBrowser extends StatefulWidget {
     this.openerPlaceholder,
     this.openerPreviewFailed = false,
     this.autoplay = false,
-    this.progressRoute,
     this.onShowInMessage,
     this.onNetworkSettings,
     this.playerFactory,
@@ -80,9 +79,6 @@ class MediaBrowser extends StatefulWidget {
   /// The opening page is a video that was opened to play (a tap on a phone's
   /// video card): it starts as soon as its player is ready.
   final bool autoplay;
-
-  /// The dialog that shows a picker download's progress.
-  final AttachmentProgressRouteBuilder? progressRoute;
 
   /// Settings > Network, offered by a video that failed because of the
   /// connection or a proxy (closes the browser first).
@@ -293,7 +289,6 @@ class MediaBrowserState extends State<MediaBrowser>
       },
       settleOriginal: () =>
           pageKeys[i]?.currentState?.settled ?? Future.value(),
-      progressRoute: widget.progressRoute,
     ),
   );
 
@@ -582,8 +577,9 @@ class MediaBrowserState extends State<MediaBrowser>
     }
     _thumbLeases.clear();
     _preloads.clear();
+    // A save or share the user asked for finishes after the viewer closes.
     for (final transfers in _transfers.values) {
-      transfers.abort();
+      transfers.detach();
     }
     for (final zoom in zooms.values) {
       zoom.removeListener(_zoomChanged);

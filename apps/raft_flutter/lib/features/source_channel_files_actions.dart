@@ -9,10 +9,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/source_channel_files_store.dart';
 import '../data/workspace_controller.dart';
 import '../platform/attachment_files.dart';
+import '../platform/native_sharing.dart';
 import 'attachment_html_preview.dart';
 import 'attachment_preview_gate.dart';
 import 'channel_file_preview_image.dart';
 import 'attachment_preview_dialog.dart';
+import 'attachment_transfers.dart';
 
 /// Optional adapter to the controller-owned bounded image lease repository.
 /// The host owns its authority-retention/cancellation policy; this surface holds
@@ -58,15 +60,27 @@ class SourceChannelFilesActions {
   final BuildContext Function() context;
   final AttachmentFiles files;
   final SourceChannelImageAcquire? acquireImage;
-  final _transfers = <CancelToken, SourceChannelFileEntry>{};
+
+  /// Row downloads by file id. They belong to the app's downloads, so they
+  /// finish (and say so) after the panel closes.
+  final _downloads = <String, (SourceChannelFileEntry, AttachmentTransfers)>{};
+
+  /// Lightbox image loads: they end with the panel.
+  final _imageLoads = <CancelToken, SourceChannelFileEntry>{};
   final _routes = <ModalRoute<void>, SourceChannelFileEntry>{};
   bool _disposed = false;
   bool current(SourceChannelFileEntry file) => !_disposed && authorized(file);
   void sync() {
-    for (final item in _transfers.entries.toList()) {
+    for (final item in _downloads.entries.toList()) {
+      if (!current(item.value.$1)) {
+        item.value.$2.abort();
+        _downloads.remove(item.key);
+      }
+    }
+    for (final item in _imageLoads.entries.toList()) {
       if (!current(item.value)) {
         item.key.cancel();
-        _transfers.remove(item.key);
+        _imageLoads.remove(item.key);
       }
     }
     for (final item in _routes.entries.toList()) {
@@ -81,6 +95,10 @@ class SourceChannelFilesActions {
   }
 
   void dispose() {
+    for (final (_, transfers) in _downloads.values) {
+      transfers.detach();
+    }
+    _downloads.clear();
     _disposed = true;
     sync();
   }
@@ -102,28 +120,20 @@ class SourceChannelFilesActions {
 
   Future<void> download(SourceChannelFileEntry file) async {
     if (!current(file)) return;
-    final cancel = CancelToken();
-    _transfers[cancel] = file;
-    try {
-      final url = await resolve(file, download: true);
-      if (url == null || cancel.isCancelled || !current(file)) return;
-      await files.save(
-        url: url,
-        filename: file.filename,
-        mimeType: file.mimeType,
-        cancel: cancel,
-        authorized: () => current(file),
-        onProgress: (_, _) {
-          if (!current(file)) cancel.cancel();
-        },
-      );
-    } catch (_) {
-      if (!cancel.isCancelled && current(file)) {
-        _error('Download failed. Try again.');
-      }
-    } finally {
-      _transfers.remove(cancel);
-    }
+    final (_, transfers) = _downloads[file.id] ??= (
+      file,
+      AttachmentTransfers(
+        controller: controller,
+        files: files,
+        sharing: NativeSharing(),
+        metadata: file.metadata,
+        ownerChannel: file.channelId,
+        isImage: channelFileHasImagePreview(file),
+        context: () => _disposed ? null : context(),
+        scope: () => (alive: () => !_disposed, current: () => current(file)),
+      ),
+    );
+    await transfers.download();
   }
 
   void _error(String message) {
@@ -278,7 +288,7 @@ class SourceChannelFilesActions {
         release: lease.release,
       );
     }
-    _transfers[cancel] = file;
+    _imageLoads[cancel] = file;
     Uint8List? image;
     try {
       final url = channelFileUsesRasterThumbnail(file)
@@ -310,7 +320,7 @@ class SourceChannelFilesActions {
         release: () => raftEvictMemoryImage(bytes),
       );
     } finally {
-      _transfers.remove(cancel);
+      _imageLoads.remove(cancel);
     }
   }
 

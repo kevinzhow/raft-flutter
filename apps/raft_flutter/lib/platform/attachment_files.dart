@@ -301,6 +301,17 @@ class AttachmentFiles {
     }
   }
 
+  /// The save picker alone: where the user wants [filename], or null when
+  /// they declined. Nothing is transferred; [writeChosen] writes it later.
+  Future<String?> chooseDestination(String filename, String mimeType) =>
+      _pickSaveDestination(safeFilename(filename), mimeType);
+
+  /// Writes the local [source] (a copy the attachment cache holds; it is only
+  /// read) to a [destination] from [chooseDestination].
+  Future<void> writeChosen(File source, String destination) async {
+    await _writeSaved(source, destination);
+  }
+
   Future<String?> _pickSaveDestination(String name, String mimeType) async {
     final picker = pickDestination;
     if (picker != null) return picker(name, mimeType);

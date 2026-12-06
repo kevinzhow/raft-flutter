@@ -4,6 +4,9 @@ const Map<String, String> zhCatalogAttachmentTransfer = <String, String>{
   'Original image': '原图',
   'Download failed': '下载失败',
   'Download failed · tap to retry': '下载失败 · 点按重试',
+  // #398 background downloads: Web desktop.download.* (zh-cn.ts).
+  'Downloading {file}': '正在下载 {file}',
+  'Downloaded {file}': '已下载 {file}',
   'Not enough memory to preview this image. Download it to open in another app.':
       '内存不足，无法预览这张图片。请下载后用其他应用打开。',
   'Cannot decode this image. Download it to open in another app.':

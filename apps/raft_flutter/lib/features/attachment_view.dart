@@ -22,6 +22,7 @@ import 'attachment_comment_ref.dart' show AttachmentPendingOpen;
 import 'attachment_preview_dialog.dart';
 import 'attachment_html_preview.dart';
 import 'attachment_image_loader.dart';
+import 'attachment_transfer_view.dart';
 import 'attachment_transfers.dart';
 import 'attachment_preview_gate.dart';
 import 'attachment_shape.dart';
@@ -63,29 +64,6 @@ const _heicMimes = {
   'image/heic-sequence',
   'image/heif-sequence',
 };
-
-/// The dialog of a picker download in progress (moved unchanged from the
-/// download flow); the file is complete only when the save finishes.
-DialogRoute<void> attachmentDownloadProgressRoute({
-  required BuildContext context,
-  required String name,
-  required ValueListenable<double?> progress,
-  required VoidCallback onCancel,
-}) => DialogRoute<void>(
-  context: context,
-  barrierDismissible: false,
-  builder: (context) => RaftAlertDialog(
-    title: Text('Downloading $name'),
-    content: ValueListenableBuilder<double?>(
-      valueListenable: progress,
-      builder: (_, value, _) =>
-          RaftProgressBar(value: value == null ? null : value * 100),
-    ),
-    actions: [
-      RaftButton.text(onPressed: onCancel, child: const Text('Cancel')),
-    ],
-  ),
-);
 
 class AttachmentView extends StatefulWidget {
   const AttachmentView({
@@ -202,6 +180,7 @@ class _AttachmentViewState extends State<AttachmentView> {
     transfers = newTransfers();
     startCardSummary();
     w.addListener(scopeChanged);
+    w.attachmentMedia.downloads.addListener(downloadsChanged);
     // A comment's `re:` chip asked for this video to open (Web clicks the
     // host message's preview button once the jump put it on screen).
     AttachmentPendingOpen.instance.addListener(pendingOpen);
@@ -229,7 +208,7 @@ class _AttachmentViewState extends State<AttachmentView> {
         id is! String ||
         widget.exportMode ||
         widget.messageId == null ||
-        attachmentPreviewKind(widget.metadata) != 'video' ||
+        attachmentPreviewKind(widget.metadata) == null ||
         !authorized) {
       return;
     }
@@ -270,7 +249,6 @@ class _AttachmentViewState extends State<AttachmentView> {
     metadata: widget.metadata,
     ownerChannel: ownerChannel,
     isImage: isImage,
-    progressRoute: attachmentDownloadProgressRoute,
     context: () => mounted ? context : null,
     scope: () {
       final revision = bindingRevision;
@@ -282,7 +260,27 @@ class _AttachmentViewState extends State<AttachmentView> {
     onChanged: () {
       if (mounted) setState(() {});
     },
+    reopen: reopener(),
   );
+
+  /// From a finished download's notice after the user moved on: back to the
+  /// message, where this attachment's card opens it (the comment `re:` path).
+  VoidCallback? reopener() {
+    final id = widget.metadata['id'];
+    final messageId = widget.messageId;
+    if (id is! String || messageId == null || widget.exportMode) return null;
+    final channelId = ownerChannel;
+    return () {
+      AttachmentPendingOpen.instance.request(id);
+      unawaited(w.jumpToMessage(channelId, messageId));
+    };
+  }
+
+  /// A download of this attachment started or ended somewhere (this card,
+  /// the viewer, the files panel, an earlier visit): the card follows it.
+  void downloadsChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void didChangeDependencies() {
@@ -502,6 +500,9 @@ class _AttachmentViewState extends State<AttachmentView> {
       return;
     }
     oldWidget.controller.removeListener(scopeChanged);
+    oldWidget.controller.attachmentMedia.downloads.removeListener(
+      downloadsChanged,
+    );
     ++bindingRevision;
     imageCancel.cancel();
     transfers.abort();
@@ -525,6 +526,7 @@ class _AttachmentViewState extends State<AttachmentView> {
     transfers = newTransfers();
     startCardSummary();
     w.addListener(scopeChanged);
+    w.attachmentMedia.downloads.addListener(downloadsChanged);
     beginImage();
   }
 
@@ -588,9 +590,11 @@ class _AttachmentViewState extends State<AttachmentView> {
     hiddenTimer?.cancel();
     hiddenTimer = null;
     w.removeListener(scopeChanged);
+    w.attachmentMedia.downloads.removeListener(downloadsChanged);
     w.attachmentMedia.playerSessions.shapeChanges.removeListener(shapeLearnt);
     imageCancel.cancel();
-    transfers.abort();
+    // What the user asked for (a save, a download) finishes without the card.
+    transfers.detach();
     imageLease?.release();
     imageLease = null;
     for (final route in [previewRoute]) {
@@ -723,6 +727,17 @@ class _AttachmentViewState extends State<AttachmentView> {
         await openBrowser(page: page, current: current);
         return;
       }
+      // A preview that needs the whole file first (PDF, audio) never waits
+      // over the app: the card and a toast show the download, and the
+      // preview opens when it is here and the user is still on it.
+      if (const {
+            'pdf',
+            'audio',
+          }.contains(attachmentPreviewKind(widget.metadata)) &&
+          !await transfers.prepareForPreview()) {
+        return;
+      }
+      if (!mounted || !current()) return;
       late final ModalRoute<void> operationRoute;
       operationRoute = createPreviewRoute(page, (dialogContext) {
         void close() {
@@ -857,7 +872,6 @@ class _AttachmentViewState extends State<AttachmentView> {
             openerPlaceholder: opener,
             openerPreviewFailed: error != null,
             autoplay: autoplay,
-            progressRoute: attachmentDownloadProgressRoute,
             onNetworkSettings: kIsWeb
                 ? null
                 : () {
@@ -1054,6 +1068,7 @@ class _AttachmentViewState extends State<AttachmentView> {
 
   Widget rawCard(BuildContext context) {
     final chip = webChip;
+    final download = transfers.running;
     return RaftAttachmentCard(
       summary: chip.summary,
       commentCount: (widget.metadata['commentCount'] as num?)?.toInt() ?? 0,
@@ -1070,13 +1085,19 @@ class _AttachmentViewState extends State<AttachmentView> {
       sizeBytes: (widget.metadata['sizeBytes'] as num?)?.toInt(),
       // Image previews load behind a neutral placeholder box (Web's tinted
       // image box): no spinner and no transfer text in list tiles.
-      busy: saving,
+      busy: saving || download != null,
+      progress: download == null
+          ? null
+          : AttachmentTransferFraction(
+              download.progress,
+              fallbackTotal: (widget.metadata['sizeBytes'] as num?)?.toInt(),
+            ),
       previewPending: loading,
       error: error,
       onRetry: loadImage,
       downloadFailed: downloadFailed,
       onOpen: open,
-      onCancel: saving ? transfers.cancel.cancel : null,
+      onCancel: download?.cancel ?? (saving ? transfers.cancel.cancel : null),
       preview: imageProvider == null ? null : previewImage(imageProvider!),
     );
   }

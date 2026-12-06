@@ -9,7 +9,9 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:raft_client/raft_client.dart' show RaftApiException;
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/attachment_downloads.dart';
 import '../data/attachment_image_store.dart';
+import '../data/attachment_media.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../platform/media_failure.dart';
@@ -567,8 +569,37 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       '${widget.metadata['id']}',
       channelId: owner,
     );
+    // The download belongs to the app: leaving the preview stops listening,
+    // not the transfer (the card keeps showing it, a return resumes it). A
+    // preview given its own fetcher ([AttachmentPreviewDialog.files]) uses it.
+    final media = widget.controller.attachmentMedia;
+    final disk = media.diskCache;
+    final held =
+        disk == null ||
+        widget.files != null ||
+        await disk.containsFile(
+          media.cacheKey(widget.metadata, 'file', channelId: owner ?? ''),
+          filename: AttachmentMedia.fileName(widget.metadata),
+        );
+    if (!current) return null;
+    final job = held
+        ? null
+        : media.fetchFile(widget.metadata, channelId: owner ?? '');
+    if (job != null) {
+      void follow() => transfer.value = job.progress.value;
+      job.progress.addListener(follow);
+      follow();
+      try {
+        await Future.any([job.done, cancel.whenCancel]);
+      } on AttachmentDownloadCancelled {
+        return null;
+      } finally {
+        job.progress.removeListener(follow);
+      }
+      if (!current) return null;
+    }
     final files = widget.files ?? AttachmentPreviewFiles();
-    final filename = '${widget.metadata['filename'] ?? 'attachment'}';
+    final filename = AttachmentMedia.fileName(widget.metadata);
     // PDF and audio come from the persistent cache when it holds them
     // (no request, not even for the signed URL) and are kept after the
     // first download. Video is streamed (above).
@@ -1130,7 +1161,14 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       progress: transferView,
       fallbackTotal: size,
       failed: fetchFailed,
-      onCancel: widget.onClose,
+      onCancel: () {
+        // Cancel stops the download itself; leaving only stops watching it.
+        final id = widget.metadata['id'];
+        if (id is String) {
+          widget.controller.attachmentMedia.runningDownload(id)?.cancel();
+        }
+        widget.onClose();
+      },
       onRetry: retry,
     );
   }

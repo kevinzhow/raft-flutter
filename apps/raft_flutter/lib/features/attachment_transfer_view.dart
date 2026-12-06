@@ -28,3 +28,26 @@ class AttachmentTransferView
   void removeListener(VoidCallback listener) =>
       source.removeListener(listener);
 }
+
+/// How far a transfer is, 0..1, for a bar; null while its length is unknown.
+/// [fallbackTotal] (the attachment's size) stands in for a missing length.
+class AttachmentTransferFraction implements ValueListenable<double?> {
+  const AttachmentTransferFraction(this.source, {this.fallbackTotal});
+  final ValueListenable<AttachmentTransferProgress?> source;
+  final int? fallbackTotal;
+
+  @override
+  double? get value {
+    final progress = source.value;
+    return RaftTransferProgress(
+      received: progress?.received ?? 0,
+      total: progress?.total,
+    ).withFallbackTotal(fallbackTotal).fraction;
+  }
+
+  @override
+  void addListener(VoidCallback listener) => source.addListener(listener);
+  @override
+  void removeListener(VoidCallback listener) =>
+      source.removeListener(listener);
+}

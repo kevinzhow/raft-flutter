@@ -11539,6 +11539,24 @@
         "owner": "design-system alignment",
         "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._progressToast": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Composes the shared toast portal's info notice for a running download: Downloading {file}, size and percent, and Cancel (Web desktop DesktopDownloadToasts)."
+      },
+      "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._notify": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Composes the shared toast portal's success notice after a save, download or share (Saved {file} / Downloaded {file} with Open or Share)."
+      },
+      "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._failed": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Composes the shared toast portal's error notice for a failed save, share or download."
+      },
       "apps/raft_flutter/lib/features/attachment_video_comments.dart#method:VideoCommentAnchors.overlay": {
         "role": "unresolved",
         "familyRefs": [],
@@ -11556,12 +11574,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/attachment_view.dart#function:attachmentDownloadProgressRoute": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
       "apps/raft_flutter/lib/features/attachment_view.dart#method:AttachmentView.createState": {
         "role": "unresolved",
@@ -57776,14 +57788,32 @@
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
-      "surface:apps/raft_flutter/lib/features/attachment_view.dart#function:attachmentDownloadProgressRoute": {
-        "owner": "design-system alignment",
-        "kind": "surface_factory_candidate",
+      "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._progressToast": {
+        "owner": "T398",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "A started attachment download shows a top toast that stays until it ends; Cancel stops it. It replaces the removed full-screen progress dialog.",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/attachment_view.dart#function:attachmentDownloadProgressRoute"
-        ],
-        "mountStatus": "unresolved",
-        "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
+          "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._progressToast"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._notify": {
+        "owner": "T398",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "A finished save shows Saved {file} with Open; a download that ends after the user left shows Downloaded {file} with Open or Share.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._notify"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._failed": {
+        "owner": "T398",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "A failed attachment transfer shows an error toast with the reason.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._failed"
+        ]
       },
       "surface:apps/raft_flutter/lib/features/attachment_view.dart#method:_AttachmentViewState.openBrowser": {
         "owner": "design-system alignment",
@@ -61509,11 +61539,23 @@
         "owner": "design-system alignment",
         "reason": "Real entry and applicable theme/input/state dimensions require source review and bound execution."
       },
-      "surface:apps/raft_flutter/lib/features/attachment_view.dart#function:attachmentDownloadProgressRoute:applicability": {
-        "entryId": "surface:apps/raft_flutter/lib/features/attachment_view.dart#function:attachmentDownloadProgressRoute",
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Real entry and applicable theme/input/state dimensions require source review and bound execution."
+      "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._progressToast:applicability": {
+        "entryId": "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._progressToast",
+        "applicability": "required",
+        "owner": "T398",
+        "reason": "Every attachment download from a card, row, files panel or preview mounts the notice at desktop and phone widths, at 1.0x and 3.1x text."
+      },
+      "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._notify:applicability": {
+        "entryId": "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._notify",
+        "applicability": "required",
+        "owner": "T398",
+        "reason": "Mounts at desktop and phone widths; the action appears only when the file can still be opened or shared."
+      },
+      "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._failed:applicability": {
+        "entryId": "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._failed",
+        "applicability": "required",
+        "owner": "T398",
+        "reason": "Mounts at desktop and phone widths whenever a transfer fails."
       },
       "surface:apps/raft_flutter/lib/features/attachment_view.dart#method:_AttachmentViewState.openBrowser:applicability": {
         "entryId": "surface:apps/raft_flutter/lib/features/attachment_view.dart#method:_AttachmentViewState.openBrowser",
