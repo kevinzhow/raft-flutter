@@ -1415,13 +1415,18 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                               slot: RaftAvatarSlotContext.creatorLink,
                             ),
                             const SizedBox(width: 8),
-                            RaftCssText(
-                              creator.name,
-                              style: ink.body(
-                                14,
-                                20,
-                                color: ink.strong,
-                                w: FontWeight.w700,
+                            // `truncate`: the name gives way to the handle.
+                            Flexible(
+                              child: RaftCssText(
+                                creator.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ink.body(
+                                  14,
+                                  20,
+                                  color: ink.strong,
+                                  w: FontWeight.w700,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
