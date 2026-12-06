@@ -17,6 +17,7 @@ import ParityExtLpNotificationTrigger from "../src/components/layout/Notificatio
 import ParityExtLpAddMembersDialog from "../src/components/channel/AddMembersDialog";
 import ParityExtLpMobileComputersPanel from "../src/components/machine/MobileComputersPanel";
 import { setServerFeatureFlagForTests as setParityExtListPagesFlag } from "../src/store/serverFeatureFlags";
+import { writeChannelAuthorityAnswers as parityExtLpWriteChannelAuthority } from "../src/store/channelAuthorityStore";
 
 type ParityExtLpProps = {
   raw: string;
@@ -255,6 +256,8 @@ function parityExtLpGrantChannelCaps() {
       c.id === fxChannels.design.id ? { ...c, channelCapabilities: caps } : c
     )) as never,
   });
+  // Web 1.45 reads member actions from the per-viewer authority store, not the channel row.
+  parityExtLpWriteChannelAuthority([{ id: fxChannels.design.id, channelCapabilities: caps }], 0);
 }
 
 function ParityExtLpMemberDialog({ props }: { props: ParityExtLpProps }) {
@@ -264,10 +267,11 @@ function ParityExtLpMemberDialog({ props }: { props: ParityExtLpProps }) {
     parityExtLpGrantChannelCaps();
   }, [props]);
   if (props.extKind === "remove-member") {
+    // Web 1.45 has no standalone members trigger: the roster is the Details panel's members page.
     return (
-      <main className="min-h-screen bg-white p-4 font-display text-black">
-        <div data-visual-case={props.raw}>
-          <ChannelMembers channelId={fxChannels.design.id} />
+      <main className="flex h-screen flex-col bg-white p-4 font-display text-black">
+        <div data-visual-case={props.raw} className="flex min-h-0 flex-1 flex-col">
+          <ChannelMembers channelId={fxChannels.design.id} presentation="page" />
         </div>
       </main>
     );

@@ -521,9 +521,8 @@ for plat, box in (('desktop', {}), ('phone', {})):
     caps = {'channelCaps': True}
     add(f'members.{plat}-remove-confirm', f'Remove channel member confirm ({plat})', 'remove-member',
         platform=platform, hint=CH + 'useChannelMemberRemoval.tsx (ChannelMembers panel)', props=caps,
-        interactions=[*click("[data-testid='channel-members-open']", 400),
-                      {'type': 'hover', 'target': 'text=Cindy'},
-                      *click('button:has(svg.lucide-user-minus)', 400)], viewport_capture=True)
+        interactions=[{'type': 'wait', 'ms': 400}, {'type': 'hover', 'target': 'text=Cindy'},
+                      *click('button[aria-label="Remove Cindy"]', 400)], viewport_capture=True)
     add(f'members.{plat}-add-dialog', f'Add members to a channel dialog ({plat})', 'add-members',
         platform=platform, hint=CH + 'AddMembersDialog.tsx', props=caps,
         interactions=[{'type': 'wait', 'ms': 600}], viewport_capture=True)

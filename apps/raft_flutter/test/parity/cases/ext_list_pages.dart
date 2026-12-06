@@ -446,11 +446,12 @@ Widget _removeMember(ParityContext ctx) {
   final w = _workspace(ctx, 'chat');
   return Scaffold(
     backgroundColor: Colors.white,
-    body: Align(
-      alignment: Alignment.topLeft,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: ChannelMembersButton(controller: w, channel: w.channels.first),
+    body: Padding(
+      padding: const EdgeInsets.all(16),
+      child: ChannelMembers(
+        controller: w,
+        channel: w.channels.first,
+        page: true,
       ),
     ),
   );
@@ -582,11 +583,6 @@ Future<void> _tap(
   await t.pump(Duration(milliseconds: ms));
 }
 
-Future<void> _click(WidgetTester t, Finder f) async {
-  await t.tapAt(t.getCenter(f.first), kind: PointerDeviceKind.mouse);
-  await t.pump(const Duration(milliseconds: 300));
-}
-
 Future<void> _rightClick(WidgetTester t, Finder f) async {
   await t.tapAt(
     t.getCenter(f.first),
@@ -646,16 +642,17 @@ Future<void> _interact(WidgetTester t, ParityContext ctx) async {
     case final k when k.contains('-filter-channels'):
       await _tap(t, find.text('Channel'));
     case final k when k.endsWith('-remove-confirm'):
-      await _click(t, find.byKey(const ValueKey('channel-members-open')));
       await t.pump(const Duration(milliseconds: 400));
-      // ignore: avoid_print
-      print(
-        'REMOVE-DEBUG ${find.byType(RaftIconButton).evaluate().map((e) => (e.widget as RaftIconButton).tooltip).toList()}',
-      );
+      if (k.contains('desktop')) {
+        // A desktop row shows its actions under the pointer (Web hovers it).
+        final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: t.getCenter(find.text('Cindy').first));
+        await t.pump();
+      }
       await _tap(
         t,
         find.byWidgetPredicate(
-          (w) => w is RaftIconButton && w.tooltip == 'Remove Cindy',
+          (w) => w is RaftButton && w.semanticLabel == 'Remove Cindy',
         ),
         400,
       );
