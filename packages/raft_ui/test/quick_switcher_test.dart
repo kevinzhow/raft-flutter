@@ -9,26 +9,33 @@ T _own<T extends ChangeNotifier>(T value) {
   return value;
 }
 
-Widget frame(bool dark, {bool selected = true, VoidCallback? onTap}) =>
-    MaterialApp(
-      theme: raftTheme(dark: dark),
-      home: RaftQuickSwitcherLayer(
-        child: Align(
-          child: SizedBox(
-            width: 720,
-            height: 480,
-            child: RaftQuickSwitcherFrame(
-              semanticLabel: 'Search',
-              selectLabel: 'Select',
-              openLabel: 'Open',
-              field: RaftQuickSwitcherField(
-                controller: _own(TextEditingController()),
-                focusNode: _own(FocusNode()),
-                hint: 'Channels, people, messages…',
-                clearLabel: 'Clear Search',
-                onClear: () {},
-              ),
-              body: RaftQuickSwitcherList(
+Widget frame(
+  bool dark, {
+  bool selected = true,
+  VoidCallback? onTap,
+  double width = 720,
+  Widget? body,
+}) => MaterialApp(
+  theme: raftTheme(dark: dark),
+  home: RaftQuickSwitcherLayer(
+    child: Align(
+      child: SizedBox(
+        width: width,
+        height: 480,
+        child: RaftQuickSwitcherFrame(
+          semanticLabel: 'Search',
+          selectLabel: 'Select',
+          openLabel: 'Open',
+          field: RaftQuickSwitcherField(
+            controller: _own(TextEditingController()),
+            focusNode: _own(FocusNode()),
+            hint: 'Channels, people, messages…',
+            clearLabel: 'Clear Search',
+            onClear: () {},
+          ),
+          body:
+              body ??
+              RaftQuickSwitcherList(
                 controller: _own(ScrollController()),
                 children: [
                   RaftQuickSwitcherHead(
@@ -58,11 +65,11 @@ Widget frame(bool dark, {bool selected = true, VoidCallback? onTap}) =>
                   ),
                 ],
               ),
-            ),
-          ),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   for (final dark in raftThemeMatrix([false, true])) {
@@ -86,6 +93,28 @@ void main() {
       },
     );
   }
+
+  testWidgets('a wrapping footer keeps each key with its label', (t) async {
+    final footer = find.byKey(const Key('quick-switcher-footer'));
+    Finder inFooter(String text) =>
+        find.descendant(of: footer, matching: find.text(text));
+    // At the largest text, from where one hint fits a line to where both do.
+    for (var width = 330.0; width <= 640; width += 2) {
+      await t.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(3.1)),
+          child: frame(false, width: width, body: const SizedBox.shrink()),
+        ),
+      );
+      for (final (key, label) in [('↑', '↓'), ('↓', 'Select'), ('↵', 'Open')]) {
+        expect(
+          t.getCenter(inFooter(key)).dy,
+          moreOrLessEquals(t.getCenter(inFooter(label)).dy, epsilon: 4),
+          reason: '$key and $label at width $width',
+        );
+      }
+    }
+  });
 
   testWidgets(
     'only the cursor row shows the Return hint and rows are pressable',
