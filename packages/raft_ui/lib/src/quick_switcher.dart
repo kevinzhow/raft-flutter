@@ -239,12 +239,16 @@ class RaftQuickSwitcherSection extends StatelessWidget {
     this.heading,
     this.glyph,
     this.count,
+    this.trailing,
   });
 
   /// Null leaves the heading out (the card still paints).
   final String? heading;
   final RaftGlyph? glyph;
   final int? count;
+
+  /// The heading's one action at its end (Show all).
+  final Widget? trailing;
   final List<Widget> children;
   @override
   Widget build(BuildContext context) {
@@ -256,7 +260,7 @@ class RaftQuickSwitcherSection extends StatelessWidget {
     );
     final gap = slots.list.rowGap ?? RaftQuickSwitcherMetrics.rowGap;
     if (heading != null &&
-        count != null &&
+        (count != null || trailing != null) &&
         t.option('listGroup.frame', or: 'framed') == 'plain') {
       final recipe = RaftSearchRecipe(t, mobile: false);
       return Padding(
@@ -264,7 +268,7 @@ class RaftQuickSwitcherSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            recipe.flatSectionHeading(heading!, count),
+            recipe.flatSectionHeading(heading!, count, trailing: trailing),
             for (final (index, child) in children.indexed) ...[
               if (index > 0) recipe.resultSeparator(flat: true, framedGap: gap),
               child,
@@ -308,12 +312,16 @@ class RaftQuickSwitcherSection extends StatelessWidget {
             if (heading != null)
               Padding(
                 padding: slots.sectionHeading.padding,
-                child: Text(
-                  count == null ? heading! : '$heading   $count',
-                  style: slots.sectionHeading
-                      .textStyle(rt)
-                      .copyWith(fontFamily: t.bodyFont),
-                ),
+                child: RaftSearchRecipe(t, mobile: false)
+                    .sectionHeadingWithAction(
+                      Text(
+                        count == null ? heading! : '$heading   $count',
+                        style: slots.sectionHeading
+                            .textStyle(rt)
+                            .copyWith(fontFamily: t.bodyFont),
+                      ),
+                      trailing,
+                    ),
               ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -334,9 +342,18 @@ class RaftQuickSwitcherIconBox extends StatelessWidget {
     super.key,
     this.searchEntity = false,
     this.mark,
-  });
+  }) : _framedEntity = false;
+
+  /// The framed Search page's 32px entity icon (Source EntityResultRow on
+  /// the framed list).
+  const RaftQuickSwitcherIconBox.framedEntity(
+    this.glyph, {
+    super.key,
+    this.mark,
+  }) : searchEntity = true,
+       _framedEntity = true;
   final RaftGlyph glyph;
-  final bool searchEntity;
+  final bool searchEntity, _framedEntity;
 
   /// Draws in place of [glyph] at its size and colour (a mark that is not a
   /// Lucide glyph, such as the external channel's).
@@ -344,19 +361,28 @@ class RaftQuickSwitcherIconBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context), rt = t.recipeTokens;
-    final extent = searchEntity ? 27.0 : RaftQuickSwitcherMetrics.leadingExtent;
-    final color = searchEntity
+    final extent = _framedEntity
+        ? 32.0
+        : searchEntity
+        ? 27.0
+        : RaftQuickSwitcherMetrics.leadingExtent;
+    final iconSize = _framedEntity ? 16.0 : 14.0;
+    final color = _framedEntity
+        ? null
+        : searchEntity
         ? t.ui.foregroundMuted
         : t.colors['foreground-icon'];
     return Container(
       width: extent,
       height: extent,
       alignment: Alignment.center,
-      decoration: searchEntity
+      decoration: searchEntity && !_framedEntity
           ? RaftSearchRecipe(t, mobile: false).flatEntityIconSurface
           : RaftSearchEntityRecipe.resolve(tokens: rt).entityIcon
                 .decoration(rt),
-      child: mark?.call(14, color) ?? RaftIcon(glyph, size: 14, color: color),
+      child:
+          mark?.call(iconSize, color) ??
+          RaftIcon(glyph, size: iconSize, color: color),
     );
   }
 }

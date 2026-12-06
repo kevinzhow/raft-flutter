@@ -47,33 +47,55 @@ class RaftSearchRecipe {
   EdgeInsets get flatSectionHeadingInset =>
       EdgeInsets.fromLTRB(pageInset, 12, pageInset, 8);
   EdgeInsets get flatSectionListEndInset => const EdgeInsets.only(bottom: 8);
-  Widget flatSectionHeading(String title, int? count) => Padding(
-    padding: flatSectionHeadingInset,
-    child: Row(
-      spacing: RaftSpace.x2,
-      children: [
-        Flexible(
-          child: RaftCssText(
-            title,
-            style: t.scale(
-              RaftTypeScale.footnote,
-              color: t.ui.foregroundHint,
-              weight: FontWeight.w700,
-            ),
+
+  /// [trailing] sits at the heading's end (a section's one action, such as
+  /// Show all).
+  Widget flatSectionHeading(String title, int? count, {Widget? trailing}) =>
+      Padding(
+        padding: flatSectionHeadingInset,
+        child: sectionHeadingWithAction(
+          Row(
+            mainAxisSize: trailing == null
+                ? MainAxisSize.max
+                : MainAxisSize.min,
+            spacing: RaftSpace.x2,
+            children: [
+              Flexible(
+                child: RaftCssText(
+                  title,
+                  style: t.scale(
+                    RaftTypeScale.footnote,
+                    color: t.ui.foregroundHint,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (count != null)
+                RaftCssText(
+                  '$count',
+                  style: t.scale(
+                    RaftTypeScale.monoMeta,
+                    mono: true,
+                    color: t.ui.foregroundHint,
+                  ),
+                ),
+            ],
           ),
+          trailing,
         ),
-        if (count != null)
-          RaftCssText(
-            '$count',
-            style: t.scale(
-              RaftTypeScale.monoMeta,
-              mono: true,
-              color: t.ui.foregroundHint,
-            ),
-          ),
-      ],
-    ),
-  );
+      );
+
+  /// A section heading with its one action at the end; the action moves
+  /// under the heading when both don't fit on one line (large text).
+  Widget sectionHeadingWithAction(Widget heading, Widget? trailing) =>
+      trailing == null
+      ? heading
+      : Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: RaftSpace.x1,
+          children: [heading, trailing],
+        );
   EdgeInsets get flatResultsInset => const EdgeInsets.only(bottom: 16);
   EdgeInsets get flatSummaryInset =>
       EdgeInsets.fromLTRB(pageInset, 8, pageInset, 0);
@@ -120,6 +142,22 @@ class RaftSearchRecipe {
 
   TextStyle get strongEntityTitle =>
       entityTitle.copyWith(fontWeight: FontWeight.w700);
+
+  /// A destination row's title: the flat page's, else bold.
+  TextStyle entityRowTitle({required bool flat}) =>
+      flat ? flatEntityTitle : strongEntityTitle;
+
+  /// A destination row's subtitle: the flat page's description; else regular
+  /// metadata, dimmer in the overlay ([page] false).
+  TextStyle entityRowSubtitle({required bool flat, required bool page}) => flat
+      ? flatEntityDescription
+      : metadata.copyWith(
+          fontWeight: FontWeight.w400,
+          color: page ? null : t.muted.withValues(alpha: .7),
+        );
+
+  /// "Not joined" before a channel's description, in ink.
+  TextStyle get entityNotJoined => TextStyle(color: t.ui.foreground);
   TextStyle get sender =>
       metadata.copyWith(color: t.muted, fontWeight: FontWeight.w500);
   TextStyle get timestamp => RaftTypography.body(

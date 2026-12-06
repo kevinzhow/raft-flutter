@@ -63,7 +63,6 @@ Future<void> mount(
         body: ResourceSearchResults(
           query: 'alpha\t[beta].*',
           rows: rows,
-          entities: const [],
           origin: 'https://fixture.invalid',
           plan: 'free',
           now: DateTime.utc(2026, 10, 18),

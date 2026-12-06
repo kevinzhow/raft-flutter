@@ -300,7 +300,7 @@ void main() {
       final tile = t.widget<ResourceSearchResults>(
         find.byType(ResourceSearchResults),
       );
-      tile.onEntity(tile.entities.single);
+      tile.onEntity(tile.entitySections.single.rows.single);
       await t.pumpAndSettle();
       expect(recordedBeforeNavigation, isTrue);
       await t.pumpWidget(const SizedBox());
