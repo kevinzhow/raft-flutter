@@ -759,6 +759,44 @@ void main() {
   }
 
   for (final width in [390.0, 1440.0]) {
+    testWidgets('${width.toInt()}px under the Unread filter, a row read '
+        'elsewhere stays read across a stale rebuild, then moves when it is '
+        'unread again', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      await tester.tap(find.byKey(const ValueKey('inbox-filter-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unread').last);
+      await rig.frames();
+      await tester.pumpAndSettle();
+      // A touch on the list holds moves; the list keeps its stale rows.
+      final touch = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('activity-thread-t1'))),
+      );
+      await touch.cancel();
+      await tester.pump(const Duration(milliseconds: 50));
+      // c2 is read on another device; the server lists it read.
+      rig.served = [
+        for (final row in _rows())
+          row['channelId'] == 'c2' ? _channel('c2', 30, 7) : row,
+      ];
+      await rig.push('rooms:joined', {});
+      // The hold settles; another row's message rebuilds the list's stale
+      // rows, c2 still unread among them.
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      await rig.live('t1', 41, minute: 4);
+      await rig.live('c2', 31, minute: 5);
+      rig.served = [
+        {..._channel('c2', 31, 10, unread: 1), 'lastMessageAt': _at(10, 5)},
+        ..._rows().where((row) => row['channelId'] != 'c2'),
+      ];
+      await rig.push('rooms:joined', {});
+      expect((await rig.watch(seconds: 3)).last.first, 'channel-c2');
+    });
+  }
+
+  for (final width in [390.0, 1440.0]) {
     testWidgets('${width.toInt()}px at the top, a row that moves with no input '
         'grows into place', (tester) async {
       final rig = _Rig(tester, width: width);

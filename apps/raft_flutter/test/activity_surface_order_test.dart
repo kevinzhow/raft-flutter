@@ -197,6 +197,51 @@ void main() {
     );
   });
 
+  test('a read seen elsewhere survives a stale rebuild of the list, and the '
+      'next unread still moves the row', () {
+    _shown(order, served);
+    order.holding = true;
+    _shown(order, [...served]);
+    order.noteReads([_row('b', 40)]);
+    order.holding = false;
+    _shown(order, [...served]);
+    expect(
+      _shown(order, [
+        served[0],
+        _row('b', 56, unread: 1),
+        served[2],
+        served[3],
+      ]),
+      ['b', 'a', 'c', 'd'],
+    );
+  });
+
+  test('a row marked unread by hand after a read seen elsewhere moves nothing, '
+      'nor does its next message', () {
+    _shown(order, served);
+    order.noteReads([_row('b', 40)]);
+    _shown(order, [served[0], _row('b', 40), served[2], served[3]]);
+    // Mark as unread: the same activity, unread again.
+    expect(
+      _shown(order, [
+        served[0],
+        _row('b', 40, unread: 1),
+        served[2],
+        served[3],
+      ]),
+      ['a', 'b', 'c', 'd'],
+    );
+    expect(
+      _shown(order, [
+        served[0],
+        _row('b', 56, unread: 2),
+        served[2],
+        served[3],
+      ]),
+      ['a', 'b', 'c', 'd'],
+    );
+  });
+
   test('a read seen elsewhere drops a held move of that row', () {
     _shown(order, served);
     order.holding = true;
