@@ -7,7 +7,9 @@ import '../data/personal_presentation.dart';
 import '../data/raft_location.dart' show RaftProfileKind;
 import '../data/workspace_controller.dart';
 import 'chat_agent_presentation.dart';
+import 'conversation_worker_state.dart';
 import 'sender_avatar_projection.dart';
+import 'worker_conversation_line.dart';
 import 'working_agents.dart';
 
 /// Web `formatAgentTypingSentence` (`typing`): "Niko is typing…", "Niko and
@@ -101,8 +103,12 @@ class AgentTypingListener extends StatefulWidget {
     required this.controller,
     required this.scope,
     required this.builder,
+    this.workerLine = false,
   });
   final WorkspaceController controller;
+
+  /// A thread: its Worker line (Worker v1) shows in the same slot.
+  final bool workerLine;
 
   /// The conversation: its channel id and thread root (null: the channel).
   final (String?, String?) Function() scope;
@@ -119,15 +125,28 @@ class _AgentTypingListenerState extends State<AgentTypingListener> {
   Listenable _listenable() => Listenable.merge([
     AgentTypingStore.of(widget.controller.client),
     widget.controller.services.entityDirectory,
+    if (widget.workerLine) ConversationWorkerStates.of(widget.controller),
   ]);
 
   Object _shown() {
     final (channelId, parentId) = widget.scope();
     final ids = AgentTypingStore.of(widget.controller.client)
         .typingAgentIds(channelId, parentId);
-    return ids.isEmpty
+    final workers = widget.workerLine
+        ? workerLineAgentIds(
+            widget.controller,
+            workerConversationOf(widget.controller),
+            ids.toSet(),
+          )
+        : const <String>{};
+    return ids.isEmpty && workers.isEmpty
         ? const <Object>[]
-        : [...ids, widget.controller.services.entityDirectory.authorRevision];
+        : [
+            ...ids,
+            '|',
+            ...workers,
+            widget.controller.services.entityDirectory.authorRevision,
+          ];
   }
 
   void changed() {
@@ -146,7 +165,10 @@ class _AgentTypingListenerState extends State<AgentTypingListener> {
   void didUpdateWidget(covariant AgentTypingListener oldWidget) {
     super.didUpdateWidget(oldWidget);
     shown = _shown();
-    if (oldWidget.controller == widget.controller) return;
+    if (oldWidget.controller == widget.controller &&
+        oldWidget.workerLine == widget.workerLine) {
+      return;
+    }
     listened.removeListener(changed);
     listened = _listenable()..addListener(changed);
   }
@@ -275,15 +297,17 @@ Widget _whileShown(
   WorkspaceController w,
   bool thread,
   Widget Function(BuildContext, bool shown) builder,
-) => _withChannelWork(
-  context,
-  w,
-  thread,
-  (context, working) => builder(
+) => _withChannelWork(context, w, thread, (context, working) {
+  final state = agentTypingLineState(context, w, thread, working);
+  return builder(
     context,
-    agentTypingLineState(context, w, thread, working).faces.isNotEmpty,
-  ),
-);
+    state.faces.isNotEmpty ||
+        thread &&
+            workerLineAgentIds(w, workerConversationOf(w), {
+              for (final agent in state.faces) agent.id,
+            }).isNotEmpty,
+  );
+});
 
 /// The typing line of the conversation this chat view shows: the channel or
 /// DM itself, or the open thread (its parent's channel and root message). It
@@ -305,9 +329,13 @@ class AgentTypingLineHost extends StatelessWidget {
   Widget build(BuildContext context) => AgentTypingListener(
     controller: controller,
     scope: () => _scopeOf(controller, thread),
+    workerLine: thread,
     builder: (context) {
       final (channelId, _) = _scopeOf(controller, thread);
-      if (channelId == null) return const SizedBox.shrink();
+      final workerTarget = thread ? workerConversationOf(controller) : null;
+      if (channelId == null && workerTarget == null) {
+        return const SizedBox.shrink();
+      }
       return _withChannelWork(context, controller, thread, (context, working) {
         final state = agentTypingLineState(
           context,
@@ -341,15 +369,38 @@ class AgentTypingLineHost extends StatelessWidget {
                   ),
                 ),
               );
-        if (!fadeAboveComposer) return line;
+        final typingIds = {for (final agent in state.faces) agent.id};
+        // A thread's Worker line (Worker v1) has the slot while nobody types
+        // there; it keeps reading and listening while hidden.
+        final shown =
+            state.faces.isNotEmpty ||
+            workerLineAgentIds(controller, workerTarget, typingIds).isNotEmpty;
+        final slot = workerTarget == null
+            ? line
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  line,
+                  Align(
+                    alignment: Alignment.bottomLeft,
+                    child: WorkerConversationLine(
+                      controller: controller,
+                      target: workerTarget,
+                      typingAgentIds: typingIds,
+                      hidden: state.faces.isNotEmpty,
+                    ),
+                  ),
+                ],
+              );
+        if (!fadeAboveComposer) return slot;
         return Stack(
           fit: StackFit.expand,
           children: [
             RaftMessageListEndFade(
               aboveComposer: true,
-              solidTail: state.faces.isEmpty ? 0 : raftAgentTypingLineHeight,
+              solidTail: shown ? raftAgentTypingLineHeight : 0,
             ),
-            line,
+            slot,
           ],
         );
       });
@@ -382,6 +433,7 @@ class _AgentTypingListEndState extends State<AgentTypingListEnd> {
   Widget build(BuildContext context) => AgentTypingListener(
     controller: widget.controller,
     scope: () => _scopeOf(widget.controller, widget.thread),
+    workerLine: widget.thread,
     builder: (context) => _whileShown(
       context,
       widget.controller,
@@ -437,6 +489,7 @@ class AgentTypingInset extends StatelessWidget {
   Widget build(BuildContext context) => AgentTypingListener(
     controller: controller,
     scope: () => _scopeOf(controller, thread),
+    workerLine: thread,
     builder: (context) => _whileShown(
       context,
       controller,
