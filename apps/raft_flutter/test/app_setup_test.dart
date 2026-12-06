@@ -689,4 +689,54 @@ void main() {
       }
     });
   });
+
+  // The listing's details as a dialog (the Apps tab of Settings): at 3.1x
+  // text on a phone the head alone was taller than the screen.
+  for (final scale in [1.0, 3.1]) {
+    testWidgets('a listing dialog fits a phone at text scale $scale', (
+      t,
+    ) async {
+      final (w, a) = (await t.runAsync(() => integFixture('owner')))!;
+      addTearDown(w.dispose);
+      a.routes['GET /integrations/marketplace'] = (_) => [_listing()];
+      a.routes['GET /integrations/clients'] = (_) => <dynamic>[];
+      a.routes['GET /integrations/overview'] = (_) => <dynamic>[];
+      t.view.physicalSize = const Size(360, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          builder: (context, page) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: page!,
+          ),
+          home: Scaffold(body: IntegrationsView(controller: w)),
+        ),
+      );
+      await t.pumpAndSettle();
+      final discover = find.byKey(
+        const ValueKey('connected-apps-tab-discover'),
+      );
+      if (discover.evaluate().isEmpty) {
+        await t.tap(find.byKey(const ValueKey('connected-apps-scope-select')));
+        await t.pumpAndSettle();
+      }
+      await t.tap(discover.last);
+      await t.pumpAndSettle();
+      await t.tap(
+        find.byKey(const ValueKey('apps-marketplace-row-app1')),
+        warnIfMissed: false,
+      );
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('connected-app-detail')), findsOne);
+      expect(t.takeException(), isNull, reason: 'nothing overflows');
+      // The footer's Install stays in reach.
+      expect(
+        find.byKey(const ValueKey('connected-app-install')).hitTestable(),
+        findsOne,
+      );
+    });
+  }
 }

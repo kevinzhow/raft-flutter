@@ -45,6 +45,7 @@ import 'settings_controls.dart';
 import 'settings_layout.dart';
 import 'select_field.dart';
 import 'surface_background_scope.dart';
+import 'text_scaling.dart' show RaftScaled;
 import 'raft/ui_tokens.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftDesktopMetrics, RaftRadius, RaftTypeScale;
@@ -1597,6 +1598,34 @@ class RaftConnectedAppDetailCard extends StatelessWidget {
     final footer = [?dismiss, ...this.footer];
     final t = RaftTokens.of(context);
     final footerInset = t.desktop ? RaftSpace.x4 : RaftSpace.x5;
+    // With larger text the head alone can outgrow a phone's height: it then
+    // scrolls with the sections (RaftDialog's own `scrollHeader`), and only
+    // the footer stays put.
+    final grows = RaftScaled.grows(context);
+    final header = RaftDialogHeader(
+      title: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          Expanded(child: head),
+          RaftDialogClose(onPressed: onClose, semanticLabel: closeLabel),
+        ],
+      ),
+      showClose: false,
+    );
+    final body = RaftDialogBody(
+      verticalPadding: RaftSpace.x4,
+      scrollable: !grows,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: RaftSpace.x4,
+        children: [
+          if (error != null && error!.isNotEmpty)
+            RaftConnectedAppsError(error!),
+          ...sections,
+        ],
+      ),
+    );
     return RaftDialog(
       size: RaftDialogSize.lg,
       semanticLabel: head.name,
@@ -1605,30 +1634,17 @@ class RaftConnectedAppDetailCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          RaftDialogHeader(
-            title: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [
-                Expanded(child: head),
-                RaftDialogClose(onPressed: onClose, semanticLabel: closeLabel),
-              ],
-            ),
-            showClose: false,
-          ),
+          if (!grows) header,
           Flexible(
-            child: RaftDialogBody(
-              verticalPadding: RaftSpace.x4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: RaftSpace.x4,
-                children: [
-                  if (error != null && error!.isNotEmpty)
-                    RaftConnectedAppsError(error!),
-                  ...sections,
-                ],
-              ),
-            ),
+            child: grows
+                ? SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [header, body],
+                    ),
+                  )
+                : body,
           ),
           if (footer.isNotEmpty)
             Padding(
