@@ -880,7 +880,11 @@ void main() {
         await t.tap(find.byTooltip('Search This Channel'));
         await t.pump();
         expect(find.byType(QuickSwitcher), findsOneWidget);
-        expect(find.byKey(const Key('quick-switcher-recent')), findsOneWidget);
+        // Web searchHomeFilterConversationId: the home names the channel.
+        expect(
+          find.byKey(const Key('quick-switcher-scoped-home')),
+          findsOneWidget,
+        );
         expect(client.searchQueries, isEmpty);
         await type(t, 'quarterly');
         await t.pump(const Duration(milliseconds: 300));

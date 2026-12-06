@@ -522,10 +522,13 @@ class RaftQuickSwitcherEmpty extends StatelessWidget {
   const RaftQuickSwitcherEmpty({
     super.key,
     required this.title,
-    required this.detail,
+    this.detail,
     this.iconSize = 32,
   });
-  final String title, detail;
+  final String title;
+
+  /// The line under the title; none for a title-only state.
+  final String? detail;
 
   /// The overlay's glyph is 32; the full results page uses 48.
   final double iconSize;
@@ -551,12 +554,14 @@ class RaftQuickSwitcherEmpty extends StatelessWidget {
               color: t.ui.foregroundMuted,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            detail,
-            textAlign: TextAlign.center,
-            style: t.scale(RaftTypeScale.caption, color: t.ui.foregroundHint),
-          ),
+          if (detail case final detail?) ...[
+            const SizedBox(height: 4),
+            Text(
+              detail,
+              textAlign: TextAlign.center,
+              style: t.scale(RaftTypeScale.caption, color: t.ui.foregroundHint),
+            ),
+          ],
         ],
       ),
     );
