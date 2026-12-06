@@ -11,15 +11,16 @@ DateTime? activityRowTime(Map<String, dynamic> row) {
   return raw is String ? DateTime.tryParse(raw)?.toUtc() : null;
 }
 
-/// Web `sortInboxRowsByTime`: stable, by the time shown (or [timeOf]) in
-/// [direction] (`desc` default), rows with no readable time last either way.
+/// Web `sortInboxRowsByTime`: stable, by the time shown in [direction]
+/// (`desc` default), rows with no readable time last either way.
 List<Map<String, dynamic>> sortActivityRowsByTime(
   Iterable<Map<String, dynamic>> rows, {
   String direction = 'desc',
-  DateTime? Function(Map<String, dynamic> row) timeOf = activityRowTime,
 }) {
   final sign = direction == 'asc' ? 1 : -1;
-  final indexed = [for (final (i, row) in rows.indexed) (i, row, timeOf(row))];
+  final indexed = [
+    for (final (i, row) in rows.indexed) (i, row, activityRowTime(row)),
+  ];
   indexed.sort((a, b) {
     final (ai, _, at) = a;
     final (bi, _, bt) = b;

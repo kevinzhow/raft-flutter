@@ -46,15 +46,17 @@ class ActivitySurfaceOrder {
   /// that predates their read still counts the row unread.
   String? _viewer;
 
-  /// The time each row sorts by: when it first appeared, or when it last went
-  /// from read to unread.
-  final _surfaced = <String, DateTime>{};
+  /// Where each row sorts: the time it first appeared or last went from read
+  /// to unread, then a rank that breaks ties of that time (a later move above
+  /// an earlier one, a cold or next-page row below every move, in list order).
+  final _surfaced = <String, ActivitySortKey>{};
+  int _moves = 0, _listed = 0;
 
   /// Whether each row was unread when last observed.
   final _unread = <String, bool>{};
 
   /// Moves held while the reader touches or scrolls the list.
-  final _pending = <String, DateTime>{};
+  final _pending = <String, ActivitySortKey>{};
 
   List<Map<String, dynamic>>? _observed;
   bool _observedHeld = false;
@@ -115,7 +117,7 @@ class ActivitySurfaceOrder {
     DateTime? floor;
     for (final row in rows) {
       final key = _of(row).key;
-      final at = key == null ? null : _surfaced[key];
+      final at = key == null ? null : _surfaced[key]?.$1;
       if (at != null && (floor == null || at.isBefore(floor))) floor = at;
     }
     var changed = false;
@@ -127,20 +129,17 @@ class ActivitySurfaceOrder {
       final wasUnread = _unread[key];
       _unread[key] = unread;
       final known = _surfaced[key];
-      final DateTime next;
-      if (known == null) {
-        next = at;
-      } else if (wasUnread == false &&
-          unread &&
-          at.isAfter(known) &&
-          facts.sender != _viewer) {
-        next = at;
-      } else {
+      final appended = known == null && (floor == null || !at.isAfter(floor));
+      if (known != null &&
+          !(wasUnread == false &&
+              unread &&
+              at.isAfter(known.$1) &&
+              facts.sender != _viewer)) {
         // Read again before a held move applied: the reader has seen it.
         if (!unread) _pending.remove(key);
         continue;
       }
-      final appended = known == null && (floor == null || !at.isAfter(floor));
+      final next = (at, appended ? --_listed : ++_moves);
       if (hold && !appended) {
         _pending[key] = next;
       } else {
@@ -188,16 +187,24 @@ class ActivitySurfaceOrder {
     return moved;
   }
 
-  /// The time [row] sorts and groups by. Null for a new row held back (it
-  /// shows once the moves apply) and for a row with no readable time.
-  DateTime? sortTime(Map<String, dynamic> row) {
+  /// Where [row] sorts, newest first. Null for a new row held back (it shows
+  /// once the moves apply) and for a row with no readable time.
+  ActivitySortKey? sortKey(Map<String, dynamic> row) {
     final facts = _of(row);
-    final key = facts.key;
-    if (key == null) return facts.at;
-    final at = _surfaced[key];
-    if (at != null) return at;
-    return _pending.containsKey(key) ? null : facts.at;
+    final key = facts.key, at = facts.at;
+    if (key != null) {
+      final known = _surfaced[key];
+      if (known != null) return known;
+      if (_pending.containsKey(key)) return null;
+    }
+    return at == null ? null : (at, 0);
   }
+
+  /// [activityItemKey] of [row], read once per row map.
+  String? keyOf(Map<String, dynamic> row) => _of(row).key;
+
+  /// The time [row] groups by ([sortKey]).
+  DateTime? sortTime(Map<String, dynamic> row) => sortKey(row)?.$1;
 
   /// Whether [row] is a new row held back until the moves apply.
   bool held(Map<String, dynamic> row) {
@@ -208,5 +215,17 @@ class ActivitySurfaceOrder {
   }
 
   @visibleForTesting
-  DateTime? surfacedAt(String key) => _surfaced[key];
+  DateTime? surfacedAt(String key) => _surfaced[key]?.$1;
+}
+
+/// Where an Activity row sorts ([ActivitySurfaceOrder.sortKey]): a time, then
+/// a rank among rows of that time; greater sorts first.
+typedef ActivitySortKey = (DateTime, int);
+
+/// Newest first: negative when [a] sorts before [b]. Null (no readable time)
+/// sorts last.
+int compareActivitySortKeys(ActivitySortKey? a, ActivitySortKey? b) {
+  if (a == null || b == null) return (a == null ? 1 : 0) - (b == null ? 1 : 0);
+  final byTime = b.$1.compareTo(a.$1);
+  return byTime != 0 ? byTime : b.$2.compareTo(a.$2);
 }

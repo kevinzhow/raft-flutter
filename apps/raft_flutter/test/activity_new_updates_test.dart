@@ -14,6 +14,21 @@ import 'activity_incremental_refresh_test.dart'
         channelRow,
         shown;
 
+/// A row with its read frontier, so a live message from someone else makes
+/// it unread: under task #396 only that moves a row to the top.
+Map<String, dynamic> readableRow(Map<String, dynamic> row) {
+  final seq = int.parse(row['latestActivitySeq'] as String);
+  return {
+    ...row,
+    'readState': {
+      'kind': 'present',
+      'maxReadSeq': '${seq - (row['unreadCount'] as int)}',
+      'readStateVersion': 1,
+      'latestActivity': {'messageId': row['lastMessageId'], 'seq': '$seq'},
+    },
+  };
+}
+
 /// Web ThreadsInbox: a reader scrolled away from the top keeps their place
 /// when rows land above them, and an "N new updates" pill leads back up.
 void main() {
@@ -21,7 +36,15 @@ void main() {
     final label = dark ? 'dark' : 'light';
     late ActivityClient client;
     late ActivityWorkspace w;
-    setUp(() => (client, w) = activityFixture());
+    setUp(() async {
+      (client, w) = activityFixture();
+      w.inbox = [for (final row in w.inbox) readableRow(row)];
+      // The workspace's Activity store of a signed-in session judges whether
+      // a live message is unread; under task #396 only that moves a row.
+      await client.login('fixture', 'fixture');
+      client.selectServer('s1');
+      w.activityUnread;
+    });
     tearDown(() async {
       w.dispose();
       await client.dispose();
@@ -44,6 +67,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // Moves wait 500 ms after the list's own first scroll (task #396).
+      await tester.pump(const Duration(milliseconds: 600));
       return tester.state(find.byType(ResourceView));
     }
 
@@ -84,8 +109,10 @@ void main() {
         ...row,
         'lastMessageId': id,
         'lastMessagePreview': 'Live $id',
+        'lastMessageAt': '2026-10-10T01:00:00Z',
         'latestActivitySeq': '$seq',
         'doneFrontierSeq': '$seq',
+        'unreadCount': (row['unreadCount'] as int) + 1,
       });
     }
 
@@ -96,6 +123,8 @@ void main() {
         final scroll = activityScroll(tester);
         scroll.position.jumpTo(700);
         await tester.pump();
+        // Moves wait 500 ms after a scroll (task #396).
+        await tester.pump(const Duration(milliseconds: 600));
         final anchor = firstVisible(tester);
         final before = tester.getRect(card('Channel $anchor'));
         expect(find.byType(RaftNewUpdatesButton), findsNothing);
@@ -191,6 +220,8 @@ void main() {
         expect(state.rows.first['channelId'], 'ch20');
         expect(scroll.position.pixels, 0);
         expect(find.byType(RaftNewUpdatesButton), findsNothing);
+        // The moved row grows into place (task #396).
+        await tester.pump(RaftPrimitives.switchDuration);
         expect(tester.getRect(card('Channel 20')).top, firstRowTop);
         serverMoves(20, 2000, 't1');
         await tester.pump(const Duration(milliseconds: 150));
@@ -203,6 +234,7 @@ void main() {
         // by hand clears it (Web `handleScroll`: scrollTop < 50).
         scroll.position.jumpTo(500);
         await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         client.emit('message:new', live('t2', 22, 2001));
         await tester.pump();
         expect(find.text('1 new update'), findsOneWidget);
@@ -230,9 +262,13 @@ void main() {
         final scroll = activityScroll(tester);
         scroll.position.jumpTo(900);
         await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         final anchor = firstVisible(tester);
         final before = tester.getRect(card('Channel $anchor'));
-        w.inbox.insert(0, channelRow(60, seq: 3000));
+        w.inbox.insert(0, {
+          ...readableRow(channelRow(60, seq: 3000, unread: 1)),
+          'lastMessageAt': '2026-10-10T01:00:00Z',
+        });
         client.emit('thread:updated', {'threadChannelId': 'elsewhere'});
         await tester.pump(const Duration(milliseconds: 150));
         await tester.pump();

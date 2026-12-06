@@ -4,6 +4,7 @@
 // activity_incremental_work_test).
 
 import '../data/activity_object_rows.dart';
+import '../data/activity_row_window.dart';
 import '../data/source_time_formatter.dart';
 import 'activity_day_groups.dart';
 import 'activity_surface_order.dart';
@@ -37,24 +38,23 @@ class ActivityShownRows {
     final shown = rows.every((row) => _supported(row) && !order.held(row))
         ? rows
         : rows.where((row) => _supported(row) && !order.held(row)).toList();
-    DateTime? previous;
-    var unreadable = false, sorted = true;
-    for (final row in shown) {
-      final at = order.sortTime(row);
-      if (at == null) {
-        unreadable = true;
-      } else if (unreadable || (previous != null && at.isAfter(previous))) {
-        sorted = false;
-        break;
-      } else {
-        previous = at;
-      }
+    final keys = [for (final row in shown) order.sortKey(row)];
+    var sorted = true;
+    for (var i = 1; sorted && i < keys.length; i++) {
+      sorted = compareActivitySortKeys(keys[i - 1], keys[i]) <= 0;
     }
     _base = rows;
     _revision = order.revision;
-    return _ordered = sorted
-        ? shown
-        : sortActivityRowsByTime(shown, timeOf: order.sortTime);
+    if (sorted) return _ordered = shown;
+    final indexed = [for (var i = 0; i < shown.length; i++) i]
+      ..sort((a, b) {
+        final byKey = compareActivitySortKeys(keys[a], keys[b]);
+        return byKey != 0 ? byKey : a - b;
+      });
+    final ordered = [for (final i in indexed) shown[i]];
+    return _ordered = _OrderedRows(ordered, [
+      for (final row in ordered) order.keyOf(row),
+    ]);
   }
 
   List<Map<String, dynamic>>? _groupRows;
@@ -104,4 +104,51 @@ class ActivityShownRows {
         ActivityDayGroup(day: e.key, label: e.value.label, rows: e.value.rows),
     ];
   }
+}
+
+/// Rows [ActivityShownRows.order] sorted, carrying the keys the order already
+/// read, so the list does not read every row again on each live message
+/// (activity_incremental_work_test).
+class _OrderedRows extends IndexedActivityRows {
+  _OrderedRows(this._rows, List<String?> keys) : rowKeys = _OrderedKeys(keys);
+  final List<Map<String, dynamic>> _rows;
+  @override
+  final ResourceRowKeys rowKeys;
+
+  @override
+  int get length => _rows.length;
+  @override
+  set length(int _) => throw UnsupportedError('Read-only rows');
+  @override
+  Map<String, dynamic> operator [](int index) => _rows[index];
+  @override
+  void operator []=(int index, Map<String, dynamic> value) =>
+      throw UnsupportedError('Read-only rows');
+}
+
+class _OrderedKeys extends ResourceRowKeys {
+  _OrderedKeys(this._keys);
+  final List<String?> _keys;
+  late final _unique = () {
+    final index = <String, int>{}, repeated = <String>{};
+    for (var i = 0; i < _keys.length; i++) {
+      final key = _keys[i];
+      if (key != null && index.putIfAbsent(key, () => i) != i) {
+        repeated.add(key);
+      }
+    }
+    return index..removeWhere((key, _) => repeated.contains(key));
+  }();
+
+  @override
+  int? uniqueIndexOf(String key) => _unique[key];
+  @override
+  int get length => _keys.length;
+  @override
+  set length(int _) => throw UnsupportedError('Read-only keys');
+  @override
+  String? operator [](int index) => _keys[index];
+  @override
+  void operator []=(int index, String? value) =>
+      throw UnsupportedError('Read-only keys');
 }
