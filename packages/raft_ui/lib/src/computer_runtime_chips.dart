@@ -100,25 +100,25 @@ class RaftRuntimeUpdateComputerChip extends StatelessWidget {
 /// The Detected runtimes chips: [detected] and [updateComputer] always,
 /// [notInstalled] only after "Show all supported". The toggle shows whenever
 /// there is a runtime to reveal.
-class RaftRuntimeChipsRow extends StatefulWidget {
+class RaftRuntimeChipsRow extends StatelessWidget {
   const RaftRuntimeChipsRow({
     super.key,
     required this.detected,
     required this.updateComputer,
     required this.notInstalled,
+    required this.showAll,
+    required this.onShowAll,
     this.footer,
   });
   final List<Widget> detected, updateComputer, notInstalled;
 
+  /// "Show all supported" is on: [notInstalled] shows. The owner keeps it
+  /// (Web reads what Install offers only then); [onShowAll] toggles it.
+  final bool showAll;
+  final VoidCallback onShowAll;
+
   /// A full-width line under the chips (Web RuntimeInstallOutcome `w-full`).
   final Widget? footer;
-
-  @override
-  State<RaftRuntimeChipsRow> createState() => _RaftRuntimeChipsRowState();
-}
-
-class _RaftRuntimeChipsRowState extends State<RaftRuntimeChipsRow> {
-  bool showAll = false;
 
   @override
   Widget build(BuildContext context) {
@@ -128,10 +128,10 @@ class _RaftRuntimeChipsRowState extends State<RaftRuntimeChipsRow> {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        ...widget.detected,
-        ...widget.updateComputer,
-        if (showAll) ...widget.notInstalled,
-        if (widget.notInstalled.isNotEmpty)
+        ...detected,
+        ...updateComputer,
+        if (showAll) ...notInstalled,
+        if (notInstalled.isNotEmpty)
           // The link is one line: a narrow row at a large text size shrinks
           // it rather than overflowing.
           FittedBox(
@@ -145,12 +145,12 @@ class _RaftRuntimeChipsRowState extends State<RaftRuntimeChipsRow> {
               textStyle: raftCssText.merge(
                 RaftTypography.body(t, size: 12, line: 16),
               ),
-              onPressed: () => setState(() => showAll = !showAll),
+              onPressed: onShowAll,
             ),
           ),
       ],
     );
-    final footer = widget.footer;
+    final footer = this.footer;
     if (footer == null) return chips;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

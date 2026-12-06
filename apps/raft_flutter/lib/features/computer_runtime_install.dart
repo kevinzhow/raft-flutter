@@ -272,8 +272,9 @@ RaftRuntimeInstallSteps runtimeInstallSteps(
 /// RuntimeInstallDialog for a [RuntimeInstallConfirm] (the exact commands
 /// before anything runs; Install is pink: it does a thing) or a
 /// [RuntimeInstallManual] (the steps to run by hand; Close only). True only
-/// when the person pressed Install.
-Future<bool?> showRuntimeInstallDialog(
+/// when the person pressed Install. The opener keeps the route to close it
+/// when its Computer is no longer the one shown.
+RaftDialogRoute<bool> runtimeInstallDialogRoute(
   BuildContext context, {
   required RuntimeInstallFor planned,
   required String computer,
@@ -287,9 +288,15 @@ Future<bool?> showRuntimeInstallDialog(
     RuntimeInstallManual(:final steps, :final plan) => (steps, plan.source),
     _ => (const <String>[], null),
   };
-  return RaftConfirmDialog.show(
-    context,
-    RaftConfirmDialog(
+  // RaftConfirmDialog.show's route.
+  return RaftDialogRoute<bool>(
+    dismissible: false,
+    motionDuration: Duration.zero,
+    capturedThemes: InheritedTheme.capture(
+      from: context,
+      to: Navigator.of(context, rootNavigator: true).context,
+    ),
+    builder: (_) => RaftConfirmDialog(
       surfaceKey: const ValueKey('runtime-install-dialog'),
       title: raftFormat(
         context,
@@ -387,6 +394,13 @@ class _ComputerRuntimeChipsState extends State<ComputerRuntimeChips> {
   late RuntimeAuthClient client;
   RuntimeInstallState state = const RuntimeInstallIdle();
 
+  /// "Show all supported": the not-installed chips are shown, and only then
+  /// is Install read for (Web MachineRuntimeChips `showAll`).
+  bool showAll = false;
+
+  /// The open RuntimeInstallDialog; closed when its Computer goes.
+  RaftDialogRoute<bool>? dialog;
+
   /// Bumped on a change of subject and on dispose: an answer for an earlier
   /// one is dropped.
   int subject = 0;
@@ -404,9 +418,13 @@ class _ComputerRuntimeChipsState extends State<ComputerRuntimeChips> {
   @override
   void didUpdateWidget(ComputerRuntimeChips old) {
     super.didUpdateWidget(old);
-    if (old.serverId != widget.serverId || old.machineId != widget.machineId) {
+    if (!identical(old.controller, widget.controller) ||
+        old.serverId != widget.serverId ||
+        old.machineId != widget.machineId) {
       subject++;
       state = const RuntimeInstallIdle();
+      showAll = false;
+      _closeDialog();
       _watch();
     } else if (old.canView != widget.canView ||
         old.notInstalled.isEmpty != widget.notInstalled.isEmpty) {
@@ -417,16 +435,28 @@ class _ComputerRuntimeChipsState extends State<ComputerRuntimeChips> {
   @override
   void dispose() {
     subject++;
+    _closeDialog();
     authWatch.dispose();
     super.dispose();
+  }
+
+  /// Removes this row's own dialog (never whichever route is now on top),
+  /// after the frame: the Navigator may be building.
+  void _closeDialog() {
+    final route = dialog;
+    dialog = null;
+    if (route?.isActive != true) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route!.isActive) route.navigator?.removeRoute(route);
+    });
   }
 
   void _changed() {
     if (mounted) setState(() {});
   }
 
-  /// Install is offered by the runtime-auth read; read only where there is
-  /// a not-installed runtime and the viewer may see it.
+  /// Install is offered by the runtime-auth read; read only once the
+  /// not-installed runtimes are shown and the viewer may see them.
   void _watch() {
     client = runtimeAuthClientOf(w);
     authWatch.start(
@@ -436,6 +466,7 @@ class _ComputerRuntimeChipsState extends State<ComputerRuntimeChips> {
       enabled:
           widget.canView &&
           widget.serverId.isNotEmpty &&
+          showAll &&
           widget.notInstalled.isNotEmpty,
     );
   }
@@ -482,11 +513,17 @@ class _ComputerRuntimeChipsState extends State<ComputerRuntimeChips> {
     if (planned is! RuntimeInstallConfirm && planned is! RuntimeInstallManual) {
       return;
     }
-    final confirmed = await showRuntimeInstallDialog(
+    final route = dialog = runtimeInstallDialogRoute(
       context,
       planned: planned as RuntimeInstallFor,
       computer: computer,
     );
+    final bool? confirmed;
+    try {
+      confirmed = await Navigator.of(context, rootNavigator: true).push(route);
+    } finally {
+      if (identical(dialog, route)) dialog = null;
+    }
     if (!current()) return _abandon(ticket);
     if (planned is! RuntimeInstallConfirm || confirmed != true) {
       _set(const RuntimeInstallIdle());
@@ -597,6 +634,11 @@ class _ComputerRuntimeChipsState extends State<ComputerRuntimeChips> {
     detected: widget.detected,
     updateComputer: widget.updateComputer,
     notInstalled: [for (final r in widget.notInstalled) _notInstalledChip(r)],
+    showAll: showAll,
+    onShowAll: () {
+      setState(() => showAll = !showAll);
+      _watch();
+    },
     footer: _outcome(),
   );
 }

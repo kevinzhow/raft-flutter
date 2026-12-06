@@ -6585,14 +6585,22 @@
         "owner": "W45-07-08",
         "reason": "Web RuntimeInstallSteps: the plan's commands and the vendor's page, drawn by RaftRuntimeInstallSteps."
       },
-      "apps/raft_flutter/lib/features/computer_runtime_install.dart#function:showRuntimeInstallDialog": {
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#function:runtimeInstallDialogRoute": {
         "role": "entry_composition",
         "familyRefs": [
           "dialog",
           "button"
         ],
         "owner": "W45-07-08",
-        "reason": "Web RuntimeInstallDialog: the shared confirm dialog with the exact commands before anything runs, or the steps to run by hand with Close."
+        "reason": "Web RuntimeInstallDialog: the route of the shared confirm dialog with the exact commands before anything runs, or the steps to run by hand with Close."
+      },
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#method:_ComputerRuntimeChipsState.install": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-07-08",
+        "reason": "useRuntimeInstall start/confirm: reads the plan, opens RuntimeInstallDialog and keeps its route so the dialog closes when the page moves to another Computer; runs the installer only on confirm."
       },
       "packages/raft_ui/lib/src/computer_runtime_install.dart#class:RaftRuntimeInstallChip": {
         "role": "entry_composition",
@@ -45966,6 +45974,12 @@
         "owner": "WP-COMP2 runtime chips",
         "reason": "Source census candidate (WP-COMP2 Computer page runtime chips, MachineRuntimeChips); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "packages/raft_ui/lib/src/computer_runtime_chips.dart#method:RaftRuntimeChipsRow.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-08",
+        "reason": "Web MachineRuntimeChips: the detected and update chips, the not-installed ones while its owner's Show all supported is on, and the outcome line under them."
+      },
       "packages/raft_ui/lib/src/computer_runtime_chips.dart#class:RaftRuntimeChipsRow": {
         "role": "unresolved",
         "familyRefs": [],
@@ -45978,25 +45992,7 @@
         "owner": "WP-COMP2 runtime chips",
         "reason": "Source census candidate (WP-COMP2 Computer page runtime chips, MachineRuntimeChips); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computer_runtime_chips.dart#class:_RaftRuntimeChipsRowState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "WP-COMP2 runtime chips",
-        "reason": "Source census candidate (WP-COMP2 Computer page runtime chips, MachineRuntimeChips); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/computer_runtime_chips.dart#method:RaftRuntimeChipsRow.createState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "WP-COMP2 runtime chips",
-        "reason": "Source census candidate (WP-COMP2 Computer page runtime chips, MachineRuntimeChips); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/computer_runtime_chips.dart#method:RaftRuntimeUpdateComputerChip.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "WP-COMP2 runtime chips",
-        "reason": "Source census candidate (WP-COMP2 Computer page runtime chips, MachineRuntimeChips); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/computer_runtime_chips.dart#method:_RaftRuntimeChipsRowState.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-COMP2 runtime chips",
@@ -57075,13 +57071,14 @@
       }
     },
     "entries": {
-      "surface:apps/raft_flutter/lib/features/computer_runtime_install.dart#function:showRuntimeInstallDialog": {
+      "surface:apps/raft_flutter/lib/features/computer_runtime_install.dart#method:_ComputerRuntimeChipsState.install": {
         "owner": "W45-07-08",
         "kind": "surface_factory",
         "mountStatus": "source_reviewed",
         "reason": "Install on a not-installed runtime's card (or a tap on its chip on a phone), once the Computer's install plan arrives, mounts the install confirmation or the manual steps; source review only.",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/computer_runtime_install.dart#function:showRuntimeInstallDialog"
+          "apps/raft_flutter/lib/features/computer_runtime_install.dart#method:_ComputerRuntimeChipsState.install",
+          "apps/raft_flutter/lib/features/computer_runtime_install.dart#function:runtimeInstallDialogRoute"
         ]
       },
       "surface:apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openAllow": {

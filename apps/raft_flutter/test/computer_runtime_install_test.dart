@@ -25,9 +25,17 @@ class _Workspace extends FixtureWorkspace {
   /// POST answers by path suffix.
   final answers = <String, FutureOr<Object?> Function()>{};
 
+  /// GET …/runtime-auth reads.
+  int authReads = 0;
+
   @override
-  Future<dynamic> query(String path, {Map<String, dynamic>? query}) async =>
-      path.endsWith('/runtime-auth') ? view : super.query(path, query: query);
+  Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
+    if (!path.endsWith('/runtime-auth')) {
+      return super.query(path, query: query);
+    }
+    authReads++;
+    return view;
+  }
 
   @override
   Future<dynamic> command(String method, String path, {dynamic data}) async {
@@ -41,13 +49,13 @@ class _Workspace extends FixtureWorkspace {
   bool posted(String suffix) => posts.any((p) => p.$1.endsWith(suffix));
 }
 
-Map<String, dynamic> machine({String id = 'c'}) => {
+Map<String, dynamic> machine({String id = 'c', bool claude = true}) => {
   'id': id,
   'name': 'build-box',
   'isComputer': true,
   'status': 'online',
   'computerVersion': '1.4.0',
-  'runtimes': ['claude'],
+  'runtimes': [if (claude) 'claude'],
   'computerAttachedByCurrentUser': true,
 };
 
@@ -323,6 +331,104 @@ void main() {
     await settle(t, 10);
     expect(key('runtime-install-dialog'), findsNothing);
     expect(w.posted('/runtimes/codex/install'), isFalse);
+  });
+
+  testWidgets('the dialog closes when the page moves to another Computer, '
+      'and nothing runs', (t) async {
+    final id = ValueNotifier('c');
+    await mount(t, machineId: id);
+    w.answers['/runtimes/codex/install-plan'] = () => _plan;
+    await pressInstall(t);
+    expect(key('runtime-install-dialog'), findsOneWidget);
+    id.value = 'd';
+    await settle(t, 10);
+    expect(key('runtime-install-dialog'), findsNothing);
+    expect(w.posted('/runtimes/codex/install'), isFalse);
+  });
+
+  testWidgets('Install is read for only once "Show all supported" shows the '
+      'not-installed runtimes (Web MachineRuntimeChips)', (t) async {
+    final client = FixtureClient();
+    w = _Workspace(client)..view = _offering();
+    addTearDown(() async {
+      w.dispose();
+      await client.stream.close();
+      await client.dispose();
+    });
+    await w.entityDirectory.preload();
+    t.view.physicalSize = const Size(900, 1800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    // No detected runtime: no usage chip reads runtime-auth either.
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+        home: Scaffold(
+          body: ComputerDetailPanel(
+            controller: w,
+            machine: machine(claude: false),
+          ),
+        ),
+      ),
+    );
+    await settle(t, 8);
+    expect(w.authReads, 0);
+    await showAll(t);
+    expect(w.authReads, greaterThan(0));
+    expect(key('machine-runtime-install-codex'), findsNothing);
+    await t.tap(key('machine-runtime-chip-codex'));
+    await settle(t);
+    expect(key('machine-runtime-install-codex'), findsOneWidget);
+  });
+
+  testWidgets('another workspace on the same Computer id reads its own '
+      'runtime-auth', (t) async {
+    final first = FixtureClient(), second = FixtureClient();
+    final a = _Workspace(first)..view = _offering();
+    final b = _Workspace(second)..view = _offering(install: false);
+    addTearDown(() async {
+      a.dispose();
+      b.dispose();
+      for (final c in [first, second]) {
+        await c.stream.close();
+        await c.dispose();
+      }
+    });
+    await a.entityDirectory.preload();
+    await b.entityDirectory.preload();
+    t.view.physicalSize = const Size(900, 1800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final current = ValueNotifier<_Workspace>(a);
+    addTearDown(current.dispose);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+        home: Scaffold(
+          body: ValueListenableBuilder<_Workspace>(
+            valueListenable: current,
+            builder: (_, w, _) =>
+                ComputerDetailPanel(controller: w, machine: machine()),
+          ),
+        ),
+      ),
+    );
+    await settle(t, 8);
+    await showAll(t);
+    await t.tap(key('machine-runtime-chip-codex'));
+    await settle(t);
+    expect(key('machine-runtime-install-codex'), findsOneWidget);
+    await t.tapAt(Offset.zero);
+    await settle(t);
+
+    current.value = b;
+    await settle(t, 8);
+    expect(b.authReads, 0);
+    await showAll(t);
+    expect(b.authReads, greaterThan(0));
+    await t.tap(key('machine-runtime-chip-codex'));
+    await settle(t);
+    expect(key('machine-runtime-install-codex'), findsNothing);
   });
 
   for (final scale in [1.0, 3.1]) {

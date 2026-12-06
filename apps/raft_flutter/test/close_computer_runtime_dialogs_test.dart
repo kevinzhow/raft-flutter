@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:raft_flutter/data/runtime_auth.dart';
 import 'package:raft_flutter/features/computer_runtime_install.dart';
 import 'package:raft_flutter/features/computer_runtime_limit_reset_dialog.dart';
@@ -56,17 +57,19 @@ void main() {
       size,
       RaftConfirmDialog,
       (context, w) => unawaited(
-        showRuntimeInstallDialog(
-          context,
-          planned: const RuntimeInstallConfirm(
-            'codex',
-            'Codex CLI',
-            RuntimeInstallRunnablePlan(
-              steps: ['curl -fsSL https://example.test/install.sh | sh'],
-              source: 'https://example.test/docs',
+        Navigator.of(context, rootNavigator: true).push(
+          runtimeInstallDialogRoute(
+            context,
+            planned: const RuntimeInstallConfirm(
+              'codex',
+              'Codex CLI',
+              RuntimeInstallRunnablePlan(
+                steps: ['curl -fsSL https://example.test/install.sh | sh'],
+                source: 'https://example.test/docs',
+              ),
             ),
+            computer: 'build-box',
           ),
-          computer: 'build-box',
         ),
       ),
     ),
