@@ -357,7 +357,7 @@ abstract final class TapTargetRegistry {
     TapContainer('activity-saved-rows', 'features/saved_page_rows.dart', [
       'RaftConversationCard',
     ], 'tap_target_matrix_test.dart (Saved rows); saved_page_w24_test.dart'),
-    TapContainer('search-rows', 'features/resource_search.dart', [
+    TapContainer('search-rows', 'features/search_entity_row.dart', [
       'RaftSearchResultSurface',
     ], 'desktop_preview_single_location_test.dart'),
     TapContainer('search-everywhere', 'features/search_sections.dart', [

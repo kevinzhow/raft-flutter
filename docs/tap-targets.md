@@ -284,7 +284,7 @@ chips). The rest are OK or SAME.
 | task-discussion | `lib/features/task_surface.dart` | RaftChatView | task_discussion_navigation_test.dart (mounted profiles and links) |
 | public-server | `lib/features/public_server_view.dart` | RaftMessageTile, RaftThreadRepliesBadge | public_server_view_test.dart (reply badge opens the thread) |
 | activity-saved-rows | `lib/features/saved_page_rows.dart` | RaftConversationCard | tap_target_matrix_test.dart (Saved rows); saved_page_w24_test.dart |
-| search-rows | `lib/features/resource_search.dart` | RaftSearchResultSurface | desktop_preview_single_location_test.dart |
+| search-rows | `lib/features/search_entity_row.dart` | RaftSearchResultSurface | desktop_preview_single_location_test.dart |
 | search-everywhere | `lib/features/search_sections.dart` | RaftSearchResultSurface | channel_search_keep_test.dart |
 | search-artifact-rows | `lib/features/search_app_results.dart` | RaftSearchResultSurface | search_app_groups_test.dart |
 | image-export | `lib/features/message_image_export.dart` | RaftMessageTile | inert by design: off-screen render for the exported image |
