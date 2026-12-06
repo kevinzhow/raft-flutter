@@ -235,7 +235,8 @@ def action(testid):
             [{'type': 'tap', 'key': testid}, {'type': 'wait', 'ms': 400}])
 
 
-SHEET = ('[data-testid="channel-overflow-sheet"]', 'channel-overflow-sheet')
+# Web 1.45 replaced the overflow sheet with the Details panel (desktop side card, phone page).
+SHEET = ('[data-testid="channel-details"]', 'channel-overflow-sheet')
 CONFIRM = ('[data-slot="dialog-content"]', 'channel-settings-confirm-dialog')
 UNSAVED = ('[data-testid="channel-overflow-unsaved-prompt"]', 'channel-overflow-unsaved-prompt')
 
@@ -270,7 +271,7 @@ def add(platform, state, title, channel_id, *, role='owner', guest=False, route_
             'capture': {'selector': selector, 'crop': 'element', 'contract': 'component-bounds',
                         'interactions': [*OPEN, *extra], 'androidInteractions': [*OPEN_A, *extra_android],
                         'androidKey': android_key},
-            'reactPathHint': 'packages/web/src/components/channel/ChannelOverflowMenu.tsx + EditChannelDialog.tsx',
+            'reactPathHint': 'packages/web/src/components/channel/ChannelDetailsSurface.tsx + ChannelOverflowMenu.tsx',
             'androidCaseHint': f"apps/raft_flutter/test/parity/cases/ext_channel_settings.dart '{platform}.{state}'",
             'tolerance': {'pixelRatio': 0.02, 'layoutDp': 1, 'ignoreAntialiasing': True},
         }
