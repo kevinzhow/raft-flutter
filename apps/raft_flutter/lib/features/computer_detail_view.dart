@@ -16,6 +16,7 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
 import 'agent_runtime_labels.dart'
     show RuntimeDeprecatedHereState, runtimeLabelWithStatus;
+import 'agent_avatar_projection.dart' show agentStatusWordActivity;
 import 'agent_metadata_projection.dart';
 
 import 'package:url_launcher/url_launcher.dart';
@@ -242,6 +243,12 @@ String computerAgentActivityText(
           translate: translate,
         );
 }
+
+/// The activity a Computer's agent row lights its dot with (Web
+/// MachineAgentRow `StatusDot runningWorkers`): working through its Workers
+/// lights busy, as working does.
+String computerAgentDotActivity(Map a, {DateTime? now}) =>
+    agentStatusWordActivity(agentRowAmbientDisplay(a, now: now));
 
 // ------------------------------------------------------------------ panel
 
@@ -755,7 +762,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
             name: agentRowName(a),
             avatarUrl: a['avatarUrl'] as String?,
             subtitle: _agentSubtitle(context, a),
-            activity: agentRowAmbientDisplay(a).activity,
+            activity: computerAgentDotActivity(a),
             activityText: computerAgentActivityText(a),
           ),
       ],

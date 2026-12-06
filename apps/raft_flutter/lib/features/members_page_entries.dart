@@ -86,6 +86,7 @@ class MembersAgentColumns extends StatelessWidget {
     this.header = false,
     this.statusDot,
     this.computerDot,
+    this.statusTitle,
   });
 
   final List<String> labels;
@@ -93,6 +94,10 @@ class MembersAgentColumns extends StatelessWidget {
   final Widget? subtitle;
   final bool header;
   final RaftStatusDot? statusDot, computerDot;
+
+  /// The status word's whole sentence on hover ("Working through 2
+  /// Workers" under "Working…"); null when the word says it all.
+  final String? statusTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +121,7 @@ class MembersAgentColumns extends StatelessWidget {
         3 => computerDot,
         _ => null,
       };
+      final title = statusTitle;
       final content = index == 0
           ? RaftCssText(
               label,
@@ -124,13 +130,16 @@ class MembersAgentColumns extends StatelessWidget {
               style: RaftPanelText.caption(tokens),
             )
           : RaftListRowMeta(label);
+      final shown = index == 0 && title != null
+          ? RaftTooltip(message: title, child: content)
+          : content;
       return dot == null
-          ? content
+          ? shown
           : Row(
               spacing: RaftSpace.x2,
               children: [
                 dot,
-                Flexible(child: content),
+                Flexible(child: shown),
               ],
             );
     }
@@ -183,6 +192,7 @@ class MemberDirectoryEntry extends StatelessWidget {
     this.facts = const [],
     this.statusDot,
     this.computerDot,
+    this.statusTitle,
     this.runtimeLine = false,
   });
 
@@ -196,6 +206,9 @@ class MemberDirectoryEntry extends StatelessWidget {
   final bool runtimeLine;
   final List<String> facts;
   final RaftStatusDot? statusDot, computerDot;
+
+  /// [MembersAgentColumns.statusTitle].
+  final String? statusTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -353,6 +366,7 @@ class MemberDirectoryEntry extends StatelessWidget {
                   labels: facts,
                   statusDot: statusDot,
                   computerDot: computerDot,
+                  statusTitle: statusTitle,
                   name: identity(),
                   subtitle: identity(folded: true),
                 ),

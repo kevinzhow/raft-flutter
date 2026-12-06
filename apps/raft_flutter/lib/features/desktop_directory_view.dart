@@ -10,7 +10,8 @@ import '../data/workspace_entity_directory.dart';
 import 'desktop_navigation_policy.dart';
 import 'add_computer_dialog.dart';
 import 'agent_avatar_projection.dart';
-import 'agent_metadata_projection.dart' show agentRowAmbientDisplay;
+import 'agent_metadata_projection.dart'
+    show agentDisplayText, agentRowAmbientDisplay;
 import 'agent_runtime_labels.dart' show runtimeLabelWithStatus;
 import 'agent_runtime_models.dart' show runtimeModelLabel;
 import 'computer_detail_view.dart'
@@ -253,12 +254,19 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
         );
     final runtime = value['runtime'] as String?;
     final model = value['model'] as String?;
-    final display = agent ? agentRowAmbientDisplay(value) : null;
+    final display = agent
+        ? agentRowAmbientDisplay(value, viewerServerId: w.server?.id)
+        : null;
     final machine = value['machineId'] is String
         ? w.entityDirectory.computer(value['machineId'] as String)
         : null;
     final computerOffline = machine?['status'] == 'offline';
-    final tone = switch (display?.activity) {
+    // Web MembersAgentList: working through its Workers reads "Working…"
+    // with the busy light; the sentence is the cell's title.
+    final workersBusy =
+        !computerOffline && display != null && agentBusyThroughWorkers(display);
+    final activity = display == null ? null : agentStatusWordActivity(display);
+    final tone = switch (activity) {
       _ when computerOffline => RaftActivityTone.offline,
       'working' => RaftActivityTone.working,
       'thinking' => RaftActivityTone.thinking,
@@ -276,6 +284,13 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
       onMenu: mayMessage ? (at) => openMenu(at, target, value) : null,
       runtimeLine: runtimeLine,
       statusDot: agent ? RaftStatusDot(activity: tone) : null,
+      statusTitle: workersBusy
+          ? agentDisplayText(
+              display,
+              translate: (source, values) =>
+                  raftFormat(context, source, values),
+            )
+          : null,
       computerDot: machine == null
           ? null
           : RaftStatusDot(
@@ -288,7 +303,7 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
           raftText(
             context,
             (computerOffline ? 'Computer offline' : display!.heldText) ??
-                switch (display?.activity) {
+                switch (activity) {
                   'offline' => 'Offline',
                   'working' => 'Working…',
                   'thinking' => 'Thinking…',

@@ -4,13 +4,21 @@
 // presence only, never the count.
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/agent_token_usage.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/data/workspace_entity_directory.dart';
 import 'package:raft_flutter/features/agent_avatar_projection.dart';
 import 'package:raft_flutter/features/agent_metadata_projection.dart';
 import 'package:raft_flutter/features/agent_status_state.dart';
 import 'package:raft_flutter/features/channel_members.dart';
+import 'package:raft_flutter/features/computer_detail_view.dart'
+    show computerAgentDotActivity;
+import 'package:raft_flutter/features/desktop_directory_view.dart';
+import 'package:raft_flutter/features/desktop_navigation_policy.dart';
+import 'package:raft_flutter/features/members_usage_table.dart';
 import 'package:raft_flutter/features/message_agent_presentation.dart';
 import 'package:raft_flutter/features/message_reference_directory.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -34,6 +42,27 @@ const online = <String, dynamic>{
   'activity': 'online',
   'activityDetailKind': 'idle',
 };
+
+class _DirectoryClient extends RaftClient {
+  _DirectoryClient()
+    : super(
+        origin: 'https://fixture.invalid',
+        sessionStore: MemorySessionStore(),
+      ) {
+    user = RaftRecord({'id': 'self'});
+    selectServer('s');
+  }
+  final stream = StreamController<RaftEvent>.broadcast(sync: true);
+  @override
+  Stream<RaftEvent> get events => stream.stream;
+  @override
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async =>
+      path == '/agents'
+      ? [
+          {...online, 'runningWorkers': 2},
+        ]
+      : [];
+}
 
 void main() {
   group('display state', () {
@@ -357,5 +386,122 @@ void main() {
         expect(shown(), RaftPresence.online);
       },
     );
+  });
+  // Web MembersAgentList (Status column and Usage table) and MachineAgentRow:
+  // working only through its Workers reads "Working…" with the busy light,
+  // the whole sentence its title; a Computer's agent row lights busy beside
+  // "Working through 2 Workers".
+  group('members and Computer rows', () {
+    Iterable<RaftActivityTone?> dots(WidgetTester t, Finder row) => t
+        .widgetList<RaftStatusDot>(
+          find.descendant(of: row, matching: find.byType(RaftStatusDot)),
+        )
+        .map((dot) => dot.activity);
+
+    test('a Computer\'s agent row lights busy', () {
+      expect(
+        computerAgentDotActivity({...online, 'runningWorkers': 2}),
+        'working',
+      );
+      expect(computerAgentDotActivity(online), 'online');
+      expect(
+        computerAgentDotActivity({
+          ...online,
+          'activity': 'thinking',
+          'runningWorkers': 2,
+        }),
+        'thinking',
+      );
+    });
+
+    testWidgets('the Members page Status column', (t) async {
+      final client = _DirectoryClient();
+      final w = WorkspaceController(client)
+        ..server = RaftRecord({'id': 's', 'role': 'owner'});
+      addTearDown(() async {
+        w.dispose();
+        await client.stream.close();
+        await client.dispose();
+      });
+      t.view.physicalSize = const Size(1400, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: DesktopDirectoryView(controller: w, onSelected: (_) {}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('members-tab-agent')));
+      await t.pumpAndSettle();
+      final row = find.byKey(const ValueKey('desktop-directory-agent-a'));
+      expect(
+        find.descendant(of: row, matching: find.text('Working…')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.text('Online')),
+        findsNothing,
+      );
+      expect(dots(t, row).first, RaftActivityTone.working);
+      expect(find.byTooltip('Working through 2 Workers'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('the Members Usage table', (t) async {
+      final entry = (
+        target: const DesktopContentTarget(DesktopContentKind.agent, 'a'),
+        record: <String, dynamic>{...online, 'runningWorkers': 2},
+        name: 'niko',
+        handle: 'niko',
+        matches: (String _) => true,
+      );
+      t.view.physicalSize = const Size(1400, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: CustomScrollView(
+              slivers: [
+                MembersUsageTable(
+                  groups: [
+                    ('', [entry]),
+                  ],
+                  report: AgentUsageReport.parse({
+                    'from': '2026-12-01',
+                    'to': '2026-12-07',
+                    'as_of': '2026-12-07T00:00:00Z',
+                    'rows': [],
+                    'agents': [
+                      {'agent_id': 'a'},
+                    ],
+                  }),
+                  period: AgentUsagePeriod.week,
+                  selectedDay: null,
+                  withCacheReads: false,
+                  total: null,
+                  visibleCount: 1,
+                  origin: 'https://fixture.invalid',
+                  onOpen: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Working…'), findsOneWidget);
+      expect(find.text('Online'), findsNothing);
+      final table = find.byType(MembersUsageTable);
+      expect(dots(t, table), everyElement(RaftActivityTone.working));
+      expect(dots(t, table), isNotEmpty);
+      expect(find.byTooltip('Working through 2 Workers'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
   });
 }

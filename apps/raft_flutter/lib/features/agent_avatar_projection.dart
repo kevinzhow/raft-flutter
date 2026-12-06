@@ -46,6 +46,12 @@ bool agentBusyThroughWorkers(AgentAmbientDisplay display) =>
     display.activity != 'thinking' &&
     agentAvatarActivity(display) == RaftAvatarActivity.working;
 
+/// Web `membersStatusWordActivity`: the activity a status word and its light
+/// say. Working only through its Workers says "Working…" with the busy light
+/// (the whole sentence, "Working through 2 Workers", is the title).
+String agentStatusWordActivity(AgentAmbientDisplay display) =>
+    agentBusyThroughWorkers(display) ? 'working' : display.activity;
+
 /// Web `activityPresence`: online with its Workers working is busy.
 RaftAvatarActivity agentAvatarActivity(AgentAmbientDisplay display) =>
     switch (display.activity) {

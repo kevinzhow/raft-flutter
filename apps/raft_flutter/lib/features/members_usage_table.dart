@@ -5,7 +5,10 @@ import 'package:intl/intl.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/agent_token_usage.dart';
-import 'agent_metadata_projection.dart' show agentRowAmbientDisplay;
+import 'agent_avatar_projection.dart'
+    show agentBusyThroughWorkers, agentStatusWordActivity;
+import 'agent_metadata_projection.dart'
+    show agentDisplayText, agentRowAmbientDisplay;
 import 'agent_runtime_labels.dart' show runtimeDisplayNameOf;
 import 'agent_runtime_models.dart' show runtimeModelLabel;
 import 'icu_message.dart';
@@ -347,13 +350,26 @@ class _MembersUsageTableState extends State<MembersUsageTable> {
                       final modelName = record['model'] as String?;
                       final description = record['description'] as String?;
                       final ambient = agentRowAmbientDisplay(record);
-                      final (tone, statusLabel) = switch (ambient.activity) {
+                      final workersBusy = agentBusyThroughWorkers(ambient);
+                      final (
+                        tone,
+                        statusLabel,
+                      ) = switch (agentStatusWordActivity(ambient)) {
                         'working' => (RaftActivityTone.working, 'Working…'),
                         'thinking' => (RaftActivityTone.thinking, 'Thinking…'),
                         'offline' => (RaftActivityTone.offline, 'Offline'),
                         'error' => (RaftActivityTone.error, 'Error'),
                         _ => (RaftActivityTone.online, 'Online'),
                       };
+                      final statusWord = RaftCssText(
+                        raftText(context, ambient.heldText ?? statusLabel),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tokens.scale(
+                          RaftTypeScale.caption,
+                          color: tokens.ui.foregroundMuted,
+                        ),
+                      );
                       final model = modelName == null
                           ? '—'
                           : runtimeModelLabel(runtime ?? '', modelName);
@@ -410,18 +426,17 @@ class _MembersUsageTableState extends State<MembersUsageTable> {
                               size: RaftStatusDotSize.sm,
                             ),
                             Expanded(
-                              child: RaftCssText(
-                                raftText(
-                                  context,
-                                  ambient.heldText ?? statusLabel,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: tokens.scale(
-                                  RaftTypeScale.caption,
-                                  color: tokens.ui.foregroundMuted,
-                                ),
-                              ),
+                              child: workersBusy
+                                  // The whole sentence under "Working…".
+                                  ? RaftTooltip(
+                                      message: agentDisplayText(
+                                        ambient,
+                                        translate: (source, values) =>
+                                            raftFormat(context, source, values),
+                                      ),
+                                      child: statusWord,
+                                    )
+                                  : statusWord,
                             ),
                           ],
                         ),
