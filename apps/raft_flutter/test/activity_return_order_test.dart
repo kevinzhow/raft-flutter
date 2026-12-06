@@ -758,6 +758,27 @@ void main() {
     });
   }
 
+  for (final width in [390.0, 1440.0]) {
+    testWidgets('${width.toInt()}px at the top, a row that moves with no input '
+        'grows into place', (tester) async {
+      final rig = _Rig(tester, width: width);
+      await rig.mount();
+      int growing(String key) => find
+          .ancestor(
+            of: find.byKey(ValueKey('activity-$key')),
+            matching: find.byType(SizeTransition),
+          )
+          .evaluate()
+          .length;
+      final still = growing('channel-c1');
+      await rig.live('c3', 11, minute: 1);
+      expect(rig.order().first, 'channel-c3');
+      expect(growing('channel-c3'), still + 1);
+      await tester.pumpAndSettle();
+      expect(rig.order().first, 'channel-c3');
+    });
+  }
+
   // The pill counts every row that lands above the row the reader holds, not
   // only the rows above the previous first row.
   testWidgets('away from the top, a row that turns unread with an earlier '

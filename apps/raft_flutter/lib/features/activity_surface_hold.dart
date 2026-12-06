@@ -39,11 +39,12 @@ class _ActivitySurfaceHoldState extends State<ActivitySurfaceHold> {
   final _pointers = <int>{};
   bool _scrolling = false;
   Timer? _settle;
+  bool _animates = true;
 
   @override
   void initState() {
     super.initState();
-    widget.order.holding = false;
+    _bind(widget.order);
   }
 
   @override
@@ -51,6 +52,7 @@ class _ActivitySurfaceHoldState extends State<ActivitySurfaceHold> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.order, widget.order)) {
       _release(oldWidget.order);
+      _bind(widget.order);
       _sync();
     }
   }
@@ -62,11 +64,28 @@ class _ActivitySurfaceHoldState extends State<ActivitySurfaceHold> {
     super.dispose();
   }
 
+  void _bind(ActivitySurfaceOrder order) {
+    order
+      ..holding = false
+      ..arrivals = _arrivals;
+  }
+
   /// The list stops holding [order]: its held moves apply now, so none waits
   /// for input on a list that is gone and lands later under the reader.
-  static void _release(ActivitySurfaceOrder order) {
+  void _release(ActivitySurfaceOrder order) {
     order.holding = false;
+    if (order.arrivals == _arrivals) order.arrivals = () => false;
     order.flush();
+  }
+
+  /// Moved rows grow into place when the reader is at the top.
+  bool _arrivals() {
+    if (!mounted || !_animates) return false;
+    final scroll = widget.controller;
+    return scroll == null ||
+        !scroll.hasClients ||
+        scroll.positions.length != 1 ||
+        raftNearTop(scroll.position);
   }
 
   void _sync() {
@@ -85,16 +104,7 @@ class _ActivitySurfaceHoldState extends State<ActivitySurfaceHold> {
   void _apply() {
     _sync();
     if (!mounted || !widget.order.hasPending) return;
-    final scroll = widget.controller;
-    final top =
-        scroll == null ||
-        !scroll.hasClients ||
-        scroll.positions.length != 1 ||
-        raftNearTop(scroll.position);
-    final moved = widget.order.flush();
-    if (top && !MediaQuery.disableAnimationsOf(context)) {
-      widget.order.arriving.addAll(moved);
-    }
+    widget.order.flush();
     widget.onFlush();
   }
 
@@ -112,24 +122,27 @@ class _ActivitySurfaceHoldState extends State<ActivitySurfaceHold> {
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: (event) {
-      _pointers.add(event.pointer);
-      _active();
-    },
-    onPointerUp: (event) {
-      _pointers.remove(event.pointer);
-      _active();
-    },
-    onPointerCancel: (event) {
-      _pointers.remove(event.pointer);
-      _active();
-    },
-    child: NotificationListener<ScrollNotification>(
-      onNotification: _scrolled,
-      child: widget.child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    _animates = !MediaQuery.disableAnimationsOf(context);
+    return Listener(
+      onPointerDown: (event) {
+        _pointers.add(event.pointer);
+        _active();
+      },
+      onPointerUp: (event) {
+        _pointers.remove(event.pointer);
+        _active();
+      },
+      onPointerCancel: (event) {
+        _pointers.remove(event.pointer);
+        _active();
+      },
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _scrolled,
+        child: widget.child,
+      ),
+    );
+  }
 }
 
 /// A row that moved to the top while the reader was there grows into place

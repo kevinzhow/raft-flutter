@@ -6,6 +6,7 @@
 // read, a reply, a reaction or a refetch never move it.
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../data/resource_row_reconcile.dart' show activityItemKey;
 import 'activity_day_groups.dart';
@@ -69,8 +70,22 @@ class ActivitySurfaceOrder {
   bool holding = false;
 
   /// Rows that moved while the reader was at the top, each animated into place
-  /// once (ActivityRowArrival).
+  /// by ActivityRowArrival in the frame that moves it; cleared after that
+  /// frame, so a row built later (scrolled to, filtered in) does not.
   final arriving = <String>{};
+
+  /// Whether rows that move now grow into place (ActivitySurfaceHold: the list
+  /// is at the top and animates).
+  bool Function() arrivals = _never;
+  static bool _never() => false;
+
+  void _arrive(Set<String> moved) {
+    if (moved.isEmpty || !arrivals()) return;
+    if (arriving.isEmpty) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => arriving.clear());
+    }
+    arriving.addAll(moved);
+  }
 
   /// Starts over for another principal, server or role ([viewer] is the
   /// principal's user id).
@@ -104,6 +119,7 @@ class ActivitySurfaceOrder {
       if (at != null && (floor == null || at.isBefore(floor))) floor = at;
     }
     var changed = false;
+    final moved = <String>{};
     for (final row in rows) {
       final facts = _of(row);
       final key = facts.key, at = facts.at, unread = facts.unread;
@@ -131,6 +147,7 @@ class ActivitySurfaceOrder {
         _pending.remove(key);
         _surfaced[key] = next;
         changed = true;
+        if (!appended) moved.add(key);
       }
     }
     // Unheld, no move waits: one held before (the list closed under a
@@ -142,6 +159,7 @@ class ActivitySurfaceOrder {
       changed = true;
     }
     if (changed) _revision++;
+    _arrive(moved);
   }
 
   /// Learns the rows of [rows] that are read, from a source other than the
@@ -166,6 +184,7 @@ class ActivitySurfaceOrder {
     _pending.clear();
     _observed = null;
     _revision++;
+    _arrive(moved);
     return moved;
   }
 
