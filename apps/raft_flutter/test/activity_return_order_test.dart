@@ -129,6 +129,59 @@ List<Map<String, dynamic>> _rows() => [
 /// no window it accepts carries c2, while the list's fifty rows reach it.
 List<Map<String, dynamic>> _pagedRows() => [..._longRows(), ..._rows()];
 
+/// A row whose read state is the server's own: [read] is the cursor it knows
+/// and [frontier] the newest activity in that cursor's seq domain, which a
+/// partial read or a reply-less thread leaves past the seq the row displays.
+Map<String, dynamic> _withReadState(
+  Map<String, dynamic> row, {
+  required int read,
+  required int frontier,
+  int version = 1,
+}) => {
+  ...row,
+  'readState': {
+    'kind': 'present',
+    'maxReadSeq': '$read',
+    'readStateVersion': version,
+    'latestActivity': {
+      'messageId': '${row['channelId']}-m$frontier',
+      'seq': '$frontier',
+    },
+  },
+};
+
+/// c1 read above c2 unread: the pair the read-ledger cases below start from.
+List<Map<String, dynamic>> _ledgerRows() => [
+  _channel('c1', 50, 9),
+  _channel('c2', 30, 7, unread: 1),
+];
+
+/// [_ledgerRows] with c2 read through 29 and a reply at 31 it has not read,
+/// above the seq 30 it displays: a read at 30 is a partial read.
+List<Map<String, dynamic>> _partialReadRows() => [
+  _ledgerRows()[0],
+  _withReadState(_channel('c2', 30, 7, unread: 2), read: 29, frontier: 31),
+];
+
+/// [_ledgerRows] with a joint conversation in place of c2: its
+/// `latestActivitySeq` is this server's display seq while its read cursor is
+/// the canonical storage server's, so the two never compare (Web
+/// `applyDoneEvent` answers `joint` rather than compare them).
+List<Map<String, dynamic>> _jointRows() => [
+  _ledgerRows()[0],
+  _joint(_channel('j1', 10, 7, unread: 1), read: 500, frontier: 501),
+];
+
+Map<String, dynamic> _joint(
+  Map<String, dynamic> row, {
+  required int read,
+  required int frontier,
+  int version = 1,
+}) => {
+  ..._withReadState(row, read: read, frontier: frontier, version: version),
+  'channelType': 'joint',
+};
+
 /// Thirty read channels a minute apart, newest first, for a list that scrolls.
 List<Map<String, dynamic>> _longRows() => [
   for (var i = 0; i < 30; i++)
@@ -822,6 +875,97 @@ void main() {
       expect((await rig.watch()).last.first, 'channel-c2');
     });
   }
+
+  // A read ledger cursor past the row it is compared with does not make the
+  // row read: these are the three rows where it proves nothing, each of which
+  // the order must leave where the reader left it.
+  testWidgets('1440px a row the server still lists unread at the ledger\'s '
+      'cursor stays in place', (tester) async {
+    final rig = _Rig(tester, width: 1440, rows: _ledgerRows);
+    await rig.mount();
+    expect(rig.order(), ['channel-c1', 'channel-c2']);
+    // A second message in c2: it stays in place (#396).
+    await rig.live('c2', 31, minute: 5);
+    expect((await rig.watch()).last, ['channel-c1', 'channel-c2']);
+    // The server lists c2 unread at that message with a cursor through it:
+    // read on another device, the count not projected yet, and the answer's
+    // own version owns the cursor (activityUnreadCountOwnsCursor).
+    rig.served = [
+      _ledgerRows()[0],
+      _withReadState(
+        {..._channel('c2', 31, 10, unread: 1), 'lastMessageAt': _at(10, 5)},
+        read: 31,
+        frontier: 31,
+        version: 2,
+      ),
+    ];
+    await rig.push('rooms:joined', {});
+    await rig.settle();
+    await rig.push('read_state:updated', {
+      'serverId': 's1',
+      'scopeId': 'c2',
+      'maxReadSeq': 31,
+      'readStateVersion': 2,
+      'unreadCount': 1,
+    });
+    expect((await rig.watch()).last, ['channel-c1', 'channel-c2']);
+  });
+
+  testWidgets('1440px a joint conversation, whose seqs are this server\'s '
+      'display domain, takes no cursor', (tester) async {
+    final rig = _Rig(tester, width: 1440, rows: _jointRows);
+    await rig.mount();
+    expect(rig.order(), ['channel-c1', 'channel-j1']);
+    // The canonical storage server read it through 500; the row displays 10.
+    await rig.push('read_state:updated', {
+      'serverId': 's1',
+      'scopeId': 'j1',
+      'maxReadSeq': 500,
+      'readStateVersion': 2,
+      'unreadCount': 1,
+    });
+    await rig.frames();
+    // A second unread message in it, display seq 11.
+    await rig.live('j1', 11, minute: 5);
+    rig.served = [
+      _ledgerRows()[0],
+      _joint(
+        {..._channel('j1', 11, 10, unread: 2), 'lastMessageAt': _at(10, 5)},
+        read: 500,
+        frontier: 502,
+      ),
+    ];
+    await rig.push('rooms:joined', {});
+    expect((await rig.watch()).last, ['channel-c1', 'channel-j1']);
+  });
+
+  testWidgets('1440px a partial read short of the row\'s read-state frontier '
+      'moves nothing', (tester) async {
+    final rig = _Rig(tester, width: 1440, rows: _partialReadRows);
+    await rig.mount();
+    expect(rig.order(), ['channel-c1', 'channel-c2']);
+    // Read through 30: the reply at 31 is still unread.
+    await rig.push('read_state:updated', {
+      'serverId': 's1',
+      'scopeId': 'c2',
+      'maxReadSeq': 30,
+      'readStateVersion': 2,
+      'unreadCount': 1,
+    });
+    await rig.frames();
+    await rig.live('c2', 32, minute: 5);
+    rig.served = [
+      _ledgerRows()[0],
+      _withReadState(
+        {..._channel('c2', 32, 10, unread: 2), 'lastMessageAt': _at(10, 5)},
+        read: 30,
+        frontier: 32,
+        version: 2,
+      ),
+    ];
+    await rig.push('rooms:joined', {});
+    expect((await rig.watch()).last, ['channel-c1', 'channel-c2']);
+  });
 
   for (final width in [390.0, 1440.0]) {
     testWidgets('${width.toInt()}px under the Unread filter, a row read '
