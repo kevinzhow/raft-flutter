@@ -23,6 +23,7 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
 import 'agent_archive_requests.dart';
 import 'agent_activity_pane.dart';
+import 'agent_workers_view.dart' show WorkersPanel;
 import 'agent_recent_activity.dart';
 import 'agent_apps_view.dart';
 import 'agent_diagnostic_info.dart';
@@ -38,6 +39,7 @@ import 'agent_migration_section.dart';
 import 'agent_chat_peer.dart';
 import 'agent_computer_offline_card.dart';
 import 'agent_profile_rules.dart';
+import 'conversation_worker_state.dart' show WorkerV1Flag;
 import 'agent_task_open.dart';
 import 'agent_skills_section.dart';
 export 'agent_skills_section.dart' show AgentSkillsSection;
@@ -329,6 +331,17 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
   bool get _canManage => widget.canManage && !_bounded;
   bool get _canViewPrivate => widget.canViewPrivate && !_bounded;
   bool get _canControlRuntime => widget.canControlRuntime && !_bounded;
+
+  /// Web 1.45 `workersPanel`: with worker_v1 on, an agent on a Computer can
+  /// hand conversations to Workers (an external one never has any).
+  WorkersPanel? get _workersPanel =>
+      !WorkerV1Flag.of(widget.controller).enabled || a['runtime'] == 'external'
+      ? null
+      : WorkersPanel(
+          parentHandle: '${a['name'] ?? ''}',
+          canStop: _canControlRuntime && a['deletedAt'] == null,
+          computerOffline: isAgentComputerOffline(a, widget.machines),
+        );
 
   /// Web `agentRuntimeControls` for this agent: no Start or Restart / Reset
   /// while its Computer is offline, Stop stays unless a person stopped it.
@@ -853,20 +866,24 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           _ => null,
         },
       ),
-      AgentDetailTab.activity => AgentActivityPane(
-        key: ValueKey('agent-activity-pane-$agentId'),
-        controller: w,
-        agentId: agentId,
-        machineId: a['machineId'] as String?,
-        activity: _display.activity,
-        activityText: _statusText(context),
-        initialEntries: widget.initialTrajectoryLog,
-        onOpenComputer: widget.actions.onOpenComputer,
-        onOpenTask: (channelId, number) =>
-            openAgentActivityTask(context, w, channelId, number),
-        canStopSubagents: canStopSubagentsOf(
-          agent: a,
-          controlAgentRuntime: _canControlRuntime,
+      AgentDetailTab.activity => ListenableBuilder(
+        listenable: WorkerV1Flag.of(w),
+        builder: (context, _) => AgentActivityPane(
+          key: ValueKey('agent-activity-pane-$agentId'),
+          controller: w,
+          agentId: agentId,
+          machineId: a['machineId'] as String?,
+          activity: _display.activity,
+          activityText: _statusText(context),
+          initialEntries: widget.initialTrajectoryLog,
+          onOpenComputer: widget.actions.onOpenComputer,
+          onOpenTask: (channelId, number) =>
+              openAgentActivityTask(context, w, channelId, number),
+          canStopSubagents: canStopSubagentsOf(
+            agent: a,
+            controlAgentRuntime: _canControlRuntime,
+          ),
+          workers: _workersPanel,
         ),
       ),
       AgentDetailTab.chat => AgentChatTab(
