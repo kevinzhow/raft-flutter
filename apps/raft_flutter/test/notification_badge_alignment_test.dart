@@ -722,7 +722,7 @@ void main() {
       },
     );
 
-    test('a notification without a seq closes too; another server\'s frame or a malformed one does nothing', () async {
+    test('a notification without a seq closes only on an unbounded retract; another server\'s frame or a malformed one does nothing', () async {
       final r = await rig();
       await r.alert('c1', 1);
       await r.alert('c3', 1, seq: 2);
@@ -737,7 +737,11 @@ void main() {
       );
       await r.settle();
       expect(r.service.liveUnread, {'c1': 1, 'c3': 1});
+      // Web closeGroupNotifications: a bounded retract cannot tell whether
+      // a notification of unknown seq shows a read message.
       await r.retract('c1', throughSeq: 3);
+      expect(r.service.liveUnread, {'c1': 1, 'c3': 1});
+      await r.retract('c1');
       await r.retract('c3', throughSeq: 2, serverId: 's2');
       expect(r.service.liveUnread, {'c3': 1});
       await r.retract('c3', throughSeq: 2);
