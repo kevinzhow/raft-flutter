@@ -113,6 +113,7 @@ class NotificationReconciler {
     unawaited(
       notifications.retractConversation(
         p['conversationId'] as String,
+        server: p['serverId'] as String,
         throughSeq: throughSeq,
       ),
     );
