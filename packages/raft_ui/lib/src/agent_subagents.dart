@@ -1,7 +1,9 @@
 // Web v1.24 components/agent/AgentActivityLog.tsx, the Subagents view of the
 // Activity tab: the state chip, the Running / Ended list of subagent rows and
-// the detail head with its description list. Presentation only: the host folds
-// the activity into groups and owns the stop command.
+// the detail head with its description list; and Web 1.45 AgentWorkerRows.tsx
+// / AgentWorkerTimeline.tsx, the Workers rows that view lists first with
+// worker_v1 on. Presentation only: the host folds the activity into groups,
+// reads the Workers and owns the stop commands.
 import 'package:flutter/material.dart';
 
 import 'icons.dart';
@@ -19,6 +21,7 @@ import 'space.dart';
 import 'system_inset.dart' show raftScrollPadding;
 import 'theme.dart';
 import 'tokens/tokens.dart';
+import 'tooltip.dart' show RaftTooltip;
 
 /// `SUBAGENT_STATE_CHIP`: the badge family and the light of a subagent state.
 enum RaftSubagentChipTone { busy, success, warning, muted }
@@ -88,28 +91,21 @@ class RaftSubagentRowData {
   final Widget chip;
 }
 
-/// `SubagentsList`: Running then Ended, each a heading with its count over a
-/// group of rows, and the "recent activity only" caption under them.
-class RaftSubagentsList extends StatelessWidget {
-  const RaftSubagentsList({
+/// `SubagentGroupHeading` (and Web 1.45 `WorkersHeading`): a presence light,
+/// the group's name and its count.
+class RaftSubagentGroupHeading extends StatelessWidget {
+  const RaftSubagentGroupHeading({
     super.key,
-    required this.running,
-    required this.ended,
-    required this.runningLabel,
-    required this.endedLabel,
-    required this.footer,
-    required this.onOpen,
+    required this.label,
+    required this.count,
+    required this.busy,
   });
-  final List<RaftSubagentRowData> running, ended;
-  final String runningLabel, endedLabel, footer;
-  final ValueChanged<String> onOpen;
+  final String label;
+  final int count;
+  final bool busy;
 
-  Widget _heading(
-    BuildContext context,
-    String label,
-    int count, {
-    required bool busy,
-  }) {
+  @override
+  Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     return Padding(
       // `px-1 pb-1.5 pt-3`
@@ -138,6 +134,108 @@ class RaftSubagentsList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Where a [RaftSubagentsCaption] sits: under the list (`px-1 pt-3`), under a
+/// group heading (`px-1 pb-1`: why there are no rows, how old they are),
+/// under a group of rows (`px-1 pt-1.5`), alone in a [RaftSubagentSection]
+/// (`inline`), or under a timeline in one (`pt-3`).
+enum RaftSubagentsCaptionPlacement {
+  footer,
+  underHeading,
+  underGroup,
+  inline,
+  underTimeline,
+}
+
+/// A note of the list (`Text.Sans size="caption" variant="note"`, `block
+/// px-1`).
+class RaftSubagentsCaption extends StatelessWidget {
+  const RaftSubagentsCaption(
+    this.text, {
+    super.key,
+    this.placement = RaftSubagentsCaptionPlacement.footer,
+  });
+  final String text;
+  final RaftSubagentsCaptionPlacement placement;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    return Padding(
+      padding: switch (placement) {
+        RaftSubagentsCaptionPlacement.footer => const EdgeInsets.fromLTRB(
+          4,
+          12,
+          4,
+          0,
+        ),
+        RaftSubagentsCaptionPlacement.underHeading => const EdgeInsets.fromLTRB(
+          4,
+          0,
+          4,
+          4,
+        ),
+        RaftSubagentsCaptionPlacement.underGroup => const EdgeInsets.fromLTRB(
+          4,
+          6,
+          4,
+          0,
+        ),
+        RaftSubagentsCaptionPlacement.inline => EdgeInsets.zero,
+        RaftSubagentsCaptionPlacement.underTimeline => const EdgeInsets.only(
+          top: 12,
+        ),
+      },
+      child: RaftCssText(
+        text,
+        style: t.scale(
+          RaftTypeScale.caption,
+          weight: FontWeight.w400,
+          color: t.ui.foregroundMuted,
+        ),
+      ),
+    );
+  }
+}
+
+/// A band of the detail under its facts (`px-(--surface-inset) py-3
+/// max-md:px-4`): a timeline, or the note that it is still loading.
+class RaftSubagentSection extends StatelessWidget {
+  const RaftSubagentSection({super.key, required this.child});
+  final Widget child;
+
+  static const _padding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
+
+  /// The same band around a sliver (a long timeline in a scroll view).
+  static Widget sliver({Key? key, required Widget sliver}) =>
+      SliverPadding(key: key, padding: _padding, sliver: sliver);
+
+  @override
+  Widget build(BuildContext context) =>
+      Padding(padding: _padding, child: child);
+}
+
+/// `SubagentsList`: Running then Ended, each a heading with its count over a
+/// group of rows, and the "recent activity only" caption under them. Web 1.45
+/// `WorkersList` puts the agent's Workers groups first ([leading]) and shows
+/// the caption only under runtime sub-agents ([footer] null: none).
+class RaftSubagentsList extends StatelessWidget {
+  const RaftSubagentsList({
+    super.key,
+    required this.running,
+    required this.ended,
+    required this.runningLabel,
+    required this.endedLabel,
+    required this.footer,
+    required this.onOpen,
+    this.leading = const [],
+  });
+  final List<RaftSubagentRowData> running, ended;
+  final String runningLabel, endedLabel;
+  final String? footer;
+  final ValueChanged<String> onOpen;
+  final List<Widget> leading;
 
   Widget _group(List<RaftSubagentRowData> rows) => RaftListRowGroup(
     children: [
@@ -166,35 +264,95 @@ class RaftSubagentsList extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return ListView(
-      key: const ValueKey('subagents-list'),
-      padding: raftScrollPadding(
-        context,
-        const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      ),
-      children: [
-        if (running.isNotEmpty) ...[
-          _heading(context, runningLabel, running.length, busy: true),
-          _group(running),
-        ],
-        if (ended.isNotEmpty) ...[
-          _heading(context, endedLabel, ended.length, busy: false),
-          _group(ended),
-        ],
-        Padding(
-          // `block px-1 pt-3`
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-          child: RaftCssText(
-            footer,
-            style: t.scale(
-              RaftTypeScale.caption,
-              weight: FontWeight.w400,
-              color: t.ui.foregroundMuted,
-            ),
-          ),
+  Widget build(BuildContext context) => ListView(
+    key: const ValueKey('subagents-list'),
+    padding: raftScrollPadding(
+      context,
+      const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    ),
+    children: [
+      ...leading,
+      if (running.isNotEmpty) ...[
+        RaftSubagentGroupHeading(
+          label: runningLabel,
+          count: running.length,
+          busy: true,
         ),
+        _group(running),
+      ],
+      if (ended.isNotEmpty) ...[
+        RaftSubagentGroupHeading(
+          label: endedLabel,
+          count: ended.length,
+          busy: false,
+        ),
+        _group(ended),
+      ],
+      if (footer != null) RaftSubagentsCaption(footer!),
+    ],
+  );
+}
+
+/// Web 1.45 `WorkerRow` / `RecentWorkerRow`: one Worker, its facts on the
+/// second line after an optional [mark]. [onOpen] opens its timeline (the
+/// whole row; [trailing], its Stop, stays its own target); [meta] is the time
+/// a recent row ended, and an opening recent row has a chevron.
+class RaftWorkerRow extends StatelessWidget {
+  const RaftWorkerRow({
+    super.key,
+    required this.title,
+    required this.facts,
+    this.mark,
+    this.markWarning = false,
+    this.meta,
+    this.metaTooltip,
+    this.onOpen,
+    this.openLabel,
+    this.trailing,
+    this.chevron = false,
+  });
+  final String title, facts;
+  final String? mark, meta, metaTooltip, openLabel;
+  final bool markWarning, chevron;
+  final VoidCallback? onOpen;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final time = meta;
+    return RaftListRow(
+      interactive: onOpen != null,
+      onPressed: onOpen,
+      semanticLabel: openLabel,
+      children: [
+        const RaftListRowIcon(RaftGlyph.bot),
+        RaftListRowBody(
+          children: [
+            RaftListRowTop(
+              children: [
+                RaftListRowTitle(title, localize: false),
+                if (time != null)
+                  metaTooltip == null
+                      ? RaftListRowMeta(time)
+                      : RaftTooltip(
+                          message: metaTooltip!,
+                          child: RaftListRowMeta(time),
+                        ),
+              ],
+            ),
+            RaftListRowBottom(
+              children: [
+                RaftListRowDescription(
+                  facts,
+                  mark: mark,
+                  markWarning: markWarning,
+                ),
+              ],
+            ),
+          ],
+        ),
+        ?trailing,
+        if (chevron) const RaftListRowChevron(),
       ],
     );
   }
@@ -211,12 +369,21 @@ class RaftSubagentDetailHead extends StatelessWidget {
     required this.onBack,
     this.stopLabel,
     this.onStop,
+    this.trailing,
+    this.mono = false,
   });
   final String title, backLabel;
   final Widget chip;
   final VoidCallback onBack;
   final String? stopLabel;
   final VoidCallback? onStop;
+
+  /// In place of the Stop button (Web 1.45 `WorkerStopControl`, its own
+  /// confirmation).
+  final Widget? trailing;
+
+  /// The title in the mono face (a Worker and its conversation).
+  final bool mono;
 
   @override
   Widget build(BuildContext context) {
@@ -255,6 +422,7 @@ class RaftSubagentDetailHead extends StatelessWidget {
                       style: t.scale(
                         RaftTypeScale.headline,
                         weight: FontWeight.w600,
+                        mono: mono,
                         color: t.ui.foreground,
                       ),
                     ),
@@ -263,6 +431,7 @@ class RaftSubagentDetailHead extends StatelessWidget {
                 ],
               ),
             ),
+            ?trailing,
             if (stopLabel != null && onStop != null)
               RaftButton(
                 key: const ValueKey('subagent-stop'),
