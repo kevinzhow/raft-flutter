@@ -1,0 +1,170 @@
+// The order of the Activity list. Intentional divergence from Web (Kevin,
+// #396): Web sorts by each row's last activity (`sortInboxRowsByTime`), so a
+// row moves whenever any message lands in it, including the reader's own reply
+// and a server answer that lags a live message. Here a row's place is the
+// moment it last turned from read to unread: more messages in an unread row, a
+// read, a reply, a reaction or a refetch never move it.
+
+import 'package:flutter/foundation.dart';
+
+import '../data/resource_row_reconcile.dart' show activityItemKey;
+import 'activity_day_groups.dart';
+
+/// Where each Activity row sorts, for one workspace identity. Lives beside the
+/// workspace, so leaving the list for a conversation and coming back keeps the
+/// order. Not persisted: a cold start begins from the server's order.
+class _RowFacts {
+  _RowFacts(Map<String, dynamic> row)
+    : key = activityItemKey(row),
+      at = activityRowTime(row),
+      unread = (row['unreadCount'] as num? ?? 0) > 0,
+      sender = row['latestActivitySenderId'] ?? row['lastMessageSenderId'];
+  final String? key;
+  final DateTime? at;
+  final bool unread;
+
+  /// Who wrote the row's newest activity.
+  final Object? sender;
+}
+
+class ActivitySurfaceOrder {
+  ActivitySurfaceOrder._();
+
+  /// Read once per row map: rows are replaced, not changed, when they change.
+  static final _facts = Expando<_RowFacts>();
+  static _RowFacts _of(Map<String, dynamic> row) =>
+      _facts[row] ??= _RowFacts(row);
+
+  static final _owners = Expando<ActivitySurfaceOrder>();
+  static ActivitySurfaceOrder of(Object workspace) =>
+      _owners[workspace] ??= ActivitySurfaceOrder._();
+
+  Object? _identity;
+
+  /// The reader: their own message never surfaces a row, even when an answer
+  /// that predates their read still counts the row unread.
+  String? _viewer;
+
+  /// The time each row sorts by: when it first appeared, or when it last went
+  /// from read to unread.
+  final _surfaced = <String, DateTime>{};
+
+  /// Whether each row was unread when last observed.
+  final _unread = <String, bool>{};
+
+  /// Moves held while the reader touches or scrolls the list.
+  final _pending = <String, DateTime>{};
+
+  List<Map<String, dynamic>>? _observed;
+  bool _observedHeld = false;
+
+  /// Bumped whenever a row's sort time changes.
+  int get revision => _revision;
+  int _revision = 0;
+
+  bool get hasPending => _pending.isNotEmpty;
+
+  /// The reader is touching or scrolling the list (ActivitySurfaceHold):
+  /// moves wait for [flush].
+  bool holding = false;
+
+  /// Rows that moved while the reader was at the top, each animated into place
+  /// once (ActivityRowArrival).
+  final arriving = <String>{};
+
+  /// Starts over for another principal, server or role ([viewer] is the
+  /// principal's user id).
+  void bind(Object? identity, {required String? viewer}) {
+    if (identity == _identity) return;
+    _identity = identity;
+    _viewer = viewer;
+    _surfaced.clear();
+    _unread.clear();
+    _pending.clear();
+    arriving.clear();
+    _observed = null;
+    _revision++;
+  }
+
+  /// Learns the accepted [rows]. A row seen for the first time sorts by its
+  /// activity time (so a cold start keeps the server's order); a row that
+  /// turns from read to unread sorts by the time of that activity. While
+  /// [holding], such moves wait for [flush], except a new row that lands
+  /// below every row already listed (the next page).
+  void observe(List<Map<String, dynamic>> rows) {
+    final hold = holding;
+    if (identical(rows, _observed) && hold == _observedHeld) return;
+    _observed = rows;
+    _observedHeld = hold;
+    DateTime? floor;
+    for (final row in rows) {
+      final key = _of(row).key;
+      final at = key == null ? null : _surfaced[key];
+      if (at != null && (floor == null || at.isBefore(floor))) floor = at;
+    }
+    var changed = false;
+    for (final row in rows) {
+      final facts = _of(row);
+      final key = facts.key, at = facts.at, unread = facts.unread;
+      if (key == null || at == null) continue;
+      final wasUnread = _unread[key];
+      _unread[key] = unread;
+      final known = _surfaced[key];
+      final DateTime next;
+      if (known == null) {
+        next = at;
+      } else if (wasUnread == false &&
+          unread &&
+          at.isAfter(known) &&
+          facts.sender != _viewer) {
+        next = at;
+      } else {
+        // Read again before a held move applied: the reader has seen it.
+        if (!unread) _pending.remove(key);
+        continue;
+      }
+      final appended = known == null && (floor == null || !at.isAfter(floor));
+      if (hold && !appended) {
+        _pending[key] = next;
+      } else {
+        _pending.remove(key);
+        _surfaced[key] = next;
+        changed = true;
+      }
+    }
+    if (changed) _revision++;
+  }
+
+  /// Applies the held moves. Returns the keys of the rows that moved.
+  Set<String> flush() {
+    if (_pending.isEmpty) return const {};
+    final moved = _pending.keys.toSet();
+    _surfaced.addAll(_pending);
+    _pending.clear();
+    _observed = null;
+    _revision++;
+    return moved;
+  }
+
+  /// The time [row] sorts and groups by. Null for a new row held back (it
+  /// shows once the moves apply) and for a row with no readable time.
+  DateTime? sortTime(Map<String, dynamic> row) {
+    final facts = _of(row);
+    final key = facts.key;
+    if (key == null) return facts.at;
+    final at = _surfaced[key];
+    if (at != null) return at;
+    return _pending.containsKey(key) ? null : facts.at;
+  }
+
+  /// Whether [row] is a new row held back until the moves apply.
+  bool held(Map<String, dynamic> row) {
+    final key = _of(row).key;
+    return key != null &&
+        !_surfaced.containsKey(key) &&
+        _pending.containsKey(key);
+  }
+
+  @visibleForTesting
+  DateTime? surfacedAt(String key) => _surfaced[key];
+}
