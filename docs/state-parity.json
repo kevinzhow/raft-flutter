@@ -6557,6 +6557,48 @@
         "owner": "W45-10-06",
         "reason": "Web McpAppServerInformation for a member: MCP server, Sign-in and Category rows."
       },
+      "apps/raft_flutter/lib/features/search_composer_handoff.dart#class:SearchComposerHandoffTarget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_composer_handoff.dart#class:_SearchComposerHandoffTargetState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_composer_handoff.dart#method:SearchComposerHandoffTarget.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_composer_handoff.dart#method:_SearchComposerHandoffTargetState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_composer_handoff.dart#method:_SearchComposerHandoffTargetState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_composer_handoff.dart#method:_SearchComposerHandoffTargetState.take": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
       "packages/raft_ui/lib/src/mcp_app_tools.dart#class:RaftMcpAppTools": {
         "role": "entry_composition",
         "familyRefs": [
