@@ -1,0 +1,363 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:raft_client/raft_client.dart' show RaftApiException;
+
+import '../platform/attachment_files.dart';
+import '../platform/attachment_http.dart';
+import 'attachment_image_repository.dart';
+
+/// The download ended because it was cancelled (by the user, or because the
+/// account or server it belongs to is no longer the workspace's).
+class AttachmentDownloadCancelled implements Exception {
+  const AttachmentDownloadCancelled();
+}
+
+/// Waits between attempts after the network failed with no new byte. A byte
+/// received starts the sequence again.
+const attachmentDownloadRetryDelays = [
+  Duration(seconds: 1),
+  Duration(seconds: 2),
+  Duration(seconds: 4),
+  Duration(seconds: 8),
+  Duration(seconds: 15),
+  Duration(seconds: 15),
+  Duration(seconds: 15),
+  Duration(seconds: 15),
+];
+
+/// One attachment's original on its way into the attachment cache. It belongs
+/// to [AttachmentDownloads], not to a page: a surface listens to [progress]
+/// and [done] and stops listening when it goes, which does not stop the
+/// transfer. Only [cancel] or the end of its account and server scope do.
+class AttachmentDownload {
+  AttachmentDownload._();
+  final _token = CancelToken();
+  final _done = Completer<void>();
+
+  /// Bytes so far, throttled; the received count includes resumed bytes.
+  final progress = AttachmentTransfer();
+
+  /// Completes when the cache holds the file; fails with
+  /// [AttachmentDownloadCancelled] or the transfer's last error.
+  Future<void> get done => _done.future;
+
+  void cancel() {
+    if (!_token.isCancelled) _token.cancel('cancelled');
+  }
+}
+
+/// The app-level owner of attachment downloads, one per workspace
+/// (`AttachmentMedia`), so a transfer outlives every page that shows it.
+///
+/// A download is keyed by the account and server scope it started under and
+/// the attachment id: asking again joins it. It writes only into that scope's
+/// folder of the attachment cache, through [AttachmentDiskCache.fetchFile]
+/// (one writer per entry). The bytes so far stay in the cache's partial file,
+/// so a cut connection, a cancelled page or an app restart continues from
+/// the last byte with a Range request where the server allows it.
+class AttachmentDownloads extends ChangeNotifier {
+  AttachmentDownloads({
+    this.dio,
+    this.retryDelays = attachmentDownloadRetryDelays,
+  });
+
+  /// The storage client; the shared attachment client when null.
+  final Dio? dio;
+  final List<Duration> retryDelays;
+  final _running = <(AttachmentImageScope, String), AttachmentDownload>{};
+  bool _disposed = false;
+
+  /// The running download of [attachmentId] under [scope], if any.
+  AttachmentDownload? of(AttachmentImageScope scope, String attachmentId) =>
+      _running[(scope, attachmentId)];
+
+  /// Starts the download, or joins the one already running.
+  AttachmentDownload fetch({
+    required AttachmentImageScope scope,
+    required String attachmentId,
+    required AttachmentDiskCache cache,
+    required AttachmentImageStoreKey key,
+    required String filename,
+    int? expectedBytes,
+    required Future<String> Function({required bool refresh}) url,
+  }) {
+    final id = (scope, attachmentId);
+    final running = _running[id];
+    if (running != null) return running;
+    final download = AttachmentDownload._();
+    // Nobody may be waiting when it fails (every page left).
+    unawaited(download.done.then<void>((_) {}, onError: (Object _) {}));
+    if (_disposed) {
+      download.progress.dispose();
+      download._done.completeError(const AttachmentDownloadCancelled());
+      return download;
+    }
+    _running[id] = download;
+    unawaited(() async {
+      try {
+        final partial = await cache.partialFile(key, filename: filename);
+        if (partial == null) throw const AttachmentCacheUnavailable();
+        // Callers may be building (a preview's first load): listeners hear of
+        // the new download after this await, never inside the caller's frame.
+        if (!_disposed) notifyListeners();
+        final held = await cache.fetchFile(
+          key,
+          filename: filename,
+          expectedBytes: expectedBytes,
+          cancel: download._token,
+          onProgress: download.progress.report,
+          download: (destination, shared, report) async {
+            await resumeAttachmentDownload(
+              dio: dio ?? AttachmentHttp.shared,
+              url: url,
+              partial: partial,
+              cancel: shared,
+              onProgress: report,
+              retryDelays: retryDelays,
+            );
+            await partial.rename(destination.path);
+          },
+        );
+        if (held == null) throw const AttachmentDownloadCancelled();
+        held.release();
+        download.progress.flush();
+        download._done.complete();
+      } catch (error, trace) {
+        download._done.completeError(
+          download._token.isCancelled
+              ? const AttachmentDownloadCancelled()
+              : error,
+          trace,
+        );
+      } finally {
+        if (identical(_running[id], download)) _running.remove(id);
+        if (!_disposed) notifyListeners();
+        // Its listeners (cards, toasts) drop it on this notification.
+        download.progress.dispose();
+      }
+    }());
+    return download;
+  }
+
+  /// The workspace's scope is now [scope]: downloads of any other account,
+  /// server or session generation stop at once and write nothing more. Their
+  /// bytes so far stay in their own scope's folder (a purge removes them).
+  void synchronize(AttachmentImageScope scope) {
+    for (final entry in _running.entries.toList()) {
+      if (entry.key.$1 != scope) entry.value.cancel();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    for (final download in _running.values.toList()) {
+      download.cancel();
+    }
+    super.dispose();
+  }
+}
+
+/// What a partial download was validated by, kept beside it.
+typedef _Validators = ({int? total, String? validator});
+
+Future<_Validators?> _readValidators(File file) async {
+  try {
+    final value = jsonDecode(await file.readAsString());
+    if (value is! Map) return null;
+    final total = value['total'];
+    final validator = value['validator'];
+    return (
+      total: total is int && total > 0 ? total : null,
+      validator: validator is String && validator.isNotEmpty ? validator : null,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+final _contentRangePattern = RegExp(r'^bytes\s+(\d+)-(\d+)/(\d+|\*)$');
+
+/// `bytes 100-199/1000` → (100, 1000); the total is null for `/*`.
+({int start, int? total})? _contentRange(String? value) {
+  final match = _contentRangePattern.firstMatch(value?.trim() ?? '');
+  if (match == null) return null;
+  return (
+    start: int.parse(match[1]!),
+    total: match[3] == '*' ? null : int.parse(match[3]!),
+  );
+}
+
+/// The connection ended before the declared length arrived.
+class _Truncated implements Exception {
+  const _Truncated();
+}
+
+/// Downloads into [partial], continuing from its length when a validator file
+/// beside it says which response those bytes came from: `Range: bytes=N-`
+/// (and `If-Range` with the strong ETag or Last-Modified when the server sent
+/// one). Only a 206 whose `Content-Range` starts at N with the same total
+/// continues; a 200 or anything else starts over at byte 0, and a 416
+/// discards the bytes. A network failure is retried after [retryDelays] with a
+/// fresh signed URL ([url] with `refresh`), from the last byte written; a byte
+/// received resets the delays. Client errors other than an expired signature
+/// fail at once. [cancel] stops it between chunks; the partial stays.
+Future<void> resumeAttachmentDownload({
+  required Dio dio,
+  required Future<String> Function({required bool refresh}) url,
+  required File partial,
+  required CancelToken cancel,
+  required void Function(int received, int total) onProgress,
+  List<Duration> retryDelays = attachmentDownloadRetryDelays,
+}) async {
+  final validators = File('${partial.path}.json');
+  var refresh = false;
+  var attempt = 0;
+  Future<void> restart() async {
+    if (await partial.exists()) await partial.delete();
+    if (await validators.exists()) await validators.delete();
+  }
+
+  while (true) {
+    if (cancel.isCancelled) throw const AttachmentDownloadCancelled();
+    final known = await _readValidators(validators);
+    var offset = known != null && await partial.exists()
+        ? await partial.length()
+        : 0;
+    if (known?.total != null && offset > known!.total!) offset = 0;
+    try {
+      final address = await url(refresh: refresh);
+      if (cancel.isCancelled) throw const AttachmentDownloadCancelled();
+      final response = await dio.get<ResponseBody>(
+        AttachmentFiles.attachmentUri(address).toString(),
+        cancelToken: cancel,
+        options: Options(
+          responseType: ResponseType.stream,
+          receiveTimeout: const Duration(seconds: 45),
+          headers: {
+            if (offset > 0) 'range': 'bytes=$offset-',
+            if (offset > 0 && known?.validator != null)
+              'if-range': known!.validator,
+          },
+          validateStatus: (status) =>
+              status == 200 || status == 206 || status == 416,
+        ),
+      );
+      final body = response.data!.stream;
+      final status = response.statusCode;
+      final range = _contentRange(response.headers.value('content-range'));
+      final continues =
+          status == 206 &&
+          offset > 0 &&
+          range != null &&
+          range.start == offset &&
+          (known?.total == null || range.total == known!.total);
+      if (status == 416 || (status == 206 && !continues)) {
+        // Not a continuation of the bytes held: drop them and ask again.
+        unawaited(body.listen(null).cancel());
+        await restart();
+        if (attempt >= retryDelays.length) {
+          throw const FileSystemException('The download could not resume.');
+        }
+        attempt++;
+        continue;
+      }
+      final start = continues ? offset : 0;
+      final total = continues
+          ? range.total
+          : int.tryParse(response.headers.value('content-length') ?? '');
+      final etag = response.headers.value('etag');
+      final validator = etag != null && !etag.startsWith('W/')
+          ? etag
+          : response.headers.value('last-modified');
+      await validators.writeAsString(
+        jsonEncode({'total': total, 'validator': validator}),
+        flush: true,
+      );
+      final sink = await partial.open(
+        mode: start == 0 ? FileMode.write : FileMode.append,
+      );
+      var received = start;
+      var writing = Future<void>.value();
+      try {
+        onProgress(received, total ?? -1);
+        // Cancel ends the read at once, also while the connection is stalled
+        // (dio leaves a stream response open when its token is cancelled).
+        final read = Completer<void>();
+        void fail(Object error, [StackTrace? trace]) {
+          if (!read.isCompleted) read.completeError(error, trace);
+        }
+
+        late final StreamSubscription<Uint8List> chunks;
+        chunks = body.listen(
+          (chunk) {
+            chunks.pause();
+            writing = sink.writeFrom(chunk).then((_) {
+              received += chunk.length;
+              attempt = 0;
+              onProgress(received, total ?? -1);
+              chunks.resume();
+            }, onError: fail);
+          },
+          onError: fail,
+          onDone: () {
+            if (!read.isCompleted) read.complete();
+          },
+          cancelOnError: true,
+        );
+        unawaited(
+          cancel.whenCancel.then((_) {
+            unawaited(chunks.cancel());
+            fail(const AttachmentDownloadCancelled());
+          }),
+        );
+        try {
+          await read.future;
+        } finally {
+          await chunks.cancel();
+        }
+      } finally {
+        await writing.then<void>((_) {}, onError: (Object _) {});
+        await sink.close();
+      }
+      if (cancel.isCancelled) throw const AttachmentDownloadCancelled();
+      if (total != null && received != total) throw const _Truncated();
+      await validators.delete();
+      return;
+    } on AttachmentDownloadCancelled {
+      rethrow;
+    } on FileSystemException {
+      rethrow;
+    } catch (error) {
+      if (cancel.isCancelled ||
+          (error is RaftApiException && error.staleScope)) {
+        throw const AttachmentDownloadCancelled();
+      }
+      final status = switch (error) {
+        DioException(:final response) => response?.statusCode,
+        RaftApiException(:final status) => status,
+        _ => null,
+      };
+      // Storage refusing the signature means it lapsed; the API refusing to
+      // sign is an answer.
+      final expired = error is DioException && (status == 401 || status == 403);
+      if (status != null &&
+          status >= 400 &&
+          status < 500 &&
+          !expired &&
+          status != 408 &&
+          status != 429) {
+        rethrow;
+      }
+      if (attempt >= retryDelays.length) rethrow;
+      final delay = retryDelays[attempt++];
+      await Future.any([Future<void>.delayed(delay), cancel.whenCancel]);
+      // The signed URL lives five minutes: sign again after any failure.
+      refresh = true;
+    }
+  }
+}

@@ -1,0 +1,249 @@
+// #398: resumable attachment downloads (data layer).
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/attachment_downloads.dart';
+import 'package:raft_flutter/data/attachment_image_repository.dart';
+
+/// Answers with [respond] per request; records the Range headers.
+class _Host {
+  _Host._(this.server);
+  final HttpServer server;
+  final ranges = <String?>[];
+  late Future<void> Function(HttpRequest request, int index) respond;
+
+  static Future<_Host> start() async {
+    final host = _Host._(
+      await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
+    );
+    host.server.listen((request) async {
+      host.ranges.add(request.headers.value('range'));
+      await host.respond(request, host.ranges.length - 1);
+    });
+    return host;
+  }
+
+  String get url => 'http://127.0.0.1:${server.port}/blob';
+}
+
+final _body = Uint8List.fromList([for (var i = 0; i < 4000; i++) i % 253]);
+
+Future<void> _whole(HttpRequest request, {int status = 200}) async {
+  request.response
+    ..statusCode = status
+    ..headers.set('etag', '"e1"')
+    ..contentLength = _body.length
+    ..add(_body);
+  await request.response.close();
+}
+
+Future<void> _from(HttpRequest request, int start, {int? claimed}) async {
+  request.response
+    ..statusCode = 206
+    ..headers.set('etag', '"e1"')
+    ..headers.set(
+      'content-range',
+      'bytes ${claimed ?? start}-${_body.length - 1}/${_body.length}',
+    )
+    ..contentLength = _body.length - start
+    ..add(_body.sublist(start));
+  await request.response.close();
+}
+
+void main() {
+  late _Host host;
+  late Directory folder;
+  late File partial;
+  final dio = Dio();
+  const noWait = [Duration.zero, Duration.zero, Duration.zero];
+  setUpAll(() => HttpOverrides.global = null);
+
+  setUp(() async {
+    host = await _Host.start();
+    folder = await Directory.systemTemp.createTemp('raft-dl398-unit');
+    partial = File('${folder.path}/a.bin.raft-resume');
+  });
+  tearDown(() async {
+    await host.server.close(force: true);
+    await folder.delete(recursive: true);
+  });
+
+  /// A partial an earlier run (or app start) left: [bytes] of the body and
+  /// the validators it was fetched with.
+  Future<void> leave(int bytes) async {
+    await partial.writeAsBytes(_body.sublist(0, bytes));
+    await File(
+      '${partial.path}.json',
+    ).writeAsString(jsonEncode({'total': _body.length, 'validator': '"e1"'}));
+  }
+
+  Future<void> run({List<Duration> delays = noWait, CancelToken? cancel}) =>
+      resumeAttachmentDownload(
+        dio: dio,
+        url: ({required refresh}) async => host.url,
+        partial: partial,
+        cancel: cancel ?? CancelToken(),
+        onProgress: (_, _) {},
+        retryDelays: delays,
+      );
+
+  test(
+    'a partial left by an earlier run resumes with Range and If-Range',
+    () async {
+      await leave(1500);
+      host.respond = (request, _) async {
+        expect(request.headers.value('if-range'), '"e1"');
+        await _from(request, 1500);
+      };
+      await run();
+      expect(host.ranges, ['bytes=1500-']);
+      expect(await partial.readAsBytes(), _body);
+      expect(File('${partial.path}.json').existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'a server that ignores Range (200) restarts cleanly from byte 0',
+    () async {
+      await leave(1500);
+      host.respond = (request, _) => _whole(request);
+      await run();
+      expect(host.ranges, ['bytes=1500-']);
+      expect(await partial.readAsBytes(), _body);
+    },
+  );
+
+  test('a 206 that does not continue the held bytes starts over', () async {
+    await leave(1500);
+    host.respond = (request, index) =>
+        index == 0 ? _from(request, 1500, claimed: 1000) : _whole(request);
+    await run();
+    expect(host.ranges, ['bytes=1500-', null]);
+    expect(await partial.readAsBytes(), _body);
+  });
+
+  test('416 discards the held bytes and starts over', () async {
+    await leave(1500);
+    host.respond = (request, index) async {
+      if (index == 0) {
+        request.response
+          ..statusCode = 416
+          ..headers.set('content-range', 'bytes */${_body.length}');
+        await request.response.close();
+        return;
+      }
+      await _whole(request);
+    };
+    await run();
+    expect(host.ranges, ['bytes=1500-', null]);
+    expect(await partial.readAsBytes(), _body);
+  });
+
+  test(
+    'a lapsed signature (403) signs again; a missing file (404) fails',
+    () async {
+      var signed = 0;
+      host.respond = (request, index) async {
+        if (index == 0) {
+          request.response.statusCode = 403;
+          await request.response.close();
+          return;
+        }
+        await _whole(request);
+      };
+      await resumeAttachmentDownload(
+        dio: dio,
+        url: ({required refresh}) async {
+          signed++;
+          if (signed > 1) expect(refresh, isTrue);
+          return host.url;
+        },
+        partial: partial,
+        cancel: CancelToken(),
+        onProgress: (_, _) {},
+        retryDelays: noWait,
+      );
+      expect(signed, 2);
+      expect(await partial.readAsBytes(), _body);
+
+      host.ranges.clear();
+      await partial.delete();
+      host.respond = (request, _) async {
+        request.response.statusCode = 404;
+        await request.response.close();
+      };
+      await expectLater(run(), throwsA(isA<DioException>()));
+      expect(host.ranges, hasLength(1), reason: 'no retry of a 404');
+    },
+  );
+
+  test('cancel stops it and keeps the bytes so far', () async {
+    final cancel = CancelToken();
+    final gate = Completer<void>();
+    host.respond = (request, _) async {
+      request.response
+        // The first part must reach the client before the gate opens.
+        ..bufferOutput = false
+        ..headers.set('etag', '"e1"')
+        ..contentLength = _body.length
+        ..add(_body.sublist(0, 1000));
+      await request.response.flush();
+      await gate.future;
+      request.response.add(_body.sublist(1000));
+      await request.response.close();
+    };
+    var received = 0;
+    final running = resumeAttachmentDownload(
+      dio: dio,
+      url: ({required refresh}) async => host.url,
+      partial: partial,
+      cancel: cancel,
+      onProgress: (bytes, _) => received = bytes,
+      retryDelays: noWait,
+    );
+    while (received < 1000) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    cancel.cancel();
+    await expectLater(running, throwsA(isA<AttachmentDownloadCancelled>()));
+    gate.complete();
+    expect(await partial.length(), 1000);
+    expect(File('${partial.path}.json').existsSync(), isTrue);
+  });
+
+  test(
+    'the cache keeps a fresh partial across a restart, not a stale one',
+    () async {
+      final root = await Directory.systemTemp.createTemp('raft-dl398-cache');
+      addTearDown(() => root.delete(recursive: true));
+      final key = AttachmentImageStoreKey(
+        identity: AttachmentImageKey.identityOf('https://x.invalid', 'u', 's'),
+        channelId: 'c1',
+        entry: '["a","rev","file"]',
+      );
+      final first = AttachmentDiskCache(() async => root);
+      final fresh = (await first.partialFile(key, filename: 'a.bin'))!;
+      await fresh.writeAsBytes(_body.sublist(0, 100));
+      final staleKey = AttachmentImageStoreKey(
+        identity: key.identity,
+        channelId: 'c1',
+        entry: '["b","rev","file"]',
+      );
+      final stale = (await first.partialFile(staleKey, filename: 'b.bin'))!;
+      await stale.writeAsBytes(_body.sublist(0, 100));
+      await stale.setLastModified(
+        DateTime.now().subtract(
+          AttachmentDiskCache.resumeMaxAge + const Duration(days: 1),
+        ),
+      );
+      final restarted = AttachmentDiskCache(() async => root);
+      expect(await restarted.entryCount(), 0, reason: 'never an entry');
+      expect(fresh.existsSync(), isTrue);
+      expect(stale.existsSync(), isFalse);
+    },
+  );
+}

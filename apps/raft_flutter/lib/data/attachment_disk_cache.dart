@@ -129,6 +129,12 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
   static AttachmentDiskCache? installed;
 
   static const _partSuffix = '.raft-part';
+
+  /// Marks the bytes of a download that stopped part way ([partialFile]).
+  static const _resumeMarker = '.raft-resume';
+
+  /// A download left unfinished this long is not resumed: start deletes it.
+  static const resumeMaxAge = Duration(days: 7);
   static const _layout = 'v2';
   static const _publicLayout = 'public';
 
@@ -221,6 +227,8 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
         directory.path,
         publicDirectory.path,
         _partSuffix,
+        _resumeMarker,
+        _clock().subtract(resumeMaxAge),
       );
       final index = _DiskIndex(directory, publicDirectory, scan);
       await _expireIdle(index);
@@ -314,6 +322,22 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     AttachmentImageStoreKey key,
     String filename,
   ) => p.join('${_path(index, key)}.f', _safeName(filename));
+
+  /// Where an unfinished download of [key] keeps the bytes it has so far (and
+  /// a sibling with its validators), beside the entry it becomes: inside the
+  /// same account, server and channel folder, so a purge removes it too. The
+  /// cache never indexes it; start deletes it after [resumeMaxAge]. Only the
+  /// running [fetchFile] download of [key] writes it. Null without a cache.
+  Future<File?> partialFile(
+    AttachmentImageStoreKey key, {
+    required String filename,
+  }) async {
+    final index = await _open();
+    if (index == null) return null;
+    final file = File('${_filePath(index, key, filename)}$_resumeMarker');
+    await file.parent.create(recursive: true);
+    return file;
+  }
 
   // ---- Bytes entries -------------------------------------------------------
 
@@ -589,6 +613,16 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     final stored = await _openPath(index, path, expectedBytes);
     if (stored != null) return stored;
     if (cancel?.isCancelled == true) return null;
+    // A download every caller left may still be winding down: a new caller
+    // waits for it to end rather than joining a cancelled job.
+    for (
+      var ending = _downloads[path];
+      ending != null && ending.shared.isCancelled;
+      ending = _downloads[path]
+    ) {
+      await ending.done.future.then<void>((_) {}, onError: (Object _) {});
+      if (cancel?.isCancelled == true) return null;
+    }
     final job = _downloads[path] ??= _startDownload(
       index,
       path,
@@ -902,14 +936,29 @@ class _Scan {
 
 /// [_scanEntries] on a helper isolate. A top-level function so the closure
 /// sent to the isolate captures three strings and nothing of the cache.
-Future<_Scan> _scanOffIsolate(String a, String b, String partSuffix) =>
-    Isolate.run(() => _scanEntries(a, b, partSuffix));
+Future<_Scan> _scanOffIsolate(
+  String a,
+  String b,
+  String partSuffix,
+  String resumeMarker,
+  DateTime resumeCutoff,
+) => Isolate.run(
+  () => _scanEntries(a, b, partSuffix, resumeMarker, resumeCutoff),
+);
 
 /// Walks both namespaces, deleting `.raft-part` leftovers of an interrupted
-/// write, and lists every other file. Runs on a helper isolate with
-/// synchronous I/O (one thread, no per-file event-loop round trip); a file
-/// that vanishes mid-walk (another eviction) is simply not listed.
-_Scan _scanEntries(String privatePath, String publicPath, String partSuffix) {
+/// write and unfinished downloads older than [resumeCutoff] (newer ones are
+/// kept, unlisted, to be resumed), and lists every other file. Runs on a
+/// helper isolate with synchronous I/O (one thread, no per-file event-loop
+/// round trip); a file that vanishes mid-walk (another eviction) is simply
+/// not listed.
+_Scan _scanEntries(
+  String privatePath,
+  String publicPath,
+  String partSuffix,
+  String resumeMarker,
+  DateTime resumeCutoff,
+) {
   final scan = _Scan();
   final publicPrefix = '$publicPath${Platform.pathSeparator}';
   for (final root in [privatePath, publicPath]) {
@@ -930,6 +979,10 @@ _Scan _scanEntries(String privatePath, String publicPath, String partSuffix) {
           }
           final stat = entity.statSync();
           if (stat.type != FileSystemEntityType.file) continue;
+          if (entity.path.contains(resumeMarker)) {
+            if (stat.modified.isBefore(resumeCutoff)) entity.deleteSync();
+            continue;
+          }
           scan.files[entity.path] = (stat.size, stat.modified);
           scan.total += stat.size;
           if (entity.path.startsWith(publicPrefix)) {

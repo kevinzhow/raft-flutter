@@ -60,6 +60,7 @@ import 'message_history_snapshots.dart';
 import 'attachment_image_repository.dart';
 import 'cache_clear.dart';
 import 'attachment_url_cache.dart';
+import 'attachment_downloads.dart';
 import 'attachment_media.dart';
 import 'attachment_retention_index.dart';
 import 'workspace_presentation.dart';
@@ -85,6 +86,7 @@ class WorkspaceController extends ChangeNotifier
     FollowedThreadsStore? followedThreads,
     AttachmentImageByteStore? attachmentImageStore,
     AttachmentUrlCache? attachmentUrls,
+    AttachmentDownloads? attachmentDownloads,
     WorkspaceComposer? composer,
   }) {
     final bindings = _WorkspaceMessageBindings(this);
@@ -284,6 +286,7 @@ class WorkspaceController extends ChangeNotifier
           retainedByHistory: _retainsAttachmentByHistory,
           imageStore: attachmentImageStore ?? AttachmentDiskCache.installed,
           urls: attachmentUrls,
+          downloads: attachmentDownloads,
         );
     _messages = WorkspaceMessages(
       context: bindings,

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../platform/attachment_player_sessions.dart';
 import '../platform/memory_budgets.dart';
 import '../platform/memory_release.dart';
+import 'attachment_downloads.dart';
 import 'attachment_image_repository.dart';
 import 'attachment_url_cache.dart';
 
@@ -46,7 +47,9 @@ class AttachmentMedia {
     required this._retainedByHistory,
     this.imageStore,
     AttachmentUrlCache? urls,
-  }) : _urls = urls ?? AttachmentUrlCache() {
+    AttachmentDownloads? downloads,
+  }) : _urls = urls ?? AttachmentUrlCache(),
+       downloads = downloads ?? AttachmentDownloads() {
     _removePlayerTrim = playerSessions.installMemoryTrim();
   }
 
@@ -65,6 +68,9 @@ class AttachmentMedia {
   VoidCallback? _removeImageTrimmer, _removeImageReporter, _removePlayerTrim;
   final AttachmentUrlCache _urls;
   final playerSessions = PlayerSessions();
+
+  /// Downloads of attachment originals, owned here so they outlive pages.
+  final AttachmentDownloads downloads;
   int _urlRequests = 0;
   DateTime? _previewGateAt;
   bool? _previewGate;
@@ -201,6 +207,36 @@ class AttachmentMedia {
     kind: kind,
   );
 
+  /// The cache file name of [metadata]'s original (`file` entries).
+  static String fileName(Map<String, dynamic> metadata) =>
+      '${metadata['filename'] ?? 'attachment'}';
+
+  /// Starts (or joins) the download of [metadata]'s original into the
+  /// persistent cache under the current scope. Null without a disk cache.
+  AttachmentDownload? fetchFile(
+    Map<String, dynamic> metadata, {
+    required String channelId,
+  }) {
+    final disk = diskCache;
+    final id = metadata['id'];
+    if (disk == null || id is! String || _disposed || _isDisposed()) {
+      return null;
+    }
+    return downloads.fetch(
+      scope: _scope(),
+      attachmentId: id,
+      cache: disk,
+      key: cacheKey(metadata, 'file', channelId: channelId),
+      filename: fileName(metadata),
+      expectedBytes: (metadata['sizeBytes'] as num?)?.toInt(),
+      url: ({required refresh}) =>
+          url(id, channelId: channelId, refresh: refresh),
+    );
+  }
+
+  /// The running download of attachment [id] under the current scope.
+  AttachmentDownload? runningDownload(String id) => downloads.of(_scope(), id);
+
   /// True when [key]'s source bytes are already stored on this device, so
   /// nothing needs to be signed or fetched for them.
   Future<bool> stored(AttachmentImageKey key) async {
@@ -306,6 +342,7 @@ class AttachmentMedia {
     _images?.synchronize(scope);
     _urls.synchronize(scope);
     playerSessions.synchronize(scope);
+    downloads.synchronize(scope);
   }
 
   /// Drops rebuildable idle data without disturbing a held image or player.
@@ -361,5 +398,6 @@ class AttachmentMedia {
     _images?.dispose();
     _urls.dispose();
     playerSessions.dispose();
+    downloads.dispose();
   }
 }
