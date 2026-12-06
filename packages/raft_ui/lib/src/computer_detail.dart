@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import '../raft_ui.dart';
@@ -2156,11 +2157,10 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     );
   }
 
-  /// The Delete computer card's copy and button side by side; under large
-  /// text the button goes under the copy and scales down to the card's
-  /// width rather than running past it.
-  Widget _deleteRow(RaftTokens t) {
-    final copy = Column(
+  /// The Delete computer card: its copy and button side by side (Web), the
+  /// button under the copy where it would leave the copy too little room.
+  Widget _deleteRow(RaftTokens t) => _BesideOrBelow(
+    copy: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         RaftCssText(
@@ -2174,36 +2174,16 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
           style: _Ink(t).body(12, 16, color: _Ink(t).muted(.6)),
         ),
       ],
-    );
-    final button = _actionButton(
+    ),
+    action: _actionButton(
       'Delete computer',
       key: const ValueKey('computer-delete'),
       glyph: RaftGlyph.trash2,
       variant: RaftButtonRecipeVariant.danger,
       horizontal: 16,
       onPressed: deleteComputer,
-    );
-    if (MediaQuery.textScalerOf(context).scale(1) < 2) {
-      return Row(
-        children: [
-          Expanded(child: copy),
-          const SizedBox(width: 16),
-          button,
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        copy,
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FittedBox(fit: BoxFit.scaleDown, child: button),
-        ),
-      ],
-    );
-  }
+    ),
+  );
 
   Widget _serviceCard(RaftTokens t, RaftComputerCommandSet? c) {
     final ink = _Ink(t);
@@ -2875,4 +2855,145 @@ class RaftComputerNotFoundPanel extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Web `flex items-center justify-between` of [copy] (`min-w-0 flex-1`) and
+/// [action] (`ml-4 shrink-0`) while the action, at its own width, leaves the
+/// copy room for its longest word; otherwise (large text on a phone) the
+/// action goes under the copy, scaled down if it is wider than the card.
+/// Decided from the measured widths in layout, so every text scale and width
+/// gets the side-by-side look exactly where it fits.
+class _BesideOrBelow extends MultiChildRenderObjectWidget {
+  _BesideOrBelow({required Widget copy, required Widget action})
+    : super(
+        children: [
+          copy,
+          FittedBox(fit: BoxFit.scaleDown, child: action),
+        ],
+      );
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBesideOrBelow(Directionality.of(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderBesideOrBelow renderObject,
+  ) => renderObject.textDirection = Directionality.of(context);
+}
+
+class _BesideOrBelowData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderBesideOrBelow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _BesideOrBelowData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _BesideOrBelowData> {
+  _RenderBesideOrBelow(this._textDirection);
+
+  /// `ml-4` beside the copy; 12 between the copy and the action under it.
+  static const _besideGap = 16.0, _belowGap = 12.0;
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  RenderBox get _copy => firstChild!;
+  RenderBox get _action => lastChild!;
+
+  double get _actionWidth => _action.getMaxIntrinsicWidth(double.infinity);
+
+  bool _beside(double width) =>
+      _actionWidth + _besideGap + _copy.getMinIntrinsicWidth(double.infinity) <=
+      width;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _BesideOrBelowData) {
+      child.parentData = _BesideOrBelowData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    _copy.getMinIntrinsicWidth(double.infinity),
+    _action.getMinIntrinsicWidth(double.infinity),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _copy.getMaxIntrinsicWidth(double.infinity) + _besideGap + _actionWidth;
+
+  double _height(double width, double Function(RenderBox, double) height) {
+    final action = math.min(_actionWidth, width);
+    return _beside(width)
+        ? math.max(
+            height(_copy, width - action - _besideGap),
+            height(_action, action),
+          )
+        : height(_copy, width) + _belowGap + height(_action, action);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(width, (child, w) => child.getMinIntrinsicHeight(w));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(width, (child, w) => child.getMaxIntrinsicHeight(w));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _layout(constraints, dry: true);
+
+  @override
+  void performLayout() => size = _layout(constraints, dry: false);
+
+  Size _layout(BoxConstraints constraints, {required bool dry}) {
+    Size measure(RenderBox child, BoxConstraints c) {
+      if (dry) return child.getDryLayout(c);
+      child.layout(c, parentUsesSize: true);
+      return child.size;
+    }
+
+    void place(RenderBox child, double x, double y) =>
+        (child.parentData! as _BesideOrBelowData).offset = Offset(x, y);
+
+    final width = constraints.maxWidth;
+    final rtl = _textDirection == TextDirection.rtl;
+    final action = measure(_action, BoxConstraints(maxWidth: width));
+    if (_beside(width)) {
+      final copyWidth = width - action.width - _besideGap;
+      final copy = measure(_copy, BoxConstraints.tightFor(width: copyWidth));
+      final height = math.max(copy.height, action.height);
+      if (!dry) {
+        place(_copy, rtl ? width - copyWidth : 0, (height - copy.height) / 2);
+        place(
+          _action,
+          rtl ? 0 : width - action.width,
+          (height - action.height) / 2,
+        );
+      }
+      return constraints.constrain(Size(width, height));
+    }
+    final copy = measure(_copy, BoxConstraints.tightFor(width: width));
+    if (!dry) {
+      place(_copy, 0, 0);
+      place(_action, rtl ? width - action.width : 0, copy.height + _belowGap);
+    }
+    return constraints.constrain(
+      Size(width, copy.height + _belowGap + action.height),
+    );
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }

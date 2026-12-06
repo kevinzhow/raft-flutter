@@ -7813,6 +7813,22 @@
         "owner": "W45-10-02",
         "reason": "The app detail head (logo, eyebrow, name, badge, tagline, byline, link, actions), built apart from the card that hosts it."
       },
+      "packages/raft_ui/lib/src/computer_detail.dart#class:_BesideOrBelow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "Computer detail",
+        "reason": "Lays out the Delete computer card's copy and button: side by side (Web `flex items-center justify-between`) while the button leaves the copy its longest word, else the button under the copy; adds no paint of its own."
+      },
+      "packages/raft_ui/lib/src/computer_detail.dart#class:_RenderBesideOrBelow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "Computer detail",
+        "reason": "The render box behind _BesideOrBelow: decides from the measured widths in layout, so every text scale and phone width gets the side-by-side look exactly where it fits."
+      },
       "packages/raft_ui/lib/src/app_card.dart#class:_RenderAppCardLayout": {
         "role": "entry_composition",
         "familyRefs": [
