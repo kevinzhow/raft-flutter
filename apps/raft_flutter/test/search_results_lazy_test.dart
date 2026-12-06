@@ -39,7 +39,6 @@ void main() {
                         'createdAt': '2026-10-01T00:00:00Z',
                       },
                   ],
-                  entities: const [],
                   origin: 'https://fixture.invalid',
                   plan: 'pro',
                   now: DateTime.utc(2026, 10, 11),

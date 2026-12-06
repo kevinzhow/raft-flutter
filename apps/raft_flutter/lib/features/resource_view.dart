@@ -2985,7 +2985,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             controller: searchScroll,
             query: query.text,
             rows: rows,
-            entities: entityGroups.results,
+            entitySections: entitySectionsOf(entityGroups),
             entitiesPending: entityGroups.pending,
             entityNote: SearchEntityIncompleteNote(
               groups: entityGroups,
@@ -2995,8 +2995,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                 vertical: RaftSpace.x1,
               ),
             ),
-            entitiesExpanded: searchEntitiesExpanded,
-            onToggleEntities: toggleSearchEntities,
+            onToggleEntityGroup: toggleSearchEntityGroup,
+            onLoadMoreEntities: loadMoreSearchEntities,
             onEntityMenu: openSearchEntityMenu,
             historyNotice: searchHistoryNotice,
             origin: w.client.origin,
@@ -3274,13 +3274,20 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   String get entitySearchKey => '${memoryScope?.key}\u0000${query.text.trim()}';
   SearchEntityExpansion get entityExpansion =>
       SearchEntityExpansion.of(searchMemory);
-  bool get searchEntitiesExpanded =>
-      entityExpansion.isExpanded(entitySearchKey);
-  Iterable<SearchEntity> get visibleSearchEntities => searchEntitiesExpanded
-      ? currentSearchEntities
-      : currentSearchEntities.take(searchEntityPreviewCount);
-  void toggleSearchEntities() =>
-      setState(() => entityExpansion.toggle(entitySearchKey));
+  List<SearchEntitySection> entitySectionsOf(SearchEntityGroups groups) =>
+      searchEntitySections(
+        groups,
+        expanded: (id) => entityExpansion.isExpanded(entitySearchKey, id),
+      );
+  Iterable<SearchEntity> get visibleSearchEntities => [
+    for (final section in entitySectionsOf(currentEntityGroups))
+      ...section.rows,
+  ];
+  void toggleSearchEntityGroup(SearchEntityGroupId id) =>
+      setState(() => entityExpansion.toggle(entitySearchKey, id));
+  void loadMoreSearchEntities(SearchEntityGroupId id) {
+    if (id.core case final group?) unawaited(query.core?.loadMore(group));
+  }
 
   Widget? get searchHistoryNotice {
     final days = searchHistoryWindow(

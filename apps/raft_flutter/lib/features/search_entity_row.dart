@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
-import 'package:raft_ui/recipes.dart' as rui;
 
 import 'resource_search.dart' show SearchEntity;
 import 'search_highlight.dart';
@@ -92,15 +91,7 @@ class SearchEntityRow extends StatelessWidget {
           mark: mark,
         );
       }
-      final rt = rui.RaftRecipeTokens(RaftTokens.of(context));
-      return Container(
-        width: 32,
-        height: 32,
-        alignment: Alignment.center,
-        decoration: rui.RaftSearchEntityRecipe.resolve(tokens: rt).entityIcon
-            .decoration(rt),
-        child: mark?.call(16, null) ?? RaftIcon(_glyph, size: 16),
-      );
+      return RaftQuickSwitcherIconBox.framedEntity(_glyph, mark: mark);
     }
     final agent = entity.kind == 'agent';
     final avatarContext = pageLayout
@@ -154,15 +145,11 @@ class SearchEntityRow extends StatelessWidget {
     final flat =
         pageLayout && t.option('listGroup.frame', or: 'framed') == 'plain';
     final archivedChannel = entity.kind == 'channel' && entity.archived;
-    final titleStyle = flat
-        ? recipe.flatEntityTitle
-        : recipe.entityTitle.copyWith(fontWeight: FontWeight.w700);
-    final subtitleStyle = flat
-        ? recipe.flatEntityDescription
-        : recipe.metadata.copyWith(
-            fontWeight: FontWeight.w400,
-            color: pageLayout ? null : t.muted.withValues(alpha: .7),
-          );
+    final titleStyle = recipe.entityRowTitle(flat: flat);
+    final subtitleStyle = recipe.entityRowSubtitle(
+      flat: flat,
+      page: pageLayout,
+    );
     final mark = searchEntityMark(entity);
     final description = '${entity.row['description'] ?? ''}';
     final descriptionHit =
@@ -183,7 +170,7 @@ class SearchEntityRow extends StatelessWidget {
           children: [
             TextSpan(
               text: raftText(context, 'Not joined'),
-              style: TextStyle(color: t.ui.foreground),
+              style: recipe.entityNotJoined,
             ),
             if (description.isNotEmpty) const TextSpan(text: ' · '),
           ],
@@ -206,7 +193,7 @@ class SearchEntityRow extends StatelessWidget {
     }
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: pageLayout ? recipe.entityContentGap(flat: flat) : 0,
+      spacing: recipe.entityContentGap(flat: flat),
       children: [
         Row(
           spacing: RaftSpace.x2,

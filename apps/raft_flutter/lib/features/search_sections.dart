@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'search_core_groups.dart' show SearchEntityGroupId;
+
 const searchEntityPreviewCount = 5;
 const searchEntityLimit = 50;
 const searchHistoryDays = 30;
@@ -61,32 +63,37 @@ int? searchHistoryWindow(String plan, DateTime now) {
   return !now.isBefore(start) && now.isBefore(end) ? null : searchHistoryDays;
 }
 
+/// Which destinations sections are expanded, per surface and section, for
+/// the query (and server) each was expanded for: a new query starts collapsed.
 class SearchEntityExpansion {
   static final _owners = Expando<SearchEntityExpansion>();
   static SearchEntityExpansion of(Object owner) =>
       _owners[owner] ??= SearchEntityExpansion();
 
-  String? _page;
-  String? _overlay;
+  final _page = <SearchEntityGroupId, String>{};
+  final _overlay = <SearchEntityGroupId, String>{};
 
-  bool isExpanded(String key, {bool overlay = false}) =>
-      key == (overlay ? _overlay : _page);
+  bool isExpanded(
+    String key,
+    SearchEntityGroupId group, {
+    bool overlay = false,
+  }) => (overlay ? _overlay : _page)[group] == key;
 
-  void toggle(String key, {bool overlay = false}) {
-    final next = isExpanded(key, overlay: overlay) ? null : key;
-    if (overlay) {
-      _overlay = next;
+  void toggle(String key, SearchEntityGroupId group, {bool overlay = false}) {
+    final expanded = overlay ? _overlay : _page;
+    if (expanded[group] == key) {
+      expanded.remove(group);
     } else {
-      _page = next;
+      expanded[group] = key;
     }
   }
 }
 
-/// Source: packages/web/src/features/search/SearchEntityResultsSection.tsx:82-83
-/// at v1.33.1. v1.33 dropped the count from the collapsed label
-/// (`search.showAllEntities`: "Show all {count}" -> "Show all"); the expanded
-/// label (`search.showFewerEntities`) is unchanged. The count still decides
-/// whether the toggle shows at all, which the callers own.
+/// Source: packages/web/src/features/search/SearchEntityResultsSection.tsx,
+/// a section heading's one action. v1.33 dropped the count from the collapsed
+/// label (`search.showAllEntities`: "Show all {count}" -> "Show all"). The
+/// count still decides whether the toggle shows at all
+/// ([SearchEntitySection.canToggle]).
 class SearchEntityToggle extends StatelessWidget {
   const SearchEntityToggle({
     super.key,
@@ -100,17 +107,14 @@ class SearchEntityToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     expanded: expanded,
-    child: Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: RaftButton(
-        label: expanded
-            ? raftText(context, 'Show fewer')
-            : raftText(context, 'Show all'),
-        glyph: expanded ? RaftGlyph.chevronUp : RaftGlyph.chevronDown,
-        uiVariant: RaftButtonVariant.ghost,
-        uiSize: RaftButtonSize.sm,
-        onPressed: onToggle,
-      ),
+    child: RaftButton(
+      label: expanded
+          ? raftText(context, 'Show fewer')
+          : raftText(context, 'Show all'),
+      glyph: expanded ? RaftGlyph.chevronUp : RaftGlyph.chevronDown,
+      uiVariant: RaftButtonVariant.ghost,
+      uiSize: RaftButtonSize.sm,
+      onPressed: onToggle,
     ),
   );
 }

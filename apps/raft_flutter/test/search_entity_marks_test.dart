@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/quick_switcher.dart';
 import 'package:raft_flutter/features/resource_search.dart';
+import 'package:raft_flutter/features/search_core_groups.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'quick_switcher_test.dart' show catalog;
@@ -67,7 +68,15 @@ Widget _page({double textScale = 1}) => MaterialApp(
     body: ResourceSearchResults(
       query: 'o',
       rows: const [],
-      entities: _entities,
+      entitySections: searchEntitySections(
+        composeSearchEntityGroups(
+          query: 'o',
+          local: _entities,
+          channels: const CoreGroupIdle(),
+          people: const CoreGroupIdle(),
+        ),
+        expanded: (_) => true,
+      ),
       origin: 'https://fixture.invalid',
       plan: 'pro',
       now: DateTime.utc(2026, 12, 6),

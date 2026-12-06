@@ -173,7 +173,7 @@ void main() {
     await t.enterText(field, 'ops');
     await t.pump(const Duration(milliseconds: 400));
     await t.pumpAndSettle();
-    expect(find.text('Server entities'), findsOneWidget);
+    expect(find.text('Channels'), findsOneWidget);
     expect(selected(t, 'm1'), isTrue);
     expect(t.widget<TextField>(field).focusNode!.hasFocus, isTrue);
     await press(t, LogicalKeyboardKey.arrowUp);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
@@ -7,6 +8,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/workspace_controller.dart';
 import 'private_route_guard.dart';
 import 'resource_search.dart';
+import 'search_sections.dart' show searchEntityPreviewCount;
 
 /// Core's own groups of global search (`GET /search?app=channels|people`,
 /// Web useCoreSearchGroups): the server decides which channels and people a
@@ -581,6 +583,99 @@ class SearchEntityIncompleteNote extends StatelessWidget {
                     ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+/// One destinations section as drawn (Web visibleEntityGroups): its rows less
+/// the hoisted exact destination, the first [searchEntityPreviewCount] until
+/// Show all, and how many it has in all.
+class SearchEntitySection {
+  const SearchEntitySection(
+    this.group,
+    this.rows, {
+    required this.total,
+    required this.expanded,
+  });
+  final SearchEntityGroupView group;
+  final List<SearchEntity> rows;
+  final int total;
+  final bool expanded;
+
+  SearchEntityGroupId get id => group.id;
+
+  /// Null while the server's total hasn't arrived: no count, no Show all.
+  int? get count => group.pending ? null : total;
+
+  /// Show all / Show fewer: more than the preview, or already expanded.
+  bool get canToggle => expanded || (count ?? 0) > searchEntityPreviewCount;
+
+  /// Load more (or Retry after a failed page) at the list's end.
+  bool get canLoadMore => expanded && group.hasMore;
+}
+
+List<SearchEntitySection> searchEntitySections(
+  SearchEntityGroups groups, {
+  required bool Function(SearchEntityGroupId id) expanded,
+  SearchEntity? exact,
+}) => [
+  for (final group in groups.groups)
+    if (group.results.where((e) => e.key != exact?.key).toList() case final rows
+        when rows.isNotEmpty)
+      SearchEntitySection(
+        group,
+        expanded(group.id)
+            ? rows
+            : rows.take(searchEntityPreviewCount).toList(growable: false),
+        total: math.max(
+          group.total - (rows.length != group.results.length ? 1 : 0),
+          rows.length,
+        ),
+        expanded: expanded(group.id),
+      ),
+];
+
+/// Web SearchEntityResultsSection's list end: Load more pages the group on;
+/// a failed page says so in its place, with Retry.
+class SearchEntityLoadMore extends StatelessWidget {
+  const SearchEntityLoadMore({
+    super.key,
+    required this.section,
+    required this.onLoadMore,
+  });
+
+  final SearchEntitySection section;
+  final VoidCallback onLoadMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final group = section.group;
+    if (group.pageFailed && !group.paging) {
+      return RaftBanner(
+        key: const Key('search-entity-load-more-failed'),
+        status: RaftBannerRecipeStatus.warning,
+        size: RaftBannerRecipeSize.sm,
+        glyph: RaftGlyph.triangleAlert,
+        live: false,
+        description: raftText(context, 'Could not load more results.'),
+        action: RaftButton(
+          key: const Key('search-entity-load-more-retry'),
+          label: raftText(context, 'Retry'),
+          uiVariant: RaftButtonVariant.outline,
+          onPressed: onLoadMore,
+        ),
+      );
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: RaftButton(
+        key: const Key('search-entity-load-more'),
+        label: raftText(context, 'Load more'),
+        uiVariant: RaftButtonVariant.ghost,
+        loading: group.paging,
+        loadingLabel: raftText(context, 'Loading…'),
+        onPressed: group.paging ? null : onLoadMore,
       ),
     );
   }

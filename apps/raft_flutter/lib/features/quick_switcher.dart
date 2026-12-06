@@ -563,11 +563,9 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       list.take(QuickSwitcher.entityLimit).toList();
 
   String get entitySearchKey => '${widget.authority}\u0000$query';
-  bool get entitiesExpanded =>
-      entityExpansion.isExpanded(entitySearchKey, overlay: true);
-
-  void toggleEntities() =>
-      setState(() => entityExpansion.toggle(entitySearchKey, overlay: true));
+  void toggleEntityGroup(SearchEntityGroupId id) => setState(
+    () => entityExpansion.toggle(entitySearchKey, id, overlay: true),
+  );
 
   List<Map<String, dynamic>> get visibleMessages => [
     for (final m in messages.take(QuickSwitcher.messagePreviewLimit))
@@ -611,12 +609,13 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     );
     final list = groups.results;
     final exact = query.isEmpty ? null : findExactDestination(query, list);
-    final entities = list
-        .where((entity) => entity.key != exact?.key)
-        .toList(growable: false);
-    final shown = entitiesExpanded
-        ? entities
-        : entities.take(searchEntityPreviewCount).toList(growable: false);
+    final sections = searchEntitySections(
+      groups,
+      exact: exact,
+      expanded: (id) =>
+          entityExpansion.isExpanded(entitySearchKey, id, overlay: true),
+    );
+    final shown = [for (final section in sections) ...section.rows];
     // The cursor returns to the top row whenever the query changes or an exact
     // destination surfaces from a later rerank (Source overlayCursorEpoch).
     final epoch = '$query\u0000${exact?.key ?? ''}';
@@ -653,7 +652,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
         filters: hasIntent || (deferUntilQuery && filters.hasSearchFilter)
             ? _filters(context, data)
             : null,
-        body: _body(context, data, rows, selectedRow, exact, entities, groups),
+        body: _body(context, data, rows, selectedRow, exact, sections, groups),
       ),
     );
   }
@@ -693,7 +692,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     List<_Row> rows,
     _Row? selectedRow,
     SearchEntity? exact,
-    List<SearchEntity> entities,
+    List<SearchEntitySection> sections,
     SearchEntityGroups groups,
   ) {
     final status = appSearch?.status ?? SearchAppStatus.idle;
@@ -770,13 +769,9 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
         ],
       );
     }
-    final remaining = [
-      for (final row in rows)
-        if (row.entity != null && row.entity!.key != exact?.key) row,
-    ];
     final visible = visibleMessages;
     final total =
-        entities.length +
+        sections.fold<int>(0, (sum, section) => sum + section.total) +
         (exact == null ? 0 : 1) +
         (appSearch?.hits.length ?? 0) +
         messages.length;
@@ -848,17 +843,33 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
             ),
           )
         else ...[
-          if (remaining.isNotEmpty)
+          // Channels, people, computers: the local rows first, each core
+          // group's server answer in their place when it arrives.
+          for (final section in sections)
             RaftQuickSwitcherSection(
-              heading:
-                  '${raftText(context, 'Server entities')}   ${entities.length}',
+              key: ValueKey('quick-switcher-section:${section.id.name}'),
+              heading: raftText(context, section.id.label),
+              count: section.count,
+              trailing: section.canToggle
+                  ? SearchEntityToggle(
+                      key: ValueKey(
+                        'search-entity-show-all:${section.id.name}',
+                      ),
+                      expanded: section.expanded,
+                      onToggle: () => toggleEntityGroup(section.id),
+                    )
+                  : null,
               children: [
-                for (final row in remaining) entityRow(row),
-                if (entities.length > searchEntityPreviewCount)
-                  SearchEntityToggle(
-                    key: const Key('search-entity-show-all'),
-                    expanded: entitiesExpanded,
-                    onToggle: toggleEntities,
+                for (final entity in section.rows)
+                  entityRow(_Row(entity.key, entity: entity)),
+                if (section.canLoadMore)
+                  SearchEntityLoadMore(
+                    section: section,
+                    onLoadMore: () {
+                      if (section.id.core case final group?) {
+                        unawaited(coreSearch?.loadMore(group));
+                      }
+                    },
                   ),
               ],
             ),
@@ -882,7 +893,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
                   visible.isNotEmpty)
                 const SearchRelevanceFallback(),
               if (loading &&
-                  entities.isEmpty &&
+                  sections.isEmpty &&
                   messages.isEmpty &&
                   failure == null)
                 const RaftQuickSwitcherSkeleton()

@@ -1829,6 +1829,17 @@
           "justification": "Web 1.45 SearchEntityResultsIncompleteNote: when core's channels/people search can't answer, the local rows stay and the summary's second line says the search failed (Retry) or that the device is offline. Flutter renders it (search_core_groups.dart, widget-tested in search_core_groups_test.dart); no visual parity case yet because the shared fixtures answer every core request.",
           "size": "S",
           "gapKind": "case-missing"
+        },
+        {
+          "state": "error",
+          "variant": "a destinations section's next page failed: rows kept, Retry in Load more's place",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 SearchEntityResultsSection: an expanded Channels or People section pages on with Load more; a failed page keeps the rows and shows \"Could not load more results.\" with Retry in Load more's place. Flutter renders it (SearchEntityLoadMore in search_core_groups.dart, widget-tested in search_entity_sections_test.dart); no visual parity case yet because the shared fixtures have no paged core group.",
+          "size": "S",
+          "gapKind": "case-missing"
         }
       ]
     },
@@ -1916,6 +1927,17 @@
           "parityCase": [],
           "status": "gap",
           "justification": "Web 1.45 SearchEntityResultsIncompleteNote: when core's channels/people search can't answer, the local rows stay and the summary's second line says the search failed (Retry) or that the device is offline. Flutter renders it (search_core_groups.dart, widget-tested in search_core_groups_test.dart); no visual parity case yet because the shared fixtures answer every core request.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "error",
+          "variant": "a destinations section's next page failed: rows kept, Retry in Load more's place",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 SearchEntityResultsSection: an expanded Channels or People section pages on with Load more; a failed page keeps the rows and shows \"Could not load more results.\" with Retry in Load more's place. Flutter renders it (SearchEntityLoadMore in search_core_groups.dart, widget-tested in search_entity_sections_test.dart); no visual parity case yet because the shared fixtures have no paged core group.",
           "size": "S",
           "gapKind": "case-missing"
         }
@@ -7114,6 +7136,73 @@
         "owner": "W45-10-06",
         "reason": "Web McpAppServerInformation for a member: MCP server, Sign-in and Category rows."
       },
+      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults/METHOD:build/FUNCTION:entityRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_core_groups.dart#class:SearchEntityIncompleteNote": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_core_groups.dart#class:SearchEntityLoadMore": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search",
+          "button",
+          "banner"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_core_groups.dart#method:SearchEntityIncompleteNote.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_core_groups.dart#method:SearchEntityLoadMore.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search",
+          "button",
+          "banner"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_entity_row.dart#class:SearchEntityRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_entity_row.dart#method:SearchEntityRow._channelMark": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_entity_row.dart#method:SearchEntityRow._leading": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
+      "apps/raft_flutter/lib/features/search_entity_row.dart#method:SearchEntityRow.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
+      },
       "apps/raft_flutter/lib/features/search_composer_handoff.dart#class:SearchComposerHandoffTarget": {
         "role": "entry_composition",
         "familyRefs": [
@@ -7304,6 +7393,13 @@
         ],
         "owner": "W45-10-02",
         "reason": "Composes PanelHeader (logo, name, Close or Back) over the identity, sections and footer actions."
+      },
+      "packages/raft_ui/lib/src/page_recipes.dart#method:RaftSearchRecipe.sectionHeadingWithAction": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "WP-SEARCH"
       },
       "packages/raft_ui/lib/src/settings_applications.dart#method:_AppsHeading.build": {
         "role": "entry_composition",

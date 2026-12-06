@@ -12313,11 +12313,11 @@
    "status": "covered",
    "webEntry": "packages/web/src/features/search/SearchOverlay.tsx + packages/web/src/features/search/MessageSearchPage.tsx (entities, app groups, and message hits)",
    "gate": "",
-   "flutterEntry": "quick_switcher.dart QuickSwitcher (overlay) + resource_search.dart Search page; sections Recent conversations / Server entities / Messages, View all results row, Upgrade to view badge",
+   "flutterEntry": "quick_switcher.dart QuickSwitcher (overlay) + resource_search.dart Search page; sections Recent conversations / Channels / People / Computers / Messages (SearchEntityGroupId), View all results row, Upgrade to view badge",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/quick_switcher.dart",
-     "needle": "'Server entities'"
+     "needle": "quick-switcher-section:"
     },
     {
      "file": "apps/raft_flutter/lib/features/quick_switcher.dart",

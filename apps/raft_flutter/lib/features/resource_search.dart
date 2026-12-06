@@ -419,7 +419,7 @@ class ResourceSearchResults extends StatelessWidget {
     super.key,
     required this.query,
     required this.rows,
-    required this.entities,
+    this.entitySections = const [],
     required this.origin,
     required this.plan,
     required this.now,
@@ -440,8 +440,8 @@ class ResourceSearchResults extends StatelessWidget {
     this.controller,
     this.appSearch,
     this.onArtifact,
-    this.entitiesExpanded = false,
-    this.onToggleEntities,
+    this.onToggleEntityGroup,
+    this.onLoadMoreEntities,
     this.onEntityMenu,
     this.historyNotice,
     this.wrapResult,
@@ -454,15 +454,21 @@ class ResourceSearchResults extends StatelessWidget {
   final List<RaftChannel> dms;
   final Map<String, dynamic>? currentUser;
   final List<Map<String, dynamic>> rows;
-  final List<SearchEntity> entities;
+
+  /// The destinations sections (channels, people, computers) as drawn.
+  final List<SearchEntitySection> entitySections;
   final DateTime now;
   final String? selectedKey;
   final void Function(Map<String, dynamic>) onMessage;
   final void Function(SearchEntity) onEntity;
   final SearchAppResults? appSearch;
   final ValueChanged<ArtifactCard>? onArtifact;
-  final bool entitiesExpanded;
-  final VoidCallback? onToggleEntities;
+
+  /// Show all / Show fewer of a section.
+  final ValueChanged<SearchEntityGroupId>? onToggleEntityGroup;
+
+  /// A section's next page (Load more, or Retry after a failed page).
+  final ValueChanged<SearchEntityGroupId>? onLoadMoreEntities;
   final void Function(SearchEntity, Offset)? onEntityMenu;
   final Widget? historyNotice;
   final Widget Function(String key, Widget child)? wrapResult;
@@ -615,7 +621,12 @@ class ResourceSearchResults extends StatelessWidget {
       );
     }
 
-    Widget section(String title, List<WidgetBuilder> children, {int? count}) {
+    Widget section(
+      String title,
+      List<WidgetBuilder> children, {
+      int? count,
+      Widget? trailing,
+    }) {
       final decoration = plain
           ? const BoxDecoration()
           : slots.section.decoration(rt);
@@ -634,28 +645,35 @@ class ResourceSearchResults extends StatelessWidget {
                       ? recipe.flatSectionHeading(
                           raftText(context, title),
                           count,
+                          trailing: trailing,
                         )
                       : Padding(
                           padding: slots.sectionHeading.padding,
-                          child: Row(
-                            spacing: RaftSpace.x2,
-                            children: [
-                              Flexible(
-                                child: slotText(
-                                  raftText(context, title),
-                                  slots.sectionHeading,
-                                ),
-                              ),
-                              if (count != null)
-                                RaftCssText(
-                                  '$count',
-                                  style: t.scale(
-                                    RaftTypeScale.monoMeta,
-                                    mono: true,
-                                    color: t.ui.foregroundHint,
+                          child: recipe.sectionHeadingWithAction(
+                            Row(
+                              mainAxisSize: trailing == null
+                                  ? MainAxisSize.max
+                                  : MainAxisSize.min,
+                              spacing: RaftSpace.x2,
+                              children: [
+                                Flexible(
+                                  child: slotText(
+                                    raftText(context, title),
+                                    slots.sectionHeading,
                                   ),
                                 ),
-                            ],
+                                if (count != null)
+                                  RaftCssText(
+                                    '$count',
+                                    style: t.scale(
+                                      RaftTypeScale.monoMeta,
+                                      mono: true,
+                                      color: t.ui.foregroundHint,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            trailing,
                           ),
                         ),
                 ),
@@ -819,7 +837,12 @@ class ResourceSearchResults extends StatelessWidget {
                           ? raftText(context, 'Searching…')
                           : searchResultCount(
                               context,
-                              entities.length + appCount + rows.length,
+                              entitySections.fold<int>(
+                                    0,
+                                    (sum, section) => sum + section.total,
+                                  ) +
+                                  appCount +
+                                  rows.length,
                             ),
                       slots.summary,
                     ),
@@ -829,32 +852,42 @@ class ResourceSearchResults extends StatelessWidget {
               if (entityNote case final note?) SliverToBoxAdapter(child: note),
               if (historyNotice case final notice?)
                 SliverToBoxAdapter(child: notice),
-              if (entities.isNotEmpty) ...[
-                section('Server entities', count: entities.length, [
-                  for (final entity in entities.take(
-                    entitiesExpanded || onToggleEntities == null
-                        ? entities.length
-                        : searchEntityPreviewCount,
-                  ))
-                    (_) => GestureDetector(
-                      onSecondaryTapDown:
-                          entity.kind == 'channel' &&
-                              !entity.archived &&
-                              onEntityMenu != null
-                          ? (details) =>
-                                onEntityMenu!(entity, details.globalPosition)
-                          : null,
-                      child: entityRow(entity),
-                    ),
-                  if (onToggleEntities != null &&
-                      entities.length > searchEntityPreviewCount)
-                    (_) => SearchEntityToggle(
-                      key: const Key('search-entity-show-all'),
-                      expanded: entitiesExpanded,
-                      onToggle: onToggleEntities!,
-                    ),
-                ]),
-              ],
+              // Channels, people, computers: the local rows first, each core
+              // group's server answer in their place when it arrives.
+              for (final entitySection in entitySections)
+                section(
+                  entitySection.id.label,
+                  count: entitySection.count,
+                  trailing:
+                      entitySection.canToggle && onToggleEntityGroup != null
+                      ? SearchEntityToggle(
+                          key: ValueKey(
+                            'search-entity-show-all:${entitySection.id.name}',
+                          ),
+                          expanded: entitySection.expanded,
+                          onToggle: () =>
+                              onToggleEntityGroup!(entitySection.id),
+                        )
+                      : null,
+                  [
+                    for (final entity in entitySection.rows)
+                      (_) => GestureDetector(
+                        onSecondaryTapDown:
+                            entity.kind == 'channel' &&
+                                !entity.archived &&
+                                onEntityMenu != null
+                            ? (details) =>
+                                  onEntityMenu!(entity, details.globalPosition)
+                            : null,
+                        child: entityRow(entity),
+                      ),
+                    if (entitySection.canLoadMore && onLoadMoreEntities != null)
+                      (_) => SearchEntityLoadMore(
+                        section: entitySection,
+                        onLoadMore: () => onLoadMoreEntities!(entitySection.id),
+                      ),
+                  ],
+                ),
               if (appSearch case final search? when onArtifact != null)
                 SliverToBoxAdapter(
                   child: SearchAppGroupSection(
@@ -871,7 +904,7 @@ class ResourceSearchResults extends StatelessWidget {
               // search with nothing found keeps its own empty state (and the
               // button) while the next page is read or fails.
               if (rows.isEmpty &&
-                  entities.isEmpty &&
+                  entitySections.isEmpty &&
                   appCount == 0 &&
                   continuation.pending)
                 SliverToBoxAdapter(
@@ -883,7 +916,7 @@ class ResourceSearchResults extends StatelessWidget {
                 )
               else if (loading && failure == null && rows.isEmpty)
                 section('Messages', [
-                  if (entities.isEmpty)
+                  if (entitySections.isEmpty)
                     (_) => const RaftQuickSwitcherSkeleton(),
                 ])
               else if (failure != null && rows.isEmpty)
@@ -898,7 +931,7 @@ class ResourceSearchResults extends StatelessWidget {
                     (context) => messageGroup(context, group),
                 ]),
               if (rows.isEmpty &&
-                  entities.isEmpty &&
+                  entitySections.isEmpty &&
                   appCount == 0 &&
                   (appStatus == SearchAppStatus.idle ||
                       appStatus == SearchAppStatus.ready) &&
@@ -929,7 +962,7 @@ class ResourceSearchResults extends StatelessWidget {
                   ),
                 ),
               if ((hasMore || continuation.pending) &&
-                  !(rows.isEmpty && entities.isEmpty && appCount == 0))
+                  !(rows.isEmpty && entitySections.isEmpty && appCount == 0))
                 SliverToBoxAdapter(
                   child: SearchContinueFooter(
                     continuation: continuation,
