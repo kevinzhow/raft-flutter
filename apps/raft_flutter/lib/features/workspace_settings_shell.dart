@@ -2,6 +2,8 @@ import '../data/feature_flag_client_facts.dart';
 
 import 'package:flutter/widgets.dart';
 
+import '../data/notification_levels.dart';
+import '../data/notification_settings_store.dart';
 import '../data/raft_location.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_navigation.dart';
@@ -35,6 +37,10 @@ SettingsSearchHost workspaceSettingsSearchHost(
       'invite-links' => w.can('inviteMembers'),
       // This app has no single sign-on section to land on.
       'single-sign-on' => false,
+      // By the rule its page uses (the content card).
+      'notification-followed-thread-replies' => followedThreadRepliesShown(
+        NotificationSettingsStore.of(w.client).account,
+      ),
       _ => true,
     },
     open: (page, id, {required fromKeyboard}) => open(

@@ -102,7 +102,17 @@ void main() {
     test('account settings parse closed, with the v1.1 / v1.2 defaults', () {
       final parsed = NotificationAccountSettings.parse(account())!;
       expect(parsed.mobileDelay, NotificationMobileDelay.inactive);
-      expect(parsed.followedThreadReplies, isTrue);
+      // Not sent: the server doesn't offer the switch (its behaviour is on).
+      expect(parsed.followedThreadReplies, isNull);
+      expect(followedThreadRepliesShown(parsed), isFalse);
+      expect(followedThreadRepliesShown(null), isTrue);
+      expect(
+        NotificationAccountSettings.parse({
+          ...account(),
+          'followedThreadReplies': false,
+        })!.followedThreadReplies,
+        isFalse,
+      );
       expect(parsed.previewMode, NotificationPreviewMode.senderOnly);
       expect(
         NotificationAccountSettings.parse({
