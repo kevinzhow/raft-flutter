@@ -107,7 +107,6 @@ function ParityExtMbInvite({ props, caseId }: { props: ParityExtMbProps; caseId:
       billing: null,
       loadBilling: async () => {},
     } as never);
-    setServerFeatureFlagForTests(fxServer.id, SERVER_GUEST_FEATURE_FLAG_KEY, guest);
   }, [guest]);
   return (
     <main className="min-h-screen bg-white p-0 font-display text-black">

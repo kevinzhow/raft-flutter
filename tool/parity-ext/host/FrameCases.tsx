@@ -18,6 +18,7 @@ import parityExtFrFixture from "virtual:parity-ext/frame";
 import { useEffect as parityExtFrUseEffect, useState as parityExtFrUseState } from "react";
 import { prefetchServerFeatureFlags as parityExtFrLoadFlags } from "../src/store/serverFeatureFlags";
 import { NavigationDepthTracker as ParityExtFrNavigationDepth } from "../src/hooks/useAppNavigate";
+import { setServerFeatureFlagForTests as setParityExtFrameFlag } from "../src/store/serverFeatureFlags";
 
 type ParityExtFrProps = {
   raw: string;
@@ -63,7 +64,7 @@ function parityExtFrPrimeStores(p: ParityExtFrProps) {
   parityExtShPrimeStores({
     raw: p.raw, platform: "desktop", surface: "frame", preset: p.preset, theme: "raft", extra: 0,
   } as never);
-  if (p.sidePanels) setServerFeatureFlagForTests(fxServer.id, "task_v2_conversations_v0", true);
+  if (p.sidePanels) setParityExtFrameFlag(fxServer.id, "task_v2_conversations_v0", true);
   if (p.raw.includes(".agent-avatar-reset.")) {
     const routes = parityExtFrFixture.routeSets["fr-avatar-reset"];
     useServerStore.setState((state) => ({

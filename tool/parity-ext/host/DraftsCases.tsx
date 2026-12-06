@@ -1,6 +1,7 @@
 // The real /drafts route with the same device-local draft that Flutter reads.
 import parityExtDraftsFixture from "virtual:parity-ext/drafts-v124";
 import { draftsStorageKey, draftTimesStorageKey } from "../src/store/draftStorage";
+import { setServerFeatureFlagForTests as setParityExtDraftsFlag } from "../src/store/serverFeatureFlags";
 
 function parityExtDraftsProps() {
   const query = new URLSearchParams(window.location.search);
@@ -21,7 +22,7 @@ function ParityExtDraftsView({ id, hasDraft }: { id: string; hasDraft: boolean }
     window.localStorage.setItem(draftsStorageKey(fxOwner.id), JSON.stringify(drafts));
     window.localStorage.removeItem(draftTimesStorageKey(fxOwner.id));
     primeDirectVisualStores(id);
-    setServerFeatureFlagForTests(fxServer.id, "drafts_section_v0", true);
+    setParityExtDraftsFlag(fxServer.id, "drafts_section_v0", true);
     useChannelStore.setState({ channels: channels as never, dmChannels: [], loading: false });
     useMessageStore.setState({
       currentUserId: fxOwner.id,

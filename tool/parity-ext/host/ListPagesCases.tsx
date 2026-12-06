@@ -17,6 +17,7 @@ import ParityExtLpNotificationTrigger from "../src/components/layout/Notificatio
 import ParityExtLpAddMembersDialog from "../src/components/channel/AddMembersDialog";
 import ParityExtLpCreateJointChannelDialog from "../src/components/channel/CreateJointChannelDialog";
 import ParityExtLpMobileComputersPanel from "../src/components/machine/MobileComputersPanel";
+import { setServerFeatureFlagForTests as setParityExtListPagesFlag } from "../src/store/serverFeatureFlags";
 
 type ParityExtLpProps = {
   raw: string;
@@ -75,7 +76,7 @@ function parityExtLpPrime(props: ParityExtLpProps) {
   const panel = props.params.get("panel");
   if (panel === "activity") {
     // activity_conversation_list_v0 (and a sidebar-pinned channel) from the case props.
-    setServerFeatureFlagForTests(fxServer.id, "activity_conversation_list_v0", (props.params.get("flags") ?? "").split(",").includes("list"));
+    setParityExtListPagesFlag(fxServer.id, "activity_conversation_list_v0", (props.params.get("flags") ?? "").split(",").includes("list"));
     const pinnedChannel = props.params.get("pinned");
     if (pinnedChannel) {
       useServerStore.setState((s) => ({ sidebarOrder: { ...s.sidebarOrder, pinned: [{ kind: "channel", id: pinnedChannel }] } }) as never);
@@ -169,7 +170,7 @@ function ParityExtLpCreateChannel({ props }: { props: ParityExtLpProps }) {
   const external = props.params.get("externalIntent") === "true";
   useMemo(() => {
     primeCreateChannelStores();
-    if (external) setServerFeatureFlagForTests(fxServer.id, "external_channels_v1", true);
+    if (external) setParityExtListPagesFlag(fxServer.id, "external_channels_v1", true);
   }, [external]);
   const { width, height } = parityExtLpBox(props);
   const named = props.params.get("name");

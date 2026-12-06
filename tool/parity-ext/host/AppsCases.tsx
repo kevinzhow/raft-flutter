@@ -1,5 +1,6 @@
 import type { ComponentType as AppsHostComponent } from "react";
 import { useLayoutEffect as useAppsLayoutEffect, useRef as useAppsRef } from "react";
+import { setServerFeatureFlagForTests as setParityExtAppsFlag } from "../src/store/serverFeatureFlags";
 
 const appsHosts = import.meta.glob<AppsHostComponent>([
   "../src/components/settings/SecondFactorStepUpHost.tsx",
@@ -101,8 +102,8 @@ function ParityExtAppsSettings({ caseId }: { caseId: string }) {
         ),
       }));
     }
-    setServerFeatureFlagForTests(fxServer.id, "app_prompt_text_consent", promptText);
-    setServerFeatureFlagForTests(fxServer.id, "slack_bridge_v0", bridge);
+    setParityExtAppsFlag(fxServer.id, "app_prompt_text_consent", promptText);
+    setParityExtAppsFlag(fxServer.id, "slack_bridge_v0", bridge);
   }, [caseId, promptText, bridge, tab, shell, role]);
   const mobile = query.get("platform") === "mobile";
   return (
