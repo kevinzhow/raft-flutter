@@ -36,12 +36,17 @@ class DesktopNotification {
     required this.createdAt,
     required this.testId,
     required this.silent,
+    this.seq,
   });
   final String id, title, body, serverId, serverName;
   final String? subtitle, testId;
   final ContentTarget? target;
   final DateTime createdAt;
   final bool silent;
+
+  /// The message's seq in its conversation (envelope `seq`, contract §4.4):
+  /// `notification:retract` closes it once read through this seq.
+  final int? seq;
 
   static const _kinds = {
     'dm',
@@ -112,6 +117,7 @@ class DesktopNotification {
       createdAt: createdAt,
       testId: testId,
       silent: value['silent'] == true,
+      seq: notificationSeq(value['seq']),
     );
   }
 }
@@ -263,6 +269,7 @@ class DesktopServerNotifications {
             'raft://v1/servers/${n.serverId}',
       }),
       quiet: n.silent,
+      seq: n.seq,
     );
     return notifications.error == null
         ? DesktopDelivery.posted

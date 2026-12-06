@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:raft_client/raft_client.dart';
 
 import '../data/activity_attention.dart';
 import '../data/notification_levels.dart';
@@ -48,6 +49,7 @@ class NotificationReconciler {
   final bool _ownsAccountUnread;
   final DateTime Function() _clock;
   WorkspaceController? _workspace;
+  StreamSubscription<RaftEvent>? _events;
   SourceActivityUnreadStore? _store;
   bool _closed = false, _dirty = false;
   Future<void>? _running;
@@ -75,6 +77,7 @@ class NotificationReconciler {
     _epoch++;
     _settings = null;
     if (next == null) return;
+    _events = next.client.events.listen(_event);
     next.addListener(_attach);
     next.foregroundChanges.addListener(_changed);
     _attach();
@@ -92,7 +95,32 @@ class NotificationReconciler {
     _changed();
   }
 
+  /// `notification:retract` (contract §5, Web retractConsumer.ts): a
+  /// conversation was read on some device, so its notification here closes
+  /// now, on any server, without waiting for the Activity window.
+  void _event(RaftEvent event) {
+    if (_closed || event.name != 'notification:retract') return;
+    final p = event.payload;
+    if (p is! Map ||
+        p['serverId'] is! String ||
+        p['groupKey'] is! String ||
+        p['conversationId'] is! String) {
+      return;
+    }
+    final through = p['throughSeq'];
+    final throughSeq = notificationSeq(through);
+    if (through != null && throughSeq == null) return;
+    unawaited(
+      notifications.retractConversation(
+        p['conversationId'] as String,
+        throughSeq: throughSeq,
+      ),
+    );
+  }
+
   void _detach() {
+    unawaited(_events?.cancel());
+    _events = null;
     final w = _workspace;
     final store = _store;
     _store = null;

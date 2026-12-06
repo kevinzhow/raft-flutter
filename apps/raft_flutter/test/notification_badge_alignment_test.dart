@@ -236,7 +236,12 @@ class BadgeRig {
   }
 
   /// A socket push alert, as the coordinator delivers it.
-  Future<void> alert(String id, int unread, {String kind = 'channel'}) {
+  Future<void> alert(
+    String id,
+    int unread, {
+    String kind = 'channel',
+    int? seq,
+  }) {
     final uri = switch (kind) {
       'thread' =>
         'raft://v1/servers/s1/channels/p-$id/threads/$id?parentMessageId=pm-$id&messageId=m-$id',
@@ -253,7 +258,25 @@ class BadgeRig {
         'uri': uri,
       }),
       unread: unread,
+      seq: seq,
     );
+  }
+
+  /// `notification:retract`: [conversation] was read on some device.
+  Future<void> retract(
+    String conversation, {
+    int? throughSeq,
+    String serverId = 's1',
+  }) async {
+    client.ingress.add(
+      RaftEvent('notification:retract', {
+        'serverId': serverId,
+        'groupKey': '$serverId:$conversation',
+        'conversationId': conversation,
+        'throughSeq': throughSeq,
+      }),
+    );
+    await settle();
   }
 }
 
@@ -626,6 +649,47 @@ void main() {
       r.window([row('c1', 4)]);
       await r.settle();
       expect(r.plugin.live, isEmpty);
+    });
+  });
+
+  group('notification:retract (read on another device)', () {
+    test('closes the conversation\'s notification up to throughSeq', () async {
+      final r = await rig();
+      await r.alert('c1', 1, seq: 5);
+      await r.alert('c2', 2, seq: 9);
+      await r.alert('t1', 1, kind: 'thread', seq: 4);
+      await r.settle();
+      expect(r.service.liveUnread, {'c1': 1, 'c2': 2, 't1': 1});
+      await r.retract('c1', throughSeq: 5);
+      // Read up to 8 only: the notification shows a newer message.
+      await r.retract('c2', throughSeq: 8);
+      await r.retract('t1', throughSeq: 7);
+      expect(r.service.liveUnread, {'c2': 2});
+      expect(r.plugin.children.map((n) => n.title), ['#general-c2']);
+      // No throughSeq: every notification of the conversation.
+      await r.retract('c2');
+      expect(r.service.liveUnread, isEmpty);
+      expect(r.plugin.live, isEmpty);
+    });
+
+    test('a notification without a seq closes too, whichever server the frame names; a malformed frame does nothing', () async {
+      final r = await rig();
+      await r.alert('c1', 1);
+      await r.alert('c3', 1, seq: 2);
+      await r.settle();
+      r.client.ingress.add(
+        RaftEvent('notification:retract', {
+          'serverId': 's1',
+          'groupKey': 's1:c3',
+          'conversationId': 'c3',
+          'throughSeq': 'soon',
+        }),
+      );
+      await r.settle();
+      expect(r.service.liveUnread, {'c1': 1, 'c3': 1});
+      await r.retract('c1', throughSeq: 3);
+      await r.retract('c3', throughSeq: 2, serverId: 's2');
+      expect(r.service.liveUnread, isEmpty);
     });
   });
 

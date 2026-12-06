@@ -626,7 +626,8 @@ class NativeNotificationService extends ChangeNotifier {
   /// server's Activity count for it (the number a launcher sums into the app
   /// icon badge). A [quiet] post never alerts: it restores or refreshes a
   /// notification (backlog, a changed count) and is allowed while the app is
-  /// in the foreground.
+  /// in the foreground. [seq] is the message's seq in its conversation, which
+  /// `notification:retract` compares ([retractConversation]).
   Future<void> show({
     required String title,
     required String body,
@@ -634,6 +635,7 @@ class NativeNotificationService extends ChangeNotifier {
     int? unread,
     bool quiet = false,
     String? conversation,
+    int? seq,
   }) async {
     final epoch = _epoch;
     _tail = _tail.then((_) async {
@@ -671,6 +673,8 @@ class NativeNotificationService extends ChangeNotifier {
             quiet: asQuiet,
             title: title,
             body: body,
+            // A count refresh still shows the message it showed.
+            seq: seq ?? (quiet ? previous?.seq : null),
           );
           await _syncSummary();
         }
@@ -684,15 +688,34 @@ class NativeNotificationService extends ChangeNotifier {
 
   /// Removes the notifications of [conversations] (each as soon as it is read,
   /// here or elsewhere). Unknown ones are ignored.
-  Future<void> cancelConversations(Iterable<String> conversations) async {
+  Future<void> cancelConversations(Iterable<String> conversations) =>
+      _remove(conversations.toList(), (_) => true);
+
+  /// `notification:retract` (contract §5): [conversation] was read on some
+  /// device, so its notification closes when it shows a message up to
+  /// [throughSeq] (whatever it shows when null). One whose seq this device
+  /// never learned closes too: each conversation has one notification, and
+  /// an older shell clears the whole group (Web desktopBridge clearGroup).
+  Future<void> retractConversation(String conversation, {int? throughSeq}) =>
+      _remove([conversation], (live) {
+        final seq = live.seq;
+        return throughSeq == null || seq == null || seq <= throughSeq;
+      });
+
+  /// Removes the live notifications of [conversations] that [match] picks,
+  /// judged when the removal reaches the queue (a later post may replace one).
+  Future<void> _remove(
+    List<String> conversations,
+    bool Function(LiveNotice live) match,
+  ) async {
     final epoch = _epoch;
-    final wanted = conversations.where(_live.containsKey).toList();
-    if (wanted.isEmpty) return;
+    if (!conversations.any(_live.containsKey)) return;
     _tail = _tail.then((_) async {
       if (epoch != _epoch || !available) return;
-      for (final conversation in wanted) {
-        final live = _live.remove(conversation);
-        if (live == null) continue;
+      for (final conversation in conversations) {
+        final live = _live[conversation];
+        if (live == null || !match(live)) continue;
+        _live.remove(conversation);
         try {
           await _cancel(live.id);
         } catch (_) {
@@ -938,6 +961,12 @@ class NativeNotificationService extends ChangeNotifier {
 }
 
 /// One conversation's live system notification.
+/// An envelope `seq` (a finite whole number), else null.
+int? notificationSeq(Object? value) =>
+    value is num && value.isFinite && value == value.truncate()
+    ? value.toInt()
+    : null;
+
 class LiveNotice {
   const LiveNotice({
     required this.id,
@@ -945,10 +974,15 @@ class LiveNotice {
     required this.quiet,
     required this.title,
     required this.body,
+    this.seq,
   });
   final int id, unread;
   final bool quiet;
   final String title, body;
+
+  /// The shown message's seq in its conversation (the server envelope's);
+  /// null when the poster didn't know it.
+  final int? seq;
 }
 
 /// Notification-spec body markup is a tiny HTML subset; message text must show
