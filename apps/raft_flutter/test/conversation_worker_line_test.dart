@@ -8,6 +8,7 @@ import 'package:dio/dio.dart' show RequestOptions;
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/agent_typing_store.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
+import 'package:raft_flutter/data/thread_visit.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/conversation_worker_state.dart';
@@ -652,6 +653,127 @@ void main() {
       expect(listEnd, findsOneWidget);
       await t.pumpWidget(const SizedBox());
       // The thread view's own reads (paced, in the fake zone) answer.
+      for (var i = 0; i < 5; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    });
+
+    // Web AuthenticatedThreadPanel `workerConversation`: a task's own
+    // conversation is read and keyed by its conversation channel and task,
+    // never by a parent message (it has none).
+    testWidgets('in a task conversation: read and kept by its task', (t) async {
+      final (w, api) = (await t.runAsync(() => fixture('member')))!;
+      addTearDown(w.dispose);
+      api.routes['POST /feature-flags/evaluate'] = (_) => {
+        'evaluations': [
+          {'key': 'worker_v1', 'enabled': true},
+        ],
+      };
+      api.routes['GET /conversations/worker-state'] = (o) =>
+          o.queryParameters['taskId'] == 'k1'
+          ? {
+              'states': [
+                {...wire(channel: 'task-c1', parent: null), 'taskId': 'k1'},
+              ],
+            }
+          : {'states': []};
+      api.routes['GET /channels/threads/followed'] = (_) => {'threads': []};
+      api.routes['GET /agents'] = (_) => [
+        {'id': _a1, 'name': 'sage', 'displayName': 'Sage', 'status': 'active'},
+      ];
+      api.routes['GET /servers/s1/members'] = (_) => [];
+      api.routes['GET /channels/unread'] = (_) => {'channels': {}};
+      w.messageDomain.ledger.switchServer('s1');
+      w.threadChannelId = 'task-c1';
+      w.messageDomain.state.threadIdentity = const WorkspaceThreadIdentity(
+        parentChannelId: 'c1',
+        parentMessageId: 'task:k1',
+        taskId: 'k1',
+      );
+      w.messageDomain.state.threadVisit = ThreadVisit.request(
+        w.messageDomain,
+        'c1',
+      );
+      w.messageDomain.ledger.ingest([
+        {
+          'id': 'reply',
+          'channelId': 'task-c1',
+          'seq': 2,
+          'senderId': 'bob',
+          'senderType': 'user',
+          'senderName': 'Bob',
+          'content': 'reply body',
+          'createdAt': '2026-12-01T10:00:00Z',
+        },
+      ], expectedGeneration: w.messageDomain.ledger.generation);
+      w.messageDomain.visibleIds['task-c1'] = {'reply'};
+      final target = workerConversationOf(w);
+      expect(target, (
+        channelId: 'task-c1',
+        parentMessageId: null,
+        taskId: 'k1',
+      ));
+      late final ConversationWorkerStates store;
+      await t.runAsync(() async {
+        store = ConversationWorkerStates.of(w)
+          ..now = () => at(const Duration(minutes: 12));
+        await w.services.entityDirectory.preload();
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        store.mount(target!);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      });
+      addTearDown(() => store.unmount(target!));
+      t.view.physicalSize = const Size(1200, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: RaftConversationSurface(
+              role: RaftConversationSurfaceRole.threadTimeline,
+              child: RaftChatView(controller: w, thread: true),
+            ),
+          ),
+        ),
+      );
+      await flush(t);
+      final reads = [
+        for (final c in api.calls)
+          if (c.path == '/conversations/worker-state') c.queryParameters,
+      ];
+      expect(reads, isNotEmpty);
+      expect(reads, everyElement({'channelId': 'task-c1', 'taskId': 'k1'}));
+      expect(
+        find.bySemanticsLabel('Worker w3 of @sage is handling this · 12m'),
+        findsOneWidget,
+      );
+      // A push for the task (whatever parent it names) moves this line.
+      ConversationWorkerStates.of(w).receive(
+        RaftEvent('conversation:worker:state', {
+          ...wire(channel: 'task-c1', state: 'stalled', parent: 'other'),
+          'taskId': 'k1',
+          'quietSinceAt': iso(const Duration(minutes: 1)),
+        }),
+      );
+      await t.pump();
+      expect(
+        find.bySemanticsLabel('Worker w3 of @sage · no activity for 11m'),
+        findsOneWidget,
+      );
+      // Another task in the same channel is not this one's.
+      ConversationWorkerStates.of(w).receive(
+        RaftEvent('conversation:worker:state', {
+          ...wire(channel: 'task-c1', state: 'none', parent: null),
+          'taskId': 'k2',
+        }),
+      );
+      await t.pump();
+      expect(find.byKey(const Key('worker-conversation-line')), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
       for (var i = 0; i < 5; i++) {
         await t.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
