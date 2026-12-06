@@ -6,11 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-RaftTaskChipRow _row(String id, int number, String status) => RaftTaskChipRow(
+RaftTaskChipRow _row(
+  String id,
+  int number,
+  String status, {
+  String? assignee = 'Alexandra Montgomery-Whitfield',
+}) => RaftTaskChipRow(
   id: id,
   number: number,
   title: 'Task $number with a title long enough to need the whole row',
   status: status,
+  assigneeName: assignee,
 );
 
 final _fold = find.byKey(const ValueKey('message-task-chip-done-fold'));
@@ -52,10 +58,35 @@ List<int> _shown(WidgetTester t) => [
 ];
 
 void main() {
-  // Done rows only once opened: a Closed, Backlog, In progress or In review
-  // row already overflows at 3.1 on a 360 phone before this change (its badge
-  // does not wrap). The app test folds a Closed task.
   for (final scale in [1.0, 3.1]) {
+    testWidgets('every status with an assignee fits a row (360x800, text '
+        'x$scale)', (t) async {
+      await _mount(
+        t,
+        [
+          for (final (i, status) in const [
+            'backlog',
+            'todo',
+            'in_progress',
+            'in_review',
+            'done',
+            'closed',
+          ].indexed)
+            _row(
+              '$i',
+              20 + i,
+              status,
+              assignee: i.isEven ? null : 'Alexandra Montgomery-Whitfield',
+            ),
+        ],
+        foldDone: false,
+        scale: scale,
+      );
+      expect(t.takeException(), isNull);
+      expect(_shown(t), [20, 21, 22, 23, 24, 25]);
+      expect(find.text('In progress'), findsOneWidget);
+    });
+
     testWidgets('Done and Closed fold behind one row after the open tasks '
         '(360x800, text x$scale)', (t) async {
       final opened = <String>[];
@@ -63,8 +94,8 @@ void main() {
         t,
         [
           _row('a', 11, 'done'),
-          _row('b', 12, 'todo'),
-          _row('c', 13, 'done'),
+          _row('b', 12, 'in_progress'),
+          _row('c', 13, 'closed'),
           _row('d', 14, 'todo'),
         ],
         scale: scale,

@@ -374,7 +374,9 @@ class _RaftInlineBadgeEditorState extends State<RaftInlineBadgeEditor> {
             mainAxisSize: MainAxisSize.min,
             spacing: 4, // gap-1
             children: [
-              if (person) Flexible(child: triggerLabel) else triggerLabel,
+              // A person's name truncates; a status wraps when larger text
+              // makes it wider than the line.
+              Flexible(child: triggerLabel),
               Opacity(
                 opacity: borderless ? 1 : .4,
                 child: RaftIcon(

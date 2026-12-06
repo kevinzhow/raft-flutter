@@ -198,10 +198,14 @@ Widget? taskSourceValue(
               mountedContext: RaftMountedAvatarContext.compactList,
             ),
           if (sender.isNotEmpty)
-            Text(
-              sender,
-              key: const ValueKey('task-modal-source-author'),
-              style: t.scale(RaftTypeScale.callout, weight: FontWeight.w600),
+            Flexible(
+              child: Text(
+                sender,
+                key: const ValueKey('task-modal-source-author'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.scale(RaftTypeScale.callout, weight: FontWeight.w600),
+              ),
             ),
           Flexible(
             child: Text(
@@ -218,12 +222,16 @@ Widget? taskSourceValue(
             ),
           ),
           if (message?.createdAt != null)
-            Text(
-              formatter.messageTime(message!.json['createdAt']),
-              style: t.scale(
-                RaftTypeScale.monoMeta,
-                mono: true,
-                color: t.ui.foregroundHint,
+            Flexible(
+              child: Text(
+                formatter.messageTime(message!.json['createdAt']),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.scale(
+                  RaftTypeScale.monoMeta,
+                  mono: true,
+                  color: t.ui.foregroundHint,
+                ),
               ),
             ),
         ],

@@ -51,6 +51,7 @@ import 'tooltip.dart' show RaftTooltip;
 import 'thread_composition.dart';
 import 'thread_resolution_body.dart';
 import 'status_bar.dart';
+import 'text_scaling.dart' show raftIsAccessibilityTextSize;
 
 /// LegacyTaskPanel's container is selected by MainLayout, independently of
 /// the modern task modal and of the task's accepted metadata.
@@ -869,7 +870,11 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                   semanticLabel:
                       "Open the earlier discussion in its message's thread",
                   onPressed: earlier.onOpen,
-                  children: [Text(earlier.label, style: detailsStyle(t))],
+                  children: [
+                    Flexible(
+                      child: Text(earlier.label, style: detailsStyle(t)),
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -967,18 +972,20 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                   child: Row(
                     spacing: 4,
                     children: [
-                      RaftCssText(
-                        raftText(context, 'History'),
-                        // SectionEyebrow: 13/18 bold hint (v1.21.23).
-                        style: web
-                            ? t.sectionEyebrow()
-                            : RaftTypography.body(
-                                t,
-                                size: 12,
-                                line: 16,
-                                weight: FontWeight.w700,
-                                color: t.strong,
-                              ),
+                      Flexible(
+                        child: RaftCssText(
+                          raftText(context, 'History'),
+                          // SectionEyebrow: 13/18 bold hint (v1.21.23).
+                          style: web
+                              ? t.sectionEyebrow()
+                              : RaftTypography.body(
+                                  t,
+                                  size: 12,
+                                  line: 16,
+                                  weight: FontWeight.w700,
+                                  color: t.strong,
+                                ),
+                        ),
                       ),
                       RaftIcon(
                         historyOpen
@@ -987,7 +994,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                         size: 14,
                         color: web ? t.colors['foreground-eyebrow'] : t.strong,
                       ),
-                      const Spacer(),
                     ],
                   ),
                 ),
@@ -1056,6 +1062,28 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     double hang = 0,
   }) {
     final t = RaftTokens.of(context);
+    final term = RaftCssText(raftText(context, label), style: termStyle(t));
+    final details = widget.tasksPage
+        ? ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 28),
+            child: Align(
+              widthFactor: 1,
+              heightFactor: 1,
+              alignment: AlignmentDirectional.centerStart,
+              child: value,
+            ),
+          )
+        : value;
+    // At the accessibility text sizes the term goes above its value, which
+    // then has the whole line (Apple's layouts stack there).
+    if (raftIsAccessibilityTextSize(MediaQuery.textScalerOf(context))) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: RaftSpace.x1,
+        children: [term, details],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: widget.tasksPage ? RaftSpace.x3 - hang : RaftSpace.x2,
@@ -1064,20 +1092,8 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
           : CrossAxisAlignment.center,
       textBaseline: widget.tasksPage ? TextBaseline.alphabetic : null,
       children: [
-        RaftCssText(raftText(context, label), style: termStyle(t)),
-        Flexible(
-          child: widget.tasksPage
-              ? ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 28),
-                  child: Align(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: value,
-                  ),
-                )
-              : value,
-        ),
+        term,
+        Flexible(child: details),
       ],
     );
   }

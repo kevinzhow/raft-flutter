@@ -706,7 +706,10 @@ class _PageRowContent extends StatelessWidget {
 /// number, the title group taking the rest of the line, and the trailing group
 /// at the right, all on the first baseline. The trailing group wraps, whole,
 /// onto a second line (still at the right) when the line cannot hold it beside
-/// a readable title ([basis] wide).
+/// a readable title ([basis] wide). A wrapping trailing group may reach
+/// [overhang] into the row's end padding. With [centerMarks] a trailing group
+/// with no text is centred on the line; with [basisAtMostTitle] a title
+/// shorter than [basis] keeps only its own width (Web `max-w-max`).
 class _RowFlow extends MultiChildRenderObjectWidget {
   const _RowFlow({
     required super.children,
@@ -714,9 +717,12 @@ class _RowFlow extends MultiChildRenderObjectWidget {
     required this.rowGap,
     required this.basis,
     required this.wrapTrailing,
+    this.overhang = _pageRowEndInset,
+    this.centerMarks = false,
+    this.basisAtMostTitle = false,
   });
-  final double gap, rowGap, basis;
-  final bool wrapTrailing;
+  final double gap, rowGap, basis, overhang;
+  final bool wrapTrailing, centerMarks, basisAtMostTitle;
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderRowFlow(
@@ -724,6 +730,9 @@ class _RowFlow extends MultiChildRenderObjectWidget {
     rowGap: rowGap,
     basis: basis,
     wrapTrailing: wrapTrailing,
+    overhang: overhang,
+    centerMarks: centerMarks,
+    basisAtMostTitle: basisAtMostTitle,
   );
 
   @override
@@ -732,7 +741,10 @@ class _RowFlow extends MultiChildRenderObjectWidget {
       ..gap = gap
       ..rowGap = rowGap
       ..basis = basis
-      ..wrapTrailing = wrapTrailing;
+      ..wrapTrailing = wrapTrailing
+      ..overhang = overhang
+      ..centerMarks = centerMarks
+      ..basisAtMostTitle = basisAtMostTitle;
   }
 }
 
@@ -747,13 +759,19 @@ class _RenderRowFlow extends RenderBox
     required double rowGap,
     required double basis,
     required bool wrapTrailing,
+    required double overhang,
+    required bool centerMarks,
+    required bool basisAtMostTitle,
   }) : _gap = gap,
        _rowGap = rowGap,
        _basis = basis,
-       _wrapTrailing = wrapTrailing;
+       _wrapTrailing = wrapTrailing,
+       _overhang = overhang,
+       _centerMarks = centerMarks,
+       _basisAtMostTitle = basisAtMostTitle;
 
-  double _gap, _rowGap, _basis;
-  bool _wrapTrailing;
+  double _gap, _rowGap, _basis, _overhang;
+  bool _wrapTrailing, _centerMarks, _basisAtMostTitle;
   set gap(double v) {
     if (v == _gap) return;
     _gap = v;
@@ -777,6 +795,87 @@ class _RenderRowFlow extends RenderBox
     _wrapTrailing = value;
     markNeedsLayout();
   }
+
+  set overhang(double v) {
+    if (v == _overhang) return;
+    _overhang = v;
+    markNeedsLayout();
+  }
+
+  set centerMarks(bool value) {
+    if (value == _centerMarks) return;
+    _centerMarks = value;
+    markNeedsLayout();
+  }
+
+  set basisAtMostTitle(bool value) {
+    if (value == _basisAtMostTitle) return;
+    _basisAtMostTitle = value;
+    markNeedsLayout();
+  }
+
+  // A list sized by its rows' content (the boxed list under a message) asks
+  // for these: the widest is every group on one line, the narrowest the
+  // wider of the first line's least and the trailing group's.
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    final lead = firstChild!, title = childAfter(lead)!;
+    final trail = childAfter(title)!;
+    return lead.getMaxIntrinsicWidth(double.infinity) +
+        _gap +
+        title.getMaxIntrinsicWidth(double.infinity) +
+        _gap +
+        trail.getMaxIntrinsicWidth(double.infinity);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) {
+    final lead = firstChild!, title = childAfter(lead)!;
+    final trail = childAfter(title)!;
+    final line =
+        lead.getMinIntrinsicWidth(double.infinity) +
+        _gap +
+        title.getMinIntrinsicWidth(double.infinity);
+    final trailing = trail.getMinIntrinsicWidth(double.infinity);
+    return line > trailing ? line : trailing;
+  }
+
+  // The lines' heights at [width], without baselines (not every box can
+  // answer a dry one).
+  double _heightAt(double width) {
+    final lead = firstChild!, title = childAfter(lead)!;
+    final trail = childAfter(title)!;
+    final w = width.isFinite ? width : computeMaxIntrinsicWidth(0);
+    final leadWidth = math.min(lead.getMaxIntrinsicWidth(double.infinity), w);
+    final trailWidth = math.min(
+      trail.getMaxIntrinsicWidth(double.infinity),
+      w + _overhang,
+    );
+    final fits =
+        leadWidth + _gap + _basisFor(title) + _gap + trailWidth <= w + .5;
+    final titleWidth = math.max(
+      0.0,
+      fits ? w - leadWidth - trailWidth - 2 * _gap : w - leadWidth - _gap,
+    );
+    final line = math.max(
+      lead.getMaxIntrinsicHeight(leadWidth),
+      title.getMaxIntrinsicHeight(titleWidth),
+    );
+    final trailHeight = trail.getMaxIntrinsicHeight(trailWidth);
+    return fits ? math.max(line, trailHeight) : line + _rowGap + trailHeight;
+  }
+
+  /// The title's room before the trailing group wraps: [_basis], or less
+  /// for a shorter title with [_basisAtMostTitle] (Web `max-w-max`).
+  double _basisFor(RenderBox title) => _basisAtMostTitle
+      ? math.min(_basis, title.getMaxIntrinsicWidth(double.infinity))
+      : _basis;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _heightAt(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _heightAt(width);
 
   @override
   void setupParentData(RenderBox child) {
@@ -807,23 +906,23 @@ class _RenderRowFlow extends RenderBox
       return box.size;
     }
 
-    double baseline(RenderBox box, BoxConstraints c, Size s) {
-      final b = dry
-          ? box.getDryBaseline(c, TextBaseline.alphabetic)
-          : box.getDistanceToBaseline(TextBaseline.alphabetic, onlyReal: true);
-      return b ?? s.height / 2;
-    }
+    double? textBaseline(RenderBox box, BoxConstraints c) => dry
+        ? box.getDryBaseline(c, TextBaseline.alphabetic)
+        : box.getDistanceToBaseline(TextBaseline.alphabetic, onlyReal: true);
+    double baseline(RenderBox box, BoxConstraints c, Size s) =>
+        textBaseline(box, c) ?? s.height / 2;
 
     final loose = BoxConstraints(maxWidth: width);
     final leadSize = measure(lead, loose);
     final trailConstraints = BoxConstraints(
       // The compact desktop flex group is shrink-0. In a clipped column it
       // stays on one line, beyond the row's edge if necessary.
-      maxWidth: _wrapTrailing ? width + _pageRowEndInset : double.infinity,
+      maxWidth: _wrapTrailing ? width + _overhang : double.infinity,
     );
     final trailSize = measure(trail, trailConstraints);
     final fits =
-        leadSize.width + _gap + _basis + _gap + trailSize.width <= width + .5;
+        leadSize.width + _gap + _basisFor(title) + _gap + trailSize.width <=
+        width + .5;
     final titleWidth =
         (fits
                 ? width - leadSize.width - trailSize.width - 2 * _gap
@@ -843,10 +942,22 @@ class _RenderRowFlow extends RenderBox
         : titleSize.height - titleBase;
     double trailBase = 0;
     if (fits) {
-      trailBase = baseline(trail, trailConstraints, trailSize);
-      if (trailBase > ascent) ascent = trailBase;
-      final d = trailSize.height - trailBase;
-      if (d > descent) descent = d;
+      // A group of marks with no text (the plain row's chevron) is centred
+      // on the line (`data-row-mark`), not set on a baseline it lacks.
+      final text = textBaseline(trail, trailConstraints);
+      if (text == null && _centerMarks) {
+        final extra = (trailSize.height - ascent - descent) / 2;
+        if (extra > 0) {
+          ascent += extra;
+          descent += extra;
+        }
+        trailBase = trailSize.height / 2 + (ascent - descent) / 2;
+      } else {
+        trailBase = text ?? trailSize.height / 2;
+        if (trailBase > ascent) ascent = trailBase;
+        final d = trailSize.height - trailBase;
+        if (d > descent) descent = d;
+      }
     }
     final lineHeight = ascent + descent;
     var height = lineHeight;

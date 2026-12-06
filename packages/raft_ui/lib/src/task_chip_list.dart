@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -328,6 +330,11 @@ class _TaskChipListRow extends StatelessWidget {
     final mono = t
         .scale(RaftTypeScale.monoMeta, mono: true, color: t.ui.foregroundHint)
         .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final titleStyle = t.scale(
+      RaftTypeScale.callout,
+      weight: FontWeight.w400,
+      color: t.ui.foreground,
+    );
     return RaftInteractive(
       semanticLabel: open,
       onPressed: onOpen,
@@ -354,12 +361,25 @@ class _TaskChipListRow extends StatelessWidget {
               constraints: BoxConstraints(minHeight: touch ? 44 : 36),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: inset, vertical: 6),
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    Text('#${task.number}', style: mono),
-                    Flexible(
-                      child: Row(
+                // compactRow.ts `COMPACT_ROW_BODY`: the number, the title
+                // group, and the assignee and status at the right, wrapping
+                // whole onto a second line when the line cannot hold them
+                // beside a readable title (a phone, larger text). The lines
+                // sit in the middle of the row's least height.
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  heightFactor: 1,
+                  child: _RowFlow(
+                    gap: 8,
+                    rowGap: 4,
+                    basis: 160,
+                    wrapTrailing: true,
+                    overhang: 0,
+                    centerMarks: true,
+                    basisAtMostTitle: true,
+                    children: [
+                      Text('#${task.number}', style: mono),
+                      Row(
                         mainAxisSize: MainAxisSize.min,
                         spacing: 6,
                         children: [
@@ -369,10 +389,13 @@ class _TaskChipListRow extends StatelessWidget {
                               key: const ValueKey('message-task-chip-title'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: t.scale(
-                                RaftTypeScale.callout,
-                                weight: FontWeight.w400,
-                                color: t.ui.foreground,
+                              style: titleStyle,
+                              // One line box whatever the text (a reserved
+                              // row's is empty), so the row's height and
+                              // baseline never move when the title arrives.
+                              strutStyle: StrutStyle.fromTextStyle(
+                                titleStyle,
+                                forceStrutHeight: true,
                               ),
                             ),
                           ),
@@ -380,21 +403,29 @@ class _TaskChipListRow extends StatelessWidget {
                             RaftTaskReplyCount(task: task, style: mono),
                         ],
                       ),
-                    ),
-                    const Spacer(),
-                    if (task.assigneeName != null) RaftTaskAssignee(task: task),
-                    if (plain)
-                      RaftIcon(
-                        RaftGlyph.chevronRight,
-                        size: 14,
-                        color: t.ui.foregroundHint,
-                      )
-                    else
-                      RaftTaskStatusBadge(
-                        status: raftTaskStatusOf(task.status),
-                        label: statusLabel,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 8,
+                        children: [
+                          if (task.assigneeName != null)
+                            Flexible(child: RaftTaskAssignee(task: task)),
+                          if (plain)
+                            RaftIcon(
+                              RaftGlyph.chevronRight,
+                              size: 14,
+                              color: t.ui.foregroundHint,
+                            )
+                          else
+                            Flexible(
+                              child: RaftTaskStatusBadge(
+                                status: raftTaskStatusOf(task.status),
+                                label: statusLabel,
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

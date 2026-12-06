@@ -185,6 +185,7 @@ Future<TaskSurfaceControllerProbe> _open(
   WidgetTester t,
   WorkspaceController w, {
   Size size = const Size(1280, 900),
+  double scale = 1,
 }) async {
   t.view
     ..devicePixelRatio = 1
@@ -209,6 +210,11 @@ Future<TaskSurfaceControllerProbe> _open(
   await _flush(t);
   await t.tap(find.text('Ship task v2'));
   await _flush(t, 8);
+  if (scale != 1) {
+    // The reader turns the text up with the task open.
+    t.platformDispatcher.textScaleFactorTestValue = scale;
+    await _flush(t);
+  }
   return TaskSurfaceControllerProbe(t);
 }
 
@@ -278,46 +284,61 @@ void main() {
   // server (`readOnlyReason`), reads its discussion here but takes no
   // writes; where opening the discussion answers 403 there is nothing to
   // read here at all: it stays on the host server.
-  Map<String, dynamic> historicalJoint(
-    Map<String, dynamic> task, {
-    bool facts = true,
-  }) => task
+  Map<String, dynamic> historicalJoint(Map<String, dynamic> task) => task
     ..['channelType'] = 'joint'
     ..['readOnlyReason'] = 'historical_joint_task'
     ..['conversationChannelId'] = 'conv-host'
-    // The Source and Earlier discussion rows already overflow a 360 phone
-    // (RaftTaskPropertyLink); the phone runs look at the discussion only.
-    ..['hostMessageId'] = facts ? 'host-7' : null
-    ..['sourceMessageId'] = facts ? 'src' : null
-    ..['sourceRecorded'] = facts;
+    ..['hostMessageId'] = 'host-7'
+    ..['sourceMessageId'] = 'src'
+    ..['sourceRecorded'] = true;
   const readOnlyNotice =
       'This task was created before other servers connected. Its discussion is read-only here.';
-  for (final size in [const Size(1280, 900), const Size(360, 800)]) {
+  for (final (size, scale) in const [
+    (Size(1280, 900), 1.0),
+    (Size(360, 800), 1.0),
+    (Size(360, 800), 3.1),
+  ]) {
     testWidgets('a historical joint task whose discussion answers 403 says it '
-        'stays on the host server (${size.width.toInt()})', (t) async {
+        'stays on the host server (${size.width.toInt()}, x$scale)', (t) async {
       final (w, a, task) = (await t.runAsync(_fixture))!;
       addTearDown(w.dispose);
-      historicalJoint(task, facts: size.width > 360);
+      historicalJoint(task);
       a.routes['POST /tasks/task-7/conversation'] = (_) =>
           (403, {'code': 'joint_task_read_only', 'error': 'Read-only here'});
-      await _open(t, w, size: size);
+      await _open(t, w, size: size, scale: scale);
       expect(t.takeException(), isNull);
       expect(
         a.calls.where((c) => c.path == '/tasks/task-7/conversation'),
         hasLength(1),
       );
+      // At x3.1 the task's head fills the phone's timeline: the empty state
+      // is below it, a scroll away.
+      final onScreen = scale == 1;
       expect(
-        find.byKey(const ValueKey('task-conversation-elsewhere')),
+        find.byKey(
+          const ValueKey('task-conversation-elsewhere'),
+          skipOffstage: onScreen,
+        ),
         findsOneWidget,
       );
-      expect(find.text('This discussion stays on the host server'), findsOne);
       expect(
         find.text(
-          'This task was created before other servers connected. Its discussion can only be read on the host server.',
+          'This discussion stays on the host server',
+          skipOffstage: onScreen,
         ),
         findsOne,
       );
-      expect(find.text('No discussion in this task yet'), findsNothing);
+      expect(
+        find.text(
+          'This task was created before other servers connected. Its discussion can only be read on the host server.',
+          skipOffstage: onScreen,
+        ),
+        findsOne,
+      );
+      expect(
+        find.text('No discussion in this task yet', skipOffstage: false),
+        findsNothing,
+      );
       expect(find.text(readOnlyNotice), findsOne);
       expect(find.byType(RaftComposer), findsNothing);
       await t.pumpWidget(const SizedBox());
