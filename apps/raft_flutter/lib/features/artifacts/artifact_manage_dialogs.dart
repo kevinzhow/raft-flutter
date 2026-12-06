@@ -38,6 +38,33 @@ Future<ArtifactViewerData?> showArtifactManageDialog(
   ),
 );
 
+/// Why the server refused to move the Artifact, for the [code]s it words
+/// (Web `homeRefusalMessage`); null: say the move failed.
+String? artifactHomeRefusal(String? code) => switch (code) {
+  'FORBIDDEN' => "You can't change who can see this Artifact.",
+  'NOT_VISIBLE' => "This Artifact isn't available any more.",
+  'NAME_TAKEN' =>
+    'An Artifact with this name already lives there. Rename one of them first.',
+  'TARGET_NOT_FOUND' =>
+    "You can't see that conversation any more, so it can't go back there.",
+  'NOT_PUBLIC' => 'Link sharing is already off for this Artifact.',
+  'NOT_ORIGINAL_HOME' || 'HOME_NOT_NARROWER' => "Who can see it changed in the meantime, so it can't be narrowed this way any more.",
+  'HOME_NOT_WIDER' => 'Who can see it changed in the meantime. Check where it is now, then choose again.',
+  'RATE_LIMITED' =>
+    'Too many changes in a short time. Wait a moment, then try again.',
+  _ => null,
+};
+
+/// A refusal that says the home the reader chose from is out of date, so
+/// where it lives is read again (Web `isStaleHomeRefusal`).
+bool artifactStaleHomeRefusal(String? code) => const {
+  'HOME_NOT_NARROWER',
+  'NOT_ORIGINAL_HOME',
+  'HOME_NOT_WIDER',
+  'FORBIDDEN',
+  'NOT_VISIBLE',
+}.contains(code);
+
 class ArtifactManageDialog extends StatefulWidget {
   const ArtifactManageDialog({
     super.key,
@@ -152,27 +179,16 @@ class _ArtifactManageDialogState extends State<ArtifactManageDialog> {
     }
   }
 
-  String refusal(Object failure) => switch (artifactErrorCode(failure)) {
-    'FORBIDDEN' =>
-      rename
-          ? "You can't rename this Artifact."
-          : "You can't change who can see this Artifact.",
-    'NOT_VISIBLE' => "This Artifact isn't available any more.",
-    'NAME_TAKEN' => 'An Artifact with this name already lives there. Rename one of them first.',
-    'TARGET_NOT_FOUND' =>
-      "You can't see that conversation any more, so it can't go back there.",
-    'NOT_PUBLIC' => 'Link sharing is already off for this Artifact.',
-    'NOT_ORIGINAL_HOME' || 'HOME_NOT_NARROWER' => "Who can see it changed in the meantime, so it can't be narrowed this way any more.",
-    'HOME_NOT_WIDER' => 'Who can see it changed in the meantime. Check where it is now, then choose again.',
-    'RATE_LIMITED' =>
-      'Too many changes in a short time. Wait a moment, then try again.',
-    _ =>
-      rename
-          ? "Couldn't rename this Artifact. Try again."
-          : unpublish
-          ? "Couldn't turn off link sharing. Try again."
-          : "Couldn't change who can see it. Try again.",
-  };
+  String refusal(Object failure) {
+    final code = artifactErrorCode(failure);
+    if (rename && code == 'FORBIDDEN') return "You can't rename this Artifact.";
+    return artifactHomeRefusal(code) ??
+        (rename
+            ? "Couldn't rename this Artifact. Try again."
+            : unpublish
+            ? "Couldn't turn off link sharing. Try again."
+            : "Couldn't change who can see it. Try again.");
+  }
 
   Future<void> save() async {
     if (working || (narrowing && loss == null)) return;

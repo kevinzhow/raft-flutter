@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart' show UploadCancellation;
 import 'package:raft_ui/raft_ui.dart';
+import 'package:raft_ui/recipes.dart' show RaftSelectRecipeChrome;
 
 import 'artifact_abuse_report.dart' show artifactReadsAsOutsider;
 import 'artifact_models.dart';
@@ -99,12 +100,16 @@ List<String>? artifactShareScopes(ArtifactViewerData data) {
   return options.length < 2 ? null : options;
 }
 
-/// The Share surface: a sheet on a phone, a dialog card wider up. [data] is
-/// the viewer's, so a move made from it shows here at once.
+/// What Share shows: the viewer's data, so a move made from it shows here at
+/// once, and the deployment's embed origin, which may be read after the panel
+/// opened.
+typedef ArtifactShareModel = ({ArtifactViewerData data, String? embedOrigin});
+
+/// The Share surface: a sheet on a phone, a dialog card wider up.
 RaftPresentedRoute<void> artifactShareRoute(
   BuildContext context, {
-  required ValueListenable<ArtifactViewerData> data,
-  required Widget Function(ArtifactViewerData data) panel,
+  required ValueListenable<ArtifactShareModel> model,
+  required Widget Function(ArtifactShareModel model) panel,
 }) {
   final title = raftText(context, 'Share');
   return raftFormRoute<void>(
@@ -119,7 +124,7 @@ RaftPresentedRoute<void> artifactShareRoute(
       title: title,
       onClose: () => Navigator.of(context).pop(),
       child: ValueListenableBuilder(
-        valueListenable: data,
+        valueListenable: model,
         builder: (context, value, _) => panel(value),
       ),
     ),
@@ -142,7 +147,7 @@ class ArtifactSharePanel extends StatefulWidget {
     required this.onShareLink,
     required this.onSendFile,
     this.serverName,
-    this.originalConversationName,
+    this.originalConversationHome,
     this.embedOrigin,
     this.systemSharing = false,
   });
@@ -150,9 +155,10 @@ class ArtifactSharePanel extends StatefulWidget {
   final ArtifactViewerData data;
   final String? serverName;
 
-  /// The conversation it can go back to, named (Who can open's first choice
-  /// where it lives wider now).
-  final String? originalConversationName;
+  /// The conversation it can go back to, as a home of its own (Who can
+  /// open's first choice where it lives wider now); null while this reader's
+  /// lists don't have it.
+  final ArtifactHome? originalConversationHome;
 
   /// The deployment's embed origin; null: no Copy embed code.
   final String? embedOrigin;
@@ -168,8 +174,9 @@ class ArtifactSharePanel extends StatefulWidget {
   /// A home picked in Who can open (it moves, or asks first).
   final ValueChanged<ArtifactHomeTarget> onMove;
 
-  /// Copies [code], or asks to turn link sharing on first and copies once it
-  /// is on; true only when it was copied at once (the row says Copied).
+  /// Copies [code], or asks to turn link sharing on first and copies the code
+  /// of what the server answered once it is on; true only when it was copied
+  /// at once (the row says Copied).
   final Future<bool> Function(ArtifactEmbedOffer offer, String code)
   onCopyEmbed;
   final Future<void> Function() onShareLink;
@@ -190,8 +197,15 @@ class _ArtifactSharePanelState extends State<ArtifactSharePanel> {
   _Copied? copied;
   Timer? copiedTimer;
 
-  /// The file being read for Send as file; the row waits meanwhile.
+  /// The file being read for Send as file, or the link handed to the share
+  /// sheet: one sheet at a time, so both rows wait meanwhile.
   UploadCancellation? sending;
+  bool sharingLink = false;
+  bool get sharing => sending != null || sharingLink;
+
+  /// Copy embed code is asking to turn link sharing on: a second press
+  /// (Enter again on the row) must not ask twice.
+  bool embedding = false;
 
   @override
   void dispose() {
@@ -213,13 +227,29 @@ class _ArtifactSharePanelState extends State<ArtifactSharePanel> {
   }
 
   Future<void> copyEmbed(ArtifactEmbedOffer offer, String code) async {
-    if (await widget.onCopyEmbed(offer, code) && mounted) {
-      flash(_Copied.embed);
+    if (embedding) return;
+    embedding = true;
+    try {
+      if (await widget.onCopyEmbed(offer, code) && mounted) {
+        flash(_Copied.embed);
+      }
+    } finally {
+      embedding = false;
+    }
+  }
+
+  Future<void> shareLink() async {
+    if (sharing) return;
+    setState(() => sharingLink = true);
+    try {
+      await widget.onShareLink();
+    } finally {
+      if (mounted) setState(() => sharingLink = false);
     }
   }
 
   Future<void> sendFile(ArtifactFile file) async {
-    if (sending != null) return;
+    if (sharing) return;
     final cancel = UploadCancellation();
     setState(() => sending = cancel);
     try {
@@ -281,7 +311,7 @@ class _ArtifactSharePanelState extends State<ArtifactSharePanel> {
         ),
       );
     }
-    final original = widget.originalConversationName;
+    final original = widget.originalConversationHome;
     String label(String kind) => switch (kind) {
       'server' => artifactScopeLabel(
         context,
@@ -290,9 +320,11 @@ class _ArtifactSharePanelState extends State<ArtifactSharePanel> {
       ),
       'public' => tr('Anyone with the link'),
       _ when home.kind == 'conversation' => audience,
-      _ when original != null => raftFormat(context, 'Members of {name}', {
-        'name': '#$original',
-      }),
+      _ when original != null => artifactAudience(
+        context,
+        original,
+        widget.serverName,
+      ),
       _ => tr('A conversation'),
     };
     return RaftField(
@@ -300,6 +332,7 @@ class _ArtifactSharePanelState extends State<ArtifactSharePanel> {
       child: RaftSelectField<String>(
         key: const ValueKey('artifact-share-scope-select'),
         label: tr('Who can open'),
+        chrome: RaftSelectRecipeChrome.field,
         value: home.kind,
         items: [
           for (final kind in scopes)
@@ -312,6 +345,7 @@ class _ArtifactSharePanelState extends State<ArtifactSharePanel> {
                     : switch (kind) {
                         'server' => RaftGlyph.users,
                         'public' => RaftGlyph.globe,
+                        _ when original != null => artifactScopeGlyph(original),
                         _ => RaftGlyph.hash,
                       },
                 size: 14,
@@ -405,7 +439,8 @@ class _ArtifactSharePanelState extends State<ArtifactSharePanel> {
                 key: 'artifact-share-other-apps',
                 glyph: RaftGlyph.share,
                 label: 'Share to other apps',
-                onPressed: () => unawaited(widget.onShareLink()),
+                disabled: sharing,
+                onPressed: () => unawaited(shareLink()),
               ),
             if (file != null)
               row(
@@ -413,7 +448,7 @@ class _ArtifactSharePanelState extends State<ArtifactSharePanel> {
                 key: 'artifact-share-send-file',
                 glyph: RaftGlyph.fileUp,
                 label: 'Send as file',
-                disabled: sending != null,
+                disabled: sharing,
                 onPressed: () => unawaited(sendFile(file)),
               ),
           ],

@@ -169,7 +169,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     _data = value;
     _rememberRecent();
     _tellDetails();
-    if (value != null) _shareModel?.value = value;
+    _tellShare();
   }
 
   bool unavailable = false, switching = false, failedLatest = false;
@@ -214,7 +214,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   /// The open Share panel and the data it shows, held as [detailsSheet] is.
   RaftPresentedRoute<void>? shareSheet;
-  ValueNotifier<ArtifactViewerData>? _shareModel;
+  ValueNotifier<ArtifactShareModel>? _shareModel;
 
   /// This device's share sheet, made on first use, and the private copy
   /// Send as file last handed to it (dropped with the viewer).
@@ -508,7 +508,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     if (deployment == null) {
       unawaited(
         widget.session.readDeployment().then((value) {
-          if (mounted) setState(() => deployment = value);
+          if (!mounted) return;
+          setState(() => deployment = value);
+          _tellShare();
         }),
       );
     }
@@ -1682,17 +1684,15 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         home.kind == 'public' && (caps.narrowHome || caps.unpublish);
     final canPublish = caps.changeHome && home.kind != 'public';
     if (!canMoveToConversation && !canMoveToServer && !canPublish) return [];
-    final originalChannel = original == null ? null : w.channelById(original);
+    final originalHome = _originalHome(shown);
     return [
       if (home.kind == 'conversation' || canMoveToConversation)
         RaftMenuEntry(
           label: home.kind == 'conversation'
               ? artifactAudience(context, home, server)
-              : originalChannel == null
+              : originalHome == null
               ? raftText(context, 'A conversation')
-              : raftFormat(context, 'Members of {name}', {
-                  'name': '#${originalChannel.name}',
-                }),
+              : artifactAudience(context, originalHome, server),
           checked: home.kind == 'conversation',
           onPressed: () {
             if (home.kind != 'conversation' && original != null) {
@@ -1737,16 +1737,36 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         final result = await ArtifactSharingApi(w.client)
             .move(shown.card.id, target);
         _applyManageResult(result);
-      } catch (_) {
+      } catch (failure) {
         if (!mounted || !current) return;
+        final code = artifactErrorCode(failure);
         showRaftToast(
           context,
-          raftText(context, "Couldn't change who can see it. Try again."),
+          raftText(
+            context,
+            artifactHomeRefusal(code) ??
+                "Couldn't change who can see it. Try again.",
+          ),
         );
+        // Web `isStaleHomeRefusal`: what the reader chose from is out of
+        // date, so show where it lives now.
+        if (artifactStaleHomeRefusal(code)) {
+          unawaited(_readHomeAgain(shown.card.id));
+        }
       }
       return;
     }
     await _manage(ArtifactManageAction.visibility, initialTarget: target);
+  }
+
+  /// Where it lives and what this reader may do there, read again after a
+  /// refusal that says the shown home is out of date (Web `readHomeAgain`).
+  Future<void> _readHomeAgain(String id) async {
+    try {
+      final fresh = await api.viewer(ArtifactLinkTarget(id));
+      if (fresh == null || !current || data?.card.id != id) return;
+      _applyManageResult(fresh);
+    } catch (_) {}
   }
 
   /// The rename or move dialog; what the server answered once saved, shown
@@ -1792,6 +1812,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   }
 
   Future<void> _forward(ArtifactCard card) async {
+    if (!current) return;
     final result = await showArtifactForwardDialog(
       context,
       workspace: w,
@@ -1828,28 +1849,30 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   Future<void> _openShare() async {
     final shown = data;
     if (shown == null || shareSheet != null) return;
-    final model = ValueNotifier(shown);
+    final model = ValueNotifier<ArtifactShareModel>((
+      data: shown,
+      embedOrigin: deployment?.embedOrigin,
+    ));
     final route = artifactShareRoute(
       context,
-      data: model,
-      panel: (value) => ArtifactSharePanel(
-        data: value,
+      model: model,
+      panel: (model) => ArtifactSharePanel(
+        data: model.data,
         serverName: w.server?.name,
-        originalConversationName: switch (value.originalConversationId) {
-          final id? => w.channelById(id)?.name,
-          null => null,
-        },
-        embedOrigin: deployment?.embedOrigin,
+        originalConversationHome: _originalHome(model.data),
+        embedOrigin: model.embedOrigin,
         systemSharing: _systemSharing,
-        onCopyLink: () => _copyText(actions.addressOf(value.card).toString()),
+        onCopyLink: () =>
+            _copyText(actions.addressOf(model.data.card).toString()),
         onSend: () {
+          if (!current) return;
           // Web closes Share, then opens the send dialog.
-          _removeShareSheet();
-          unawaited(_forward(value.card));
+          _closeShare();
+          unawaited(_forward(model.data.card));
         },
         onMove: (target) => unawaited(_changeVisibility(target)),
         onCopyEmbed: _copyEmbed,
-        onShareLink: () => _shareLink(value.card),
+        onShareLink: () => _shareLink(model.data.card),
         onSendFile: _sendFile,
       ),
     );
@@ -1859,7 +1882,42 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     if (identical(shareSheet, route)) _removeShareSheet();
   }
 
-  /// Takes the Share panel away, as [_removeDetailsSheet] does the Details.
+  /// What the open Share panel shows, told again (as [_tellDetails]).
+  void _tellShare() {
+    final shown = data;
+    if (shown == null) return;
+    _shareModel?.value = (data: shown, embedOrigin: deployment?.embedOrigin);
+  }
+
+  /// The conversation it came from as a home of its own (Web `describe` of
+  /// the host conversation), so it reads and draws as that home would: a DM
+  /// by its peer, a private channel with a lock, a joint without a `#`.
+  /// Null while this reader's lists don't have it.
+  ArtifactHome? _originalHome(ArtifactViewerData shown) {
+    final id = shown.originalConversationId;
+    final channel = id == null ? null : w.channelById(id);
+    if (channel == null) return null;
+    final type = channel.type;
+    return ArtifactHome.conversation(
+      id: channel.id,
+      name: type == 'dm' ? channel.peerLabel : channel.name,
+      type: switch (type) {
+        'dm' || 'private' || 'joint' => type,
+        _ => 'channel',
+      },
+    );
+  }
+
+  /// Takes the Share panel off the screen for a row that opens something
+  /// else, as [_closeDetails] does the Details: the `await` in [_openShare]
+  /// then returns and disposes its notifier after the route is gone.
+  void _closeShare() {
+    final route = shareSheet;
+    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+  }
+
+  /// Takes the Share panel away with the viewer, as [_removeDetailsSheet]
+  /// does the Details.
   void _removeShareSheet() {
     final route = shareSheet;
     shareSheet = null;
@@ -1874,6 +1932,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// Copies [text] for a row that then says Copied; a copy the system
   /// refused says so (Web `copyFailed`).
   Future<bool> _copyText(String text) async {
+    if (!current) return false;
     try {
       await Clipboard.setData(ClipboardData(text: text));
       return true;
@@ -1885,11 +1944,13 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   /// Web `embedInPanel`: a public Artifact's code is copied at once. Any other
   /// asks to turn link sharing on, and the code is copied only once the
-  /// server answered that it is on, for the Artifact still shown here.
+  /// server answered that it is on, for the Artifact still shown here, named
+  /// by the title the server answered.
   Future<bool> _copyEmbed(ArtifactEmbedOffer offer, String code) async {
     if (offer == ArtifactEmbedOffer.copy) return _copyText(code);
     final id = data?.card.id;
-    if (id == null || !current) return false;
+    final origin = deployment?.embedOrigin;
+    if (id == null || origin == null || !current) return false;
     final moved = await _manage(
       ArtifactManageAction.visibility,
       initialTarget: const ArtifactHomeTarget.public(),
@@ -1898,9 +1959,11 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     if (moved == null ||
         moved.card.home.kind != 'public' ||
         !current ||
-        data?.card.id != id ||
-        !await _copyText(code) ||
-        !mounted) {
+        data?.card.id != id) {
+      return false;
+    }
+    final answered = artifactEmbedCode(origin, moved.card.id, moved.card.title);
+    if (answered == null || !await _copyText(answered) || !mounted) {
       return false;
     }
     showRaftToast(
@@ -1911,6 +1974,11 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     return false;
   }
 
+  /// A share sheet is open already (Android's bridge allows one at a time):
+  /// that one stands, and nothing failed.
+  static bool _shareSheetBusy(Object failure) =>
+      failure is PlatformException && failure.code == 'busy';
+
   /// Share to other apps: the address, as Copy link copies it, to the
   /// system share sheet (Web `navigator.share({title, url})`).
   Future<void> _shareLink(ArtifactCard card) async {
@@ -1920,8 +1988,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         actions.addressOf(card).toString(),
         title: card.title,
       );
-    } catch (_) {
-      if (mounted && current) {
+    } catch (failure) {
+      if (!_shareSheetBusy(failure) && mounted && current) {
         showRaftToast(context, raftText(context, 'Share failed'));
       }
     }
@@ -1942,6 +2010,16 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         data?.card.id == card.id &&
         data?.card.version == card.version;
     final sharing = _sharing;
+    // The read stops as soon as what it was for goes: another server or
+    // session (the workspace says so), or another version shown (the panel's
+    // model says so).
+    void stop() {
+      if (!still()) cancel.cancel();
+    }
+
+    final model = _shareModel;
+    w.addListener(stop);
+    model?.addListener(stop);
     try {
       final bytes = await actions.readFile(
         card,
@@ -1965,10 +2043,13 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       _sharedLease = lease;
       unawaited(previous?.dispose());
       await sharing.shareFile(lease, artifactMimeType(file.name));
-    } catch (_) {
-      if (mounted && still()) {
+    } catch (failure) {
+      if (!_shareSheetBusy(failure) && mounted && still()) {
         showRaftToast(context, raftText(context, 'Share failed'));
       }
+    } finally {
+      w.removeListener(stop);
+      model?.removeListener(stop);
     }
   }
 

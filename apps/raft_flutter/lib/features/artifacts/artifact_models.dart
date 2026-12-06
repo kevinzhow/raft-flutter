@@ -91,6 +91,16 @@ class ArtifactHome {
 
   const ArtifactHome.server() : this._('server');
   const ArtifactHome.public() : this._('public');
+  const ArtifactHome.conversation({
+    required String id,
+    required String name,
+    required String type,
+  }) : this._(
+         'conversation',
+         conversationId: id,
+         conversationName: name,
+         conversationType: type,
+       );
 
   factory ArtifactHome.fromJson(Object? json) {
     final map = _map(json);

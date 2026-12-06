@@ -5815,7 +5815,7 @@
           "flutter": "yes",
           "parityCase": [],
           "status": "intentional",
-          "justification": "Both clients disable the Send as file row while its bytes are read (ArtifactShareMenu.tsx:409 `disabled={sendFileDisabled}`). Web reads them when the phone sheet opens, because Safari only shares inside the click's user activation (ArtifactShareMenu.tsx:213-240); the native share sheet has no such rule, so this app reads on the press instead and never downloads a file nobody asked to send. The row is disabled from the press until the share sheet opens; closing the panel, another server or another version shown stops the read and shares nothing (artifact_share_system_test.dart)."
+          "justification": "Both clients disable the Send as file row while its bytes are read (ArtifactShareMenu.tsx:409 `disabled={sendFileDisabled}`). Web reads them when the phone sheet opens, because Safari only shares inside the click's user activation (ArtifactShareMenu.tsx:213-240); the native share sheet has no such rule, so this app reads on the press instead and never downloads a file nobody asked to send. The row is disabled from the press until the share sheet closes, and Share to other apps with it: one share sheet at a time, as Android's bridge allows (a second one asked from elsewhere is refused as busy, which is no failure and says nothing). Closing the panel, another server or another version shown stops the read at once and shares nothing (artifact_share_system_test.dart)."
         },
         {
           "state": "error",
@@ -5824,7 +5824,7 @@
           "flutter": "yes",
           "parityCase": [],
           "status": "intentional",
-          "justification": "No state of the panel: Web says it in a toast and the panel stays as it was (`message.share.failed` for Share to other apps and Send as file, `artifacts.frame.copyFailed` for a refused copy, the home refusal for link sharing; ArtifactShareMenu.tsx:251-275, ArtifactViewerMenu.tsx:345-361). This app shows the same toasts ('Share failed', \"Couldn't copy\") and the move dialog's own refusal line; a refused link sharing copies no embed code in either client."
+          "justification": "No state of the panel: Web says it in a toast and the panel stays as it was (`message.share.failed` for Share to other apps and Send as file, `artifacts.frame.copyFailed` for a refused copy, the home refusal for link sharing; ArtifactShareMenu.tsx:251-275, ArtifactViewerMenu.tsx:345-361). This app shows the same toasts ('Share failed', \"Couldn't copy\") and the move dialog's own refusal line; a move to the whole server, made at once without the dialog, toasts the same refusal and reads where it lives again when the refusal says the choice was out of date (Web isStaleHomeRefusal, ArtifactViewerMenu.tsx:238-252). A refused link sharing copies no embed code in either client."
         },
         {
           "state": "empty",
@@ -53302,7 +53302,7 @@
           "list_row"
         ],
         "owner": "W45-11-02",
-        "reason": "Holds the 1.5 s Copied mark (Web COPIED_FEEDBACK_MS) and Send as file's read, cancelled when the panel goes."
+        "reason": "Holds the 1.5 s Copied mark (Web COPIED_FEEDBACK_MS), the one share sheet at a time (Share to other apps, or Send as file's read, cancelled when the panel goes) and Copy embed code's one question at a time."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_share_panel.dart#method:ArtifactSharePanel.createState": {
         "role": "entry_composition",

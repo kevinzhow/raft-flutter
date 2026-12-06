@@ -36,6 +36,12 @@ void main() {
   late NativeSharing sharing;
   Object? shareFailure;
 
+  /// Android's bridge: a sheet stays open (its call pending) until it is
+  /// dismissed, and a share asked meanwhile is refused as `busy`.
+  late bool holdSheet;
+  Completer<void>? openSheet;
+  late int refusedBusy;
+
   Map<String, Object?> viewerJson({
     String kind = 'text',
     List<Map<String, Object?>>? files,
@@ -73,6 +79,9 @@ void main() {
     staging = Directory.systemTemp.createTempSync('artifact-share-test');
     shares = [];
     shareFailure = null;
+    holdSheet = false;
+    openSheet = null;
+    refusedBusy = 0;
     sharing = NativeSharing(
       channel: _channel,
       supported: true,
@@ -85,6 +94,10 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, (call) async {
           if (call.method != 'share') return null;
+          if (holdSheet && openSheet != null) {
+            refusedBusy++;
+            throw PlatformException(code: 'busy');
+          }
           final arguments = Map<Object?, Object?>.of(call.arguments as Map);
           final path = arguments['path'];
           if (path is String) {
@@ -92,6 +105,11 @@ void main() {
           }
           shares.add(arguments);
           if (shareFailure case final failure?) throw failure;
+          if (holdSheet) {
+            final sheet = openSheet = Completer<void>();
+            await sheet.future;
+            openSheet = null;
+          }
           return null;
         });
   });
@@ -292,6 +310,69 @@ void main() {
     expect(shares, isEmpty);
     expect(staging.listSync(recursive: true), isEmpty);
     expect(find.text('Share failed'), findsNothing);
+  });
+
+  testWidgets('a second press on Share to other apps while the sheet is open '
+      'asks for no second sheet and says nothing failed', (tester) async {
+    holdSheet = true;
+    await open(tester);
+    await openShare(tester);
+    await tester.tap(otherApps);
+    await tester.pump();
+    expect(
+      tester.widget<RaftListRow>(sendFile).disabled,
+      isTrue,
+      reason: 'one share sheet at a time',
+    );
+    await tester.tap(otherApps);
+    await tester.pump();
+    await tester.tap(sendFile);
+    await settle(tester, () => false);
+    expect(shares, hasLength(1));
+    expect(refusedBusy, 0);
+    expect(find.text('Share failed'), findsNothing);
+    openSheet!.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<RaftListRow>(otherApps).disabled, isFalse);
+    expect(tester.widget<RaftListRow>(sendFile).disabled, isFalse);
+  });
+
+  for (final (name, row) in [
+    ('Share to other apps', otherApps),
+    ('Send as file', sendFile),
+  ]) {
+    testWidgets('$name refused because a sheet is already open is not '
+        'called a failure', (tester) async {
+      shareFailure = PlatformException(code: 'busy');
+      await open(tester);
+      await openShare(tester);
+      await tester.tap(row);
+      await settle(tester, () => shares.isNotEmpty);
+      await tester.pumpAndSettle();
+      expect(shares, hasLength(1));
+      expect(find.text('Share failed'), findsNothing);
+    });
+  }
+
+  testWidgets('another server chosen while the file is read stops the read '
+      'at once', (tester) async {
+    await open(tester);
+    await openShare(tester);
+    final held = Completer<Object?>();
+    client.answers[_fileRoute] = (_) => held.future;
+    await tester.tap(sendFile);
+    await tester.pump();
+    final read = client.streamCancellations.last!;
+    expect(read.cancelled, isFalse);
+    client.selectServer('s2');
+    w.server = RaftRecord({'id': 's2', 'role': 'owner', 'name': 'Other'});
+    w.notifyListeners();
+    await tester.pump();
+    expect(read.cancelled, isTrue);
+    expect(panel, findsOneWidget);
+    held.complete('Artifact text');
+    await settle(tester, () => false);
+    expect(shares, isEmpty);
   });
 
   for (final scale in [1.0, 3.1]) {

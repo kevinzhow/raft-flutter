@@ -36,11 +36,17 @@ class ArtifactFakeClient extends RaftClient {
   /// The deployment's `artifactsEmbedOrigin`; null: embeds are off.
   String? embedOrigin;
 
+  /// Holds the client config's answer until it completes; null: at once.
+  Completer<void>? configGate;
+
   @override
-  Future<RaftClientConfig> clientConfig() async => RaftClientConfig(
-    appHosts: const ['app.raft.build'],
-    artifactsEmbedOrigin: embedOrigin,
-  );
+  Future<RaftClientConfig> clientConfig() async {
+    await configGate?.future;
+    return RaftClientConfig(
+      appHosts: const ['app.raft.build'],
+      artifactsEmbedOrigin: embedOrigin,
+    );
+  }
 
   @override
   Future<dynamic> request(
@@ -92,6 +98,9 @@ class ArtifactFakeClient extends RaftClient {
   /// The Range header of each streamed read, in order.
   final streamRanges = <String?>[];
 
+  /// The cancellation each streamed read was given, in order.
+  final streamCancellations = <UploadCancellation?>[];
+
   /// A streamed read answers like [getBytes]; an answer that is already a
   /// [ResponseBody] is returned as it is. A `Range: bytes=N-` gets a 206
   /// with the rest of the bytes.
@@ -104,6 +113,7 @@ class ArtifactFakeClient extends RaftClient {
   }) async {
     final range = headers?['range'];
     streamRanges.add(range);
+    streamCancellations.add(cancellation);
     final value = await request('GET', path, headers: headers);
     if (value is ResponseBody) return value;
     final bytes = value is Uint8List

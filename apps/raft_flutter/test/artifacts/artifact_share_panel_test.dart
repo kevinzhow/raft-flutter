@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -6,8 +8,10 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/artifacts/artifact_session.dart';
+import 'package:raft_flutter/features/artifacts/artifact_share_panel.dart';
 import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
 import 'package:raft_ui/raft_ui.dart';
+import 'package:raft_ui/recipes.dart' show RaftSelectRecipeChrome;
 
 import '../support/artifact_fake_client.dart';
 
@@ -54,6 +58,8 @@ void main() {
       'delete': true,
     },
     bool fromAnotherServer = false,
+    String title = 'probe',
+    String? originalConversationId,
   }) => {
     ...artifactViewerJson(
       frame: false,
@@ -67,11 +73,14 @@ void main() {
       ],
     ),
     'card': {
-      ...artifactCardJson(kind: kind),
+      ...artifactCardJson(kind: kind, title: title),
       'home': home,
       'fromAnotherServer': ?(fromAnotherServer ? true : null),
     },
     'capabilities': capabilities,
+    'originalHome': ?(originalConversationId == null
+        ? null
+        : {'conversationId': originalConversationId}),
   };
 
   setUp(() {
@@ -369,6 +378,230 @@ void main() {
     await tester.pumpAndSettle();
     expect(panel, findsNothing);
     expect(find.text('Send to conversation'), findsOneWidget);
+  });
+
+  /// Another server is chosen while Share is open (the viewer stays).
+  Future<void> chooseAnotherServer(WidgetTester tester) async {
+    client.selectServer('s2');
+    w.server = RaftRecord({'id': 's2', 'role': 'owner', 'name': 'Other'});
+    w.notifyListeners();
+    await tester.pump();
+  }
+
+  final forwardDialog = find.byKey(const Key('artifact-forward-dialog'));
+  final manageDialog = find.byKey(const Key('artifact-manage-dialog'));
+
+  testWidgets('after another server is chosen, Send to conversation, Copy '
+      'link and Copy embed code do nothing', (tester) async {
+    client.embedOrigin = _embedOrigin;
+    client.answers[_viewerRoute] = (_) => viewerJson(home: {'kind': 'public'});
+    await open(tester);
+    await openShare(tester);
+    await chooseAnotherServer(tester);
+
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(forwardDialog, findsNothing);
+    await tester.tap(copyLink);
+    await tester.pump();
+    await tester.tap(embed);
+    await tester.pump();
+    expect(copied, isEmpty);
+    await tester.pump(const Duration(milliseconds: 1600));
+  });
+
+  testWidgets('Send to conversation pressed after the viewer is gone does '
+      'nothing', (tester) async {
+    await open(tester);
+    await openShare(tester);
+    final onSend = tester
+        .widget<ArtifactSharePanel>(find.byType(ArtifactSharePanel))
+        .onSend;
+    await tester.pumpWidget(const SizedBox.shrink());
+    onSend();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Send to conversation takes the panel off before the send '
+      'dialog opens, and the panel can open again after', (tester) async {
+    await open(tester);
+    await openShare(tester);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+    expect(forwardDialog, findsOneWidget);
+    Navigator.of(tester.element(forwardDialog)).pop();
+    await tester.pumpAndSettle();
+    await openShare(tester);
+    expect(panel, findsOneWidget);
+  });
+
+  testWidgets('a second press on Copy embed code while it asks opens one '
+      'dialog', (tester) async {
+    client.embedOrigin = _embedOrigin;
+    await open(tester);
+    await openShare(tester);
+    // Enter twice on the focused row: a second pointer tap would land on the
+    // dialog the first one opened.
+    Focus.of(
+      tester.element(
+        find.descendant(of: embed, matching: find.text('Copy embed code')),
+      ),
+    ).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(manageDialog, findsOneWidget);
+  });
+
+  testWidgets('the embed code copied once link sharing is on names the title '
+      'the server answered', (tester) async {
+    client.embedOrigin = _embedOrigin;
+    client.answers[_homeRoute] = (_) =>
+        viewerJson(home: {'kind': 'public'}, title: 'Renamed "plan"');
+    await open(tester);
+    await openShare(tester);
+    await tester.tap(embed);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Turn on link sharing'));
+    await tester.pumpAndSettle();
+    expect(copied, [
+      '<iframe src="$_embedOrigin/$artifactId" title="Renamed &quot;plan&quot;" '
+          'width="100%" height="600" style="border:0" loading="lazy"></iframe>',
+    ]);
+  });
+
+  /// The icon an option leads with: the one in the nearest part of the
+  /// page around its [label] that has one.
+  RaftGlyph? leadingOf(WidgetTester tester, String label) {
+    final around = find.ancestor(
+      of: find.text(label),
+      matching: find.byWidgetPredicate((_) => true),
+    );
+    for (final element in around.evaluate()) {
+      final icons = find.descendant(
+        of: find.byElementPredicate((e) => e == element),
+        matching: find.byType(RaftIcon),
+      );
+      if (icons.evaluate().isNotEmpty) {
+        return tester.widget<RaftIcon>(icons.first).glyph;
+      }
+    }
+    return null;
+  }
+
+  for (final (name, conversation, label, glyph, wrong) in [
+    (
+      'a DM',
+      {
+        'id': 'd1',
+        'type': 'dm',
+        'name': 'dm-raw-slug',
+        'peerDisplayName': 'Judith',
+      },
+      'You and Judith',
+      RaftGlyph.messageCircle,
+      'Members of #dm-raw-slug',
+    ),
+    (
+      'a private channel',
+      {'id': 'p1', 'type': 'private', 'name': 'secret'},
+      'Members of #secret',
+      RaftGlyph.lock,
+      null,
+    ),
+    (
+      'a joint channel',
+      {'id': 'j1', 'type': 'joint', 'name': 'partners'},
+      'Members of partners',
+      RaftGlyph.hash,
+      'Members of #partners',
+    ),
+  ]) {
+    testWidgets('who can open names $name it came from as its own home '
+        'would', (tester) async {
+      final channel = RaftChannel(conversation);
+      if (channel.type == 'dm') {
+        w.dms = [channel];
+      } else {
+        w.channels = [channel];
+      }
+      client.answers[_viewerRoute] = (_) => viewerJson(
+        home: {'kind': 'server'},
+        originalConversationId: channel.id,
+        capabilities: const {
+          'publish': true,
+          'comment': true,
+          'changeHome': true,
+          'narrowHome': true,
+        },
+      );
+      await open(tester);
+      await openShare(tester);
+      await tester.tap(scope);
+      await tester.pumpAndSettle();
+      if (wrong != null) expect(find.text(wrong), findsNothing);
+      expect(find.text(label), findsOneWidget);
+      expect(leadingOf(tester, label), glyph);
+    });
+  }
+
+  testWidgets('Copy embed code appears once the deployment is read, with '
+      'Share already open', (tester) async {
+    client.embedOrigin = _embedOrigin;
+    client.configGate = Completer<void>();
+    client.answers[_viewerRoute] = (_) => viewerJson(home: {'kind': 'public'});
+    await open(tester);
+    await openShare(tester);
+    expect(embed, findsNothing);
+    client.configGate!.complete();
+    await tester.pumpAndSettle();
+    expect(embed, findsOneWidget);
+  });
+
+  testWidgets('who can open is a field select, as Web chrome="field"', (
+    tester,
+  ) async {
+    await open(tester);
+    await openShare(tester);
+    expect(
+      tester.widget<RaftSelectField<String>>(scope).chrome,
+      RaftSelectRecipeChrome.field,
+    );
+  });
+
+  testWidgets('a move to the whole server refused as out of date says why '
+      'and reads where it lives now', (tester) async {
+    var refused = false;
+    client.answers[_viewerRoute] = (_) =>
+        refused ? viewerJson(home: {'kind': 'server'}) : viewerJson();
+    client.answers[_homeRoute] = (_) {
+      refused = true;
+      return RaftApiException.response(
+        'Not wider',
+        status: 409,
+        body: const {'code': 'HOME_NOT_WIDER'},
+      );
+    };
+    await open(tester);
+    await openShare(tester);
+    await tester.tap(scope);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Everyone in Dev'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Who can see it changed in the meantime. Check where it is now, '
+        'then choose again.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: scope, matching: find.text('Everyone in Dev')),
+      findsOneWidget,
+    );
   });
 
   for (final scale in [1.0, 3.1]) {
