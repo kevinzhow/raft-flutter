@@ -398,6 +398,76 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a historical joint task opened before its conversation is '
+      'known asks for it once the full read names it', (t) async {
+    final (w, a, task) = (await t.runAsync(_fixture))!;
+    addTearDown(w.dispose);
+    historicalJoint(task);
+    // The list row predates the conversation; the full read carries it.
+    final row = {...task, 'conversationChannelId': null};
+    a.routes['GET /tasks/server'] = (r) => (
+      200,
+      {
+        'tasks':
+            r.queryParameters['relation'] == 'created_by_me' ||
+                r.queryParameters['relation'] == null
+            ? [row]
+            : [],
+        'next_cursor': null,
+      },
+    );
+    a.routes['POST /tasks/task-7/conversation'] = (_) =>
+        (403, {'code': 'joint_task_read_only', 'error': 'Read-only here'});
+    await _open(t, w);
+    expect(
+      a.calls.where((c) => c.path == '/tasks/task-7/conversation'),
+      hasLength(1),
+    );
+    expect(
+      find.byKey(const ValueKey('task-conversation-elsewhere')),
+      findsOneWidget,
+    );
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a read-only historical joint discussion takes no reactions', (
+    t,
+  ) async {
+    final (w, a, task) = (await t.runAsync(_fixture))!;
+    addTearDown(w.dispose);
+    historicalJoint(task);
+    a.routes['POST /tasks/task-7/conversation'] = (_) =>
+        (200, {'conversationChannelId': 'conv-local'});
+    a.routes['GET /messages/channel/conv-local'] = (_) => (
+      200,
+      {
+        'messages': [
+          {
+            'id': 'old-1',
+            'channelId': 'conv-local',
+            'seq': '1',
+            'senderId': 'bob',
+            'senderType': 'user',
+            'senderName': 'Bob',
+            'content': 'From before the join',
+            'createdAt': '2026-11-14T09:30:00.000Z',
+          },
+        ],
+      },
+    );
+    a.routes['POST /channels/conv-local/read'] = (_) => (200, {});
+    await _open(t, w);
+    final tile = find.ancestor(
+      of: find.text('From before the join'),
+      matching: find.byType(RaftMessageTile),
+    );
+    expect(tile, findsOneWidget);
+    final row = t.widget<RaftMessageTile>(tile);
+    expect(row.onTouchDoubleTap, isNull);
+    expect(row.onReactionAdd, isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a task v2 task opens on its own conversation; the first send '
       'creates it', (t) async {
     final (w, a, _) = (await t.runAsync(_fixture))!;

@@ -7051,6 +7051,7 @@
       "apps/raft_flutter/lib/features/session_restoring_view.dart#class:_SessionRestoringViewState": {"role": "entry_composition", "familyRefs": ["button"], "owner": "W45-14"},
       "apps/raft_flutter/lib/features/session_restoring_view.dart#method:SessionRestoringView.createState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-14"},
       "apps/raft_flutter/lib/features/session_restoring_view.dart#method:_SessionRestoringViewState.build": {"role": "entry_composition", "familyRefs": ["button"], "owner": "W45-14", "reason": "Composes RaftServerResolutionBody with two RaftButtons once the restore is slow."},
+      "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.canReact": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Decides whether a message row takes reactions; a read-only discussion (W45-13-03) takes none. Adds no styling."},
       "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.quoteSender": {
         "role": "entry_composition",
         "familyRefs": [

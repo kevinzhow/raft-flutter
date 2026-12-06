@@ -1630,6 +1630,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       !w.conversationPaused &&
       w.channel?.archived != true &&
       w.channel?.json['readOnlyReason'] == null &&
+      // A read-only task discussion (a historical joint task) takes no
+      // reactions either (Web AuthenticatedThreadPanel `canReactToThread`).
+      taskDiscussionComposer(widget.threadParentSlot) == null &&
       (w.channel?.joined == true ||
           ['dm', 'thread'].contains(w.channel?.type)) &&
       w.can('viewChannel', resource: w.channel);

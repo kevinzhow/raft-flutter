@@ -428,6 +428,9 @@ class TaskSurfaceController extends ChangeNotifier {
         );
       } else if (conversationId != null) {
         bindConversation(conversationId);
+      } else if (discussionIsConversation && open.threadChannelId == null) {
+        // The full read may name a conversation the opening row lacked.
+        _resolveConversation();
       }
       return;
     }
@@ -511,11 +514,23 @@ class TaskSurfaceController extends ChangeNotifier {
         taskId: id,
       ),
     );
+    if (channelId == null) _resolveConversation();
+  }
+
+  /// The conversation the last ensure asked for (`channelId:id:canonical`).
+  String? _resolved;
+
+  /// Web TaskConversationDialog's ensure: a task whose local conversation is
+  /// not known asks the idempotent endpoint, once per canonical conversation
+  /// (an opening row without one asks when a later read names it).
+  void _resolveConversation() {
+    final id = '${task['id']}';
     final canonical = task['conversationChannelId'];
     if (focusedConversationId == null &&
-        channelId == null &&
         canonical is String &&
-        canonical.isNotEmpty) {
+        canonical.isNotEmpty &&
+        _resolved != '$_discussionVisit:$canonical') {
+      _resolved = '$_discussionVisit:$canonical';
       final visit = _discussionVisit;
       final generation = parent.client.generation, server = parent.server?.id;
       bool pinned() =>
