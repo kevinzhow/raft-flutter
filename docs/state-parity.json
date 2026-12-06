@@ -6317,6 +6317,30 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "packages/raft_ui/lib/src/components.dart#class:_NavMetaTooltip": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "sidebar"
+        ],
+        "owner": "W45-07-02",
+        "reason": "Web 1.45 SidebarAgentMeta: the sentence on hover over a sidebar row's Workers word, through the shared RaftTooltip."
+      },
+      "packages/raft_ui/lib/src/components.dart#method:_NavMetaTooltip.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "sidebar"
+        ],
+        "owner": "W45-07-02",
+        "reason": "Web 1.45 SidebarAgentMeta: wraps the row's meta text in RaftTooltip only while a quiet activity sentence is shown."
+      },
+      "packages/raft_ui/lib/src/components.dart#method:RaftNavItem._live": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "sidebar"
+        ],
+        "owner": "W45-07-02",
+        "reason": "Web 1.45 SidebarAgentMeta: listens to the row's live activity text and passes it with the quiet Workers word to the existing row build."
+      },
       "apps/raft_flutter/lib/features/task_handoff_notice.dart#function:_workerEndedRecord": {
         "role": "entry_composition",
         "familyRefs": [],
