@@ -28,44 +28,6 @@ import 'error_presentation.dart' show RaftErrorBanner;
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftDesktopMetrics, RaftTypeScale;
 
-/// Header trigger: `Button size="sm" className="min-w-7 gap-1 px-1.5"` with
-/// `Users size={14}` and the mono participant count (spinner while loading).
-class RaftMembersTrigger extends StatelessWidget {
-  const RaftMembersTrigger({super.key, required this.count, this.onPressed});
-  final int? count;
-  final VoidCallback? onPressed;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final n = count;
-    return RaftButton(
-      uiVariant: RaftButtonVariant.outline,
-      uiSize: RaftButtonSize.sm,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      gap: 4,
-      tooltip: raftText(context, 'Members'),
-      onPressed: onPressed,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const RaftIcon(RaftGlyph.users, size: 14),
-          const SizedBox(width: 4),
-          n == null
-              ? const RaftSpinner(size: 12)
-              : Text(
-                  n > 99 ? '99+' : '$n',
-                  style: t.scale(
-                    RaftTypeScale.monoMeta,
-                    mono: true,
-                    weight: FontWeight.w700,
-                  ),
-                ),
-        ],
-      ),
-    );
-  }
-}
-
 /// One roster row: adapter-built avatar, label and optional remove action.
 @immutable
 class RaftMemberRowData {

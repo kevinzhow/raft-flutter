@@ -28,14 +28,6 @@ import 'agent_metadata_catalog.dart' show sourceAgentActivities;
 import 'agent_metadata_projection.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
 
-/// Web `ChannelMembers` participant count: agents + humans + Slack bridge
-/// participants (`externalMembers`).
-int channelRosterCount(dynamic roster) {
-  int length(String key) =>
-      roster is Map && roster[key] is List ? (roster[key] as List).length : 0;
-  return length('humans') + length('agents') + length('externalMembers');
-}
-
 /// Web `isLocalMember`: a roster row belongs to this server unless it names
 /// another `serverId` than the channel's.
 bool isLocalChannelMember(Map<String, dynamic> member, RaftChannel channel) {
@@ -105,108 +97,6 @@ RaftAvatarPresence? channelMemberPresence(
 }) => channelMemberDisplayPresence(
   channelMemberAgentDisplay(json, directory: directory, now: now),
 );
-
-/// Header trigger: `Button size="sm" className="min-w-7 gap-1 px-1.5"` with
-/// `Users size={14}` and the mono participant count.
-class ChannelMembersButton extends StatefulWidget {
-  const ChannelMembersButton({
-    super.key,
-    required this.controller,
-    required this.channel,
-  });
-  final WorkspaceController controller;
-  final RaftChannel channel;
-  @override
-  State<ChannelMembersButton> createState() => _ChannelMembersButtonState();
-}
-
-class _ChannelMembersButtonState extends State<ChannelMembersButton> {
-  int? count;
-  int _requestVersion = 0;
-  @override
-  void initState() {
-    super.initState();
-    // The roster the composer read when the channel opened is shown at once.
-    final roster = cachedChannelRoster(widget.controller, widget.channel.id);
-    if (roster != null) {
-      count =
-          roster.humans.length +
-          roster.agents.length +
-          cachedChannelRosterExternals(
-            widget.controller,
-            widget.channel.id,
-          ).length;
-    }
-    ChannelRosterInvalidations.of(widget.controller.client)
-        .addListener(_rosterInvalidated);
-    refresh();
-  }
-
-  @override
-  void didUpdateWidget(covariant ChannelMembersButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      ChannelRosterInvalidations.of(oldWidget.controller.client)
-          .removeListener(_rosterInvalidated);
-      ChannelRosterInvalidations.of(widget.controller.client)
-          .addListener(_rosterInvalidated);
-    }
-    if (oldWidget.channel.id != widget.channel.id ||
-        oldWidget.controller != widget.controller) {
-      final roster = cachedChannelRoster(widget.controller, widget.channel.id);
-      count = roster == null
-          ? null
-          : roster.humans.length +
-                roster.agents.length +
-                cachedChannelRosterExternals(
-                  widget.controller,
-                  widget.channel.id,
-                ).length;
-      unawaited(refresh());
-    }
-  }
-
-  void _rosterInvalidated() {
-    if (ChannelRosterInvalidations.of(widget.controller.client).value.$2 ==
-        widget.channel.id) {
-      unawaited(refresh());
-    }
-  }
-
-  @override
-  void dispose() {
-    ChannelRosterInvalidations.of(widget.controller.client)
-        .removeListener(_rosterInvalidated);
-    super.dispose();
-  }
-
-  Future<void> refresh() async {
-    final version = ++_requestVersion;
-    try {
-      final roster = await widget.controller.query(
-        '/channels/${widget.channel.id}/members',
-      );
-      if (!mounted || version != _requestVersion) return;
-      setState(() => count = channelRosterCount(roster));
-    } catch (_) {
-      if (mounted && version == _requestVersion) setState(() => count = 0);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => RaftMembersTrigger(
-    key: const ValueKey('channel-members-open'),
-    count: count,
-    onPressed: () async {
-      await ChannelMembers.show(
-        context,
-        controller: widget.controller,
-        channel: widget.channel,
-      );
-      refresh();
-    },
-  );
-}
 
 class ChannelMembers extends StatefulWidget {
   const ChannelMembers({

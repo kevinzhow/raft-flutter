@@ -319,11 +319,6 @@ void main() {
           (roster[list] as List).firstWhere((m) => m['name'] == name) as Map,
         );
 
-    test('participant count includes Slack externalMembers (5)', () {
-      expect(channelRosterCount(roster), 5);
-      expect(channelRosterCount(null), 0);
-    });
-
     test('joint server badges and no Remove for non-local members', () {
       expect(isLocalChannelMember(member('agents', 'cindy'), joint), isTrue);
       expect(channelMemberServerLabels(member('agents', 'cindy'), joint), []);

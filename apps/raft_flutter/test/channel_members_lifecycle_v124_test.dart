@@ -80,44 +80,37 @@ void main() {
     },
   );
 
-  for (final button in [false, true]) {
-    testWidgets(
-      'mounted member ${button ? 'trigger' : 'roster'} follows a changed channel',
-      (t) async {
-        final (w, api) = (await t.runAsync(() => fixture()))!;
-        addTearDown(w.dispose);
-        addTearDown(w.client.dispose);
-        final channels = [
-          for (final id in ['c1', 'c2'])
-            RaftChannel({'id': id, 'name': id, 'type': 'channel'}),
-        ];
-        w.channels = channels;
-        for (var i = 0; i < channels.length; i++) {
-          final channel = channels[i];
-          api.routes['GET /channels/${channel.id}/members'] = (_) => {
-            'humans': [
-              for (var n = 0; n <= i; n++)
-                {'id': '${channel.id}-$n', 'name': '${channel.id} person $n'},
-            ],
-            'agents': <dynamic>[],
-          };
-        }
-        Widget view(RaftChannel channel) => host(
-          button
-              ? ChannelMembersButton(controller: w, channel: channel)
-              : ChannelMembers(controller: w, channel: channel),
-        );
-        await t.pumpWidget(view(channels[0]));
-        await t.pumpAndSettle();
-        expect(find.text(button ? '1' : 'c1 person 0'), findsOneWidget);
-        await t.pumpWidget(view(channels[1]));
-        await t.pumpAndSettle();
-        expect(find.text(button ? '2' : 'c2 person 0'), findsOneWidget);
-        if (!button) expect(find.text('c1 person 0'), findsNothing);
-        await t.pumpWidget(const SizedBox.shrink());
-      },
-    );
-  }
+  testWidgets('mounted member roster follows a changed channel', (t) async {
+    final (w, api) = (await t.runAsync(() => fixture()))!;
+    addTearDown(w.dispose);
+    addTearDown(w.client.dispose);
+    final channels = [
+      for (final id in ['c1', 'c2'])
+        RaftChannel({'id': id, 'name': id, 'type': 'channel'}),
+    ];
+    w.channels = channels;
+    for (var i = 0; i < channels.length; i++) {
+      final channel = channels[i];
+      api.routes['GET /channels/${channel.id}/members'] = (_) => {
+        'humans': [
+          for (var n = 0; n <= i; n++)
+            {'id': '${channel.id}-$n', 'name': '${channel.id} person $n'},
+        ],
+        'agents': <dynamic>[],
+      };
+    }
+    Widget view(RaftChannel channel) =>
+        host(ChannelMembers(controller: w, channel: channel));
+    await t.pumpWidget(view(channels[0]));
+    await t.pumpAndSettle();
+    expect(find.text('c1 person 0'), findsOneWidget);
+    await t.pumpWidget(view(channels[1]));
+    await t.pumpAndSettle();
+    expect(find.text('c2 person 0'), findsOneWidget);
+    expect(find.text('c1 person 0'), findsNothing);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('member picker filters the signed-in user by channel roster', (
     t,
   ) async {

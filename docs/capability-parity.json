@@ -3632,7 +3632,7 @@
    "status": "covered",
    "webEntry": "packages/web/src/hooks/useChannelMembers.ts | useChannelMembers (ChatPanel mount; settings drawer members strip, members page, composer @mention list)",
    "gate": "viewers of the channel; #all hides humans from members when hideHumansFromMembers",
-   "flutterEntry": "channel_members.dart ChannelMembers / ChannelMembersButton; composer_directory.dart; channel_settings.dart strip",
+   "flutterEntry": "channel_members.dart ChannelMembers; composer_directory.dart; channel_settings.dart strip",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/channel_members.dart",

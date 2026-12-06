@@ -11964,18 +11964,6 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
-      "apps/raft_flutter/lib/features/channel_members.dart#class:ChannelMembersButton": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
-      "apps/raft_flutter/lib/features/channel_members.dart#class:_ChannelMembersButtonState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "apps/raft_flutter/lib/features/channel_members.dart#class:_ChannelMembersState": {
         "role": "unresolved",
         "familyRefs": [],
@@ -11993,18 +11981,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/channel_members.dart#method:ChannelMembersButton.createState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/channel_members.dart#method:_ChannelMembersButtonState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/channel_members.dart#method:_ChannelMembersState.build": {
         "role": "unresolved",
@@ -22394,12 +22370,6 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
-      "packages/raft_ui/lib/src/channel_members_view.dart#class:RaftMembersTrigger": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
       "packages/raft_ui/lib/src/channel_members_view.dart#class:_CandidateRow": {
         "role": "unresolved",
         "familyRefs": [],
@@ -22503,12 +22473,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/channel_members_view.dart#method:RaftChannelMembersModal.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/channel_members_view.dart#method:RaftMembersTrigger.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -49686,12 +49650,6 @@
         ],
         "owner": "WP-CHAN",
         "reason": "Details Slack row, pairing dialog and refresh feedback. Exact family placement and state-specific visual acceptance are pending."
-      },
-      "apps/raft_flutter/lib/features/channel_members.dart#method:_ChannelMembersButtonState.didUpdateWidget": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "WP-CHAN",
-        "reason": "Channel roster and member picker adapter. Exact family placement and state-specific visual acceptance are pending."
       },
       "apps/raft_flutter/lib/features/channel_members.dart#method:_ChannelMembersState.didUpdateWidget": {
         "role": "unresolved",
