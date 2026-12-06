@@ -622,9 +622,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(rig.visible(), settled);
     expect(find.text('2 new updates'), findsOneWidget);
+    // One more turns unread right after the batch, with no input.
+    await rig.live('x27', 128, minute: 3);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(rig.visible(), settled);
+    expect(find.text('3 new updates'), findsOneWidget);
+    await rig.watch(seconds: 4);
+    expect(rig.visible(), settled);
+    expect(find.text('3 new updates'), findsOneWidget);
     await tester.tap(find.byType(RaftNewUpdatesButton));
     await tester.pumpAndSettle();
-    expect(rig.order().take(3), ['channel-x29', 'channel-x28', 'channel-x0']);
+    expect(rig.order().take(4), [
+      'channel-x27',
+      'channel-x29',
+      'channel-x28',
+      'channel-x0',
+    ]);
     expect(find.byType(RaftNewUpdatesButton), findsNothing);
   });
 }
