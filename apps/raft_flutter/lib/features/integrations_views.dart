@@ -19,6 +19,7 @@ import 'app_notifications_catalog.dart';
 import 'app_permission_request_summary.dart';
 import 'app_permission_updates.dart';
 import 'app_cards.dart';
+import 'app_agent_access.dart';
 import 'app_detail_host.dart';
 import 'app_view.dart';
 import 'app_setup.dart';
@@ -798,6 +799,9 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     final promptTextFlag = _readInstallTextFlag();
     final dangerRowKey = GlobalKey();
     var joinBot = true, installing = false;
+    // Who can use it once added: what the admin picked, else (null) what the
+    // App suggests (Web MarketplaceInstallConfirm `picked`).
+    AppAgentAccessMode? pickedAccess;
     Map<String, dynamic>? reviewedOverride;
     // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the install retry starts; the local variable dies with the app detail modal.
     String? modalError;
@@ -845,8 +849,15 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             final developer =
                 '${listing['publisherServerName'] ?? listing['publisherName'] ?? tr('Third-party developer')}';
             final homepage = listing['homepageUrl'] as String?;
+            final suggestedAccess = AppAgentAccessMode.of(
+              listing['agentAccessDefault'],
+            );
+            final agentAccess = pickedAccess ?? suggestedAccess;
             Future<void> install() async {
               if (installing) return;
+              // Added for selected agents, its details open on who can use
+              // it (Web: `openAddress({ kind: "installed" })`), not on setup.
+              final toAgents = agentAccess == AppAgentAccessMode.selected;
               setModal(() {
                 modalError = null;
                 installing = true;
@@ -866,6 +877,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                           data: {
                             ...reviewed.body,
                             if (botHandle != null) 'bot': joinBot,
+                            'agentAccess': agentAccess.name,
                           },
                         ),
                         reason: StepUpReason.appAccess,
@@ -877,7 +889,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                       conflict = botHandle;
                     }
                     if (modal.mounted && source == authority) {
-                      if (hasSetup) {
+                      if (hasSetup && !toAgents) {
                         setModal(
                           () => reviewedOverride = {
                             ...listing,
@@ -943,6 +955,16 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                     ),
                   ),
                 );
+              }
+              if (failure == null &&
+                  !cancelled &&
+                  toAgents &&
+                  mounted &&
+                  source == authority) {
+                final added = projection.installed
+                    .where((app) => app.id == id)
+                    .firstOrNull;
+                if (added != null) unawaited(openInstalled(added));
               }
               if (!modal.mounted) return;
               if (cancelled || source != authority) {
@@ -1118,6 +1140,14 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                                 ? null
                                 : (value) => setModal(() => joinBot = value),
                           ),
+                        InstallAgentAccessChoice(
+                          appName: '${listing['name'] ?? ''}',
+                          value: agentAccess,
+                          suggested: suggestedAccess,
+                          onChanged: saving
+                              ? null
+                              : (value) => setModal(() => pickedAccess = value),
+                        ),
                       ],
                     ),
                   ),
