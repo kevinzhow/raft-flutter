@@ -12,7 +12,6 @@ import 'package:raft_flutter/features/channel_members.dart';
 import 'package:raft_flutter/features/channel_settings.dart';
 import 'package:raft_flutter/features/create_agent_dialog.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
-import 'package:raft_flutter/features/create_joint_channel_dialog.dart';
 import 'package:raft_flutter/features/create_task_dialog.dart';
 import 'package:raft_flutter/features/external_agent_setup.dart';
 import 'package:raft_flutter/features/integrations_views.dart';
@@ -414,26 +413,6 @@ void main() {
       await t.pump();
       expect(find.text('Channel name is required'), findsOneWidget);
       await t.enterText(find.byType(TextField).first, 'launch');
-      await t.pump();
-      expect(find.text('Channel name is required'), findsNothing);
-    });
-
-    testWidgets('create joint channel: name rule ends once the name is valid', (
-      t,
-    ) async {
-      await open(
-        t,
-        (_) => CreateJointChannelDialog(
-          agents: const [],
-          users: const [],
-          onCreate: (_) async => {'id': 'new'},
-          onUnarchive: (_) async => {'id': 'old'},
-        ),
-      );
-      await t.tap(find.byKey(const ValueKey('joint-create-submit')));
-      await t.pump();
-      expect(find.text('Channel name is required'), findsOneWidget);
-      await t.enterText(find.byKey(const ValueKey('joint-name')), 'launch');
       await t.pump();
       expect(find.text('Channel name is required'), findsNothing);
     });

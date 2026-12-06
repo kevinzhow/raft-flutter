@@ -96,7 +96,7 @@ abstract final class NavigationRegistry {
   static const unsupportedSections = <String, String>{
     'joint-channels':
         'No Web counterpart and no phone page: Web opens '
-        'CreateJointChannelDialog in place (use createJointChannel).',
+        'Create Channel with External chosen in place (use createJointChannel).',
     'sidebar-settings':
         'No Web counterpart: sidebar preferences live in the sidebar menus.',
   };

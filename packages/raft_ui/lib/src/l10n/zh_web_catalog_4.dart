@@ -266,10 +266,7 @@ const Map<String, String> zhCatalogWeb4 = <String, String>{
   "Invite expiry": "邀请有效期",
   "Invite link unavailable": "邀请链接不可用",
   "Invite resent": "已重新发送",
-  "Invite server slug is required": "请填写受邀服务器的 slug",
-  "Invite servers": "邀请服务器",
   "Can't find a Slack channel? In Slack, open the channel, click its name, and add the Raft app under Agents & apps or Integrations. Then return here and click Refresh. Private channels appear only if both the Raft app and the Slack account that connected Raft have joined.": "找不到 Slack 频道？在 Slack 打开该频道，点击频道名称，在“Agents & apps（Agent 和应用）”或“Integrations（集成）”中添加 Raft 应用；然后返回这里点击“刷新”。私有频道只有在 Raft 应用和连接 Raft 的 Slack 账号都加入后才会显示。",
-  "Invited people": "受邀成员",
   "Inviting…": "正在邀请…",
   "It already exists on this server — do not create another one with the same name. Retry joining instead.":
       "它已经存在于本服务器，不要再建一个同名的。重试加入即可。",

@@ -281,21 +281,6 @@ const dialogSurfaces = <CloseSurface>[
     files: ['lib/features/external_agent_setup.dart'],
   ),
   CloseSurface(
-    'create-joint-channel',
-    kind: SurfaceKind.dialog,
-    webOutside: WebOutside.stays,
-    web: 'CreateJointChannelDialog.tsx:245 DialogCard: X + Esc, no backdrop close',
-    phone: {_x, _esc, _scrim, _sys, _drag},
-    fold: {_x, _esc, _scrim, _sys},
-    desktop: {_x, _esc, _scrim, _sys},
-    files: [
-      'lib/features/create_joint_channel_dialog.dart',
-      '../../packages/raft_ui/lib/src/joint_channel_dialog_view.dart',
-    ],
-    status: 'approved',
-    fix: _sheetOnPhone,
-  ),
-  CloseSurface(
     'invite-human',
     kind: SurfaceKind.dialog,
     webOutside: WebOutside.stays,

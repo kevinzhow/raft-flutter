@@ -12762,42 +12762,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/create_joint_channel_dialog.dart#class:CreateJointChannelDialog": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
-      "apps/raft_flutter/lib/features/create_joint_channel_dialog.dart#class:_CreateJointChannelDialogState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/create_joint_channel_dialog.dart#local-function:CLASS:_CreateJointChannelDialogState/METHOD:build/FUNCTION:item": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/create_joint_channel_dialog.dart#method:CreateJointChannelDialog.createState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/create_joint_channel_dialog.dart#method:CreateJointChannelDialog.show": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/create_joint_channel_dialog.dart#method:_CreateJointChannelDialogState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "apps/raft_flutter/lib/features/create_task_dialog.dart#class:CreateTaskDialog": {
         "role": "unresolved",
         "familyRefs": [],
@@ -27809,42 +27773,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/joint_channel_dialog_view.dart#class:RaftCreateJointChannelDialogView": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
-      "packages/raft_ui/lib/src/joint_channel_dialog_view.dart#class:_InviteCard": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/joint_channel_dialog_view.dart#method:RaftCreateJointChannelDialogView.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/joint_channel_dialog_view.dart#method:_InviteCard.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/joint_same_admin_notice.dart#class:RaftSameAdminJointNotice": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
-      "packages/raft_ui/lib/src/joint_same_admin_notice.dart#method:RaftSameAdminJointNotice.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/joint_server_badges.dart#class:RaftJointServerBadges": {
         "role": "unresolved",
         "familyRefs": [],
@@ -38355,12 +38283,6 @@
         "familyRefs": [],
         "owner": "P1 dialogs / canonical Choice integration",
         "reason": "Resolved builder composes the current render/state/input path; it owns 1 resolved paint use(s) and 0 direct canonical delegation target(s). It is not a second canonical API; mounted-entry/state/visual acceptance remains pending."
-      },
-      "packages/raft_ui/lib/src/joint_channel_dialog_view.dart#local-function:CLASS:RaftCreateJointChannelDialogView/METHOD:build/FUNCTION:actionButtons": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "P1 dialogs / canonical Choice integration",
-        "reason": "Resolved builder composes the current render/state/input path; it owns 0 resolved paint use(s) and 0 direct canonical delegation target(s). It is not a second canonical API; mounted-entry/state/visual acceptance remains pending."
       },
       "packages/raft_ui/lib/src/overlays/dialog.dart#class:_DialogPartScope": {
         "role": "internal_part",
@@ -58187,15 +58109,6 @@
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
-      "surface:apps/raft_flutter/lib/features/create_joint_channel_dialog.dart#method:CreateJointChannelDialog.show": {
-        "owner": "design-system alignment",
-        "kind": "surface_factory_candidate",
-        "declarationRefs": [
-          "apps/raft_flutter/lib/features/create_joint_channel_dialog.dart#method:CreateJointChannelDialog.show"
-        ],
-        "mountStatus": "unresolved",
-        "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
-      },
       "surface:apps/raft_flutter/lib/features/create_task_dialog.dart#method:CreateTaskDialog.show": {
         "owner": "design-system alignment",
         "kind": "surface_factory_candidate",
@@ -61874,12 +61787,6 @@
       },
       "surface:apps/raft_flutter/lib/features/create_channel_dialog.dart#method:CreateChannelDialog.show:applicability": {
         "entryId": "surface:apps/raft_flutter/lib/features/create_channel_dialog.dart#method:CreateChannelDialog.show",
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Real entry and applicable theme/input/state dimensions require source review and bound execution."
-      },
-      "surface:apps/raft_flutter/lib/features/create_joint_channel_dialog.dart#method:CreateJointChannelDialog.show:applicability": {
-        "entryId": "surface:apps/raft_flutter/lib/features/create_joint_channel_dialog.dart#method:CreateJointChannelDialog.show",
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Real entry and applicable theme/input/state dimensions require source review and bound execution."

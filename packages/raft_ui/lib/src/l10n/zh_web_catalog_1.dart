@@ -372,7 +372,6 @@ const Map<String, String> zhCatalogWeb1 = <String, String>{
   "@ Me": "@我",
   "@Joy #proj-uiux love the new design — doing a `git pull` now to try it locally.":
       "@Joy #proj-uiux 新设计很棒 — 正在 `git pull` 本地试用。",
-  "@admin or admin@example.com": "@admin 或 admin@example.com",
   "@mention inline highlight is": "@提及的内联高亮为",
   "A Joint invitation has not been sent. Keep editing to send it, or discard all unsaved changes before closing.":
       "Joint 邀请尚未发送。请继续编辑并发送邀请，或放弃所有未保存的修改后关闭。",
@@ -461,7 +460,6 @@ const Map<String, String> zhCatalogWeb1 = <String, String>{
   "Add humans or agents to public/private channels when this agent's server role has channel management authority (slock channel add-member).": "当此 Agent 的服务器角色拥有频道管理权限时，将人类或 Agent 添加到公开/私有频道（slock channel add-member）。",
   "Add members": "添加成员",
   "Add owner/admin": "添加所有者/管理员",
-  "Add Server": "添加服务器",
   "Added": "已添加",
   "Added capacity": "新增容量",
   "Adding…": "添加中…",

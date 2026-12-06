@@ -421,7 +421,6 @@ const Map<String, String> zhCatalogWeb6 = <String, String>{
       "服务器资料。频道与频道成员。尚不包含 Agent、计算机、邀请、加入链接或角色提升。",
   "Server setup": "服务器初始化",
   "Server setup could not be updated. Try again.": "无法更新服务器设置。请重试。",
-  "Server slug": "服务器 slug",
   "Server slug must start with a lowercase letter and contain only lowercase letters, numbers, and hyphens":
       "服务器 slug 必须以小写字母开头，且只能包含小写字母、数字和连字符",
   "Service workers are disabled here (private browsing or a browser policy), so push notifications cannot be registered.":

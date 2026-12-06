@@ -7,7 +7,6 @@ import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/agent_runtime_editor.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
-import 'package:raft_flutter/features/create_joint_channel_dialog.dart';
 import 'package:raft_flutter/features/create_task_dialog.dart';
 import 'package:raft_flutter/features/create_external_agent_dialog.dart';
 import 'package:raft_flutter/features/fleet_views.dart';
@@ -141,33 +140,6 @@ final _forms = <_Form>[
         api.routes['POST /tasks/channel/c1'] = (_) => {'tasks': <dynamic>[]},
     submit: () => _key('create-task-submit'),
     submitted: (api, _) => _posted(api, 'POST', '/tasks/channel/c1'),
-  ),
-  _Form(
-    'create joint channel',
-    tall: true,
-    open: (t, context, w, _) =>
-        CreateJointChannelDialog.show(context, controller: w),
-    field: () => _key('joint-name'),
-    fill: {
-      () => find
-              .descendant(
-                of: _key('joint-invite-invite-1'),
-                matching: find.byType(EditableText),
-              )
-              .at(0):
-          'partner',
-      () => find
-              .descendant(
-                of: _key('joint-invite-invite-1'),
-                matching: find.byType(EditableText),
-              )
-              .at(1):
-          'dana@example.test',
-    },
-    routes: (api) =>
-        api.routes['POST /channels'] = (_) => {'id': 'j1', 'name': 'joint'},
-    submit: () => _key('joint-create-submit'),
-    submitted: (api, _) => _posted(api, 'POST', '/channels'),
   ),
   _Form(
     'invite human',

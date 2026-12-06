@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/channel_settings.dart';
-import 'package:raft_flutter/features/joint_same_admin.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'support/joint_channel_fixture.dart' show fixture;
@@ -162,37 +161,6 @@ void main() {
     expect(find.text('Connect your servers'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
-
-  test(
-    'same-admin rule: self by handle or email, target owned or administered',
-    () {
-      const me = (name: 'alice', email: 'Alice@Example.com');
-      expect(jointInvitesSelf(['@alice'], me), isTrue);
-      expect(jointInvitesSelf(['alice'], me), isTrue);
-      expect(jointInvitesSelf(['alice@example.com'], me), isTrue);
-      expect(jointInvitesSelf(['@bob', 'bob@example.com'], me), isFalse);
-      expect(jointInvitesSelf(['@alice'], null), isFalse);
-      final servers = [
-        RaftRecord({'slug': 'partner', 'name': 'Partner', 'role': 'owner'}),
-        RaftRecord({'slug': 'guest-of', 'name': 'Guest Of', 'role': 'member'}),
-        RaftRecord({'slug': 'visual', 'name': 'Visual', 'role': 'owner'}),
-      ];
-      RaftRecord? find(String slug, [List<String> people = const ['@alice']]) =>
-          findSameAdminJointTarget(
-            servers: servers,
-            currentServerSlug: 'visual',
-            user: me,
-            targetServerSlug: slug,
-            invitedPeople: people,
-          );
-      expect(find('partner')?.name, 'Partner');
-      expect(find('guest-of'), isNull, reason: 'only owner or admin');
-      expect(find('visual'), isNull, reason: 'not the current server');
-      expect(find('nowhere'), isNull);
-      expect(find('partner', ['@bob']), isNull);
-      expect(find(''), isNull);
-    },
-  );
 
   testWidgets('lists the host and pending servers with their current badges', (
     t,

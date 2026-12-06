@@ -281,11 +281,6 @@ const Map<String, String> zhCatalogW23Pin = <String, String>{
   "Select a cue to inspect its original messages.": "选择信号查看原始消息。",
   "{count} cues": "{count} 条信号",
   "Cloud agent · Free for a limited time": "云端 Agent · 限时免费",
-  "You're an admin of both {source} and {target}. The connection will be made directly as admin of both, and no email will be sent.":
-      "你同时是 {source} 和 {target} 的管理员。将以两边管理员的身份直接建立连接，不会发送邮件。",
-  "Connect directly as admin of both servers": "以两边管理员的身份直接建立连接",
-  "Confirm the direct connection, or remove yourself from the invited people.":
-      "请确认直接建立连接，或从被邀请人中移除自己。",
   "Connected {server} directly.": "已直接连接 {server}。",
   "Stripe checks this code at Checkout. Leave blank to enter a code there.":
       "Stripe 会在结账时校验优惠码；留空也可以到 Stripe 页面再填写。",

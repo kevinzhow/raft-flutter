@@ -26,7 +26,6 @@ import 'package:raft_flutter/features/activity_rollout_flags.dart';
 import 'package:raft_flutter/features/add_computer_dialog.dart';
 import 'package:raft_flutter/features/add_members_dialog.dart';
 import 'package:raft_flutter/features/announcement_cta.dart';
-import 'package:raft_flutter/features/create_joint_channel_dialog.dart';
 import 'package:raft_flutter/features/computer_detail_view.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
 import 'package:raft_flutter/features/channel_members.dart';
@@ -473,8 +472,9 @@ Widget _addMembers(ParityContext ctx) {
   );
 }
 
-/// The Web CreateJointChannelDialog on a blank page, over the same agent and
-/// member lists the Joint channels page loads.
+/// The sidebar External section's create entry on a blank page: Create
+/// Channel with External chosen (Web SidebarDialogs.tsx), as
+/// `createJointChannel` opens it.
 Widget _createJoint(ParityContext ctx) {
   final w = _workspace(ctx, 'chat');
   return Scaffold(
@@ -497,7 +497,11 @@ class _JointDialogHostState extends State<_JointDialogHost> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         unawaited(
-          CreateJointChannelDialog.show(context, controller: widget.controller),
+          CreateChannelDialog.show(
+            context,
+            controller: widget.controller,
+            prefilledVisibility: 'external',
+          ),
         );
       }
     });

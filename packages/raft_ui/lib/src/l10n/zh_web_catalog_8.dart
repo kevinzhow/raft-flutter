@@ -91,8 +91,6 @@ const Map<String, String> zhCatalogWeb8 = <String, String>{
       "发起 1 个联合频道并加入其他联合频道（每个联合频道有连接 2 个免费版服务器的名额）",
   "Use at least 8 characters.": "至少输入 8 个字符。",
   "Use Default": "使用默认值",
-  "Use target-server owner/admin handles or emails, separated by commas or new lines.":
-      "填写目标服务器的所有者/管理员 handle 或邮箱，用逗号或换行分隔。",
   "Use the Activity Bar, Sidebar, and draggable editor groups.":
       "启用活动栏、侧栏和可拖拽的编辑器分组。",
   "Use this ID when requesting an installation token or configuring subscriptions.":
@@ -192,7 +190,6 @@ const Map<String, String> zhCatalogWeb8 = <String, String>{
   "What kind of feedback is this?": "这是什么类型的反馈？",
   "What this integration is for": "此集成的用途",
   "What went wrong? What did you expect?": "哪里出错了？你原本期望什么？",
-  "What will both servers use this channel for?": "两个服务器将用这个频道做什么？",
   "What would you like us to know?": "有什么想告诉我们的？",
   "What's new": "更新内容",
   "View what's new": "查看更新内容",
@@ -308,7 +305,6 @@ const Map<String, String> zhCatalogWeb8 = <String, String>{
   "e.g. Stop modifying the database schema — focus only on the frontend changes I described…":
       "例如：停止修改数据库 schema——只专注于我描述的前端改动…",
   "e.g. ai-research": "例如 ai-research",
-  "e.g. partner-launch": "例如 partner-launch",
   "e.g. partner-workspace": "例如 partner-workspace",
   "environment variable": "环境变量",
   "error": "错误",

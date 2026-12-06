@@ -36,8 +36,8 @@ wrong destination).
     and page (settings sub-pages find their own tab page, never Account); every
     Settings row is registered, offered on exactly the layouts the registry
     declares, and opens its own page (or the Computers route for the action row);
-  * phone Home sidebar: both "+" buttons open `CreateChannelDialog` /
-    `CreateJointChannelDialog` in place; every item of the Channels, Joint and
+  * phone Home sidebar: both "+" buttons open `CreateChannelDialog` in place
+    (the External one with External chosen); every item of the Channels, Joint and
     Direct messages section menus, the list-surface menu, and the channel,
     human DM and agent DM row menus is walked: dialogs open where Web opens
     them, no item changes the location; Search / Activity / Saved rows;
@@ -57,7 +57,7 @@ difference), GAP (Web has it, Flutter does not; not a fallback).
 | Entry point (file:line) | Target | Phone | Wide | Web | Status | Fix |
 |---|---|---|---|---|---|---|
 | Home sidebar Channels "+" (`workspace_view.dart` sidebarGroupActions) | `createChannel` | CreateChannelDialog | same | openCreateChannelDialog | OK | tested |
-| Home sidebar Joint "+" | `createJointChannel` | CreateJointChannelDialog | same | openCreateJointChannelDialog | OK (c88601bc) | tested |
+| Home sidebar External "+" | `createJointChannel` | CreateChannelDialog, External chosen | same | openCreateJointChannelDialog (SidebarDialogs.tsx) | OK | tested |
 | Section menu Create Channel / Create Joint Channel (`..._sidebar_menus.dart` openSectionMenu) | same dialogs | dialog | dialog | dialog | OK (c88601bc) | tested |
 | Surface menu Create Channel / Create Joint Channel / New section (openSurfaceMenu) | dialogs | dialog | dialog | dialog | OK | tested |
 | Section menu sort / display / New section / Rename / Delete | in-place | no navigation | same | same | OK | tested |
@@ -73,7 +73,6 @@ difference), GAP (Web has it, Flutter does not; not a fallback).
 | Notification bell Upgrade, chat banners, thread banners, home header (`onViewBilling` / `onBilling`, :1153, :1683, :2337, :2344, :2443, :2528, :3307) | `select('billing')` | Settings > Plan & Billing | same | toSettings("billing") | OK (needs viewBilling; Web shows Account without it) | tested |
 | Invite human sent (:2739) | `select('administration')` | Settings > Administration | same | toSettings("administration") | OK | tested |
 | Invite dialog "view billing" (`workspace_menu_invite.dart:253`) | settingsPath `billing` | Settings > Billing | same | toSettings("billing") | OK | lint |
-| Create Joint dialog billing link (`create_joint_channel_dialog.dart:90`) | `setSection('billing')` | Settings > Billing | same | toSettings("billing") | OK | lint |
 | Create Agent "Upgrade for more" (`create_agent_dialog.dart`) | closed the dialog only | stayed on page | same | onClose + toSettings("billing") | FIXED | now `setSection('billing')`; tested |
 | Create Channel / Add computer limit banners and "View plans" | none | missing | missing | toSettings("billing") | GAP (feature, not a fallback) | not done |
 | System notice "View feedback" (`system_notification_center.dart`) | pushed a standalone Feedback page | off-route page | off-route page | toSettings("feedback") | FIXED | `onFeedback` -> `openHelpSettings('feedback')`; tested |

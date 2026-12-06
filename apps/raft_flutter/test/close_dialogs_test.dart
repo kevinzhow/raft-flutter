@@ -17,7 +17,6 @@ import 'package:raft_flutter/features/channel_settings.dart';
 import 'package:raft_flutter/features/community_join.dart';
 import 'package:raft_flutter/features/create_agent_dialog.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
-import 'package:raft_flutter/features/create_joint_channel_dialog.dart';
 import 'package:raft_flutter/features/create_task_dialog.dart';
 import 'package:raft_flutter/features/create_task_message_dialog.dart';
 import 'package:raft_flutter/features/forward_composer_page.dart';
@@ -448,14 +447,6 @@ void registerCloseDialogTests(TestPart part) {
       (context, w) => unawaited(
         CreateTaskDialog.show(context, controller: w, channelId: 'c1'),
       ),
-    ),
-    'create-joint-channel': (t, size) => inWorkspace(
-      t,
-      size,
-      CreateJointChannelDialog,
-      (context, w) =>
-          unawaited(CreateJointChannelDialog.show(context, controller: w)),
-      dragTarget: find.byKey(const ValueKey('raft-form-sheet-head')),
     ),
     'unsaved-changes-prompt': unsavedPrompt,
     'announcement-modal': (t, size) async {

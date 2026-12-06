@@ -2257,7 +2257,6 @@ const displayEnglishFallbacks = <String, Set<String>>{
     "It was sent on {date}; only its start shows here. Free shows only the last {days} days; on Pro you can read it and all history.",
     "Join",
     "Joint Channels are limited to {max} servers. To request a higher limit, send feedback from Settings.",
-    "Joint channels support a maximum of {max} servers, including this server.",
     "Last {days} days ({range})",
     "Last {days} days · {date}",
     "Last {days} days",

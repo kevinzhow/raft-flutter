@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/feature_flag_client_facts.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
-import 'package:raft_flutter/features/create_joint_channel_dialog.dart';
 import 'package:raft_flutter/features/joint_channel_link_intent.dart';
 import 'package:raft_flutter/features/management_support.dart';
 
@@ -40,16 +39,13 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('announcement-ok')));
         await host.settle(tester);
         final current = find.byType(CreateChannelDialog);
-        final legacy = find.byType(CreateJointChannelDialog);
         final externalPrefill = tester
             .widgetList<CreateChannelDialog>(current)
             .map((w) => w.prefilledVisibility)
             .toList();
-        final legacyCount = legacy.evaluate().length;
         await tester.pumpWidget(const SizedBox.shrink());
         expect(externalLinks, isEmpty);
         expect(externalPrefill, ['external']);
-        expect(legacyCount, 0);
       },
     );
   }
@@ -72,7 +68,6 @@ void main() {
       try {
         await fixture.mount(tester, 'light', 1280, uri: incoming);
         expect(fixture.router(tester).currentConfiguration, route);
-        expect(find.byType(CreateJointChannelDialog), findsNothing);
         final opened = find.byType(CreateChannelDialog);
         if (role == 'owner') {
           expect(
@@ -83,7 +78,6 @@ void main() {
           await fixture.flush(tester);
         }
         expect(opened, findsNothing);
-        expect(find.byType(CreateJointChannelDialog), findsNothing);
         expect(fixture.router(tester).currentConfiguration, route);
         await fixture.pushUri(tester, route.toString());
         expect(opened, findsNothing);

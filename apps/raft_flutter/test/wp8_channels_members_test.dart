@@ -9,7 +9,6 @@ import 'package:raft_flutter/features/add_members_dialog.dart';
 import 'package:raft_flutter/features/channel_member_servers.dart';
 import 'package:raft_flutter/features/channel_members.dart';
 import 'package:raft_flutter/features/channel_settings.dart';
-import 'package:raft_flutter/features/create_joint_channel_dialog.dart';
 import 'package:raft_flutter/features/joint_invite_errors.dart';
 import 'package:raft_flutter/features/member_profile_rules.dart';
 import 'package:raft_flutter/features/member_profile_view.dart';
@@ -270,128 +269,6 @@ void main() {
         ['Acme Partners'],
       );
       expect(channelMemberServerLabels(member, RaftChannel(_row())), isEmpty);
-    });
-  });
-
-  group('CreateJointChannelDialog maps the typed invite rejections', () {
-    Future<void> submit(
-      WidgetTester t, {
-      required Object error,
-      String? currentSlug,
-      Locale locale = const Locale('en'),
-    }) async {
-      t.view.physicalSize = const Size(1280, 2400);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-      await t.pumpWidget(
-        _app(
-          CreateJointChannelDialog(
-            agents: const [],
-            users: const [],
-            currentServerSlug: currentSlug,
-            onCreate: (_) async => throw error,
-            onUnarchive: (_) async => {},
-          ),
-          locale: locale,
-        ),
-      );
-      await t.enterText(find.byKey(const ValueKey('joint-name')), 'launch');
-      await t.enterText(find.byKey(const ValueKey('joint-slug-0')), 'acme');
-      await t.enterText(find.byKey(const ValueKey('joint-people-0')), '@bob');
-      await t.tap(find.byKey(const ValueKey('joint-create-submit')));
-      await t.pumpAndSettle();
-    }
-
-    RaftApiException rejection(Map<String, dynamic> body) =>
-        RaftApiException.response(
-          'English only server sentence',
-          status: 400,
-          body: {'error': 'English only server sentence', ...body},
-        );
-
-    testWidgets('invitee not found names invitee and server', (t) async {
-      await submit(
-        t,
-        error: rejection({
-          'code': 'joint_invitee_not_found',
-          'targetServerSlug': 'acme',
-          'invitee': '@bob',
-        }),
-      );
-      expect(
-        find.text(
-          'No one matching @bob was found on server "acme". Check the handle or email.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('English only server sentence'), findsNothing);
-    });
-
-    testWidgets('invitee not found in Chinese uses the Web catalog', (t) async {
-      await submit(
-        t,
-        locale: const Locale('zh'),
-        error: rejection({
-          'code': 'joint_invitee_not_found',
-          'targetServerSlug': 'acme',
-          'invitee': '@bob',
-        }),
-      );
-      expect(find.text('在服务器「acme」中找不到 @bob，请检查 handle 或邮箱。'), findsOneWidget);
-    });
-
-    testWidgets('not admin', (t) async {
-      await submit(
-        t,
-        error: rejection({
-          'code': 'joint_invitee_not_admin',
-          'targetServerSlug': 'acme',
-          'invitee': '@bob',
-        }),
-      );
-      expect(
-        find.text(
-          '@bob must be an owner or admin of server "acme" to be invited.',
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('inviting the open server is "its own joint channel"', (
-      t,
-    ) async {
-      await submit(
-        t,
-        currentSlug: 'acme',
-        error: rejection({
-          'code': 'joint_target_server_invalid',
-          'targetServerSlug': 'acme',
-        }),
-      );
-      expect(
-        find.text("You can't invite this server to its own joint channel."),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('any other unknown slug is "wasn\'t found"', (t) async {
-      await submit(
-        t,
-        currentSlug: 'home',
-        error: rejection({
-          'code': 'joint_target_server_invalid',
-          'targetServerSlug': 'acme',
-        }),
-      );
-      expect(
-        find.text('Server "acme" wasn\'t found. Check the slug.'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('an unrecognised rejection keeps the server text', (t) async {
-      await submit(t, error: rejection({'code': 'something_else'}));
-      expect(find.text('English only server sentence'), findsOneWidget);
     });
   });
 

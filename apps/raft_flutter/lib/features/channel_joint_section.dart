@@ -4,7 +4,9 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
 import 'channel_joint_section_actions.dart';
-import 'create_joint_channel_dialog.dart' show maxJointChannelServers;
+
+/// `MAX_JOINT_CHANNEL_SERVERS` of @botiverse/raft-shared.
+const maxJointChannelServers = 30;
 
 /// The servers a joint channel row lists: `jointServers`, else the single
 /// legacy peer (`jointPeer*`), else none.
