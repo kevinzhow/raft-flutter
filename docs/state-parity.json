@@ -6478,6 +6478,50 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:procJobStopDialogRoute": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-07-04",
+        "reason": "Web 1.45 MachineAgentProcJobs' size-sm Stop confirmation with a warning confirm over the Computer page, built before its route; the stop request runs only from its confirm."
+      },
+      "apps/raft_flutter/lib/features/computer_proc_jobs.dart#method:ComputerProcJobs.confirmStop": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-07-04",
+        "reason": "Opens the Stop confirmation pinned to the Computer shown and keeps its route, so it closes when the page shows another Computer, goes offline, changes identity or goes away."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#function:handOverComputerDialogRoute": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-07-06",
+        "reason": "HandOverComputerDialog built before its raftFormRoute: a dialog, a sheet on a phone (as Transfer owner)."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#method:ComputerHandover.openDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-07-06",
+        "reason": "Opens HandOverComputerDialog pinned to the Computer shown and keeps its route, so it closes when the page shows another Computer, changes identity, may no longer hand it over or goes away."
+      },
+      "packages/raft_ui/lib/src/name_handle_line.dart#class:NameHandleLine": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-06",
+        "reason": "Web Attached by / Owner rows: a `truncate` name then the @handle; the name gives way first, then the handle."
+      },
+      "packages/raft_ui/lib/src/name_handle_line.dart#method:NameHandleLine.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-06",
+        "reason": "Lays out the name and the handle so neither overflows the line."
+      },
       "apps/raft_flutter/lib/features/computer_handover.dart#class:ComputerHandoverNotice": {
         "role": "entry_composition",
         "familyRefs": [
@@ -6566,14 +6610,6 @@
         ],
         "owner": "W45-07-06",
         "reason": "Web 1.45 ComputerHandoverButton: Hand over beside who attached it, for those the server lets designate, not below the handover version."
-      },
-      "apps/raft_flutter/lib/features/computer_handover.dart#function:showHandOverComputerDialog": {
-        "role": "entry_composition",
-        "familyRefs": [
-          "dialog"
-        ],
-        "owner": "W45-07-06",
-        "reason": "Opens HandOverComputerDialog through showRaftForm: a dialog, a sheet on a phone (as Transfer owner)."
       },
       "apps/raft_flutter/lib/features/computer_worker_runtimes.dart#class:ComputerWorkerRuntimesSection": {
         "role": "entry_composition",
@@ -6686,14 +6722,6 @@
         ],
         "owner": "W45-07-04",
         "reason": "Opens the Stop confirmation for one job, then a toast says how it ended when it did not stop."
-      },
-      "apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:showProcJobStopDialog": {
-        "role": "entry_composition",
-        "familyRefs": [
-          "dialog"
-        ],
-        "owner": "W45-07-04",
-        "reason": "Web 1.45 MachineAgentProcJobs' size-sm Stop confirmation with a warning confirm over the Computer page; the stop request runs only from its confirm."
       },
       "packages/raft_ui/lib/src/components.dart#class:_NavMetaTooltip": {
         "role": "entry_composition",
@@ -57365,13 +57393,25 @@
       }
     },
     "entries": {
-      "surface:apps/raft_flutter/lib/features/computer_handover.dart#function:showHandOverComputerDialog": {
+      "surface:apps/raft_flutter/lib/features/computer_proc_jobs.dart#method:ComputerProcJobs.confirmStop": {
+        "owner": "W45-07-04",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Stop on a running job's line mounts the Stop confirmation; source review, computer_proc_jobs_test.dart, computer_detail_switch_test.dart and close_computer_detail_dialogs_test.dart.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/computer_proc_jobs.dart#method:ComputerAgentProcJobs._confirmStop",
+          "apps/raft_flutter/lib/features/computer_proc_jobs.dart#method:ComputerProcJobs.confirmStop",
+          "apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:procJobStopDialogRoute"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/computer_handover.dart#method:ComputerHandover.openDialog": {
         "owner": "W45-07-06",
         "kind": "surface_factory",
         "mountStatus": "source_reviewed",
-        "reason": "Hand over beside Attached by on the Computer page mounts the dialog; source review, computer_handover_test.dart and close_computer_detail_dialogs_test.dart.",
+        "reason": "Hand over beside Attached by on the Computer page mounts the dialog; source review, computer_handover_test.dart, computer_detail_switch_test.dart and close_computer_detail_dialogs_test.dart.",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/computer_handover.dart#function:showHandOverComputerDialog"
+          "apps/raft_flutter/lib/features/computer_handover.dart#method:ComputerHandover.openDialog",
+          "apps/raft_flutter/lib/features/computer_handover.dart#function:handOverComputerDialogRoute"
         ]
       },
       "surface:apps/raft_flutter/lib/features/computer_handover.dart#method:_ComputerHandoverNoticeState._cancel": {
@@ -57381,16 +57421,6 @@
         "reason": "A refused Cancel handover / Decline shows the warning toast; source review and computer_handover_test.dart.",
         "declarationRefs": [
           "apps/raft_flutter/lib/features/computer_handover.dart#method:_ComputerHandoverNoticeState._cancel"
-        ]
-      },
-      "surface:apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:showProcJobStopDialog": {
-        "owner": "W45-07-04",
-        "kind": "surface_factory",
-        "mountStatus": "source_reviewed",
-        "reason": "Stop on a running job's line mounts the Stop confirmation; source review, computer_proc_jobs_test.dart and close_computer_detail_dialogs_test.dart.",
-        "declarationRefs": [
-          "apps/raft_flutter/lib/features/computer_proc_jobs.dart#method:ComputerAgentProcJobs._confirmStop",
-          "apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:showProcJobStopDialog"
         ]
       },
       "surface:apps/raft_flutter/lib/features/computer_runtime_install.dart#method:_ComputerRuntimeChipsState.install": {
