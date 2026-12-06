@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/raft_ui.dart' show RaftNavQuietActivity;
 
 import '../data/workspace_controller.dart';
-import 'agent_metadata_projection.dart' show agentActivityText;
+import 'agent_avatar_projection.dart' show agentBusyThroughWorkers;
+import 'agent_metadata_projection.dart'
+    show agentActivityText, agentRowAmbientDisplay, runningWorkersDescriptor;
 import 'message_reference_directory.dart';
 import 'private_route_guard.dart';
 
@@ -12,6 +15,10 @@ import 'private_route_guard.dart';
 /// goes idle, and is dropped when no signal came for [signalExpiryMs].
 const liveAgentGraceMs = 5000;
 const liveAgentSignalExpiryMs = 90000;
+
+/// An agent busy only through its Workers (Web useWorkingNowItems
+/// `WorkerBusyAgent`): how many, or presence only.
+typedef WorkerBusyAgent = ({String agentId, int count, bool presenceOnly});
 
 /// One agent's current work. [createdAt] is the newest signal's timestamp,
 /// [startedAt] when the agent started working (kept while it keeps working or
@@ -68,6 +75,7 @@ class ChatAgentPresentation extends ChangeNotifier {
   ChatAgentPresentation(this.w, this.directory, {DateTime Function()? clock})
     : clock = clock ?? DateTime.now {
     directory.addListener(changed);
+    directory.store.addListener(_presenceChanged);
     w.addListener(changed);
     events = w.client.events.listen(event);
     _shown[w] = this;
@@ -93,6 +101,7 @@ class ChatAgentPresentation extends ChangeNotifier {
   final sequences = <String, BigInt>{};
   String _publishedSignature = '';
   final _rowTexts = <String, ValueNotifier<String?>>{};
+  final _rowWorkers = <String, ValueNotifier<RaftNavQuietActivity?>>{};
 
   int get _now => clock().millisecondsSinceEpoch;
 
@@ -105,17 +114,68 @@ class ChatAgentPresentation extends ChangeNotifier {
     ];
   }
 
+  /// The workspace summary's other agents at work (Web useWorkingNowItems):
+  /// this server's agents busy only through their Workers that have no live
+  /// row of their own. Only the summary and Working now list them; a
+  /// channel's line reads [working] alone (a Worker's channel is not known).
+  List<WorkerBusyAgent> get workerBusy {
+    final server = w.server?.id;
+    if (server == null ||
+        directory.scope != directoryAuthority(w) ||
+        !w.can('viewAgents')) {
+      return const [];
+    }
+    final listed = {for (final item in working) item.agentId};
+    return [
+      for (final known in directory.agents)
+        if (known['id'] case final String id when !listed.contains(id))
+          ?_workerBusy(id, server),
+    ];
+  }
+
+  WorkerBusyAgent? _workerBusy(String id, String server) {
+    // The live row: the accepted list's copy does not follow presence.
+    final row = directory.store.agent(id);
+    if (row == null ||
+        row['deletedAt'] != null ||
+        row['external'] == true ||
+        row['runtime'] == 'external' ||
+        (row['serverId'] is String && row['serverId'] != server)) {
+      return null;
+    }
+    final display = agentRowAmbientDisplay(row, viewerServerId: server);
+    final count = display.runningWorkers;
+    if (count == null || !agentBusyThroughWorkers(display)) return null;
+    return (
+      agentId: id,
+      count: count,
+      presenceOnly: display.workersPresenceOnly,
+    );
+  }
+
   /// Everything the UI shows, so a heartbeat or an expired-but-hidden entry
   /// never republishes.
   String get _signature => [
     for (final item in working)
       '${item.agentId}\u0000${item.text}\u0000${item.activity}',
+    for (final busy in workerBusy)
+      'workers:${busy.agentId}\u0000${busy.count}\u0000${busy.presenceOnly}',
   ].join('\u0001');
+
+  /// An agent's presence moved (its Workers among it): republish only when
+  /// what the summary lists changed.
+  void _presenceChanged() {
+    if (ended) return;
+    if (_signature != _publishedSignature) _publish();
+  }
 
   void _publish() {
     _publishedSignature = _signature;
     for (final entry in _rowTexts.entries) {
       entry.value.value = _rowText(entry.key);
+    }
+    for (final entry in _rowWorkers.entries) {
+      entry.value.value = _rowWorker(entry.key);
     }
     notifyListeners();
   }
@@ -136,6 +196,29 @@ class ChatAgentPresentation extends ChangeNotifier {
   /// A listenable for one agent's row text; stays valid until [dispose].
   ValueListenable<String?> rowText(String agentId) =>
       _rowTexts.putIfAbsent(agentId, () => ValueNotifier(_rowText(agentId)));
+
+  /// Web SidebarAgentMeta: busy only through its Workers, the agent's row
+  /// says "Working…" where live activity would be, the sentence on hover.
+  RaftNavQuietActivity? _rowWorker(String agentId) {
+    final busy = workerBusy.where((b) => b.agentId == agentId).firstOrNull;
+    if (busy == null) return null;
+    final sentence = runningWorkersDescriptor(
+      busy.count,
+      presenceOnly: busy.presenceOnly,
+    );
+    return (
+      word: 'Working…',
+      sentence: sentence.source,
+      values: sentence.values,
+    );
+  }
+
+  /// A listenable for one agent's Workers word; stays valid until [dispose].
+  ValueListenable<RaftNavQuietActivity?> rowWorkers(String agentId) =>
+      _rowWorkers.putIfAbsent(
+        agentId,
+        () => ValueNotifier(_rowWorker(agentId)),
+      );
 
   Map<String, dynamic>? agent(String id) =>
       directory.agents.where((a) => a['id'] == id).firstOrNull;
@@ -281,6 +364,7 @@ class ChatAgentPresentation extends ChangeNotifier {
     events?.cancel();
     w.removeListener(changed);
     directory.removeListener(changed);
+    directory.store.removeListener(_presenceChanged);
     items = [];
     _publishedSignature = '';
     sequences.clear();
@@ -288,6 +372,10 @@ class ChatAgentPresentation extends ChangeNotifier {
       text.dispose();
     }
     _rowTexts.clear();
+    for (final workers in _rowWorkers.values) {
+      workers.dispose();
+    }
+    _rowWorkers.clear();
     super.dispose();
   }
 }

@@ -146,6 +146,16 @@ void _work(
   }),
 );
 
+/// Web 1.45: online, busy only through its Workers (`runningWorkers`).
+void _workers(_EventClient client, String id, int count) => client.stream.add(
+  RaftEvent('agent:activity', {
+    'agentId': id,
+    'serverId': 's1',
+    'activity': 'online',
+    'runningWorkers': count,
+  }),
+);
+
 const _liveBar = Key('live-agent-activity-bar');
 
 void main() {
@@ -317,6 +327,91 @@ void main() {
       );
       expect(find.bySemanticsLabel('3 agents working'), findsOneWidget);
       expect(find.byKey(_liveBar), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  // Web 1.45 SidebarAgentMeta / useWorkingNowItems: an agent busy only
+  // through its Workers says "Working…" on its row (the sentence on hover)
+  // and has a Working now row of its own; a live row of its own wins.
+  testWidgets('busy only through Workers: its row and Working now', (t) async {
+    final (w, client) = await _fixture(t);
+    await _mount(t, w, width: 390);
+    _workers(client, 'bugen', 2);
+    await t.pump();
+
+    final row = find.byKey(const ValueKey('sidebar-channel-dm-bugen'));
+    final word = find.descendant(
+      of: row,
+      matching: find.byKey(const Key('nav-item-activity')),
+    );
+    expect(word, findsOneWidget);
+    expect(
+      find.descendant(of: word, matching: find.text('Working…')),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(
+        of: word,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is RaftTooltip &&
+              widget.message == 'Working through 2 Workers',
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    final summary = find.byKey(const Key('working-agents-summary'));
+    expect(find.bySemanticsLabel('1 agent working'), findsOneWidget);
+    await t.tap(summary);
+    await t.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('working-now')),
+        matching: find.text('Working through 2 Workers'),
+      ),
+      findsOneWidget,
+    );
+    await t.tap(find.byKey(const ValueKey('working-now-row-bugen')));
+    await t.pumpAndSettle();
+
+    // Its Workers end: the word and the entry go at once.
+    _work(client, 'bugen', activity: 'online');
+    await t.pump();
+    expect(find.byKey(const Key('working-agents-summary')), findsNothing);
+    expect(word, findsNothing);
+
+    // Working again through them, then itself: its own live row takes the
+    // place, one entry, what it is doing.
+    _workers(client, 'bugen', 1);
+    await t.pump();
+    expect(find.bySemanticsLabel('1 agent working'), findsOneWidget);
+    _work(client, 'bugen', detail: 'Editing Flow.tsx · #25');
+    await t.pump();
+    expect(find.bySemanticsLabel('1 agent working'), findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.text('Editing Flow.tsx · #25')),
+      findsOneWidget,
+    );
+    _work(client, 'bugen', activity: 'offline');
+    await t.pump();
+    expect(find.byKey(const Key('working-agents-summary')), findsNothing);
+    // Web v1.24 store/agentErrorRecordRefresh.ts: let a scheduled re-read run.
+    await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets(
+    'busy only through Workers: the workspace counts it, a channel does not',
+    (t) async {
+      final (w, client) = await _fixture(t);
+      w.section = 'chat';
+      await _mount(t, w, width: 1280);
+      _workers(client, 'bugen', 1);
+      await t.pump();
+      expect(find.bySemanticsLabel('1 agent working'), findsOneWidget);
+      // A Worker's channel is not known: the channel's line reads live rows.
+      expect(find.byKey(const Key('channel-working-line')), findsNothing);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );

@@ -39,6 +39,13 @@ bool agentIsBusy(AgentAmbientDisplay display) =>
       _ => false,
     };
 
+/// Web `isBusyThroughWorkers`: busy only through its Workers (its light is
+/// the working one, its own activity is not working or thinking).
+bool agentBusyThroughWorkers(AgentAmbientDisplay display) =>
+    display.activity != 'working' &&
+    display.activity != 'thinking' &&
+    agentAvatarActivity(display) == RaftAvatarActivity.working;
+
 /// Web `activityPresence`: online with its Workers working is busy.
 RaftAvatarActivity agentAvatarActivity(AgentAmbientDisplay display) =>
     switch (display.activity) {
