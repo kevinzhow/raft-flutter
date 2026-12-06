@@ -84,16 +84,18 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
 
   /// Web `searchOffered`: the comments are read and there are some, or
   /// words are already in the field.
-  bool get _searchOffered =>
+  bool _searchOffered(List<ArtifactCommentThread> threads) =>
       store.current &&
       store.loaded &&
       !store.failed &&
-      (store.threads.isNotEmpty || _search.text.isNotEmpty);
+      (threads.isNotEmpty || _search.text.isNotEmpty);
 
-  ArtifactCommentSearchResult? _searchFound() => _terms.isEmpty
+  ArtifactCommentSearchResult? _searchFound(
+    List<ArtifactCommentThread> threads,
+  ) => _terms.isEmpty
       ? null
       : searchCommentThreads(
-          store.threads,
+          threads,
           _terms,
           name: (actor) => artifactCommentActorName(context, actor),
           mention: (actor) => artifactCommentMentionLabel(context, actor),
@@ -154,7 +156,12 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
 
   void _searchFor(String query) {
     final terms = commentSearchTerms(query);
-    if (terms.join(' ') == _terms.join(' ')) return;
+    if (terms.join(' ') == _terms.join(' ')) {
+      // Words that were no words ("   ", "@@") cleared: the field's own
+      // text still decides whether the search is offered.
+      if (query.isEmpty) setState(() {});
+      return;
+    }
     final scroll = _discussionScroll;
     final began = _terms.isEmpty;
     if (began && scroll.hasClients) _scrolledAt = scroll.offset;
@@ -198,7 +205,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
           )
           .firstOrNull;
       if (thread == null ||
-          _searchFound()?.threads.contains(thread.id) != true) {
+          _searchFound(threads)?.threads.contains(thread.id) != true) {
         _clearSearch();
       }
     }
@@ -881,7 +888,10 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     }
   }
 
-  Widget _discussion(BuildContext context) {
+  Widget _discussion(
+    BuildContext context,
+    List<ArtifactCommentThread> allThreads,
+  ) {
     if (!store.current) return const SizedBox.shrink();
     if (store.failed) {
       return Column(
@@ -897,9 +907,9 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     if (!store.loaded) {
       return Center(child: Text(raftText(context, 'Loading comments')));
     }
-    final found = _searchFound();
+    final found = _searchFound(allThreads);
     final threads = [
-      for (final thread in store.threads)
+      for (final thread in allThreads)
         if (found == null || found.threads.contains(thread.id)) thread,
     ];
     final unresolved = threads.where((thread) => !thread.resolved).toList();
@@ -914,11 +924,8 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
       children: [
         // At a large text size the field scrolls with the list, so a phone's
         // sheet keeps room for the comments under the head.
-        if (_searchOffered && RaftScaled.grows(context))
-          Padding(
-            padding: const EdgeInsets.only(bottom: RaftSpace.x2),
-            child: _searchField(context),
-          ),
+        if (_searchOffered(allThreads) && RaftScaled.grows(context))
+          _searchField(context, inList: true),
         if (found != null && threads.isEmpty)
           Semantics(
             liveRegion: true,
@@ -1005,19 +1012,25 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   /// The list's search field under the head (Web
   /// `ArtifactCommentSearchField`): its first Esc and its × clear the words
   /// and keep the focus; an empty field's Esc goes on to the panel.
-  Widget _searchField(BuildContext context) {
+  /// [inList]: at a large text size the field is the list's first row, in
+  /// the list's own inset, without the head's seam under it.
+  Widget _searchField(BuildContext context, {bool inList = false}) {
     final t = RaftTokens.of(context);
     final label = raftText(context, 'Search comments');
     return DecoratedBox(
       key: const ValueKey('artifact-comments-search'),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.ui.lineSeam)),
+        border: inList
+            ? null
+            : Border(bottom: BorderSide(color: t.ui.lineSeam)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: RaftSpace.x3,
-          vertical: RaftSpace.x2,
-        ),
+        padding: inList
+            ? const EdgeInsets.only(bottom: RaftSpace.x2)
+            : const EdgeInsets.symmetric(
+                horizontal: RaftSpace.x3,
+                vertical: RaftSpace.x2,
+              ),
         child: Semantics(
           container: true,
           label: label,
@@ -1055,64 +1068,68 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
       color: t.ui.layerCard,
       child: ListenableBuilder(
         listenable: Listenable.merge([store, widget.review]),
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            RaftPanelHeaderBar(
-              title: raftText(context, 'Comments'),
-              subtitle: widget.filePath,
-              columnMargin: compactReport ? RaftSpace.x4 : null,
-              actions: [
-                if (sheetChrome)
-                  RaftPanelAction(
-                    key: const ValueKey('artifact-comments-close'),
-                    responsiveRecipe: true,
-                    glyph: RaftGlyph.x,
-                    tooltip: closeLabel,
-                    minHitExtent: RaftMetrics.touchTarget,
-                    onPressed: widget.onClose,
-                  )
-                else
-                  RaftButton(
-                    key: const ValueKey('artifact-comments-close'),
-                    glyph: RaftGlyph.x,
-                    tooltip: closeLabel,
-                    semanticLabel: closeLabel,
-                    tone: RaftButtonRecipeVariant.ghost,
-                    size: RaftButtonRecipeSize.iconSm,
-                    onPressed: widget.onClose,
-                  ),
-              ],
-            ),
-            if (_searchOffered && !RaftScaled.grows(context))
-              _searchField(context),
-            Expanded(child: _discussion(context)),
-            if (store.current &&
-                _canComment &&
-                store.reviewId == null &&
-                _reply == null &&
-                _edit == null &&
-                _editDraft == null)
-              SafeArea(
-                top: false,
-                bottom: !regularSheet,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(border: footerBorder),
-                  child: Padding(
-                    padding: sheetChrome || widget.insert == null
-                        ? EdgeInsets.fromLTRB(
-                            RaftSpace.x3,
-                            RaftSpace.x2 + footerBorder.top.width,
-                            RaftSpace.x3,
-                            RaftSpace.x3,
-                          )
-                        : const EdgeInsets.all(RaftSpace.x3),
-                    child: _composer(),
+        builder: (context, _) {
+          // Sorted and grouped once for this build.
+          final threads = store.threads;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RaftPanelHeaderBar(
+                title: raftText(context, 'Comments'),
+                subtitle: widget.filePath,
+                columnMargin: compactReport ? RaftSpace.x4 : null,
+                actions: [
+                  if (sheetChrome)
+                    RaftPanelAction(
+                      key: const ValueKey('artifact-comments-close'),
+                      responsiveRecipe: true,
+                      glyph: RaftGlyph.x,
+                      tooltip: closeLabel,
+                      minHitExtent: RaftMetrics.touchTarget,
+                      onPressed: widget.onClose,
+                    )
+                  else
+                    RaftButton(
+                      key: const ValueKey('artifact-comments-close'),
+                      glyph: RaftGlyph.x,
+                      tooltip: closeLabel,
+                      semanticLabel: closeLabel,
+                      tone: RaftButtonRecipeVariant.ghost,
+                      size: RaftButtonRecipeSize.iconSm,
+                      onPressed: widget.onClose,
+                    ),
+                ],
+              ),
+              if (_searchOffered(threads) && !RaftScaled.grows(context))
+                _searchField(context),
+              Expanded(child: _discussion(context, threads)),
+              if (store.current &&
+                  _canComment &&
+                  store.reviewId == null &&
+                  _reply == null &&
+                  _edit == null &&
+                  _editDraft == null)
+                SafeArea(
+                  top: false,
+                  bottom: !regularSheet,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(border: footerBorder),
+                    child: Padding(
+                      padding: sheetChrome || widget.insert == null
+                          ? EdgeInsets.fromLTRB(
+                              RaftSpace.x3,
+                              RaftSpace.x2 + footerBorder.top.width,
+                              RaftSpace.x3,
+                              RaftSpace.x3,
+                            )
+                          : const EdgeInsets.all(RaftSpace.x3),
+                      child: _composer(),
+                    ),
                   ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }

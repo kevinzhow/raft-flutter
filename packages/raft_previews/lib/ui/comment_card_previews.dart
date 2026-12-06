@@ -29,3 +29,30 @@ Widget commentCardPreview() => const SingleChildScrollView(
     ],
   ),
 );
+
+@RaftPreviews('New comments divider', size: Size(340, 200))
+Widget commentNewDividerPreview() => const SingleChildScrollView(
+  primary: false,
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: RaftSpace.x3,
+    children: [
+      RaftCommentCard(
+        children: [
+          Text('Review Owner · 2 hours ago'),
+          Text('Check the heading.'),
+          RaftCommentNewDivider(label: '2 new replies'),
+          Text('Agent · 5 minutes ago'),
+          Text('Heading updated.'),
+        ],
+      ),
+      RaftCommentCard(
+        children: [
+          RaftCommentNewDivider(label: '1 new comment'),
+          Text('Peer Reviewer · just now'),
+          Text('The footer needs more room.'),
+        ],
+      ),
+    ],
+  ),
+);

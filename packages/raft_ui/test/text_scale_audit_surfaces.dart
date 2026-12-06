@@ -485,6 +485,12 @@ final auditSurfaces = <AuditSurface>[
     representative: true,
   ),
   AuditSurface(
+    'commentNewDividerPreview',
+    'New comments divider',
+    commentNewDividerPreview,
+    Size(340, 200),
+  ),
+  AuditSurface(
     'fitToolbarWidePreview',
     'Fit toolbar, rack, wide',
     fitToolbarWidePreview,

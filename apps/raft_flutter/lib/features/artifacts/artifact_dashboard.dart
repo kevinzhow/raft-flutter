@@ -469,12 +469,7 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
               size: compact || hideLabels
                   ? RaftButtonRecipeSize.iconMd
                   : RaftButtonRecipeSize.md,
-              onPressed: () {
-                author = null;
-                place = null;
-                relevant = false;
-                unawaited(read());
-              },
+              onPressed: () => clear(all: true),
             ),
         ];
         final searchField = RaftInputGroup(
