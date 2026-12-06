@@ -14,6 +14,7 @@ import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/core_search.dart';
 import 'support/app_services_fixture.dart';
 import 'support/search_text.dart';
 
@@ -102,6 +103,7 @@ class _Client extends RaftClient {
 
   @override
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
+    if (coreSearchAnswer(path, query) case final answer?) return answer;
     calls.add('GET:$path');
     if (path.endsWith('/members')) return people;
     if (path == '/agents') return agents;

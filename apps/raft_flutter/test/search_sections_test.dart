@@ -9,6 +9,7 @@ import 'package:raft_flutter/features/quick_switcher_host.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'support/core_search.dart';
 import 'support/search_text.dart';
 
 class _Server extends WorkspaceController {
@@ -32,6 +33,14 @@ class _Server extends WorkspaceController {
 
   @override
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
+    if (coreSearchAnswer(
+          path,
+          query,
+          channels: [for (final c in channels) c.json],
+        )
+        case final answer?) {
+      return answer;
+    }
     if (path != '/messages/search') return [];
     requests.add({...?query});
     if (query?['q'] == 'broad') {
@@ -122,6 +131,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    // Core's channels and people answer after the search debounce.
+    await tester.pump(const Duration(milliseconds: 201));
     await tester.pumpAndSettle();
   }
 

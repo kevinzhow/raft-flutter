@@ -15,6 +15,7 @@ import 'resource_filters.dart';
 import 'search_app_results.dart';
 import 'search_continuation.dart';
 import 'search_continue_footer.dart';
+import 'search_core_groups.dart';
 import 'search_entity_row.dart';
 import 'search_highlight.dart';
 import 'search_ranking.dart';
@@ -32,14 +33,22 @@ typedef SearchQueryCommit = void Function(
 class SearchPageQuery extends TextEditingController {
   final _anchors = <String, GlobalKey>{};
   SearchAppResults? apps;
+  SearchCoreGroups? core;
   String? selectedKey;
   int _selectedIndex = 0;
 
+  /// The server's groups of this page's search: the app groups and core's
+  /// channels and people; null [workspace] (a conversation's own search) has
+  /// neither.
   void bindApps(WorkspaceController? workspace, VoidCallback onChange) {
     apps?.dispose();
+    core?.dispose();
     apps = workspace == null
         ? null
         : (SearchAppResults(workspace, this)..addListener(onChange));
+    core = workspace == null
+        ? null
+        : (SearchCoreGroups(workspace, this)..addListener(onChange));
   }
 
   Widget anchor(String key, Widget child) =>
@@ -78,6 +87,7 @@ class SearchPageQuery extends TextEditingController {
   @override
   void dispose() {
     apps?.dispose();
+    core?.dispose();
     clearSelection();
     super.dispose();
   }
@@ -435,6 +445,8 @@ class ResourceSearchResults extends StatelessWidget {
     this.onEntityMenu,
     this.historyNotice,
     this.wrapResult,
+    this.entitiesPending = false,
+    this.entityNote,
   });
   final ScrollController? controller;
   final String query, origin, plan;
@@ -454,6 +466,14 @@ class ResourceSearchResults extends StatelessWidget {
   final void Function(SearchEntity, Offset)? onEntityMenu;
   final Widget? historyNotice;
   final Widget Function(String key, Widget child)? wrapResult;
+
+  /// A core group (channels, people) is still being asked for these words:
+  /// the summary says Searching… and no empty state shows yet.
+  final bool entitiesPending;
+
+  /// The summary's second line: only the loaded channels and people are
+  /// shown (SearchEntityIncompleteNote).
+  final Widget? entityNote;
   final bool hasMore;
 
   /// Reads the next page; completes when it is accepted or has failed.
@@ -795,7 +815,7 @@ class ResourceSearchResults extends StatelessWidget {
                             ),
                           ),
                     child: slotText(
-                      loading
+                      loading || entitiesPending
                           ? raftText(context, 'Searching…')
                           : searchResultCount(
                               context,
@@ -806,6 +826,7 @@ class ResourceSearchResults extends StatelessWidget {
                   ),
                 ),
               ),
+              if (entityNote case final note?) SliverToBoxAdapter(child: note),
               if (historyNotice case final notice?)
                 SliverToBoxAdapter(child: notice),
               if (entities.isNotEmpty) ...[
@@ -882,6 +903,7 @@ class ResourceSearchResults extends StatelessWidget {
                   (appStatus == SearchAppStatus.idle ||
                       appStatus == SearchAppStatus.ready) &&
                   !loading &&
+                  !entitiesPending &&
                   failure == null &&
                   !continuation.pending)
                 // `py-20` centred glyph, title and hint (MessageSearchPage).

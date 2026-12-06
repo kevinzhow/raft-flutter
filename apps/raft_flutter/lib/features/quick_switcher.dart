@@ -16,6 +16,7 @@ import 'resource_search.dart';
 import 'search_app_results.dart';
 import 'search_continuation.dart';
 import 'search_continue_footer.dart';
+import 'search_core_groups.dart';
 import 'search_entity_row.dart';
 import 'search_filter_bar.dart';
 import 'search_sections.dart';
@@ -195,6 +196,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
   late final entityExpansion =
       widget.entityExpansion ?? SearchEntityExpansion();
   SearchAppResults? appSearch;
+  SearchCoreGroups? coreSearch;
 
   // Ranking is memoized per (catalog, query); a rebuild from an unrelated
   // workspace notification never re-ranks.
@@ -224,6 +226,8 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     }
     controller.addListener(textChanged);
     if (widget.appSearchWorkspace case final workspace?) {
+      coreSearch = SearchCoreGroups(workspace, controller)
+        ..addListener(searchAppsChanged);
       appSearch = SearchAppResults(
         workspace,
         controller,
@@ -252,6 +256,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
   void dispose() {
     debounceTimer?.cancel();
     appSearch?.dispose();
+    coreSearch?.dispose();
     ticket++;
     for (final menu in filterMenus.toList()) {
       if (menu.isOpen) menu.close();
@@ -598,9 +603,15 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
   Widget _card(BuildContext context) {
     final data = widget.data();
     if (restoringSender != null) resolveSender(data);
-    final list = query.isEmpty ? const <SearchEntity>[] : rank(data);
+    final groups = composeSearchEntityGroups(
+      query: composing ? '' : query,
+      local: query.isEmpty ? const [] : entityResults(rank(data)),
+      channels: coreSearch?.channels ?? const CoreGroupIdle(),
+      people: coreSearch?.people ?? const CoreGroupIdle(),
+    );
+    final list = groups.results;
     final exact = query.isEmpty ? null : findExactDestination(query, list);
-    final entities = entityResults(list)
+    final entities = list
         .where((entity) => entity.key != exact?.key)
         .toList(growable: false);
     final shown = entitiesExpanded
@@ -642,7 +653,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
         filters: hasIntent || (deferUntilQuery && filters.hasSearchFilter)
             ? _filters(context, data)
             : null,
-        body: _body(context, data, rows, selectedRow, exact, entities),
+        body: _body(context, data, rows, selectedRow, exact, entities, groups),
       ),
     );
   }
@@ -683,6 +694,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     _Row? selectedRow,
     SearchEntity? exact,
     List<SearchEntity> entities,
+    SearchEntityGroups groups,
   ) {
     final status = appSearch?.status ?? SearchAppStatus.idle;
     final days = searchHistoryWindow(
@@ -770,6 +782,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
         messages.length;
     final empty =
         !loading &&
+        !groups.pending &&
         total == 0 &&
         failure == null &&
         (status == SearchAppStatus.idle || status == SearchAppStatus.ready);
@@ -803,6 +816,12 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
             ),
           ],
         ),
+        if (coreSearch case final core?)
+          SearchEntityIncompleteNote(
+            groups: groups,
+            onRetry: core.retry,
+            padding: const EdgeInsets.only(bottom: RaftSpace.x2),
+          ),
         ?notice,
         if (total == 0 && continuation.pending)
           SearchIncompleteEmpty(
