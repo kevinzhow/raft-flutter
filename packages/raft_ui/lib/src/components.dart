@@ -2277,6 +2277,7 @@ class RaftComposerHandle {
   bool Function(RaftComposerSuggestion)? _insert;
   bool Function(String)? _quote;
   bool Function(RaftQuoteReference)? _quoteMessage;
+  bool Function()? _focus;
   bool insertMention(RaftComposerSuggestion suggestion) =>
       suggestion.isMention && (_insert?.call(suggestion) ?? false);
 
@@ -2288,6 +2289,11 @@ class RaftComposerHandle {
   /// Inserts a reference to a message in the current composer scope.
   bool quoteMessage(RaftQuoteReference quote) =>
       _quoteMessage?.call(quote) ?? false;
+
+  /// Puts the cursor in the composer's field (Web
+  /// requestComposerFocusOnceShown). False when there is no composer that
+  /// takes it.
+  bool focus() => _focus?.call() ?? false;
 
   /// Quotes selected message text (Web `emitSelectedTextQuote`).
   void quoteSelection(String selected) {
@@ -2301,11 +2307,13 @@ class RaftComposerHandle {
     bool Function(RaftComposerSuggestion) insert,
     bool Function(String) quote,
     bool Function(RaftQuoteReference) quoteMessage,
+    bool Function() focus,
   ) {
     _owner = owner;
     _insert = insert;
     _quote = quote;
     _quoteMessage = quoteMessage;
+    _focus = focus;
   }
 
   void _release(Object owner) {
@@ -2314,6 +2322,7 @@ class RaftComposerHandle {
     _insert = null;
     _quote = null;
     _quoteMessage = null;
+    _focus = null;
   }
 }
 
@@ -2503,6 +2512,12 @@ class _RaftComposerState extends State<RaftComposer> {
   final toastAvoidKey = GlobalKey(debugLabel: 'composer-toast-avoid');
   RaftToastController? toastHost;
   bool toastAvoidActive = true;
+
+  bool focusField() {
+    if (!mounted || !presentationActive || !widget.enabled) return false;
+    focus.requestFocus();
+    return true;
+  }
 
   void queueInitialFocus() {
     if (initialFocusHandled || initialFocusQueued || !widget.autofocus) return;
@@ -2921,7 +2936,13 @@ class _RaftComposerState extends State<RaftComposer> {
     );
     if (widget.structuredQuotes) applyStructuredDraft(widget.initialDraft);
     plainController.addListener(changed);
-    widget.handle?._bind(this, insertSender, insertQuote, insertMessageQuote);
+    widget.handle?._bind(
+      this,
+      insertSender,
+      insertQuote,
+      insertMessageQuote,
+      focusField,
+    );
     RaftTextInputRefresh.retain();
     updateSuggestionPortal(defer: true);
     toastHost = RaftToastHost.maybeOf(context)
@@ -2938,7 +2959,13 @@ class _RaftComposerState extends State<RaftComposer> {
     queueInitialFocus();
     if (oldWidget.handle != widget.handle) {
       oldWidget.handle?._release(this);
-      widget.handle?._bind(this, insertSender, insertQuote, insertMessageQuote);
+      widget.handle?._bind(
+        this,
+        insertSender,
+        insertQuote,
+        insertMessageQuote,
+        focusField,
+      );
     }
     updateSuggestionPortal(defer: true);
     if (!widget.enabled && expanded) closeExpanded();

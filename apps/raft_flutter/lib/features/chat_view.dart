@@ -64,6 +64,7 @@ import 'pending_mention_actions.dart';
 import 'message_reference_directory.dart';
 import 'private_route_guard.dart';
 import 'message_selection.dart';
+import 'search_composer_handoff.dart';
 import 'system_message_grouping.dart';
 import 'task_conversation_surface.dart'
     show isTaskDiscussionSubject, taskDiscussionComposer, threadEmptyContent;
@@ -3411,7 +3412,13 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             )
           else if (channelFooter != null)
             channelFooter
-          else
+          else ...[
+            SearchComposerHandoffTarget(
+              controller: w,
+              channelId: thread ? w.threadChannelId : w.channel?.id,
+              handle: composerHandle,
+              active: currentComposer,
+            ),
             ComposerSlot(
               controller: w,
               thread: thread,
@@ -3569,6 +3576,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                 onSend: (text) => sendCurrent(text, const []),
               ),
             ),
+          ],
         ],
       ),
     );

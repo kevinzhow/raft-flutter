@@ -20,6 +20,7 @@ import 'quick_switcher.dart';
 import 'quick_switcher_model.dart';
 import 'rail_location_memory.dart';
 import 'resource_search.dart';
+import 'search_composer_handoff.dart';
 import 'search_home.dart';
 import 'search_sections.dart';
 import 'task_content_slot.dart' show openTaskFromList;
@@ -272,6 +273,7 @@ class QuickSwitcherHost {
     final navigator = Navigator.of(context, rootNavigator: true);
     openedAuthority = directoryAuthority(w);
     final seeded = seed(entry, channelId: channelId);
+    handoff.reset();
     // Conversations the server-level lists have not delivered yet start now;
     // settled kinds are reused as they are.
     w.services.entityDirectory.ensureAuthors();
@@ -343,6 +345,9 @@ class QuickSwitcherHost {
     }
   }
 
+  /// The opened conversation's composer takes focus after the overlay.
+  SearchComposerHandoff get handoff => SearchComposerHandoff.of(w);
+
   QuickSwitcherSnapshot? lastSearch;
 
   /// Source persistSearchState: the committed query and filters are the saved
@@ -411,7 +416,10 @@ class QuickSwitcherHost {
         ...w.channels,
         ...w.dms,
       ].where((c) => c.id == entity.id).firstOrNull;
-      if (channel != null) await actions.openConversation(channel);
+      if (channel != null) {
+        handoff.handOff(channel.id);
+        await actions.openConversation(channel);
+      }
       return;
     }
     await _openPeer(entity.id, entity.kind == 'agent', authority);
@@ -426,6 +434,7 @@ class QuickSwitcherHost {
         )
         .firstOrNull;
     if (existing != null) {
+      handoff.handOff(existing.id);
       await actions.openConversation(existing);
       return;
     }
@@ -439,6 +448,7 @@ class QuickSwitcherHost {
       if (result is Map && result['id'] is String) {
         await w.refreshChannels();
         if (_disposed || authority != directoryAuthority(w)) return;
+        handoff.handOff(result['id'] as String);
         await actions.openConversation(
           RaftChannel(Map<String, dynamic>.from(result)),
         );
@@ -471,6 +481,8 @@ class QuickSwitcherHost {
         ...w.channels,
         ...w.dms,
       ].where((c) => c.id == parentChannel).firstOrNull;
+      // The thread's own composer takes focus.
+      handoff.handOff(channelId);
       if (parent != null && w.channel?.id != parent.id) {
         await actions.openConversation(parent);
       }
@@ -483,6 +495,7 @@ class QuickSwitcherHost {
       return;
     }
     unawaited(remember(channelId: channelId, query: query));
+    handoff.handOff(channelId);
     await actions.openMessage(channelId, messageId);
   }
 
