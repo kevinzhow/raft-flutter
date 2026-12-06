@@ -553,22 +553,67 @@ class RaftListRowSubtitle extends StatelessWidget {
 }
 
 /// `ListRowDescription`: 14/20 in ink-2; [wrap] lets it take several lines.
+/// [mark] starts the line, set apart by weight and ` · ` (Web 1.45
+/// `WorkerMark`); [markWarning] puts it in warning ink with its icon.
 class RaftListRowDescription extends StatelessWidget {
-  const RaftListRowDescription(this.text, {super.key, this.wrap = false});
+  const RaftListRowDescription(
+    this.text, {
+    super.key,
+    this.wrap = false,
+    this.mark,
+    this.markWarning = false,
+  });
   final String text;
   final bool wrap;
+  final String? mark;
+  final bool markWarning;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      raftText(context, text),
+    final style = _partText(
+      context,
+      _part(context, (recipe) => recipe.description, wrap: wrap),
+    );
+    final body = raftText(context, text);
+    final lead = mark;
+    if (lead == null) {
+      return Text(
+        body,
+        maxLines: wrap ? null : 1,
+        softWrap: wrap,
+        overflow: wrap ? TextOverflow.clip : TextOverflow.ellipsis,
+        style: style,
+      );
+    }
+    final warning = RaftTokens.of(context).colors['warning-strong']!;
+    final markStyle = style.copyWith(
+      fontWeight: FontWeight.w600,
+      color: markWarning ? warning : null,
+    );
+    return Text.rich(
+      TextSpan(
+        children: [
+          if (markWarning)
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                // `me-1 size-3.5`
+                padding: const EdgeInsetsDirectional.only(end: 4),
+                child: RaftIcon(
+                  RaftGlyph.triangleAlert,
+                  size: 14,
+                  color: warning,
+                ),
+              ),
+            ),
+          TextSpan(text: lead, style: markStyle),
+          if (body.isNotEmpty) TextSpan(text: ' · $body'),
+        ],
+      ),
       maxLines: wrap ? null : 1,
       softWrap: wrap,
       overflow: wrap ? TextOverflow.clip : TextOverflow.ellipsis,
-      style: _partText(
-        context,
-        _part(context, (recipe) => recipe.description, wrap: wrap),
-      ),
+      style: style,
     );
   }
 }

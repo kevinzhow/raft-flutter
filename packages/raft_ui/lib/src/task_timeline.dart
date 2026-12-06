@@ -6,6 +6,14 @@ import 'panel_layout.dart' show RaftCssText;
 import 'mounted_task_chip.dart';
 import 'theme.dart';
 
+/// The meta line's text (12/16 muted), and a facts line's.
+TextStyle _metaStyle(RaftTokens t) =>
+    RaftTypography.body(t, size: 12, line: 16, color: t.muted);
+
+/// raft-ui `TimelineItem variant`: the marker's colour when the item has no
+/// task status (`.r-timeline-item--information` and the others).
+enum RaftTimelineVariant { neutral, information, success, warning }
+
 /// One history row: marker status, title, meta line and optional detail.
 class RaftTimelineEntry {
   const RaftTimelineEntry({
@@ -13,6 +21,9 @@ class RaftTimelineEntry {
     required this.title,
     required this.meta,
     this.detail,
+    this.variant = RaftTimelineVariant.neutral,
+    this.warning = false,
+    this.key,
   });
 
   /// raft-ui `TimelineItem taskStatus`: the marker paints with this status's
@@ -23,6 +34,14 @@ class RaftTimelineEntry {
 
   /// Rendered under the meta line with `mt-0.5`.
   final Widget? detail;
+
+  /// The marker of an item without a [status].
+  final RaftTimelineVariant variant;
+
+  /// The title in warning ink with its icon (Web 1.45 a Worker's stall, a
+  /// person left waiting).
+  final bool warning;
+  final Key? key;
 }
 
 /// raft-ui `Timeline size="sm"` (`style.css` `.r-timeline`): 12px marker on a
@@ -37,12 +56,19 @@ class RaftTimelineSm extends StatelessWidget {
 
   /// `--r-timeline-item-color` / `--r-timeline-item-fill`: both are
   /// `var(--task-status-<status>)` for a status marker (`taskStatusMarkerColor`).
-  (Color color, Color fill) _tones(
+  static (Color color, Color fill) _tones(
     RaftTokens t,
     RaftMessageTaskStatus? status,
+    RaftTimelineVariant variant,
   ) {
     if (status == null) {
-      return (t.colors['foreground-hint']!, t.colors['layer-panel']!);
+      final strong = switch (variant) {
+        RaftTimelineVariant.neutral => null,
+        RaftTimelineVariant.information => t.colors['info-strong'],
+        RaftTimelineVariant.success => t.colors['success-strong'],
+        RaftTimelineVariant.warning => t.colors['warning-strong'],
+      };
+      return (strong ?? t.colors['foreground-hint']!, t.colors['layer-panel']!);
     }
     final token = t.colors[RaftMessageTaskChipRecipe.tokenOf(status)]!;
     return (token, token);
@@ -62,14 +88,14 @@ class RaftTimelineSm extends StatelessWidget {
     );
   }
 
-  Widget _item(
+  static Widget _item(
     BuildContext context,
     RaftTokens t,
     RaftTimelineEntry e,
     Color rail, {
     required bool last,
   }) {
-    final (color, fill) = _tones(t, e.status);
+    final (color, fill) = _tones(t, e.status, e.variant);
     final title = RaftTypography.body(
       t,
       size: 12,
@@ -79,6 +105,7 @@ class RaftTimelineSm extends StatelessWidget {
     // The body sets the height; the axis is stretched alongside it (the CSS
     // flex row, without an intrinsic pass: the body may contain a LayoutBuilder).
     return Stack(
+      key: e.key,
       clipBehavior: Clip.none,
       children: [
         Padding(
@@ -91,22 +118,39 @@ class RaftTimelineSm extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),
-                child: RaftCssText(
-                  e.title,
-                  style: title.copyWith(color: t.strong),
-                ),
+                child: e.warning
+                    ? Text.rich(
+                        TextSpan(
+                          children: [
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                // `me-1 size-3.5`
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: 4,
+                                ),
+                                child: RaftIcon(
+                                  RaftGlyph.triangleAlert,
+                                  size: 14,
+                                  color: t.colors['warning-strong'],
+                                ),
+                              ),
+                            ),
+                            TextSpan(text: e.title),
+                          ],
+                        ),
+                        style: title.copyWith(
+                          color: t.colors['warning-strong'],
+                        ),
+                      )
+                    : RaftCssText(
+                        e.title,
+                        style: title.copyWith(color: t.strong),
+                      ),
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: RaftCssText(
-                  e.meta,
-                  style: RaftTypography.body(
-                    t,
-                    size: 12,
-                    line: 16,
-                    color: t.muted,
-                  ),
-                ),
+                child: RaftCssText(e.meta, style: _metaStyle(t)),
               ),
               if (e.detail != null)
                 Padding(
@@ -141,6 +185,75 @@ class RaftTimelineSm extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// [RaftTimelineSm] as a lazy sliver for a scroll view: a Worker launch's
+/// timeline can hold thousands of events, so only the visible items are
+/// built and laid out.
+class RaftTimelineSliver extends StatelessWidget {
+  const RaftTimelineSliver({
+    super.key,
+    required this.count,
+    required this.entryAt,
+  });
+  final int count;
+  final RaftTimelineEntry Function(BuildContext context, int index) entryAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final rail = t.colors['line-muted']!;
+    return SliverList.builder(
+      itemCount: count,
+      itemBuilder: (context, i) => RaftTimelineSm._item(
+        context,
+        t,
+        entryAt(context, i),
+        rail,
+        last: i == count - 1,
+      ),
+    );
+  }
+}
+
+/// One part of a [RaftTimelineFacts] line: words, or a link (Web 1.45
+/// "View message").
+class RaftTimelineFact {
+  const RaftTimelineFact(this.text) : onPressed = null, key = null;
+  const RaftTimelineFact.link(this.text, {required this.onPressed, this.key});
+  final String text;
+  final VoidCallback? onPressed;
+  final Key? key;
+}
+
+/// raft-ui `TimelineContent` as one line of facts joined with ` · `, in the
+/// timeline's meta text; a link part is a muted [RaftTextLink].
+class RaftTimelineFacts extends StatelessWidget {
+  const RaftTimelineFacts({super.key, required this.parts});
+  final List<RaftTimelineFact> parts;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _metaStyle(RaftTokens.of(context));
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (var i = 0; i < parts.length; i++) ...[
+          if (i > 0) RaftCssText(' · ', style: style),
+          if (parts[i].onPressed case final onPressed?)
+            RaftTextLink(
+              key: parts[i].key,
+              label: parts[i].text,
+              variant: RaftTextLinkVariant.muted,
+              typeStyle: style,
+              onPressed: onPressed,
+            )
+          else
+            RaftCssText(parts[i].text, style: style),
+        ],
       ],
     );
   }
