@@ -22,11 +22,13 @@ void main() {
         t,
         size,
         (context) => unawaited(
-          showProcJobStopDialog(
-            context,
-            name: 'dev-server',
-            agentName: 'Builder Bot',
-            stop: () async => ProcJobStopEnd.stopped,
+          Navigator.of(context, rootNavigator: true).push(
+            procJobStopDialogRoute(
+              context,
+              name: 'dev-server',
+              agentName: 'Builder Bot',
+              onStop: () async {},
+            ),
           ),
         ),
       );
@@ -42,12 +44,14 @@ void main() {
       size,
       RaftFormDialog,
       (context, w) => unawaited(
-        showHandOverComputerDialog(context, w, const {
-          'id': 'm1',
-          'name': 'Studio Mac',
-          'isComputer': true,
-          'creator': {'id': 'erin', 'name': 'erin'},
-        }, handOver: (_) async {}),
+        Navigator.of(context, rootNavigator: true).push(
+          handOverComputerDialogRoute(context, w, const {
+            'id': 'm1',
+            'name': 'Studio Mac',
+            'isComputer': true,
+            'creator': {'id': 'erin', 'name': 'erin'},
+          }, handOver: (_) async {}),
+        ),
       ),
     ),
   };

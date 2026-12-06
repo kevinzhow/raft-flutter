@@ -4,12 +4,14 @@
 // or Decline, and "upgrade this Computer first".
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'mobile_computer_navigation_test.dart'
     show computer, fixture, loadComputerPageFonts;
 
 const _path = '/servers/a/machines/computer-a/handover';
+const _pathB = '/servers/a/machines/computer-b/handover';
 const _expires = '2026-12-08T12:00:00.000Z';
 
 Map<String, dynamic> _person(String id, String display) => {
@@ -26,9 +28,13 @@ class _Handover {
       ...extra,
     };
     f.overrides['GET /servers/a/machines'] = (_) => {
-      'machines': [machine],
+      'machines': [
+        machine,
+        {...machine, 'id': 'computer-b', 'name': 'Second Computer'},
+      ],
       'latestComputerVersion': '1.0.44',
     };
+    f.overrides['GET $_pathB'] = (_) => idle;
     f.overrides['GET /servers/a/members'] = (_) => [
       for (final (id, display, role) in [
         ('alice', 'Alice', 'owner'),
@@ -100,6 +106,31 @@ class _Handover {
 
   int get reads =>
       f.adapter.calls.where((c) => c.path == _path && c.method == 'GET').length;
+
+  /// Every handover write, to any Computer.
+  List<String> get writes => [
+    for (final c in f.adapter.calls)
+      if (c.method != 'GET' && c.path.endsWith('/handover'))
+        '${c.method} ${c.path} ${c.data}',
+  ];
+
+  /// The page moves to [uri] (another Computer, or the Computers list).
+  Future<void> go(WidgetTester t, String uri) async {
+    f.workspace(t).navigation.navigate(RaftLocation.parse(uri));
+    f.workspace(t).notifyListeners();
+    await f.flush(t);
+    // The phone's page transition (450 ms) ends; the page it left goes.
+    await t.pump(const Duration(seconds: 1));
+    await f.flush(t);
+  }
+
+  /// A dialog that is still open is pressed: whatever it sends shows in
+  /// [writes].
+  Future<void> pressIfOpen(WidgetTester t) async {
+    if (dialog.evaluate().isEmpty) return;
+    await t.tap(confirm);
+    await f.flush(t);
+  }
 
   Future<void> open(WidgetTester t, {double width = 390}) async {
     await f.mount(
@@ -323,6 +354,32 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final width in [390.0, 1280.0]) {
+    testWidgets('at $width the dialog closes when the page shows another '
+        'Computer, and nothing is handed over', (t) async {
+      final h = _Handover();
+      await h.open(t, width: width);
+      await h.openDialog(t);
+      await h.pick(t, 'Dave Dev');
+      await h.go(t, '/s/alpha/computer/computer-b');
+      await h.pressIfOpen(t);
+      expect(h.writes, isEmpty);
+      expect(h.dialog, findsNothing);
+    });
+
+    testWidgets('at $width the dialog closes when the Computer page goes '
+        'away, and nothing is handed over', (t) async {
+      final h = _Handover();
+      await h.open(t, width: width);
+      await h.openDialog(t);
+      await h.pick(t, 'Dave Dev');
+      await h.go(t, '/s/alpha/computers');
+      await h.pressIfOpen(t);
+      expect(h.writes, isEmpty);
+      expect(h.dialog, findsNothing);
+    });
+  }
 
   for (final scale in [1.0, 3.1]) {
     testWidgets('the banner, Hand over and the dialog fit a 360x800 phone at '

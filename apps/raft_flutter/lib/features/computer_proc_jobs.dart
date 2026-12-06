@@ -103,7 +103,10 @@ bool canControlComputer(WorkspaceController w, Map m) {
 
 /// useMachineProcJobs: the jobs of the agents on one Computer, read while it
 /// is online. Null jobs: not read, or no report from the Computer (never "no
-/// jobs").
+/// jobs"). It owns the open Stop confirmation: Stop acts only on the Computer
+/// it opened for, and the confirmation closes once the page shows another
+/// one, the Computer goes offline, the page identity changes, the viewer may
+/// no longer stop jobs there, or the page goes away.
 class ComputerProcJobs extends ChangeNotifier {
   ComputerProcJobs(this.w) {
     _lifecycle = AppLifecycleListener(onResume: () => unawaited(refresh()));
@@ -114,7 +117,8 @@ class ComputerProcJobs extends ChangeNotifier {
   RaftForegroundPeriodic? _poll;
   Timer? _afterStop;
   String? _scope, _serverId, _machineId;
-  bool _online = false;
+  bool _online = false, _canStop = false;
+  RaftDialogRoute<bool>? _dialog;
   int _read = 0;
   List<ProcJob>? _jobs;
 
@@ -124,17 +128,30 @@ class ComputerProcJobs extends ChangeNotifier {
 
   String get _current => '${pageIdentity(w)}|$_serverId|$_machineId|$_online';
 
-  /// Follows the page's Computer: a new one (or online again) reads at once.
+  /// The scope a Stop may act in now; null once disposed, while offline or
+  /// not allowed, or when the page identity changed since [watch] pinned it.
+  String? get _live =>
+      _scope != null && _online && _canStop && _scope == _current
+      ? _scope
+      : null;
+
+  /// Follows the page's Computer: a new one (or online again) reads at once;
+  /// an open Stop for another one (or one no longer allowed) closes.
   void watch({
     required String serverId,
     required String machineId,
     required bool online,
+    required bool canStop,
   }) {
-    final scope = '${pageIdentity(w)}|$serverId|$machineId|$online';
+    _canStop = canStop;
+    if (!canStop) closeDialog();
+    final server = serverId;
+    final scope = '${pageIdentity(w)}|$server|$machineId|$online';
     if (scope == _scope) return;
-    final sameMachine = machineId == _machineId && serverId == _serverId;
+    closeDialog();
+    final sameMachine = machineId == _machineId && server == _serverId;
     _scope = scope;
-    _serverId = serverId;
+    _serverId = server;
     _machineId = machineId;
     _online = online;
     _poll?.dispose();
@@ -207,11 +224,39 @@ class ComputerProcJobs extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Asks to stop [job] of the Computer shown now (Web MachineAgentProcJobs'
+  /// confirmation). How it ended, or null when it closed without stopping
+  /// or the page no longer shows that Computer.
+  Future<ProcJobStopEnd?> confirmStop(
+    BuildContext context,
+    ProcJob job, {
+    required String agentName,
+  }) async {
+    final scope = _live;
+    if (scope == null) return null;
+    ProcJobStopEnd? end;
+    closeDialog();
+    final route = _dialog = procJobStopDialogRoute(
+      context,
+      name: job.name,
+      agentName: agentName,
+      onStop: () async => end = await _stop(scope, job),
+    );
+    final bool? confirmed;
+    try {
+      confirmed = await Navigator.of(context, rootNavigator: true).push(route);
+    } finally {
+      if (identical(_dialog, route)) _dialog = null;
+    }
+    return confirmed == true && scope == _live ? end : null;
+  }
+
   /// POST …/proc-jobs/stop for [job], then reads again. Only after the
-  /// person confirmed.
-  Future<ProcJobStopEnd> stop(ProcJob job) async {
-    final scope = _current, serverId = _serverId, machineId = _machineId;
-    if (serverId == null || machineId == null) return ProcJobStopEnd.failed;
+  /// person confirmed, and only while [scope] is still the one shown (null:
+  /// nothing sent).
+  Future<ProcJobStopEnd?> _stop(String scope, ProcJob job) async {
+    final serverId = _serverId, machineId = _machineId;
+    if (scope != _live || serverId == null || machineId == null) return null;
     ProcJobStopEnd end;
     try {
       final answer = await w.command(
@@ -231,7 +276,7 @@ class ComputerProcJobs extends ChangeNotifier {
           ? ProcJobStopEnd.upgradeRequired
           : ProcJobStopEnd.failed;
     }
-    if (scope != _current || _scope == null) return end;
+    if (scope != _live) return end;
     if (end == ProcJobStopEnd.stopped) _markStopped(job);
     await refresh();
     return end;
@@ -247,9 +292,23 @@ class ComputerProcJobs extends ChangeNotifier {
     });
   }
 
+  /// Removes this page's own Stop confirmation (never whichever route is now
+  /// on top), after the frame: the Navigator may be building. The page calls
+  /// it when another page covers it.
+  void closeDialog() {
+    final route = _dialog;
+    _dialog = null;
+    if (route?.isActive != true) return;
+    // Every caller is in a frame or schedules one (the page rebuilds).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route!.isActive) route.navigator?.removeRoute(route);
+    });
+  }
+
   @override
   void dispose() {
     _scope = null;
+    closeDialog();
     _read++;
     _poll?.dispose();
     _afterStop?.cancel();
@@ -376,34 +435,41 @@ RaftListRow? procJobsRow({
 }
 
 /// The Stop confirmation (Web MachineAgentProcJobs' size-sm Dialog, a
-/// warning confirm): [stop] runs only from its confirm, with the dialog open
-/// and busy; null when it closed without stopping.
-Future<ProcJobStopEnd?> showProcJobStopDialog(
+/// warning confirm): [onStop] runs only from its confirm, with the dialog
+/// open and busy; the route completes with true once it ran. The dialog is
+/// built here, from the caller's context while it is mounted: the route may
+/// rebuild after the caller is gone, until its owner removes it.
+RaftDialogRoute<bool> procJobStopDialogRoute(
   BuildContext context, {
   required String name,
   required String agentName,
-  required Future<ProcJobStopEnd> Function() stop,
-}) async {
-  ProcJobStopEnd? end;
-  final confirmed = await showRaftDialog<bool>(
-    context: context,
-    builder: (_) => RaftConfirmDialog(
-      surfaceKey: const ValueKey('proc-job-stop-dialog'),
-      confirmKey: const ValueKey('proc-job-stop-confirm'),
-      size: RaftDialogSize.sm,
-      title: raftFormat(context, 'Stop {name}?', {'name': name}),
-      message: raftFormat(
-        context,
-        '{agent} started this job. It gets 10 seconds to exit before it is killed, and it is not restarted. {agent} is told you stopped it.',
-        {'agent': agentName},
-      ),
-      confirmLabel: 'Stop job',
-      cancelLabel: 'Cancel',
-      confirmVariant: RaftButtonRecipeVariant.warning,
-      onConfirm: () async => end = await stop(),
+  required Future<void> Function() onStop,
+}) {
+  final dialog = RaftConfirmDialog(
+    surfaceKey: const ValueKey('proc-job-stop-dialog'),
+    confirmKey: const ValueKey('proc-job-stop-confirm'),
+    size: RaftDialogSize.sm,
+    title: raftFormat(context, 'Stop {name}?', {'name': name}),
+    message: raftFormat(
+      context,
+      '{agent} started this job. It gets 10 seconds to exit before it is killed, and it is not restarted. {agent} is told you stopped it.',
+      {'agent': agentName},
+    ),
+    confirmLabel: 'Stop job',
+    cancelLabel: 'Cancel',
+    confirmVariant: RaftButtonRecipeVariant.warning,
+    onConfirm: onStop,
+  );
+  final navigator = Navigator.of(context, rootNavigator: true);
+  // showRaftDialog's route.
+  return RaftDialogRoute<bool>(
+    builder: (_) => dialog,
+    motionDuration: Duration.zero,
+    capturedThemes: InheritedTheme.capture(
+      from: context,
+      to: navigator.context,
     ),
   );
-  return confirmed == true ? end : null;
 }
 
 /// MachineAgentProcJobs: the agent's jobs, each with its state, memory and
@@ -423,12 +489,7 @@ class ComputerAgentProcJobs extends StatelessWidget {
   final bool canStop;
 
   Future<void> _confirmStop(BuildContext context, ProcJob job) async {
-    final end = await showProcJobStopDialog(
-      context,
-      name: job.name,
-      agentName: agentName,
-      stop: () => jobs.stop(job),
-    );
+    final end = await jobs.confirmStop(context, job, agentName: agentName);
     if (end == null || !context.mounted) return;
     switch (end) {
       case ProcJobStopEnd.stopped:

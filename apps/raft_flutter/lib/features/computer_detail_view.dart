@@ -337,14 +337,38 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
 
   late ModelLabelCatalogStore modelLabels;
   late ComputerProcJobs procJobs = ComputerProcJobs(w)..addListener(_changed);
-  void _watchProcJobs() =>
-      procJobs.watch(serverId: serverId, machineId: id, online: online);
+  void _watchProcJobs() => procJobs.watch(
+    serverId: serverId,
+    machineId: id,
+    online: online,
+    canStop: canControlComputer(w, m),
+  );
   late ComputerHandover handover = ComputerHandover(w)..addListener(_changed);
   void _watchHandover() => handover.watch(
     serverId: serverId,
     machineId: id,
     isComputer: m['isComputer'] == true,
   );
+
+  /// The page route's cover: another page pushed over this one (a phone
+  /// opening another Computer) closes this page's dialogs, as leaving it
+  /// does.
+  Animation<double>? cover;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = ModalRoute.of(context)?.secondaryAnimation;
+    if (identical(next, cover)) return;
+    cover?.removeStatusListener(_covered);
+    cover = next?..addStatusListener(_covered);
+  }
+
+  void _covered(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed) return;
+    procJobs.closeDialog();
+    handover.closeDialog();
+  }
 
   @override
   void didUpdateWidget(ComputerDetailPanel old) {
@@ -376,6 +400,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
 
   @override
   void dispose() {
+    cover?.removeStatusListener(_covered);
     w.services.entityDirectory.removeListener(_changed);
     w.removeListener(_authorityChanged);
     modelLabels.removeListener(_changed);

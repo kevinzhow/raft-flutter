@@ -2,8 +2,11 @@
 // procJobsCopy.ts, MachineAgentList.tsx stopProcJob): each agent's
 // `raft proc` jobs on the Computer page, read while the Computer is online,
 // and Stop after a confirmation for whoever controls the Computer.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/raft_location.dart';
 
 import 'mobile_computer_navigation_test.dart' show computer, fixture;
 
@@ -38,10 +41,17 @@ class _Jobs {
     f.servers[0]['role'] = role;
     f.overrides['GET /agents'] = (_) => [_builder, _quiet];
     f.overrides['GET /servers/a/machines'] = (_) => {
-      'machines': [machine],
+      'machines': [
+        machine,
+        {...machine, 'id': 'computer-b', 'name': 'Second Computer'},
+      ],
       'latestComputerVersion': '1.0.44',
     };
     f.overrides['GET $_jobsPath'] = (_) => answer;
+    f.overrides['GET /servers/a/machines/computer-b/proc-jobs'] = (_) => {
+      'status': 'known',
+      'jobs': const [],
+    };
     f.overrides['POST $_jobsPath/stop'] = (o) {
       stops.add(Map<String, dynamic>.from(o.data as Map));
       final refusal = stopRefusal;
@@ -92,6 +102,37 @@ class _Jobs {
       },
     ],
   };
+
+  /// Every Stop sent, to any Computer.
+  List<String> get stopsSent => [
+    for (final c in f.adapter.calls)
+      if (c.method == 'POST' && c.path.endsWith('/proc-jobs/stop')) c.path,
+  ];
+
+  /// The page moves to [uri] (another Computer, or the Computers list).
+  Future<void> go(WidgetTester t, String uri) async {
+    f.workspace(t).navigation.navigate(RaftLocation.parse(uri));
+    f.workspace(t).notifyListeners();
+    await f.flush(t);
+    // The phone's page transition (450 ms) ends; the page it left goes.
+    await t.pump(const Duration(seconds: 1));
+    await f.flush(t);
+  }
+
+  Future<void> openStop(WidgetTester t, String name) async {
+    await see(t, stop(name));
+    await t.tap(stop(name));
+    await f.flush(t);
+    expect(dialog, findsOneWidget);
+  }
+
+  /// A Stop dialog that is still open is confirmed: whatever it sends shows
+  /// in [stopsSent].
+  Future<void> confirmIfOpen(WidgetTester t) async {
+    if (dialog.evaluate().isEmpty) return;
+    await t.tap(find.byKey(const ValueKey('proc-job-stop-confirm')));
+    await f.flush(t);
+  }
 
   int get reads => f.adapter.calls
       .where((c) => c.path == _jobsPath && c.method == 'GET')
@@ -248,6 +289,61 @@ void main() {
     await h.see(t, h.jobs);
     expect(h.line('dev-server'), findsOneWidget);
     expect(h.stop('dev-server'), findsNothing);
+  });
+
+  for (final width in [390.0, 1280.0]) {
+    testWidgets('at $width Stop closes when the page shows another Computer, '
+        'and nothing is stopped', (t) async {
+      final h = _Jobs();
+      await h.open(t, width: width);
+      await h.openStop(t, 'dev-server');
+      await h.go(t, '/s/alpha/computer/computer-b');
+      await h.confirmIfOpen(t);
+      expect(h.stopsSent, isEmpty);
+      expect(h.dialog, findsNothing);
+    });
+
+    testWidgets('at $width Stop closes when the Computer page goes away, and '
+        'nothing is stopped', (t) async {
+      final h = _Jobs();
+      await h.open(t, width: width);
+      await h.openStop(t, 'dev-server');
+      await h.go(t, '/s/alpha/computers');
+      await h.confirmIfOpen(t);
+      expect(h.stopsSent, isEmpty);
+      expect(h.dialog, findsNothing);
+    });
+  }
+
+  testWidgets('Stop closes when the Computer goes offline, and nothing is '
+      'stopped', (t) async {
+    final h = _Jobs();
+    await h.open(t, width: 1280);
+    await h.openStop(t, 'dev-server');
+    h.f.workspace(t).services.entityDirectory.computerPatchReceiver()(
+      'computer-a',
+      {'status': 'offline'},
+    );
+    await h.f.flush(t);
+    await h.confirmIfOpen(t);
+    expect(h.stopsSent, isEmpty);
+    expect(h.dialog, findsNothing);
+  });
+
+  testWidgets('a Stop answered after the page moved to another Computer says '
+      'nothing there', (t) async {
+    final h = _Jobs()..stopOutcome = 'already_exited';
+    final held = Completer<dynamic>();
+    h.f.holds['POST $_jobsPath/stop'] = held;
+    await h.open(t, width: 1280);
+    await h.openStop(t, 'dev-server');
+    await t.tap(find.byKey(const ValueKey('proc-job-stop-confirm')));
+    await h.f.flush(t);
+    expect(h.stopsSent, ['$_jobsPath/stop']);
+    await h.go(t, '/s/alpha/computer/computer-b');
+    held.complete(null);
+    await h.f.flush(t);
+    expect(find.text('dev-server had already ended.'), findsNothing);
   });
 
   for (final scale in [1.0, 3.1]) {

@@ -64,20 +64,35 @@ class ComputerHandoverState {
 
 /// useComputerHandover: the page's Computer's handover, null until read and
 /// when the read fails or the machine is not a Computer (the page then offers
-/// nothing).
+/// nothing). It owns the open HandOverComputerDialog: the dialog acts only on
+/// the Computer it opened for, and closes once the page shows another one,
+/// the page identity (session, server, role) changes, the server no longer
+/// lets this viewer hand it over, or the page goes away.
 class ComputerHandover extends ChangeNotifier {
   ComputerHandover(this.w);
 
   final WorkspaceController w;
   String? _scope, _path;
-  ({String path, ComputerHandoverState? state})? _answer;
+  ({String scope, ComputerHandoverState? state})? _answer;
   int _read = 0;
   bool _disposed = false;
+  Route<void>? _dialog;
 
-  ComputerHandoverState? get state =>
-      _path != null && _answer?.path == _path ? _answer!.state : null;
+  /// The page identity and handover path of [path], as [watch] pins them.
+  String _scopeOf(String? path) => '${pageIdentity(w)}|$path';
 
-  /// Follows the page's Computer: a new one is read at once.
+  /// The scope the page shows now; null once disposed, with nothing to read,
+  /// or when the page identity changed since [watch] pinned it.
+  String? get _live =>
+      !_disposed && _path != null && _scope == _scopeOf(_path) ? _scope : null;
+
+  ComputerHandoverState? get state {
+    final scope = _live;
+    return scope != null && _answer?.scope == scope ? _answer!.state : null;
+  }
+
+  /// Follows the page's Computer: a new one is read at once, and an open
+  /// dialog for another one closes.
   void watch({
     required String serverId,
     required String machineId,
@@ -86,55 +101,98 @@ class ComputerHandover extends ChangeNotifier {
     final path = isComputer
         ? '/servers/$serverId/machines/$machineId/handover'
         : null;
-    final scope = '${pageIdentity(w)}|$path';
+    final scope = _scopeOf(path);
     if (scope == _scope) return;
     _scope = scope;
     _path = path;
+    closeDialog();
     if (path != null) unawaited(reload());
   }
 
   Future<void> reload() async {
-    final path = _path, scope = _scope, read = ++_read;
-    if (path == null) return;
+    final path = _path, scope = _live, read = ++_read;
+    if (path == null || scope == null) return;
     ComputerHandoverState? state;
     try {
       state = ComputerHandoverState.parse(await w.query(path));
     } catch (_) {
       // Not read: the page offers nothing.
     }
-    if (_disposed || read != _read || scope != _scope) return;
-    _answer = (path: path, state: state);
+    if (read != _read || scope != _live) return;
+    _accept(scope, state);
+  }
+
+  void _accept(String scope, ComputerHandoverState? state) {
+    _answer = (scope: scope, state: state);
+    if (state == null || !state.canDesignate || state.upgradeRequired) {
+      closeDialog();
+    }
     notifyListeners();
   }
 
-  /// POST: hand it over to [toUserId]. Throws (and reads again) when the
-  /// server refuses.
-  Future<void> designate(String toUserId) =>
-      _write('POST', {'toUserId': toUserId});
+  /// Opens HandOverComputerDialog for [machine], the Computer shown now. Its
+  /// Hand over is pinned to that Computer and page identity.
+  Future<void> openDialog(
+    BuildContext context,
+    Map<String, dynamic> machine,
+  ) async {
+    final scope = _live;
+    if (scope == null || state?.canDesignate != true) return;
+    closeDialog();
+    final route = _dialog = handOverComputerDialogRoute(
+      context,
+      w,
+      machine,
+      handOver: (toUserId) => _write(scope, 'POST', {'toUserId': toUserId}),
+    );
+    try {
+      await Navigator.of(context, rootNavigator: true).push(route);
+    } finally {
+      if (identical(_dialog, route)) _dialog = null;
+    }
+  }
 
   /// DELETE: cancel the pending handover, or decline it as its designee.
   /// Throws (and reads again) when the server refuses.
-  Future<void> cancel() => _write('DELETE', null);
+  Future<void> cancel() => _write(_live, 'DELETE', null);
 
-  Future<void> _write(String method, Object? data) async {
-    final path = _path, scope = _scope;
-    if (path == null) return;
+  /// Sends only while [scope] is still the one shown; throws otherwise, and
+  /// when the server refuses (then reads again).
+  Future<void> _write(String? scope, String method, Object? data) async {
+    final path = _path;
+    if (scope == null || scope != _live || path == null) {
+      throw StateError('This Computer is no longer the one shown.');
+    }
     try {
       final answer = await w.command(method, path, data: data);
-      if (_disposed || scope != _scope) return;
+      if (scope != _live) return;
       // The answer is newer than any read still on its way.
       _read++;
-      _answer = (path: path, state: ComputerHandoverState.parse(answer));
-      notifyListeners();
+      _accept(scope, ComputerHandoverState.parse(answer));
     } catch (_) {
-      if (!_disposed && scope == _scope) unawaited(reload());
+      if (scope == _live) unawaited(reload());
       rethrow;
     }
+  }
+
+  /// Removes this page's own dialog (never whichever route is now on top),
+  /// after the frame: the Navigator may be building. The page calls it when
+  /// another page covers it.
+  void closeDialog() {
+    final route = _dialog;
+    _dialog = null;
+    if (route?.isActive != true) return;
+    // Every caller is in a frame or schedules one (the page rebuilds).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route!.isActive) route.navigator?.removeRoute(route);
+    });
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _read++;
+    closeDialog();
     super.dispose();
   }
 }
@@ -162,14 +220,7 @@ Widget? computerHandoverButton(
     label: 'Hand over',
     uiVariant: RaftButtonVariant.standard,
     uiSize: RaftButtonSize.md,
-    onPressed: () => unawaited(
-      showHandOverComputerDialog(
-        context,
-        w,
-        machine,
-        handOver: handover.designate,
-      ),
-    ),
+    onPressed: () => unawaited(handover.openDialog(context, machine)),
   );
 }
 
@@ -296,8 +347,10 @@ class _ComputerHandoverNoticeState extends State<ComputerHandoverNotice> {
 /// HandOverComputerDialog: "Hand over this Computer" to an owner or admin of
 /// the server other than who attached it (an admin may pick themselves).
 /// [handOver] throws to keep the dialog open with the failure shown. A sheet
-/// on a phone, as Transfer owner.
-Future<void> showHandOverComputerDialog(
+/// on a phone, as Transfer owner. The dialog is built here, from the
+/// caller's context while it is mounted: the route may rebuild after the
+/// caller is gone, until its owner removes it.
+RaftPresentedRoute<void> handOverComputerDialogRoute(
   BuildContext context,
   WorkspaceController w,
   Map<String, dynamic> machine, {
@@ -309,20 +362,18 @@ Future<void> showHandOverComputerDialog(
   final attacherName = '${attacher['displayName'] ?? ''}'.isNotEmpty
       ? '${attacher['displayName']}'
       : '${attacher['name'] ?? ''}';
-  return showRaftForm<void>(
-    context,
-    builder: (dialog) => _HandOverDialog(
-      computerName: '${machine['name'] ?? ''}',
-      serverSlug: '${w.server?.json['slug'] ?? ''}',
-      attacherUserId: '${attacher['id'] ?? ''}',
-      attacherName: attacherName,
-      registrantMoves:
-          machine['userId'] != null && machine['userId'] == attacher['id'],
-      me: w.client.user?.id,
-      directory: directory,
-      handOver: handOver,
-    ),
+  final dialog = _HandOverDialog(
+    computerName: '${machine['name'] ?? ''}',
+    serverSlug: '${w.server?.json['slug'] ?? ''}',
+    attacherUserId: '${attacher['id'] ?? ''}',
+    attacherName: attacherName,
+    registrantMoves:
+        machine['userId'] != null && machine['userId'] == attacher['id'],
+    me: w.client.user?.id,
+    directory: directory,
+    handOver: handOver,
   );
+  return raftFormRoute<void>(context, builder: (_) => dialog);
 }
 
 class _HandOverDialog extends StatefulWidget {
