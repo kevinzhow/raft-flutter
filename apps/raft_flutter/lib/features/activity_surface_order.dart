@@ -19,13 +19,29 @@ class _RowFacts {
     : key = activityItemKey(row),
       at = activityRowTime(row),
       unread = (row['unreadCount'] as num? ?? 0) > 0,
-      sender = row['latestActivitySenderId'] ?? row['lastMessageSenderId'];
+      sender = _userSender(row);
   final String? key;
   final DateTime? at;
   final bool unread;
 
-  /// Who wrote the row's newest activity.
+  /// The user who wrote the row's newest activity; null when an agent or the
+  /// system did, or it is unknown.
   final Object? sender;
+
+  static Object? _userSender(Map<String, dynamic> row) {
+    final (type, id) = switch (row) {
+      {'kind': 'object', 'latestEvent': {'actor': final Map actor}} => (
+        actor['type'],
+        actor['id'],
+      ),
+      {'latestActivitySenderId': final Object id} => (
+        row['latestActivitySenderType'],
+        id,
+      ),
+      _ => (row['lastMessageSenderType'], row['lastMessageSenderId']),
+    };
+    return type == null || type == 'user' ? id : null;
+  }
 }
 
 class ActivitySurfaceOrder {

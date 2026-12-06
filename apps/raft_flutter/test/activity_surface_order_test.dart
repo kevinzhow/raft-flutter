@@ -251,6 +251,52 @@ void main() {
     });
   });
 
+  test('the reader\'s own event never surfaces an Artifact row', () {
+    Map<String, dynamic> artifact(int minute, {int unread = 0}) => {
+      'kind': 'object',
+      'objectKind': 'artifact',
+      'objectId': 'art1',
+      'lastActivityAt': _at(minute),
+      'latestEvent': {
+        'eventKind': 'comment',
+        'actor': {'type': 'user', 'id': 'alice', 'name': 'Alice'},
+        'at': _at(minute),
+      },
+      'unreadCount': unread,
+    };
+    List<String> keys(List<Map<String, dynamic>> rows) {
+      order.observe(rows);
+      return [
+        for (final row in ActivityShownRows().order(rows, order))
+          '${row['channelId'] ?? row['objectId']}',
+      ];
+    }
+
+    keys([served[0], artifact(45), served[2]]);
+    expect(keys([served[0], artifact(58, unread: 1), served[2]]), [
+      'a',
+      'art1',
+      'c',
+    ]);
+  });
+
+  test('an agent whose id matches the reader\'s still surfaces a row', () {
+    _shown(order, served);
+    expect(
+      _shown(order, [
+        served[0],
+        served[1],
+        {
+          ..._row('c', 55, unread: 1),
+          'lastMessageSenderType': 'agent',
+          'lastMessageSenderId': 'alice',
+        },
+        served[3],
+      ]),
+      ['c', 'a', 'b', 'd'],
+    );
+  });
+
   test('another identity starts over from the server order', () {
     _shown(order, served);
     _shown(order, [served[0], served[1], _row('c', 55, unread: 1), served[3]]);
