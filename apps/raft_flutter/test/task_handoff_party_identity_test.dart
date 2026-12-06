@@ -98,7 +98,12 @@ Future<(WorkspaceController, _Adapter)> _fixture(String type) async {
   return (w, a);
 }
 
-Future<void> _mount(WidgetTester t, WorkspaceController w) async {
+Future<void> _mount(
+  WidgetTester t,
+  WorkspaceController w, {
+  String channelId = 'c1',
+  bool thread = false,
+}) async {
   t.view
     ..devicePixelRatio = 1
     ..physicalSize = const Size(1280, 900);
@@ -107,7 +112,7 @@ Future<void> _mount(WidgetTester t, WorkspaceController w) async {
   w.messageDomain.ledger.ingest([
     {
       'id': 'h1',
-      'channelId': 'c1',
+      'channelId': channelId,
       'seq': '1',
       'messageType': 'system',
       'senderType': 'system',
@@ -123,11 +128,13 @@ Future<void> _mount(WidgetTester t, WorkspaceController w) async {
       },
     },
   ], expectedGeneration: w.messageDomain.ledger.generation);
-  w.messageDomain.visibleIds['c1'] = {'h1'};
+  w.messageDomain.visibleIds[channelId] = {'h1'};
   await t.pumpWidget(
     MaterialApp(
       theme: raftTheme(),
-      home: Scaffold(body: RaftChatView(controller: w)),
+      home: Scaffold(
+        body: RaftChatView(controller: w, thread: thread),
+      ),
     ),
   );
   for (var i = 0; i < 8; i++) {
@@ -176,6 +183,39 @@ void main() {
     await _mount(t, w);
     expect(a.calls.where((c) => c.path == '/actors/resolve'), isEmpty);
     expect([for (final v in _avatars(t)) v.name], ['otter', 'dana']);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  // Web MessageItem.tsx:2154-2157 decides from the thread's source channel
+  // (`parentChannelId || message.channelId`), not from the channel the main
+  // pane shows: a joint thread opened from Activity, Search or Saved sits
+  // beside an ordinary channel.
+  testWidgets('a joint thread beside an ordinary channel still asks for the '
+      'other server\'s people', (t) async {
+    final (w, a) = (await t.runAsync(() => _fixture('channel')))!;
+    addTearDown(w.dispose);
+    w.channels = [
+      w.channel!,
+      RaftChannel({
+        'id': 'j1',
+        'name': 'shared',
+        'type': 'joint',
+        'joined': true,
+      }),
+    ];
+    w.messageDomain.state.threadParent = RaftMessage({
+      'id': 'p1',
+      'channelId': 'j1',
+      'seq': '1',
+      'senderType': 'user',
+      'senderId': 'alice',
+      'content': 'parent',
+      'createdAt': '2026-11-15T10:40:00Z',
+    });
+    w.threadChannelId = 'thread-j1';
+    await _mount(t, w, channelId: 'thread-j1', thread: true);
+    expect(a.calls.where((c) => c.path == '/actors/resolve'), hasLength(1));
+    expect([for (final v in _avatars(t)) v.name], ['Otter Prime', 'Dana Park']);
     await t.pumpWidget(const SizedBox());
   });
 }

@@ -112,10 +112,16 @@ Widget systemTile(
   final w = directory.w;
   // Web useTaskPartyIdentity: in a joint conversation a party from the other
   // server is on neither of this server's lists; its face and name come from
-  // the actors table, so the card follows it as it fills.
-  final joint =
-      w.channel?.type == 'joint' ||
-      w.channelById(message.channelId)?.type == 'joint';
+  // the actors table, so the card follows it as it fills. Web MessageItem
+  // reads the conversation as `parentChannelId || message.channelId`: a reply
+  // belongs to its thread's source channel, whatever the main pane shows (a
+  // joint thread opened from Activity, Search or Saved).
+  final source = message.channelId == w.threadChannelId
+      ? w.messageDomain.threadSourceChannel
+      : message.channelId == w.channel?.id
+      ? w.channel
+      : w.channelById(message.channelId);
+  final joint = source?.type == 'joint';
   if (!joint || readTaskHandoffNotice(message) == null) {
     return _systemTile(context, message, rows, directory, clock, key, null);
   }
