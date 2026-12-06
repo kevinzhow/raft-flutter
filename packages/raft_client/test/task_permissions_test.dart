@@ -63,8 +63,8 @@ void main() {
     },
   );
 
-  test('taskChannelWrite.ts: a Lounge needs no membership, an unloaded row '
-      'is left to the server', () {
+  test('taskChannelWrite.ts: a Lounge needs no membership; a channel that is '
+      'gone is a no', () {
     RaftChannel lounge({bool? canPost, Object? archivedAt}) => RaftChannel({
       'id': 'lg1',
       'name': 'bot-lounge',
@@ -82,7 +82,7 @@ void main() {
         raftCanWriteTaskChannel(role, lounge(archivedAt: '2026-01-01')),
         isFalse,
       );
-      expect(raftCanWriteTaskChannel(role, null), isTrue, reason: role);
+      expect(raftCanWriteTaskChannel(role, null), isFalse, reason: role);
     }
     expect(raftCanWriteTaskChannel('visitor', lounge()), isFalse);
     expect(raftCanWriteTaskChannel('visitor', null), isFalse);
