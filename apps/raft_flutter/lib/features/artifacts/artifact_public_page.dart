@@ -320,6 +320,14 @@ class _ArtifactPublicPageState extends State<ArtifactPublicPage> {
             ),
           ),
           hostScript: artifactHostScript,
+          // The current version's links, as a signed-out visitor may see their targets.
+          links: shown.kind == ArtifactKind.pdf
+              ? null
+              : () => widget.client.request(
+                  'GET',
+                  '$path/links',
+                  authorized: false,
+                ),
           controller: controller,
           dark: tokens.dark,
           theme: shown.kind == ArtifactKind.markdown

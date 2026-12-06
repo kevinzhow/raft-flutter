@@ -8,6 +8,8 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:ui' show Color;
 
+import 'artifact_link_labels.dart';
+
 /// The content frame's sandbox tokens (shared `ARTIFACT_FRAME_SANDBOX`, v1.24.0). The host script
 /// frames nothing when Porthole's compiled sandbox differs.
 const artifactFrameSandbox = 'allow-scripts allow-same-origin';
@@ -266,6 +268,11 @@ abstract final class ArtifactHostCalls {
   static const clearFind = 'RaftArtifactHost.clearFind()';
   static const reload = 'RaftArtifactHost.reload()';
   static const destroy = 'RaftArtifactHost.destroy()';
+
+  /// The page's link labels (Porthole `display.links.label`): the wrapper keeps them and gives
+  /// them again to every new run of the frame, which forgets them.
+  static String linkLabels(List<ArtifactLinkLabel> labels) =>
+      'RaftArtifactHost.linkLabels(${jsonEncode(labels)})';
 
   static String annotations(String action, [Object? arg]) =>
       'RaftArtifactHost.annotations(${jsonEncode(action)}, ${jsonEncode(arg)})';

@@ -35,6 +35,8 @@ abstract final class ArtifactPaths {
   static String downloadZip(String id, [int? version]) =>
       '/artifacts/${_id(id)}/download.zip${_version(version)}';
   static String presence(String id) => '/artifacts/${_id(id)}/presence';
+  static String links(String id, [int? version]) =>
+      '/artifacts/${_id(id)}/links${_version(version)}';
   static String backlinks(String id) => '/artifacts/${_id(id)}/backlinks';
   static String subscription(String id) => '/artifacts/${_id(id)}/subscription';
   static String settle(String id) => '/artifacts/${_id(id)}/settle';
@@ -83,6 +85,11 @@ class ArtifactApi {
     ArtifactPaths.frame(id),
     data: {'version': ?version, 'path': ?path},
   );
+
+  /// GET the version's links to other Artifacts (`ArtifactWebLinks`), as this reader may see
+  /// their targets: for the frame's link labels (W45-11-06). Read as the frame reads it.
+  Future<Object?> links(String id, int version) =>
+      client.get(ArtifactPaths.links(id, version));
 
   /// The exact bytes of one file of a version.
   Future<Uint8List> fileBytes(String id, String path, int version) =>
