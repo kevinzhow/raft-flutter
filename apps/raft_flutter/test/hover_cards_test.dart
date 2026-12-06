@@ -32,6 +32,7 @@ class _Workspace extends WorkspaceController {
   _Workspace(super.client);
   final paths = <String>[];
   final posts = <String>[];
+  Map<String, dynamic> agentOverrides = const {};
   @override
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
     paths.add(path);
@@ -49,6 +50,7 @@ class _Workspace extends WorkspaceController {
           'activityDetail': 'Running tests',
           'creatorType': 'user',
           'creatorId': 'alice',
+          ...agentOverrides,
         },
       ],
       '/servers/s/machines' => {
@@ -133,9 +135,14 @@ Future<TestGesture> _hover(WidgetTester t, Finder target) async {
 void main() {
   late _Client client;
   late _Workspace w;
-  Future<void> setUpWorkspace({String role = 'member'}) async {
+  Future<void> setUpWorkspace({
+    String role = 'member',
+    Map<String, dynamic> agent = const {},
+  }) async {
     client = _Client();
-    w = _Workspace(client)..server = RaftRecord({'id': 's', 'role': role});
+    w = _Workspace(client)
+      ..server = RaftRecord({'id': 's', 'role': role})
+      ..agentOverrides = agent;
     addTearDown(() async {
       w.dispose();
       await client.stream.close();
@@ -210,6 +217,61 @@ void main() {
     // send_message tool starts are hidden from the preview.
     expect(find.text('Sending message'), findsNothing);
     expect(w.paths, contains('/agents/a/activity-log'));
+    await finish(t, mouse);
+  });
+
+  // Web ProfilePreviewCardContent.tsx:275 passes runningWorkers to the
+  // StatusDot: online but busy through its Workers lights the busy dot.
+  testWidgets('agent card: busy through Workers lights the working dot', (
+    t,
+  ) async {
+    await setUpWorkspace(
+      agent: const {
+        'activity': 'online',
+        'activityDetail': null,
+        'runningWorkers': 2,
+      },
+    );
+    final message = RaftMessage({
+      'id': 'm1',
+      'senderId': 'a',
+      'senderType': 'agent',
+      'senderName': 'nova',
+      'senderDisplayName': 'Nova',
+    });
+    await t.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => senderProfileHoverCard(
+            context,
+            controller: w,
+            message: message,
+            content: const RaftAvatarContent(
+              name: 'Nova',
+              kind: RaftAvatarContentKind.agent,
+            ),
+            child: const SizedBox.square(
+              key: ValueKey('avatar'),
+              dimension: 36,
+            ),
+          ),
+        ),
+      ),
+    );
+    final mouse = await _hover(t, find.byKey(const ValueKey('avatar')));
+    await t.pump(const Duration(milliseconds: 50));
+    final card = find.byType(RaftProfilePreviewCard);
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.text('Working through 2 Workers'),
+      ),
+      findsOneWidget,
+    );
+    final dot = t.widget<RaftStatusDot>(
+      find.descendant(of: card, matching: find.byType(RaftStatusDot)).first,
+    );
+    expect(dot.activity, RaftActivityTone.working);
     await finish(t, mouse);
   });
 

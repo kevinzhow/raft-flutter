@@ -11,6 +11,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/runtime_config.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
+import 'agent_avatar_projection.dart' show agentStatusWordActivity;
 import 'agent_detail_view.dart' show agentTimeFormatter;
 import 'agent_profile_rules.dart' show isBoundedPublicAgent;
 import 'agent_runtime_labels.dart'
@@ -417,7 +418,7 @@ class _ProfilePreviewContentState extends State<ProfilePreviewContent>
       subtitle: '@${row['name'] ?? ''}',
       notes: receiptNotes,
       status: RaftProfilePreviewStatus(
-        activity: activityTone(display.activity),
+        activity: activityTone(agentStatusWordActivity(display)),
         external: external && row['online'] != true,
         text: statusText,
       ),
