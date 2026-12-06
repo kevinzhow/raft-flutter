@@ -65,6 +65,7 @@ Map<String, dynamic> envelope({
   DateTime? createdAt,
   String serverId = 's1',
   bool silent = false,
+  String body = 'Ada: ship it',
 }) => {
   'v': 1,
   'id': id,
@@ -73,7 +74,7 @@ Map<String, dynamic> envelope({
   'title': testId == null ? 'Thread in #general' : 'Raft test notification',
   'subtitle': 'Alpha',
   'body': testId == null
-      ? 'Ada: ship it'
+      ? body
       : 'If you can read this, notifications reach this device.',
   'serverId': serverId,
   'serverName': 'Alpha',
@@ -146,6 +147,32 @@ void main() {
       {'received': true, 'socketId': 'socket-1'},
       {'received': true, 'socketId': 'socket-1'},
     ]);
+  });
+
+  test('the body shows a quote reply\'s own words, not its quote markup', () async {
+    client.stream.add(
+      RaftEvent(
+        'notification:desktop',
+        envelope(
+          body: '> Status page banner goes live at 9:00 PT\n> msg=c54e1234\n\nCan we move it to 8:30?',
+        ),
+      ),
+    );
+    client.stream.add(
+      RaftEvent(
+        'notification:desktop',
+        envelope(
+          id: 'n2',
+          body:
+              'Ada: Deploy? Approve (disabled: Update Raft to use this button)',
+        ),
+      ),
+    );
+    await pumpEventQueue();
+    expect(
+      [for (final n in service.shown) n.body],
+      ['Can we move it to 8:30?', 'Ada: Deploy? Approve'],
+    );
   });
 
   test('an attended window raises nothing but still acks; a stale, foreign or malformed payload is not acked', () async {

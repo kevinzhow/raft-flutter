@@ -17,6 +17,7 @@ import 'dart:convert';
 
 import 'package:raft_client/raft_client.dart';
 
+import '../data/notification_body_text.dart';
 import '../data/notification_settings_api.dart';
 import 'content_target.dart';
 import 'native_notifications.dart';
@@ -101,7 +102,9 @@ class DesktopNotification {
       id: id,
       title: text.title,
       subtitle: text.subtitle,
-      body: text.body,
+      // Quote markup and card fallbacks read as their text (Web
+      // adaptServerNotification).
+      body: notificationBodyText(text.body),
       serverId: serverId,
       serverName: serverName,
       // A test opens nothing specific; everything else its conversation.
