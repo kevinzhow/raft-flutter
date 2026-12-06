@@ -40901,6 +40901,7 @@
         "owner": "design-system alignment",
         "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/task_handoff_notice.dart#function:_systemTile": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Picks the hand-off card or the shared RaftSystemMessage for a system line (W45-13-10); adds no styling."},
       "apps/raft_flutter/lib/features/task_handoff_notice.dart#local-function:FUNCTION:_handoffCard/FUNCTION:avatar": {
         "role": "unresolved",
         "familyRefs": [],

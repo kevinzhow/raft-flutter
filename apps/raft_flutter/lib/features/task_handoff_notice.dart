@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/actor_directory.dart';
 import 'message_reference_directory.dart';
 import 'sender_avatar_projection.dart';
 
@@ -107,10 +108,39 @@ Widget systemTile(
   MessageReferenceDirectory directory,
   String Function(DateTime) clock,
   String key,
+) {
+  final w = directory.w;
+  // Web useTaskPartyIdentity: in a joint conversation a party from the other
+  // server is on neither of this server's lists; its face and name come from
+  // the actors table, so the card follows it as it fills.
+  final joint =
+      w.channel?.type == 'joint' ||
+      w.channelById(message.channelId)?.type == 'joint';
+  if (!joint || readTaskHandoffNotice(message) == null) {
+    return _systemTile(context, message, rows, directory, clock, key, null);
+  }
+  final actors = ActorDirectory.of(w.client);
+  return ListenableBuilder(
+    key: ValueKey('message-$key'),
+    listenable: actors,
+    builder: (context, _) =>
+        _systemTile(context, message, rows, directory, clock, null, actors),
+  );
+}
+
+/// [key] null: the row's key is on the widget around it.
+Widget _systemTile(
+  BuildContext context,
+  RaftMessage message,
+  Iterable<RaftMessage> rows,
+  MessageReferenceDirectory directory,
+  String Function(DateTime) clock,
+  String? key,
+  ActorDirectory? actors,
 ) =>
-    _handoffCard(context, message, rows, directory, clock, key) ??
+    _handoffCard(context, message, rows, directory, clock, key, actors) ??
     RaftSystemMessage(
-      key: ValueKey('message-$key'),
+      key: key == null ? null : ValueKey('message-$key'),
       content: message.content,
       timestamp: message.createdAt == null ? '' : clock(message.createdAt!),
     );
@@ -121,7 +151,8 @@ Widget? _handoffCard(
   Iterable<RaftMessage> rows,
   MessageReferenceDirectory directory,
   String Function(DateTime) clock,
-  String key,
+  String? key,
+  ActorDirectory? actors,
 ) {
   final origin = directory.w.client.origin;
   final notice = readTaskHandoffNotice(message);
@@ -133,8 +164,18 @@ Widget? _handoffCard(
     final row = rows
         .where((r) => (agent ? r['id'] : r['userId'] ?? r['id']) == p.id)
         .firstOrNull;
+    final kind = agent ? 'agent' : 'human';
+    final actor = row == null ? actors?.row(kind, p.id) : null;
+    if (row == null && actor == null) {
+      actors?.request([(kind: kind, id: p.id)]);
+    }
+    final actorName = actor == null
+        ? null
+        : actor.displayName?.isNotEmpty == true
+        ? actor.displayName
+        : actor.name;
     final name =
-        '${row?['displayName'] ?? row?['name'] ?? p.displayName ?? p.name ?? ''}';
+        '${row?['displayName'] ?? row?['name'] ?? actorName ?? p.displayName ?? p.name ?? ''}';
     return (
       name: name,
       source: projectSenderAvatar(
@@ -143,6 +184,7 @@ Widget? _handoffCard(
         senderType: p.type,
         agents: directory.agents,
         members: directory.members,
+        carriedAvatarUrl: actor?.avatarUrl,
       ),
     );
   }
@@ -188,7 +230,7 @@ Widget? _handoffCard(
           });
   }
   return Padding(
-    key: ValueKey('message-$key'),
+    key: key == null ? null : ValueKey('message-$key'),
     padding: const RaftTimelineCompositionRecipe().messageInsetFor(
       MediaQuery.sizeOf(context).width,
     ),

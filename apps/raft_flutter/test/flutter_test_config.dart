@@ -134,6 +134,7 @@ void _enableLeakTracking() {
       '_ComposerShared',
       'SavedCountStore',
       'MessageTaskCache',
+      'ActorDirectory',
       '_SetupSignal',
       // Process-wide notifier behind the full-bleed overlay hold.
       '_HoldCount',
