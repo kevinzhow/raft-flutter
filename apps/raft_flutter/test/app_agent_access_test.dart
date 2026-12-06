@@ -247,13 +247,16 @@ void main() {
       String role = 'owner',
       Size size = const Size(1280, 2400),
       double textScale = 1,
+      bool agentsRead = true,
     }) async {
       final (w, a) = (await t.runAsync(() => integFixture(role)))!;
       addTearDown(w.dispose);
       a.routes['GET /agents'] = (_) => agents;
-      await t.runAsync(
-        () => w.entityDirectory.refresh(WorkspaceEntityKind.agents),
-      );
+      if (agentsRead) {
+        await t.runAsync(
+          () => w.entityDirectory.refresh(WorkspaceEntityKind.agents),
+        );
+      }
       final reloads = <int>[];
       await _pump(
         t,
@@ -344,6 +347,46 @@ void main() {
         find.byKey(const ValueKey('agent-access-change-confirm')),
         findsNothing,
       );
+    });
+
+    testWidgets('agents nobody read yet: the detail reads them, so the '
+        'preview names each one', (t) async {
+      final (_, a, _) = await open(t, record(), agentsRead: false);
+      expect(a.calls.where((call) => call.path == '/agents'), isNotEmpty);
+      a.routes['GET /integrations/installs/inst1/agent-access'] = (_) => {
+        'mode': 'selected',
+        'turningOff': ['a1', 'a2'],
+        'stayingOn': ['a3'],
+        'turningOn': <String>[],
+        'stayingOff': <String>[],
+      };
+      await pick(t, 'selected');
+      expect(inDialog(find.text('Turns off · 2')), findsOne);
+      for (final name in ['Nova', 'zed', 'Iris']) {
+        expect(inDialog(find.text(name)), findsOne);
+      }
+    });
+
+    testWidgets('an agent this app can\'t name still has its row, so the '
+        'count and the list agree', (t) async {
+      final (_, a, _) = await open(t, record());
+      a.routes['GET /integrations/installs/inst1/agent-access'] = (_) => {
+        'mode': 'selected',
+        'turningOff': ['a1', 'a9'],
+        'stayingOn': ['a8'],
+        'turningOn': <String>[],
+        'stayingOff': <String>[],
+      };
+      await pick(t, 'selected');
+      expect(find.text('Turn off Acme for 2 agents?'), findsOne);
+      Finder rows(String list) => find.descendant(
+        of: find.byKey(ValueKey('agent-access-change-$list')),
+        matching: find.byType(RaftListRow),
+      );
+      expect(rows('changing'), findsNWidgets(2));
+      expect(rows('staying'), findsOne);
+      expect(inDialog(find.text('Nova')), findsOne);
+      expect(inDialog(find.text('Unknown agent')), findsNWidgets(2));
     });
 
     testWidgets('Cancel sends nothing', (t) async {
