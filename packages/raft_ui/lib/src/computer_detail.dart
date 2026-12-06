@@ -496,6 +496,7 @@ class RaftComputerDetailView extends StatefulWidget {
     this.backKey,
     this.headerKey,
     this.agentNotice,
+    this.agentFooter,
   });
   final RaftComputerDetailData data;
   final RaftComputerDetailActions actions;
@@ -509,6 +510,10 @@ class RaftComputerDetailView extends StatefulWidget {
   final VoidCallback? onClose;
   final Key? backKey, headerKey;
   final Widget? agentNotice;
+
+  /// The attached row under an agent's row outside selection (Web
+  /// MachineAgentProcJobs).
+  final RaftListRow? Function(String agentId)? agentFooter;
   @override
   State<RaftComputerDetailView> createState() => _RaftComputerDetailViewState();
 }
@@ -2038,8 +2043,10 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                 final wide = constraints.maxWidth >= 448;
                 return RaftListRowGroup(
                   children: [
-                    for (final a in list)
+                    for (final a in list) ...[
                       row(a, wide: wide, maxWidth: constraints.maxWidth),
+                      if (!selectionMode) ?widget.agentFooter?.call(a.id),
+                    ],
                   ],
                 );
               },

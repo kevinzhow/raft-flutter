@@ -4,6 +4,7 @@ import 'close_registry_app_links.dart';
 import 'close_registry_apps.dart';
 import 'close_registry_artifacts.dart';
 import 'close_registry_community.dart';
+import 'close_registry_computer_detail.dart';
 import 'close_registry_channel_announcement.dart';
 import 'close_registry_channel_details.dart';
 import 'close_registry_dialogs.dart';
@@ -71,6 +72,7 @@ List<CloseSurface> get allCloseSurfaces => [
   ...desktopBrowserSurfaces,
   ...accountDeletionSurfaces,
   ...appLinkSurfaces,
+  ...computerDetailSurfaces,
 ];
 
 /// Panels the shell (lib/features/workspace_view*.dart) hosts in its side

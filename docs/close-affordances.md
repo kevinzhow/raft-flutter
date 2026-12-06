@@ -279,4 +279,5 @@ in `apps/raft_flutter`.
 | `app-link-consent-popover` | popup | esc scrim sysback | esc scrim sysback | esc scrim sysback | AppLinkChip.tsx AppLinkConsentChip. Escape and outside press dismiss; Flutter system Back closes the pinned popover. | ok |  |
 | `app-link-hover-card` | popup | - (touch has no preview popover) | - (touch has no preview popover) | esc scrim | AppLinkChip.tsx AppLinkHoverCard. Pointer exit, Escape and outside press dismiss. Touch opens the browser. | ok |  |
 | `app-link-more-menu` | popup | esc scrim sysback | esc scrim sysback | esc scrim sysback | LinkCardActions.tsx More menu. Escape and outside press dismiss and return focus to More. | ok |  |
+| `proc-job-stop-dialog` | dialog | x esc scrim sysback | x esc scrim sysback | x esc scrim sysback | MachineAgentProcJobs.tsx `<Dialog open onOpenChange>` (no disablePointerDismissal; ignored while busy): Esc, an overlay press, the header X (common.confirm.closeDialog) and ghost Cancel close it | ok |  |
 <!-- close-table:end -->

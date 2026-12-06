@@ -3134,6 +3134,28 @@
           "justification": "Runtime usage chip has loading / \"Cached usage could not be read.\" / stale snapshot states (RuntimeAccountUsageChip.tsx); Flutter has the strings (runtime_usage_card.dart) but the cases only render the loaded card and info.",
           "size": "S",
           "gapKind": "case-missing"
+        },
+        {
+          "state": "partial",
+          "variant": "agent raft proc jobs: listed under the agent / unknown answer shows nothing",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 MachineAgentProcJobs lists an agent's jobs under its row only when the Computer reported them; an unknown answer or a failed read shows nothing (never \"no jobs\"). Flutter renders both (computer_proc_jobs.dart, widget-tested in computer_proc_jobs_test.dart); no visual parity case yet because the shared fixtures answer no proc-jobs read.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "error",
+          "variant": "job Stop refused or failed (toast)",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 MachineAgentList stopProcJob toasts \"{name} had already ended.\", \"Update this Computer to stop its jobs from here.\" or \"Couldn't stop {name}. Try again.\". Flutter shows the same toasts (computer_proc_jobs.dart, widget-tested in computer_proc_jobs_test.dart); no visual parity case yet.",
+          "size": "S",
+          "gapKind": "case-missing"
         }
       ]
     },
@@ -6401,6 +6423,62 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:procJobsRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-04",
+        "reason": "Web 1.45 MachineAgentProcJobs: the display-only Jobs row attached under an agent's row on the Computer page; null when the agent has no jobs or the answer is unknown."
+      },
+      "apps/raft_flutter/lib/features/computer_proc_jobs.dart#class:ComputerAgentProcJobs": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "button",
+          "dialog"
+        ],
+        "owner": "W45-07-04",
+        "reason": "Web 1.45 MachineAgentProcJobs: the agent's jobs, each with its state and memory, and Stop for a viewer who controls the Computer after a confirmation."
+      },
+      "apps/raft_flutter/lib/features/computer_proc_jobs.dart#method:ComputerAgentProcJobs.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-04",
+        "reason": "The Jobs caption and one line per job, running first then newest."
+      },
+      "apps/raft_flutter/lib/features/computer_proc_jobs.dart#method:ComputerAgentProcJobs._line": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-07-04",
+        "reason": "Web ProcJobLine: name, state and memory, which wrap at large text, and the ghost Stop while the job runs."
+      },
+      "apps/raft_flutter/lib/features/computer_proc_jobs.dart#local-function:CLASS:ComputerAgentProcJobs/METHOD:_line/FUNCTION:one": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-04",
+        "reason": "One truncated part of a job line (Web `truncate`)."
+      },
+      "apps/raft_flutter/lib/features/computer_proc_jobs.dart#method:ComputerAgentProcJobs._confirmStop": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-07-04",
+        "reason": "Opens the Stop confirmation for one job, then a toast says how it ended when it did not stop."
+      },
+      "apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:showProcJobStopDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-07-04",
+        "reason": "Web 1.45 MachineAgentProcJobs' size-sm Stop confirmation with a warning confirm over the Computer page; the stop request runs only from its confirm."
+      },
       "packages/raft_ui/lib/src/components.dart#class:_NavMetaTooltip": {
         "role": "entry_composition",
         "familyRefs": [
@@ -57071,6 +57149,16 @@
       }
     },
     "entries": {
+      "surface:apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:showProcJobStopDialog": {
+        "owner": "W45-07-04",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Stop on a running job's line mounts the Stop confirmation; source review, computer_proc_jobs_test.dart and close_computer_detail_dialogs_test.dart.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/computer_proc_jobs.dart#method:ComputerAgentProcJobs._confirmStop",
+          "apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:showProcJobStopDialog"
+        ]
+      },
       "surface:apps/raft_flutter/lib/features/computer_runtime_install.dart#method:_ComputerRuntimeChipsState.install": {
         "owner": "W45-07-08",
         "kind": "surface_factory",

@@ -23,6 +23,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'computer_delete_dialog.dart';
 import 'computer_owner.dart';
+import 'computer_proc_jobs.dart';
 import 'computers_rack/computers_rack_actions.dart'
     show askComputerRestart, askComputerUpgrade;
 import 'computer_restart_request.dart';
@@ -328,9 +329,13 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     modelLabels = ModelLabelCatalogStore.of(w)..addListener(_changed);
     bulkScope = pageIdentity(w);
     _scheduleReceipt();
+    _watchProcJobs();
   }
 
   late ModelLabelCatalogStore modelLabels;
+  late ComputerProcJobs procJobs = ComputerProcJobs(w)..addListener(_changed);
+  void _watchProcJobs() =>
+      procJobs.watch(serverId: serverId, machineId: id, online: online);
 
   @override
   void didUpdateWidget(ComputerDetailPanel old) {
@@ -343,7 +348,10 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
       w.addListener(_authorityChanged);
       w.services.entityDirectory.ensure([WorkspaceEntityKind.agents]);
       modelLabels = ModelLabelCatalogStore.of(w)..addListener(_changed);
+      procJobs.dispose();
+      procJobs = ComputerProcJobs(w)..addListener(_changed);
     }
+    _watchProcJobs();
     if (pageIdentity(w) != bulkScope || !identical(old.controller, w)) {
       bulkScope = pageIdentity(w);
     }
@@ -359,6 +367,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     w.services.entityDirectory.removeListener(_changed);
     w.removeListener(_authorityChanged);
     modelLabels.removeListener(_changed);
+    procJobs.dispose();
     receiptTimer.cancel();
     graceTimer.cancel();
     super.dispose();
@@ -1051,6 +1060,17 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
   @override
   Widget build(BuildContext context) => RaftComputerDetailView(
     agentNotice: _modelNotice(),
+    agentFooter: (agentId) => procJobsRow(
+      jobs: procJobs,
+      agentId: agentId,
+      agentName:
+          [
+            for (final a in agents)
+              if (a['id'] == agentId) agentRowName(a),
+          ].firstOrNull ??
+          '',
+      canStop: online && canControlComputer(w, m),
+    ),
     headerKey:
         MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint
         ? const Key('computer-mobile-header')
