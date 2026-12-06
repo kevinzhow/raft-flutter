@@ -136,10 +136,18 @@ List<Map<String, dynamic>> _longRows() => [
 ];
 
 class _Rig {
-  _Rig(this.tester, {required this.width, this.rows = _rows});
+  _Rig(
+    this.tester, {
+    required this.width,
+    this.rows = _rows,
+    this.toAnswer = false,
+  });
   final WidgetTester tester;
   final double width;
   final List<Map<String, dynamic>> Function() rows;
+
+  /// Whether the server offers the To answer filter.
+  final bool toAnswer;
   late MessageAdapter api;
   late _Client client;
   late WorkspaceController w;
@@ -249,7 +257,14 @@ class _Rig {
       final id = (row['threadChannelId'] ?? row['channelId']) as String;
       _conversation(id, int.parse(row['latestActivitySeq'] as String));
     }
-    api.routes['POST /feature-flags/evaluate'] = (_) => {'evaluations': []};
+    api.routes['POST /feature-flags/evaluate'] = (request) => {
+      'evaluations': [
+        if (toAnswer)
+          for (final key in request.data['keys'] as List)
+            {'key': key, 'enabled': key == 'to_answer_list'},
+      ],
+    };
+    api.routes['GET /actions/to-answer'] = (_) => {'count': 0, 'items': []};
     api.routes['GET /servers/s1/setup-projection'] = (_) => {
       'phase': 'complete',
       'surface': 'complete',
@@ -658,6 +673,46 @@ void main() {
     ]);
     expect(find.byType(RaftNewUpdatesButton), findsNothing);
   });
+
+  for (final width in [390.0, 1440.0]) {
+    testWidgets('${width.toInt()}px a move held when the list closes applies '
+        'by its return, and never later', (tester) async {
+      final rig = _Rig(tester, width: width, toAnswer: true);
+      await rig.mount();
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('activity-channel-c1'))),
+      );
+      await rig.live('c3', 11, minute: 1);
+      await finger.cancel();
+      // The reader switches to To answer before the move applies.
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.byKey(const ValueKey('inbox-filter-button')));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(
+        find.textContaining('To answer', findRichText: true).last,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('inbox-filter-clear')));
+      await rig.frames();
+      await tester.pumpAndSettle();
+      const moved = [
+        'channel-c3',
+        'channel-c1',
+        'thread-t1',
+        'channel-c2',
+        'thread-t2',
+      ];
+      expect(rig.order(), moved);
+      // A touch with nothing new moves nothing once it settles.
+      final touch = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('activity-channel-c1'))),
+      );
+      await touch.cancel();
+      expect(await rig.watch(seconds: 1), [moved]);
+    });
+  }
 
   // The pill counts every row that lands above the row the reader holds, not
   // only the rows above the previous first row.

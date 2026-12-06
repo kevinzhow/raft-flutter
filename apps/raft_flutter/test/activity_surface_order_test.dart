@@ -150,6 +150,23 @@ void main() {
     },
   );
 
+  test('a held move applies at the next observation without a hold', () {
+    _shown(order, served);
+    order.holding = true;
+    _shown(order, [served[0], served[1], _row('c', 55, unread: 1), served[3]]);
+    order.holding = false;
+    expect(
+      _shown(order, [
+        served[0],
+        served[1],
+        _row('c', 55, unread: 1),
+        served[3],
+      ]),
+      ['c', 'a', 'b', 'd'],
+    );
+    expect(order.hasPending, isFalse);
+  });
+
   test('a held move the reader reads before it applies is dropped', () {
     _shown(order, served);
     order.holding = true;
