@@ -9,6 +9,10 @@ import '../data/workspace_controller.dart';
 
 typedef _Account = (String, int);
 
+/// The Hands apps whose totals the dot sums (Web productFeedbackListContract
+/// APP_SOURCES).
+const _appSources = {'web', 'android', 'ios', 'ohos'};
+
 class FeedbackUnreadState extends ChangeNotifier {
   FeedbackUnreadState._(this.workspace) {
     workspace.addListener(_syncAccount);
@@ -38,6 +42,12 @@ class FeedbackUnreadState extends ChangeNotifier {
   _Account? _owner;
   Object? _pending;
   int _count = 0, _revision = 0, _failures = 0, _consumers = 0;
+
+  /// Each Hands app's unread total, once a list read carried
+  /// `unread_by_source`; the dot is their sum. Null until then (or after a
+  /// read without it): the dot is the web app's total, the one this app files
+  /// into (Web feedbackUnreadState.ts "Every client's tickets").
+  Map<String, int>? _bySource;
   bool _oweRead = false, _disposed = false;
 
   _Account? get _account {
@@ -64,6 +74,7 @@ class FeedbackUnreadState extends ChangeNotifier {
     _pending = null;
     _freshAt = null;
     _count = 0;
+    _bySource = null;
     _revision++;
     _oweRead = false;
     _resetBackoff();
@@ -81,8 +92,33 @@ class FeedbackUnreadState extends ChangeNotifier {
           case {'userId': final String id, 'unreadTotal': final int count}
           when id == _owner?.$1 && _validCount(count)) {
         _cancelRetry();
-        _accept(count);
+        _acceptSource('web', count);
       }
+    } else if (event.name == 'product_feedback:app_unread') {
+      // A mobile app's total; it names no user (the room does), and the
+      // web's never comes on it.
+      if (event.payload
+          case {'source': final String source, 'unreadTotal': final int count}
+          when _owner != null &&
+              _bySource != null &&
+              source != 'web' &&
+              _appSources.contains(source) &&
+              _validCount(count)) {
+        _cancelRetry();
+        _acceptSource(source, count);
+      }
+    }
+  }
+
+  /// One app's total is known: the dot is the new sum. Without per-app
+  /// totals only the web's counts, as the whole dot.
+  void _acceptSource(String source, int count) {
+    final bySource = _bySource;
+    if (bySource != null) {
+      bySource[source] = count;
+      _accept(bySource.values.fold(0, (sum, n) => sum + n));
+    } else if (source == 'web') {
+      _accept(count);
     }
   }
 
@@ -119,7 +155,8 @@ class FeedbackUnreadState extends ChangeNotifier {
         return;
       }
       _resetBackoff();
-      _accept(count);
+      // This app's list and tickets are the web app's.
+      _acceptSource('web', count);
     };
   }
 
@@ -153,7 +190,7 @@ class FeedbackUnreadState extends ChangeNotifier {
       final page = await RaftClient.runFresh(
         () => workspace.client.getForAccount(
           '/product-feedback/tickets',
-          query: {'limit': 1, 'degraded_ok': 1},
+          query: {'limit': 1, 'sources': 'all', 'degraded_ok': 1},
         ),
       );
       if (!current() || revision != _revision) return;
@@ -164,9 +201,19 @@ class FeedbackUnreadState extends ChangeNotifier {
               ? Duration(seconds: math.min(hint.ceil(), 600))
               : null,
         );
+      } else if (page case {'unread_by_source': final Map counts}) {
+        _resetBackoff();
+        final bySource = _bySource ??= {};
+        for (final source in _appSources) {
+          if (counts[source] case final int count when _validCount(count)) {
+            bySource[source] = count;
+          }
+        }
+        _accept(bySource.values.fold(0, (sum, n) => sum + n));
       } else if (page case {'unread_total': final int count}
           when _validCount(count)) {
         _resetBackoff();
+        _bySource = null;
         _accept(count);
       } else {
         _backOff(null);
