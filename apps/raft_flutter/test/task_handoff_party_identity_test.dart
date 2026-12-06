@@ -218,4 +218,23 @@ void main() {
     expect([for (final v in _avatars(t)) v.name], ['Otter Prime', 'Dana Park']);
     await t.pumpWidget(const SizedBox());
   });
+
+  // An empty display name is no name (as `actorName` reads the actors
+  // table): the party is called by its handle.
+  testWidgets('a party whose display name is empty is called by its name', (
+    t,
+  ) async {
+    final (w, a) = (await t.runAsync(() => _fixture('channel')))!;
+    addTearDown(w.dispose);
+    a.routes['GET /agents'] = (_) => (
+      200,
+      [
+        {'id': _agent, 'name': 'otter-bot', 'displayName': ''},
+      ],
+    );
+    a.routes['GET /servers/s1/members'] = (_) => (200, const <Object>[]);
+    await _mount(t, w);
+    expect(_avatars(t).first.name, 'otter-bot');
+    await t.pumpWidget(const SizedBox());
+  });
 }

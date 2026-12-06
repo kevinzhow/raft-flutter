@@ -175,13 +175,17 @@ Widget? _handoffCard(
     if (row == null && actor == null) {
       actors?.request([(kind: kind, id: p.id)]);
     }
-    final actorName = actor == null
-        ? null
-        : actor.displayName?.isNotEmpty == true
-        ? actor.displayName
-        : actor.name;
+    // The first name that says something: an empty display name is none.
     final name =
-        '${row?['displayName'] ?? row?['name'] ?? actorName ?? p.displayName ?? p.name ?? ''}';
+        [
+          row?['displayName'],
+          row?['name'],
+          actor?.displayName,
+          actor?.name,
+          p.displayName,
+          p.name,
+        ].whereType<String>().where((n) => n.isNotEmpty).firstOrNull ??
+        '';
     return (
       name: name,
       source: projectSenderAvatar(

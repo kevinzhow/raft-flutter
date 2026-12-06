@@ -38,13 +38,14 @@ class RaftTaskHandoffCard extends StatelessWidget {
   /// "Otter took it back · 10:51"; null while the wait is open.
   final String? returnedLabel;
 
+  // Web `break-words`: a handle longer than the line wraps inside it.
   Widget _party(Widget avatar, String name, TextStyle style) => Row(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.center,
     spacing: RaftSpace.x1,
     children: [
       avatar,
-      RaftCssText(name, style: style),
+      Flexible(child: RaftCssText(name, style: style)),
     ],
   );
 

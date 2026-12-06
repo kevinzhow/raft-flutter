@@ -38,6 +38,42 @@ RaftTaskHandoffCard _card({String? returned}) => RaftTaskHandoffCard(
 );
 
 void main() {
+  // Long handles wrap inside the card's line rather than run past it.
+  for (final scale in [1.0, 3.1]) {
+    testWidgets('long handles stay inside 360x800 (text x$scale)', (t) async {
+      t.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(360, 800);
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final from = '@${'otter-the-release-coordinator' * 2}';
+      final to = '@${'xxchan-from-the-other-server' * 2}';
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          builder: (context, child) => RaftTextScaling(child: child!),
+          home: Scaffold(
+            body: RaftTaskHandoffCard(
+              from: from,
+              to: to,
+              fromAvatar: const SizedBox.square(dimension: 19),
+              toAvatar: const SizedBox.square(dimension: 19),
+              reason: 'Please review the copy',
+              time: '10:42',
+              semanticLabel: '$from handed #7 to $to',
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      expect(t.takeException(), isNull);
+      for (final name in [from, to]) {
+        expect(t.getRect(find.text(name)).right, lessThanOrEqualTo(360.5));
+      }
+    });
+  }
+
   testWidgets('a hand-off is a card: from, to, the time and the reason', (
     t,
   ) async {
