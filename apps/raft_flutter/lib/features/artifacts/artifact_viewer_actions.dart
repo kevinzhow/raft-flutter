@@ -4,13 +4,18 @@
 // Source: packages/web/src/apps/artifacts/{artifactDownloads.ts,
 // ArtifactViewerMenu.tsx} at v1.24.0-source.1.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:raft_client/raft_client.dart' show UploadCancellation;
 import 'package:raft_ui/raft_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../data/attachment_image_repository.dart';
+import '../../data/workspace_controller.dart';
 import '../../platform/attachment_files.dart';
+import '../download_notices.dart';
 import 'artifact_api.dart';
 import 'artifact_models.dart';
 import 'artifact_settled.dart';
@@ -55,41 +60,89 @@ String artifactMimeType(String name) {
   };
 }
 
-/// Saves bytes where the person picks. Tests replace it.
-typedef ArtifactSaveBytes = Future<String?> Function(
-  Uint8List bytes,
-  String filename,
-  String mime,
-);
-
-Future<String?> _platformSave(Uint8List bytes, String filename, String mime) =>
-    AttachmentFiles().saveBytes(
-      bytes: bytes,
-      filename: filename,
-      mimeType: mime,
-      authorized: () => true,
-    );
-
 class ArtifactViewerActions {
   ArtifactViewerActions({
     required this.api,
+    required this.w,
     required this.webOrigin,
     required this.current,
-    ArtifactSaveBytes? save,
+    AttachmentFiles? files,
     Future<bool> Function(Uri)? openExternal,
-  }) : save = save ?? _platformSave,
+  }) : files = files ?? AttachmentFiles(discardIncompleteDestination: true),
        openExternal =
            openExternal ??
            ((uri) => launchUrl(uri, mode: LaunchMode.externalApplication));
 
   final ArtifactApi api;
+  final WorkspaceController w;
   final Uri webOrigin;
 
   /// False once the viewer closed or the account / server changed: nothing
-  /// is saved or shown for a request started before.
+  /// is shown for a request started before. A download is not the viewer's:
+  /// it answers to the account and server it started under (#398).
   final bool Function() current;
-  final ArtifactSaveBytes save;
+
+  /// The save picker and private staging. Tests replace it.
+  final AttachmentFiles files;
   final Future<bool> Function(Uri) openExternal;
+
+  /// Saves [path] (an Artifact file or zip) where the person picks, through
+  /// the workspace's downloads: it goes on when the viewer closes, shows its
+  /// progress in a toast, resumes with Range, and stops with nothing written
+  /// when the account, server or session generation changes.
+  Future<void> _save(
+    BuildContext context, {
+    required String path,
+    required String filename,
+    required String mimeType,
+    int? sizeBytes,
+    required String failure,
+    String Function(Object error)? describe,
+  }) async {
+    final scope = w.attachmentImageScope;
+    bool authorized() => w.attachmentImageScope == scope;
+    final id = 'artifact:$path';
+    await saveThroughDownloads(
+      downloadNotices(context),
+      files: files,
+      downloads: w.attachmentMedia.downloads,
+      url: path,
+      scope: scope,
+      id: id,
+      filename: filename,
+      mimeType: mimeType,
+      sizeBytes: sizeBytes,
+      authorized: authorized,
+      failure: failure,
+      describe: describe,
+      where: 'artifact download',
+      // The account's own cache folder when there is one (a sign-out purge
+      // takes the bytes so far with it), else private staging.
+      partial: () async =>
+          await w.attachmentMedia.diskCache?.partialFile(
+            AttachmentImageStoreKey(
+              identity: AttachmentImageKey.identityOf(
+                scope.origin,
+                scope.principal,
+                scope.server,
+              ),
+              channelId: 'artifacts',
+              entry: jsonEncode([path, 'file']),
+            ),
+            filename: filename,
+          ) ??
+          await files.resumableStaging('$scope|$id'),
+      open: (headers, cancel, {required refresh}) {
+        final cancellation = UploadCancellation();
+        unawaited(cancel.whenCancel.then((_) => cancellation.cancel()));
+        return api.client.getStream(
+          path,
+          headers: headers,
+          cancellation: cancellation,
+        );
+      },
+    );
+  }
 
   /// The Artifact's address: pinned when the card is (Web `artifactUrl`).
   Uri addressOf(ArtifactCard card) =>
@@ -101,40 +154,28 @@ class ArtifactViewerActions {
     ArtifactCard card,
     ArtifactFile file,
   ) async {
-    try {
-      final bytes = await api.fileBytes(card.id, file.path, card.version);
-      if (!current()) return;
-      await save(bytes, file.name, artifactMimeType(file.name));
-    } catch (_) {
-      if (current() && context.mounted) {
-        showRaftToast(
-          context,
-          raftText(context, 'Couldn\'t download the file. Try again.'),
-        );
-      }
-    }
+    await _save(
+      context,
+      path: ArtifactPaths.file(card.id, file.path, card.version),
+      filename: file.name,
+      mimeType: artifactMimeType(file.name),
+      sizeBytes: file.sizeBytes > 0 ? file.sizeBytes : null,
+      failure: 'Couldn\'t download the file. Try again.',
+    );
   }
 
   /// Download (one file) or Download all (a zip of every file).
   Future<void> download(BuildContext context, ArtifactViewerData data) async {
     final card = data.card;
     if (data.files.length > 1) {
-      try {
-        final bytes = await api.zipBytes(card.id, card.version);
-        if (!current()) return;
-        await save(
-          bytes,
-          artifactZipName(card.title, card.version),
-          'application/zip',
-        );
-      } catch (error) {
-        if (current() && context.mounted) {
-          showRaftToast(
-            context,
-            raftText(context, artifactZipRefusal(artifactErrorCode(error))),
-          );
-        }
-      }
+      await _save(
+        context,
+        path: ArtifactPaths.downloadZip(card.id, card.version),
+        filename: artifactZipName(card.title, card.version),
+        mimeType: 'application/zip',
+        failure: artifactZipRefusal(null),
+        describe: (error) => artifactZipRefusal(artifactErrorCode(error)),
+      );
       return;
     }
     final entry = data.entry;

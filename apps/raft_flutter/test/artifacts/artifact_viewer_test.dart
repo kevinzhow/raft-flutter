@@ -16,6 +16,7 @@ import 'package:raft_ui/raft_ui.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import '../support/artifact_fake_client.dart';
+import '../support/artifact_saves.dart';
 import '../support/fake_artifact_webview.dart';
 
 /// The Artifact viewer (WP-ART1) against a fake server: the viewer route's
@@ -25,6 +26,7 @@ void main() {
   late ArtifactFakeClient client;
   late WorkspaceController w;
   late List<(String, String, int)> saved;
+  late Directory folder;
   late List<Uri> opened;
   late _MemoryStore store;
 
@@ -36,10 +38,14 @@ void main() {
     w = WorkspaceController(client, attachmentImageStore: store)
       ..server = RaftRecord({'id': 's1', 'role': 'owner', 'name': 'Dev'});
     saved = [];
+    folder = Directory.systemTemp.createTempSync('raft-artifact-saves');
     opened = [];
   });
 
-  tearDown(() => w.dispose());
+  tearDown(() {
+    w.dispose();
+    folder.deleteSync(recursive: true);
+  });
 
   ValueNotifier<bool> notifier(bool on) {
     final value = ValueNotifier(on);
@@ -69,10 +75,7 @@ void main() {
             operatingSystem: os,
             voiceOver: voiceOver ?? notifier(false),
             hostScript: () async => '/* host */',
-            save: (bytes, name, mime) async {
-              saved.add((name, mime, bytes.length));
-              return '/tmp/$name';
-            },
+            files: ArtifactSaves(saved, folder),
             openExternal: (uri) async {
               opened.add(uri);
               return true;
@@ -309,8 +312,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Download all'));
-    await tester.pumpAndSettle();
+    await settleSaves(tester, () => saved.isNotEmpty);
     expect(saved, [('probe v1.zip', 'application/zip', 4)]);
+    await tester.pump(const Duration(seconds: 9));
     await tester.tap(
       find.byKey(const ValueKey('artifact-viewer-menu-trigger')),
     );

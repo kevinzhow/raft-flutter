@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart' show ResponseBody;
 import 'package:raft_client/raft_client.dart';
 
 /// A signed-in client on the official deployment (so the app knows its
@@ -81,6 +82,48 @@ class ArtifactFakeClient extends RaftClient {
     if (value is Uint8List) return value;
     if (value is String) return Uint8List.fromList(utf8.encode(value));
     throw const RaftApiException('The server did not return a file.');
+  }
+
+  /// The Range header of each streamed read, in order.
+  final streamRanges = <String?>[];
+
+  /// A streamed read answers like [getBytes]; an answer that is already a
+  /// [ResponseBody] is returned as it is. A `Range: bytes=N-` gets a 206
+  /// with the rest of the bytes.
+  @override
+  Future<ResponseBody> getStream(
+    String path, {
+    Map<String, String>? headers,
+    UploadCancellation? cancellation,
+    Duration receiveTimeout = const Duration(seconds: 45),
+  }) async {
+    final range = headers?['range'];
+    streamRanges.add(range);
+    final value = await request('GET', path, headers: headers);
+    if (value is ResponseBody) return value;
+    final bytes = value is Uint8List
+        ? value
+        : Uint8List.fromList(utf8.encode('$value'));
+    final start = int.tryParse(
+      RegExp(r'^bytes=(\d+)-$').firstMatch(range ?? '')?[1] ?? '',
+    );
+    if (start == null || start == 0) {
+      return ResponseBody.fromBytes(
+        bytes,
+        200,
+        headers: {
+          'content-length': ['${bytes.length}'],
+        },
+      );
+    }
+    return ResponseBody.fromBytes(
+      bytes.sublist(start),
+      206,
+      headers: {
+        'content-length': ['${bytes.length - start}'],
+        'content-range': ['bytes $start-${bytes.length - 1}/${bytes.length}'],
+      },
+    );
   }
 
   @override

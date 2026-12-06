@@ -11539,12 +11539,6 @@
         "owner": "design-system alignment",
         "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
       },
-      "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._progressToast": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "T398",
-        "reason": "Composes the shared toast portal's info notice for a running download: Downloading {file}, size and percent, and Cancel (Web desktop DesktopDownloadToasts)."
-      },
       "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._notify": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -11556,6 +11550,84 @@
         "familyRefs": [],
         "owner": "T398",
         "reason": "Composes the shared toast portal's error notice for a failed save, share or download."
+      },
+      "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._savingNotice": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Composes the shared toast portal's info notice ({file} · Saving…) while a downloaded file is written where the person picked."
+      },
+      "apps/raft_flutter/lib/features/download_notices.dart#function:showDownloadProgress": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Composes the shared toast portal's info notice for a running download: Downloading {file}, size and percent, and Cancel (Web desktop DesktopDownloadToasts). Every attachment, public attachment and Artifact download uses it."
+      },
+      "apps/raft_flutter/lib/features/download_notices.dart#function:saveThroughDownloads": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Composes the save picker, the download's progress notice and the shared toast portal's Saved {name} or failure notice for downloads that outlive their page (public attachments, Artifact files and zips)."
+      },
+      "apps/raft_flutter/lib/features/download_notices.dart#class:AttachmentDownloadsScope": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Provides the app root's downloads that belong to no workspace (public pages, artifact links); draws nothing."
+      },
+      "apps/raft_flutter/lib/features/download_notices.dart#method:AttachmentDownloadsScope.maybeOf": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Reads the app root's downloads; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/download_notices.dart#method:AttachmentDownloadsScope.updateShouldNotify": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Inherited scope bookkeeping; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/download_notices.dart#class:AttachmentDownloadsHost": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Owns the app's downloads that belong to no workspace above every page; draws only its child."
+      },
+      "apps/raft_flutter/lib/features/download_notices.dart#class:_AttachmentDownloadsHostState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Creates and disposes those downloads; draws only its child."
+      },
+      "apps/raft_flutter/lib/features/download_notices.dart#method:AttachmentDownloadsHost.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "State bookkeeping; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/download_notices.dart#method:_AttachmentDownloadsHostState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Provides AttachmentDownloadsScope around its child; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/artifact_download_controller.dart#method:ArtifactDownloadController._announce": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Composes the shared toast portal's Saved {name} or failure notice for an artifact link's save that ended after its viewer closed."
+      },
+      "apps/raft_flutter/lib/features/artifact_viewer.dart#method:_ArtifactViewerState.initState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Creates the viewer's download controller with the app's downloads and where its notices go; the viewer's RaftBanner transfer notice is unchanged."
+      },
+      "apps/raft_flutter/lib/features/public_attachments.dart#local-function:CLASS:_PublicFileCardState/METHOD:build/FUNCTION:card": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "T398",
+        "reason": "Composes the public file card (RaftAttachmentCard) with the running save's busy state, progress bar and Cancel, from the app's downloads."
       },
       "apps/raft_flutter/lib/features/attachment_video_comments.dart#method:VideoCommentAnchors.overlay": {
         "role": "unresolved",
@@ -57788,15 +57860,6 @@
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
-      "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._progressToast": {
-        "owner": "T398",
-        "kind": "surface_factory",
-        "mountStatus": "source_reviewed",
-        "reason": "A started attachment download shows a top toast that stays until it ends; Cancel stops it. It replaces the removed full-screen progress dialog.",
-        "declarationRefs": [
-          "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._progressToast"
-        ]
-      },
       "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._notify": {
         "owner": "T398",
         "kind": "surface_factory",
@@ -57813,6 +57876,42 @@
         "reason": "A failed attachment transfer shows an error toast with the reason.",
         "declarationRefs": [
           "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._failed"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._savingNotice": {
+        "owner": "T398",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "After a download, writing a big file into the picked place (an Android document provider) shows {file} · Saving… until it is written.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._savingNotice"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/download_notices.dart#function:showDownloadProgress": {
+        "owner": "T398",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "A started download shows a top toast that stays until it ends; Cancel stops it. It replaces the removed full-screen progress dialog.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/download_notices.dart#function:showDownloadProgress"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/download_notices.dart#function:saveThroughDownloads": {
+        "owner": "T398",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "After the save picker, a public attachment or Artifact download shows the progress toast, then Saved {name} or why it failed, also after its page closed.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/download_notices.dart#function:saveThroughDownloads"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/artifact_download_controller.dart#method:ArtifactDownloadController._announce": {
+        "owner": "T398",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "An artifact link's save that ends after its viewer closed shows Saved {name} or Download failed in a top toast.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifact_download_controller.dart#method:ArtifactDownloadController._announce"
         ]
       },
       "surface:apps/raft_flutter/lib/features/attachment_view.dart#method:_AttachmentViewState.openBrowser": {
@@ -61539,12 +61638,6 @@
         "owner": "design-system alignment",
         "reason": "Real entry and applicable theme/input/state dimensions require source review and bound execution."
       },
-      "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._progressToast:applicability": {
-        "entryId": "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._progressToast",
-        "applicability": "required",
-        "owner": "T398",
-        "reason": "Every attachment download from a card, row, files panel or preview mounts the notice at desktop and phone widths, at 1.0x and 3.1x text."
-      },
       "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._notify:applicability": {
         "entryId": "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._notify",
         "applicability": "required",
@@ -61556,6 +61649,30 @@
         "applicability": "required",
         "owner": "T398",
         "reason": "Mounts at desktop and phone widths whenever a transfer fails."
+      },
+      "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._savingNotice:applicability": {
+        "entryId": "surface:apps/raft_flutter/lib/features/attachment_transfers.dart#method:AttachmentTransfers._savingNotice",
+        "applicability": "required",
+        "owner": "T398",
+        "reason": "Mounts at desktop and phone widths after every attachment download to a picked place."
+      },
+      "surface:apps/raft_flutter/lib/features/download_notices.dart#function:showDownloadProgress:applicability": {
+        "entryId": "surface:apps/raft_flutter/lib/features/download_notices.dart#function:showDownloadProgress",
+        "applicability": "required",
+        "owner": "T398",
+        "reason": "Every download from a card, row, files panel, preview, public page or Artifact mounts the notice at desktop and phone widths, at 1.0x and 3.1x text."
+      },
+      "surface:apps/raft_flutter/lib/features/download_notices.dart#function:saveThroughDownloads:applicability": {
+        "entryId": "surface:apps/raft_flutter/lib/features/download_notices.dart#function:saveThroughDownloads",
+        "applicability": "required",
+        "owner": "T398",
+        "reason": "Mounts at desktop and phone widths whenever a public attachment or Artifact save runs."
+      },
+      "surface:apps/raft_flutter/lib/features/artifact_download_controller.dart#method:ArtifactDownloadController._announce:applicability": {
+        "entryId": "surface:apps/raft_flutter/lib/features/artifact_download_controller.dart#method:ArtifactDownloadController._announce",
+        "applicability": "required",
+        "owner": "T398",
+        "reason": "Mounts at desktop and phone widths when a closed viewer's save ends."
       },
       "surface:apps/raft_flutter/lib/features/attachment_view.dart#method:_AttachmentViewState.openBrowser:applicability": {
         "entryId": "surface:apps/raft_flutter/lib/features/attachment_view.dart#method:_AttachmentViewState.openBrowser",

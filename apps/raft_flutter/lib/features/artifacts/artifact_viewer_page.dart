@@ -19,6 +19,7 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 
 import '../../data/raft_location.dart';
 import '../../data/workspace_controller.dart';
+import '../../platform/attachment_files.dart';
 import '../../platform/macos_voice_over.dart';
 import '../channel_artifact_place.dart' show ChannelArtifactPlace;
 import '../channel_side_cards.dart' show ChannelSideCards;
@@ -88,7 +89,7 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
     this.columnMargin,
     this.onDeleted,
     this.webViewBuilder,
-    this.save,
+    this.files,
     this.openExternal,
     this.operatingSystem,
     this.voiceOver,
@@ -116,7 +117,7 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
 
   // Test seams.
   final ArtifactFrameWebViewBuilder? webViewBuilder;
-  final ArtifactSaveBytes? save;
+  final AttachmentFiles? files;
   final Future<bool> Function(Uri)? openExternal;
   final String? operatingSystem;
   final ValueListenable<bool>? voiceOver;
@@ -459,11 +460,12 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   late final actions = ArtifactViewerActions(
     api: api,
+    w: w,
     webOrigin:
         widget.session.deployment?.webOrigin ??
         ArtifactDeployment.resolve(w.client.origin, null).webOrigin,
     current: () => current,
-    save: widget.save,
+    files: widget.files,
     openExternal: widget.openExternal,
   );
 

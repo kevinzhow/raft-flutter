@@ -12,6 +12,7 @@ import '../platform/system_bars.dart';
 import '../platform/artifact_download_bridge.dart';
 import '../platform/attachment_files.dart';
 import 'artifact_download_controller.dart';
+import 'download_notices.dart';
 import 'artifact_link.dart';
 import 'human_login.dart';
 import 'human_login_scope.dart';
@@ -136,6 +137,8 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
     downloads = ArtifactDownloadController(
       origin: widget.uri,
       files: widget.downloadFiles,
+      downloads: AttachmentDownloadsScope.maybeOf(context),
+      notices: downloadNotices(context),
     )..addListener(downloadChanged);
     controller = WebViewController();
     final navigationReady = Future.wait([

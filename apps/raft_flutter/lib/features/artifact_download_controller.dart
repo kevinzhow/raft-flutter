@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/attachment_downloads.dart';
 import '../platform/artifact_download_bridge.dart';
 import '../platform/attachment_files.dart';
 import '../platform/attachment_http.dart';
+import 'download_notices.dart';
 
 enum ArtifactDownloadStatus {
   idle,
@@ -19,10 +22,23 @@ enum ArtifactDownloadStatus {
 
 /// One viewer owns one transfer and picker. HTTP clients are private to a
 /// transfer: no Raft API headers, cookie jar, or credential persistence.
+///
+/// With the app's [downloads] (#398) the bytes come through a resumable
+/// download that is not the viewer's: closing the viewer does not stop a
+/// save, a cut connection continues with Range, and the end of a save the
+/// viewer no longer shows is told where [notices] says. Without them (a bare
+/// test host) closing the viewer cancels the save.
 class ArtifactDownloadController extends ChangeNotifier {
-  ArtifactDownloadController({required this.origin, this.files});
+  ArtifactDownloadController({
+    required this.origin,
+    this.files,
+    this.downloads,
+    this.notices,
+  });
   final Uri origin;
   final AttachmentFiles Function(Dio)? files;
+  final AttachmentDownloads? downloads;
+  final BuildContext? Function()? notices;
   bool _alive = true;
   CancelToken? _cancel;
   ArtifactDownloadRequest? _request;
@@ -79,7 +95,10 @@ class ArtifactDownloadController extends ChangeNotifier {
   Future<void> _save(ArtifactDownloadRequest request) async {
     final cancel = CancelToken();
     _cancel = cancel;
-    bool current() => _alive && !cancel.isCancelled;
+    final downloads = this.downloads;
+    // The viewer's save; with the app's downloads, the person's until they
+    // cancel it, wherever they went.
+    bool current() => (_alive || downloads != null) && !cancel.isCancelled;
     filename = AttachmentFiles.safeFilename(request.filename);
     status = ArtifactDownloadStatus.saving;
     unsupportedOrigin = false;
@@ -144,28 +163,49 @@ class ArtifactDownloadController extends ChangeNotifier {
       final saver =
           files?.call(dio) ??
           AttachmentFiles(dio: dio, discardIncompleteDestination: true);
+      void report(int received, int total) {
+        if (!_alive || cancel.isCancelled) return;
+        progress = RaftTransferProgress(received: received, total: total);
+        notifyListeners();
+      }
+
       final saved = await saver.save(
         url: request.url,
         filename: filename,
         mimeType: request.mimeType,
         cancel: cancel,
         authorized: current,
-        onProgress: (received, total) {
-          if (!current()) return;
-          progress = RaftTransferProgress(received: received, total: total);
-          notifyListeners();
-        },
+        onProgress: report,
+        transfer: downloads == null
+            ? null
+            : (temporary) => _transfer(
+                downloads,
+                dio,
+                saver,
+                request,
+                cancel,
+                temporary,
+                report,
+              ),
       );
-      if (!_alive) return;
+      if (!_alive) {
+        _announce(saved == null ? null : true);
+        return;
+      }
       status = saved == null
           ? ArtifactDownloadStatus.cancelled
           : ArtifactDownloadStatus.saved;
       if (saved != null) _request = null;
     } catch (error) {
+      final stopped =
+          (error is DioException && CancelToken.isCancel(error)) ||
+          error is AttachmentDownloadCancelled;
       if (_alive) {
-        status = error is DioException && CancelToken.isCancel(error)
+        status = stopped
             ? ArtifactDownloadStatus.cancelled
             : ArtifactDownloadStatus.failed;
+      } else if (!stopped) {
+        _announce(false);
       }
     } finally {
       dio.close(force: true);
@@ -174,15 +214,85 @@ class ArtifactDownloadController extends ChangeNotifier {
     }
   }
 
+  /// One request of the resumable download, through the transfer's own
+  /// client (its cookie, its same-origin redirects).
+  Future<void> _transfer(
+    AttachmentDownloads downloads,
+    Dio dio,
+    AttachmentFiles saver,
+    ArtifactDownloadRequest request,
+    CancelToken cancel,
+    File temporary,
+    void Function(int, int) report,
+  ) async {
+    final scope = ('artifact-link', origin.origin);
+    final partial = await saver.resumableStaging('$scope|${request.url}');
+    if (cancel.isCancelled) throw const AttachmentDownloadCancelled();
+    final job = downloads.stage(
+      scope: scope,
+      id: request.url,
+      partial: partial,
+      open: (headers, token, {required refresh}) async =>
+          (await dio.get<ResponseBody>(
+            request.url,
+            cancelToken: token,
+            options: Options(
+              responseType: ResponseType.stream,
+              receiveTimeout: const Duration(seconds: 45),
+              headers: headers,
+              validateStatus: (status) =>
+                  status == 200 || status == 206 || status == 416,
+            ),
+          )).data!,
+    );
+    unawaited(cancel.whenCancel.then((_) => job.cancel()));
+    void progressed() {
+      final now = job.progress.value;
+      if (now != null) report(now.received, now.total ?? -1);
+    }
+
+    job.progress.addListener(progressed);
+    final toast = notices == null
+        ? null
+        : showDownloadProgress(notices!, job, filename: filename);
+    try {
+      await job.done;
+    } finally {
+      job.progress.removeListener(progressed);
+      toast?.dismiss();
+    }
+    try {
+      await partial.rename(temporary.path);
+    } on FileSystemException {
+      await partial.copy(temporary.path);
+      await partial.delete();
+    }
+  }
+
+  /// The end of a save the closed viewer no longer shows: `Saved {name}`,
+  /// or that it failed. Nothing for a declined or cancelled one.
+  void _announce(bool? saved) {
+    final c = notices?.call();
+    if (saved == null || c == null || !c.mounted) return;
+    showRaftToast(
+      c,
+      saved
+          ? raftFormat(c, 'Saved {name}', {'name': filename})
+          : raftText(c, 'Download failed. Try again.'),
+      tone: saved ? RaftToastRecipeTone.success : RaftToastRecipeTone.error,
+    );
+  }
+
   @override
   void dispose() {
     retire();
     super.dispose();
   }
 
+  /// The viewer closed. Without the app's downloads its save stops here.
   void retire() {
     _alive = false;
     _request = null;
-    _cancel?.cancel();
+    if (downloads == null) _cancel?.cancel();
   }
 }
