@@ -575,6 +575,12 @@ final auditSurfaces = <AuditSurface>[
     Size(960, 420),
   ),
   AuditSurface(
+    'workingAgentsWorkerPopoverPreview',
+    'Working agents · Worker line popover',
+    workingAgentsWorkerPopoverPreview,
+    Size(360, 260),
+  ),
+  AuditSurface(
     'channelDetailsColumnPreview',
     'Channel details side column',
     channelDetailsColumnPreview,
