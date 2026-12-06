@@ -326,6 +326,13 @@ Future<void> resumeAttachmentDownload({
         ? await partial.length()
         : 0;
     if (known?.total != null && offset > known!.total!) offset = 0;
+    if (offset > 0 && offset == known?.total) {
+      // An earlier run wrote the last byte and stopped before it finished:
+      // there is nothing left to ask for.
+      onProgress(offset, offset);
+      await validators.delete();
+      return;
+    }
     try {
       final response = await open(
         {

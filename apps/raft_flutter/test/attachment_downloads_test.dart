@@ -467,4 +467,13 @@ void main() {
       expect(await partial.readAsBytes(), _body);
     },
   );
+
+  test('a partial that holds every byte finishes without a request', () async {
+    await leave(_body.length);
+    host.respond = (request, _) => _whole(request);
+    await run();
+    expect(host.ranges, isEmpty);
+    expect(await partial.readAsBytes(), _body);
+    expect(File('${partial.path}.json').existsSync(), isFalse);
+  });
 }
