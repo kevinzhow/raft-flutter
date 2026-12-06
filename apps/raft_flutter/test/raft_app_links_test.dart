@@ -139,6 +139,35 @@ void main() {
       ]);
     });
 
+    test('on: the data export email from a cold start waits for the '
+        "account's servers", () async {
+      const export = '44444444-4444-4444-8444-444444444444';
+      final client = RaftClient(
+        origin: 'https://api.raft.build',
+        sessionStore: MemorySessionStore(),
+      )..user = RaftRecord({'id': 'u'});
+      final w = WorkspaceController(client);
+      addTearDown(w.dispose);
+      final opened = <String>[];
+      final links = make(true)
+        ..onOpenLocation = (location) async => opened.add('$location');
+      await links.init();
+      links.receiveLink(
+        Uri.parse('https://app.raft.build/?data_export=$export'),
+      );
+      // Signed in, the servers not read yet.
+      links.bindWorkspace(w);
+      expect(opened, isEmpty);
+      w.servers = [
+        RaftRecord({'id': 's1', 'slug': 'team'}),
+      ];
+      w.notifyListeners();
+      expect(opened, [
+        '/s/team/settings/account?data_export=$export#data-export',
+      ]);
+      expect(links.pendingLink, isNull);
+    });
+
     test('on: a message link waits for the account to be restored', () async {
       final links = make(true);
       await links.init();

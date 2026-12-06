@@ -91,6 +91,19 @@ RaftLocation? dataExportLanding(
   );
 }
 
+/// [location] as the app's own address, when it is the email's link: its
+/// landing on [w]'s servers, from the server open now (else [lastSlug]'s,
+/// else the first). Null for any other address.
+Uri? dataExportAddress(
+  Uri location,
+  WorkspaceController w, {
+  String? lastSlug,
+}) => dataExportLanding(
+  location,
+  w.servers,
+  currentSlug: w.server == null ? lastSlug : w.location.serverSlug,
+)?.uri;
+
 /// The settings tab whose section reads [mount]'s link.
 String _tabOf(DataExportMount mount) =>
     mount.serverId == null ? 'account' : 'administration';

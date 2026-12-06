@@ -140,4 +140,32 @@ void main() {
     expect(find.byType(ChineseCommunityPage), findsNothing);
     expect(f.adapter.calls.where((c) => c.path.endsWith('/join')), isEmpty);
   });
+
+  // The data export email's link (Web utils/dataExportLink.ts) as the app's
+  // own address: at launch, and while the app is open.
+  const export = '44444444-4444-4444-8444-444444444444';
+  for (final launch in [true, false]) {
+    testWidgets('the data export link ${launch ? 'at launch' : 'while open'} '
+        'opens the account settings, not the server list', (t) async {
+      final f = RootFixture();
+      addTearDown(() => f.close(t));
+      final link = Uri.parse('/?data_export=$export');
+      await f.mount(
+        t,
+        'light',
+        1280,
+        uri: launch ? link : Uri(path: '/s/beta'),
+      );
+      if (!launch) {
+        await f.router(t).setNewRoutePath(link);
+        await f.flush(t);
+      }
+      expect(find.byType(GlobalServerSelector), findsNothing);
+      expect(find.byType(WorkspaceView), findsOneWidget);
+      expect(
+        f.router(t).currentConfiguration.path,
+        launch ? '/s/alpha/settings/account' : '/s/beta/settings/account',
+      );
+    });
+  }
 }

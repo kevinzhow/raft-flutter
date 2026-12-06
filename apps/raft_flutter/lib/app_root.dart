@@ -31,6 +31,7 @@ import 'features/app_root_public.dart';
 import 'features/app_viewport.dart';
 import 'features/community_join.dart';
 import 'features/chinese_community.dart';
+import 'features/data_export_link.dart' show dataExportAddress;
 import 'features/invite_accept_view.dart';
 import 'features/external_invite_root.dart';
 import 'features/external_invite_route.dart';
@@ -991,6 +992,10 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         rebuildRoot();
         return;
       }
+      final last = prefs.getString('$serverMemoryKey.last');
+      requestedLocation =
+          dataExportAddress(requestedLocation, w, lastSlug: last) ??
+          requestedLocation;
       final explicit =
           requestedLocation.pathSegments.length >= 2 &&
           requestedLocation.pathSegments.first == 's';
@@ -998,7 +1003,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
           ? requestedLocation.pathSegments[1]
           : requestedLocation.path == '/servers'
           ? null
-          : prefs.getString('$serverMemoryKey.last');
+          : last;
       final startupServer = desktopWindows?.startupServerId;
       final target = servers
           .where(
@@ -1417,6 +1422,9 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       rebuildRoot();
       return;
     }
+    // The data export email's link: its settings page, not the server list.
+    final landing = dataExportAddress(location, w);
+    if (landing != null) return receiveAppLocation(landing);
     if (location.path == '/' || location.path == '/servers') {
       openServerSelector();
       appRouter.publish(location);
