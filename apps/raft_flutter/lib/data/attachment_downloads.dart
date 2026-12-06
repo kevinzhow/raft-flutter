@@ -72,9 +72,13 @@ class AttachmentDownloads extends ChangeNotifier {
   final _running = <(Object, String), AttachmentDownload>{};
   bool _disposed = false;
 
-  /// The running download of [attachmentId] under [scope], if any.
-  AttachmentDownload? of(Object scope, String attachmentId) =>
-      _running[(scope, attachmentId)];
+  /// The running download of [attachmentId] under [scope], if any. A
+  /// cancelled one still winding down is not running: asking again starts a
+  /// new one.
+  AttachmentDownload? of(Object scope, String attachmentId) {
+    final running = _running[(scope, attachmentId)];
+    return running == null || running._token.isCancelled ? null : running;
+  }
 
   /// Starts a download with no cache entry behind it (a save to a place the
   /// person picked): the bytes collect in [partial], a private file that
@@ -153,7 +157,7 @@ class AttachmentDownloads extends ChangeNotifier {
     Future<void> Function(AttachmentDownload download) run,
   ) {
     final running = _running[id];
-    if (running != null) return running;
+    if (running != null && !running._token.isCancelled) return running;
     final download = AttachmentDownload._();
     // Nobody may be waiting when it fails (every page left).
     unawaited(download.done.then<void>((_) {}, onError: (Object _) {}));
@@ -165,6 +169,9 @@ class AttachmentDownloads extends ChangeNotifier {
     _running[id] = download;
     unawaited(() async {
       try {
+        // A cancelled one still closing its file: the bytes it holds are
+        // where this one continues from.
+        await running?.done.then<void>((_) {}, onError: (Object _) {});
         await run(download);
         download.progress.flush();
         download._done.complete();

@@ -326,4 +326,52 @@ void main() {
       expect(stale.existsSync(), isFalse);
     },
   );
+
+  test(
+    'a retry right after Cancel starts again, not the cancelled one',
+    () async {
+      final gate = Completer<void>();
+      host.respond = (request, index) async {
+        if (index > 0) return _from(request, 1000);
+        request.response
+          ..bufferOutput = false
+          ..headers.set('etag', '"e1"')
+          ..contentLength = _body.length
+          ..add(_body.sublist(0, 1000));
+        await request.response.flush();
+        await gate.future;
+        request.response.add(_body.sublist(1000));
+        await request.response.close();
+      };
+      final downloads = AttachmentDownloads(retryDelays: noWait);
+      addTearDown(downloads.dispose);
+      AttachmentDownload start() => downloads.stage(
+        scope: 'visitor',
+        id: 'a',
+        partial: partial,
+        open: signedAttachmentOpen(
+          ({required refresh}) async => host.url,
+          dio: dio,
+        ),
+      );
+      final first = start();
+      while (!await partial.exists() || await partial.length() < 1000) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      first.cancel();
+      // Still winding down: it is not a running download any more.
+      expect(downloads.of('visitor', 'a'), isNull);
+      final second = start();
+      expect(identical(second, first), isFalse, reason: 'a new download');
+      expect(identical(downloads.of('visitor', 'a'), second), isTrue);
+      await expectLater(
+        first.done,
+        throwsA(isA<AttachmentDownloadCancelled>()),
+      );
+      gate.complete();
+      await second.done;
+      expect(host.ranges, [null, 'bytes=1000-']);
+      expect(await partial.readAsBytes(), _body);
+    },
+  );
 }
