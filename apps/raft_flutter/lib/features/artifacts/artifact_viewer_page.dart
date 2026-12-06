@@ -565,6 +565,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         _mountDiscussion();
         firstFrame = result.frame;
         frameAttempt++;
+        _frameLinksAsked.clear();
         pinned = result.card.pinned ? result.card.version : null;
         shownPath = null;
         _commentsIntent = null;
@@ -1298,19 +1299,24 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         ),
   );
 
-  /// The links route's answer for each version framed, asked once (Web asks once per version:
-  /// a retry, another file of the version or a reload of the frame reuses it). Null whenever the
-  /// viewer is no longer on the session and workspace authority it opened under: an answer read
-  /// under one is never given to a frame under another, from the cache or late.
+  /// The links route's answer for each version framed: a retry or another file of the version
+  /// reuses it; each version the viewer loads asks again (Web remounts its frame), and a failed
+  /// ask is forgotten, so the next frame asks again (503 CONTENT_UNAVAILABLE is "ask later").
+  /// Null whenever the viewer is no longer on the session and workspace authority it opened
+  /// under: an answer read under one is never given to a frame under another, cached or late.
   final _frameLinksAsked = <String, Future<Object?>>{};
 
   Future<Object?> _frameLinks(String id, int version) async {
     if (!current) return null;
-    final answer = await (_frameLinksAsked['$id@$version'] ??= api.links(
-      id,
-      version,
-    ));
-    return current ? answer : null;
+    final key = '$id@$version';
+    final asked = _frameLinksAsked[key] ??= api.links(id, version);
+    try {
+      final answer = await asked;
+      return current ? answer : null;
+    } catch (_) {
+      if (identical(_frameLinksAsked[key], asked)) _frameLinksAsked.remove(key);
+      rethrow;
+    }
   }
 
   Widget _frame(BuildContext context, ArtifactViewerData data) {

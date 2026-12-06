@@ -264,6 +264,91 @@ void main() {
     expect(labelCalls(), isEmpty);
   });
 
+  Map<String, Object?> titled(String title, {int version = 1}) => {
+    'version': version,
+    'links': [
+      link(roadmap, {'state': 'ok', 'title': title, 'kind': 'markdown'}),
+    ],
+  };
+
+  String titledScript(String title) =>
+      'RaftArtifactHost.linkLabels(${jsonEncode([
+        {'href': roadmap, 'text': title, 'tag': 'artifact-markdown'},
+      ])})';
+
+  testWidgets('a links route that was unavailable is asked again by the '
+      'retried frame', (tester) async {
+    answerViewer();
+    var asks = 0;
+    client.answers['GET $linksPath'] = (_) => ++asks == 1
+        ? RaftApiException.response(
+            'Unavailable',
+            status: 503,
+            body: {'error': 'Unavailable', 'code': 'CONTENT_UNAVAILABLE'},
+          )
+        : titled('Recovered title');
+    client.answers['POST /artifacts/$artifactId/frame'] = (_) =>
+        artifactFrameJson('retry');
+    await open(tester);
+    send('ready', {});
+    await tester.pump();
+    expect(labelCalls(), isEmpty);
+    send('fallback', {
+      'fallback': {'kind': 'failed'},
+    });
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('artifact-frame-retry')));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    send('ready', {});
+    await tester.pump();
+    expect(labelCalls(), [titledScript('Recovered title')]);
+    expect(asks, 2);
+  });
+
+  testWidgets('switching versions and back asks the links route again, so '
+      'a renamed target shows its new title', (tester) async {
+    client.answers['GET /artifacts/$artifactId'] = (_) => artifactViewerJson(
+      card: artifactCardJson(version: 2, latest: 2),
+      versions: [1, 2],
+    );
+    client.answers['GET /artifacts/$artifactId?version=1'] = (_) =>
+        artifactViewerJson(
+          card: artifactCardJson(version: 1, latest: 2, pinned: true),
+          versions: [1, 2],
+        );
+    var latestAsks = 0;
+    client.answers['GET /artifacts/$artifactId/links?version=2'] = (_) =>
+        titled(++latestAsks == 1 ? 'Roadmap' : 'Renamed roadmap', version: 2);
+    client.answers['GET /artifacts/$artifactId/links?version=1'] = (_) =>
+        titled('Roadmap');
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+      send('ready', {});
+      await tester.pump();
+    }
+
+    await open(tester);
+    send('ready', {});
+    await tester.pump();
+    expect(labelCalls().last, titledScript('Roadmap'));
+    await tester.tap(find.byKey(const ValueKey('artifact-version-badge')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('artifact-version-row-1')));
+    await settle();
+    expect(find.text('Viewing v1'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('artifact-viewer-back-to-latest')),
+    );
+    await settle();
+    expect(find.text('Viewing v1'), findsNothing);
+    expect(latestAsks, 2);
+    expect(labelCalls().last, titledScript('Renamed roadmap'));
+  });
+
   testWidgets('a PDF has no links to label: nothing is asked', (tester) async {
     answerViewer(kind: 'pdf');
     await open(tester);
