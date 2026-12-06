@@ -123,8 +123,9 @@ RaftToastHandle? showDownloadProgress(
 /// held). [describe] words a failure ([failure] when it does not). Notices
 /// go where [notices] says ([downloadNotices]). [cancel] stops it from
 /// outside; [onStarted] receives the running download. A save of the same [id]
-/// that is already running is not started twice. Returns the destination,
-/// or null when declined, cancelled or no longer authorized.
+/// that is being picked or is running is not started twice
+/// ([AttachmentDownloads.reserve]). Returns the destination, or null when
+/// declined, cancelled, already saving or no longer authorized.
 Future<String?> saveThroughDownloads(
   BuildContext? Function() notices, {
   required AttachmentFiles files,
@@ -144,7 +145,8 @@ Future<String?> saveThroughDownloads(
   CancelToken? cancel,
   void Function(AttachmentDownload job)? onStarted,
 }) async {
-  if (downloads.of(scope, id) != null) return null;
+  final release = downloads.reserve(scope, id);
+  if (release == null) return null;
   final token = cancel ?? CancelToken();
   try {
     final saved = await files.save(
@@ -165,6 +167,8 @@ Future<String?> saveThroughDownloads(
           partial: held,
           open: open,
         );
+        // The running download guards it from here on.
+        release();
         unawaited(token.whenCancel.then((_) => job.cancel()));
         onStarted?.call(job);
         final toast = showDownloadProgress(
@@ -210,5 +214,7 @@ Future<String?> saveThroughDownloads(
       );
     }
     return null;
+  } finally {
+    release();
   }
 }

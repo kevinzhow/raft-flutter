@@ -2,6 +2,7 @@
 // modal or full-screen state, it keeps going when the message leaves the
 // screen, shows its progress again on return, and resumes a cut connection
 // from the last byte with a Range request.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -188,5 +189,53 @@ void main() {
     expect(rig.storage.ranges, [null, 'bytes=$cut-']);
     final bytes = await tester.runAsync(rig.destination.readAsBytes);
     expect(bytes, rig.storage.body);
+  });
+
+  test('a second save of the same file while the picker is open does not '
+      'start', () async {
+    final storage = await RangeStorage.start(_length);
+    final saved = await Directory.systemTemp.createTemp('raft-dl398-saved');
+    final staging = await Directory.systemTemp.createTemp('raft-dl398-stage');
+    final downloads = AttachmentDownloads(retryDelays: const [Duration.zero]);
+    addTearDown(() async {
+      downloads.dispose();
+      await storage.close();
+      await saved.delete(recursive: true);
+      await staging.delete(recursive: true);
+    });
+    final picks = <Completer<String?>>[];
+    final files = AttachmentFiles(
+      pickDestination: (_, _) {
+        picks.add(Completer<String?>());
+        return picks.last.future;
+      },
+      stagingDirectory: () async => staging,
+      androidSave: false,
+    );
+    final url = storage.url('/bundle.zip');
+    Future<String?> save() => saveThroughDownloads(
+      () => null,
+      files: files,
+      downloads: downloads,
+      url: url,
+      scope: 'public',
+      id: _zip.id,
+      filename: _zip.filename,
+      mimeType: _zip.mimeType,
+      partial: () => files.resumableStaging('public|${_zip.id}'),
+      open: signedAttachmentOpen(({required refresh}) async => url),
+      authorized: () => true,
+    );
+    final first = save();
+    while (picks.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    final second = save();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(picks, hasLength(1), reason: 'no second picker');
+    expect(await second, isNull);
+    picks.single.complete('${saved.path}/one.zip');
+    expect(await first, '${saved.path}/one.zip');
+    expect(await File('${saved.path}/one.zip').readAsBytes(), storage.body);
   });
 }

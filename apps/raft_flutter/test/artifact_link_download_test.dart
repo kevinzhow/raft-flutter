@@ -29,6 +29,7 @@ void main() {
   late AttachmentDownloads downloads;
   late ArtifactDownloadController controller;
   late File destination;
+  var picked = 0;
 
   /// The viewer's controller for [origin], saving through [downloads] into
   /// [root].
@@ -41,6 +42,7 @@ void main() {
       files: (dio) => AttachmentFiles(
         dio: dio,
         pickDestination: (_, _) async {
+          picked++;
           await destination.create(); // ACTION_CREATE_DOCUMENT creates it.
           return destination.path;
         },
@@ -155,4 +157,27 @@ void main() {
       expect(controller.unsupportedOrigin, status == 302);
     });
   }
+
+  test(
+    'a second viewer saving the same link does not start a second save',
+    () async {
+      await start(holdAfter: _length ~/ 4);
+      picked = 0;
+      final other = mount(Uri.parse(storage.url('')));
+      addTearDown(other.dispose);
+      controller.receive(request());
+      await _until(() => storage.ranges.isNotEmpty, 'the first save started');
+      other.receive(request());
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(picked, 1, reason: 'no second picker');
+      expect(other.status, isNot(ArtifactDownloadStatus.saving));
+      storage.release();
+      await _until(
+        () => controller.status == ArtifactDownloadStatus.saved,
+        'the first save finished',
+      );
+      expect(other.status, isNot(ArtifactDownloadStatus.failed));
+      expect(await destination.readAsBytes(), storage.body);
+    },
+  );
 }

@@ -70,6 +70,7 @@ class AttachmentDownloads extends ChangeNotifier {
   final Dio? dio;
   final List<Duration> retryDelays;
   final _running = <(Object, String), AttachmentDownload>{};
+  final _reserved = <(Object, String), Object>{};
   bool _disposed = false;
 
   /// The running download of [attachmentId] under [scope], if any. A
@@ -78,6 +79,23 @@ class AttachmentDownloads extends ChangeNotifier {
   AttachmentDownload? of(Object scope, String attachmentId) {
     final running = _running[(scope, attachmentId)];
     return running == null || running._token.isCancelled ? null : running;
+  }
+
+  /// Keeps a second save of [attachmentId] under [scope] from starting while
+  /// the person picks where the first one goes: both would wait on one
+  /// [stage] and move its one partial. Null while a save of it is being
+  /// picked or is running; otherwise call the returned function once the
+  /// save has staged its download, or has ended.
+  VoidCallback? reserve(Object scope, String attachmentId) {
+    final key = (scope, attachmentId);
+    if (of(scope, attachmentId) != null || _reserved.containsKey(key)) {
+      return null;
+    }
+    final mark = Object();
+    _reserved[key] = mark;
+    return () {
+      if (identical(_reserved[key], mark)) _reserved.remove(key);
+    };
   }
 
   /// Starts a download with no cache entry behind it (a save to a place the

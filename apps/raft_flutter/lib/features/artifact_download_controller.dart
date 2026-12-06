@@ -92,10 +92,16 @@ class ArtifactDownloadController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The app's downloads key an artifact link's save by its origin.
+  (String, String) get _scope => ('artifact-link', origin.origin);
+
   Future<void> _save(ArtifactDownloadRequest request) async {
+    final downloads = this.downloads;
+    // Another viewer is saving this file: its progress toast shows it.
+    final release = downloads?.reserve(_scope, request.url);
+    if (downloads != null && release == null) return;
     final cancel = CancelToken();
     _cancel = cancel;
-    final downloads = this.downloads;
     // The viewer's save; with the app's downloads, the person's until they
     // cancel it, wherever they went.
     bool current() => (_alive || downloads != null) && !cancel.isCancelled;
@@ -186,6 +192,7 @@ class ArtifactDownloadController extends ChangeNotifier {
                 cancel,
                 temporary,
                 report,
+                release!,
               ),
       );
       if (!_alive) {
@@ -208,6 +215,7 @@ class ArtifactDownloadController extends ChangeNotifier {
         _announce(false);
       }
     } finally {
+      release?.call();
       dio.close(force: true);
       _cancel = null;
       if (_alive) notifyListeners();
@@ -224,12 +232,12 @@ class ArtifactDownloadController extends ChangeNotifier {
     CancelToken cancel,
     File temporary,
     void Function(int, int) report,
+    VoidCallback release,
   ) async {
-    final scope = ('artifact-link', origin.origin);
-    final partial = await saver.resumableStaging('$scope|${request.url}');
+    final partial = await saver.resumableStaging('$_scope|${request.url}');
     if (cancel.isCancelled) throw const AttachmentDownloadCancelled();
     final job = downloads.stage(
-      scope: scope,
+      scope: _scope,
       id: request.url,
       partial: partial,
       open: (headers, token, {required refresh}) async =>
@@ -245,6 +253,8 @@ class ArtifactDownloadController extends ChangeNotifier {
             ),
           )).data!,
     );
+    // The running download guards it from here on.
+    release();
     unawaited(cancel.whenCancel.then((_) => job.cancel()));
     void progressed() {
       final now = job.progress.value;
