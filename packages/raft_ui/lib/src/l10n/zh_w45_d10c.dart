@@ -52,6 +52,9 @@ const Map<String, String> zhCatalogW45D10c = {
   'Changing…': '正在更改…',
   'The agents this changes are different now. Check the lists again.':
       '受影响的 Agent 有变化，请再看一下名单。',
+  // Flutter only: a row for an agent the change names that this app can't
+  // name (Web leaves it out, so its count and its list can disagree).
+  'Unknown agent': '未知 Agent',
   // AppServerVouchSwitch.tsx, AgentAccessVouchRow.tsx (W45-10-07).
   'All agents on this server can use it': '本服务器的所有 Agent 都可以使用',
   'They get access without anyone approving each agent, even after whoever made the app leaves or stops being an admin. Turning this off stops new access only; access already given stays.':

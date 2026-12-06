@@ -3,6 +3,8 @@
 // AgentAccessChangeConfirm.tsx, #proj-apps:#102): the range an installation
 // opens to, chosen when it is added and changed on its details after a
 // preview of the agents the change names.
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart' show RaftApiException;
 import 'package:raft_ui/raft_ui.dart';
@@ -10,6 +12,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/cause_notice.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
+import '../data/workspace_entity_directory.dart' show WorkspaceEntityKind;
 import 'management_support.dart' show managementMap, pageIdentity;
 import 'second_factor_step_up.dart';
 import 'sender_avatar_projection.dart';
@@ -227,6 +230,14 @@ class InstalledAppAgentAccess extends StatefulWidget {
 class _InstalledAppAgentAccessState extends State<InstalledAppAgentAccess> {
   late final notice = CauseNotice(scope: () => pageIdentity(w));
   bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // A change names agents by id: read them, so its confirmation can name
+    // each one.
+    unawaited(w.services.entityDirectory.refresh(WorkspaceEntityKind.agents));
+  }
 
   WorkspaceController get w => widget.workspace;
   String? get installationId => widget.record['installationId'] as String?;
@@ -712,7 +723,8 @@ class _AgentAccessChangeDialogState extends State<_AgentAccessChangeDialog> {
 /// agents in a list-row group ([hint] is English source text). The dialog's
 /// body scrolls, so a long list
 /// stays reachable at any text size (Web caps each list at `max-h-44`). An
-/// agent this app hasn't loaded is left out, as Web does.
+/// agent this app can't name (still loading, or not visible here) has a row
+/// all the same, so the list always has as many rows as its count says.
 class _AgentList extends StatelessWidget {
   const _AgentList({
     super.key,
@@ -729,6 +741,7 @@ class _AgentList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final directory = workspace.services.entityDirectory;
+    final unknown = raftText(context, 'Unknown agent');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -742,23 +755,40 @@ class _AgentList extends StatelessWidget {
             RaftListRowDescription(hint, wrap: true),
           ],
         ),
-        RaftListRowGroup(
-          children: [
-            for (final id in agents)
-              if (directory.agent(id) case final agent?)
+        // Names fill in as the agents' read lands.
+        ListenableBuilder(
+          listenable: directory,
+          builder: (context, _) => RaftListRowGroup(
+            children: [
+              for (final id in agents)
                 RaftListRow(
                   variant: RaftListRowVariant.plain,
                   interactive: false,
                   children: [
-                    ExcludeSemantics(child: _avatar(id, agent)),
-                    RaftListRowBody(
-                      children: [
-                        RaftListRowTitle(_name(agent), localize: false),
+                    ...switch (directory.agent(id)) {
+                      final agent? => [
+                        ExcludeSemantics(
+                          child: _avatar(id, agent, _name(agent)),
+                        ),
+                        RaftListRowBody(
+                          children: [
+                            RaftListRowTitle(_name(agent), localize: false),
+                          ],
+                        ),
                       ],
-                    ),
+                      null => [
+                        ExcludeSemantics(child: _avatar(id, null, unknown)),
+                        RaftListRowBody(
+                          children: [
+                            RaftListRowTitle(unknown, localize: false),
+                          ],
+                        ),
+                      ],
+                    },
                   ],
                 ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -769,13 +799,13 @@ class _AgentList extends StatelessWidget {
     return display.isNotEmpty ? display : '${agent['name'] ?? ''}';
   }
 
-  Widget _avatar(String id, Map<String, dynamic> agent) {
-    final name = _name(agent);
+  /// [agent]: null for one this app can't name.
+  Widget _avatar(String id, Map<String, dynamic>? agent, String name) {
     final avatar = projectSenderAvatar(
       origin: workspace.client.origin,
       senderId: id,
       senderType: 'agent',
-      agents: [agent],
+      agents: [?agent],
       members: const [],
     );
     return RaftAvatar(
