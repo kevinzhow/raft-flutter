@@ -89,6 +89,7 @@ const dialogSurfaces = <CloseSurface>[
       'lib/features/administration_context_grants.dart',
       'lib/features/administration_support.dart',
       'lib/features/app_agent_access.dart',
+      'lib/features/app_card_buttons.dart',
       'lib/features/agent_archive_section.dart',
       'lib/features/agent_connections_section.dart',
       'lib/features/agent_identity_adoption.dart',

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
+import 'app_card_buttons.dart';
 import 'app_link_store.dart';
 import 'app_setup.dart';
 import 'connected_app_bot.dart';
@@ -124,6 +125,16 @@ List<Widget> installedAppSections(
           resourceScopes: integrationResourceScopes,
           emptyLabel: tr('No active grant scopes'),
         ),
+        // Its card buttons (App managers; Web InstalledAppCardButtons).
+        if (workspace.can('manageIntegrations'))
+          InstalledAppCardButtons(
+            key: ValueKey('connected-app-card-buttons-${app.id}'),
+            workspace: workspace,
+            appId: app.id,
+            appName: app.name,
+            serverName: serverName,
+            padding: const EdgeInsets.only(top: RaftSpace.x4),
+          ),
         LinkPreviewAppChoice(
           store: AppLinkStore.of(workspace),
           appId: app.id,

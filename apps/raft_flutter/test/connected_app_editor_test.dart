@@ -879,4 +879,124 @@ void main() {
       expect(find.byKey(vouchSwitch), findsOne);
     });
   });
+
+  // ConnectedAppCardButtonsSection, frame editor (W45-10-10).
+  group('card buttons in the editor', () {
+    const path = '/integrations/clients/app-1/action-endpoint';
+    const endpoint = 'https://db9.example/actions';
+    // An endpoint shown as copyable code breaks after every character.
+    Finder code(String url) => find.byWidgetPredicate(
+      (w) => w is Text && (w.data ?? '').replaceAll('\u200b', '') == url,
+    );
+    Map<String, dynamic> view(
+      String state, {
+      String mode = 'allow',
+      String? allowed,
+    }) => {
+      'card_buttons': {
+        'mode': mode,
+        'state': state,
+        'action_endpoint': endpoint,
+        'allowed_action_endpoint': allowed,
+        'changed_at': null,
+        'changed_by': null,
+      },
+    };
+
+    Future<_Adapter> open(WidgetTester t, Map<String, dynamic> answer) async {
+      t.view
+        ..physicalSize = const Size(1280, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final (w, a) = (await t.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      _routes(a, [Map<String, dynamic>.from(_app)]);
+      a.routes['GET $path'] = (_) => answer;
+      await _mount(t, w);
+      await t.tap(find.byKey(_card));
+      await t.pumpAndSettle();
+      final section = find.byKey(
+        const ValueKey('connected-app-editor-section-card-buttons'),
+        skipOffstage: false,
+      );
+      await t.ensureVisible(section);
+      await t.pumpAndSettle();
+      return a;
+    }
+
+    testWidgets('an App not allowed yet shows its endpoint and allows exactly '
+        'it after the confirmation', (t) async {
+      final a = await open(t, view('not_allowed'));
+      expect(find.text('Action endpoint'), findsOne);
+      expect(code(endpoint), findsOne);
+      final sent = <Object?>[];
+      a.routes['PUT $path/own-server-actions'] = (o) {
+        sent.add(o.data);
+        return {'ok': true};
+      };
+      final allow = find.text('Allow card buttons to run actions');
+      await t.ensureVisible(allow);
+      await t.tap(allow);
+      await t.pumpAndSettle();
+      expect(
+        find.text(
+          "When a member presses a button on db9 Drive's cards in Test workspace, Raft sends the press, and who pressed it, to:",
+        ),
+        findsOne,
+      );
+      expect(code(endpoint), findsNWidgets(2));
+      expect(sent, isEmpty);
+      await t.tap(
+        find.byKey(const ValueKey('connected-app-card-buttons-allow-confirm')),
+      );
+      await t.pumpAndSettle();
+      expect(sent, [
+        {'action_endpoint': endpoint},
+      ]);
+    });
+
+    testWidgets('an App made here is on by default and switches off after '
+        'asking', (t) async {
+      final a = await open(t, view('on', mode: 'own_server'));
+      expect(
+        find.text(
+          "On by default for an App made in this server. Members' presses on its cards are sent here.",
+        ),
+        findsOne,
+      );
+      var withdrawn = 0;
+      a.routes['DELETE $path/own-server-actions'] = (_) {
+        withdrawn++;
+        return {'ok': true};
+      };
+      final off = find.text('Switch off');
+      await t.ensureVisible(off);
+      await t.tap(off);
+      await t.pumpAndSettle();
+      expect(find.text('Switch off card buttons?'), findsOne);
+      await t.tap(
+        find.byKey(const ValueKey('connected-app-card-buttons-revoke-confirm')),
+      );
+      await t.pumpAndSettle();
+      expect(withdrawn, 1);
+    });
+
+    testWidgets('a changed endpoint is approved in Approve update, never '
+        'allowed again here', (t) async {
+      await open(
+        t,
+        view('endpoint_changed', allowed: 'https://db9.example/old'),
+      );
+      expect(
+        find.text(
+          "The App changed this address. Approve it in Approve update on the App's page; until then its buttons only open links.",
+        ),
+        findsOne,
+      );
+      expect(find.text('Allowed before'), findsOne);
+      expect(find.text('https://db9.example/old'), findsOne);
+      expect(find.text('Revoke'), findsOne);
+      expect(find.text('Allow card buttons to run actions'), findsNothing);
+    });
+  });
 }

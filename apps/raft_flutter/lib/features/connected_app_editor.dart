@@ -17,6 +17,7 @@ import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../platform/content_links.dart';
 import '../platform/file_selection.dart';
+import 'app_card_buttons.dart';
 import 'app_notifications_catalog.dart';
 import 'app_permission_updates.dart';
 import 'app_setup.dart';
@@ -167,6 +168,10 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
   bool webhookSecretCopied = false;
   Timer? shareCopyReset, secretCopyReset;
 
+  /// Card buttons for the App being edited (Web `useOwnServerCardButtons`):
+  /// its section shows once a view is read.
+  CardButtonsLoader? cardButtons;
+
   bool get live => mounted && generation == w.client.generation;
   String get base => '/integrations/clients/${editing?['id']}';
   String tr(String s) => raftText(context, s);
@@ -189,6 +194,11 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
       final cached = readPageSnapshot(w, _notificationsKey(app))?['data'];
       if (cached is Map<String, dynamic>) applyNotifications(cached);
       unawaited(loadNotifications(quiet: cached is Map<String, dynamic>));
+      final id = app['id'];
+      if (id is String) {
+        cardButtons = CardButtonsLoader(w, id)..addListener(refresh);
+        unawaited(cardButtons!.load());
+      }
     }
     for (final c in [
       name,
@@ -214,6 +224,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
   void dispose() {
     shareCopyReset?.cancel();
     secretCopyReset?.cancel();
+    cardButtons?.dispose();
     shareTargetFocus.dispose();
     widget.secret.removeListener(refresh);
     for (final c in [
@@ -956,6 +967,22 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         child: webhookSection(),
       ),
       if (app != null) ...[
+        if ((cardButtons, cardButtons?.read) case (
+          final loader?,
+          final CardButtonsView read,
+        ))
+          RaftAppEditorSection(
+            id: 'card-buttons',
+            title: 'Card buttons',
+            description: '',
+            status: tr(cardButtonsStatus(read)),
+            child: AppCardButtons(
+              loader: loader,
+              frame: CardButtonsFrame.editor,
+              appName: '${app['name'] ?? ''}',
+              serverName: w.server?.name ?? '',
+            ),
+          ),
         RaftAppEditorSection(
           id: 'distribution',
           title: 'Distribution',
