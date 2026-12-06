@@ -70,6 +70,7 @@ import 'activity_row_label.dart' show ActivityRowLookups;
 import 'activity_row_time.dart' show activityRowFormatter;
 import '../data/source_time_formatter.dart' show sourceTimeNow;
 import 'create_task_dialog.dart';
+import 'create_task_channel.dart' show createTaskChannelOptions;
 import 'desktop_navigation_policy.dart' show DesktopContentTarget;
 import 'search_home.dart';
 import 'search_app_results.dart';
@@ -5568,7 +5569,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       );
       return;
     }
-    if (!w.channels.any((c) => raftCanWriteTaskChannel(role, c))) {
+    if (createTaskChannelOptions(w).isEmpty) {
       setState(() => error = 'Join a channel before creating a task.');
       return;
     }

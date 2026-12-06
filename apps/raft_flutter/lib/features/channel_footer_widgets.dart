@@ -2,6 +2,7 @@
 // (Web ChatPanel `ConversationPanelFooter` chain; the state is decided in
 // channel_footer_states.dart, the footer widgets live in raft_ui).
 import 'package:flutter/material.dart';
+import 'package:raft_client/raft_client.dart' show RaftChannel;
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
@@ -59,6 +60,18 @@ Widget? channelFooterReplacement(
   };
 }
 
+/// Web useThreadParentChannel `parentJoined`: whether a reply in a thread of
+/// [parent] needs no join first. A DM, and a Lounge the viewer may post in
+/// (nobody is a member of a Lounge), take replies; a Lounge they may only read
+/// is neither (null: the read-only composer, never a Join); otherwise the
+/// row's membership.
+bool? threadParentTakesReplies(RaftChannel parent) {
+  final lounge = isLoungeChannel(parent);
+  if (parent.type == 'dm' || lounge && parent.canPost) return true;
+  if (lounge) return null;
+  return parent.joined;
+}
+
 /// ThreadPanel's parent-channel policy, shared with the conversation footer
 /// owner rather than retaining conversation state decisions in ChatView.
 Widget? threadFooterReplacement(
@@ -72,7 +85,8 @@ Widget? threadFooterReplacement(
   final parent = w.messageDomain.threadSourceChannel;
   if (parent == null) return null;
   final guest = w.server?.string('role') == 'guest';
-  final joined = parent.joined;
+  final replies = threadParentTakesReplies(parent);
+  final joined = replies == true;
   final guestJoinable = parent.json['guestJoinable'] == true;
   if (guest && !canBoundGuestPost(parent) && (joined || !guestJoinable)) {
     return const RaftChannelBannerFooter(
@@ -91,6 +105,7 @@ Widget? threadFooterReplacement(
     );
   }
   if (joined) return null;
+  if (replies == null) return const RaftChannelReadOnlyComposer();
   return RaftChannelJoinFooter(
     channelName: parent.name,
     label: guest ? 'Join channel' : 'Join channel to reply',

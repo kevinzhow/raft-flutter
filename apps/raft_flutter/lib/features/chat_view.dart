@@ -3540,7 +3540,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                     (thread
                         ? _messages.threadParentMessageId != null &&
                               _messages.threadSourceChannel?.archived != true &&
-                              _messages.threadSourceChannel?.joined == true
+                              switch (_messages.threadSourceChannel) {
+                                final parent? =>
+                                  threadParentTakesReplies(parent) == true,
+                                null => false,
+                              }
                         : w.channel?.archived != true),
                 canSend:
                     !offline &&
