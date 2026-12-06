@@ -725,25 +725,28 @@ class NativeNotificationService extends ChangeNotifier {
   });
 
   /// Removes the live notifications of [conversations] that [match] picks,
-  /// judged when the removal reaches the queue (a later post may replace one).
+  /// judged when the removal reaches the queue: a show queued before it (not
+  /// yet live) is closed too, and a later post may replace one.
   Future<void> _remove(
     List<_LiveKey> conversations,
     bool Function(LiveNotice live) match,
   ) async {
     final epoch = _epoch;
-    if (!conversations.any(_live.containsKey)) return;
     _tail = _tail.then((_) async {
       if (epoch != _epoch || !available) return;
+      var removed = false;
       for (final key in conversations) {
         final live = _live[key];
         if (live == null || !match(live)) continue;
         _live.remove(key);
+        removed = true;
         try {
           await _cancel(live.id);
         } catch (_) {
           /* The OS may be offline; the entry is already forgotten. */
         }
       }
+      if (!removed) return;
       try {
         await _syncSummary();
       } catch (_) {}
