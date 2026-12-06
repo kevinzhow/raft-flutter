@@ -36,8 +36,8 @@ for surface, selector, key, path, trigger in [
      'agentMigration/LastMigration.tsx', None),
     ('working-now', '[data-testid="working-now-list"]', 'working-now',
      'layout/WorkingNowSummary.tsx', 'working-now-summary'),
-    ('forward-toast', '.forward-toast-viewport [data-slot="toast"]', 'raft-toast-top',
-     'message/ForwardToastProvider.tsx', 'forward-toast-trigger'),
+    ('forward-toast', '[data-testid="localized-toast-row"]', 'raft-toast-top',
+     'message/forwardToast.ts', 'forward-toast-trigger'),
 ]:
     for platform, width, height, density in [('desktop', 1280, 900, 1), ('phone', 390, 844, 3)]:
         for suffix, theme in [('brutal', 'brutal-light'), ('elegant-dark', 'elegant-dark')]:

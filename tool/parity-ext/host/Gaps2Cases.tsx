@@ -1,6 +1,6 @@
 import { LastMigration as Gaps2LastMigration } from "../src/components/agentMigration/LastMigration";
 import { WorkingNowPopover as Gaps2WorkingNowPopover } from "../src/components/layout/WorkingNowSummary";
-import { ForwardToastProvider as Gaps2ForwardToastProvider } from "../src/components/message/ForwardToastProvider";
+import Gaps2ToastProvider from "../src/components/LocalizedToastProvider";
 import { forwardToast as gaps2ForwardToast } from "../src/components/message/forwardToast";
 import gaps2Fixture from "virtual:parity-ext/gaps2";
 
@@ -40,7 +40,7 @@ function parityExtGaps2Element() {
     );
   }
   return (
-    <Gaps2ForwardToastProvider>
+    <Gaps2ToastProvider>
       <button
         data-testid="forward-toast-trigger"
         style={{ position: "absolute", top: "50%", left: 24 }}
@@ -50,6 +50,6 @@ function parityExtGaps2Element() {
       >
         Forward
       </button>
-    </Gaps2ForwardToastProvider>
+    </Gaps2ToastProvider>
   );
 }
