@@ -4,13 +4,25 @@ import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'activity_incremental_refresh_test.dart'
-    show activityFixture, activityScroll;
+    show ActivityClient, ActivityWorkspace, activityFixture, activityScroll;
+import 'activity_new_updates_test.dart' show readableRow;
 
 void main() {
+  late ActivityClient client;
+  late ActivityWorkspace workspace;
+  setUp(() async {
+    (client, workspace) = activityFixture();
+    workspace.inbox = [for (final row in workspace.inbox) readableRow(row)];
+    // The workspace's Activity store of a signed-in session judges whether a
+    // live message is unread; under task #396 only that moves a row.
+    await client.login('fixture', 'fixture');
+    client.selectServer('s1');
+    workspace.activityUnread;
+  });
+
   testWidgets('a live Activity update preserves a held bottom bounce', (
     tester,
   ) async {
-    final (client, workspace) = activityFixture();
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
       workspace.dispose();
@@ -69,12 +81,16 @@ void main() {
       expect(page.rows.first['channelId'], 'ch5');
       expect(scroll.position.pixels, closeTo(before, .01));
       expect(scroll.position.outOfRange, isTrue);
-      expect(find.byType(RaftNewUpdatesButton), findsOneWidget);
+      // The move waits for the finger (task #396).
+      expect(find.byType(RaftNewUpdatesButton), findsNothing);
     } finally {
       await gesture.up();
       await tester.pumpAndSettle();
     }
     expect(scroll.position.outOfRange, isFalse);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.byType(RaftNewUpdatesButton), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

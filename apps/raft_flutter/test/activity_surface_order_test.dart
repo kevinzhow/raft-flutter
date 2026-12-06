@@ -206,6 +206,51 @@ void main() {
     expect(order.flush(), isEmpty);
   });
 
+  group('rows that share a time', () {
+    final tied = [
+      _row('a', 40),
+      _row('b', 40, unread: 1),
+      _row('c', 40),
+      _row('d', 40, unread: 1),
+    ];
+
+    test('keep their order when an unread one is listed first', () {
+      _shown(order, tied);
+      expect(_shown(order, [_row('d', 40, unread: 2), ...tied.take(3)]), [
+        'a',
+        'b',
+        'c',
+        'd',
+      ]);
+    });
+
+    test('keep their order under a hold when a moved one is listed first', () {
+      _shown(order, tied);
+      order.holding = true;
+      expect(
+        _shown(order, [_row('c', 45, unread: 1), tied[0], tied[1], tied[3]]),
+        ['a', 'b', 'c', 'd'],
+      );
+      order.holding = false;
+      order.flush();
+      expect(
+        _shown(order, [_row('c', 45, unread: 1), tied[0], tied[1], tied[3]]),
+        ['c', 'a', 'b', 'd'],
+      );
+    });
+
+    test('put a row that moves to their time above them', () {
+      _shown(order, [...tied, _row('e', 30)]);
+      expect(_shown(order, [...tied, _row('e', 40, unread: 1)]), [
+        'e',
+        'a',
+        'b',
+        'c',
+        'd',
+      ]);
+    });
+  });
+
   test('another identity starts over from the server order', () {
     _shown(order, served);
     _shown(order, [served[0], served[1], _row('c', 55, unread: 1), served[3]]);
