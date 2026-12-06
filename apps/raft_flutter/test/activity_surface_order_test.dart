@@ -376,6 +376,30 @@ void main() {
       );
     });
 
+    test('a held move of a row the ledger has read meanwhile is dropped', () {
+      // b read, then unread again under the reader's finger: the move waits.
+      // The last observation before the hold ends is what the cursor meets.
+      Set<String> heldMove({BigInt? Function(String scope)? readThrough}) {
+        final surface = ActivitySurfaceOrder.of(Object())
+          ..bind('alice@s1', viewer: 'alice');
+        _shown(surface, listed);
+        _shown(surface, [listed[0], _seqRow('b', 40, 40)]);
+        surface.holding = true;
+        expect(_shown(surface, [...again]), ['a', 'b']);
+        expect(surface.hasPending, isTrue);
+        _shown(surface, [...again], readThrough: readThrough);
+        surface.holding = false;
+        return surface.flush();
+      }
+
+      expect(heldMove(), {'channel:b'});
+      // Read on another device before the hold ends: the move goes.
+      expect(
+        heldMove(readThrough: (scope) => scope == 'b' ? BigInt.from(41) : null),
+        isEmpty,
+      );
+    });
+
     test('a row read through, then unread again with no activity seq, does '
         'not take the old cursor for its next message', () {
       final a = _seqRow('a', 52, 90);
