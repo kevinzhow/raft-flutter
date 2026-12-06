@@ -35,13 +35,16 @@ void main() {
     required Map<String, Object? Function()> routes,
     AgentDetailTab tab = AgentDetailTab.profile,
     String role = 'owner',
+    Set<String> flags = const {},
   }) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     closed = 0;
-    client = AgentPanelClient()..selectServer('s');
+    client = AgentPanelClient()
+      ..selectServer('s')
+      ..flags.addAll(flags);
     w = _Workspace(client, routes: routes)
       ..server = RaftRecord({
         'id': 's',
@@ -149,5 +152,90 @@ void main() {
     await tester.pump();
     expect(w.jumps, [(_channelId, _messageId)]);
     expect(closed, 1);
+  });
+
+  testWidgets("a Worker timeline's View message leaves the profile for it", (
+    tester,
+  ) async {
+    String ago(int minutes) => DateTime.now()
+        .toUtc()
+        .subtract(Duration(minutes: minutes))
+        .toIso8601String();
+    await open(
+      tester,
+      routes: {
+        ...routes(),
+        '/agents/a/activity-log': () => <Object?>[],
+        '/agents/a/workers': () => {
+          'status': 'known',
+          'ageMs': 0,
+          'stale': false,
+          'digest': 'd1',
+          'workers': <Object?>[],
+        },
+        '/agents/a/workers/recent': () => {
+          'workers': [
+            {
+              'launchId': 'worker-w1-abc',
+              'worker': 'w1',
+              'startedAt': ago(30),
+              'endedAt': ago(5),
+              'reason': 'done',
+            },
+          ],
+        },
+        '/agents/a/workers/worker-w1-abc/timeline': () => {
+          'launchId': 'worker-w1-abc',
+          'events': [
+            {
+              'seq': 1,
+              'kind': 'delivered',
+              'data': {'messageId': 'm1', 'sender': 'human', 'via': 'queued'},
+              'occurredAt': ago(20),
+            },
+            {
+              'seq': 2,
+              'kind': 'delivered',
+              'data': {'messageId': 'm2', 'sender': 'human', 'via': 'queued'},
+              'occurredAt': ago(10),
+            },
+          ],
+        },
+        '/messages/context/m1': () => {
+          'targetMessageId': 'm1',
+          'messages': [
+            {'id': 'm1', 'channelId': 'c1'},
+          ],
+        },
+        '/channels/c1': () => {'id': 'c1', 'type': 'channel'},
+        // A thread reply opens through its parent channel.
+        '/messages/context/m2': () => {
+          'targetMessageId': 'm2',
+          'messages': [
+            {'id': 'm2', 'channelId': 'th1'},
+          ],
+        },
+        '/channels/th1': () => {
+          'id': 'th1',
+          'type': 'thread',
+          'parentChannelId': 'c1',
+          'parentMessageId': 'p1',
+        },
+      },
+      tab: AgentDetailTab.activity,
+      flags: const {'worker_v1'},
+    );
+    await tester.tap(find.byKey(const ValueKey('activity-view-subagents')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('w1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('worker-timeline-message-m1')));
+    await tester.pumpAndSettle();
+    expect(w.jumps, [('c1', 'm1')]);
+    expect(closed, 1);
+    await tester.tap(find.byKey(const ValueKey('worker-timeline-message-m2')));
+    await tester.pumpAndSettle();
+    expect(w.jumps.last, ('c1', 'm2'));
+    expect(closed, 2);
   });
 }

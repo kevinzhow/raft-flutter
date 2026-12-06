@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/raft_location.dart';
 import '../data/workspace_controller.dart';
 import 'agent_activity_summaries.dart' show formatTurnDuration;
 import 'agent_detail_view.dart' show agentTimeFormatter;
@@ -17,16 +18,28 @@ import 'agent_workers.dart';
 import 'agent_workers_view.dart';
 import 'icu_message.dart';
 import 'private_route_guard.dart' show workspaceAuthority;
+import 'task_content_slot.dart' show openTaskFromList;
 import 'worker_observability_text.dart';
 
-/// Web `ViewMessageLink`: finds where the message is read (the viewer's own
-/// permissions) and opens it there; "Message not found" when it cannot.
+/// Web `ViewMessageLink` and `useOpenMessage`: finds where the message is
+/// read (the viewer's own permissions) and opens it there (Web
+/// messagePlace.ts): a task's message in the task over its channel, a thread
+/// reply in its parent channel with the thread open, any other in its
+/// conversation. "Message not found" when it cannot be found. [current]
+/// false (a later click, the timeline closed) opens nothing; [leaveFor]
+/// leaves the profile the timeline is on for the message.
 Future<void> openWorkerMessage(
   BuildContext context,
   WorkspaceController w,
-  String messageId,
-) async {
+  String messageId, {
+  required bool Function() current,
+  Future<void> Function(Future<void> Function() open)? leaveFor,
+}) async {
   final authority = workspaceAuthority(w);
+  final toast = RaftToastHost.maybeOf(context);
+  final notFound = raftText(context, 'Message not found');
+  final wide = !RaftAdaptiveWorkspace.compactOf(context);
+  bool live() => current() && authority == workspaceAuthority(w);
   Map? target;
   try {
     final data = await w.query(
@@ -43,11 +56,68 @@ Future<void> openWorkerMessage(
   }
   if (authority != workspaceAuthority(w)) return;
   final channelId = target?['channelId'], id = target?['id'];
-  if (channelId is String && id is String) {
-    await w.jumpToMessage(channelId, id);
+  if (channelId is! String || id is! String) {
+    toast?.show(notFound, tone: RaftToastRecipeTone.error);
     return;
   }
-  if (context.mounted) showRaftToast(context, 'Message not found');
+  if (!live()) return;
+  // Web `resolveMessagePlace`: a channel or DM in the sidebar answers at
+  // once; any other conversation (a thread's or a task's) is asked for.
+  final known = [
+    ...w.channels,
+    ...w.dms,
+  ].where((c) => c.id == channelId).firstOrNull;
+  Map? conversation;
+  if (known == null || known.type == 'thread' || known.type == 'task') {
+    try {
+      final data = await w.query('/channels/${Uri.encodeComponent(channelId)}');
+      conversation = data is Map ? data : null;
+    } catch (_) {
+      // Opened where it was posted, as before.
+      conversation = null;
+    }
+    if (!live()) return;
+  }
+  final open = switch (conversation) {
+    {
+      'type': 'task',
+      'parentChannelId': final String parent,
+      'taskId': final String task,
+    } =>
+      () => _openTaskMessage(w, parent, task, channelId, id, wide: wide),
+    // jumpToMessage opens a reply through its parent channel in its thread.
+    {'type': 'thread', 'parentChannelId': final String parent} =>
+      () => w.jumpToMessage(parent, id),
+    _ => () => w.jumpToMessage(channelId, id),
+  };
+  await (leaveFor == null ? open() : leaveFor(open));
+}
+
+/// Web `openMessagePlace` `task`: the task's own conversation over the
+/// channel it lives in, at the message (as a Search task hit opens).
+Future<void> _openTaskMessage(
+  WorkspaceController w,
+  String parent,
+  String task,
+  String conversation,
+  String message, {
+  required bool wide,
+}) async {
+  final parentType = [
+    ...w.channels,
+    ...w.dms,
+  ].where((c) => c.id == parent).firstOrNull?.type;
+  if (openTaskFromList(
+    w,
+    {'kind': 'task', 'taskId': task, 'parentChannelId': parent},
+    wide: wide,
+    focusedMessageId: message,
+    // A joint channel's task conversation is resolved by the task itself.
+    conversationId: parentType == 'joint' ? null : conversation,
+    canonicalParentRoute: parentType == 'dm' ? RaftRoute.dm : RaftRoute.channel,
+  )) {
+    await w.resolveConversationChannel(parent);
+  }
 }
 
 /// One timeline item as the view shows it (Web `EventItem`).
@@ -433,6 +503,22 @@ class _AgentWorkerTimelineDetailState extends State<AgentWorkerTimelineDetail> {
     launchId: widget.open.launchId,
   );
 
+  /// Web `useOpenMessage` `latestRef`: only the latest View message opens.
+  int _messageRequest = 0;
+
+  void _openMessage(String messageId) {
+    final request = ++_messageRequest;
+    unawaited(
+      openWorkerMessage(
+        context,
+        widget.controller,
+        messageId,
+        current: () => mounted && request == _messageRequest,
+        leaveFor: widget.panel.leaveFor,
+      ),
+    );
+  }
+
   /// Web `refreshKey`: its live row's state, or its end once known.
   String get _refreshKey =>
       widget.live?.timelineKey ?? 'ended:${widget.ended?.endedAt ?? 'pending'}';
@@ -660,9 +746,7 @@ class _AgentWorkerTimelineDetailState extends State<AgentWorkerTimelineDetail> {
                   RaftTimelineFact.link(
                     raftText(context, 'View message'),
                     key: ValueKey('worker-timeline-message-$id'),
-                    onPressed: () => unawaited(
-                      openWorkerMessage(context, widget.controller, id),
-                    ),
+                    onPressed: () => _openMessage(id),
                   )
                 else
                   RaftTimelineFact(part.text ?? ''),

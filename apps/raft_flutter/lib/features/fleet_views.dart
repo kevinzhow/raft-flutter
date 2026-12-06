@@ -1571,6 +1571,7 @@ class _FleetDetailState extends State<FleetDetail> {
         canArchive: !access.boundedPublic && allowed('deleteAgents'),
         onOpenChannel: (id) => unawaited(openChannel(id)),
         onOpenMessage: (link) => unawaited(openReminderMessage(link)),
+        leaveFor: _leaveFor,
         onOpenComputer: openComputer,
         onOpenCreator: openCreator,
         onMessage: !access.boundedPublic && row['deletedAt'] == null

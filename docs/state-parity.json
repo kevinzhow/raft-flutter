@@ -56540,7 +56540,7 @@
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "W45-07-01",
-        "reason": "Web 1.45 AgentWorkerTimeline View message: finds the message's channel and jumps there, or toasts that it is gone."
+        "reason": "Web 1.45 AgentWorkerTimeline View message (useOpenMessage, messagePlace.ts): opens the message where it is read (a task's in the task over its channel, a thread reply in its thread), only for the latest click, or toasts that it is gone."
       },
       "apps/raft_flutter/lib/features/agent_worker_timeline.dart#method:AgentWorkerTimelineDetail.createState": {
         "role": "entry_composition",
@@ -61185,7 +61185,7 @@
         "owner": "W45-07-01",
         "kind": "surface_factory",
         "mountStatus": "source_reviewed",
-        "reason": "View message on a Worker timeline entry jumps to the message's channel, or shows the shared toast when it is gone; source review and widget test.",
+        "reason": "View message on a Worker timeline entry opens the message where it is read (a task's in the task over its channel), leaving the profile, or shows the shared toast when it is gone; source review and widget tests.",
         "declarationRefs": [
           "apps/raft_flutter/lib/features/agent_worker_timeline.dart#function:openWorkerMessage"
         ]

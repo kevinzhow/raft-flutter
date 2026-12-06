@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
+import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/features/agent_detail_view.dart';
 import 'package:raft_flutter/features/agent_workers.dart';
 import 'package:raft_flutter/features/worker_observability_text.dart';
@@ -711,6 +712,116 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('worker-timeline')), findsNothing);
       expect(find.text('Recently ended'), findsOneWidget);
+    });
+
+    group('View message (useOpenMessage, messagePlace.ts)', () {
+      /// A task message's context and its conversation (`type: task`).
+      Map<String, Object? Function()> taskMessage(
+        String message,
+        String task, {
+        Future<void>? answered,
+      }) => {
+        '/messages/context/$message': () async {
+          await answered;
+          return {
+            'targetMessageId': message,
+            'messages': [
+              {'id': message, 'channelId': 'tc-$task'},
+            ],
+          };
+        },
+        '/channels/tc-$task': () => {
+          'id': 'tc-$task',
+          'type': 'task',
+          'parentChannelId': 'c-eng',
+          'taskId': task,
+        },
+      };
+
+      Future<AgentPanelWorkspace> openTimeline(
+        WidgetTester t,
+        Map<String, Object? Function()> more,
+      ) async {
+        final server = _Server();
+        server.workers = () => _known([]);
+        server.recent = () => {
+          'workers': [ended()],
+        };
+        server.timeline = () => {
+          'launchId': 'worker-w1-abc',
+          'events': [
+            ...events(),
+            _event(8, 'human_waiting', {
+              'messageId': 'm2',
+              'sinceAt': _ago(const Duration(minutes: 9)),
+            }),
+            _event(9, 'handed_to_parent', {
+              'messageId': 'm3',
+              'reason': 'ended',
+            }),
+          ],
+        };
+        server.more = more;
+        final (w, _) = await _open(t, server);
+        await _openWorkers(t);
+        await t.tap(find.text('w1'));
+        await t.pumpAndSettle();
+        return w;
+      }
+
+      Finder link(String id) =>
+          find.byKey(ValueKey('worker-timeline-message-$id'));
+
+      Future<void> view(WidgetTester t, String id) async {
+        await t.ensureVisible(link(id));
+        await t.tap(link(id));
+      }
+
+      testWidgets('a task message opens its task over its channel', (t) async {
+        final w = await openTimeline(t, taskMessage('m1', 't1'));
+        await view(t, 'm1');
+        await t.pumpAndSettle();
+        expect(w.location.route, RaftRoute.channel);
+        expect(w.location.entityId, 'c-eng');
+        expect(w.location.query('task'), 'c-eng:task:t1');
+        expect(w.location.query('taskMsg'), 't1:m1');
+        expect(w.channel?.id, isNot('tc-t1'));
+      });
+
+      testWidgets('only the latest click opens, and none once it closed', (
+        t,
+      ) async {
+        final first = Completer<void>(), slow = Completer<void>();
+        final w = await openTimeline(t, {
+          ...taskMessage('m1', 't1', answered: first.future),
+          ...taskMessage('m2', 't2'),
+          ...taskMessage('m3', 't3', answered: slow.future),
+        });
+        await view(t, 'm1');
+        await t.pump();
+        await view(t, 'm2');
+        await t.pumpAndSettle();
+        expect(w.location.query('task'), 'c-eng:task:t2');
+        first.complete();
+        await t.pumpAndSettle();
+        expect(w.location.query('task'), 'c-eng:task:t2');
+        await view(t, 'm3');
+        await t.pump();
+        await t.tap(find.byKey(const ValueKey('subagent-back')));
+        await t.pumpAndSettle();
+        slow.complete();
+        await t.pumpAndSettle();
+        expect(w.location.query('task'), 'c-eng:task:t2');
+      });
+
+      testWidgets('a message it cannot find says so', (t) async {
+        await openTimeline(t, {
+          '/messages/context/m1': () => {'messages': <Object?>[]},
+        });
+        await view(t, 'm1');
+        await t.pumpAndSettle();
+        expect(find.text('Message not found'), findsOneWidget);
+      });
     });
 
     testWidgets('a live row opens its timeline with Stop; 404 is unavailable', (

@@ -31,6 +31,7 @@ class WorkersPanel {
     required this.parentHandle,
     required this.canStop,
     required this.computerOffline,
+    this.leaveFor,
   });
 
   /// The agent's handle, without `@`: the conversation goes back to it.
@@ -40,15 +41,21 @@ class WorkersPanel {
   final bool canStop;
   final bool computerOffline;
 
+  /// Leaves the profile the view is on for a conversation it opens (a
+  /// timeline's View message); null opens it beneath.
+  final Future<void> Function(Future<void> Function() open)? leaveFor;
+
   @override
   bool operator ==(Object other) =>
       other is WorkersPanel &&
       other.parentHandle == parentHandle &&
       other.canStop == canStop &&
-      other.computerOffline == computerOffline;
+      other.computerOffline == computerOffline &&
+      other.leaveFor == leaveFor;
 
   @override
-  int get hashCode => Object.hash(parentHandle, canStop, computerOffline);
+  int get hashCode =>
+      Object.hash(parentHandle, canStop, computerOffline, leaveFor);
 }
 
 /// The catalog formatter the shared Worker wording takes.

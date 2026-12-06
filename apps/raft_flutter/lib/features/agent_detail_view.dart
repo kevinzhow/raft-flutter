@@ -154,7 +154,13 @@ class AgentDetailActions {
     this.canMigrate = false,
     this.canShowCloudArrival = false,
     this.onReportIssue,
+    this.leaveFor,
   });
+
+  /// Leaves this profile for a conversation the panel opens itself (a Worker
+  /// timeline's View message): a profile slot closes first, a page of its own
+  /// pops after. Null: the conversation opens beneath the profile.
+  final Future<void> Function(Future<void> Function() open)? leaveFor;
 
   /// Keep the Back chevron at md+ (`backButtonVisibility="always"`).
   final bool backAlways;
@@ -341,6 +347,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           parentHandle: '${a['name'] ?? ''}',
           canStop: _canControlRuntime && a['deletedAt'] == null,
           computerOffline: isAgentComputerOffline(a, widget.machines),
+          leaveFor: widget.actions.leaveFor,
         );
 
   /// Web `agentRuntimeControls` for this agent: no Start or Restart / Reset
