@@ -114,14 +114,24 @@ class _ResourceSearchHomeState extends State<ResourceSearchHome> {
     ).viewport;
     final touch = RaftInteraction.of(context).touch;
     if (widget.history.isEmpty && widget.frequent.isEmpty) {
-      // Web `centeredEmptyState`: search.emptyTitle / search.emptyBody.
-      return RaftProductEmptyState(
-        icon: (_, size, color) =>
-            RaftIcon(RaftGlyph.search, size: size, color: color),
-        title: raftText(context, 'Search everything'),
-        description: raftText(
-          context,
-          'Search channels, DMs, people, agents, and message history.',
+      // Web `centeredEmptyState`: search.emptyTitle / search.emptyBody,
+      // centred, and scrolled when large text makes it taller than the page.
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          key: const Key('search-home-empty'),
+          primary: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: RaftProductEmptyState(
+              icon: (_, size, color) =>
+                  RaftIcon(RaftGlyph.search, size: size, color: color),
+              title: raftText(context, 'Search everything'),
+              description: raftText(
+                context,
+                'Search channels, DMs, people, agents, and message history.',
+              ),
+            ),
+          ),
         ),
       );
     }
