@@ -247,6 +247,9 @@ class AgentWorkers extends ChangeNotifier {
   set panelOpen(bool open) {
     if (_panelOpen == open || _disposed) return;
     _panelOpen = open;
+    // Its ages did not move while another view was shown (Web ticks while
+    // the pane is open): judge them now, not at the next tick.
+    if (open) _tickMs = now();
     _syncTimers();
   }
 
@@ -438,6 +441,7 @@ class RecentWorkersReader extends ChangeNotifier {
 
   Future<void> _read() async {
     final seq = ++_seq;
+    final server = w.server?.id, generation = w.client.generation;
     List<RecentWorker> rows;
     try {
       final data = await w.query(
@@ -452,7 +456,12 @@ class RecentWorkersReader extends ChangeNotifier {
     } catch (_) {
       rows = const [];
     }
-    if (_disposed || seq != _seq) return;
+    if (_disposed ||
+        seq != _seq ||
+        server != w.server?.id ||
+        generation != w.client.generation) {
+      return;
+    }
     _workers = rows;
     notifyListeners();
   }
@@ -523,11 +532,17 @@ class WorkerTimelineReader extends ChangeNotifier {
 
   Future<void> _read() async {
     final seq = ++_seq;
+    final server = w.server?.id, generation = w.client.generation;
+    bool current() =>
+        !_disposed &&
+        seq == _seq &&
+        server == w.server?.id &&
+        generation == w.client.generation;
     try {
       final data = await w.query(
         '/agents/$agentId/workers/${Uri.encodeComponent(launchId)}/timeline',
       );
-      if (_disposed || seq != _seq) return;
+      if (!current()) return;
       final list = data is Map ? data['events'] : null;
       events = [
         if (list is List)
@@ -535,7 +550,7 @@ class WorkerTimelineReader extends ChangeNotifier {
       ];
       status = WorkerTimelineStatus.loaded;
     } catch (_) {
-      if (_disposed || seq != _seq) return;
+      if (!current()) return;
       if (status == WorkerTimelineStatus.loaded) return;
       status = WorkerTimelineStatus.unavailable;
     }

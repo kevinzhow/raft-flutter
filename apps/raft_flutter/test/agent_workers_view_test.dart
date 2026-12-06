@@ -389,6 +389,84 @@ void main() {
     });
   });
 
+  group('freshness and fences (agentWorkers.ts)', () {
+    AgentPanelWorkspace workspace({
+      Map<String, Object? Function()> routes = const {},
+      Map<String, Object? Function(Map<String, dynamic>?)> queryRoutes =
+          const {},
+    }) {
+      final client = AgentPanelClient()..selectServer('s');
+      final w = AgentPanelWorkspace(
+        client,
+        routes: routes,
+        queryRoutes: queryRoutes,
+      )..server = RaftRecord({'id': 's', 'name': 'Fixture', 'role': 'owner'});
+      addTearDown(() async {
+        w.dispose();
+        await client.stream.close();
+      });
+      return w;
+    }
+
+    testWidgets('back on the Workers view after a while: stale at once', (
+      t,
+    ) async {
+      var clock = 1000000;
+      final w = workspace(
+        routes: {
+          '/agents/a/workers': () => _known([_row()]),
+        },
+      );
+      final view = AgentWorkers(w: w, agentId: 'a', now: () => clock);
+      await t.pump();
+      expect(view.status, AgentWorkersStatus.known);
+      expect(view.stale, isFalse);
+      // The Overview was shown meanwhile: no freshness tick ran.
+      clock += 70000;
+      view.panelOpen = true;
+      expect(view.stale, isTrue);
+      view.dispose();
+    });
+
+    testWidgets('a recent or timeline read for another server is dropped', (
+      t,
+    ) async {
+      final recent = Completer<Object?>(), timeline = Completer<Object?>();
+      final w = workspace(
+        routes: {
+          '/agents/a/workers/worker-w1-abc/timeline': () => timeline.future,
+        },
+        queryRoutes: {'/agents/a/workers/recent': (_) => recent.future},
+      );
+      final launches = RecentWorkersReader(w: w, agentId: 'a')
+        ..liveChanged(['worker-w1-abc']);
+      final events = WorkerTimelineReader(
+        w: w,
+        agentId: 'a',
+        launchId: 'worker-w1-abc',
+      )..load('k');
+      await t.pump();
+      w.server = RaftRecord({'id': 's2', 'name': 'Other', 'role': 'owner'});
+      recent.complete({
+        'workers': [
+          {
+            'launchId': 'worker-w1-abc',
+            'worker': 'w1',
+            'startedAt': _ago(Duration.zero),
+          },
+        ],
+      });
+      timeline.complete({
+        'events': [_event(1, 'ended', {})],
+      });
+      await t.pump();
+      expect(launches.workers, isNull);
+      expect(events.status, WorkerTimelineStatus.loading);
+      launches.dispose();
+      events.dispose();
+    });
+  });
+
   group('the nudge and reconnect', () {
     testWidgets('a new digest reads again; its own digest, another agent no', (
       t,
