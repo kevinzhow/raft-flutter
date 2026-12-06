@@ -3636,7 +3636,7 @@
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/channel_members.dart",
-     "needle": "/channels/${widget.channel.id}/members"
+     "needle": "/channels/${readUnder.id}/members"
     },
     {
      "file": "apps/raft_flutter/lib/features/channel_members.dart",
