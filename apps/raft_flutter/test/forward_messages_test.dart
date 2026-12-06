@@ -94,6 +94,24 @@ class _Transport implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// The tone glyph the shown toast leads with, or null without one.
+RaftGlyph? _toastGlyph(WidgetTester tester) => tester
+    .widgetList<RaftIcon>(
+      find.descendant(
+        of: find.byType(RaftToast),
+        matching: find.byType(RaftIcon),
+      ),
+    )
+    .map((icon) => icon.glyph)
+    .where(
+      (glyph) => const {
+        RaftGlyph.checkCircle2,
+        RaftGlyph.info,
+        RaftGlyph.alertTriangle,
+      }.contains(glyph),
+    )
+    .firstOrNull;
+
 void main() {
   test('partial receipts keep successes and immutable exact retry payload', () {
     final sources = ['m1'], destinations = ['c1', 'c2'];
@@ -152,7 +170,7 @@ void main() {
     expect(() => a.apply({}), throwsA(isA<RaftApiException>()));
   });
   testWidgets(
-    'ForwardToastProvider keeps a bottom notice while the partial batch retries',
+    'the partial batch notice replaces the last toast in the app toast viewport',
     (tester) async {
       final t = _Transport();
       final client = (await tester.runAsync(() async {
@@ -231,17 +249,16 @@ void main() {
         ),
         findsWidgets,
       );
-      expect(find.byType(RaftToast), findsNWidgets(2));
-      final bottomNotice = find.ancestor(
-        of: find.text('Bottom notice'),
-        matching: find.byType(RaftToast),
-      );
+      // Web 1.45 forwardToast is the app's toast (toastBridge): one viewport,
+      // so the forward notice replaces the earlier one, at the bottom centre.
+      expect(find.byType(RaftToast), findsOneWidget);
+      expect(find.text('Bottom notice'), findsNothing);
       final forwardNotice = find.ancestor(
         of: find.textContaining('1 still needs attention'),
         matching: find.byType(RaftToast),
       );
-      expect(tester.getTopLeft(forwardNotice).dy, lessThan(100));
-      expect(tester.getTopLeft(bottomNotice).dy, greaterThan(100));
+      expect(tester.getCenter(forwardNotice).dy, greaterThan(300));
+      expect(_toastGlyph(tester), RaftGlyph.alertTriangle);
       expect(find.byKey(const Key('toast-close')), findsNothing);
       await tester.tap(find.byKey(const Key('composer-submit')));
       await tester.pump(const Duration(milliseconds: 500));
@@ -264,7 +281,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Forwarded to #c1.'), findsOneWidget);
       final action = find.text('View in chat');
-      final toast = find.byKey(const ValueKey('raft-toast-top'));
+      final toast = find.byKey(const ValueKey('raft-toast'));
+      expect(tester.getCenter(toast).dy, greaterThan(300));
+      expect(_toastGlyph(tester), RaftGlyph.checkCircle2);
       expect(
         tester.getTopRight(toast).dx - tester.getTopRight(action).dx,
         closeTo(16, 1),
@@ -384,4 +403,85 @@ void main() {
       expect(find.text('Open'), findsOneWidget);
     },
   );
+  for (final scale in [1.0, 3.1]) {
+    testWidgets(
+      'the forward success toast on a 360x800 phone stays bottom at ${scale}x',
+      (tester) async {
+        tester.view
+          ..physicalSize = const Size(360, 800)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        // A second write: every destination takes the forward.
+        final t = _Transport()..writes.add({});
+        // The toast's own text scale. The phone Forward page is driven at
+        // 1.0x: its target step does not lay out at 3.1x yet.
+        final textScale = ValueNotifier(1.0);
+        addTearDown(textScale.dispose);
+        final client = (await tester.runAsync(() async {
+          final c = RaftClient(
+            origin: 'https://example.invalid',
+            sessionStore: MemorySessionStore(),
+            transport: Dio()..httpClientAdapter = t,
+          );
+          await c.login('fixture', 'fixture');
+          return c;
+        }))!;
+        client.selectServer('s1');
+        final w = WorkspaceController(client)
+          ..server = RaftRecord({'id': 's1', 'slug': 'demo', 'role': 'owner'});
+        addTearDown(w.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => ValueListenableBuilder(
+              valueListenable: textScale,
+              builder: (context, value, _) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(value)),
+                child: RaftToastHost(child: child!),
+              ),
+            ),
+            theme: raftTheme(),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => forwardMessages(context, w, [
+                    RaftMessage({
+                      'id': 'm1',
+                      'messageType': 'chat',
+                      'channelId': 'source',
+                    }),
+                  ]),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ForwardComposerPage), findsOneWidget);
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Search targets'),
+          'c',
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.tap(find.text('#c1'));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('composer-submit')));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(ForwardComposerPage), findsNothing);
+        textScale.value = scale;
+        await tester.pump();
+        final toast = find.byKey(const ValueKey('raft-toast'));
+        expect(toast, findsOneWidget);
+        expect(tester.getCenter(toast).dy, greaterThan(400));
+        expect(tester.getRect(toast).left, greaterThanOrEqualTo(16));
+        expect(tester.getRect(toast).right, lessThanOrEqualTo(344));
+        expect(_toastGlyph(tester), RaftGlyph.checkCircle2);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }
