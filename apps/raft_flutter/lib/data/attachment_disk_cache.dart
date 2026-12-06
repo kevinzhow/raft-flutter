@@ -979,7 +979,10 @@ _Scan _scanEntries(
           }
           final stat = entity.statSync();
           if (stat.type != FileSystemEntityType.file) continue;
-          if (entity.path.contains(resumeMarker)) {
+          // A partial and its validators; a cached file may hold the marker
+          // in its own name.
+          if (entity.path.endsWith(resumeMarker) ||
+              entity.path.endsWith('$resumeMarker.json')) {
             if (stat.modified.isBefore(resumeCutoff)) entity.deleteSync();
             continue;
           }

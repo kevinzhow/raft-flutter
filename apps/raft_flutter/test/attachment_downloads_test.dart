@@ -476,4 +476,24 @@ void main() {
     expect(await partial.readAsBytes(), _body);
     expect(File('${partial.path}.json').existsSync(), isFalse);
   });
+
+  test('a cached file named like a partial stays in the cache', () async {
+    final root = await Directory.systemTemp.createTemp('raft-dl398-cache');
+    addTearDown(() => root.delete(recursive: true));
+    final key = AttachmentImageStoreKey(
+      identity: AttachmentImageKey.identityOf('https://x.invalid', 'u', 's'),
+      channelId: 'c1',
+      entry: '["n","rev","file"]',
+    );
+    final first = AttachmentDiskCache(() async => root);
+    final held = await first.fetchFile(
+      key,
+      filename: 'notes.raft-resume.txt',
+      download: (destination, _, _) => destination.writeAsBytes([1, 2, 3]),
+    );
+    held!.release();
+    expect(await first.entryCount(), 1);
+    final restarted = AttachmentDiskCache(() async => root);
+    expect(await restarted.entryCount(), 1, reason: 'not taken for a partial');
+  });
 }
