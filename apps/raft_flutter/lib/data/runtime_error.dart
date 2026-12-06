@@ -338,6 +338,10 @@ String? spawnFailureDetailText(
 /// - `credentialHold`: the held notice's reason, only on an idle frame.
 /// - `activityErrorCode`: the error's code (a known one), only on an error.
 /// - `deliveryConsumption` / `wakeCrashLoop`: only on their own detail kind.
+/// Web `runningWorkersOf`: a positive whole count, or null.
+int? runningWorkersOf(Object? value) =>
+    value is int && value > 0 ? value : null;
+
 Map<String, dynamic> activityStatusCarriers({
   required Object? activity,
   required String detailKind,
@@ -371,5 +375,9 @@ Map<String, dynamic> activityStatusCarriers({
     'wakeCrashLoop': detailKind == 'wake_crash_loop_blocked'
         ? carrier('wakeCrashLoop')
         : null,
+    // Any frame (and the coarse state) states these; one without them means
+    // none: the daemon's delivery hold, and how many of its Workers work.
+    'deliveryHold': carrier('deliveryHold'),
+    'runningWorkers': runningWorkersOf(payload['runningWorkers']),
   };
 }

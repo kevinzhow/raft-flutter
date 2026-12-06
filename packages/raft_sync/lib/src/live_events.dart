@@ -109,9 +109,18 @@ class AgentActivityStateEvent extends LiveEvent {
     this.state,
     this.timestamp,
     this.serverSeq,
+    this.runningWorkers,
+    this.deliveryHold,
   });
   static const name = 'agent:activity_state';
   final String agentId, activity;
+
+  /// How many of its Workers are working, as sent (the reader validates it);
+  /// absent: none.
+  final Object? runningWorkers;
+
+  /// The daemon's delivery hold; absent: not held.
+  final Map<String, dynamic>? deliveryHold;
 
   /// offline / online / busy / error.
   final String? state;
@@ -129,6 +138,10 @@ class AgentActivityStateEvent extends LiveEvent {
       state: state is String ? state : null,
       timestamp: ts is num ? ts.toInt() : null,
       serverSeq: seq is num ? seq.toInt() : null,
+      runningWorkers: payload['runningWorkers'],
+      deliveryHold: payload['deliveryHold'] is Map
+          ? Map<String, dynamic>.from(payload['deliveryHold'] as Map)
+          : null,
     );
   }
 }

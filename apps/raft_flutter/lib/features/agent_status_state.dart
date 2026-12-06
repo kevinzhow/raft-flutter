@@ -372,7 +372,13 @@ class AgentStatusInput {
     this.spawnFailureText,
     this.readiness,
     this.machineRuntimes,
+    this.runningWorkers,
+    this.workersPresenceOnly = false,
   });
+
+  /// The display state's running Workers (`AgentAmbientDisplay.runningWorkers`).
+  final int? runningWorkers;
+  final bool workersPresenceOnly;
 
   /// The agent row's readiness (null from a server that does not send it).
   final Map? readiness;
@@ -490,6 +496,19 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
   // Held or not, it cannot run until someone acts: the error light. The reason
   // is a detail of the error, for the viewers who see details only.
   final chipActivity = credentialReason != null ? 'error' : i.activity;
+  // Online, its Workers working: busy, "Working through a Worker" (nothing
+  // above holds it).
+  final workers = chipActivity == 'online' ? i.runningWorkers : null;
+  if (workers != null) {
+    return AgentStatusChip(
+      text: runningWorkersDescriptor(
+        workers,
+        presenceOnly: i.workersPresenceOnly,
+      ),
+      tone: AgentChipTone.busy,
+      light: AgentChipLight.busy,
+    );
+  }
   final text = credentialReason != null
       ? (i.showDetail
             ? credentialInvalidDescriptor(

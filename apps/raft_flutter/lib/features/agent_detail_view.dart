@@ -317,6 +317,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     a,
     live: widget.liveActivity,
     now: (widget.clock ?? DateTime.now)(),
+    viewerServerId: widget.controller.server?.id,
   );
   String get activity => _display.activity;
   bool get online => activity != 'offline';
@@ -993,6 +994,8 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     return resolveAgentStatusChip(
       AgentStatusInput(
         row: a,
+        runningWorkers: display.runningWorkers,
+        workersPresenceOnly: display.workersPresenceOnly,
         activity: display.activity,
         detailKind: display.detailKind,
         detail: display.detail,

@@ -25,7 +25,9 @@ import 'fleet_views.dart';
 import 'managed_agent_launcher.dart';
 import 'member_profile_view.dart';
 import 'agent_metadata_catalog.dart' show sourceAgentActivities;
+import 'agent_avatar_projection.dart' show agentAvatarActivity;
 import 'agent_metadata_projection.dart';
+import 'agent_profile_rules.dart' show isBoundedPublicAgent;
 import 'resource_cards.dart' show resourceRelativeTime;
 
 /// Web `isLocalMember`: a roster row belongs to this server unless it names
@@ -49,6 +51,7 @@ AgentAmbientDisplay channelMemberAgentDisplay(
   Map<String, dynamic> roster, {
   Map? directory,
   DateTime? now,
+  String? viewerServerId,
 }) {
   final row = <String, dynamic>{
     ...roster,
@@ -61,7 +64,7 @@ AgentAmbientDisplay channelMemberAgentDisplay(
   final live =
       sourceAgentActivities.contains(activity) &&
       !(status == 'stopped' && !external && activity == 'offline');
-  return resolveAgentAmbientDisplay(
+  final display = resolveAgentAmbientDisplay(
     identity: AgentPresentationIdentity(
       id: '${row['id']}',
       status: status,
@@ -75,18 +78,15 @@ AgentAmbientDisplay channelMemberAgentDisplay(
     now: now ?? DateTime.now(),
     current: live ? agentRowActivity(row) : null,
   );
+  return withRunningWorkers(
+    display,
+    row,
+    presenceOnly: isBoundedPublicAgent(row, viewerServerId),
+  );
 }
 
 RaftAvatarPresence channelMemberDisplayPresence(AgentAmbientDisplay display) =>
-    RaftAvatarPresence(
-      activity: switch (display.activity) {
-        'thinking' => RaftAvatarActivity.thinking,
-        'working' => RaftAvatarActivity.working,
-        'error' => RaftAvatarActivity.error,
-        'offline' => RaftAvatarActivity.offline,
-        _ => RaftAvatarActivity.online,
-      },
-    );
+    RaftAvatarPresence(activity: agentAvatarActivity(display));
 
 /// Agent activity for the compact-list badge: the live directory row over the
 /// roster snapshot, else `agentStatusFallbackActivity(status)`.
@@ -695,6 +695,7 @@ class _ChannelMembersState extends State<ChannelMembers> {
           ? channelMemberAgentDisplay(
               m,
               directory: w.services.entityDirectory.agent(id),
+              viewerServerId: w.server?.id,
             )
           : null;
       final presence = display == null
