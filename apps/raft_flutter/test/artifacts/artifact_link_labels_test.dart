@@ -129,7 +129,6 @@ void main() {
             operatingSystem: 'android',
             voiceOver: voiceOver,
             hostScript: () async => '/* host */',
-            save: (_, name, _) async => '/tmp/$name',
             openExternal: (_) async => true,
           ),
         ),
