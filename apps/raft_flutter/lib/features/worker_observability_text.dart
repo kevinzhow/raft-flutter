@@ -1,6 +1,6 @@
 // Worker observability wording (Web 1.45
-// components/agent/workerObservabilityText.ts): a Worker's spans and the
-// conversation's line. The words are catalog entries; [translate] formats a
+// components/agent/workerObservabilityText.ts): a Worker's spans, why it
+// ended and the conversation's line. The words are catalog entries; [translate] formats a
 // catalog source with its values (raftFormat in the app).
 import 'conversation_worker_state.dart';
 
@@ -31,6 +31,37 @@ String workerSpan(int ms, {required WorkerTranslate translate}) {
     'hours': hours % 24,
   });
 }
+
+/// Why a Worker ended, in the ended record's words (Web
+/// `formatWorkerEndReason`): `finished`, `paused, waiting on @x`, `stopped by
+/// @x`, … [stoppedBy] and [waitingOn] are handles without `@`. Null for a
+/// reason this client does not know.
+String? workerEndReason(
+  String reason,
+  String parentHandle, {
+  required WorkerTranslate translate,
+  String? stoppedBy,
+  String? waitingOn,
+}) => switch (reason) {
+  'done' => translate('finished', const {}),
+  'expired' => translate('expired', const {}),
+  'stopped_by_person' || 'stopped_by' =>
+    stoppedBy != null
+        ? translate('stopped by @{person}', {'person': stoppedBy})
+        : translate('stopped by a person', const {}),
+  'stopped' => translate('stopped by @{parent}', {'parent': parentHandle}),
+  'waiting_on' =>
+    waitingOn != null
+        ? translate('paused, waiting on @{person}', {'person': waitingOn})
+        : translate('paused, waiting on someone else', const {}),
+  'parent_restarted' => translate('@{parent} restarted', {
+    'parent': parentHandle,
+  }),
+  'daemon_shutdown' => translate('the Computer shut down', const {}),
+  'start_failed' => translate("it couldn't start", const {}),
+  'exited' || 'turn_failed' => translate('it hit an error', const {}),
+  _ => null,
+};
 
 /// Where a line's warning ink goes: none, its tail, or the whole line (a
 /// hand-back still waiting).
