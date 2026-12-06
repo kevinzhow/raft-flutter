@@ -111,6 +111,20 @@ void main() {
     expect(key('computer-section-migrate'), findsNothing);
   });
 
+  testWidgets('the warning banner leads with an alert triangle (Web '
+      'withIcon, <TriangleAlert />)', (t) async {
+    await mount(t);
+    expect(
+      find.descendant(
+        of: key('computer-revoked-banner'),
+        matching: find.byWidgetPredicate(
+          (w) => w is RaftIcon && w.glyph == RaftGlyph.triangleAlert,
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('every viewer sees it, and a cause the page does not know says '
       'only that the key was revoked', (t) async {
     await mount(

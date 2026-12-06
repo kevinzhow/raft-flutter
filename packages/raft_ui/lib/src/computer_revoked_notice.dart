@@ -63,6 +63,8 @@ class RaftComputerRevokedNotice extends StatelessWidget {
           description: data.cause,
           size: RaftBannerRecipeSize.sm,
           titleGap: 4,
+          // `withIcon` + `<TriangleAlert />`.
+          glyph: RaftGlyph.triangleAlert,
         ),
         Column(
           key: const ValueKey('computer-revoked-recovery'),
