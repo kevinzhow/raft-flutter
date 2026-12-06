@@ -2,9 +2,13 @@
 // InstalledAppPrivacy.tsx, appPrivacyLines.ts, App detail v6). The installed
 // detail is driven over a fake HTTP transport, so the lines come from the
 // installation as the server reads it.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/installed_app_privacy.dart';
+import 'package:raft_flutter/features/management_support.dart'
+    show pageIdentity, writePageSnapshot;
 import 'package:raft_flutter/features/integrations_views.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -231,57 +235,100 @@ void main() {
 
   testWidgets('the installed detail shows it, from the installation as the '
       'server reads it', (t) async {
-    t.view.physicalSize = const Size(1280, 2400);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final (w, a) = (await t.runAsync(() => integFixture('owner')))!;
-    addTearDown(w.dispose);
-    a.routes['GET /integrations/marketplace'] = (_) => [
-      {
-        'id': 'app1',
-        'clientId': 'client_app1',
-        'name': 'Acme',
-        'description': 'desc',
-        'category': 'Developer Tools',
-        'publisherName': 'Labs',
-        'homepageUrl': 'https://example.com',
-        'returnUrl': 'https://example.com/cb',
-        'allowedScopes': ['openid', 'profile'],
-        'installedAt': '2026-12-01T00:00:00.000Z',
-        'installationId': 'inst1',
-        'privateShared': false,
-        'publishStatus': 'published',
-        'appNotificationGroups': <String>[],
-        'appNotificationEvents': <String>[],
-        'dataAccessSummary': 'Keeps nothing.',
-      },
-    ];
-    a.routes['GET /integrations/clients'] = (_) => <dynamic>[];
-    a.routes['GET /integrations/overview'] = (_) => <dynamic>[];
-    a.routes['GET /integrations/marketplace/app1/install/app-notifications'] =
-        (_) => {
-          'requested_groups': <String>[],
-          'approved_groups': ['server'],
-          'approved_scopes': ['openid', 'profile'],
-          'subscribed_events': <String>[],
-          'effective_groups': ['server'],
-          'effective_events': <String>[],
-          'app_review_pending': false,
-          'approval_required': false,
-        };
-    await t.pumpWidget(integHost(IntegrationsView(controller: w)));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const ValueKey('connected-app-item-app1')));
-    await t.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('connected-app-installed-detail')),
-      findsOne,
-    );
+    await _openInstalled(t);
     expect(find.text('What it can see in Raft'), findsOne);
     expect(find.text('Your name and avatar'), findsOne);
     expect(find.text('The server and members’ roles'), findsOne);
     expect(find.text('Keeps nothing.'), findsOne);
   });
+
+  testWidgets('a revisit shows it from the installation last read, on the '
+      'first frame and when reading it again fails', (t) async {
+    final read = Completer<Object?>();
+    await _openInstalled(
+      t,
+      cached: true,
+      installation: () => read.future,
+      settle: false,
+    );
+    expect(find.text('What it can see in Raft'), findsOne);
+    expect(find.text('Your name and avatar'), findsOne);
+    read.complete(const IntegReply(500, {'error': 'boom'}));
+    await t.pumpAndSettle();
+    expect(find.text('What it can see in Raft'), findsOne);
+    expect(find.text('The server and members’ roles'), findsOne);
+  });
+}
+
+const _installation = {
+  'requested_groups': <String>[],
+  'approved_groups': ['server'],
+  'approved_scopes': ['openid', 'profile'],
+  'subscribed_events': <String>[],
+  'effective_groups': ['server'],
+  'effective_events': <String>[],
+  'app_review_pending': false,
+  'approval_required': false,
+};
+
+/// Opens app1's installed detail; [cached]: the installation was read on an
+/// earlier visit. [installation] answers each read of it now.
+Future<void> _openInstalled(
+  WidgetTester t, {
+  bool cached = false,
+  FutureOr<Object?> Function()? installation,
+  bool settle = true,
+}) async {
+  t.view.physicalSize = const Size(1280, 2400);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  final (w, a) = (await t.runAsync(() => integFixture('owner')))!;
+  addTearDown(w.dispose);
+  a.routes['GET /integrations/marketplace'] = (_) => [
+    {
+      'id': 'app1',
+      'clientId': 'client_app1',
+      'name': 'Acme',
+      'description': 'desc',
+      'category': 'Developer Tools',
+      'publisherName': 'Labs',
+      'homepageUrl': 'https://example.com',
+      'returnUrl': 'https://example.com/cb',
+      'allowedScopes': ['openid', 'profile'],
+      'installedAt': '2026-12-01T00:00:00.000Z',
+      'installationId': 'inst1',
+      'privateShared': false,
+      'publishStatus': 'published',
+      'appNotificationGroups': <String>[],
+      'appNotificationEvents': <String>[],
+      'dataAccessSummary': 'Keeps nothing.',
+    },
+  ];
+  a.routes['GET /integrations/clients'] = (_) => <dynamic>[];
+  a.routes['GET /integrations/overview'] = (_) => <dynamic>[];
+  a.routes['GET /integrations/marketplace/app1/install/app-notifications'] = (
+    _,
+  ) => installation?.call() ?? _installation;
+  if (cached) {
+    writePageSnapshot(w, 'integrations:installed:app1', pageIdentity(w), {
+      'state': _installation,
+      'textConsent': false,
+    });
+  }
+  await t.pumpWidget(integHost(IntegrationsView(controller: w)));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const ValueKey('connected-app-item-app1')));
+  if (settle) {
+    await t.pumpAndSettle();
+  } else {
+    // The detail's first frame, and its dialog's way in.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+  }
+  expect(
+    find.byKey(const ValueKey('connected-app-installed-detail')),
+    findsOne,
+  );
 }

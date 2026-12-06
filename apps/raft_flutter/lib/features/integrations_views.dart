@@ -1262,7 +1262,14 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     final source = authority;
     setState(appActionNotice.clear);
     final modalError = CauseNotice(scope: () => authority);
-    InstalledAppAccess? installAccess;
+    // A revisit has what it can see from the installation last read, until
+    // (or unless) reading it again lands.
+    final lastRead = canManage
+        ? InstalledAppPermissions.lastRead(w, app.id)
+        : null;
+    var installAccess = lastRead == null
+        ? null
+        : InstalledAppAccess.of(lastRead);
     // Approve update and the card buttons settle each other: each change
     // reads the other again (Web `installedReads`).
     var permissionReads = 0, cardButtonReads = 0;

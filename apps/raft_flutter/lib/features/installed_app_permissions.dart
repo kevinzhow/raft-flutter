@@ -47,6 +47,18 @@ class InstalledAppPermissions extends StatefulWidget {
   @override
   State<InstalledAppPermissions> createState() =>
       _InstalledAppPermissionsState();
+
+  /// The installation as last read on this page ([clientId]'s), which a
+  /// revisit paints first; null before any read.
+  static Map<String, dynamic>? lastRead(
+    WorkspaceController controller,
+    String clientId,
+  ) =>
+      readPageSnapshot(controller, _snapshotKeyOf(clientId))?['state']
+          as Map<String, dynamic>?;
+
+  static String _snapshotKeyOf(String clientId) =>
+      'integrations:installed:$clientId';
 }
 
 class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
@@ -59,15 +71,17 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   int _seq = 0;
   String get path =>
       '/integrations/marketplace/${widget.clientId}/install/app-notifications';
-  String get _snapshotKey => 'integrations:installed:${widget.clientId}';
+  String get _snapshotKey =>
+      InstalledAppPermissions._snapshotKeyOf(widget.clientId);
 
   @override
   void initState() {
     super.initState();
     // A revisit paints the last accepted columns and revalidates in place.
-    state =
-        readPageSnapshot(widget.controller, _snapshotKey)?['state']
-            as Map<String, dynamic>?;
+    state = InstalledAppPermissions.lastRead(
+      widget.controller,
+      widget.clientId,
+    );
     textConsent =
         readPageSnapshot(widget.controller, _snapshotKey)?['textConsent'] ==
         true;
