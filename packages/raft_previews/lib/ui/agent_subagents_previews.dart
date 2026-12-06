@@ -193,41 +193,52 @@ Widget workerTimelinePreview() => Column(
         onPressed: () {},
       ),
     ),
-    const RaftSubagentFacts(
-      entries: [
-        RaftDescriptionEntry('Handled conversation', '#eng:#7'),
-        RaftDescriptionEntry('Model', 'claude-opus-5-5'),
-        RaftDescriptionEntry('Time', '25m · 2 turns'),
-      ],
-    ),
-    const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: RaftTimelineSm(
-        entries: [
-          RaftTimelineEntry(
-            status: null,
-            title: 'Handed out by @alpha',
-            meta: '9:12:07 AM',
-          ),
-          RaftTimelineEntry(
-            status: null,
-            variant: RaftTimelineVariant.success,
-            title: 'Turn 1 · 1m 5s · 3 tool calls',
-            meta: '9:14:12 AM',
-          ),
-          RaftTimelineEntry(
-            status: null,
-            variant: RaftTimelineVariant.warning,
-            title: 'No activity for 12m',
-            meta: '9:30:00 AM',
-          ),
-          RaftTimelineEntry(
-            status: null,
-            variant: RaftTimelineVariant.information,
-            title: 'Turn 2 · running',
-            meta: '9:31:40 AM',
-          ),
-        ],
+    // Like AgentWorkerTimelineDetail: the head stays, the facts and the
+    // timeline scroll under it.
+    const Expanded(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            RaftSubagentFacts(
+              entries: [
+                RaftDescriptionEntry('Handled conversation', '#eng:#7'),
+                RaftDescriptionEntry('Model', 'claude-opus-5-5'),
+                RaftDescriptionEntry('Time', '25m · 2 turns'),
+              ],
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: RaftTimelineSm(
+                entries: [
+                  RaftTimelineEntry(
+                    status: null,
+                    title: 'Handed out by @alpha',
+                    meta: '9:12:07 AM',
+                  ),
+                  RaftTimelineEntry(
+                    status: null,
+                    variant: RaftTimelineVariant.success,
+                    title: 'Turn 1 · 1m 5s · 3 tool calls',
+                    meta: '9:14:12 AM',
+                  ),
+                  RaftTimelineEntry(
+                    status: null,
+                    variant: RaftTimelineVariant.warning,
+                    title: 'No activity for 12m',
+                    meta: '9:30:00 AM',
+                  ),
+                  RaftTimelineEntry(
+                    status: null,
+                    variant: RaftTimelineVariant.information,
+                    title: 'Turn 2 · running',
+                    meta: '9:31:40 AM',
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   ],
