@@ -22,6 +22,7 @@ import 'agent_metadata_projection.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'computer_delete_dialog.dart';
+import 'computer_handover.dart';
 import 'computer_owner.dart';
 import 'computer_proc_jobs.dart';
 import 'computer_worker_runtimes.dart';
@@ -331,12 +332,19 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     bulkScope = pageIdentity(w);
     _scheduleReceipt();
     _watchProcJobs();
+    _watchHandover();
   }
 
   late ModelLabelCatalogStore modelLabels;
   late ComputerProcJobs procJobs = ComputerProcJobs(w)..addListener(_changed);
   void _watchProcJobs() =>
       procJobs.watch(serverId: serverId, machineId: id, online: online);
+  late ComputerHandover handover = ComputerHandover(w)..addListener(_changed);
+  void _watchHandover() => handover.watch(
+    serverId: serverId,
+    machineId: id,
+    isComputer: m['isComputer'] == true,
+  );
 
   @override
   void didUpdateWidget(ComputerDetailPanel old) {
@@ -351,8 +359,11 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
       modelLabels = ModelLabelCatalogStore.of(w)..addListener(_changed);
       procJobs.dispose();
       procJobs = ComputerProcJobs(w)..addListener(_changed);
+      handover.dispose();
+      handover = ComputerHandover(w)..addListener(_changed);
     }
     _watchProcJobs();
+    _watchHandover();
     if (pageIdentity(w) != bulkScope || !identical(old.controller, w)) {
       bulkScope = pageIdentity(w);
     }
@@ -369,6 +380,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     w.removeListener(_authorityChanged);
     modelLabels.removeListener(_changed);
     procJobs.dispose();
+    handover.dispose();
     receiptTimer.cancel();
     graceTimer.cancel();
     super.dispose();
@@ -1061,6 +1073,11 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
   @override
   Widget build(BuildContext context) => RaftComputerDetailView(
     agentNotice: _modelNotice(),
+    creatorAction: computerHandoverButton(context, w, m, handover),
+    infoNotice:
+        m['isComputer'] == true && computerHandoverHasNotice(handover.state)
+        ? ComputerHandoverNotice(controller: w, handover: handover)
+        : null,
     afterInfo: ComputerWorkerRuntimesSection(controller: w, machine: m),
     agentFooter: (agentId) => procJobsRow(
       jobs: procJobs,

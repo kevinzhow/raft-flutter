@@ -2,16 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/features/computer_handover.dart';
 import 'package:raft_flutter/features/computer_proc_jobs.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import 'close_dialogs_test.dart' show anyX, openFromButton;
+import 'close_dialogs_test.dart' show anyX, inWorkspace, openFromButton;
 import 'support/close_registry_computer_detail.dart';
 import 'support/close_runner.dart';
 import 'support/close_surface.dart';
 
 /// The Computer page's W45 domain 7 dialogs (Web MachineAgentProcJobs'
-/// Stop confirmation): Esc, the X, a press on the overlay and the system back.
+/// Stop confirmation, HandOverComputerDialog): Esc, the X, a press on the
+/// overlay, the system back and, for the phone sheet, a drag down.
 /// They have their own file so the six `close_dialogs` parts keep their deal.
 void main() {
   final harness = <String, OpenSurface>{
@@ -35,6 +37,19 @@ void main() {
         scrim: const Offset(6, 6),
       );
     },
+    'hand-over-computer-dialog': (t, size) => inWorkspace(
+      t,
+      size,
+      RaftFormDialog,
+      (context, w) => unawaited(
+        showHandOverComputerDialog(context, w, const {
+          'id': 'm1',
+          'name': 'Studio Mac',
+          'isComputer': true,
+          'creator': {'id': 'erin', 'name': 'erin'},
+        }, handOver: (_) async {}),
+      ),
+    ),
   };
   registerCloseTests(computerDetailSurfaces, harness);
 }

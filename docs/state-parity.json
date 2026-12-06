@@ -3178,6 +3178,39 @@
           "justification": "Web 1.45 WorkerRuntimeRow puts the switch back when the server refuses (setMachineWorkerRuntimes) and says why under its row (ImmediateSaveStatus), else \"Couldn't change {runtime} for Workers. Try again.\". Flutter does the same (computer_worker_runtimes.dart, widget-tested in computer_worker_runtimes_test.dart); no visual parity case yet.",
           "size": "S",
           "gapKind": "case-missing"
+        },
+        {
+          "state": "partial",
+          "variant": "Computer handover pending: to someone else (Cancel handover) / to you (Decline)",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 ComputerHandoverNotice shows an info banner under the Computer's details while a handover is pending: \"Handing over to {name}\" with until when, or \"Handing over to you\" with the command to run, and Cancel handover or Decline when canCancel. Flutter shows the same (computer_handover.dart, widget-tested in computer_handover_test.dart); no visual parity case yet because the shared fixtures answer no handover read.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "error",
+          "variant": "Computer handover refused (dialog failure banner) or cancel refused (toast)",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 HandOverComputerDialog keeps the dialog open with \"Couldn't hand over this Computer. Check who you chose and try again.\" and reads the handover again; a refused cancel toasts \"Couldn't cancel the handover. Try again.\". Flutter does the same (computer_handover.dart, widget-tested in computer_handover_test.dart); no visual parity case yet.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "partial",
+          "variant": "Computer handover: below the handover version (upgrade first in place of Hand over)",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 hides Hand over below the minimum Computer version and ComputerHandoverNotice says \"Upgrade this Computer first: handing it over needs Raft Computer {version} or later.\" for those who may hand it over. Flutter does the same (computer_handover.dart, widget-tested); no visual parity case yet.",
+          "size": "S",
+          "gapKind": "case-missing"
         }
       ]
     },
@@ -6445,6 +6478,103 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/computer_handover.dart#class:ComputerHandoverNotice": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-07-06",
+        "reason": "Web 1.45 ComputerHandoverNotice: under the Computer's details, the pending handover with Cancel handover or Decline, or upgrade this Computer first."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#class:_ComputerHandoverNoticeState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-07-06",
+        "reason": "Holds the Cancel handover / Decline busy state and toasts a refused cancel."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#method:ComputerHandoverNotice.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "W45-07-06",
+        "reason": "Creates the notice's state."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#method:_ComputerHandoverNoticeState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-07-06",
+        "reason": "An info banner with at most one button: the pending handover, or upgrade first."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#method:_ComputerHandoverNoticeState._cancel": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "W45-07-06",
+        "reason": "The banner's Cancel handover / Decline: a refusal shows \"Couldn't cancel the handover. Try again.\" through the shared showRaftToast (no toast family yet)."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#class:_HandOverDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "combobox",
+          "banner"
+        ],
+        "owner": "W45-07-06",
+        "reason": "Web 1.45 HandOverComputerDialog: Hand over this Computer to an owner or admin other than who attached it."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#class:_HandOverDialogState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "combobox",
+          "banner"
+        ],
+        "owner": "W45-07-06",
+        "reason": "Holds the chosen person and follows the member directory."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#method:_HandOverDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-07-06",
+        "reason": "Creates the dialog's state."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#method:_HandOverDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "combobox",
+          "banner"
+        ],
+        "owner": "W45-07-06",
+        "reason": "The form dialog: the Computer's name, the person combobox, the how / registrant info banners, the sign-ins warning and the failure banner."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#function:computerHandoverButton": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-07-06",
+        "reason": "Web 1.45 ComputerHandoverButton: Hand over beside who attached it, for those the server lets designate, not below the handover version."
+      },
+      "apps/raft_flutter/lib/features/computer_handover.dart#function:showHandOverComputerDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-07-06",
+        "reason": "Opens HandOverComputerDialog through showRaftForm: a dialog, a sheet on a phone (as Transfer owner)."
+      },
       "apps/raft_flutter/lib/features/computer_worker_runtimes.dart#class:ComputerWorkerRuntimesSection": {
         "role": "entry_composition",
         "familyRefs": [
@@ -57235,6 +57365,24 @@
       }
     },
     "entries": {
+      "surface:apps/raft_flutter/lib/features/computer_handover.dart#function:showHandOverComputerDialog": {
+        "owner": "W45-07-06",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Hand over beside Attached by on the Computer page mounts the dialog; source review, computer_handover_test.dart and close_computer_detail_dialogs_test.dart.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/computer_handover.dart#function:showHandOverComputerDialog"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/computer_handover.dart#method:_ComputerHandoverNoticeState._cancel": {
+        "owner": "W45-07-06",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "A refused Cancel handover / Decline shows the warning toast; source review and computer_handover_test.dart.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/computer_handover.dart#method:_ComputerHandoverNoticeState._cancel"
+        ]
+      },
       "surface:apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:showProcJobStopDialog": {
         "owner": "W45-07-04",
         "kind": "surface_factory",

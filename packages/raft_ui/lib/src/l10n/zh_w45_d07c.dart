@@ -36,4 +36,27 @@ const Map<String, String> zhCatalogW45D07C = {
       "这台 Computer 是公共的：此服务器的任何成员都可以更改此项。",
   "Couldn’t change {runtime} for Workers. Try again.":
       "没能为 Worker 打开或关闭 {runtime}，请重试。",
+  // W45-07-06: hand a Computer over (machine.handover.*).
+  "Hand over": "更换授权人",
+  "Hand over this Computer": "更换这台 Computer 的授权人",
+  "Hand over to": "新授权人",
+  "Choose an owner or admin": "选择一位所有者或管理员",
+  "No owner or admin matches": "没有匹配的所有者或管理员",
+  "It will be attached by them once they run raft-computer handover accept /{slug} on that machine and sign in with their own account, within 24 hours. Until then, nothing changes.": "对方要在 24 小时内到那台机器上运行 raft-computer handover accept /{slug}，并用自己的账号登录，之后才成为它的授权人。在那之前什么都不会变。",
+  "Your Claude and Codex sign-ins on {computer} stay in use there after the handover: sign out of them on that machine.":
+      "交接后，你在 {computer} 上的 Claude 和 Codex 登录仍会被使用：请到那台机器上退出登录。",
+  "{name}'s Claude and Codex sign-ins on {computer} stay in use there after the handover. Raft tells {name} to sign out of them on that machine.": "交接后，{name} 在 {computer} 上的 Claude 和 Codex 登录仍会被使用。Raft 会提醒 {name} 到那台机器上退出登录。",
+  "This machine is registered to the person who attached it, so it becomes registered to the new person too: they can then delete this Computer, they hold adoption rights on it, its old machine key, if it had one, is retired and stays refused, it appears in their legacy machines list, and they are the person named to ask when someone can't view an agent's context on it.": "这台机器登记在授权人名下，所以也会转到新授权人名下：之后对方可以删除这台 Computer，拥有它的接入权，它的旧机器密钥（如果有）会被停用并一直拒绝；它会出现在对方的旧机器列表里；有人看不了它上面 Agent 的上下文时，会被告知去问对方。",
+  "Handing over…": "正在更换授权人…",
+  "Couldn't hand over this Computer. Check who you chose and try again.":
+      "没能更换授权人。请检查你选的人后再试一次。",
+  "Handing over to {name}": "正在交给 {name}",
+  "Handing over to you": "正在交给你",
+  "{name} has until {expires} to sign in on this machine; then it is attached by them.":
+      "{name} 在 {expires} 前到这台机器上登录后，就会成为它的授权人。",
+  "To take it over, run raft-computer handover accept /{slug} on this machine and sign in with your account by {expires}. Then switch its Claude and Codex sign-ins to your own.": "要接手，请在 {expires} 前到这台机器上运行 raft-computer handover accept /{slug} 并用你的账号登录。之后把它的 Claude 和 Codex 登录换成你自己的。",
+  "Cancel handover": "取消更换",
+  "Couldn't cancel the handover. Try again.": "没能取消更换。请再试一次。",
+  "Upgrade this Computer first: handing it over needs Raft Computer {version} or later.":
+      "请先升级这台 Computer：更换授权人需要 Raft Computer {version} 或更高版本。",
 };

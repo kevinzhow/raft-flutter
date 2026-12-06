@@ -496,6 +496,8 @@ class RaftComputerDetailView extends StatefulWidget {
     this.backKey,
     this.headerKey,
     this.agentNotice,
+    this.creatorAction,
+    this.infoNotice,
     this.afterInfo,
     this.agentFooter,
   });
@@ -511,6 +513,12 @@ class RaftComputerDetailView extends StatefulWidget {
   final VoidCallback? onClose;
   final Key? backKey, headerKey;
   final Widget? agentNotice;
+
+  /// Beside the Creator (Web ComputerHandoverButton).
+  final Widget? creatorAction;
+
+  /// Under the Info rows (Web ComputerHandoverNotice).
+  final Widget? infoNotice;
 
   /// A section between Info and the agents (Web MachineWorkerRuntimesSection).
   final Widget? afterInfo;
@@ -1455,6 +1463,10 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
           ],
         ),
       ]),
+      if (widget.infoNotice case final notice?) ...[
+        const SizedBox(height: RaftSpace.x4),
+        notice,
+      ],
     ]);
   }
 
@@ -1462,13 +1474,22 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
   /// where the app cannot open profiles.
   Widget _creatorLink(RaftComputerCreator creator, Widget row) {
     final open = widget.actions.openCreator;
-    return open == null
+    final link = open == null
         ? row
         : RaftInteractive(
             key: const ValueKey('computer-creator-link'),
             onPressed: open,
             semanticLabel: '${creator.name} @${creator.handle}',
             builder: (context, state) => row,
+          );
+    final action = widget.creatorAction;
+    return action == null
+        ? link
+        : Wrap(
+            spacing: RaftSpace.x2,
+            runSpacing: RaftSpace.x2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [link, action],
           );
   }
 
