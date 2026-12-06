@@ -7,6 +7,7 @@ import 'package:raft_flutter/data/recent_conversations.dart';
 import 'package:raft_flutter/data/search_memory.dart';
 import 'package:raft_flutter/features/quick_switcher.dart';
 import 'package:raft_flutter/features/quick_switcher_model.dart';
+import 'package:raft_flutter/features/search_sections.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
 
@@ -93,34 +94,53 @@ Widget host(
   bool dark = false,
   QuickSwitcherSeed seed = const QuickSwitcherSeed(),
   double textScale = 1,
-}) => MaterialApp(
-  theme: raftTheme(dark: dark),
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context)
-        .copyWith(textScaler: TextScaler.linear(textScale)),
-    child: child!,
-  ),
-  home: Scaffold(
-    body: Material(
-      type: MaterialType.transparency,
-      child: QuickSwitcher(
-        listenable: changes ?? _ownedNotifier(),
-        data: read,
-        onClose: () => log.closed++,
-        onOpenEntity: (e, q) {
-          log.entities.add(e.key);
-          log.queries.add(q);
-        },
-        onOpenMessage: (row, q) => log.messages.add('${row['id']}'),
-        onSearchAll: (q) => log.queries.add('all:$q'),
-        seed: seed,
-        searchMessages: messages == null
-            ? null
-            : (params) => messages('${params['q']}'),
+  bool card = false,
+  VoidCallback? onUpgrade,
+}) {
+  final switcher = QuickSwitcher(
+    listenable: changes ?? _ownedNotifier(),
+    data: read,
+    onClose: () => log.closed++,
+    onOpenEntity: (e, q) {
+      log.entities.add(e.key);
+      log.queries.add(q);
+    },
+    onOpenMessage: (row, q) => log.messages.add('${row['id']}'),
+    onSearchAll: (q) => log.queries.add('all:$q'),
+    seed: seed,
+    searchMessages: messages == null
+        ? null
+        : (params) => messages('${params['q']}'),
+    onUpgrade: onUpgrade,
+    clock: onUpgrade == null ? null : () => DateTime.utc(2026, 12, 6),
+  );
+  return MaterialApp(
+    theme: raftTheme(dark: dark),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
+    ),
+    home: Scaffold(
+      body: Material(
+        type: MaterialType.transparency,
+        // The overlay's card (Source searchOverlayCardStyle), not the page.
+        child: card
+            ? LayoutBuilder(
+                builder: (context, box) => Stack(
+                  children: [
+                    Positioned.fromRect(
+                      rect: RaftQuickSwitcherMetrics.cardRect(box.biggest),
+                      child: switcher,
+                    ),
+                  ],
+                ),
+              )
+            : switcher,
       ),
     ),
-  ),
-);
+  );
+}
 
 Future<void> key(WidgetTester t, LogicalKeyboardKey k) async {
   await t.sendKeyEvent(k);
@@ -323,6 +343,128 @@ void main() {
       await t.pump();
       expect(t.takeException(), isNull);
     });
+  }
+
+  // Every home and result row in the overlay's card on a phone, at each text
+  // scale, with and without the search history notice.
+  for (final width in [360.0, 320.0, 280.0]) {
+    for (final scale in [1.0, 1.3, 2.0, 3.1]) {
+      testWidgets('the card fits ${width.toInt()}x800 at text scale $scale', (
+        t,
+      ) async {
+        t.view.physicalSize = Size(width, 800);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        final empty = QuickSwitcherCatalog(
+          channels: const [],
+          dms: const [],
+          computers: const [],
+          agents: const [],
+          people: const [],
+        );
+        for (final banner in [false, true]) {
+          Future<void> check(
+            String surface,
+            Widget widget, {
+            String? query,
+            Key? shows,
+          }) async {
+            await t.pumpWidget(const SizedBox());
+            await t.pumpWidget(widget);
+            await t.pump();
+            if (query != null) {
+              await t.enterText(find.byType(EditableText), query);
+              await t.pump();
+            }
+            if (query == null) {
+              expect(
+                find.byType(SearchHistoryWindowBanner),
+                banner ? findsOneWidget : findsNothing,
+              );
+            }
+            if (shows != null) {
+              // What large text pushes below the card is reached by scrolling.
+              if (find.byKey(shows).evaluate().isEmpty) {
+                await t.scrollUntilVisible(
+                  find.byKey(shows),
+                  100,
+                  scrollable: find
+                      .byWidgetPredicate(
+                        (w) =>
+                            w is Scrollable &&
+                            w.axisDirection == AxisDirection.down,
+                      )
+                      .first,
+                );
+              }
+              expect(find.byKey(shows), findsOneWidget);
+            }
+            expect(
+              t.takeException(),
+              isNull,
+              reason: '$surface, banner: $banner',
+            );
+          }
+
+          final upgrade = banner ? () {} : null;
+          await check(
+            'scoped home',
+            host(
+              () => data(visited: const ['c-ops']),
+              Opened(),
+              seed: const QuickSwitcherSeed(
+                state: SearchStateSnapshot(channelId: 'c-general'),
+                deferUntilQuery: true,
+              ),
+              textScale: scale,
+              card: true,
+              onUpgrade: upgrade,
+            ),
+            shows: const Key('quick-switcher-scoped-home'),
+          );
+          await check(
+            'empty home',
+            host(
+              () => data(catalogOverride: empty),
+              Opened(),
+              textScale: scale,
+              card: true,
+              onUpgrade: upgrade,
+            ),
+            shows: const Key('quick-switcher-empty'),
+          );
+          await check(
+            'recent home',
+            host(
+              () => data(visited: const ['c-ops', 'dm-cindy', 'c-old']),
+              Opened(),
+              textScale: scale,
+              card: true,
+              onUpgrade: upgrade,
+            ),
+            shows: const Key('quick-switcher-recent'),
+          );
+          for (final (query, mark) in [
+            ('old', 'archived'),
+            ('cindy', 'agent'),
+          ]) {
+            await check(
+              'a row marked $mark',
+              host(
+                () => data(),
+                Opened(),
+                textScale: scale,
+                card: true,
+                onUpgrade: upgrade,
+              ),
+              query: query,
+              shows: ValueKey('search-entity-mark:$mark'),
+            );
+          }
+        }
+      });
+    }
   }
 
   testWidgets('empty workspace shows the empty state', (t) async {
