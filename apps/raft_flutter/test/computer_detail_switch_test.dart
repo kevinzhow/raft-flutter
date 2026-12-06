@@ -363,6 +363,22 @@ void main() {
     expect(t.widget<RaftButton>(makeMine).loading, isFalse);
   });
 
+  testWidgets('another Computer on the same server and session keeps the '
+      'worker_v1 answer: it is not asked again', (t) async {
+    await page(t);
+    final asks = client.calls
+        .where((c) => c.$2 == '/feature-flags/evaluate')
+        .length;
+    expect(asks, 1);
+    shown.value = _b;
+    await settle(t);
+    expect(makeMine, findsOneWidget);
+    expect(
+      client.calls.where((c) => c.$2 == '/feature-flags/evaluate').length,
+      asks,
+    );
+  });
+
   // A route outlives the widget that pushed it until that widget removes it
   // at the end of the frame: rebuilding the open dialog after its caller is
   // gone must not look anything up through the caller's context.

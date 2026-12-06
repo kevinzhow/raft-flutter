@@ -156,8 +156,12 @@ class _ComputerWorkerRuntimesSectionState
       }
       subject++;
       claiming = false;
+    }
+    if (controller || pageIdentity(w) != scope) {
       _evaluate();
     } else if (asked != scope) {
+      // Another Computer of the same server and session keeps the answer
+      // (Web evaluates a server's flags once per tab).
       _ask();
     }
   }
