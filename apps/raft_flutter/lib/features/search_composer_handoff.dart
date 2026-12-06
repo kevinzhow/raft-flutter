@@ -81,11 +81,15 @@ class SearchComposerHandoffTarget extends StatefulWidget {
     required this.channelId,
     required this.handle,
     required this.active,
+    this.child = const SizedBox.shrink(),
   });
   final WorkspaceController controller;
   final String? channelId;
   final RaftComposerHandle handle;
   final bool Function() active;
+
+  /// Built unchanged; the target only listens for the hand-off.
+  final Widget child;
 
   @override
   State<SearchComposerHandoffTarget> createState() =>
@@ -137,5 +141,5 @@ class _SearchComposerHandoffTargetState
   }
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) => widget.child;
 }
