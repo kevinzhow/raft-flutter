@@ -230,6 +230,20 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// was opened (Web's `mountedAt` behind `useArtifactViewerStore.openedAt`).
   final int _cameUp = DateTime.now().millisecondsSinceEpoch;
 
+  /// Whether the comment list was open as this viewer last built.
+  bool _listWasOpen = false;
+
+  /// The list closed, whichever way (its close, Esc, another panel in its
+  /// place, the report flow): what it had is read (Web
+  /// `useArtifactCommentReading`, on `panelOpen` turning false). Moving
+  /// between the aside and the phone's sheet keeps it open, and so keeps
+  /// its marks.
+  void _noteListClosed() {
+    final open = panel == _Panel.comments;
+    if (_listWasOpen && !open) discussion?.looked();
+    _listWasOpen = open;
+  }
+
   void _mountDiscussion() {
     final shown = data?.card;
     if (!widget.session.enabled || shown == null || shown.fromAnotherServer) {
@@ -739,6 +753,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     reportSheet = route;
     await Navigator.of(context, rootNavigator: true).push(route);
     if (identical(reportSheet, route)) reportSheet = null;
+    if (identical(discussion, store)) store.looked();
   }
 
   Future<void> _deleteArtifact() async {
@@ -2363,6 +2378,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   @override
   Widget build(BuildContext context) {
+    _noteListClosed();
     final t = RaftTokens.of(context);
     final busy = switching || data == null && !unavailable;
     final view = Semantics(

@@ -146,9 +146,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
 
   @override
   void dispose() {
-    store
-      ..removeListener(_storeChanged)
-      ..looked();
+    store.removeListener(_storeChanged);
     _scroll.dispose();
     _search.dispose();
     super.dispose();

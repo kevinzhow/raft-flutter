@@ -178,6 +178,23 @@ void main() {
     },
   );
 
+  testWidgets('resizing across the phone width keeps the open list\'s marks', (
+    tester,
+  ) async {
+    await mount(tester);
+    await openList(tester);
+    expect(labels(), ['2 new replies', '1 new comment']);
+    // The aside becomes the phone's sheet: the list stays open, so nothing
+    // was looked at and closed.
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(find.text('First new reply'), findsOneWidget);
+    expect(labels().first, '2 new replies');
+    tester.view.physicalSize = const Size(1280, 900);
+    await tester.pumpAndSettle();
+    expect(labels(), ['2 new replies', '1 new comment']);
+  });
+
   for (final (name, review) in [
     ('one of its comments', [_comment('c2', 'In the review', 2)]),
     ('none of its comments', <Map<String, Object?>>[]),
