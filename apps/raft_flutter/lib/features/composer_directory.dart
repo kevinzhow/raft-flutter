@@ -7,6 +7,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/workspace_controller.dart';
 import 'agent_avatar_projection.dart';
 import 'agent_metadata_projection.dart';
+import 'agent_profile_rules.dart' show isBoundedPublicAgent;
 import 'composer_mention_origin.dart';
 import 'message_agent_presentation.dart';
 import 'private_route_guard.dart';
@@ -529,7 +530,7 @@ class _ComposerCandidateAvatar extends StatelessWidget {
     final status = row['status'] is String
         ? row['status'] as String
         : 'offline';
-    return resolveAgentAmbientDisplay(
+    final display = resolveAgentAmbientDisplay(
       identity: AgentPresentationIdentity(
         id: row['id'] as String,
         status: status,
@@ -548,6 +549,11 @@ class _ComposerCandidateAvatar extends StatelessWidget {
             ? row['activityDetail'] as String
             : '',
       ),
+    );
+    return withRunningWorkers(
+      display,
+      row,
+      presenceOnly: isBoundedPublicAgent(row, directory.w.server?.id),
     );
   }
 

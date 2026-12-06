@@ -9,6 +9,8 @@ import '../data/personal_presentation.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_agent_presence.dart';
 import 'agent_metadata_projection.dart';
+import 'agent_profile_rules.dart' show isRemoteJointAgent;
+import 'agent_status_state.dart' show agentBlockedStateOf;
 import 'message_reference_directory.dart';
 import 'model_label_catalog.dart';
 import 'private_route_guard.dart';
@@ -92,19 +94,37 @@ class MessageAgentPresentation extends ChangeNotifier {
 
   AgentAmbientDisplay? display(String id) {
     final row = _row(id);
-    return row == null
-        ? null
-        : resolveAgentAmbientDisplay(
-            identity: _identity(row),
-            now: clock(),
-            current: normalizeAgentSnapshotActivity(
-              status: row.status,
-              activity: row.activity,
-              activityKind: row.activityKind,
-              detailKind: row.detailKind,
-              detail: row.detail,
-            ),
-          );
+    if (row == null) return null;
+    final display = resolveAgentAmbientDisplay(
+      identity: _identity(row),
+      now: clock(),
+      current: normalizeAgentSnapshotActivity(
+        status: row.status,
+        activity: row.activity,
+        activityKind: row.activityKind,
+        detailKind: row.detailKind,
+        detail: row.detail,
+      ),
+    );
+    // Web resolveAgentDisplayState: a paused assistant or a blocked agent
+    // shows that, never its Workers.
+    if (row.assistantPaused ||
+        !row.external &&
+            agentBlockedStateOf(row.blockedReason, runtime: row.runtime) !=
+                null) {
+      return display;
+    }
+    return withRunningWorkers(
+      display,
+      {
+        'runningWorkers': row.runningWorkers,
+        if (row.deliveryHold) 'deliveryHold': true,
+        if (row.credentialHold) 'credentialHold': true,
+      },
+      presenceOnly:
+          row.channelSummary ||
+          isRemoteJointAgent({'serverId': row.serverId}, w.server?.id),
+    );
   }
 
   Object? _facts(String id) {
@@ -125,6 +145,7 @@ class MessageAgentPresentation extends ChangeNotifier {
       ambient.online,
       ambient.external,
       ambient.deactivated,
+      ambient.runningWorkers,
     );
   }
 

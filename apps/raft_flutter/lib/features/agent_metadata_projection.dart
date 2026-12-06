@@ -273,7 +273,9 @@ AgentAmbientDisplay withRunningWorkers(
   required bool presenceOnly,
 }) {
   final count = runningWorkersOf(state['runningWorkers']);
+  // An external agent (no daemon, no Workers) shows its own state.
   if (count == null ||
+      display.external ||
       display.heldText != null ||
       display.activity == 'offline' ||
       display.activity == 'error' ||

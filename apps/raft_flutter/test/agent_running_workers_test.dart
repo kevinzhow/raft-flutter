@@ -11,7 +11,12 @@ import 'package:raft_flutter/features/agent_avatar_projection.dart';
 import 'package:raft_flutter/features/agent_metadata_projection.dart';
 import 'package:raft_flutter/features/agent_status_state.dart';
 import 'package:raft_flutter/features/channel_members.dart';
+import 'package:raft_flutter/features/message_agent_presentation.dart';
+import 'package:raft_flutter/features/message_reference_directory.dart';
 import 'package:raft_ui/raft_ui.dart';
+
+import 'message_agent_presentation_test.dart' show accepted;
+import 'message_presentation_test.dart' show fixture;
 
 String text(Map<String, dynamic> row, {Map? live, String? viewer}) =>
     agentDisplayText(
@@ -293,5 +298,64 @@ void main() {
       );
       expect(shown(), 'Online');
     });
+  });
+  // Web MessageItem AgentStatusDot `runningWorkers={displayState.runningWorkers}`:
+  // a message avatar and an @mention candidate (both read the message agent
+  // presentation) light busy while only its Workers work, and a push that
+  // changes only the count repaints them.
+  group('message avatars (MessageAgentPresentation)', () {
+    test(
+      'the count reaches the avatar, and a count-only push pings it',
+      () async {
+        final (w, transport) = await fixture('owner');
+        addTearDown(w.dispose);
+        transport.routes['GET /agents'] = (_) => [
+          {...online, 'id': 'agent', 'serverId': 's1', 'runningWorkers': 2},
+        ];
+        transport.routes['GET /servers/s1/members'] = (_) => [];
+        final directory = MessageReferenceDirectory(w);
+        final presentation = MessageAgentPresentation(w, directory);
+        addTearDown(() {
+          presentation.dispose();
+          directory.dispose();
+        });
+        await accepted(directory);
+        RaftPresence? shown() =>
+            agentAvatarPresence(presentation.display('agent'))?.light;
+        expect(presentation.display('agent')?.runningWorkers, 2);
+        expect(shown(), RaftPresence.busy);
+        var pings = 0;
+        presentation.presenceOf('agent').addListener(() => pings++);
+        void push(int seq, [int? workers]) => presentation.event(
+          RaftEvent('agent:activity', {
+            'agentId': 'agent',
+            'serverId': 's1',
+            'serverSeq': seq,
+            'activity': 'online',
+            'detailKind': 'idle',
+            'runningWorkers': ?workers,
+          }),
+        );
+        push(10);
+        expect(presentation.display('agent')?.runningWorkers, isNull);
+        expect(shown(), RaftPresence.online);
+        expect(pings, 1);
+        push(11, 3);
+        expect(presentation.display('agent')?.runningWorkers, 3);
+        expect(shown(), RaftPresence.busy);
+        expect(pings, 2);
+        // A delivery hold comes first (it can't respond, busy or not).
+        presentation.event(
+          const RaftEvent('agent:activity_state', {
+            'agentId': 'agent',
+            'activity': 'online',
+            'serverSeq': 12,
+            'runningWorkers': 3,
+            'deliveryHold': {'reason': 'billing'},
+          }),
+        );
+        expect(shown(), RaftPresence.online);
+      },
+    );
   });
 }

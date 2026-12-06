@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'runtime_error.dart' show runningWorkersOf;
+
 /// Immutable scalar fields used by message sender identity and presence.
 /// Never borrows a directory row's mutable config, credentials or collections.
 @immutable
@@ -22,13 +24,29 @@ class WorkspaceAgentPresence {
       detailKind = (row['activityDetailKind'] ?? row['detailKind']) as String?,
       detail = row['activityDetail'] is String
           ? row['activityDetail'] as String
-          : '';
+          : '',
+      runningWorkers = runningWorkersOf(row['runningWorkers']),
+      deliveryHold = row['deliveryHold'] != null,
+      credentialHold = row['credentialHold'] != null,
+      assistantPaused = row['assistantPausedAt'] != null,
+      blockedReason = row['blockedReason'] is String
+          ? row['blockedReason'] as String
+          : null,
+      serverId = row['serverId'] is String ? row['serverId'] as String : null,
+      channelSummary = row['profileProjection'] == 'channel_summary';
 
   final String id, status, detail;
   final String? runtime, machineId, model, description;
   final String? activity, activityKind, detailKind;
   final bool external, deleted, hosted;
   final DateTime? lastSeenAt;
+
+  /// Web `displayRunningWorkers` inputs: how many of its Workers run, the
+  /// holds that come first, and whose view it is (another server's agent or
+  /// a `channel_summary` row knows only that some run).
+  final int? runningWorkers;
+  final bool deliveryHold, credentialHold, assistantPaused, channelSummary;
+  final String? blockedReason, serverId;
 }
 
 /// Owned and fenced by WorkspaceEntityDirectory. A patch invalidates one
