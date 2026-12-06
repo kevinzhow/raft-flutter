@@ -274,4 +274,54 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('a checked entry opens at 3.1 text size with a square mark', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final controller = RaftMenuController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(3.1)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: RaftDropdownMenu(
+            label: 'Status',
+            kind: RaftMenuKind.dropdownMenu,
+            controller: controller,
+            entries: [
+              RaftMenuEntry(
+                label: 'Unsettled',
+                checked: true,
+                onPressed: () {},
+              ),
+              RaftMenuEntry(label: 'All', checked: false, onPressed: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    controller.open();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.widgetWithText(RaftMenuItem, 'Unsettled'), findsOneWidget);
+    final mark = find.descendant(
+      of: find.widgetWithText(RaftMenuItem, 'Unsettled'),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            widget.painter.runtimeType.toString() == '_DropdownMenuMarkPainter',
+      ),
+    );
+    final size = tester.getSize(mark);
+    expect(size.width, size.height);
+  });
 }

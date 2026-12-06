@@ -1866,8 +1866,11 @@ class _DropdownMenuMark extends StatelessWidget {
   const _DropdownMenuMark({required this.checked});
   final bool checked;
 
+  // A square, as the SVG is: a row that grows with the text (3.1) leaves the
+  // slot's height open, which a box that fills it can't take.
   @override
-  Widget build(BuildContext context) => SizedBox.expand(
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: 1,
     child: CustomPaint(
       painter: _DropdownMenuMarkPainter(
         checked,
