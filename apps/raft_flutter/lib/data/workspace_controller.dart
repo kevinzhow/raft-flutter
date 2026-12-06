@@ -70,7 +70,12 @@ import 'user_error.dart';
 export 'attachment_media.dart' show WorkspaceAttachmentImageLease;
 
 class WorkspaceController extends ChangeNotifier
-    implements WorkspaceServiceAuthority, SessionScopeBinding, WorkspaceMessageHost, WorkspacePresentationSourcePort, WorkspaceReactionSourcePort {
+    implements
+        WorkspaceServiceAuthority,
+        SessionScopeBinding,
+        WorkspaceMessageHost,
+        WorkspacePresentationSourcePort,
+        WorkspaceReactionSourcePort {
   /// High-frequency socket events that never change workspace state.
   static const presenceEvents = WorkspaceSession.presenceEvents;
 
@@ -155,15 +160,12 @@ class WorkspaceController extends ChangeNotifier
       isDisposed: () => _disposed,
       revokedChannels: () => _session.revokedChannels,
       acceptLists: (nextChannels, nextDms, {required readmit}) =>
-          _channels.acceptChannelLists(
-            nextChannels,
-            nextDms,
-            readmit: readmit,
-          ),
+          _channels.acceptChannelLists(nextChannels, nextDms, readmit: readmit),
       saveDirectory: (record) {
         deviceStore.write('channels', '', record);
       },
-      acceptSelection: (accessible) => _messages.adoptAcceptedChannelSelection(accessible),
+      acceptSelection: (accessible) =>
+          _messages.adoptAcceptedChannelSelection(accessible),
       patchSelected: (patch) {
         if (channel != null) channel = patch(channel!);
       },
@@ -172,7 +174,9 @@ class WorkspaceController extends ChangeNotifier
       reloadRow: (id) => refreshChannel(id),
       revokeChannel: _session.revokeChannel,
       closeDeniedThread: (id) {
-        if (_messages.state.threadIdentity?.parentChannelId == id) closeThread();
+        if (_messages.state.threadIdentity?.parentChannelId == id) {
+          closeThread();
+        }
       },
       changed: notifyListeners,
       setError: setError,
@@ -318,7 +322,9 @@ class WorkspaceController extends ChangeNotifier
     // last-seen and machine status patches would rebuild every workspace
     // listener. Surfaces that render entities listen to [entityDirectory]
     // (or a [WorkspaceEntitySelection] of it) directly.
-    if (services.ownsEntityDirectory) addListener(_session.entityAuthorityChanged);
+    if (services.ownsEntityDirectory) {
+      addListener(_session.entityAuthorityChanged);
+    }
     if (presentationSource == null) {
       this.composer.sends.attach(this, _messages.sendChanged);
     }
@@ -348,8 +354,6 @@ class WorkspaceController extends ChangeNotifier
   @override
   WorkspaceMessageWindows get messageWindows => _messages.messageWindows;
 
-
-
   /// Borrowed editor controllers project messages but never own the session,
   /// membership recovery, server selection, socket resume, or client teardown.
   bool get ownsClient => _session.ownsClient;
@@ -366,7 +370,8 @@ class WorkspaceController extends ChangeNotifier
   final WorkspaceController? presentationSource;
   late final WorkspacePresentation _presentation;
   bool get presentationActive => _presentation.presentationActive;
-  set presentationActive(bool value) => _presentation.presentationActive = value;
+  set presentationActive(bool value) =>
+      _presentation.presentationActive = value;
   RestoreSharedDraftAttachment? get restoreSharedAttachment =>
       _editor.restoreSharedAttachment;
   @override
@@ -405,8 +410,6 @@ class WorkspaceController extends ChangeNotifier
   @override
   AnnouncementOnboardingGate get announcementGate => services.announcementGate;
 
-
-
   @override
   Future<List<Map<String, dynamic>>> readDeviceTranslations(String serverId) =>
       deviceStore.readDeviceTranslations(serverId);
@@ -425,7 +428,6 @@ class WorkspaceController extends ChangeNotifier
   void saveTranslationGate(String serverId, Map<String, dynamic>? gate) =>
       deviceStore.saveTranslationGate(serverId, gate);
 
-
   /// One media owner for the session and all borrowed presentations.
   @override
   late final AttachmentMedia attachmentMedia;
@@ -433,13 +435,11 @@ class WorkspaceController extends ChangeNotifier
   AttachmentImageScope get attachmentImageScope =>
       _session.attachmentImageScope;
 
-
   @override
   ServerBoundCache<String, Object> get agentTabCache => services.agentTabCache;
   @override
   ServerBoundCache<String, TaskHistorySnapshot> get taskHistoryCache =>
       services.taskHistoryCache;
-
 
   /// The controller-owned Files projection of [channelId]. The same store is
   /// returned on every visit, so a revisit paints the last list immediately
@@ -463,7 +463,6 @@ class WorkspaceController extends ChangeNotifier
   bool _retainsAttachmentByHistory(AttachmentImageKey key) =>
       attachmentRetentionIndex.retains(key);
 
-
   /// Set by the host from its actual logical width before bootstrap. Home
   /// retains selection/drafts, but is not an open conversation/read surface.
   bool get mobileNavigation => _presentation.mobileNavigation;
@@ -475,13 +474,6 @@ class WorkspaceController extends ChangeNotifier
   @override
   NotificationPrefsSync get notificationPrefsSync =>
       _channels.notificationPrefsSync;
-
-
-
-
-
-
-
 
   @override
   Future<void> refreshMessageSyncFlag() => _session.refreshMessageSyncFlag();
@@ -514,8 +506,15 @@ class WorkspaceController extends ChangeNotifier
   void releaseChatTabPresentation(Object owner) =>
       _presentation.releaseChatTabPresentation(owner);
   @override
-  void setConversationPresentation(Object owner, {required bool main, required bool thread}) =>
-      _presentation.setConversationPresentation(owner, main: main, thread: thread);
+  void setConversationPresentation(
+    Object owner, {
+    required bool main,
+    required bool thread,
+  }) => _presentation.setConversationPresentation(
+    owner,
+    main: main,
+    thread: thread,
+  );
   @override
   void releaseConversationPresentation(Object owner) =>
       _presentation.releaseConversationPresentation(owner);
@@ -551,8 +550,6 @@ class WorkspaceController extends ChangeNotifier
   @override
   void closeRevokedServerProjection() =>
       _session.closeRevokedServerProjection();
-
-
 
   void saveDraft(String text, {bool thread = false}) =>
       _editor.saveDraft(text, thread: thread);
@@ -609,9 +606,8 @@ class WorkspaceController extends ChangeNotifier
   /// Warnings from the latest send per draft scope.
   Map<String, ComposerSendWarnings> get sendWarnings => _editor.sendWarnings;
 
-  ComposerSendWarnings sendWarningsFor({
-    bool thread = false,
-  }) => _editor.sendWarningsFor(thread: thread);
+  ComposerSendWarnings sendWarningsFor({bool thread = false}) =>
+      _editor.sendWarningsFor(thread: thread);
 
   void dismissSendWarnings({bool thread = false}) {
     if (presentationSource != null) {
@@ -677,7 +673,6 @@ class WorkspaceController extends ChangeNotifier
     if (source != null) return source.blockShared(scope, notice);
     _editor.blockShared(scope, notice);
   }
-
 
   /// The new DM exists now: its draft, staged files and hold move from the
   /// local row to [real], which takes its place in the lists and, when open,
@@ -762,9 +757,9 @@ class WorkspaceController extends ChangeNotifier
   List<RaftChannel> get dms => _channels.dms;
   set dms(List<RaftChannel> value) => _channels.dms = value;
 
-
   Map<String, dynamic> get sidebarOrder => _channels.sidebarOrder;
-  set sidebarOrder(Map<String, dynamic> value) => _channels.sidebarOrder = value;
+  set sidebarOrder(Map<String, dynamic> value) =>
+      _channels.sidebarOrder = value;
   @override
   RaftRecord? get server => _session.server;
   set server(RaftRecord? value) => _session.server = value;
@@ -778,7 +773,6 @@ class WorkspaceController extends ChangeNotifier
   @override
   RaftMessage? get presentedThreadParent => _messages.presentedThreadParent;
 
-
   @override
   String? get threadChannelId => _messages.state.threadChannelId;
   set threadChannelId(String? value) => _messages.state.threadChannelId = value;
@@ -790,8 +784,6 @@ class WorkspaceController extends ChangeNotifier
   String? get error => _presentation.error;
   set error(String? value) => _presentation.error = value;
 
-
-
   WorkspaceNavigation get navigation => _presentation.navigation;
   @override
   String get navigationAuthority => _presentation.navigationAuthority;
@@ -801,17 +793,8 @@ class WorkspaceController extends ChangeNotifier
   String get section => _presentation.section;
   set section(String value) => _presentation.section = value;
 
-
-
-
-
-
-
   @override
   List<RaftMessage> get replies => _messages.replies;
-
-
-
 
   @override
   // ignore: raft_lints/avoid_imperative_notice_state -- Compatibility command delegates the existing scoped notice to its presentation owner; notification and source dispatch are unchanged.
@@ -872,9 +855,6 @@ class WorkspaceController extends ChangeNotifier
     onCacheMiss: onCacheMiss,
   );
 
-
-
-
   Future<void> refreshUnread() async {
     final source = presentationSource;
     if (source != null) {
@@ -886,16 +866,17 @@ class WorkspaceController extends ChangeNotifier
   Future<void> prefetchLikelyChannels({int limit = 6}) =>
       _channels.prefetchLikelyChannels(limit: limit);
 
-
   @override
   ChannelRevocationPlan planChannelRevocation(String id) =>
       _session.planChannelRevocation(id);
 
   @override
-  void clearRevokedChannelProjection(String scope) => _messages.clearRevokedChannelProjection(scope);
+  void clearRevokedChannelProjection(String scope) =>
+      _messages.clearRevokedChannelProjection(scope);
 
   @override
-  void removeRevokedParentSummary(dynamic messageId) => _messages.removeRevokedParentSummary(messageId);
+  void removeRevokedParentSummary(dynamic messageId) =>
+      _messages.removeRevokedParentSummary(messageId);
 
   @override
   void closeRevokedChannelProjection(ChannelRevocation event) {
@@ -957,15 +938,10 @@ class WorkspaceController extends ChangeNotifier
     return _channels.refreshChannels(quietErrors: quietErrors);
   }
 
-
-
-
-
   /// Source `ensureChannel(id, {refresh: true})`: reads one channel and
   /// upserts its row. Lost access (403/404, or a private row the lists would
   /// not carry) revokes that channel through the list revocation path.
-  Future<void> refreshChannel(String id) =>
-      _channels.refreshChannel(id);
+  Future<void> refreshChannel(String id) => _channels.refreshChannel(id);
 
   /// Source socketBridge `roomsJoined`: the server joined this socket's
   /// rooms, so missed messages can be resumed and the lists re-read.
@@ -980,7 +956,6 @@ class WorkspaceController extends ChangeNotifier
   /// dropped or silent socket (its `rooms:joined` resumes and gap-syncs), or
   /// resume and gap-sync on the live one; then refresh live counts.
   void resumeLiveSession() => _session.resumeLiveSession();
-
 
   bool canVisitSection(String name) => _presentation.canVisitSection(name);
 
@@ -1006,14 +981,24 @@ class WorkspaceController extends ChangeNotifier
 
   /// With [coalesce] (a refresh nobody asked for), a directory read already in
   /// flight stands in for it: starting another would retire that read.
-  Future<void> recoverMembership({bool coalesce = false, bool quietErrors = false}) =>
+  Future<void> recoverMembership({
+    bool coalesce = false,
+    bool quietErrors = false,
+  }) =>
       _session.recoverMembership(coalesce: coalesce, quietErrors: quietErrors);
 
-  bool _rejectRevokedConversation(String id) => _presentation.rejectRevokedConversation(id);
-  String? get missingConversationChannelId => _presentation.missingConversationChannelId;
+  bool _rejectRevokedConversation(String id) =>
+      _presentation.rejectRevokedConversation(id);
+  String? get missingConversationChannelId =>
+      _presentation.missingConversationChannelId;
   @override
-  Future<void> resolveConversationChannel(String id, {bool preserveThread = false}) =>
-      _presentation.resolveConversationChannel(id, preserveThread: preserveThread);
+  Future<void> resolveConversationChannel(
+    String id, {
+    bool preserveThread = false,
+  }) => _presentation.resolveConversationChannel(
+    id,
+    preserveThread: preserveThread,
+  );
 
   Future<void> selectChannel(
     RaftChannel next, {
@@ -1022,16 +1007,17 @@ class WorkspaceController extends ChangeNotifier
     bool retainContextUntilAccepted = false,
     bool preserveThread = false,
     VoidCallback? onDraftRestored,
-  }) => _messages.selectChannel(next, autoRead: autoRead, navigate: navigate, retainContextUntilAccepted: retainContextUntilAccepted, preserveThread: preserveThread, onDraftRestored: onDraftRestored);
+  }) => _messages.selectChannel(
+    next,
+    autoRead: autoRead,
+    navigate: navigate,
+    retainContextUntilAccepted: retainContextUntilAccepted,
+    preserveThread: preserveThread,
+    onDraftRestored: onDraftRestored,
+  );
 
-
-
-
-
-
-
-  Future<void> markRead(String id) => _messages.windowReceiver.channels.markRead(id);
-
+  Future<void> markRead(String id) =>
+      _messages.windowReceiver.channels.markRead(id);
 
   Future<bool> send(
     String text, {
@@ -1068,8 +1054,6 @@ class WorkspaceController extends ChangeNotifier
     );
   }
 
-
-
   /// Opens a real thread identity independently of its parent metadata.
   /// [initialThreadChannelId] is the accepted inbox row's existing channel;
   /// Source opens that channel immediately without a resolution lookup.
@@ -1080,9 +1064,13 @@ class WorkspaceController extends ChangeNotifier
     String? focusedMessageId,
     String? initialThreadChannelId,
     bool navigate = true,
-  }) => _messages.threads.openThreadIdentity(parentChannelId: parentChannelId, parentMessageId: parentMessageId, focusedMessageId: focusedMessageId, initialThreadChannelId: initialThreadChannelId, navigate: navigate);
-
-
+  }) => _messages.threads.openThreadIdentity(
+    parentChannelId: parentChannelId,
+    parentMessageId: parentMessageId,
+    focusedMessageId: focusedMessageId,
+    initialThreadChannelId: initialThreadChannelId,
+    navigate: navigate,
+  );
 
   /// [replaceEntry] makes the destination take over the current history
   /// entry instead of pushing (Web openThreadParentMessageRoute, mobile).
@@ -1091,19 +1079,35 @@ class WorkspaceController extends ChangeNotifier
     String? messageId, {
     bool navigate = true,
     bool replaceEntry = false,
-  }) => _messages.jumpToMessage(channelId, messageId, navigate: navigate, replaceEntry: replaceEntry);
-
-
+  }) => _messages.jumpToMessage(
+    channelId,
+    messageId,
+    navigate: navigate,
+    replaceEntry: replaceEntry,
+  );
 
   @override
-  Map<String, dynamic>? externalProfile(String messageId) => _presentation.externalProfile(messageId);
+  Map<String, dynamic>? externalProfile(String messageId) =>
+      _presentation.externalProfile(messageId);
   @override
-  void openProfile(RaftProfileKind kind, String id, {String? agentTab, String? channelId, Map<String, dynamic>? externalAuthor}) =>
-      _presentation.openProfile(kind, id, agentTab: agentTab, channelId: channelId, externalAuthor: externalAuthor);
+  void openProfile(
+    RaftProfileKind kind,
+    String id, {
+    String? agentTab,
+    String? channelId,
+    Map<String, dynamic>? externalAuthor,
+  }) => _presentation.openProfile(
+    kind,
+    id,
+    agentTab: agentTab,
+    channelId: channelId,
+    externalAuthor: externalAuthor,
+  );
   @override
   void closeProfile() => _presentation.closeProfile();
 
-  void closeThread({bool navigate = true}) => _messages.threads.closeThread(navigate: navigate);
+  void closeThread({bool navigate = true}) =>
+      _messages.threads.closeThread(navigate: navigate);
 
   @override
   void setSection(String next) => _presentation.setSection(next);
@@ -1112,10 +1116,6 @@ class WorkspaceController extends ChangeNotifier
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) =>
       presentationSource?.sharedQuery(path, query: query) ??
       apiGateway.query(path, query: query);
-
-
-
-
 
   /// Coalesce identical concurrent reads, retaining this facade's query
   /// override and giving each caller its own copy of the decoded response.
@@ -1284,7 +1284,8 @@ class _WorkspaceSessionBindings
   @override
   void assignDms(List<RaftChannel> value) => w.dms = value;
   @override
-  void assignUnread(Map<String, int> value) => w.conversationReads.unread = value;
+  void assignUnread(Map<String, int> value) =>
+      w.conversationReads.unread = value;
   @override
   void assignSidebarOrder(Map<String, dynamic> value) => w.sidebarOrder = value;
   @override
@@ -1331,7 +1332,8 @@ class _WorkspaceSessionBindings
   @override
   void assignSection(String value) => w.section = value;
   @override
-  void assignUnboundSection(String value) => w._presentation.assignUnboundSection(value);
+  void assignUnboundSection(String value) =>
+      w._presentation.assignUnboundSection(value);
   @override
   void assignLoading(bool value) => w.loading = value;
   @override
@@ -1352,8 +1354,8 @@ class _WorkspaceSessionBindings
   @override
   void clearReplySummaries() => w._messages.summariesByChannel.clear();
   @override
-  void resetHistoryLimits() =>
-      w.messageDomain.state.historyLimited = w.messageDomain.state.threadHistoryLimited = false;
+  void resetHistoryLimits() => w.messageDomain.state.historyLimited =
+      w.messageDomain.state.threadHistoryLimited = false;
   @override
   void resetThreadProjection() {
     w.messageDomain.state.threadParent = null;
@@ -1371,11 +1373,14 @@ class _WorkspaceSessionBindings
   @override
   void resetNewer() => w.messageDomain.state.hasNewer = false;
   @override
-  void invalidateAllReplyAuthority() => w._messages.state.replyAuthority.invalidateAll();
+  void invalidateAllReplyAuthority() =>
+      w._messages.state.replyAuthority.invalidateAll();
   @override
-  void invalidateAllChannelReplies() => w._messages.invalidateAllChannelReplies();
+  void invalidateAllChannelReplies() =>
+      w._messages.invalidateAllChannelReplies();
   @override
-  void invalidateChannelReplies(String id) => w._messages.invalidateChannelReplies(id);
+  void invalidateChannelReplies(String id) =>
+      w._messages.invalidateChannelReplies(id);
   @override
   String replyToken(String? id) => w._messages.replyToken(id);
   @override
@@ -1418,6 +1423,7 @@ class _WorkspaceSessionBindings
     applyReadStateUnreadHint(w._messages.summariesByChannel, fact);
     w.followedThreads.applyReadStateHint(fact);
   }
+
   @override
   void acceptReactionViewer(dynamic payload, {required String serverId}) =>
       w.reactionViewer.accept(payload, serverId: serverId);
@@ -1455,7 +1461,8 @@ class _WorkspaceSessionBindings
   void receiveMessageUnread(Map<String, dynamic> row) =>
       w._channels.receiveUnread(row);
   @override
-  Future<void> revalidateMessageTail(String id) => w._messages.revalidateTail(id);
+  Future<void> revalidateMessageTail(String id) =>
+      w._messages.revalidateTail(id);
   @override
   Future<void> saveMessageWindow(
     String id, {
@@ -1488,8 +1495,10 @@ class _WorkspaceSessionBindings
     VoidCallback? onCacheMiss,
   }) => w.selectServer(next, onHydrated: onHydrated, onCacheMiss: onCacheMiss);
   @override
-  Future<void> recoverMembership({bool coalesce = false, bool quietErrors = false}) =>
-      w.recoverMembership(coalesce: coalesce, quietErrors: quietErrors);
+  Future<void> recoverMembership({
+    bool coalesce = false,
+    bool quietErrors = false,
+  }) => w.recoverMembership(coalesce: coalesce, quietErrors: quietErrors);
   @override
   Future<void> revalidateServerDirectory() => w.revalidateServerDirectory();
   @override
@@ -1598,7 +1607,8 @@ class _WorkspaceSessionBindings
   @override
   int get generation => w.messageDomain.ledger.generation;
   @override
-  List<Map<String, dynamic>> rows(String id) => w.messageDomain.ledger.messages(id);
+  List<Map<String, dynamic>> rows(String id) =>
+      w.messageDomain.ledger.messages(id);
   @override
   Map<String, dynamic>? message(String id, String messageId) =>
       w.messageDomain.ledger.message(id, messageId);
@@ -1613,8 +1623,9 @@ class _WorkspaceSessionBindings
   @override
   bool hasAcceptedWindow(String id) => w.messageWindows.accepted[id] != null;
   @override
-  int windowGeneration(bool thread) =>
-      thread ? w.messageDomain.threadGeneration : w.messageDomain.channelGeneration;
+  int windowGeneration(bool thread) => thread
+      ? w.messageDomain.threadGeneration
+      : w.messageDomain.channelGeneration;
   @override
   bool get channelLoading => w.messageDomain.state.channelLoading;
   @override
@@ -1674,19 +1685,28 @@ class _WorkspaceMessageBindings extends _WorkspaceSessionBindings
   _WorkspaceMessageBindings(super.w);
 
   @override
-  void acceptReactionResponse(Map<String, dynamic> row, {required int generation}) =>
-      w.messageDomain.ledger.ingest([row], expectedGeneration: generation);
+  void acceptReactionResponse(
+    Map<String, dynamic> row, {
+    required int generation,
+  }) => w.messageDomain.ledger.ingest([row], expectedGeneration: generation);
   @override
-  set threadParent(RaftMessage? value) => w.messageDomain.state.threadParent = value;
+  set threadParent(RaftMessage? value) =>
+      w.messageDomain.state.threadParent = value;
   @override
-  bool setMessageReactions(String channelId, String messageId, List<Map<String, dynamic>> reactions) =>
-      w._messages.setMessageReactions(channelId, messageId, reactions);
+  bool setMessageReactions(
+    String channelId,
+    String messageId,
+    List<Map<String, dynamic>> reactions,
+  ) => w._messages.setMessageReactions(channelId, messageId, reactions);
   @override
-  Future<void> saveWindow(String channelId, {bool thread = false, bool coalesce = false}) =>
-      w._messages.saveWindow(channelId, thread: thread, coalesce: coalesce);
+  Future<void> saveWindow(
+    String channelId, {
+    bool thread = false,
+    bool coalesce = false,
+  }) => w._messages.saveWindow(channelId, thread: thread, coalesce: coalesce);
   @override
-  Future<void> hydrateReactionViewer(RaftMessage message) => w.hydrateReactionViewer(message);
-
+  Future<void> hydrateReactionViewer(RaftMessage message) =>
+      w.hydrateReactionViewer(message);
 
   @override
   Map<String, List<Map<String, dynamic>>> get pendingMentionActions =>
