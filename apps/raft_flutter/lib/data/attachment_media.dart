@@ -233,6 +233,7 @@ class AttachmentMedia {
         ({required refresh}) => url(id, channelId: channelId, refresh: refresh),
         dio: downloads.dio,
       ),
+      resigns: true,
     );
   }
 

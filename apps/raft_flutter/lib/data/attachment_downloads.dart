@@ -125,6 +125,7 @@ class AttachmentDownloads extends ChangeNotifier {
     required String filename,
     int? expectedBytes,
     required AttachmentDownloadOpen open,
+    bool resigns = false,
   }) => _start((scope, attachmentId), (download) async {
     final partial = await cache.partialFile(key, filename: filename);
     if (partial == null) throw const AttachmentCacheUnavailable();
@@ -144,6 +145,7 @@ class AttachmentDownloads extends ChangeNotifier {
           cancel: shared,
           onProgress: report,
           retryDelays: retryDelays,
+          resigns: resigns,
         );
         await partial.rename(destination.path);
       },
@@ -241,6 +243,10 @@ final _contentRangePattern = RegExp(r'^bytes\s+(\d+)-(\d+)/(\d+|\*)$');
   );
 }
 
+/// Signing again this many times in a row with no byte received means the
+/// refusal is not a lapsed signature.
+const _resignLimit = 2;
+
 /// The connection ended before the declared length arrived.
 class _Truncated implements Exception {
   const _Truncated();
@@ -288,18 +294,23 @@ AttachmentDownloadOpen signedAttachmentOpen(
 /// continues; a 200 or anything else starts over at byte 0, and a 416
 /// discards the bytes. A network failure is retried after [retryDelays] with a
 /// fresh signed URL ([url] with `refresh`), from the last byte written; a byte
-/// received resets the delays. Client errors other than an expired signature
-/// fail at once. [cancel] stops it between chunks; the partial stays.
+/// received resets the delays. A redirect the client did not follow and
+/// client errors fail at once. Storage refusing the request (401/403) means a
+/// lapsed signature only when [open] signs its address again ([resigns]);
+/// then it signs again at most [_resignLimit] times without a byte between.
+/// [cancel] stops it between chunks; the partial stays.
 Future<void> resumeAttachmentDownload({
   required AttachmentDownloadOpen open,
   required File partial,
   required CancelToken cancel,
   required void Function(int received, int total) onProgress,
   List<Duration> retryDelays = attachmentDownloadRetryDelays,
+  bool resigns = false,
 }) async {
   final validators = File('${partial.path}.json');
   var refresh = false;
   var attempt = 0;
+  var resigned = 0;
   Future<void> restart() async {
     if (await partial.exists()) await partial.delete();
     if (await validators.exists()) await validators.delete();
@@ -383,6 +394,7 @@ Future<void> resumeAttachmentDownload({
             writing = sink.writeFrom(chunk).then((_) {
               received += chunk.length;
               attempt = 0;
+              resigned = 0;
               onProgress(received, total ?? -1);
               chunks.resume();
             }, onError: fail);
@@ -434,11 +446,16 @@ Future<void> resumeAttachmentDownload({
         attempt++;
         continue;
       }
-      // Storage refusing the signature means it lapsed; the API refusing to
-      // sign is an answer.
-      final expired = error is DioException && (status == 401 || status == 403);
+      // Storage refusing a signed address means the signature lapsed; the
+      // API refusing to sign, or a fixed address refused, is an answer.
+      final expired =
+          resigns &&
+          resigned < _resignLimit &&
+          error is DioException &&
+          (status == 401 || status == 403);
+      if (expired) resigned++;
       if (status != null &&
-          status >= 400 &&
+          status >= 300 &&
           status < 500 &&
           !expired &&
           status != 408 &&

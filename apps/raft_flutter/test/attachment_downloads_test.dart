@@ -164,6 +164,7 @@ void main() {
           if (signed > 1) expect(refresh, isTrue);
           return host.url;
         }, dio: dio),
+        resigns: true,
         partial: partial,
         cancel: CancelToken(),
         onProgress: (_, _) {},
@@ -372,6 +373,57 @@ void main() {
       await second.done;
       expect(host.ranges, [null, 'bytes=1000-']);
       expect(await partial.readAsBytes(), _body);
+    },
+  );
+
+  test('a redirect the client does not follow fails at once', () async {
+    host.respond = (request, _) async {
+      request.response
+        ..statusCode = 302
+        ..headers.set('location', 'http://127.0.0.1:9/elsewhere');
+      await request.response.close();
+    };
+    final noFollow = Dio()..options.followRedirects = false;
+    addTearDown(noFollow.close);
+    await expectLater(
+      resumeAttachmentDownload(
+        open: signedAttachmentOpen(
+          ({required refresh}) async => host.url,
+          dio: noFollow,
+        ),
+        partial: partial,
+        cancel: CancelToken(),
+        onProgress: (_, _) {},
+        retryDelays: List.filled(8, Duration.zero),
+      ),
+      throwsA(isA<DioException>()),
+    );
+    expect(host.ranges, hasLength(1), reason: 'no retry of a redirect');
+  });
+
+  test(
+    'a refusal (401/403) is final unless the signer signs again, at most twice',
+    () async {
+      host.respond = (request, _) async {
+        request.response.statusCode = 403;
+        await request.response.close();
+      };
+      Future<void> refused({required bool resigns}) => resumeAttachmentDownload(
+        open: signedAttachmentOpen(
+          ({required refresh}) async => host.url,
+          dio: dio,
+        ),
+        resigns: resigns,
+        partial: partial,
+        cancel: CancelToken(),
+        onProgress: (_, _) {},
+        retryDelays: List.filled(8, Duration.zero),
+      );
+      await expectLater(refused(resigns: false), throwsA(isA<DioException>()));
+      expect(host.ranges, hasLength(1), reason: 'a fixed address: no retry');
+      host.ranges.clear();
+      await expectLater(refused(resigns: true), throwsA(isA<DioException>()));
+      expect(host.ranges, hasLength(3), reason: 'signed again twice, no more');
     },
   );
 }

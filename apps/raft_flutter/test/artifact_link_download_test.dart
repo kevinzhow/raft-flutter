@@ -30,16 +30,13 @@ void main() {
   late ArtifactDownloadController controller;
   late File destination;
 
-  Future<void> start({int? holdAfter, int? cutAfter}) async {
-    storage = await RangeStorage.start(_length)
-      ..holdAfter = holdAfter
-      ..cutAfter = cutAfter;
-    root = await Directory.systemTemp.createTemp('raft-artifact-link-');
-    final staging = await Directory('${root.path}/staging').create();
+  /// The viewer's controller for [origin], saving through [downloads] into
+  /// [root].
+  ArtifactDownloadController mount(Uri origin) {
+    final staging = Directory('${root.path}/staging')..createSync();
     destination = File('${root.path}/report.bin');
-    downloads = AttachmentDownloads(retryDelays: const [Duration.zero]);
-    controller = ArtifactDownloadController(
-      origin: Uri.parse(storage.url('')),
+    return ArtifactDownloadController(
+      origin: origin,
       downloads: downloads,
       files: (dio) => AttachmentFiles(
         dio: dio,
@@ -56,6 +53,15 @@ void main() {
         androidSave: false,
       ),
     );
+  }
+
+  Future<void> start({int? holdAfter, int? cutAfter}) async {
+    storage = await RangeStorage.start(_length)
+      ..holdAfter = holdAfter
+      ..cutAfter = cutAfter;
+    root = await Directory.systemTemp.createTemp('raft-artifact-link-');
+    downloads = AttachmentDownloads(retryDelays: const [Duration.zero]);
+    controller = mount(Uri.parse(storage.url('')));
     addTearDown(() async {
       controller.dispose();
       downloads.dispose();
@@ -97,4 +103,56 @@ void main() {
     expect(storage.ranges, [null, 'bytes=$cut-']);
     expect(await destination.readAsBytes(), storage.body);
   });
+
+  for (final (name, status) in [
+    ('a redirect to another origin', 302),
+    ('a refusal', 403),
+  ]) {
+    test('$name fails at once, not after every retry', () async {
+      final elsewhere = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final source = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final hits = <String>[];
+      elsewhere.listen((request) async {
+        hits.add('elsewhere');
+        await request.response.close();
+      });
+      source.listen((request) async {
+        hits.add(request.uri.path);
+        request.response.statusCode = status;
+        if (status == 302) {
+          request.response.headers.set(
+            'location',
+            'http://127.0.0.1:${elsewhere.port}/report.bin',
+          );
+        }
+        await request.response.close();
+      });
+      root = await Directory.systemTemp.createTemp('raft-artifact-link-');
+      downloads = AttachmentDownloads(
+        retryDelays: List.filled(8, Duration.zero),
+      );
+      controller = mount(Uri.parse('http://127.0.0.1:${source.port}'));
+      addTearDown(() async {
+        controller.dispose();
+        downloads.dispose();
+        await source.close(force: true);
+        await elsewhere.close(force: true);
+        await root.delete(recursive: true);
+      });
+      controller.receive(
+        ArtifactDownloadRequest(
+          url: 'http://127.0.0.1:${source.port}/report.bin',
+          filename: 'report.bin',
+          mimeType: 'application/octet-stream',
+          cookie: 'fixture_artifact=memory-only',
+        ),
+      );
+      await _until(
+        () => controller.status == ArtifactDownloadStatus.failed,
+        'the save failed',
+      );
+      expect(hits, ['/report.bin'], reason: 'one request, no retries');
+      expect(controller.unsupportedOrigin, status == 302);
+    });
+  }
 }
