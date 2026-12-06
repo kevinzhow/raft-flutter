@@ -20,6 +20,7 @@ import '../data/workspace_controller.dart';
 import '../data/raft_location.dart';
 import '../data/raft_navigation_history.dart';
 import '../data/task_conversation_thread.dart' show authorizeTaskConversation;
+import '../features/data_export_link.dart' show dataExportLanding;
 import '../features/invite_accept_view.dart';
 import 'app_window.dart';
 import 'live_session_recovery.dart';
@@ -75,6 +76,10 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   );
   final Stream<Uri>? links;
   void Function()? onIncomingShare;
+
+  /// Opens an app location, on whichever of the account's servers it names
+  /// (the root's own route handling): the data export email's settings page.
+  Future<void> Function(Uri location)? onOpenLocation;
   final background = BackgroundNotificationScheduler();
 
   /// Raft Desktop's only notification source: the server's
@@ -445,6 +450,19 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       if ((uri.scheme == 'raft' && uri.host == 'v1' || appLink) &&
           uri.toString().length <= 2048) {
         _pendingLink = uri;
+      }
+      return;
+    }
+    // The data export email's link: the settings page of that export.
+    final landing = appLink
+        ? dataExportLanding(uri, w.servers, currentSlug: w.location.serverSlug)
+        : null;
+    if (landing != null) {
+      final open = onOpenLocation;
+      if (open != null) {
+        unawaited(
+          Future<void>.sync(() => open(landing.uri)).catchError((Object _) {}),
+        );
       }
       return;
     }

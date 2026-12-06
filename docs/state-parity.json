@@ -6213,6 +6213,14 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/data_export_section.dart#method:_DataExportRowTileState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-12-05",
+        "reason": "The row the export email's link marks scrolls into view once, when the link is taken (Web useLinkedDataExport); it draws nothing itself."
+      },
       "apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._rows": {
         "role": "entry_composition",
         "familyRefs": [

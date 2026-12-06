@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/invite_accept_view.dart';
 import 'package:raft_flutter/platform/content_coordinator.dart';
 import 'package:raft_flutter/platform/native_notifications.dart';
@@ -54,6 +56,19 @@ void main() {
       expect(ok('https://app.raft.build/join'), isFalse);
       expect(ok('https://app.raft.build.evil.test/join/t'), isFalse);
       expect(ok('raft://v1/join/t'), isFalse);
+      // The data export email's link: the root with the export (and server).
+      const export = '44444444-4444-4444-8444-444444444444';
+      expect(ok('https://app.raft.build/?data_export=$export'), isTrue);
+      expect(
+        ok(
+          'https://app.raft.build/?data_export=$export'
+          '&data_export_server=$export',
+        ),
+        isTrue,
+      );
+      expect(ok('https://app.raft.build/?data_export=x'), isFalse);
+      expect(ok('https://app.raft.build/?data_export=$export&a=1'), isFalse);
+      expect(ok('https://example.com/?data_export=$export'), isFalse);
     });
   });
 
@@ -98,6 +113,30 @@ void main() {
       // A link of another host is no Raft link.
       links.receiveLink(Uri.parse('https://example.com/join/token123'));
       expect(InviteRequests.instance.take(), isNull);
+    });
+
+    test('on: the data export email opens that export in Settings', () async {
+      const export = '44444444-4444-4444-8444-444444444444';
+      final client = RaftClient(
+        origin: 'https://api.raft.build',
+        sessionStore: MemorySessionStore(),
+      )..user = RaftRecord({'id': 'u'});
+      final w = WorkspaceController(client)
+        ..servers = [
+          RaftRecord({'id': 's1', 'slug': 'team'}),
+        ];
+      addTearDown(w.dispose);
+      final opened = <String>[];
+      final links = make(true)
+        ..onOpenLocation = (location) async => opened.add('$location');
+      await links.init();
+      links.bindWorkspace(w);
+      links.receiveLink(
+        Uri.parse('https://app.raft.build/?data_export=$export'),
+      );
+      expect(opened, [
+        '/s/team/settings/account?data_export=$export#data-export',
+      ]);
     });
 
     test('on: a message link waits for the account to be restored', () async {

@@ -17,6 +17,7 @@ import '../data/workspace_controller.dart';
 import '../platform/attachment_files.dart';
 import 'administration_support.dart' show adminConfirm;
 import 'agent_detail_view.dart' show agentTimeFormatter;
+import 'data_export_link.dart';
 import 'data_export_presentation.dart';
 import 'data_export_request_dialog.dart';
 
@@ -57,6 +58,10 @@ class _DataExportLoadState extends State<DataExportLoad> {
   RaftForegroundPeriodic? poll;
   int _ticket = 0;
 
+  /// The first read has answered: a null [list] then means data export is
+  /// off here, not that it is still being read.
+  bool _settled = false;
+
   /// Whose list [list] is, or is being read for: the controller, the mount,
   /// and the account or server it belongs to ([dataExportFence]).
   String? _readFor;
@@ -81,6 +86,7 @@ class _DataExportLoadState extends State<DataExportLoad> {
     // this one's, and a read in flight for it is dropped when it lands.
     if (_identity != _readFor) {
       list = null;
+      _settled = false;
       unawaited(reload());
     }
     syncPoll();
@@ -138,7 +144,10 @@ class _DataExportLoadState extends State<DataExportLoad> {
     }
     if (!failed || list == null) {
       final next = read != null && read.available ? read : null;
-      setState(() => list = next);
+      setState(() {
+        list = next;
+        _settled = true;
+      });
     }
     syncPoll();
   }
@@ -146,6 +155,9 @@ class _DataExportLoadState extends State<DataExportLoad> {
   @override
   Widget build(BuildContext context) {
     final shown = list;
+    // Data export off here: an emailed link still lands on the page; its
+    // parameters come off the address (Web useDataExportList).
+    if (_settled && shown == null) takeDataExportLink(w, widget.mount);
     return widget.builder(
       context,
       shown == null ? null : DataExportView(list: shown, reload: reload),
@@ -255,6 +267,10 @@ class _DataExportCardState extends State<DataExportCard> {
   Widget build(BuildContext context) {
     final list = widget.view.list;
     final rows = dataExportRowsOf(list);
+    // The emailed link's export (Web useLinkedDataExport): marked, brought
+    // into view once, and the link taken off the address.
+    final took = takeDataExportLink(w, widget.mount);
+    final linked = linkedDataExport(w, widget.mount);
     final until = dataExportCooldownUntil(
       list.nextAllowedAt,
       (widget.now ?? DateTime.now)(),
@@ -306,6 +322,8 @@ class _DataExportCardState extends State<DataExportCard> {
             controller: w,
             mount: widget.mount,
             item: item,
+            linked: item.id == linked,
+            reveal: took && item.id == linked,
             reload: widget.view.reload,
             files: widget.files,
           ),
@@ -336,12 +354,21 @@ class DataExportRowTile extends StatefulWidget {
     required this.mount,
     required this.item,
     required this.reload,
+    this.linked = false,
+    this.reveal = false,
     this.files,
   });
 
   final WorkspaceController controller;
   final DataExportMount mount;
   final DataExportItem item;
+
+  /// The export the emailed link named: the row is marked (Web `selected`).
+  final bool linked;
+
+  /// The link was just taken: the row comes to the middle of the page once
+  /// it is laid out (Web `scrollIntoView({ block: "center" })`).
+  final bool reveal;
   final Future<void> Function() reload;
   final AttachmentFiles? files;
 
@@ -367,6 +394,25 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
   /// status (a part that could not be downloaded says nothing once the
   /// export has expired), and when the next download or delete starts.
   late final failure = CauseNotice(scope: () => item.status);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.reveal) revealOnce();
+  }
+
+  @override
+  void didUpdateWidget(DataExportRowTile old) {
+    super.didUpdateWidget(old);
+    if (widget.reveal && !old.reveal) revealOnce();
+  }
+
+  void revealOnce() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    unawaited(
+      Scrollable.ensureVisible(context, alignment: .5, duration: Duration.zero),
+    );
+  });
 
   Future<void> download(DataExportVolume volume) async {
     if (!saving.add(volume.index)) return;
@@ -493,6 +539,7 @@ class _DataExportRowTileState extends State<DataExportRowTile> {
     return RaftListRow(
       variant: RaftListRowVariant.plain,
       interactive: false,
+      selected: widget.linked,
       topRule: true,
       children: [
         Expanded(

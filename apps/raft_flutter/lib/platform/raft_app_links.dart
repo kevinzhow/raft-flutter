@@ -1,3 +1,4 @@
+import '../features/data_export_link.dart' show isDataExportLink;
 import 'content_links.dart';
 import 'content_target.dart';
 
@@ -62,6 +63,7 @@ abstract final class RaftAppLinks {
       return false;
     }
     return ContentTarget.parse(uri, origin: Uri.parse(uri.origin)) != null ||
+        isDataExportLink(uri) ||
         _invitePath(uri, 'join') ||
         _invitePath(uri, 'integration-invites') ||
         isExternalInvite(uri);
