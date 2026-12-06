@@ -168,11 +168,8 @@ void main() {
 
   testWidgets('Search labels a private channel with a lock', (tester) async {
     await _search(tester, const Size(1280, 900), TargetPlatform.linux);
-    final result = find.ancestor(
-      of: find.byWidgetPredicate(
-        (widget) => widget is RaftBadge && widget.label == 'Channel',
-      ),
-      matching: find.byType(RaftSearchResultSurface),
+    final result = find.byKey(
+      const ValueKey('search-entity:channel:private-notes'),
     );
     expect(result, findsOneWidget);
     expect(

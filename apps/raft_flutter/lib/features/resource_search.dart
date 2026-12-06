@@ -15,6 +15,7 @@ import 'resource_filters.dart';
 import 'search_app_results.dart';
 import 'search_continuation.dart';
 import 'search_continue_footer.dart';
+import 'search_entity_row.dart';
 import 'search_highlight.dart';
 import 'search_ranking.dart';
 import 'search_sections.dart';
@@ -84,10 +85,50 @@ class SearchPageQuery extends TextEditingController {
 
 /// Source searchEntities identity: channel, durable computer, live agent, human.
 class SearchEntity {
-  const SearchEntity(this.kind, this.id, this.title, this.subtitle, this.row);
+  const SearchEntity(
+    this.kind,
+    this.id,
+    this.title,
+    this.subtitle,
+    this.row, {
+    this.status,
+    this.avatarUrl,
+  });
   final String kind, id, title, subtitle;
   final Map<String, dynamic> row;
+
+  /// The server's status of a row of core's search (`GET /search` channels
+  /// and people groups); null on the local first paint.
+  final SearchEntityStatus? status;
+
+  /// A person's avatar as core's search sent it.
+  final String? avatarUrl;
+
   String get key => '$kind:$id';
+
+  /// Source isArchivedEntity: the server's status when it has one, else the
+  /// loaded channel.
+  bool get archived => status?.archived ?? row['archivedAt'] != null;
+}
+
+/// Source SearchEntityStatus (ChannelSearchHit / PersonSearchHit status),
+/// drawn as the server sent it.
+class SearchEntityStatus {
+  const SearchEntityStatus({
+    this.archived = false,
+    this.joined = true,
+    this.external = false,
+    this.guest = false,
+    this.canPost = true,
+    this.requiredAction,
+  });
+  final bool archived, joined, external, guest, canPost;
+
+  /// `join_channel` or `create_dm`; null when nothing is needed.
+  final String? requiredAction;
+
+  /// A live public channel the reader hasn't joined.
+  bool get notJoined => requiredAction == 'join_channel';
 }
 
 List<SearchEntity> searchEntities(
@@ -534,7 +575,6 @@ class ResourceSearchResults extends StatelessWidget {
       }, MediaQuery.sizeOf(context).width),
       tokens: rt,
     );
-    final highlight = SearchHighlight.pattern(query);
     Widget slotText(String text, rui.RaftSlotStyle slot) {
       final base = plain
           ? t.scale(
@@ -614,20 +654,22 @@ class ResourceSearchResults extends StatelessWidget {
       );
     }
 
-    Widget surface(
-      String key,
-      Widget child,
-      VoidCallback open, {
-      bool entity = false,
-    }) {
-      final row = RaftSearchResultSurface(
-        pageLayout: true,
-        selected: selectedKey == key,
+    Widget entityRow(SearchEntity entity) {
+      final row = SearchEntityRow(
+        key: ValueKey('search-entity:${entity.key}'),
         entity: entity,
-        onPressed: open,
-        child: child,
+        query: query,
+        pageLayout: true,
+        selected: selectedKey == entity.key,
+        onPressed: () => onEntity(entity),
+        avatars: (
+          origin: origin,
+          agents: agents,
+          members: members,
+          currentUser: currentUser,
+        ),
       );
-      return wrapResult?.call(key, row) ?? row;
+      return wrapResult?.call(entity.key, row) ?? row;
     }
 
     // Source groupMessageSearchResults: hits of one thread share a card, placed
@@ -775,96 +817,13 @@ class ResourceSearchResults extends StatelessWidget {
                   ))
                     (_) => GestureDetector(
                       onSecondaryTapDown:
-                          entity.kind == 'channel' && onEntityMenu != null
+                          entity.kind == 'channel' &&
+                              !entity.archived &&
+                              onEntityMenu != null
                           ? (details) =>
                                 onEntityMenu!(entity, details.globalPosition)
                           : null,
-                      child: surface(
-                        entity.key,
-                        Row(
-                          children: [
-                            Container(
-                              width: plain ? 27 : 32,
-                              height: plain ? 27 : 32,
-                              alignment: Alignment.center,
-                              // SearchEntityResultIcon (searchEntity entityIcon).
-                              decoration: plain
-                                  ? recipe.flatEntityIconSurface
-                                  : rui.RaftSearchEntityRecipe.resolve(
-                                      tokens: rt,
-                                    ).entityIcon.decoration(rt),
-                              child: RaftIcon(
-                                entity.kind == 'channel'
-                                    ? searchChannelGlyph(entity.row)
-                                    : entity.kind == 'computer'
-                                    ? RaftGlyph.monitor
-                                    : entity.kind == 'agent'
-                                    ? RaftGlyph.bot
-                                    : RaftGlyph.user,
-                                size: plain ? 14 : 16,
-                                color: plain ? t.ui.foregroundMuted : null,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: recipe.entityContentGap(flat: plain),
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: SearchHighlight(
-                                          text: entity.title,
-                                          query: query,
-                                          maxLines: 1,
-                                          style: plain
-                                              ? recipe.flatEntityTitle
-                                              : recipe.entityTitle.copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      _entityBadge(context, entity.kind),
-                                      if (entity.row['archivedAt'] != null) ...[
-                                        const SizedBox(width: 4),
-                                        _badge(context, 'Archived'),
-                                      ],
-                                    ],
-                                  ),
-                                  if (plain &&
-                                      entity.kind == 'channel' &&
-                                      entity.row['description'] is String &&
-                                      (highlight?.hasMatch(
-                                            entity.row['description'] as String,
-                                          ) ??
-                                          false))
-                                    SearchHighlight(
-                                      text: entity.row['description'] as String,
-                                      query: query,
-                                      style: recipe.flatEntityDescription,
-                                      maxLines: 1,
-                                    )
-                                  else
-                                    RaftCssText(
-                                      raftText(context, entity.subtitle),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: plain
-                                          ? recipe.flatEntityDescription
-                                          : recipe.metadata.copyWith(
-                                              fontWeight: FontWeight.w400,
-                                            ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        () => onEntity(entity),
-                        entity: true,
-                      ),
+                      child: entityRow(entity),
                     ),
                   if (onToggleEntities != null &&
                       entities.length > searchEntityPreviewCount)
@@ -960,42 +919,6 @@ class ResourceSearchResults extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _entityBadge(BuildContext context, String kind) {
-    final label = switch (kind) {
-      'channel' => 'Channel',
-      'computer' => 'Computer',
-      'agent' => 'Agent',
-      _ => 'Human',
-    };
-    return RaftBadge(
-      label: raftText(context, label),
-      appearance: RaftBadgeRecipeAppearance.outline,
-      variant: RaftBadgeRecipeVariant.muted,
-      fontFamily: RaftTokens.of(context).monoFont,
-    );
-  }
-
-  Widget _badge(BuildContext context, String label) {
-    final t = RaftTokens.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: t.colors['warning-soft'],
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        raftText(context, label),
-        style: RaftTypography.body(
-          t,
-          size: 10,
-          line: 14,
-          weight: FontWeight.w700,
-          color: t.colors['warning-strong'],
-        ),
-      ),
     );
   }
 }
