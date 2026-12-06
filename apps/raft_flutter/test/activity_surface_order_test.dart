@@ -182,6 +182,30 @@ void main() {
     ]);
   });
 
+  test('a row read where the list did not see it, then unread again, moves '
+      'to the top', () {
+    _shown(order, served);
+    order.noteReads([_row('b', 40)]);
+    expect(
+      _shown(order, [
+        served[0],
+        _row('b', 56, unread: 1),
+        served[2],
+        served[3],
+      ]),
+      ['b', 'a', 'c', 'd'],
+    );
+  });
+
+  test('a read seen elsewhere drops a held move of that row', () {
+    _shown(order, served);
+    order.holding = true;
+    _shown(order, [served[0], served[1], _row('c', 55, unread: 1), served[3]]);
+    order.noteReads([_row('c', 55)]);
+    order.holding = false;
+    expect(order.flush(), isEmpty);
+  });
+
   test('another identity starts over from the server order', () {
     _shown(order, served);
     _shown(order, [served[0], served[1], _row('c', 55, unread: 1), served[3]]);
