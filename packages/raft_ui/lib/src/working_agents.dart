@@ -705,9 +705,8 @@ class RaftWorkingNowRow extends StatelessWidget {
           ? t.colors['warning-strong']
           : t.colors['foreground-muted'],
     );
-    Widget row(bool highlighted) => Container(
+    final body = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: highlighted ? t.colors['brand-soft'] : null,
       child: ExcludeSemantics(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -813,13 +812,17 @@ class RaftWorkingNowRow extends StatelessWidget {
     );
     final onPressed = this.onPressed;
     if (onPressed == null) {
-      return Semantics(container: true, label: label, child: row(false));
+      return Semantics(container: true, label: label, child: body);
     }
     return RaftInteractive(
       onPressed: onPressed,
       semanticLabel: label,
-      builder: (context, state) =>
-          row(state.hovered || state.focusVisible || state.pressed),
+      builder: (context, state) => Container(
+        color: state.hovered || state.focusVisible || state.pressed
+            ? t.colors['brand-soft']
+            : null,
+        child: body,
+      ),
     );
   }
 }
