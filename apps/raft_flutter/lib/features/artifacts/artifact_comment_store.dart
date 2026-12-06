@@ -46,8 +46,8 @@ class ArtifactCommentStore extends ChangeNotifier {
 
   /// Where the reader had read the comments to, across the list's openings
   /// beside this viewer (Web `useArtifactCommentReading`): set as the
-  /// comments first come from the server, moved past all of them each time
-  /// the list closes ([looked]). Null until then.
+  /// Artifact's comments first come from the server (not one review's), moved
+  /// past all of them each time the list closes ([looked]). Null until then.
   ArtifactCommentReadMark? readMark;
 
   final _rows = <String, ArtifactComment>{};
@@ -176,7 +176,11 @@ class ArtifactCommentStore extends ChangeNotifier {
           cursor = before.isEmpty ? result.cursor : cursor;
           review = result.review;
           loaded = true;
-          readMark ??= artifactReadMarkAtLoad(_rows.values, viewer, opener);
+          // One review's comments are not the Artifact's: the mark waits
+          // for the whole list (Web reads it from all of them).
+          if (filter == null) {
+            readMark ??= artifactReadMarkAtLoad(_rows.values, viewer, opener);
+          }
           _save();
         } catch (_) {
           if (!current) return;

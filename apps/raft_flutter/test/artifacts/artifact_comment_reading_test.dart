@@ -178,6 +178,44 @@ void main() {
     },
   );
 
+  for (final (name, review) in [
+    ('one of its comments', [_comment('c2', 'In the review', 2)]),
+    ('none of its comments', <Map<String, Object?>>[]),
+  ]) {
+    testWidgets('showing all after a review with $name marks nothing read as '
+        'new', (tester) async {
+      comments = [
+        _comment('c1', 'Oldest', 1),
+        _comment('c2', 'In the review', 2),
+        _comment('c3', 'Later', 3),
+        _comment('c4', 'Latest', 4),
+      ];
+      viewer = {
+        ...viewer,
+        'unseenAtOpen': {'newerVersion': false, 'newComments': 0},
+      };
+      client.answers['GET /artifacts/$artifactId?version=1'] = (_) => viewer;
+      client.answers['GET $_path?review=r1'] = (_) => {
+        'comments': review,
+        'olderCursor': null,
+        'review': review.isEmpty ? null : {'body': const []},
+      };
+      await mount(
+        tester,
+        target: const ArtifactLinkTarget.activity(
+          artifactId,
+          1,
+          reviewId: 'r1',
+        ),
+      );
+      expect(labels(), isEmpty);
+      await tester.tap(find.text('Show all comments'));
+      await tester.pumpAndSettle();
+      expect(find.text('Latest'), findsOneWidget);
+      expect(labels(), isEmpty);
+    });
+  }
+
   testWidgets('an outsider keeps no read position: nothing is marked', (
     tester,
   ) async {
