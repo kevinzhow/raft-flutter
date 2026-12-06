@@ -130,7 +130,13 @@ class _ComputerWorkerRuntimesSectionState
   /// The scope [evaluateWorkerV1] was asked in (null: not yet).
   String? asked;
   final saves = <String, ImmediateSave<bool>>{};
+
+  /// Make it mine is in flight for the Computer shown now.
   bool claiming = false;
+
+  /// Bumped when the page shows another Computer or session: a claim that
+  /// ends after that no longer touches [claiming].
+  int subject = 0;
 
   @override
   void initState() {
@@ -141,10 +147,15 @@ class _ComputerWorkerRuntimesSectionState
   @override
   void didUpdateWidget(ComputerWorkerRuntimesSection old) {
     super.didUpdateWidget(old);
-    if (pageIdentity(w) != scope || old.machine['id'] != m['id']) {
+    final controller = !identical(old.controller, widget.controller);
+    if (controller ||
+        pageIdentity(w) != scope ||
+        old.machine['id'] != m['id']) {
       for (final save in saves.values) {
         save.reset();
       }
+      subject++;
+      claiming = false;
       _evaluate();
     } else if (asked != scope) {
       _ask();
@@ -204,11 +215,13 @@ class _ComputerWorkerRuntimesSectionState
   }
 
   Future<void> _claim(Future<void> Function() makeMine) async {
+    if (claiming) return;
+    final ticket = subject;
     setState(() => claiming = true);
     try {
       await makeMine();
     } finally {
-      if (mounted) setState(() => claiming = false);
+      if (mounted && ticket == subject) setState(() => claiming = false);
     }
   }
 

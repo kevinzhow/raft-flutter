@@ -211,6 +211,9 @@ void main() {
     const ValueKey('hand-over-computer-dialog'),
   );
   final stopDialog = find.byKey(const ValueKey('proc-job-stop-dialog'));
+  final makeMine = find.byKey(
+    const ValueKey('computer-worker-runtimes-make-mine'),
+  );
 
   Future<void> openHandOver(WidgetTester t) async {
     await press(t, handOver);
@@ -333,6 +336,31 @@ void main() {
     expect(handOver, findsNothing);
     expect(handOverDialog, findsNothing);
     expect(client.writes, isEmpty);
+  });
+
+  testWidgets('Make it mine in flight on one Computer leaves the next '
+      'Computer\'s button free', (t) async {
+    final held = client.holds['PUT /servers/s/machines/computer-a/owner'] =
+        Completer<void>();
+    await page(t);
+    await press(t, makeMine);
+    expect(t.widget<RaftButton>(makeMine).loading, isTrue);
+    shown.value = _b;
+    await settle(t);
+    expect(t.widget<RaftButton>(makeMine).loading, isFalse);
+    expect(t.widget<RaftButton>(makeMine).onPressed, isNotNull);
+
+    final heldB = client.holds['PUT /servers/s/machines/computer-b/owner'] =
+        Completer<void>();
+    await press(t, makeMine);
+    expect(t.widget<RaftButton>(makeMine).loading, isTrue);
+    // Computer A's request ends late: B's stays loading until its own does.
+    held.complete();
+    await settle(t);
+    expect(t.widget<RaftButton>(makeMine).loading, isTrue);
+    heldB.complete();
+    await settle(t);
+    expect(t.widget<RaftButton>(makeMine).loading, isFalse);
   });
 
   // A route outlives the widget that pushed it until that widget removes it
