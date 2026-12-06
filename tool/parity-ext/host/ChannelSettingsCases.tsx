@@ -10,9 +10,10 @@
 // which opens ChannelOverflowMenu's OverflowSheet; the capture is the sheet
 // (or the ConfirmDialog / unsaved prompt a further click opens).
 // Data: tool/parity-ext/fixtures/channelsettings.json (the Flutter provider
-// reads the same file). The viewer's server role and the server_guest flag come
-// from the case props; everything else is the fixture channel row
-// (channelCapabilities, joined, archivedAt, type) and its routes.
+// reads the same file). The viewer's server role comes from the case props
+// (guestFlag no longer changes this page: the server_guest flag left Web in
+// v1.29.3); everything else is the fixture channel row (channelCapabilities,
+// joined, archivedAt, type) and its routes.
 import parityExtCsFixture from "virtual:parity-ext/channelsettings";
 import type { CSSProperties as ParityExtCsCSSProperties } from "react";
 
@@ -67,8 +68,6 @@ function parityExtCsPrimeStores(props: ParityExtCsProps) {
       sidebarOrder: { ...state.sidebarOrder, pinned: [{ kind: "channel", id: props.channel }] },
     }));
   }
-  // Resolve every registered server flag (all off) so no evaluation request is
-  // in flight when the drawer opens; only server_guest follows the case.
 }
 
 function ParityExtCsView({ props }: { props: ParityExtCsProps }) {
