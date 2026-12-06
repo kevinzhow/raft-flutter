@@ -125,6 +125,10 @@ List<Map<String, dynamic>> _rows() => [
   _channel('c3', 10, 5),
 ];
 
+/// [_rows] below a full first page: the shared store's window ends at x29, so
+/// no window it accepts carries c2, while the list's fifty rows reach it.
+List<Map<String, dynamic>> _pagedRows() => [..._longRows(), ..._rows()];
+
 /// Thirty read channels a minute apart, newest first, for a list that scrolls.
 List<Map<String, dynamic>> _longRows() => [
   for (var i = 0; i < 30; i++)
@@ -237,14 +241,23 @@ class _Rig {
     w.activityUnread.start();
     w.messageDomain.ledger.switchServer('s1');
     w.section = 'activity';
-    api.routes['GET /channels/inbox'] = (_) => {
-      'items': served,
-      'totalCount': served.length,
-      'totalUnreadCount': served.fold<int>(
-        0,
-        (sum, row) => sum + (row['unreadCount'] as int),
-      ),
-      'hasMore': false,
+    // The window the request asks for: the shared store reads the first page
+    // (source_activity_unread_store `_firstPageLimit`, 30 rows), the list
+    // reads fifty (`activityPageSize`).
+    api.routes['GET /channels/inbox'] = (request) {
+      final query = request.queryParameters;
+      final offset = int.tryParse('${query['offset']}') ?? 0;
+      final limit = int.tryParse('${query['limit']}') ?? served.length;
+      final page = served.skip(offset).take(limit).toList();
+      return {
+        'items': page,
+        'totalCount': served.length,
+        'totalUnreadCount': served.fold<int>(
+          0,
+          (sum, row) => sum + (row['unreadCount'] as int),
+        ),
+        'hasMore': offset + page.length < served.length,
+      };
     };
     api.routes['GET /agents'] = (_) => [];
     api.routes['GET /servers/s1/members'] = (_) => [];
@@ -755,6 +768,58 @@ void main() {
         'thread-t2',
         'channel-c3',
       ]);
+    });
+  }
+
+  // The shared store reads the first page only (`_firstPageLimit`, 30 rows)
+  // while the list reads fifty, so a read of a row past the store's page
+  // reaches no window it accepts: the read ledger is the only source that
+  // holds it, as Web takes every row's read seq from the ledger
+  // (store/inboxRowReadSeq.ts `takeLedgerReadEvents`, folded before every
+  // answer merge). At 390px the list stays mounted under Saved, so its own
+  // fifty rows still carry c2; at 1440px nothing but the ledger does.
+  for (final width in [390.0, 1440.0]) {
+    testWidgets('${width.toInt()}px a row past the shared window\'s first '
+        'page, read elsewhere while the list is closed, then unread again, '
+        'moves to the top', (tester) async {
+      final rig = _Rig(tester, width: width, rows: _pagedRows);
+      await rig.mount();
+      // The list holds c2; the store's first page ends thirty rows above it.
+      expect(rig.order().first, 'channel-x0');
+      rig.w
+        ..section = 'saved'
+        ..notifyListeners();
+      await rig.frames();
+      await tester.pumpAndSettle();
+      // The store re-reads its own first page, which ends above c2.
+      await rig.push('rooms:joined', {});
+      await rig.frames();
+      await tester.pumpAndSettle();
+      // c2 (unread) is read on another device. No window the store accepts
+      // lists c2, so only the read ledger knows.
+      await rig.push('read_state:updated', {
+        'serverId': 's1',
+        'scopeId': 'c2',
+        'maxReadSeq': 30,
+        'readStateVersion': 2,
+      });
+      await rig.frames();
+      await rig.live('c2', 31, minute: 5);
+      // What the server now lists: c2's new message is the newest activity.
+      rig.served = [
+        {
+          ..._channel('c2', 31, 10, unread: 1),
+          'lastMessageAt': _at(10, 5),
+          'readState': _readState('c2', 31, 1),
+        },
+        ...rig.served.where((row) => row['channelId'] != 'c2'),
+      ];
+      rig.w
+        ..section = 'activity'
+        ..notifyListeners();
+      await rig.frames();
+      await tester.pumpAndSettle();
+      expect((await rig.watch()).last.first, 'channel-c2');
     });
   }
 
