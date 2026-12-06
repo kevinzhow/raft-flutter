@@ -30,6 +30,7 @@ import 'artifact_abuse_report.dart';
 import 'artifact_api.dart';
 import 'artifact_backlinks.dart';
 import 'artifact_comment_composer.dart';
+import 'artifact_comment_reading.dart';
 import 'artifact_comment_store.dart';
 import 'artifact_comments_panel.dart';
 import 'artifact_content.dart';
@@ -239,6 +240,12 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       w,
       shown.id,
       reviewId: widget.target.reviewId,
+      viewer: data!.viewer,
+      opener: artifactOpenerUnseen(
+        atOpen: data!.unseenAtOpen,
+        card: widget.seed?.id == shown.id ? widget.seed?.unseen : null,
+        openedOn: widget.target.commentId,
+      ),
     )..addListener(_discussionScopeChanged);
     if (data!.capabilities.comment) review = ArtifactReviewStore(discussion!);
     if (widget.target.commentId != null || widget.target.reviewId != null) {

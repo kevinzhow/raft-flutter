@@ -6879,6 +6879,30 @@
         "owner": "W45-10-02",
         "reason": "Web 1.45 AppCard: the Apps page's one card, a Card with its cover press, the App's logo and text and at most one Button."
       },
+      "packages/raft_ui/lib/src/comment_card.dart#class:RaftCommentNewDivider": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "comment-card"
+        ],
+        "owner": "W45-11-12",
+        "reason": "Where a comment card's new comments start (Web ArtifactCommentThreadCard NewRepliesDivider): a 1.5px bg-brand rule either side of a mono-meta bold label, a separator read as its label."
+      },
+      "packages/raft_ui/lib/src/comment_card.dart#method:RaftCommentNewDivider.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "comment-card"
+        ],
+        "owner": "W45-11-12",
+        "reason": "Builds the NewRepliesDivider line from RaftTokens (ui.brand, monoMeta, RaftSpace); the label wraps before the rules give way."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_comments_panel.dart#local-function:CLASS:_ArtifactCommentsPanelState/METHOD:_thread/FUNCTION:divider": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "comment-card"
+        ],
+        "owner": "W45-11-12",
+        "reason": "Places RaftCommentNewDivider before a thread's first new comment, with Web's 'N new replies' / 'N new comments' words."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_comments_panel.dart#method:_ArtifactCommentsPanelState._searchField": {
         "role": "entry_composition",
         "familyRefs": [

@@ -248,9 +248,25 @@ class ArtifactPreview {
 
 /// ArtifactCard `unseen`: others' changes past the reader's read position.
 class ArtifactUnseen {
-  const ArtifactUnseen({this.newerVersion = false, this.newComments = 0});
+  const ArtifactUnseen({
+    this.newerVersion = false,
+    this.newComments = 0,
+    this.firstNewComment,
+  });
+
+  static ArtifactUnseen? fromJson(Object? json) => json is Map
+      ? ArtifactUnseen(
+          newerVersion: json['newerVersion'] == true,
+          newComments: _int(json['newComments']),
+          firstNewComment: _stringOrNull(json['firstNewComment']),
+        )
+      : null;
+
   final bool newerVersion;
   final int newComments;
+
+  /// The oldest of the new comments, where the server says.
+  final String? firstNewComment;
 }
 
 /// What a card shows, wherever it is drawn (shared `ArtifactCard`).
@@ -281,7 +297,6 @@ class ArtifactCard {
     final id = map['id'];
     if (id is! String || parseArtifactId(id) == null) return null;
     final version = _int(map['version'], 1);
-    final unseen = map['unseen'];
     return ArtifactCard(
       id: id,
       url: _string(map['url']),
@@ -299,12 +314,7 @@ class ArtifactCard {
       commentCount: _int(map['commentCount']),
       home: ArtifactHome.fromJson(map['home']),
       fromAnotherServer: map['fromAnotherServer'] == true,
-      unseen: unseen is Map
-          ? ArtifactUnseen(
-              newerVersion: unseen['newerVersion'] == true,
-              newComments: _int(unseen['newComments']),
-            )
-          : null,
+      unseen: ArtifactUnseen.fromJson(map['unseen']),
       settlement: map.containsKey('settled')
           ? ArtifactSettlement(
               ArtifactSettled.fromJson(map['settled']),
@@ -572,6 +582,7 @@ class ArtifactViewerData {
     this.origin,
     this.originalConversationId,
     this.frame,
+    this.unseenAtOpen,
   });
 
   static ArtifactViewerData? fromJson(Object? json) {
@@ -606,6 +617,9 @@ class ArtifactViewerData {
         _map(map['originalHome'])['conversationId'],
       ),
       frame: frame is Map ? frame.cast<String, Object?>() : null,
+      unseenAtOpen: map.containsKey('unseenAtOpen')
+          ? (unseen: ArtifactUnseen.fromJson(map['unseenAtOpen']))
+          : null,
     );
   }
 
@@ -625,6 +639,11 @@ class ArtifactViewerData {
   /// `takeViewerFrame`). Never logged or kept.
   final Map<String, Object?>? frame;
 
+  /// What was new to the reader before this open moved their read position
+  /// (`unseenAtOpen`). Null from a server that doesn't say; a null `unseen`
+  /// for an outsider, who keeps no read position.
+  final ({ArtifactUnseen? unseen})? unseenAtOpen;
+
   ArtifactFile? get entry =>
       files.where((file) => file.entry).firstOrNull ?? files.firstOrNull;
 
@@ -643,6 +662,7 @@ class ArtifactViewerData {
     originalConversationId: changed == null
         ? originalConversationId
         : changed.originalConversationId,
+    unseenAtOpen: unseenAtOpen,
   );
 }
 

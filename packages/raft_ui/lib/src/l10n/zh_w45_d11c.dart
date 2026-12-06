@@ -19,4 +19,9 @@ const Map<String, String> zhCatalogW45D11C = {
   // artifacts.comments.{search,searchEmpty}.
   'Search comments': '搜索评论',
   'No comments match': '没有匹配的评论',
+  // apps/artifacts/ArtifactCommentThreadCard.tsx NewRepliesDivider,
+  // artifacts.comments.newReplies (its newComments shares the dashboard's
+  // English: raftTextZh at the call).
+  '{count, plural, one {# new reply} other {# new replies}}':
+      '新回复 {count, plural, other {#}}',
 };

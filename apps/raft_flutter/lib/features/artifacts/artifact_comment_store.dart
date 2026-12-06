@@ -8,12 +8,19 @@ import '../../data/workspace_controller.dart';
 import '../private_route_guard.dart';
 import 'artifact_comment_api.dart';
 import 'artifact_comment_models.dart';
+import 'artifact_comment_reading.dart';
+import 'artifact_models.dart';
 
 class ArtifactCommentStore extends ChangeNotifier {
-  ArtifactCommentStore(this.workspace, String id, {this.reviewId})
-    : api = ArtifactCommentApi(workspace.client, id),
-      authority = channelSearchPageAuthority(workspace),
-      serverId = workspace.server?.id {
+  ArtifactCommentStore(
+    this.workspace,
+    String id, {
+    this.reviewId,
+    this.viewer,
+    this.opener,
+  }) : api = ArtifactCommentApi(workspace.client, id),
+       authority = channelSearchPageAuthority(workspace),
+       serverId = workspace.server?.id {
     final cached = _cache[workspace]?[_key];
     if (cached != null) {
       _rows.addAll(cached.rows);
@@ -31,6 +38,17 @@ class ArtifactCommentStore extends ChangeNotifier {
   final String authority;
   final String? serverId;
   String? reviewId;
+
+  /// Who reads, and what was new to them as the viewer opened
+  /// ([artifactOpenerUnseen]).
+  final ArtifactViewerActor? viewer;
+  final ArtifactUnseen? opener;
+
+  /// Where the reader had read the comments to, across the list's openings
+  /// beside this viewer (Web `useArtifactCommentReading`): set as the
+  /// comments first come from the server, moved past all of them each time
+  /// the list closes ([looked]). Null until then.
+  ArtifactCommentReadMark? readMark;
 
   final _rows = <String, ArtifactComment>{};
   final _writesInFlight = <String>{};
@@ -102,6 +120,12 @@ class ArtifactCommentStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The list closed: what it had is read.
+  void looked() {
+    if (readMark == null || _disposed) return;
+    readMark = artifactReadMarkAfterLook(_rows.values);
+  }
+
   void showAll() {
     if (reviewId == null) return;
     reviewId = null;
@@ -152,6 +176,7 @@ class ArtifactCommentStore extends ChangeNotifier {
           cursor = before.isEmpty ? result.cursor : cursor;
           review = result.review;
           loaded = true;
+          readMark ??= artifactReadMarkAtLoad(_rows.values, viewer, opener);
           _save();
         } catch (_) {
           if (!current) return;

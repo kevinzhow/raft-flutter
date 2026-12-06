@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'dashed_rounded_border.dart';
 import 'raft/css_box.dart' show raftSnapBorder;
+import 'raft/ui_tokens.dart';
 import 'recipe_surface.dart';
 import 'recipes/comment.g.dart';
+import 'space.dart';
 import 'theme.dart';
+import 'tokens/tokens.dart' show RaftTypeScale;
 
 class RaftCommentCard extends StatelessWidget {
   const RaftCommentCard({
@@ -81,6 +84,65 @@ class RaftCommentCard extends StatelessWidget {
           excludeFromSemantics: true,
           onTap: onActivate,
           child: card,
+        ),
+      ),
+    );
+  }
+}
+
+/// Where a comment card's new comments start (Web
+/// ArtifactCommentThreadCard `NewRepliesDivider`): `flex items-center gap-2
+/// py-0.5`, a `h-[1.5px] flex-1 bg-brand` rule either side of the [label] in
+/// `font-mono text-mono-meta font-bold text-foreground`. A separator to
+/// assistive technology, read as its label. The label wraps before the rules
+/// give way: each keeps a tenth of the line.
+class RaftCommentNewDivider extends StatelessWidget {
+  const RaftCommentNewDivider({super.key, required this.label});
+
+  final String label;
+
+  /// `h-[1.5px]`.
+  static const double rule = 1.5;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final line = Expanded(
+      child: SizedBox(
+        height: rule,
+        child: ColoredBox(color: t.ui.brand),
+      ),
+    );
+    return Semantics(
+      container: true,
+      label: label,
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: RaftSpace.half),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Row(
+              spacing: RaftSpace.x2,
+              children: [
+                line,
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * .8 - 2 * RaftSpace.x2,
+                  ),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: t.scale(
+                      RaftTypeScale.monoMeta,
+                      mono: true,
+                      weight: FontWeight.w700,
+                      color: t.ui.foreground,
+                    ),
+                  ),
+                ),
+                line,
+              ],
+            ),
+          ),
         ),
       ),
     );

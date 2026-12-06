@@ -10,6 +10,7 @@ import 'package:raft_ui/recipes.dart' show RaftInputGroupRecipeSize;
 import '../icu_message.dart';
 import 'artifact_comment_composer.dart';
 import 'artifact_comment_models.dart';
+import 'artifact_comment_reading.dart';
 import 'artifact_comment_search.dart';
 import 'artifact_comment_store.dart';
 import 'artifact_models.dart';
@@ -63,6 +64,12 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   /// Where the list was scrolled as the search began, given back when it
   /// ends.
   double? _scrolledAt;
+
+  /// Where the reader had read to as this opening of the list began (Web's
+  /// list session `mark`): held while it stays open, so what comes in since
+  /// is new too. Taken once the comments first loaded.
+  ArtifactCommentReadMark? _mark;
+  ArtifactCommentReadMark? get _readMark => _mark ??= store.readMark;
 
   ArtifactCommentStore get store => widget.store;
 
@@ -139,7 +146,9 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
 
   @override
   void dispose() {
-    store.removeListener(_storeChanged);
+    store
+      ..removeListener(_storeChanged)
+      ..looked();
     _scroll.dispose();
     _search.dispose();
     super.dispose();
@@ -477,6 +486,30 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
       context,
       thread.resolved ? 'Reopen' : 'Resolve',
     );
+    final comments = [?root, ...thread.replies];
+    final fresh = comments
+        .where(
+          (comment) =>
+              artifactCommentIsNew(comment, _readMark, widget.data.viewer),
+        )
+        .length;
+    final firstNew = fresh == 0
+        ? null
+        : comments.indexWhere(
+            (comment) =>
+                artifactCommentIsNew(comment, _readMark, widget.data.viewer),
+          );
+    Widget divider() => Padding(
+      padding: const EdgeInsets.only(top: RaftSpace.x1),
+      child: RaftCommentNewDivider(
+        key: const ValueKey('artifact-comment-new-divider'),
+        label: artifactCommentNewLabel(
+          context,
+          fresh,
+          wholeThread: firstNew == 0,
+        ),
+      ),
+    );
     return RaftCommentCard(
       key: landing ? _landing : ValueKey(thread.id),
       active: _activeThread == null ? landing : _activeThread == thread.id,
@@ -489,13 +522,17 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
                 .scale(RaftTypeScale.callout, color: t.ui.foregroundHint)
                 .copyWith(fontStyle: FontStyle.italic),
           )
-        else
+        else ...[
+          if (firstNew == 0) divider(),
           _entry(root, marks: marks(root)),
-        for (final reply in thread.replies)
+        ],
+        for (final (index, reply) in thread.replies.indexed) ...[
+          if (firstNew == index + (root == null ? 0 : 1)) divider(),
           Padding(
             padding: const EdgeInsets.only(top: RaftSpace.x1),
             child: _entry(reply, marks: marks(reply)),
           ),
+        ],
         if ((root?.resolvedBy, root?.resolvedAt) case (
           final resolver?,
           final resolvedAt?,
@@ -1111,6 +1148,37 @@ class ArtifactCommentBody extends StatelessWidget {
 }
 
 /// A mention as a comment shows it: `@` and the name.
+/// The words of the line where a thread's new comments start (Web
+/// `NewRepliesDivider`): "N new replies", or "N new comments" when the
+/// thread itself is new.
+String artifactCommentNewLabel(
+  BuildContext context,
+  int count, {
+  required bool wholeThread,
+}) {
+  final locale = Localizations.localeOf(context);
+  const replies = '{count, plural, one {# new reply} other {# new replies}}';
+  const comments =
+      '{count, plural, one {# new comment} other {# new comments}}';
+  // The comments' line shares its English with the Artifacts home's count,
+  // whose Chinese reads otherwise.
+  final message = wholeThread
+      ? raftTextZh(
+          context,
+          '{count, plural, one {# new comment} other {# new comments}}',
+          '新评论 {count, plural, other {#}}',
+        )
+      : raftText(context, replies);
+  return expandIcuMessage(
+    message,
+    {'count': count},
+    oneForm:
+        raftDisplayLanguageId(locale) != 'zh-cn' ||
+        message == (wholeThread ? comments : replies),
+    locale: locale.toLanguageTag(),
+  );
+}
+
 String artifactCommentMentionLabel(BuildContext context, ArtifactActor actor) =>
     '@${actor.displayName.trim().isEmpty ? artifactCommentActorName(context, actor) : actor.displayName}';
 
