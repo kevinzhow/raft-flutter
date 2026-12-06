@@ -1314,6 +1314,23 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               workspace: w,
               app: app,
               permissions: permissions,
+              // From the records as last read: a change reads them again.
+              agentAccess: InstalledAppAgentAccess(
+                workspace: w,
+                appId: app.id,
+                appName: app.name,
+                record:
+                    (projection.installed
+                                .where((entry) => entry.id == app.id)
+                                .firstOrNull ??
+                            app)
+                        .source,
+                serverName: w.server?.name ?? '',
+                onChanged: () async {
+                  await reload();
+                  if (modal.mounted && source == authority) setModal(() {});
+                },
+              ),
               awaitingApproval: awaitingApproval,
               fromBotLink: fromBotLink,
               onBotChanged: (bot) => _updateBot(app.id, bot),

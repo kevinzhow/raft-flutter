@@ -3448,6 +3448,36 @@
       ]
     },
     {
+      "id": "apps.installed.agent-access",
+      "title": "Apps › an installed App's details › Who can use it",
+      "webEntry": "packages/web/src/features/apps/InstalledAppAgentAccess.tsx#InstalledAppAgentAccess",
+      "flutterEntry": "apps/raft_flutter/lib/features/app_agent_access.dart",
+      "states": [
+        {
+          "state": "empty",
+          "variant": "no agents in the server",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-10-08: the card says the server has no agents yet (Web agent-access-no-agents); covered by app_agent_access_test.dart, no parity case yet."
+        },
+        {
+          "state": "error",
+          "variant": "the change's preview failed",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-10-08: a preview that can't be read says so on the card and opens no confirmation (Web apps.detail.access.previewFailed); covered by app_agent_access_test.dart, no parity case yet."
+        }
+      ]
+    },
+    {
       "id": "settings.server",
       "title": "Settings: Server profile and public visibility",
       "webEntry": "packages/web/src/components/settings/SettingsPanel.tsx (ProfileSection, PublicVisibilitySection)",
@@ -6213,6 +6243,125 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/app_agent_access.dart#class:InstalledAppAgentAccess": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "segmented",
+          "banner"
+        ],
+        "owner": "W45-10-08",
+        "reason": "Web 1.45 InstalledAppAgentAccess: Who can use it on an installed App's detail, Available to and the agents it reaches."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#class:_InstalledAppAgentAccessState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "segmented",
+          "banner"
+        ],
+        "owner": "W45-10-08",
+        "reason": "Reads the change's preview under the page identity, then writes it only after the confirmation, with the agents it showed."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#method:InstalledAppAgentAccess.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-08",
+        "reason": "Creates the card's state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#method:_InstalledAppAgentAccessState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "segmented",
+          "banner"
+        ],
+        "owner": "W45-10-08",
+        "reason": "Composes the detail section, the preview error, Available to and the no-agents line."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#class:_ScopeRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "segmented",
+          "list_row"
+        ],
+        "owner": "W45-10-08",
+        "reason": "Web AgentAccessScopeRow: the range as a SegmentedControl under its title where narrow, or a read-only line."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#method:_ScopeRow.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "segmented",
+          "list_row"
+        ],
+        "owner": "W45-10-08",
+        "reason": "Lays out the title and the control beside or under it by the row's own width."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#class:_AgentAccessChangeDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "list_row"
+        ],
+        "owner": "W45-10-08",
+        "reason": "Web AgentAccessChangeConfirm on RaftConfirmDialog: the agents a range change turns off or on and those it leaves."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#class:_AgentAccessChangeDialogState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "list_row"
+        ],
+        "owner": "W45-10-08",
+        "reason": "Holds the change shown; a 409's fresh preview replaces it and the dialog says the lists changed."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#method:_AgentAccessChangeDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-08",
+        "reason": "Creates the confirmation's state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#method:_AgentAccessChangeDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "list_row"
+        ],
+        "owner": "W45-10-08",
+        "reason": "Composes the title and confirm label by direction and count, the sentence and the two agent lists."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#class:_AgentList": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-10-08",
+        "reason": "One list the confirmation names: its title, what it means and a ListRowGroup of agents."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#method:_AgentList.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-10-08",
+        "reason": "Composes the list's title, hint and agent rows."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#method:_AgentList._avatar": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-10-08",
+        "reason": "An agent row's avatar from the directory record (projectSenderAvatar)."
+      },
+      "apps/raft_flutter/lib/features/app_agent_access.dart#function:showAgentAccessChange": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-08",
+        "reason": "Opens the change confirmation over the App's detail (showRaftDialog, no second backdrop)."
+      },
       "apps/raft_flutter/lib/features/app_agent_access.dart#class:InstallAgentAccessChoice": {
         "role": "entry_composition",
         "familyRefs": [
@@ -55623,6 +55772,26 @@
       }
     },
     "entries": {
+      "screen:apps.installed.agent-access": {
+        "owner": "W45-10-08",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "apps.installed.agent-access",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_agent_access.dart#class:InstalledAppAgentAccess"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Mounted by installedAppSections in an installed App's detail (IntegrationsView.openInstalled). Widget evidence only (app_agent_access_test.dart); no visual PASS is asserted."
+      },
+      "surface:apps/raft_flutter/lib/features/app_agent_access.dart#function:showAgentAccessChange": {
+        "owner": "W45-10-08",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Picking the other range on Who can use it mounts the change confirmation after its preview is read; source review only.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_agent_access.dart#function:showAgentAccessChange",
+          "apps/raft_flutter/lib/features/app_agent_access.dart#class:_AgentAccessChangeDialog"
+        ]
+      },
       "screen:settings.app-authorizations": {
         "owner": "W45-10-03",
         "kind": "route_or_panel_candidate",

@@ -212,6 +212,10 @@ Map<String, dynamic> _errorDetails(Map? body, int? status) {
     // Approve update's 409: the card-button endpoint as it stands now
     // (`{current, allowed, state}`, Web `appActionEndpointChangedCurrent`).
     'current_action_endpoint',
+    // An installed App's agent-access change refused because the agents it
+    // changes moved since the preview (PUT .../agent-access, 409): the fresh
+    // preview to confirm instead. Modes and agent ids only.
+    'preview',
     // Account deletion (routes/accountDeletion.ts): the 403 `scheduledFor`,
     // and the 409 `sole_owner_servers` list of servers to hand over first.
     'scheduledFor',
@@ -310,6 +314,24 @@ Map<String, dynamic> _errorDetails(Map? body, int? status) {
     }
     if (key == 'agreement') {
       return receipt(value, {'id', 'title', 'bodyMarkdown', 'version'});
+    }
+    if (key == 'preview') {
+      if (value is! Map) return null;
+      return {
+        for (final mode in const ['mode', 'currentMode'])
+          if (value[mode] is String) mode: value[mode],
+        for (final list in const [
+          'turningOff',
+          'stayingOn',
+          'turningOn',
+          'stayingOff',
+        ])
+          list: [
+            if (value[list] is List)
+              for (final id in value[list] as List)
+                if (id is String) id,
+          ],
+      };
     }
     if (key == 'servers') {
       return [
