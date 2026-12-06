@@ -233,14 +233,17 @@ Future<_Validators?> _readValidators(File file) async {
 
 final _contentRangePattern = RegExp(r'^bytes\s+(\d+)-(\d+)/(\d+|\*)$');
 
-/// `bytes 100-199/1000` → (100, 1000); the total is null for `/*`.
-({int start, int? total})? _contentRange(String? value) {
+/// `bytes 100-199/1000` → (100, 199, 1000); null for a range that is not
+/// inside its total, and for `/*` (an unknown total cannot say the file is
+/// whole).
+({int start, int end, int total})? _contentRange(String? value) {
   final match = _contentRangePattern.firstMatch(value?.trim() ?? '');
-  if (match == null) return null;
-  return (
-    start: int.parse(match[1]!),
-    total: match[3] == '*' ? null : int.parse(match[3]!),
-  );
+  if (match == null || match[3] == '*') return null;
+  final start = int.parse(match[1]!);
+  final end = int.parse(match[2]!);
+  final total = int.parse(match[3]!);
+  if (start > end || end >= total) return null;
+  return (start: start, end: end, total: total);
 }
 
 /// Signing again this many times in a row with no byte received means the
@@ -421,6 +424,11 @@ Future<void> resumeAttachmentDownload({
         await sink.close();
       }
       if (cancel.isCancelled) throw const AttachmentDownloadCancelled();
+      if (continues && received - start > range.end - range.start + 1) {
+        // More than the range it named: the bytes are not that range.
+        await restart();
+        throw const _Truncated();
+      }
       if (total != null && received != total) throw const _Truncated();
       await validators.delete();
       return;

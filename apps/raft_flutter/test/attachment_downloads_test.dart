@@ -426,4 +426,45 @@ void main() {
       expect(host.ranges, hasLength(3), reason: 'signed again twice, no more');
     },
   );
+
+  for (final claim in ['bytes 1000-1999/*', 'bytes 1000-4999/4000']) {
+    test('a 206 of "$claim" does not finish a short file', () async {
+      await partial.writeAsBytes(_body.sublist(0, 1000));
+      await File('${partial.path}.json')
+          .writeAsString(jsonEncode({'total': null, 'validator': '"e1"'}));
+      host.respond = (request, index) async {
+        if (index > 0) return _whole(request);
+        request.response
+          ..statusCode = 206
+          ..headers.set('etag', '"e1"')
+          ..headers.set('content-range', claim)
+          ..contentLength = 1000
+          ..add(_body.sublist(1000, 2000));
+        await request.response.close();
+      };
+      await run();
+      expect(host.ranges, ['bytes=1000-', null]);
+      expect(await partial.readAsBytes(), _body);
+    });
+  }
+
+  test(
+    'a 206 that sends fewer bytes than its range resumes after them',
+    () async {
+      await leave(1000);
+      host.respond = (request, index) async {
+        if (index > 0) return _from(request, 2000);
+        request.response
+          ..statusCode = 206
+          ..headers.set('etag', '"e1"')
+          ..headers.set('content-range', 'bytes 1000-1999/${_body.length}')
+          ..contentLength = 1000
+          ..add(_body.sublist(1000, 2000));
+        await request.response.close();
+      };
+      await run();
+      expect(host.ranges, ['bytes=1000-', 'bytes=2000-']);
+      expect(await partial.readAsBytes(), _body);
+    },
+  );
 }
