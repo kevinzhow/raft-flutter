@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import 'interaction.dart';
@@ -1084,17 +1085,12 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         children: [term, details],
       );
     }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    // Off them it goes there only when the line is too tight for it.
+    return _PropertyLine(
+      term: term,
+      details: details,
       spacing: widget.tasksPage ? RaftSpace.x3 - hang : RaftSpace.x2,
-      crossAxisAlignment: widget.tasksPage
-          ? CrossAxisAlignment.baseline
-          : CrossAxisAlignment.center,
-      textBaseline: widget.tasksPage ? TextBaseline.alphabetic : null,
-      children: [
-        term,
-        Flexible(child: details),
-      ],
+      baseline: widget.tasksPage,
     );
   }
 
@@ -1646,4 +1642,213 @@ RaftSlotStyle taskAssigneeSurface(RaftTokens t) {
   // The Card classes of the current set with the Popover content treatment.
   final classes = raftPopoverSurfaceClasses(card.classes);
   return resolveRecipeClasses(classes, t.recipeStates(), t.recipeTokens);
+}
+
+/// `PropertyRow` off the accessibility sizes: the term and its value on one
+/// line while the value keeps a readable width there (its whole width, its
+/// longest word, or [_propertyValueBasis]); on a tighter line (a phone at
+/// larger text, a narrow pane) the value goes under its term instead of being
+/// crushed into a column or pushed past the edge.
+class _PropertyLine extends MultiChildRenderObjectWidget {
+  _PropertyLine({
+    required Widget term,
+    required Widget details,
+    required this.spacing,
+    required this.baseline,
+  }) : super(children: [term, details]);
+  final double spacing;
+
+  /// Term and value share a baseline (the Tasks page); else they are
+  /// centred on the line.
+  final bool baseline;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPropertyLine(spacing: spacing, baseline: baseline);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderPropertyLine renderObject,
+  ) {
+    renderObject
+      ..spacing = spacing
+      ..baseline = baseline;
+  }
+}
+
+/// The least room a value wraps in beside its term: narrower, it reads as a
+/// column of words.
+const double _propertyValueBasis = 120;
+
+class _PropertyLineParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderPropertyLine extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _PropertyLineParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _PropertyLineParentData> {
+  _RenderPropertyLine({required double spacing, required bool baseline})
+    : _spacing = spacing,
+      _baseline = baseline;
+
+  double _spacing;
+  bool _baseline;
+  set spacing(double v) {
+    if (v == _spacing) return;
+    _spacing = v;
+    markNeedsLayout();
+  }
+
+  set baseline(bool v) {
+    if (v == _baseline) return;
+    _baseline = v;
+    markNeedsLayout();
+  }
+
+  RenderBox get _term => firstChild!;
+  RenderBox get _details => childAfter(firstChild!)!;
+
+  /// Whether the value stays beside a term [termWidth] wide in [width].
+  bool _inline(double width, double termWidth) {
+    final most = _details.getMaxIntrinsicWidth(double.infinity);
+    final least = _details.getMinIntrinsicWidth(double.infinity);
+    final room = math.min(most, math.max(least, _propertyValueBasis));
+    return termWidth + _spacing + room <= width + .5;
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _PropertyLineParentData) {
+      child.parentData = _PropertyLineParentData();
+    }
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _term.getMaxIntrinsicWidth(double.infinity) +
+      _spacing +
+      _details.getMaxIntrinsicWidth(double.infinity);
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    _term.getMinIntrinsicWidth(double.infinity),
+    _details.getMinIntrinsicWidth(double.infinity),
+  );
+
+  double _heightAt(double width) {
+    final w = width.isFinite ? width : computeMaxIntrinsicWidth(0);
+    final termWidth = math.min(_term.getMaxIntrinsicWidth(double.infinity), w);
+    final termHeight = _term.getMaxIntrinsicHeight(termWidth);
+    if (_inline(w, termWidth)) {
+      final rest = math.max(0.0, w - termWidth - _spacing);
+      return math.max(termHeight, _details.getMaxIntrinsicHeight(rest));
+    }
+    return termHeight + RaftSpace.x1 + _details.getMaxIntrinsicHeight(w);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _heightAt(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _heightAt(width);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _layout(constraints, dry: true);
+
+  @override
+  void performLayout() {
+    size = _layout(constraints, dry: false);
+  }
+
+  Size _layout(BoxConstraints constraints, {required bool dry}) {
+    final width = constraints.maxWidth.isFinite
+        ? constraints.maxWidth
+        : computeMaxIntrinsicWidth(0);
+    Size measure(RenderBox box, BoxConstraints c) {
+      if (dry) return box.getDryLayout(c);
+      box.layout(c, parentUsesSize: true);
+      return box.size;
+    }
+
+    final loose = BoxConstraints(maxWidth: width);
+    final termSize = measure(_term, loose);
+    final inline = _inline(width, termSize.width);
+    final detailsConstraints = inline
+        ? BoxConstraints(
+            maxWidth: math.max(0.0, width - termSize.width - _spacing),
+          )
+        : loose;
+    final detailsSize = measure(_details, detailsConstraints);
+    if (!inline) {
+      if (!dry) {
+        (_term.parentData as _PropertyLineParentData).offset = Offset.zero;
+        (_details.parentData as _PropertyLineParentData).offset = Offset(
+          0,
+          termSize.height + RaftSpace.x1,
+        );
+      }
+      return constraints.constrain(
+        Size(
+          math.max(termSize.width, detailsSize.width),
+          termSize.height + RaftSpace.x1 + detailsSize.height,
+        ),
+      );
+    }
+    double termTop = 0, detailsTop = 0, height;
+    final termBase = _baseline
+        ? dry
+              ? _term.getDryBaseline(loose, TextBaseline.alphabetic)
+              : _term.getDistanceToBaseline(
+                  TextBaseline.alphabetic,
+                  onlyReal: true,
+                )
+        : null;
+    final detailsBase = _baseline
+        ? dry
+              ? _details.getDryBaseline(
+                  detailsConstraints,
+                  TextBaseline.alphabetic,
+                )
+              : _details.getDistanceToBaseline(
+                  TextBaseline.alphabetic,
+                  onlyReal: true,
+                )
+        : null;
+    if (termBase != null && detailsBase != null) {
+      final ascent = math.max(termBase, detailsBase);
+      termTop = ascent - termBase;
+      detailsTop = ascent - detailsBase;
+      height = math.max(
+        termTop + termSize.height,
+        detailsTop + detailsSize.height,
+      );
+    } else {
+      height = math.max(termSize.height, detailsSize.height);
+      termTop = (height - termSize.height) / 2;
+      detailsTop = (height - detailsSize.height) / 2;
+    }
+    if (!dry) {
+      (_term.parentData as _PropertyLineParentData).offset = Offset(0, termTop);
+      (_details.parentData as _PropertyLineParentData).offset = Offset(
+        termSize.width + _spacing,
+        detailsTop,
+      );
+    }
+    return constraints.constrain(
+      Size(termSize.width + _spacing + detailsSize.width, height),
+    );
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToFirstActualBaseline(baseline);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }

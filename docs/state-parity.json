@@ -36015,12 +36015,14 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
+      "packages/raft_ui/lib/src/task_surface.dart#class:_PropertyLine": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "PropertyRow's term and value on one line, or the value under its term when the line is too tight (W45-13 B5); lays out the existing term and value, adds no styling."},
       "packages/raft_ui/lib/src/task_surface.dart#class:_RaftTaskSurfaceState": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "packages/raft_ui/lib/src/task_surface.dart#class:_RenderPropertyLine": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "The render box behind _PropertyLine: measures the value so a tight line stacks it under its term; no paint of its own."},
       "packages/raft_ui/lib/src/task_surface.dart#function:taskAssigneeSurface": {
         "role": "unresolved",
         "familyRefs": [],

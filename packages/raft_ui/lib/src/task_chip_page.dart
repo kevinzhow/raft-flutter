@@ -706,7 +706,11 @@ class _PageRowContent extends StatelessWidget {
 /// number, the title group taking the rest of the line, and the trailing group
 /// at the right, all on the first baseline. The trailing group wraps, whole,
 /// onto a second line (still at the right) when the line cannot hold it beside
-/// a readable title ([basis] wide). A wrapping trailing group may reach
+/// a readable title ([basis] wide). When the number leaves no line for the
+/// title group even at its basis (a long number at large text), the title
+/// group wraps under the number and takes that line, as a flex-wrap item
+/// does; the trailing group follows it or wraps once more. A wrapping
+/// trailing group may reach
 /// [overhang] into the row's end padding. With [centerMarks] a trailing group
 /// with no text is centred on the line; with [basisAtMostTitle] a title
 /// shorter than [basis] keeps only its own width (Web `max-w-max`).
@@ -816,7 +820,7 @@ class _RenderRowFlow extends RenderBox
 
   // A list sized by its rows' content (the boxed list under a message) asks
   // for these: the widest is every group on one line, the narrowest the
-  // wider of the first line's least and the trailing group's.
+  // widest group's least (each can have a line of its own).
   @override
   double computeMaxIntrinsicWidth(double height) {
     final lead = firstChild!, title = childAfter(lead)!;
@@ -832,12 +836,11 @@ class _RenderRowFlow extends RenderBox
   double computeMinIntrinsicWidth(double height) {
     final lead = firstChild!, title = childAfter(lead)!;
     final trail = childAfter(title)!;
-    final line =
-        lead.getMinIntrinsicWidth(double.infinity) +
-        _gap +
-        title.getMinIntrinsicWidth(double.infinity);
-    final trailing = trail.getMinIntrinsicWidth(double.infinity);
-    return line > trailing ? line : trailing;
+    return [
+      lead.getMinIntrinsicWidth(double.infinity),
+      title.getMinIntrinsicWidth(double.infinity),
+      trail.getMinIntrinsicWidth(double.infinity),
+    ].reduce(math.max);
   }
 
   // The lines' heights at [width], without baselines (not every box can
@@ -851,18 +854,39 @@ class _RenderRowFlow extends RenderBox
       trail.getMaxIntrinsicWidth(double.infinity),
       w + _overhang,
     );
-    final fits =
-        leadWidth + _gap + _basisFor(title) + _gap + trailWidth <= w + .5;
+    final (:titleStart, :fits) = _lines(w, leadWidth, title, trailWidth);
     final titleWidth = math.max(
       0.0,
-      fits ? w - leadWidth - trailWidth - 2 * _gap : w - leadWidth - _gap,
+      fits ? w - titleStart - trailWidth - _gap : w - titleStart,
     );
-    final line = math.max(
-      lead.getMaxIntrinsicHeight(leadWidth),
-      title.getMaxIntrinsicHeight(titleWidth),
-    );
+    final leadHeight = lead.getMaxIntrinsicHeight(leadWidth);
+    final titleHeight = title.getMaxIntrinsicHeight(titleWidth);
+    final line = titleStart == 0
+        ? titleHeight
+        : math.max(leadHeight, titleHeight);
     final trailHeight = trail.getMaxIntrinsicHeight(trailWidth);
-    return fits ? math.max(line, trailHeight) : line + _rowGap + trailHeight;
+    final rest = fits
+        ? math.max(line, trailHeight)
+        : line + _rowGap + trailHeight;
+    return titleStart == 0 ? leadHeight + _rowGap + rest : rest;
+  }
+
+  /// Web flex-wrap's lines: the title group shares the number's line when
+  /// both fit at its basis, else it starts a line of its own ([titleStart]
+  /// 0); the trailing group [fits] after it on that line, or wraps.
+  ({double titleStart, bool fits}) _lines(
+    double width,
+    double leadWidth,
+    RenderBox title,
+    double trailWidth,
+  ) {
+    final basis = _basisFor(title);
+    final beside = leadWidth + _gap + basis <= width + .5;
+    final titleStart = beside ? leadWidth + _gap : 0.0;
+    return (
+      titleStart: titleStart,
+      fits: titleStart + basis + _gap + trailWidth <= width + .5,
+    );
   }
 
   /// The title's room before the trailing group wraps: [_basis], or less
@@ -920,13 +944,17 @@ class _RenderRowFlow extends RenderBox
       maxWidth: _wrapTrailing ? width + _overhang : double.infinity,
     );
     final trailSize = measure(trail, trailConstraints);
-    final fits =
-        leadSize.width + _gap + _basisFor(title) + _gap + trailSize.width <=
-        width + .5;
+    final (:titleStart, :fits) = _lines(
+      width,
+      leadSize.width,
+      title,
+      trailSize.width,
+    );
+    final wrapsTitle = titleStart == 0;
     final titleWidth =
         (fits
-                ? width - leadSize.width - trailSize.width - 2 * _gap
-                : width - leadSize.width - _gap)
+                ? width - titleStart - trailSize.width - _gap
+                : width - titleStart)
             .clamp(0.0, double.infinity);
     final titleConstraints = BoxConstraints(
       minWidth: titleWidth,
@@ -936,10 +964,11 @@ class _RenderRowFlow extends RenderBox
 
     final leadBase = baseline(lead, loose, leadSize);
     final titleBase = baseline(title, titleConstraints, titleSize);
-    var ascent = leadBase > titleBase ? leadBase : titleBase;
-    var descent = (leadSize.height - leadBase) > (titleSize.height - titleBase)
-        ? leadSize.height - leadBase
-        : titleSize.height - titleBase;
+    // The title's line: the number's too unless the title wrapped under it.
+    var ascent = wrapsTitle ? titleBase : math.max(leadBase, titleBase);
+    var descent = wrapsTitle
+        ? titleSize.height - titleBase
+        : math.max(leadSize.height - leadBase, titleSize.height - titleBase);
     double trailBase = 0;
     if (fits) {
       // A group of marks with no text (the plain row's chevron) is centred
@@ -960,29 +989,32 @@ class _RenderRowFlow extends RenderBox
       }
     }
     final lineHeight = ascent + descent;
-    var height = lineHeight;
+    // The title's line starts under the number's when it wrapped.
+    final top = wrapsTitle ? leadSize.height + _rowGap : 0.0;
     if (!dry) {
       (lead.parentData as _RowFlowParentData).offset = Offset(
         0,
-        ascent - leadBase,
+        wrapsTitle ? 0 : ascent - leadBase,
       );
       (title.parentData as _RowFlowParentData).offset = Offset(
-        leadSize.width + _gap,
-        ascent - titleBase,
+        titleStart,
+        top + ascent - titleBase,
       );
       if (fits) {
         (trail.parentData as _RowFlowParentData).offset = Offset(
           width - trailSize.width,
-          ascent - trailBase,
+          top + ascent - trailBase,
         );
       } else {
         (trail.parentData as _RowFlowParentData).offset = Offset(
           (width - trailSize.width).clamp(0.0, width),
-          lineHeight + _rowGap,
+          top + lineHeight + _rowGap,
         );
       }
     }
-    if (!fits) height = lineHeight + _rowGap + trailSize.height;
+    final height = fits
+        ? top + lineHeight
+        : top + lineHeight + _rowGap + trailSize.height;
     return constraints.constrain(Size(width, height));
   }
 
