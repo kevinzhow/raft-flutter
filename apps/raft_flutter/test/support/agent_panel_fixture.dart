@@ -67,6 +67,9 @@ class AgentPanelClient extends RaftClient {
 
   /// Feature flags `POST /feature-flags/evaluate` answers as enabled.
   final flags = <String>{};
+
+  /// Feature flags it answers as disabled (one turned off meanwhile).
+  final flagsOff = <String>{};
   @override
   Future<dynamic> request(
     String method,
@@ -86,6 +89,7 @@ class AgentPanelClient extends RaftClient {
       return {
         'evaluations': [
           for (final key in flags) {'key': key, 'enabled': true},
+          for (final key in flagsOff) {'key': key, 'enabled': false},
         ],
       };
     }

@@ -14,6 +14,8 @@ import 'package:raft_flutter/features/agent_detail_view.dart';
 import 'package:raft_flutter/features/agent_worker_timeline.dart'
     show compactWorkerTokens;
 import 'package:raft_flutter/features/agent_workers.dart';
+import 'package:raft_flutter/features/conversation_worker_state.dart'
+    show WorkerV1Flag;
 import 'package:raft_flutter/features/worker_observability_text.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -388,6 +390,26 @@ void main() {
       await _openWorkers(t);
       expect(find.byKey(const ValueKey('workers-heading')), findsOneWidget);
       expect(_stop('w1'), findsNothing);
+    });
+
+    testWidgets('worker_v1 turned off while it is open: the Workers go', (
+      t,
+    ) async {
+      final server = _Server();
+      final (w, client) = await _open(t, server);
+      await _openWorkers(t);
+      expect(find.byKey(const ValueKey('workers-heading')), findsOneWidget);
+      client
+        ..flags.remove('worker_v1')
+        ..flagsOff.add('worker_v1');
+      WorkerV1Flag.of(w).reevaluate();
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('workers-heading')), findsNothing);
+      expect(_stop('w1'), findsNothing);
+      final reads = server.reads;
+      _nudge(client, 'd9');
+      await t.pumpAndSettle();
+      expect(server.reads, reads);
     });
   });
 
@@ -948,6 +970,44 @@ void main() {
       await t.pump(const Duration(seconds: 3));
       await t.pumpAndSettle();
       expect(recentReads, 3);
+    });
+
+    testWidgets('an open live timeline moves on when the launch ends', (
+      t,
+    ) async {
+      var timelineReads = 0;
+      final server = _Server();
+      server.timeline = () {
+        timelineReads++;
+        return {
+          'launchId': 'worker-w1-abc',
+          'events': timelineReads == 1 ? events().take(4).toList() : events(),
+        };
+      };
+      final (_, client) = await _open(t, server);
+      await _openWorkers(t);
+      await t.tap(find.text('w1'));
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('worker-timeline-state-Working')),
+        findsOneWidget,
+      );
+      expect(find.text('Finished · ran 25m'), findsNothing);
+      server.workers = () => _known([], digest: 'd2');
+      server.recent = () => {
+        'workers': [ended()],
+      };
+      _nudge(client, 'd2');
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('worker-timeline-state-Completed')),
+        findsOneWidget,
+      );
+      expect(find.text('Finished · ran 25m'), findsOneWidget);
+      expect(_stop('w1'), findsNothing);
+      expect(timelineReads, greaterThan(1));
+      await t.pump(const Duration(seconds: 3));
+      await t.pumpAndSettle();
     });
 
     testWidgets('an empty progress line is "Progress reported"', (t) async {
