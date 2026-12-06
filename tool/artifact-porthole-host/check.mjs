@@ -1,0 +1,147 @@
+#!/usr/bin/env node
+// Checks the Artifact frame host bundle in a real browser: Porthole's core and shell (from a Raft
+// Web checkout that has its dependencies installed, as build.mjs uses) in headless Chromium, a
+// local Porthole content server on *.content.localhost, and the wrapper page as the app builds it
+// (artifact_frame_bridge.dart `artifactWrapperHtml`: its CSP, its nonce; Dart's calls run as
+// runJavaScript does, past the CSP). It mounts a page with a bare link to another Artifact and
+// checks the wrapper's link labels: given before the mount, kept for a new run (Porthole forgets
+// them on each), cleared with an empty list; and the compiled sandbox and the nonce on `ready`.
+// Usage: node check.mjs <raft-source checkout> <bundle.js>
+import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [source, bundlePath] = process.argv.slice(2);
+if (!source || !bundlePath) {
+  console.error("Usage: node check.mjs <raft-source checkout> <bundle.js>");
+  process.exit(2);
+}
+const require = createRequire(join(resolve(source), "packages/web/package.json"));
+const load = (name) => import(pathToFileURL(require.resolve(name)).href);
+const { defineDisplays, LIBRARY_CDNS } = await load("@botiverse/porthole");
+const { createContentHost, memoryTicketStore, prefixedName } = await load("@botiverse/porthole/server");
+const { nodeServer } = await load("@botiverse/porthole/node");
+const { chromium } = require("playwright");
+
+const port = await new Promise((done) => {
+  const probe = createServer().listen(0, () => {
+    const { port } = probe.address();
+    probe.close(() => done(port));
+  });
+});
+const appOrigin = `http://localhost:${port}`;
+const domain = `content.localhost:${port}`;
+const TARGET = "https://app.raft.build/artifacts/AAAAAAAAAAAAAAAAAAAAAA";
+const PAGE = `<!doctype html><html><body><p><a id="bare" href="${TARGET}">${TARGET}</a></p><p><a id="worded" href="${TARGET}">Our roadmap</a></p></body></html>`;
+// The content Worker's served config (raftContentDisplays.ts), without its storage scope.
+const displays = defineDisplays({
+  artifact: {
+    preset: "artifact",
+    options: {
+      egress: LIBRARY_CDNS,
+      runtime: "1",
+      capabilities: { annotate: {}, comments: {}, copyText: {}, find: {}, linkLabels: {}, openLink: {} },
+      layout: { kind: "fill" },
+      errors: "host",
+    },
+  },
+});
+const instance = { scope: "page", document: { kind: "artifact", id: "page", version: "1" } };
+const content = createContentHost({
+  domain,
+  appOrigins: [appOrigin],
+  secret: "a".repeat(43),
+  tickets: memoryTicketStore(),
+  displays,
+  name: prefixedName("a-"),
+  instance: (proposal) => (proposal.document.id === "page" ? instance : null),
+  access: () => ({ viewer: "ada", subject: "ada" }),
+  source: async () => ({ html: PAGE }),
+  log: () => {},
+});
+const wrapper = `<!doctype html><html data-bridge-nonce="N0NCE"><head><meta charset="utf-8">`
+  + `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; frame-src http://*.${domain}; base-uri 'none'; form-action 'none'">`
+  + `<style>html,body{margin:0;height:100%}#frame{position:fixed;inset:0}#frame iframe{border:0}</style>`
+  + `</head><body><div id="frame"></div></body></html>`;
+const app = async (request) => {
+  if (new URL(request.url).pathname === "/") return new Response(wrapper, { headers: { "content-type": "text/html" } });
+  return new Response("not found", { status: 404 });
+};
+const server = nodeServer({ content, app });
+await new Promise((resolve) => server.listen(port, resolve));
+content.start();
+
+const browser = await chromium.launch();
+const results = [];
+const check = (name, ok, detail) => { results.push({ name, ok, detail }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail === undefined ? "" : `: ${JSON.stringify(detail)}`}`); };
+try {
+  const page = await browser.newPage();
+  // The wrapper's CSP allows no fetch: Dart answers `locate` from outside the page, as here.
+  await page.exposeFunction("__issue", () => content.server.issue(instance, { viewer: "ada" }));
+  await page.goto(`${appOrigin}/`);
+  // Dart's side of the channel: record every message; answer `locate` with a new location.
+  await page.evaluate(() => {
+    window.__out = [];
+    window.RaftArtifactBridge = {
+      postMessage(raw) {
+        const message = JSON.parse(raw);
+        window.__out.push(message);
+        if (message.type === "locate") {
+          window.__issue().then((location) => RaftArtifactHost.answer(message.detail.id, true, location));
+        }
+      },
+    };
+  });
+  await page.evaluate(await readFile(bundlePath, "utf8"));
+  const messages = (type) => page.evaluate((t) => window.__out.filter((m) => m.type === t), type);
+  check("ready carries the nonce", (await messages("ready"))[0]?.nonce === "N0NCE");
+  // Labels given before the display is mounted are kept for it.
+  await page.evaluate((href) => RaftArtifactHost.linkLabels([{ href, text: "Roadmap", tag: "artifact-markdown" }]), TARGET);
+  const location = await content.server.issue(instance, { viewer: "ada" });
+  await page.evaluate(({ location, domain }) => RaftArtifactHost.mount({ location, id: "pt_x", version: 1, title: "probe", contentDomain: domain, scheme: "light", theme: {} }), { location, domain });
+  const compiled = (await messages("compiled"))[0]?.detail;
+  check("compiled sandbox equals ARTIFACT_FRAME_SANDBOX", compiled?.sandboxMatchesWeb === true, compiled);
+  const initialized = async (n) => page.waitForFunction((n) => window.__out.filter((m) => m.type === "initialized").length >= n, n, { timeout: 20000 });
+  const contentFrame = () => page.frames().find((f) => f.url().includes(`.${domain}`) && !f.url().includes("/door"));
+  const linkState = async () => {
+    const frame = contentFrame();
+    return frame.evaluate(() => ({
+      bare: document.getElementById("bare")?.textContent,
+      bareTag: document.getElementById("bare")?.getAttribute("data-porthole-label"),
+      worded: document.getElementById("worded")?.textContent,
+      wordedTag: document.getElementById("worded")?.getAttribute("data-porthole-label"),
+    }));
+  };
+  const until = async (want) => {
+    for (let i = 0; i < 50; i++) {
+      try {
+        const state = await linkState();
+        if (want(state)) return state;
+      } catch {}
+      await page.waitForTimeout(100);
+    }
+    return linkState().catch((e) => String(e));
+  };
+  await initialized(1);
+  let state = await until((s) => s.bare === "Roadmap");
+  check("first run: the bare link shows its label", state.bare === "Roadmap" && state.bareTag === "artifact-markdown", state);
+  check("first run: a worded link keeps its words, tagged", state.worded === "Our roadmap" && state.wordedTag === "artifact-markdown", state);
+  // A new run (Porthole forgets the labels) is labelled again.
+  await page.evaluate(() => RaftArtifactHost.reload());
+  await initialized(2);
+  state = await until((s) => s.bare === "Roadmap");
+  check("after reload: the bare link is labelled again", state.bare === "Roadmap", state);
+  // No labels: the links get their own words back.
+  await page.evaluate(() => RaftArtifactHost.linkLabels([]));
+  state = await until((s) => s.bare === TARGET);
+  check("labels cleared: the bare link shows its address", state.bare === TARGET && !state.bareTag, state);
+  const errors = await messages("hostError");
+  check("no host errors", errors.length === 0, errors);
+} finally {
+  await browser.close();
+  server.close();
+  content.close();
+}
+process.exit(results.every((r) => r.ok) ? 0 : 1);

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Bundles host_entry.mjs with @botiverse/porthole from a Raft Web v1.45.0 checkout that has its
 // dependencies installed. Usage: node build.mjs <raft-source checkout> <output.js>
+// Check the bundle in a real browser with check.mjs (same arguments).
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
