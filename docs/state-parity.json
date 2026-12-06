@@ -4610,6 +4610,55 @@
       ]
     },
     {
+      "id": "agent.activity-workers",
+      "title": "Agent detail: Activity tab Workers (worker_v1)",
+      "webEntry": "packages/web/src/components/agent/AgentActivityLog.tsx (WorkersList), AgentWorkerRows.tsx, AgentWorkerTimeline.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/agent_workers_view.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Before the first read the list draws nothing (no empty state that would flash before the rows), and a launch's timeline says Loading… under its facts; widget-tested (agent_workers_view_test.dart). Web has no visual-testing case for the Workers view.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "empty",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "No Workers, no recent launches and no runtime sub-agents: \"No Workers right now\"; widget-tested (agent_workers_view_test.dart), no Web visual case exists for it.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "error",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "No snapshot or a failed read: the Workers heading with \"Can't see this agent's Workers right now.\"; a timeline that 404s: \"Can't open this Worker's timeline\"; a Stop's refusals and failure are toasts (Retry only on a plain failure). Widget-tested (agent_workers_view_test.dart); no Web visual case.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "partial",
+          "variant": "stale rows",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "A stale snapshot: \"Last seen 2 minutes ago\", no marks, Stop disabled with its reason in a tooltip (also with the Computer offline). Widget-tested (agent_workers_view_test.dart); no Web visual case.",
+          "size": "S",
+          "gapKind": "case-missing"
+        }
+      ]
+    },
+    {
       "id": "agent.lounge",
       "title": "Agent Lounge channel (notice, read-only composer, DM toggle)",
       "webEntry": "packages/web/src/features/channel/ChatPanel.tsx",
@@ -43186,12 +43235,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/agent_subagents_view.dart#local-function:CLASS:AgentSubagentsView/METHOD:_list/FUNCTION:row": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "apps/raft_flutter/lib/features/agent_subagents_view.dart#method:AgentSubagentsView._detail": {
         "role": "unresolved",
         "familyRefs": [],
@@ -43301,12 +43344,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/agent_subagents.dart#method:RaftSubagentsList._group": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/agent_subagents.dart#method:RaftSubagentsList._heading": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -56472,6 +56509,263 @@
         "familyRefs": [],
         "owner": "WP-MEMBERS",
         "reason": "Paints the responsive footnote labels for invite fields and link settings."
+      },
+      "apps/raft_flutter/lib/features/agent_subagents_view.dart#function:subagentRowData": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 AgentActivityLog SubagentRow: one sub-agent row's data for the shared subagents list, used by the plain list and by the Workers list."
+      },
+      "apps/raft_flutter/lib/features/agent_worker_timeline.dart#class:AgentWorkerTimelineDetail": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 AgentWorkerTimeline: one Worker launch's detail and timeline, in place of the Workers list."
+      },
+      "apps/raft_flutter/lib/features/agent_worker_timeline.dart#class:_AgentWorkerTimelineDetailState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Holds the launch timeline reader and rereads it when the live row changes."
+      },
+      "apps/raft_flutter/lib/features/agent_worker_timeline.dart#function:_stateChip": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 AgentWorkerTimeline state chip (Working, Ended, Completed, Error, Stopped) through the shared RaftChip."
+      },
+      "apps/raft_flutter/lib/features/agent_worker_timeline.dart#function:openWorkerMessage": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 AgentWorkerTimeline View message: finds the message's channel and jumps there, or toasts that it is gone."
+      },
+      "apps/raft_flutter/lib/features/agent_worker_timeline.dart#method:AgentWorkerTimelineDetail.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Creates the timeline state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/agent_worker_timeline.dart#method:_AgentWorkerTimelineDetailState._build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Lays out the shared subagent detail head, facts, empty state and RaftTimelineSm for one launch."
+      },
+      "apps/raft_flutter/lib/features/agent_worker_timeline.dart#method:_AgentWorkerTimelineDetailState._entry": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Maps one timeline event to a shared RaftTimelineEntry with its variant and facts."
+      },
+      "apps/raft_flutter/lib/features/agent_worker_timeline.dart#method:_AgentWorkerTimelineDetailState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Listens to the timeline reader and the live Workers store and builds the detail."
+      },
+      "apps/raft_flutter/lib/features/agent_worker_timeline.dart#method:_AgentWorkerTimelineDetailState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Rereads the timeline when the launch or its live row changes; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/agent_workers.dart#function:stopWorkerWithFeedback": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 AgentWorkerRows stop: posts the stop and shows the shared toast for stopped, already ended, refused and failed (with Retry)."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#class:AgentWorkersList": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 AgentActivityLog WorkersList: running Workers, recently ended launches and sub-agents in the shared subagents list."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#class:WorkerStopControl": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button",
+          "dialog"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 AgentWorkerRows Stop: the shared RaftButton, disabled with a tooltip when the Computer is offline or the rows are stale."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#class:_AgentWorkersListState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Holds the recent-launches reader and the open timeline; draws through the shared list components."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#class:_WorkerRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 AgentWorkerRows: one running Worker row through the shared RaftWorkerRow."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#local-function:CLASS:_AgentWorkersListState/METHOD:_recentGroup/FUNCTION:row": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "One recently ended launch row through the shared RaftWorkerRow."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#method:AgentWorkersList.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Creates the list state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#method:WorkerStopControl._ask": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 AgentWorkerRows stop dialog: the shared RaftConfirmDialog (warning, small)."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#method:WorkerStopControl.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Builds the shared Stop button with its disabled reason tooltip."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#method:_AgentWorkersListState._list": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "The blank first read, the empty state or the shared RaftSubagentsList with the Workers and recent groups leading."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#method:_AgentWorkersListState._recentGroup": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 RecentWorkersGroup: heading, ended rows and caption through the shared subagent components."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#method:_AgentWorkersListState._workersGroup": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Web 1.45 WorkersGroup: heading, unknown or stale caption and live rows through the shared subagent components."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#method:_AgentWorkersListState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Shows the open launch timeline or the list."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#method:_AgentWorkersListState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Tells the recent reader which launches are live; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/agent_workers_view.dart#method:_WorkerRow.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Builds one live Worker row with its mark, facts, time and Stop."
+      },
+      "packages/raft_ui/lib/src/agent_subagents.dart#class:RaftSubagentGroupHeading": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "raft-ui SubagentGroupHeading: a group's label, count and busy dot in the subagents list."
+      },
+      "packages/raft_ui/lib/src/agent_subagents.dart#class:RaftSubagentSection": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "raft-ui subagent detail section padding around one block of the detail."
+      },
+      "packages/raft_ui/lib/src/agent_subagents.dart#class:RaftSubagentsCaption": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "raft-ui subagents caption: muted small text in its placement (footer, under heading, under group, inline, under timeline)."
+      },
+      "packages/raft_ui/lib/src/agent_subagents.dart#class:RaftWorkerRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "raft-ui WorkerRow: a Worker row (title, mark, facts, time, trailing action) built on the shared list row."
+      },
+      "packages/raft_ui/lib/src/agent_subagents.dart#method:RaftSubagentGroupHeading.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Builds the group heading."
+      },
+      "packages/raft_ui/lib/src/agent_subagents.dart#method:RaftSubagentSection.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Builds the section padding."
+      },
+      "packages/raft_ui/lib/src/agent_subagents.dart#method:RaftSubagentsCaption.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Builds the caption with its placement padding."
+      },
+      "packages/raft_ui/lib/src/agent_subagents.dart#method:RaftWorkerRow.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-01",
+        "reason": "Builds the Worker row on the shared list row."
+      },
+      "packages/raft_ui/lib/src/task_timeline.dart#class:RaftTimelineFacts": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "raft-ui TimelineItem facts: small muted facts and links under a timeline entry."
+      },
+      "packages/raft_ui/lib/src/task_timeline.dart#method:RaftTimelineFacts.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Builds the facts line in the timeline meta style."
+      },
+      "packages/raft_ui/lib/src/agent_subagents.dart#method:RaftSubagentSection.sliver": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "The section band around a sliver (the Worker timeline in its scroll view)."
+      },
+      "packages/raft_ui/lib/src/task_timeline.dart#class:RaftTimelineSliver": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "raft-ui Timeline size sm as a lazy sliver: a Worker launch's timeline can hold thousands of events, so only visible items are built."
+      },
+      "packages/raft_ui/lib/src/task_timeline.dart#method:RaftTimelineSliver.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-01",
+        "reason": "Builds the visible timeline items with the same item layout as RaftTimelineSm."
       }
     },
     "entries": {
@@ -60886,6 +61180,44 @@
         ],
         "mountStatus": "unresolved",
         "reason": "Shows the result of a role change and offers Undo for eligible changes."
+      },
+      "surface:apps/raft_flutter/lib/features/agent_worker_timeline.dart#function:openWorkerMessage": {
+        "owner": "W45-07-01",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "View message on a Worker timeline entry jumps to the message's channel, or shows the shared toast when it is gone; source review and widget test.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/agent_worker_timeline.dart#function:openWorkerMessage"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/agent_workers.dart#function:stopWorkerWithFeedback": {
+        "owner": "W45-07-01",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Confirming Stop on a Worker shows the shared toast for each stop outcome; widget tests cover every outcome.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/agent_workers.dart#function:stopWorkerWithFeedback"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/agent_workers_view.dart#method:WorkerStopControl._ask": {
+        "owner": "W45-07-01",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Stop on a running Worker row or its timeline head mounts the stop confirmation; widget tests open and confirm it.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/agent_workers_view.dart#method:WorkerStopControl._ask"
+        ]
+      },
+      "screen:agent.activity-workers": {
+        "owner": "W45-07-01",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "agent.activity-workers",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/agent_workers_view.dart#class:AgentWorkersList",
+          "apps/raft_flutter/lib/features/agent_worker_timeline.dart#class:AgentWorkerTimelineDetail"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "With worker_v1 on, the Agent detail Activity tab's Workers view mounts this list for the selected agent; a launch opens its timeline in place."
       }
     },
     "requirements": {
