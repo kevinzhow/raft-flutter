@@ -62,7 +62,9 @@ RaftConnectedAppDetailHead installedAppHead(
 /// App's bot), its setup, what it may do in Raft, who can use it
 /// ([agentAccess]), what it can see and keeps ([access]: the installation as
 /// last read, null until then), and for another Server's App the Remove
-/// section ([onRemove], App managers).
+/// section ([onRemove], App managers). Its card buttons read again on a new
+/// [cardButtonsReloadToken]; [onCardButtonsChanged]: they were allowed or
+/// withdrawn.
 List<Widget> installedAppSections(
   BuildContext context, {
   required WorkspaceController workspace,
@@ -70,6 +72,8 @@ List<Widget> installedAppSections(
   required Widget? permissions,
   required Widget agentAccess,
   required InstalledAppAccess? access,
+  required int cardButtonsReloadToken,
+  required VoidCallback onCardButtonsChanged,
   required bool awaitingApproval,
   required bool fromBotLink,
   required ValueChanged<Map<String, dynamic>> onBotChanged,
@@ -133,6 +137,8 @@ List<Widget> installedAppSections(
             appId: app.id,
             appName: app.name,
             serverName: serverName,
+            reloadToken: cardButtonsReloadToken,
+            onChanged: onCardButtonsChanged,
             padding: const EdgeInsets.only(top: RaftSpace.x4),
           ),
         LinkPreviewAppChoice(

@@ -1263,6 +1263,9 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     setState(appActionNotice.clear);
     final modalError = CauseNotice(scope: () => authority);
     InstalledAppAccess? installAccess;
+    // Approve update and the card buttons settle each other: each change
+    // reads the other again (Web `installedReads`).
+    var permissionReads = 0, cardButtonReads = 0;
     await presentAppDetail(
       context,
       detailSlot,
@@ -1288,7 +1291,13 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                       setModal(() => modalError.raise(message));
                     }
                   },
-                  onUpdated: () async {
+                  reloadToken: permissionReads,
+                  onUpdated: ({required actionEndpoint}) async {
+                    if (actionEndpoint &&
+                        modal.mounted &&
+                        source == authority) {
+                      setModal(() => cardButtonReads++);
+                    }
                     await Future.wait([
                       reload(),
                       AppPermissionUpdates.of(w).refresh(changed: true),
@@ -1325,6 +1334,13 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               permissions: permissions,
               // From the records as last read: a change reads them again.
               access: installAccess,
+              cardButtonsReloadToken: cardButtonReads,
+              onCardButtonsChanged: () {
+                if (modal.mounted && source == authority) {
+                  setModal(() => permissionReads++);
+                }
+                unawaited(reload());
+              },
               agentAccess: InstalledAppAgentAccess(
                 workspace: w,
                 appId: app.id,

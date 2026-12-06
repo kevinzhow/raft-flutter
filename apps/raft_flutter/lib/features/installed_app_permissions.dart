@@ -24,6 +24,7 @@ class InstalledAppPermissions extends StatefulWidget {
     required this.groupLabel,
     required this.onError,
     required this.onUpdated,
+    this.reloadToken = 0,
     this.onRead,
   });
   final WorkspaceController controller;
@@ -32,7 +33,13 @@ class InstalledAppPermissions extends StatefulWidget {
   final double topInset;
   final String Function(String group) groupLabel;
   final ValueChanged<String?> onError;
-  final Future<void> Function() onUpdated;
+
+  /// An update was approved; [actionEndpoint]: it approved the card
+  /// buttons' new address too (Web `onApprovalUpdated`).
+  final Future<void> Function({required bool actionEndpoint}) onUpdated;
+
+  /// A new value reads the installation again (the card buttons changed).
+  final int reloadToken;
 
   /// The installation as each read lands (Web `onAccessState`): the detail's
   /// privacy card reads what it can see from it.
@@ -66,6 +73,12 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
         true;
     loading = state == null;
     load();
+  }
+
+  @override
+  void didUpdateWidget(InstalledAppPermissions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reloadToken != widget.reloadToken) load();
   }
 
   Future<void> load() async {
@@ -127,7 +140,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
       if (!mounted || identity != pageIdentity(widget.controller)) return;
       await load();
       if (mounted && identity == pageIdentity(widget.controller)) {
-        await widget.onUpdated();
+        await widget.onUpdated(actionEndpoint: reviewed.actionEndpoint != null);
       }
     } on SecondFactorStepUpCancelled {
       // Nothing changed.
