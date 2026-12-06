@@ -22,7 +22,7 @@ void main() {
         theme: raftTheme(),
         home: Scaffold(
           body: ArtifactDashboardRows(
-            rows: const [],
+            sections: const [],
             compact: false,
             opened: false,
             preferences: const ArtifactDashboardPreferences(grid: false),

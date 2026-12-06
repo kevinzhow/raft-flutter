@@ -5222,6 +5222,17 @@
       "flutterEntry": "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart",
       "states": [
         {
+          "state": "empty",
+          "variant": "the status filter keeps no row",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-11-13: 'No unsettled Artifacts' with Show settled, or 'No settled Artifacts' with See all (Web DashboardList `settledEmpty`). Driven by artifact_home_groups_test.dart; no paired visual case yet."
+        },
+        {
           "state": "loading",
           "web": "yes",
           "flutter": "yes",
@@ -6856,6 +6867,77 @@
         ],
         "owner": "W45-10-02",
         "reason": "Web 1.45 AppCard: the Apps page's one card, a Card with its cover press, the App's logo and text and at most one Button."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.settledEmpty": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-11-13",
+        "reason": "The Artifacts home's empty state when the status filter keeps no row (Web `DashboardList` settledEmpty): RaftEmptyState with a RaftButton that shows the settled ones."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_dashboard_rows.dart#class:_Dimmed": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "A settled row under All, `grayscale opacity-dimmed` (Web ArtifactListRow/ArtifactTile `dimmed`), at the --opacity-dimmed token."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_dashboard_rows.dart#method:_Dimmed.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "A settled row under All, `grayscale opacity-dimmed` (Web ArtifactListRow/ArtifactTile `dimmed`), at the --opacity-dimmed token."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_dashboard_rows.dart#method:ArtifactDashboardRows.sectionSliver": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "message-embed",
+          "list_row"
+        ],
+        "owner": "W45-11-13",
+        "reason": "One home section's rows in the grid, desktop table or phone list, the existing tile/tableRow/phoneRow compositions."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_dashboard_rows.dart#local-function:CLASS:ArtifactDashboardRows/METHOD:sectionSliver/FUNCTION:shown": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "Wraps a settled row under All in the dimmed treatment."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_home_heads.dart#class:ArtifactForYouHead": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "The home's collapsible 'For you' heading (Web ArtifactHomeGroupHeads `ArtifactForYouHead`): RaftInteractive with the footnote heading, an accent RaftBadge count and a chevron RaftIcon."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_home_heads.dart#method:ArtifactForYouHead.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "The home's collapsible 'For you' heading (Web ArtifactHomeGroupHeads `ArtifactForYouHead`): RaftInteractive with the footnote heading, an accent RaftBadge count and a chevron RaftIcon."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_home_heads.dart#class:ArtifactDateGroupHead": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "A date group's heading (Web `ArtifactDateGroupHead`): footnote bold in foreground-hint."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_home_heads.dart#method:ArtifactDateGroupHead.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "A date group's heading (Web `ArtifactDateGroupHead`): footnote bold in foreground-hint."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_home_heads.dart#class:ArtifactSettledStrip": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "The inline settled strip (Web `ArtifactSettledStrip`): caption text with a strong RaftTextLink that switches the status filter."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_home_heads.dart#method:ArtifactSettledStrip.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "The inline settled strip (Web `ArtifactSettledStrip`): caption text with a strong RaftTextLink that switches the status filter."
       },
       "packages/raft_ui/lib/src/setup_steps.dart#class:_FirstAgentStartFailureNotice": {"role": "entry_composition", "familyRefs": ["banner"], "owner": "W45-14", "reason": "Handoff step's FirstAgentStartFailureNotice: the warning Banner (no button) whose text carries the 'switch to another runtime' TextLink."},
       "packages/raft_ui/lib/src/setup_steps.dart#method:_FirstAgentStartFailureNotice.build": {"role": "entry_composition", "familyRefs": ["banner"], "owner": "W45-14", "reason": "Composes the Banner title and the sign-in / other / no-switch sentence with the inline TextLink."},

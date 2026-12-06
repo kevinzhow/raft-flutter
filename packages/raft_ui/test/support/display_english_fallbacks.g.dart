@@ -1715,6 +1715,8 @@ const _sharedEnglishFallbacks = <String>{
   "{client} approved for @{agent}",
   "{client} ownership recovered to @{owner}",
   "{count, number} new messages read",
+  "{count, number} settled hidden · <action>Show</action>",
+  "{count, number} settled shown dimmed · <action>Hide</action>",
   "{count, plural, =1 {Image} other {# images}}",
   "{count, plural, one {# allowed} other {# allowed}}",
   "{count, plural, one {# declined} other {# declined}}",

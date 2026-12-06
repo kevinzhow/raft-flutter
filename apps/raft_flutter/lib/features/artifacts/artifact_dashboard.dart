@@ -15,6 +15,8 @@ import 'artifact_api.dart';
 import 'artifact_dashboard_data.dart';
 import 'artifact_dashboard_filter.dart';
 import 'artifact_dashboard_rows.dart';
+import 'artifact_home_groups.dart';
+import 'artifact_home_heads.dart';
 import 'artifact_models.dart';
 import 'artifact_session.dart';
 import 'artifact_viewer_page.dart';
@@ -53,6 +55,12 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
   late final api = ArtifactDashboardApi(widget.workspace.client);
   late ArtifactDashboardPreferences preferences;
   bool relevant = false;
+  ArtifactHomeStatus status = ArtifactHomeStatus.unsettled;
+
+  /// The last rows read on this server said Settled: the filter stays when a
+  /// filter leaves no rows (Web `settled-seen`).
+  bool settledSeen = false;
+  bool forYouOpen = true;
   bool loading = true;
   bool failed = false;
   bool off = false;
@@ -79,6 +87,7 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
         cached?.scope == scope &&
         cached?.deletionRevision == session.deletedArtifacts.value) {
       page = cached!.page;
+      settledSeen = artifactHomeSettledSupported(page!.rows);
     }
     session.addListener(sessionChanged);
     session.deletedArtifacts.addListener(refreshAfterDeletion);
@@ -110,6 +119,9 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
         author = null;
         place = null;
         relevant = false;
+        status = ArtifactHomeStatus.unsettled;
+        settledSeen = false;
+        forYouOpen = true;
         search.clear();
       }
       enabled = session.enabled;
@@ -156,6 +168,9 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
         page = next;
         answered = query;
         loading = false;
+        if (next.rows.isNotEmpty) {
+          settledSeen = artifactHomeSettledSupported(next.rows);
+        }
       });
     } catch (error) {
       if (!mounted || current != request || scope != authority) return;
@@ -207,6 +222,37 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
     }
   }
 
+  bool get opened =>
+      answered?.sort == ArtifactDashboardSort.opened && !relevant;
+
+  /// Every row the filter keeps is gone: under Unsettled with settled ones
+  /// hidden, or under Settled (Web `settledEmpty`).
+  Widget settledEmpty(BuildContext context, ArtifactHomeGroups groups) {
+    final unsettled = groups.status == ArtifactHomeStatus.unsettled;
+    return RaftEmptyState(
+      glyph: RaftGlyph.fileText,
+      detail: '',
+      title: raftText(
+        context,
+        unsettled ? 'No unsettled Artifacts' : 'No settled Artifacts',
+      ),
+      action: RaftButton(
+        key: const Key('artifacts-all-show-settled'),
+        label: raftText(context, unsettled ? 'Show settled' : 'See all'),
+        onPressed: () => showStatus(ArtifactHomeStatus.all),
+      ),
+    );
+  }
+
+  bool get settledEnabled => switch (page?.rows) {
+    final rows? when rows.isNotEmpty => artifactHomeSettledSupported(rows),
+    _ => settledSeen,
+  };
+
+  void showStatus(ArtifactHomeStatus next) {
+    if (status != next) setState(() => status = next);
+  }
+
   void open(ArtifactCard card) {
     opener = FocusManager.instance.primaryFocus;
     setState(() {
@@ -247,6 +293,7 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
       author = null;
       place = null;
       relevant = false;
+      status = ArtifactHomeStatus.unsettled;
     }
     unawaited(read());
   }
@@ -362,6 +409,29 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
             labelHidden: hideLabels,
             onSelected: (choice) => filter(choice, authors: true),
           ),
+          if (settledEnabled)
+            RaftDropdownMenu(
+              kind: RaftMenuKind.dropdownMenu,
+              label: statusName(context),
+              entries: [
+                for (final option in ArtifactHomeStatus.values)
+                  RaftMenuEntry(
+                    label: artifactHomeStatusLabel(context, option),
+                    checked: status == option,
+                    onPressed: () => showStatus(option),
+                  ),
+              ],
+              triggerBuilder: (_, focus, onPressed) => RaftPickerTriggerButton(
+                key: const Key('artifacts-all-status'),
+                label: statusName(context),
+                glyph: RaftGlyph.circleCheck,
+                selected: status != ArtifactHomeStatus.all,
+                labelHidden: hideLabels,
+                tooltip: hideLabels ? statusName(context) : null,
+                focusNode: focus,
+                onPressed: onPressed,
+              ),
+            ),
           RaftPickerTriggerButton(
             label: tr('Relevant to me'),
             labelHidden: hideLabels,
@@ -557,6 +627,12 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
     );
   }
 
+  String statusName(BuildContext context) => raftFormat(
+    context,
+    'Status: {status}',
+    {'status': artifactHomeStatusLabel(context, status)},
+  );
+
   String sortLabel(ArtifactDashboardSort value) =>
       value == ArtifactDashboardSort.opened
       ? 'Recently opened'
@@ -565,8 +641,46 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
   Widget body(BuildContext context, bool compact, bool available) {
     final rows = page?.rows;
     if (available && rows != null && rows.isNotEmpty) {
+      final settled = settledEnabled;
+      final groups = buildArtifactHomeGroups(
+        rows,
+        grid: preferences.grid,
+        status: status,
+        searching: answered?.search.isNotEmpty == true,
+        byOpened: opened,
+        settledEnabled: settled,
+        now: widget.clock?.call() ?? DateTime.now(),
+      );
+      final more = page?.nextCursor != null;
+      if (groups.visible.isEmpty && !more) return settledEmpty(context, groups);
       return ArtifactDashboardRows(
-        rows: rows,
+        sections: groups.searching
+            ? [(key: 'search', head: null, rows: groups.visible)]
+            : [
+                if (groups.forYou.isNotEmpty)
+                  (
+                    key: 'for-you',
+                    head: ArtifactForYouHead(
+                      count: groups.forYou.length,
+                      open: forYouOpen,
+                      onToggle: () => setState(() => forYouOpen = !forYouOpen),
+                    ),
+                    rows: forYouOpen ? groups.forYou : const [],
+                  ),
+                for (final group in groups.dateGroups)
+                  (
+                    key: group.key,
+                    head: ArtifactDateGroupHead(
+                      label: artifactHomeGroupLabel(context, group.name),
+                    ),
+                    rows: group.rows,
+                  ),
+              ],
+        leading: settled && (groups.visible.isNotEmpty || more)
+            ? ArtifactSettledStrip(groups: groups, onStatus: showStatus)
+            : null,
+        dimmed: (row) =>
+            artifactHomeDimmed(row, groups.status, settledEnabled: settled),
         clock: widget.clock,
         serverName: widget.workspace.server?.name,
         readerId: widget.workspace.client.user?.id,
@@ -579,7 +693,7 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
           );
         }),
         onColumnResizeEnd: () => preferences.remember(),
-        opened: answered?.sort == ArtifactDashboardSort.opened && !relevant,
+        opened: opened,
         onOpen: open,
         footer: page?.nextCursor == null
             ? null

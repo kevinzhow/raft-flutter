@@ -11,10 +11,17 @@ import 'artifact_settled.dart';
 import 'artifact_text.dart';
 import 'artifact_scope_chip.dart';
 
+/// One run of the home's rows under its head (null: no head).
+typedef ArtifactDashboardSection = ({
+  String key,
+  Widget? head,
+  List<ArtifactDashboardRow> rows,
+});
+
 class ArtifactDashboardRows extends StatelessWidget {
   const ArtifactDashboardRows({
     super.key,
-    required this.rows,
+    required this.sections,
     required this.compact,
     required this.preferences,
     required this.opened,
@@ -22,19 +29,29 @@ class ArtifactDashboardRows extends StatelessWidget {
     required this.onColumnResize,
     required this.onColumnResizeEnd,
     this.footer,
+    this.leading,
+    this.dimmed,
     this.readerId,
     this.clock,
     this.serverName,
     this.readCover,
   });
 
-  final List<ArtifactDashboardRow> rows;
+  /// The home's sections in order (`buildArtifactHomeGroups`), each under
+  /// its own head; one section with no head while searching.
+  final List<ArtifactDashboardSection> sections;
   final bool compact, opened;
   final ArtifactDashboardPreferences preferences;
   final ValueChanged<ArtifactCard> onOpen;
   final void Function(ArtifactDashboardColumn, double) onColumnResize;
   final VoidCallback onColumnResizeEnd;
   final Widget? footer;
+
+  /// Above the first section: the settled strip.
+  final Widget? leading;
+
+  /// Whether a row is drawn dimmed: a settled one under All.
+  final bool Function(ArtifactDashboardRow row)? dimmed;
   final String? readerId;
   final DateTime Function()? clock;
   final String? serverName;
@@ -81,49 +98,25 @@ class ArtifactDashboardRows extends StatelessWidget {
                   child: tableHeader(context),
                 ),
               ),
-            SliverPadding(
-              padding: insets,
-              sliver: tiles
-                  ? SliverList.builder(
-                      itemCount: (rows.length + columns - 1) ~/ columns,
-                      itemBuilder: (context, index) => Padding(
-                        padding: EdgeInsets.only(bottom: gap),
-                        child: IntrinsicHeight(
-                          child: Row(
-                            spacing: gap,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var column = 0; column < columns; column++)
-                                Expanded(
-                                  child: index * columns + column < rows.length
-                                      ? tile(
-                                          context,
-                                          rows[index * columns + column],
-                                        )
-                                      : const SizedBox.shrink(),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    )
-                  : table
-                  ? SliverList.builder(
-                      itemCount: rows.length,
-                      itemBuilder: (context, index) => tableRow(
-                        context,
-                        rows[index],
-                        last: index == rows.length - 1,
-                      ),
-                    )
-                  : SliverList.separated(
-                      itemCount: rows.length,
-                      itemBuilder: (context, index) =>
-                          phoneRow(context, rows[index]),
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: RaftSpace.half),
-                    ),
-            ),
+            if (leading case final strip?) SliverToBoxAdapter(child: strip),
+            for (final section in sections) ...[
+              if (section.head case final head?)
+                SliverToBoxAdapter(
+                  key: ValueKey('artifact-section-${section.key}'),
+                  child: head,
+                ),
+              SliverPadding(
+                padding: insets,
+                sliver: sectionSliver(
+                  context,
+                  section.rows,
+                  tiles,
+                  table,
+                  columns,
+                  gap,
+                ),
+              ),
+            ],
             if (footer case final action?)
               SliverToBoxAdapter(child: Center(child: action)),
             SliverPadding(
@@ -153,6 +146,58 @@ class ArtifactDashboardRows extends StatelessWidget {
                 ),
               );
       },
+    );
+  }
+
+  Widget sectionSliver(
+    BuildContext context,
+    List<ArtifactDashboardRow> rows,
+    bool tiles,
+    bool table,
+    int columns,
+    double gap,
+  ) {
+    Widget shown(ArtifactDashboardRow row, Widget child) =>
+        dimmed?.call(row) == true ? _Dimmed(child: child) : child;
+    if (tiles) {
+      return SliverList.builder(
+        itemCount: (rows.length + columns - 1) ~/ columns,
+        itemBuilder: (context, index) => Padding(
+          padding: EdgeInsets.only(bottom: gap),
+          child: IntrinsicHeight(
+            child: Row(
+              spacing: gap,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var column = 0; column < columns; column++)
+                  Expanded(
+                    child: index * columns + column < rows.length
+                        ? shown(
+                            rows[index * columns + column],
+                            tile(context, rows[index * columns + column]),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    if (table) {
+      return SliverList.builder(
+        itemCount: rows.length,
+        itemBuilder: (context, index) => shown(
+          rows[index],
+          tableRow(context, rows[index], last: index == rows.length - 1),
+        ),
+      );
+    }
+    return SliverList.separated(
+      itemCount: rows.length,
+      itemBuilder: (context, index) =>
+          shown(rows[index], phoneRow(context, rows[index])),
+      separatorBuilder: (_, _) => const SizedBox(height: RaftSpace.half),
     );
   }
 
@@ -754,4 +799,30 @@ class _ArtifactExcerpt extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A settled row under All: `grayscale opacity-dimmed`.
+class _Dimmed extends StatelessWidget {
+  const _Dimmed({required this.child});
+
+  final Widget child;
+
+  static const _grayscale = ColorFilter.matrix(<double>[
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    // `opacity-dimmed`, read by name (it has no field of its own); Raft's
+    // 0.6 where a mode would leave it out.
+    opacity:
+        (RaftTokens.of(context).dark
+            ? RaftDark.metrics
+            : RaftLight.metrics)['opacity-dimmed'] ??
+        .6,
+    child: ColorFiltered(colorFilter: _grayscale, child: child),
+  );
 }
