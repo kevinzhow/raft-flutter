@@ -16,6 +16,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import '../raft_ui.dart';
+import 'name_handle_line.dart';
 import 'surface_background_scope.dart';
 
 // ------------------------------------------------------------------- data
@@ -1423,24 +1424,28 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                               slot: RaftAvatarSlotContext.creatorLink,
                             ),
                             const SizedBox(width: 8),
-                            // `truncate`: the name gives way to the handle.
+                            // `truncate`: the name gives way to the handle,
+                            // then the handle to the line.
                             Flexible(
-                              child: RaftCssText(
-                                creator.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: ink.body(
-                                  14,
-                                  20,
-                                  color: ink.strong,
-                                  w: FontWeight.w700,
+                              child: NameHandleLine(
+                                name: RaftCssText(
+                                  creator.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ink.body(
+                                    14,
+                                    20,
+                                    color: ink.strong,
+                                    w: FontWeight.w700,
+                                  ),
+                                ),
+                                handle: RaftCssText(
+                                  '@${creator.handle}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ink.mono(12, 16, color: ink.muted(.5)),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            RaftCssText(
-                              '@${creator.handle}',
-                              style: ink.mono(12, 16, color: ink.muted(.5)),
                             ),
                           ],
                         ),
