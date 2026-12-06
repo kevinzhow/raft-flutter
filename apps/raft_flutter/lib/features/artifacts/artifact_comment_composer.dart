@@ -77,7 +77,10 @@ class ArtifactCommentComposer extends StatefulWidget {
   final ArtifactReviewDraft? draft;
 
   bool get editing => edit != null || draft != null;
-  final VoidCallback? onCancel, onDone;
+  final VoidCallback? onCancel;
+
+  /// Sent: the comment posted or edited, null for a draft.
+  final ValueChanged<ArtifactComment?>? onDone;
   final bool autofocus, standing;
   final ArtifactCommentInsert? insert;
   final void Function(Object, ArtifactReviewComposerState?)?
@@ -378,8 +381,10 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
     });
     try {
       final body = _body;
+      ArtifactComment? sent;
       if (widget.edit case final edit?) {
         await widget.store.edit(edit.id, body);
+        sent = edit;
       } else if (widget.draft case final draft?) {
         await widget.review!.edit(draft.id, body);
       } else {
@@ -393,14 +398,14 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
         if (asDraft) {
           await widget.review!.save(input);
         } else {
-          await widget.store.send(input);
+          sent = await widget.store.send(input);
         }
       }
       if (!mounted || !widget.store.current) return;
       _images.clear();
       _text.clear();
       _save();
-      widget.onDone?.call();
+      widget.onDone?.call(sent);
     } catch (error) {
       if (!mounted) return;
       setState(

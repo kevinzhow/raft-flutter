@@ -183,7 +183,25 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     _searchFor('');
   }
 
-  void _done() {
+  /// [sent]: the comment posted or edited. Where the search doesn't show its
+  /// thread, the search ends, so the list shows it (Web: a thread picked
+  /// that the search doesn't show ends the search).
+  void _done(ArtifactComment? sent) {
+    if (sent != null && _terms.isNotEmpty) {
+      final threads = store.threads;
+      final thread = threads
+          .where(
+            (thread) =>
+                thread.id == sent.id ||
+                thread.root?.id == sent.id ||
+                thread.replies.any((reply) => reply.id == sent.id),
+          )
+          .firstOrNull;
+      if (thread == null ||
+          _searchFound()?.threads.contains(thread.id) != true) {
+        _clearSearch();
+      }
+    }
     setState(() {
       _reply = null;
       _edit = null;

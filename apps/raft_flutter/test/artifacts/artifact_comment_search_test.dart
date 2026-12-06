@@ -194,6 +194,51 @@ void main() {
     expect(find.textContaining('Old note about the LOGO font'), findsOneWidget);
   });
 
+  testWidgets('a comment sent that the search does not find ends it', (
+    tester,
+  ) async {
+    client.answers['POST $_path'] = (_) => {
+      'comment': _comment('f', 'Brand new message'),
+      'notified': [],
+    };
+    await open(tester);
+    await type(tester, 'zebra');
+    expect(find.text('No comments match'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('artifact-comment-input')),
+      'Brand new message',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('artifact-comment-send')));
+    await tester.pumpAndSettle();
+    expect(client.requests, contains('POST $_path'));
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(find.text('No comments match'), findsNothing);
+    expect(find.textContaining('Brand new message'), findsOneWidget);
+    expect(find.textContaining('Fix the footer spacing'), findsOneWidget);
+  });
+
+  testWidgets('a reply the search finds keeps it', (tester) async {
+    client.answers['POST $_path'] = (_) => {
+      'comment': _comment('a2', 'Logo reply here', replyTo: 'a'),
+      'notified': [],
+    };
+    await open(tester);
+    await type(tester, 'logo');
+    await tester.tap(find.text('Reply').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('artifact-comment-input')).first,
+      'Logo reply here',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('artifact-comment-send')).first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, 'logo');
+    expect(find.textContaining('Logo reply here'), findsOneWidget);
+    expect(find.textContaining('Fix the footer spacing'), findsNothing);
+  });
+
   for (final scale in [1.0, 3.1]) {
     testWidgets('a phone at text scale $scale does not overflow', (
       tester,
