@@ -50,7 +50,7 @@ class _ActivitySurfaceHoldState extends State<ActivitySurfaceHold> {
   void didUpdateWidget(covariant ActivitySurfaceHold oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.order, widget.order)) {
-      oldWidget.order.holding = false;
+      _release(oldWidget.order);
       _sync();
     }
   }
@@ -58,8 +58,15 @@ class _ActivitySurfaceHoldState extends State<ActivitySurfaceHold> {
   @override
   void dispose() {
     _settle?.cancel();
-    widget.order.holding = false;
+    _release(widget.order);
     super.dispose();
+  }
+
+  /// The list stops holding [order]: its held moves apply now, so none waits
+  /// for input on a list that is gone and lands later under the reader.
+  static void _release(ActivitySurfaceOrder order) {
+    order.holding = false;
+    order.flush();
   }
 
   void _sync() {

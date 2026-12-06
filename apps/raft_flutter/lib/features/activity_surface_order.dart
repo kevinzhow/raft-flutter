@@ -90,7 +90,8 @@ class ActivitySurfaceOrder {
   /// activity time (so a cold start keeps the server's order); a row that
   /// turns from read to unread sorts by the time of that activity. While
   /// [holding], such moves wait for [flush], except a new row that lands
-  /// below every row already listed (the next page).
+  /// below every row already listed (the next page); unheld, every waiting
+  /// move applies.
   void observe(List<Map<String, dynamic>> rows) {
     final hold = holding;
     if (identical(rows, _observed) && hold == _observedHeld) return;
@@ -131,6 +132,14 @@ class ActivitySurfaceOrder {
         _surfaced[key] = next;
         changed = true;
       }
+    }
+    // Unheld, no move waits: one held before (the list closed under a
+    // finger) applies now, unless its row was read meanwhile.
+    if (!hold && _pending.isNotEmpty) {
+      _pending.removeWhere((key, _) => _unread[key] == false);
+      _surfaced.addAll(_pending);
+      _pending.clear();
+      changed = true;
     }
     if (changed) _revision++;
   }
