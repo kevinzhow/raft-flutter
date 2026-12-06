@@ -696,6 +696,20 @@ void main() {
     );
 
     test(
+      'an out-of-order message never lowers the seq a notice covers',
+      () async {
+        final r = await rig();
+        await r.alert('c1', 1, seq: 9);
+        await r.alert('c1', 2, seq: 5);
+        await r.settle();
+        await r.retract('c1', throughSeq: 7);
+        expect(r.service.liveUnread, {'c1': 2}, reason: 'seq 9 is unread');
+        await r.retract('c1', throughSeq: 9);
+        expect(r.service.liveUnread, isEmpty);
+      },
+    );
+
+    test(
       'a retract that arrives while the show is still queued closes it',
       () async {
         final r = await rig();

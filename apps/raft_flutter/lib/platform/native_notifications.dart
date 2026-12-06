@@ -690,8 +690,14 @@ class NativeNotificationService extends ChangeNotifier {
             quiet: asQuiet,
             title: title,
             body: body,
-            // A count refresh still shows the message it showed.
-            seq: seq ?? (quiet ? previous?.seq : null),
+            // A count refresh still shows the message it showed, and a late
+            // (out-of-order) message never lowers the seq it covers.
+            seq: switch ((seq, previous?.seq)) {
+              (final int next, final int before) =>
+                next > before ? next : before,
+              (final int next, null) => next,
+              (null, final before) => quiet ? before : null,
+            },
           );
           await _syncSummary();
         }
