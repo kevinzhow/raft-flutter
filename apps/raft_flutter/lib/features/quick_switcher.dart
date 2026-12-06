@@ -275,6 +275,23 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
   bool get hasIntent =>
       query.isNotEmpty || (filters.hasSearchFilter && !deferUntilQuery);
 
+  /// The channel the home is about instead of recent conversations: the one
+  /// "search this channel" (⌘F) opened the switcher filtered to, while that
+  /// filter is on and nothing is typed (Web searchHomeFilterConversationId).
+  String? get homeChannelId =>
+      query.isEmpty && deferUntilQuery ? filters.channelId : null;
+
+  /// The home conversation as the hits name theirs: #channel or @person.
+  String homeConversation(BuildContext context, QuickSwitcherData data) {
+    final id = homeChannelId;
+    final dm = data.dms.where((c) => c['id'] == id).firstOrNull;
+    if (dm != null) {
+      return '@${dm['peerDisplayName'] ?? dm['peerName'] ?? dm['name'] ?? raftText(context, 'Channel')}';
+    }
+    final channel = data.channels.where((c) => c['id'] == id).firstOrNull;
+    return '#${channel?['name'] ?? raftText(context, 'Channel')}';
+  }
+
   SearchStateSnapshot get snapshotOfState => SearchStateSnapshot(
     query: committed ?? '',
     channelId: filters.channelId,
@@ -558,6 +575,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     List<SearchEntity> entities,
   ) {
     if (!hasIntent) {
+      if (homeChannelId != null) return const [];
       return [
         for (final entity in data.catalog.recent(
           visited: data.visited,
@@ -618,7 +636,12 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
             focus.requestFocus();
           },
         ),
-        filters: hasIntent ? _filters(context, data) : null,
+        // Filters wait for a query, except one the opener set (⌘F): the
+        // person sees it from the start and can clear it (Web
+        // searchFilterBarShown).
+        filters: hasIntent || (deferUntilQuery && filters.hasSearchFilter)
+            ? _filters(context, data)
+            : null,
         body: _body(context, data, rows, selectedRow, exact, entities),
       ),
     );
@@ -687,6 +710,22 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       ),
     );
     if (!hasIntent) {
+      if (homeChannelId != null) {
+        final scoped = RaftQuickSwitcherEmpty(
+          key: const Key('quick-switcher-scoped-home'),
+          title: raftFormat(context, 'Search {conversation}', {
+            'conversation': homeConversation(context, data),
+          }),
+        );
+        return notice == null
+            ? scoped
+            : Column(
+                children: [
+                  notice,
+                  Expanded(child: scoped),
+                ],
+              );
+      }
       if (rows.isEmpty) {
         final empty = RaftQuickSwitcherEmpty(
           key: const Key('quick-switcher-empty'),

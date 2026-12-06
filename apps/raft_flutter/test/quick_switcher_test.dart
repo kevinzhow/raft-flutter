@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/recent_conversations.dart';
+import 'package:raft_flutter/data/search_memory.dart';
 import 'package:raft_flutter/features/quick_switcher.dart';
 import 'package:raft_flutter/features/quick_switcher_model.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -90,6 +91,7 @@ Widget host(
   Future<List<Map<String, dynamic>>> Function(String)? messages,
   ValueNotifier<int>? changes,
   bool dark = false,
+  QuickSwitcherSeed seed = const QuickSwitcherSeed(),
   double textScale = 1,
 }) => MaterialApp(
   theme: raftTheme(dark: dark),
@@ -111,6 +113,7 @@ Widget host(
         },
         onOpenMessage: (row, q) => log.messages.add('${row['id']}'),
         onSearchAll: (q) => log.queries.add('all:$q'),
+        seed: seed,
         searchMessages: messages == null
             ? null
             : (params) => messages('${params['q']}'),
@@ -250,6 +253,57 @@ void main() {
       expect(shown, isNot(contains('design-box')));
     },
   );
+
+  for (final (phone, scale) in [(false, 1.0), (true, 1.0), (true, 3.1)]) {
+    testWidgets(
+      'search this channel (⌘F): the home is that channel, its filter shows and clears (${phone ? '360x800' : '1280x800'} @$scale)',
+      (t) async {
+        if (phone) {
+          t.view.physicalSize = const Size(360, 800);
+          t.view.devicePixelRatio = 1;
+          addTearDown(t.view.resetPhysicalSize);
+          addTearDown(t.view.resetDevicePixelRatio);
+        } else {
+          size(t);
+        }
+        final log = Opened();
+        await t.pumpWidget(
+          host(
+            () => QuickSwitcherData(
+              catalog: catalog(),
+              visited: const ['c-ops'],
+              agents: const [],
+              members: const [],
+              origin: 'https://public-fixture.invalid',
+              channels: [channel('c-general', 'general')],
+            ),
+            log,
+            seed: const QuickSwitcherSeed(
+              state: SearchStateSnapshot(channelId: 'c-general'),
+              deferUntilQuery: true,
+            ),
+            textScale: scale,
+          ),
+        );
+        await t.pump();
+        expect(t.takeException(), isNull);
+        expect(find.text('Search #general'), findsOneWidget);
+        expect(find.byKey(const Key('quick-switcher-recent')), findsNothing);
+        final chip = find.byKey(const ValueKey(':Channel'));
+        expect(chip, findsOneWidget);
+        // Return on the home opens nothing hidden behind it.
+        await key(t, LogicalKeyboardKey.enter);
+        expect(log.entities, isEmpty);
+        await t.ensureVisible(chip);
+        await t.tap(chip);
+        await t.pump();
+        expect(t.takeException(), isNull);
+        expect(find.text('Search #general'), findsNothing);
+        expect(find.byKey(const Key('quick-switcher-recent')), findsOneWidget);
+        expect(chip, findsNothing);
+      },
+    );
+  }
 
   for (final scale in [1.0, 3.1]) {
     testWidgets('the overlay fits a 360x800 phone at text scale $scale', (
