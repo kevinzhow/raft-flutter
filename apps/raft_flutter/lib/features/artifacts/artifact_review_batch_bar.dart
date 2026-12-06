@@ -35,6 +35,10 @@ class _ArtifactReviewBatchBarState extends State<ArtifactReviewBatchBar> {
   final _cancelFocus = FocusNode();
   final _toastAvoid = GlobalKey();
   RaftToastController? _toastHost;
+
+  /// False while the bar is out of the tree: no floor for the toast, and no
+  /// box to measure.
+  bool _inTree = true;
   RaftToastHandle? _submitNotice;
   bool _discardFailed = false;
 
@@ -42,7 +46,19 @@ class _ArtifactReviewBatchBarState extends State<ArtifactReviewBatchBar> {
   void initState() {
     super.initState();
     _toastHost = RaftToastHost.maybeOf(context)
-      ?..avoid(_toastAvoid, () => mounted && !widget.commentsOpen);
+      ?..avoid(_toastAvoid, () => _inTree && !widget.commentsOpen);
+  }
+
+  @override
+  void deactivate() {
+    _inTree = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _inTree = true;
   }
 
   @override
