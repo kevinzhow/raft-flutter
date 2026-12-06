@@ -12,6 +12,10 @@ import 'dart:async';
 
 import 'package:raft_client/raft_client.dart';
 
+import 'runtime_install_upgrade.dart';
+
+export 'runtime_install_upgrade.dart';
+
 /// RUNTIME_AUTH_RUNTIMES.
 const runtimeAuthRuntimes = [
   'claude',
@@ -276,6 +280,8 @@ class RuntimeAuthView {
     this.claudeLimitResets,
     this.claudeLimitResetCanUse = true,
     this.claudeLimitResetCanConsent = true,
+    this.runtimeInstall = false,
+    this.installableRuntimes = const [],
   });
 
   factory RuntimeAuthView.fromJson(Object? value) {
@@ -308,6 +314,8 @@ class RuntimeAuthView {
       claudeLimitResetCanUse: access == null || access['canUse'] == true,
       claudeLimitResetCanConsent:
           access == null || access['canConsent'] == true,
+      runtimeInstall: map['runtimeInstall'] == true,
+      installableRuntimes: names(map['installableRuntimes']) ?? const [],
     );
   }
 
@@ -324,6 +332,17 @@ class RuntimeAuthView {
   /// `ok` | `computer_upgrade_required` | null (nothing to show).
   final String? claudeLimitResets;
   final bool claudeLimitResetCanUse, claudeLimitResetCanConsent;
+
+  /// Install is offered on this Computer for [installableRuntimes].
+  final bool runtimeInstall;
+  final List<String> installableRuntimes;
+
+  /// runtimeInstallOffered.
+  bool installOffered(String? runtime) =>
+      runtimeInstall &&
+      canAct &&
+      runtime != null &&
+      installableRuntimes.contains(runtime);
 
   /// runtimeAuthStatusOf.
   RuntimeAuthStatus? statusOf(String runtime) => statuses[runtime];
@@ -691,6 +710,56 @@ class RuntimeAuthClient {
           ? snapshot
           : null,
     );
+  }
+
+  static String _runtimes(String server, String machine) =>
+      '/servers/${Uri.encodeComponent(server)}/machines/'
+      '${Uri.encodeComponent(machine)}/runtimes';
+
+  /// What installing the runtime would run on the Computer (a person pressed
+  /// Install), read there without running anything. Only the runtime is
+  /// sent: the commands are the Computer's to say.
+  Future<RuntimeInstallPlan> runtimeInstallPlan(
+    String server,
+    String machine,
+    String runtime,
+  ) async {
+    final answer = await _postWaitingOnComputer(
+      server,
+      '${_runtimes(server, machine)}/$runtime/install-plan',
+      const {},
+      runtimeInstallPlanRelayBudget,
+    );
+    return _shaped(
+      () => RuntimeInstallPlan.parse(answer is Map ? answer['plan'] : null),
+    );
+  }
+
+  /// Runs the runtime's own installer on the Computer (the person confirmed
+  /// its plan). `failureReason` and `outputTail`: this page reads a failed
+  /// result's reason and its redacted last lines of output.
+  Future<RuntimeInstallResult> installRuntime(
+    String server,
+    String machine,
+    String runtime,
+  ) async {
+    final answer = await _postWaitingOnComputer(
+      server,
+      '${_runtimes(server, machine)}/$runtime/install',
+      const {'failureReason': true, 'outputTail': true},
+      runtimeInstallRelayBudget,
+    );
+    return _shaped(
+      () => RuntimeInstallResult.parse(answer is Map ? answer['result'] : null),
+    );
+  }
+
+  static T _shaped<T>(T Function() parse) {
+    try {
+      return parse();
+    } on RuntimeAnswerShapeError {
+      throw const RuntimeAuthMalformedResponse();
+    }
   }
 
   /// Reads which limit resets the Claude account holds (opens Claude Code's

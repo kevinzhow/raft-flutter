@@ -6525,6 +6525,132 @@
         "owner": "W45-07-03",
         "reason": "Paints the tail in one line with ellipsis as a last resort."
       },
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#class:ComputerRuntimeChips": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "button"
+        ],
+        "owner": "W45-07-08",
+        "reason": "Web 1.45 MachineRuntimeChips: the Computer's runtime chips, where a runtime it can install from here opens InstallCard; owns the install state, pinned to the Computer and the session."
+      },
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#class:_ComputerRuntimeChipsState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "button"
+        ],
+        "owner": "W45-07-08",
+        "reason": "Web 1.45 MachineRuntimeChips: the Computer's runtime chips, where a runtime it can install from here opens InstallCard; owns the install state, pinned to the Computer and the session."
+      },
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#method:ComputerRuntimeChips.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-08",
+        "reason": "Web 1.45 MachineRuntimeChips: the Computer's runtime chips, where a runtime it can install from here opens InstallCard; owns the install state, pinned to the Computer and the session."
+      },
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#method:_ComputerRuntimeChipsState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "button"
+        ],
+        "owner": "W45-07-08",
+        "reason": "Web 1.45 MachineRuntimeChips: the Computer's runtime chips, where a runtime it can install from here opens InstallCard; owns the install state, pinned to the Computer and the session."
+      },
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#method:_ComputerRuntimeChipsState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-08",
+        "reason": "Drops the install state when the page moves to another Computer or server."
+      },
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#method:_ComputerRuntimeChipsState._notInstalledChip": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "button"
+        ],
+        "owner": "W45-07-08",
+        "reason": "A not-installed chip: the shared muted badge, or RaftRuntimeInstallChip where the server offers Install."
+      },
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#method:_ComputerRuntimeChipsState._outcome": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-08",
+        "reason": "Web RuntimeInstallOutcome under the chips, drawn by RaftRuntimeInstallOutcome."
+      },
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#function:runtimeInstallSteps": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-08",
+        "reason": "Web RuntimeInstallSteps: the plan's commands and the vendor's page, drawn by RaftRuntimeInstallSteps."
+      },
+      "apps/raft_flutter/lib/features/computer_runtime_install.dart#function:showRuntimeInstallDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "button"
+        ],
+        "owner": "W45-07-08",
+        "reason": "Web RuntimeInstallDialog: the shared confirm dialog with the exact commands before anything runs, or the steps to run by hand with Close."
+      },
+      "packages/raft_ui/lib/src/computer_runtime_install.dart#class:RaftRuntimeInstallChip": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "button"
+        ],
+        "owner": "W45-07-08",
+        "reason": "Web InstallCard: the shared muted badge opens the shared hover card with an outline Install; a finger's tap is the Install press."
+      },
+      "packages/raft_ui/lib/src/computer_runtime_install.dart#class:_RaftRuntimeInstallChipState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "button"
+        ],
+        "owner": "W45-07-08",
+        "reason": "Holds the hover card controller; Install closes the card before the dialog."
+      },
+      "packages/raft_ui/lib/src/computer_runtime_install.dart#method:RaftRuntimeInstallChip.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-08",
+        "reason": "Creates the install chip's hover card state."
+      },
+      "packages/raft_ui/lib/src/computer_runtime_install.dart#method:_RaftRuntimeInstallChipState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "button"
+        ],
+        "owner": "W45-07-08",
+        "reason": "Composes the badge, the hover card and the outline Install."
+      },
+      "packages/raft_ui/lib/src/computer_runtime_install.dart#class:RaftRuntimeInstallSteps": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-08",
+        "reason": "Web RuntimeInstallSteps: the shared code-block frame (whitespace-pre-wrap) and the shared external text link."
+      },
+      "packages/raft_ui/lib/src/computer_runtime_install.dart#method:RaftRuntimeInstallSteps.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-08",
+        "reason": "Composes the code-block frame and the external text link."
+      },
+      "packages/raft_ui/lib/src/computer_runtime_install.dart#class:RaftRuntimeInstallOutcome": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-08",
+        "reason": "Web RuntimeInstallOutcome: the outcome sentence, the output tail in the shared code-block frame and the manual steps."
+      },
+      "packages/raft_ui/lib/src/computer_runtime_install.dart#method:RaftRuntimeInstallOutcome.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-07-08",
+        "reason": "Composes the outcome sentence, output tail and manual steps."
+      },
       "packages/raft_ui/lib/src/computer_revoked_notice.dart#class:RaftComputerRevokedNotice": {
         "role": "entry_composition",
         "familyRefs": [
@@ -56917,6 +57043,15 @@
       }
     },
     "entries": {
+      "surface:apps/raft_flutter/lib/features/computer_runtime_install.dart#function:showRuntimeInstallDialog": {
+        "owner": "W45-07-08",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Install on a not-installed runtime's card (or a tap on its chip on a phone), once the Computer's install plan arrives, mounts the install confirmation or the manual steps; source review only.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/computer_runtime_install.dart#function:showRuntimeInstallDialog"
+        ]
+      },
       "surface:apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openAllow": {
         "owner": "W45-10-10",
         "kind": "surface_factory",

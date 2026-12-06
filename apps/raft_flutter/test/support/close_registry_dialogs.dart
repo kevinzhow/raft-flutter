@@ -725,6 +725,19 @@ const dialogSurfaces = <CloseSurface>[
     status: 'ok',
   ),
   CloseSurface(
+    'runtime-install-dialog',
+    kind: SurfaceKind.dialog,
+    webOutside: WebOutside.stays,
+    web:
+        'RuntimeInstallDialog.tsx -> ConfirmDialog.tsx Dialog '
+        'disablePointerDismissal (max-w-md): X + Esc, no pointer dismissal',
+    phone: {_x, _esc, _sys},
+    fold: {_x, _esc, _sys},
+    desktop: {_x, _esc, _sys},
+    files: ['lib/features/computer_runtime_install.dart'],
+    status: 'ok',
+  ),
+  CloseSurface(
     'runtime-limit-reset-dialog',
     kind: SurfaceKind.dialog,
     webOutside: WebOutside.stays,

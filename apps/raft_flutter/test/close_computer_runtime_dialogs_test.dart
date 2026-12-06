@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:raft_flutter/data/runtime_auth.dart';
+import 'package:raft_flutter/features/computer_runtime_install.dart';
 import 'package:raft_flutter/features/computer_runtime_limit_reset_dialog.dart';
 import 'package:raft_flutter/features/computer_runtime_provider_connect_dialog.dart';
 import 'package:raft_flutter/features/computer_runtime_sign_out_dialog.dart';
@@ -12,12 +14,14 @@ import 'support/close_surface.dart';
 import 'support/runtime_auth_fixture.dart';
 
 /// The Computer runtime dialogs (Web RuntimeSignOutDialog,
-/// RuntimeLimitResetDialog, RuntimeProviderConnectDialog): Esc, the X and the
-/// system back close them; a press on the overlay does not. They have their
-/// own file so the six `close_dialogs` parts keep their deal.
+/// RuntimeInstallDialog, RuntimeLimitResetDialog,
+/// RuntimeProviderConnectDialog): Esc, the X and the system back close them;
+/// a press on the overlay does not. They have their own file so the six
+/// `close_dialogs` parts keep their deal.
 void main() {
   const ids = {
     'runtime-sign-out-dialog',
+    'runtime-install-dialog',
     'runtime-limit-reset-dialog',
     'runtime-provider-connect-dialog',
   };
@@ -44,6 +48,25 @@ void main() {
           machineId: 'm1',
           runtimeId: 'claude',
           runtime: 'claude',
+        ),
+      ),
+    ),
+    'runtime-install-dialog': (t, size) => inWorkspace(
+      t,
+      size,
+      RaftConfirmDialog,
+      (context, w) => unawaited(
+        showRuntimeInstallDialog(
+          context,
+          planned: const RuntimeInstallConfirm(
+            'codex',
+            'Codex CLI',
+            RuntimeInstallRunnablePlan(
+              steps: ['curl -fsSL https://example.test/install.sh | sh'],
+              source: 'https://example.test/docs',
+            ),
+          ),
+          computer: 'build-box',
         ),
       ),
     ),

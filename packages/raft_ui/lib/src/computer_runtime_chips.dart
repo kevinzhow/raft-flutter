@@ -106,8 +106,12 @@ class RaftRuntimeChipsRow extends StatefulWidget {
     required this.detected,
     required this.updateComputer,
     required this.notInstalled,
+    this.footer,
   });
   final List<Widget> detected, updateComputer, notInstalled;
+
+  /// A full-width line under the chips (Web RuntimeInstallOutcome `w-full`).
+  final Widget? footer;
 
   @override
   State<RaftRuntimeChipsRow> createState() => _RaftRuntimeChipsRowState();
@@ -119,7 +123,7 @@ class _RaftRuntimeChipsRowState extends State<RaftRuntimeChipsRow> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    return Wrap(
+    final chips = Wrap(
       spacing: 6,
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -145,6 +149,14 @@ class _RaftRuntimeChipsRowState extends State<RaftRuntimeChipsRow> {
             ),
           ),
       ],
+    );
+    final footer = widget.footer;
+    if (footer == null) return chips;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [chips, footer],
     );
   }
 }

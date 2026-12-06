@@ -29,6 +29,7 @@ import 'computer_restart_request.dart';
 import 'computer_upgrade_hint.dart';
 import 'computer_runtime_chip_groups.dart';
 import 'computer_runtime_detection.dart';
+import 'computer_runtime_install.dart';
 import 'computer_revoked_notice.dart';
 import 'computer_version_tier.dart';
 import 'computers_rack/computers_rack_model.dart' show hostProviderLabels;
@@ -1119,8 +1120,11 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     ]);
     final suffix = raftText(context, ' (update required)');
     final notInstalled = raftText(context, ' (not installed)');
-    return RaftRuntimeChipsRow(
-      key: ValueKey('machine-runtime-chips-$id'),
+    return ComputerRuntimeChips(
+      controller: w,
+      serverId: serverId,
+      machineId: id,
+      canView: canViewRuntimeUsage(w, m),
       detected: [for (final r in groups.detected) _detectedChip(r)],
       updateComputer: [
         for (final r in groups.updateComputer)
@@ -1138,15 +1142,9 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
             onUpgrade: _runtimeUpgrade(),
           ),
       ],
-      notInstalled: [
-        for (final r in groups.notInstalled)
-          RaftBadge(
-            key: ValueKey('machine-runtime-chip-${r.id}'),
-            label: '${computerRuntimeLabel(context, r)}$notInstalled',
-            appearance: RaftBadgeRecipeAppearance.soft,
-            variant: RaftBadgeRecipeVariant.muted,
-          ),
-      ],
+      notInstalled: groups.notInstalled,
+      notInstalledLabel: (r) =>
+          '${computerRuntimeLabel(context, r)}$notInstalled',
     );
   }
 
