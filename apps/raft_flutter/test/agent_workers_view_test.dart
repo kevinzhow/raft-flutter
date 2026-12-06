@@ -355,6 +355,8 @@ void main() {
       await t.tap(_stop('w1'), warnIfMissed: false);
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('worker-stop-dialog')), findsNothing);
+      // The disabled Stop is its own target: the row does not open.
+      expect(find.byKey(const ValueKey('worker-timeline')), findsNothing);
       expect(_stops(w), isEmpty);
     });
 
@@ -372,6 +374,10 @@ void main() {
       final stop = t.widget<RaftButton>(_stop('w1'));
       expect(stop.disabled, isTrue);
       expect(stop.tooltip, "This agent's Computer is offline.");
+      await t.tap(_stop('w1'), warnIfMissed: false);
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('worker-stop-dialog')), findsNothing);
+      expect(find.byKey(const ValueKey('worker-timeline')), findsNothing);
     });
 
     testWidgets('no Stop without the runtime authority', (t) async {

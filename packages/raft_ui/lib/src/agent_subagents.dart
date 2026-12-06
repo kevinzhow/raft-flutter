@@ -351,7 +351,17 @@ class RaftWorkerRow extends StatelessWidget {
             ),
           ],
         ),
-        ?trailing,
+        if (trailing case final action? when onOpen != null)
+          // Web: Stop sits above the row's trigger (`relative z-raised`), so
+          // a press on it, enabled or disabled, never opens the row.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: () {},
+            child: action,
+          )
+        else
+          ?trailing,
         if (chevron) const RaftListRowChevron(),
       ],
     );
