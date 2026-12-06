@@ -2,7 +2,7 @@
 //
 // The app loads a wrapper page whose origin is one the content Worker lets frame pages (the Raft
 // app's origin, APP_ORIGIN, or an EXTRA_APP_ORIGINS entry). This script runs in that page: it
-// mounts Raft Web v1.24's `artifact` display (the same config as
+// mounts Raft Web v1.45's `artifact` display (the same config as
 // packages/web/src/apps/artifacts/ArtifactFrame.tsx RAFT_ARTIFACT_DISPLAYS) and carries the
 // capability calls and display events to Dart over one JavaScript channel.
 //
@@ -20,14 +20,15 @@ import {
 import { ARTIFACT_PAGE_THEME_VARIABLES } from "raft-shared/artifactPageTheme";
 import { ARTIFACT_FRAME_SANDBOX } from "./sandbox.mjs";
 
-// Kept equal to packages/web/src/apps/artifacts/ArtifactFrame.tsx (v1.24.0).
+// Kept equal to packages/web/src/apps/artifacts/ArtifactFrame.tsx (v1.45.0). `linkLabels` (P151):
+// the host's titles for the page's bare links to other Artifacts.
 const RAFT_ARTIFACT_DISPLAYS = defineDisplays({
   artifact: {
     preset: "artifact",
     options: {
       egress: LIBRARY_CDNS,
       runtime: "1",
-      capabilities: { annotate: {}, comments: {}, copyText: {}, find: {}, openLink: {} },
+      capabilities: { annotate: {}, comments: {}, copyText: {}, find: {}, linkLabels: {}, openLink: {} },
       layout: { kind: "fill" },
       errors: "host",
       theme: { variables: ARTIFACT_PAGE_THEME_VARIABLES },
@@ -60,6 +61,18 @@ function ask(type, detail) {
 
 let display = null;
 let theme = {};
+// Dart's link labels for the version shown. Porthole forgets them on every new run of the frame
+// (a reload, a restart, a new location), so they are given again on each `initialized`, as
+// Porthole's React frame does.
+let labels = [];
+
+function giveLabels() {
+  try {
+    display?.links.label(labels);
+  } catch {
+    // Not a list: nothing is labelled.
+  }
+}
 
 function mount(options) {
   const { location, id, version, title, scheme } = options;
@@ -101,6 +114,8 @@ function mount(options) {
     declaration: null,
     viewer: { level: "view" },
   });
+  display.on("initialized", giveLabels);
+  giveLabels();
   for (const event of ["initialized", "outcome", "resize", "contentError", "hostError", "navigated", "navigationBlocked", "refused", "muted", "storage", "annotation", "findRequested", "findUpdated"]) {
     display.on(event, (detail) => {
       if (event === "outcome") send("fallback", { fallback: frameFallback(detail) });
@@ -121,6 +136,10 @@ window.RaftArtifactHost = Object.freeze({
     pending.delete(id);
     if (ok) call.resolve(value);
     else call.reject(Object.assign(new Error(String(value?.code ?? "failed")), value ?? {}));
+  },
+  linkLabels(given) {
+    labels = Array.isArray(given) ? given : [];
+    giveLabels();
   },
   setScheme(scheme, values) {
     theme = values ?? theme;

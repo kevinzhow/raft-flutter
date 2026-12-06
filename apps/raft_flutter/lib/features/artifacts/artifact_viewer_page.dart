@@ -1298,6 +1298,17 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         ),
   );
 
+  /// The links route's answer for each version framed, asked once (Web asks once per version:
+  /// a retry, another file of the version or a reload of the frame reuses it). Null for an answer
+  /// that arrived after the viewer moved to another session or workspace.
+  final _frameLinksAsked = <String, Future<Object?>>{};
+
+  Future<Object?> _frameLinks(String id, int version) =>
+      _frameLinksAsked['$id@$version'] ??= () async {
+        final answer = await api.links(id, version);
+        return current ? answer : null;
+      }();
+
   Widget _frame(BuildContext context, ArtifactViewerData data) {
     final card = data.card;
     final file = _shownFile(data);
@@ -1330,6 +1341,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       },
       host: _host,
       hostScript: widget.hostScript ?? artifactHostScript,
+      links: kind == ArtifactKind.pdf
+          ? null
+          : () => _frameLinks(card.id, card.version),
       controller: frame,
       dark: dark,
       theme: kind == ArtifactKind.markdown

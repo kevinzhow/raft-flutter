@@ -13,13 +13,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/raft_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'artifact_frame_bridge.dart';
+import 'artifact_link_labels.dart';
 
 /// Asks the frame route (`POST /api/artifacts/:id/frame`) for a new location:
 /// every later mount and every Porthole run, since both tickets open once.
 typedef ArtifactFrameLocator = Future<Object?> Function();
+
+/// Asks for the shown version's links to other Artifacts (`ArtifactWebLinks`): the signed-in
+/// links route, or the public one for a signed-out page (Web `ArtifactLinksLoader`).
+typedef ArtifactFrameLinks = Future<Object?> Function();
 
 /// What the host asks of the app: Raft's own dialogs and actions, never the page's.
 class ArtifactFrameHost {
@@ -166,6 +172,7 @@ class ArtifactFrameView extends StatefulWidget {
     this.theme = const {},
     this.allowLoopback = kDebugMode,
     this.webViewBuilder,
+    this.links,
   });
 
   final String artifactId;
@@ -194,6 +201,10 @@ class ArtifactFrameView extends StatefulWidget {
   final bool allowLoopback;
   final ArtifactFrameWebViewBuilder? webViewBuilder;
 
+  /// The version's links, for their titles (Web `useArtifactLinkLabels`): asked once by this
+  /// mount. Null (a PDF, which has no links to label): nothing is asked.
+  final ArtifactFrameLinks? links;
+
   @override
   State<ArtifactFrameView> createState() => _ArtifactFrameViewState();
 }
@@ -212,6 +223,13 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
   /// `locatorFailed`), not Porthole's `blocked: locate`.
   bool locatorFailed = false;
 
+  /// The version's links as the route answered them; null until then, and for a refusal, a
+  /// failure or an answer for another version (the page shows its links as written).
+  ArtifactContentLinks? links;
+
+  /// The last labels given to the wrapper page, by value.
+  String? labelsGiven;
+
   ArtifactFrameController get frame => widget.controller;
 
   @override
@@ -219,6 +237,44 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
     super.initState();
     frame._gate = gate;
     unawaited(_start());
+    if (widget.links case final read?) unawaited(_readLinks(read));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The words for a deleted or forbidden target follow the reader's language.
+    _giveLabels();
+  }
+
+  Future<void> _readLinks(ArtifactFrameLinks read) async {
+    final ArtifactContentLinks? answer;
+    try {
+      answer = ArtifactContentLinks.parse(await read());
+    } catch (_) {
+      // No labels: the links stay as the page wrote them.
+      return;
+    }
+    // The public route answers the current version, which a push may have moved.
+    if (!mounted || answer == null || answer.version != widget.version) return;
+    links = answer;
+    _giveLabels();
+  }
+
+  /// The labels to the wrapper page once the display is mounted; the page keeps them for every
+  /// later run of the frame.
+  void _giveLabels() {
+    final links = this.links, web = this.web;
+    if (!mounted || links == null || web == null || !mounted_) return;
+    final script = ArtifactHostCalls.linkLabels(
+      artifactLinkLabels(links.links, (
+        deleted: raftText(context, 'Deleted'),
+        unavailable: raftText(context, 'No access to this'),
+      )),
+    );
+    if (script == labelsGiven) return;
+    labelsGiven = script;
+    unawaited(web.runJavaScript(script).catchError((_) {}));
   }
 
   @override
@@ -366,6 +422,7 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
             theme: widget.theme,
           ),
         );
+        _giveLabels();
       case ArtifactBridgeMessageType.fallback:
         _onFallback(detail['fallback']);
       case ArtifactBridgeMessageType.outcome:

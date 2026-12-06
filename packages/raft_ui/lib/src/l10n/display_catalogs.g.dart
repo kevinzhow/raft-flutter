@@ -2847,6 +2847,7 @@ const displayCatalog = <String, List<String?>>{
   "No Raft Apps yet": ["Aún no hay Raft Apps", "Nenhum Raft App ainda", "Пока нет приложений Raft", "아직 Raft 앱이 없어요", "Raft アプリはまだありません", "還沒有 Raft 應用程式"],
   "No Servers match your search": ["Ningún servidor coincide con tu búsqueda", "Nenhum servidor corresponde à sua pesquisa", "Серверы не найдены", "검색과 일치하는 서버가 없어요", "検索に一致するサーバーはありません", "沒有符合搜尋條件的伺服器"],
   "No Slack install exists for this server.": ["No hay ninguna instalación de Slack para este servidor.", "Não há instalação do Slack para este servidor.", "Приложение Slack для этого сервера не установлено.", "이 서버에 설치된 Slack 앱이 없어요.", "このサーバーには Slack のインストールがありません。", "此伺服器尚未安裝 Slack。"],
+  "No access to this": ["Sin acceso", "Sem acesso", "Нет доступа", "접근 권한 없음", "アクセスなし", "無權存取"],
   "No access": ["Sin acceso", "Sem acesso", "Нет доступа", "권한 없음", "アクセスなし", "無存取權"],
   "No account it can use": ["No hay ninguna cuenta que pueda usar", "Nenhuma conta que ele possa usar", "Нет доступного аккаунта", "사용할 수 있는 계정 없음", "使えるアカウントがありません", "沒有可用的帳號"],
   "No account? <create>Create one</create>": ["¿No tienes cuenta? <create>Crea una</create>", "Não tem uma conta? <create>Crie uma</create>", "Нет аккаунта? <create>Создать</create>", "계정이 없으신가요? <create>계정 만들기</create>", "アカウントをお持ちでないですか？<create>アカウントを作成</create>", "還沒有帳號？<create>建立帳號</create>"],
