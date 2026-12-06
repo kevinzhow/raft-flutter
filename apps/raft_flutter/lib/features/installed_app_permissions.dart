@@ -24,6 +24,7 @@ class InstalledAppPermissions extends StatefulWidget {
     required this.groupLabel,
     required this.onError,
     required this.onUpdated,
+    this.onRead,
   });
   final WorkspaceController controller;
   final String clientId, appName;
@@ -32,6 +33,10 @@ class InstalledAppPermissions extends StatefulWidget {
   final String Function(String group) groupLabel;
   final ValueChanged<String?> onError;
   final Future<void> Function() onUpdated;
+
+  /// The installation as each read lands (Web `onAccessState`): the detail's
+  /// privacy card reads what it can see from it.
+  final ValueChanged<Map<String, dynamic>>? onRead;
   @override
   State<InstalledAppPermissions> createState() =>
       _InstalledAppPermissionsState();
@@ -83,6 +88,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
         loading = false;
       });
       widget.onError(null);
+      widget.onRead?.call(data);
       writePageSnapshot(widget.controller, _snapshotKey, identity, {
         'state': data,
         'textConsent': consent,

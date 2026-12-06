@@ -64,4 +64,33 @@ const Map<String, String> zhCatalogW45D10c = {
       '无需逐个批准 Agent。由所有者或管理员决定。',
   'New agents will be able to use it too. It keeps working if whoever made it leaves or stops being an admin. Turning it off later only stops new access.':
       '以后新建的 Agent 也能用它。即使创建它的人离开或不再是管理员，它也照常可用。之后关闭只会停止新的访问。',
+  // InstalledAppPrivacy.tsx, appPrivacyLines.ts (W45-10-11).
+  'Privacy and permissions': '隐私与权限',
+  'What it can see in Raft': '在 Raft 里能看到什么',
+  'Raft checks it against what was approved': '由 Raft 按权限核对',
+  'Your name and avatar': '你的名字和头像',
+  'Which server you’re on': '你在哪个服务器',
+  'Your email address': '你的邮箱',
+  'Agents’ names and avatars (not their conversations)': 'Agent 的名字和头像（不含对话）',
+  'Which computer each agent runs on, and the people who own or attached it (only a private ID for people the hidden member list keeps from you)':
+      '每个 Agent 在哪台电脑上运行，以及电脑的所有者和授权人（成员列表对你隐藏的人只有私有 ID）',
+  'Which Apps this server has': '这个服务器装了哪些应用',
+  'Send messages to the agent you authorize': '给你授权的 Agent 发消息',
+  'Ask the agent you authorize to take an action': '请你授权的 Agent 执行操作',
+  'Ask agents what they’re doing': '问 Agent 在做什么',
+  'Another permission: {name}': '其他权限：{name}',
+  'Can’t see': '看不到',
+  'Only in channels @{handle} is invited to, and DMs sent to it':
+      '只在邀请了 @{handle} 的频道里，以及发给它的私信里',
+  'Without anyone signing in, it can also read:': '不用有人登录，它自己也能读：',
+  'Without anyone signing in, it reads nothing here.': '没人登录时，它在这里什么也读不到。',
+  'The server and members’ roles': '服务器与成员角色',
+  'The agent list': 'Agent 列表',
+  'The channel list': '频道列表',
+  'The computer list': '电脑列表',
+  'Agent reminders (it can set them)': 'Agent 提醒（它可以设置）',
+  'Awaiting approval': '待批准',
+  'What it keeps itself': '它自己保留什么',
+  'Stated by {developer}': '由 {developer} 声明',
+  'The developer hasn’t said.': '开发者没有说明。',
 };

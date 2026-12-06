@@ -19,6 +19,7 @@ const _sources = [
   'lib/features/agent_mcp_access.dart',
   'lib/features/app_agent_access.dart',
   'lib/features/app_authorizations.dart',
+  'lib/features/installed_app_privacy.dart',
   'lib/features/mcp_account_agents_dialog.dart',
   'lib/features/mcp_agent_account_choices.dart',
   'lib/features/mcp_app_connections.dart',
