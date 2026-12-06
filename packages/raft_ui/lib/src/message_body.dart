@@ -2766,6 +2766,14 @@ InlineSpan _searchMarkSpan(
   );
 }
 
+/// Web `MessageItemSearchMatch`: [text] marked as a word searched for, as a
+/// message's text marks it (a list's own search, such as the comment list's).
+InlineSpan raftSearchMatchSpan(
+  BuildContext context,
+  String text,
+  TextStyle base,
+) => _searchMarkSpan(context, text, base);
+
 List<InlineSpan> _searchSpans(
   BuildContext context,
   String text,

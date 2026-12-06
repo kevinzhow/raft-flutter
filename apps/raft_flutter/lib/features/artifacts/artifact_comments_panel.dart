@@ -5,10 +5,12 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:raft_ui/raft_ui.dart';
+import 'package:raft_ui/recipes.dart' show RaftInputGroupRecipeSize;
 
 import '../icu_message.dart';
 import 'artifact_comment_composer.dart';
 import 'artifact_comment_models.dart';
+import 'artifact_comment_search.dart';
 import 'artifact_comment_store.dart';
 import 'artifact_models.dart';
 import 'artifact_review_store.dart';
@@ -51,6 +53,17 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   ArtifactComment? _reply, _edit;
   ArtifactReviewDraft? _editDraft;
 
+  /// The list's search (Web `useArtifactCommentSearch`). What the reader
+  /// changes while searching (the Resolved section folded) goes when the
+  /// words change; the list's own state is never touched by it.
+  final _search = TextEditingController();
+  List<String> _terms = const [];
+  bool? _searchResolvedOpen;
+
+  /// Where the list was scrolled as the search began, given back when it
+  /// ends.
+  double? _scrolledAt;
+
   ArtifactCommentStore get store => widget.store;
 
   ScrollController get _discussionScroll =>
@@ -61,6 +74,24 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   bool get _canComment => widget.data.capabilities.comment;
   bool get _regularSheet =>
       widget.insert == null && RaftSheetScope.maybeOf(context) != null;
+
+  /// Web `searchOffered`: the comments are read and there are some, or
+  /// words are already in the field.
+  bool get _searchOffered =>
+      store.current &&
+      store.loaded &&
+      !store.failed &&
+      (store.threads.isNotEmpty || _search.text.isNotEmpty);
+
+  ArtifactCommentSearchResult? _searchFound() => _terms.isEmpty
+      ? null
+      : searchCommentThreads(
+          store.threads,
+          _terms,
+          name: (actor) => artifactCommentActorName(context, actor),
+          mention: (actor) => artifactCommentMentionLabel(context, actor),
+        );
+
   bool _own(ArtifactComment comment) =>
       comment.author.type == 'user' &&
       comment.author.id == store.workspace.client.user?.id;
@@ -110,7 +141,39 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   void dispose() {
     store.removeListener(_storeChanged);
     _scroll.dispose();
+    _search.dispose();
     super.dispose();
+  }
+
+  void _searchFor(String query) {
+    final terms = commentSearchTerms(query);
+    if (terms.join(' ') == _terms.join(' ')) return;
+    final scroll = _discussionScroll;
+    final began = _terms.isEmpty;
+    if (began && scroll.hasClients) _scrolledAt = scroll.offset;
+    setState(() {
+      _terms = terms;
+      _searchResolvedOpen = null;
+    });
+    // Each new search shows its results from the top; the end of one gives
+    // the list back where it was.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scroll.hasClients) return;
+      final position = scroll.position;
+      if (_terms.isNotEmpty) {
+        position.jumpTo(position.minScrollExtent);
+      } else if (_scrolledAt case final offset?) {
+        _scrolledAt = null;
+        position.jumpTo(
+          offset.clamp(position.minScrollExtent, position.maxScrollExtent),
+        );
+      }
+    });
+  }
+
+  void _clearSearch() {
+    _search.clear();
+    _searchFor('');
   }
 
   void _done() {
@@ -164,7 +227,8 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     }
   }
 
-  Widget _entry(ArtifactComment comment) {
+  /// [marks]: the words searched for, where this comment matches them.
+  Widget _entry(ArtifactComment comment, {List<String> marks = const []}) {
     final t = RaftTokens.of(context);
     if (comment.deleted) {
       return Text(
@@ -187,8 +251,8 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     final showActions = _canComment && _own(comment);
     final scaled = RaftScaled.grows(context);
     final authorStyle = t.scale(RaftTypeScale.subhead, weight: FontWeight.w700);
-    final author = Text(
-      name,
+    final author = Text.rich(
+      TextSpan(children: commentSearchSpans(context, name, marks, authorStyle)),
       style: authorStyle,
       maxLines: scaled ? null : 1,
       overflow: scaled ? null : TextOverflow.ellipsis,
@@ -276,7 +340,11 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
           ],
         ),
         if (!editing)
-          ArtifactCommentBody(body: comment.body, viewer: widget.data.viewer),
+          ArtifactCommentBody(
+            body: comment.body,
+            viewer: widget.data.viewer,
+            marks: marks,
+          ),
         if (comment.images.isNotEmpty)
           Wrap(
             spacing: RaftSpace.x1,
@@ -379,6 +447,10 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   }
 
   void _toggleResolved() {
+    if (_terms.isNotEmpty) {
+      setState(() => _searchResolvedOpen = !(_searchResolvedOpen ?? true));
+      return;
+    }
     setState(() => _resolvedOpen = !_resolvedOpen);
     if (!_resolvedOpen || !_regularSheet) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -389,7 +461,13 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     });
   }
 
-  Widget _thread(BuildContext cardContext, ArtifactCommentThread thread) {
+  Widget _thread(
+    BuildContext cardContext,
+    ArtifactCommentThread thread,
+    ArtifactCommentSearchResult? found,
+  ) {
+    List<String> marks(ArtifactComment comment) =>
+        found?.comments.contains(comment.id) == true ? _terms : const [];
     final t = RaftTokens.of(context);
     final root = thread.root;
     final landing =
@@ -412,11 +490,11 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
                 .copyWith(fontStyle: FontStyle.italic),
           )
         else
-          _entry(root),
+          _entry(root, marks: marks(root)),
         for (final reply in thread.replies)
           Padding(
             padding: const EdgeInsets.only(top: RaftSpace.x1),
-            child: _entry(reply),
+            child: _entry(reply, marks: marks(reply)),
           ),
         if ((root?.resolvedBy, root?.resolvedAt) case (
           final resolver?,
@@ -527,7 +605,10 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     );
   }
 
-  Iterable<Widget> _groups(List<ArtifactCommentThread> threads) sync* {
+  Iterable<Widget> _groups(
+    List<ArtifactCommentThread> threads,
+    ArtifactCommentSearchResult? found,
+  ) sync* {
     final regularSheet = _regularSheet;
     final groups = <String?, List<ArtifactCommentThread>>{null: []};
     for (final thread in threads) {
@@ -553,7 +634,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
           padding: regularSheet
               ? const EdgeInsets.only(top: RaftSpace.x2)
               : const EdgeInsets.only(bottom: RaftSpace.x2),
-          child: Builder(builder: (context) => _thread(context, thread)),
+          child: Builder(builder: (context) => _thread(context, thread, found)),
         );
       }
     }
@@ -763,15 +844,44 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     if (!store.loaded) {
       return Center(child: Text(raftText(context, 'Loading comments')));
     }
-    final threads = store.threads;
+    final found = _searchFound();
+    final threads = [
+      for (final thread in store.threads)
+        if (found == null || found.threads.contains(thread.id)) thread,
+    ];
     final unresolved = threads.where((thread) => !thread.resolved).toList();
     final resolved = threads.where((thread) => thread.resolved).toList();
+    final resolvedOpen = found == null
+        ? _resolvedOpen
+        : _searchResolvedOpen ?? true;
     return ListView(
       // The report sheet's handle needs its scroll position to move detents.
       controller: _discussionScroll,
       padding: const EdgeInsets.all(RaftSpace.x3),
       children: [
-        if (store.reviewId != null) ...[
+        // At a large text size the field scrolls with the list, so a phone's
+        // sheet keeps room for the comments under the head.
+        if (_searchOffered && RaftScaled.grows(context))
+          Padding(
+            padding: const EdgeInsets.only(bottom: RaftSpace.x2),
+            child: _searchField(context),
+          ),
+        if (found != null && threads.isEmpty)
+          Semantics(
+            liveRegion: true,
+            child: Padding(
+              key: const ValueKey('artifact-comments-search-empty'),
+              padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x1),
+              child: Text(
+                raftText(context, 'No comments match'),
+                style: RaftTokens.of(context).scale(
+                  RaftTypeScale.footnote,
+                  color: RaftTokens.of(context).muted,
+                ),
+              ),
+            ),
+          ),
+        if (store.reviewId != null && found == null) ...[
           if (store.review case final review?)
             ArtifactCommentBody(
               body: readCommentBody(review['body']),
@@ -795,8 +905,9 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
             onPressed: store.loadingEarlier ? null : store.earlier,
           ),
         ],
-        if (widget.review case final review?) ..._drafts(review),
-        if (threads.isEmpty)
+        if (widget.review case final review? when found == null)
+          ..._drafts(review),
+        if (threads.isEmpty && found == null)
           if (widget.insert == null)
             Text(raftText(context, 'No comments yet'))
           else
@@ -810,7 +921,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
                 ),
               ),
             ),
-        ..._groups(unresolved),
+        ..._groups(unresolved, found),
         if (resolved.isNotEmpty) ...[
           if (unresolved.isNotEmpty)
             SizedBox(height: _regularSheet ? RaftSpace.x4 : RaftSpace.x2),
@@ -818,7 +929,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
             alignment: AlignmentDirectional.centerStart,
             child: RaftButton(
               key: _resolvedDisclosure,
-              glyph: _resolvedOpen
+              glyph: resolvedOpen
                   ? RaftGlyph.chevronDown
                   : RaftGlyph.chevronRight,
               tone: RaftButtonRecipeVariant.ghost,
@@ -829,12 +940,49 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
               onPressed: _toggleResolved,
             ),
           ),
-          if (_resolvedOpen) ...[
+          if (resolvedOpen) ...[
             const SizedBox(height: RaftSpace.x2),
-            ..._groups(resolved),
+            ..._groups(resolved, found),
           ],
         ],
       ],
+    );
+  }
+
+  /// The list's search field under the head (Web
+  /// `ArtifactCommentSearchField`): its first Esc and its × clear the words
+  /// and keep the focus; an empty field's Esc goes on to the panel.
+  Widget _searchField(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final label = raftText(context, 'Search comments');
+    return DecoratedBox(
+      key: const ValueKey('artifact-comments-search'),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.ui.lineSeam)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: RaftSpace.x3,
+          vertical: RaftSpace.x2,
+        ),
+        child: Semantics(
+          container: true,
+          label: label,
+          child: RaftInputGroup(
+            size: RaftInputGroupRecipeSize.md,
+            leading: const RaftInputGroupAddon.icon(RaftGlyph.search),
+            controller: _search,
+            hintText: label,
+            semanticLabel: label,
+            fieldKey: const ValueKey('artifact-comments-search-input'),
+            clearLabel: raftText(context, 'Clear search'),
+            clearKey: const ValueKey('artifact-comments-search-clear'),
+            clearOnEscape: true,
+            onClear: _clearSearch,
+            onChanged: _searchFor,
+          ),
+        ),
+      ),
     );
   }
 
@@ -883,6 +1031,8 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
                   ),
               ],
             ),
+            if (_searchOffered && !RaftScaled.grows(context))
+              _searchField(context),
             Expanded(child: _discussion(context)),
             if (store.current &&
                 _canComment &&
@@ -921,11 +1071,15 @@ class ArtifactCommentBody extends StatelessWidget {
     required this.body,
     required this.viewer,
     this.style,
+    this.marks = const [],
   });
 
   final List<ArtifactCommentPart> body;
   final ArtifactViewerActor? viewer;
   final TextStyle? style;
+
+  /// The comment list's search words, marked in the text.
+  final List<String> marks;
 
   @override
   Widget build(BuildContext context) {
@@ -940,8 +1094,7 @@ class ArtifactCommentBody extends StatelessWidget {
             if (part.actor case final actor?)
               raftMentionTextSpan(
                 context,
-                label:
-                    '@${actor.displayName.trim().isEmpty ? artifactCommentActorName(context, actor) : actor.displayName}',
+                label: artifactCommentMentionLabel(context, actor),
                 base: base,
                 useSourceTypography: true,
                 own:
@@ -950,12 +1103,27 @@ class ArtifactCommentBody extends StatelessWidget {
                     viewer?.id == actor.id,
               )
             else
-              TextSpan(text: part.text),
+              ...commentSearchSpans(context, part.text, marks, base),
         ],
       ),
     );
   }
 }
+
+/// A mention as a comment shows it: `@` and the name.
+String artifactCommentMentionLabel(BuildContext context, ArtifactActor actor) =>
+    '@${actor.displayName.trim().isEmpty ? artifactCommentActorName(context, actor) : actor.displayName}';
+
+/// [text] with the words searched for marked (Web `ArtifactSearchMarks`).
+List<InlineSpan> commentSearchSpans(
+  BuildContext context,
+  String text,
+  List<String> terms,
+  TextStyle base,
+) => [
+  for (final (part, hit) in commentSearchParts(text, terms))
+    hit ? raftSearchMatchSpan(context, part, base) : TextSpan(text: part),
+];
 
 class _ArtifactCommentImage extends StatefulWidget {
   const _ArtifactCommentImage({

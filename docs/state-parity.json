@@ -5168,6 +5168,17 @@
       "flutterEntry": "apps/raft_flutter/lib/features/artifacts/artifact_comments_panel.dart",
       "states": [
         {
+          "state": "empty",
+          "variant": "a search finds no comment",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-11-08: 'No comments match' under the search field while the words find no comment (Web ArtifactCommentsPanel `artifact-comments-search-empty`). Driven by artifact_comment_search_test.dart; no paired visual case yet."
+        },
+        {
           "state": "loading",
           "variant": "first page",
           "web": "yes",
@@ -6867,6 +6878,14 @@
         ],
         "owner": "W45-10-02",
         "reason": "Web 1.45 AppCard: the Apps page's one card, a Card with its cover press, the App's logo and text and at most one Button."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_comments_panel.dart#method:_ArtifactCommentsPanelState._searchField": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "search"
+        ],
+        "owner": "W45-11-08",
+        "reason": "The comment list's search field under the panel head (Web ArtifactCommentSearchField): RaftInputGroup with the search addon, its clear button and Esc-clears, on a line-seam border."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.settledEmpty": {
         "role": "entry_composition",

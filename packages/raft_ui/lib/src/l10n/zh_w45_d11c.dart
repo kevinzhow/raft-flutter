@@ -15,4 +15,8 @@ const Map<String, String> zhCatalogW45D11C = {
   'This week': '本周',
   'Last week': '上周',
   'Earlier': '更早',
+  // apps/artifacts/ArtifactCommentSearchField.tsx, ArtifactCommentsPanel.tsx,
+  // artifacts.comments.{search,searchEmpty}.
+  'Search comments': '搜索评论',
+  'No comments match': '没有匹配的评论',
 };
