@@ -145,7 +145,7 @@ class ComputerProcJobs extends ChangeNotifier {
   }) {
     _canStop = canStop;
     if (!canStop) closeDialog();
-    final server = serverId;
+    final server = serverId.isEmpty ? null : serverId;
     final scope = '${pageIdentity(w)}|$server|$machineId|$online';
     if (scope == _scope) return;
     closeDialog();
@@ -160,7 +160,7 @@ class ComputerProcJobs extends ChangeNotifier {
       _afterStop?.cancel();
       _stopped.clear();
     }
-    if (online) {
+    if (online && server != null) {
       _poll = RaftForegroundPeriodic(
         procJobsPollInterval,
         () => unawaited(refresh()),

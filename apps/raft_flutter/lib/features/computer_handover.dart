@@ -98,7 +98,7 @@ class ComputerHandover extends ChangeNotifier {
     required String machineId,
     required bool isComputer,
   }) {
-    final path = isComputer
+    final path = isComputer && serverId.isNotEmpty
         ? '/servers/$serverId/machines/$machineId/handover'
         : null;
     final scope = _scopeOf(path);

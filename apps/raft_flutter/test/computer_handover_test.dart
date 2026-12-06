@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/raft_location.dart';
+import 'package:raft_flutter/features/computer_handover.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'mobile_computer_navigation_test.dart'
@@ -400,6 +401,20 @@ void main() {
     expect(h.dialog, findsNothing);
     expect(h.button, findsNothing);
     expect(h.writes, isEmpty);
+  });
+
+  testWidgets('a page with no server id reads nothing', (t) async {
+    final h = _Handover();
+    await h.open(t);
+    final before = h.f.adapter.calls.length;
+    final handover = ComputerHandover(h.f.workspace(t));
+    handover.watch(serverId: '', machineId: 'computer-a', isComputer: true);
+    await h.f.flush(t);
+    expect([
+      for (final c in h.f.adapter.calls.skip(before))
+        if (c.path.contains('/servers//')) c.path,
+    ], isEmpty);
+    handover.dispose();
   });
 
   for (final scale in [1.0, 3.1]) {

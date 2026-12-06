@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/raft_location.dart';
+import 'package:raft_flutter/features/computer_proc_jobs.dart';
 
 import 'mobile_computer_navigation_test.dart' show computer, fixture;
 
@@ -344,6 +345,25 @@ void main() {
     held.complete(null);
     await h.f.flush(t);
     expect(find.text('dev-server had already ended.'), findsNothing);
+  });
+
+  testWidgets('a page with no server id reads nothing', (t) async {
+    final h = _Jobs();
+    await h.open(t);
+    final before = h.f.adapter.calls.length;
+    final jobs = ComputerProcJobs(h.f.workspace(t));
+    jobs.watch(
+      serverId: '',
+      machineId: 'computer-a',
+      online: true,
+      canStop: true,
+    );
+    await h.f.flush(t);
+    expect([
+      for (final c in h.f.adapter.calls.skip(before))
+        if (c.path.contains('/servers//')) c.path,
+    ], isEmpty);
+    jobs.dispose();
   });
 
   for (final scale in [1.0, 3.1]) {
