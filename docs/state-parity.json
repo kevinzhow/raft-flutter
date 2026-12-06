@@ -47369,6 +47369,72 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#class:ActivityRowArrival": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Grows a row that moved to the top of the Activity list into place once, with the shared switch motion tokens; adds no paint of its own (task #396)."
+      },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#class:ActivitySurfaceHold": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Holds Activity list moves while the reader touches or scrolls the list and applies them 500 ms later; adds no paint of its own (task #396)."
+      },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#class:_ActivityRowArrivalState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Grows a row that moved to the top of the Activity list into place once, with the shared switch motion tokens; adds no paint of its own (task #396)."
+      },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#class:_ActivitySurfaceHoldState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Holds Activity list moves while the reader touches or scrolls the list and applies them 500 ms later; adds no paint of its own (task #396)."
+      },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#method:ActivityRowArrival.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Grows a row that moved to the top of the Activity list into place once, with the shared switch motion tokens; adds no paint of its own (task #396)."
+      },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#method:ActivitySurfaceHold.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Holds Activity list moves while the reader touches or scrolls the list and applies them 500 ms later; adds no paint of its own (task #396)."
+      },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#method:_ActivityRowArrivalState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Grows a row that moved to the top of the Activity list into place once, with the shared switch motion tokens; adds no paint of its own (task #396)."
+      },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#method:_ActivityRowArrivalState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Grows a row that moved to the top of the Activity list into place once, with the shared switch motion tokens; adds no paint of its own (task #396)."
+      },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#method:_ActivitySurfaceHoldState._active": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Holds Activity list moves while the reader touches or scrolls the list and applies them 500 ms later; adds no paint of its own (task #396)."
+      },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#method:_ActivitySurfaceHoldState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Holds Activity list moves while the reader touches or scrolls the list and applies them 500 ms later; adds no paint of its own (task #396)."
+      },
+      "apps/raft_flutter/lib/features/activity_surface_hold.dart#method:_ActivitySurfaceHoldState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Holds Activity list moves while the reader touches or scrolls the list and applies them 500 ms later; adds no paint of its own (task #396)."
+      },
       "apps/raft_flutter/lib/features/activity_swipe_actions.dart#class:ActivitySwipeBarGuard": {
         "role": "unresolved",
         "familyRefs": [],
