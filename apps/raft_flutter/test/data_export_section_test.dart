@@ -1709,6 +1709,31 @@ void main() {
       expect(w.location.query(dataExportLinkParam), isNull);
     });
 
+    testWidgets('the mark goes once the address leaves the tab, and does '
+        'not come back with it', (t) async {
+      final (w, _, _) = _workspace({
+        'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
+      });
+      open(w, '/s/fixture/settings/account?data_export=$_exportId#data-export');
+      await pumpFollowing(t, w, () => AccountDataPrivacySection(controller: w));
+      expect(marked(t, _exportId), isTrue);
+      // Elsewhere, then the account settings again: no link, no mark.
+      open(w, '/s/fixture/channel/c1');
+      await t.pumpAndSettle();
+      open(w, '/s/fixture/settings/account');
+      await t.pumpAndSettle();
+      expect(marked(t, _exportId), isFalse);
+      // Another settings tab is leaving too.
+      open(w, '/s/fixture/settings/account?data_export=$_exportId');
+      await t.pumpAndSettle();
+      expect(marked(t, _exportId), isTrue);
+      open(w, '/s/fixture/settings/notifications');
+      await t.pumpAndSettle();
+      open(w, '/s/fixture/settings/account');
+      await t.pumpAndSettle();
+      expect(marked(t, _exportId), isFalse);
+    });
+
     testWidgets('with data export off here, the link still comes off the '
         'address', (t) async {
       final (w, _, adapter) = _workspace(const {});
