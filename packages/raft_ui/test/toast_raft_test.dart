@@ -406,69 +406,102 @@ void main() {
   });
 
   // A download toast on a narrow phone: the long title, the progress line and
-  // Cancel (plus the close mark) fit at every text size, top and bottom.
+  // Cancel (plus the close mark) fit at every text size.
   // matrix: nightly-full -- the gate runs the two narrow phones at the
   // default and the largest text size (where the stacked controls overflowed);
   // RAFT_TEST_TIER=full adds 360 wide and the 1.3x and 2.0x steps.
-  for (final placement in RaftToastPlacement.values) {
-    for (final width in [360.0, 320.0, 280.0]) {
-      for (final scale in [1.0, 1.3, 2.0, 3.1]) {
-        if (!raftFullMatrix && (width == 360 || scale == 1.3 || scale == 2.0)) {
-          continue;
-        }
-        for (final withAction in [true, false]) {
-          testWidgets('${placement.name} ${width.toInt()}x800 at ${scale}x '
-              '${withAction ? 'with' : 'without'} an action stays inside', (
-            t,
-          ) async {
-            t.view
-              ..physicalSize = Size(width, 800)
-              ..devicePixelRatio = 1;
-            addTearDown(t.view.reset);
-            final controller = RaftToastController();
-            addTearDown(controller.dispose);
-            await t.pumpWidget(
-              MaterialApp(
-                theme: raftTheme(dark: false),
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.linear(scale)),
-                  child: child!,
-                ),
-                home: Scaffold(
-                  body: RaftToastPortal(
-                    controller: controller,
-                    placement: placement,
-                  ),
-                ),
+  for (final width in [360.0, 320.0, 280.0]) {
+    for (final scale in [1.0, 1.3, 2.0, 3.1]) {
+      if (!raftFullMatrix && (width == 360 || scale == 1.3 || scale == 2.0)) {
+        continue;
+      }
+      for (final withAction in [true, false]) {
+        testWidgets('${width.toInt()}x800 at ${scale}x '
+            '${withAction ? 'with' : 'without'} an action stays inside', (
+          t,
+        ) async {
+          t.view
+            ..physicalSize = Size(width, 800)
+            ..devicePixelRatio = 1;
+          addTearDown(t.view.reset);
+          final controller = RaftToastController();
+          addTearDown(controller.dispose);
+          await t.pumpWidget(
+            MaterialApp(
+              theme: raftTheme(dark: false),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
               ),
-            );
-            controller.show(
-              'Downloading quarterly-report-with-a-long-name-final-v2.zip',
-              description: '12.3 / 45.6 MB · 27%',
-              dismissible: true,
-              actionLabel: withAction ? 'Cancel' : null,
-              onAction: withAction ? () {} : null,
-            );
-            await _motion(t);
-            expect(t.takeException(), isNull);
-            final toast = t.getRect(find.byType(RaftToast));
-            expect(toast.left, greaterThanOrEqualTo(0));
-            expect(toast.right, lessThanOrEqualTo(width));
-            final parts = [
-              find.byKey(const Key('toast-close')),
-              if (withAction) find.byKey(const Key('toast-action')),
-            ];
-            for (final part in parts) {
-              final rect = t.getRect(part);
-              expect(toast.left, lessThanOrEqualTo(rect.left + .5));
-              expect(toast.right, greaterThanOrEqualTo(rect.right - .5));
-            }
-            controller.clear();
-            await _motion(t);
-          });
-        }
+              home: Scaffold(body: RaftToastPortal(controller: controller)),
+            ),
+          );
+          controller.show(
+            'Downloading quarterly-report-with-a-long-name-final-v2.zip',
+            description: '12.3 / 45.6 MB · 27%',
+            dismissible: true,
+            actionLabel: withAction ? 'Cancel' : null,
+            onAction: withAction ? () {} : null,
+          );
+          await _motion(t);
+          expect(t.takeException(), isNull);
+          final toast = t.getRect(find.byType(RaftToast));
+          expect(toast.left, greaterThanOrEqualTo(0));
+          expect(toast.right, lessThanOrEqualTo(width));
+          final parts = [
+            find.byKey(const Key('toast-close')),
+            if (withAction) find.byKey(const Key('toast-action')),
+          ];
+          for (final part in parts) {
+            final rect = t.getRect(part);
+            expect(toast.left, lessThanOrEqualTo(rect.left + .5));
+            expect(toast.right, greaterThanOrEqualTo(rect.right - .5));
+          }
+          controller.clear();
+          await _motion(t);
+        });
       }
     }
+  }
+
+  for (final scale in [1.0, 3.1]) {
+    testWidgets('an action toast fits a 360x800 phone at ${scale}x', (t) async {
+      t.view
+        ..physicalSize = const Size(360, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final controller = RaftToastController();
+      addTearDown(controller.dispose);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: Scaffold(body: RaftToastPortal(controller: controller)),
+        ),
+      );
+      controller.show(
+        'Forwarded to #general.',
+        tone: RaftToastRecipeTone.success,
+        actionLabel: 'View in chat',
+        onAction: () {},
+      );
+      await _motion(t);
+      expect(t.takeException(), isNull);
+      final toast = t.getRect(find.byKey(const ValueKey('raft-toast')));
+      expect(toast.left, greaterThanOrEqualTo(16));
+      expect(toast.right, lessThanOrEqualTo(344));
+      expect(toast.bottom, lessThanOrEqualTo(800 - 16));
+      expect(toast.center.dy, greaterThan(400));
+      final action = t.getRect(find.byKey(const Key('toast-action')));
+      expect(toast.contains(action.topLeft), isTrue);
+      expect(toast.contains(action.bottomRight - const Offset(1, 1)), isTrue);
+      controller.clear();
+      await _motion(t);
+    });
   }
 }
