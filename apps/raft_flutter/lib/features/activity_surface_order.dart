@@ -71,6 +71,11 @@ class ActivitySurfaceOrder {
   /// Whether each row was unread when last observed.
   final _unread = <String, bool>{};
 
+  /// The activity time of each read [noteReads] learned that the list has not
+  /// seen yet: until it does, the list's own older copy of the row claiming
+  /// unread at or before that time is stale and cannot undo the read.
+  final _readElsewhere = <String, DateTime>{};
+
   /// Moves held while the reader touches or scrolls the list.
   final _pending = <String, ActivitySortKey>{};
 
@@ -113,6 +118,7 @@ class ActivitySurfaceOrder {
     _viewer = viewer;
     _surfaced.clear();
     _unread.clear();
+    _readElsewhere.clear();
     _pending.clear();
     arriving.clear();
     _observed = null;
@@ -142,6 +148,11 @@ class ActivitySurfaceOrder {
       final facts = _of(row);
       final key = facts.key, at = facts.at, unread = facts.unread;
       if (key == null || at == null) continue;
+      final readAt = _readElsewhere[key];
+      if (readAt != null) {
+        if (unread && !at.isAfter(readAt)) continue;
+        _readElsewhere.remove(key);
+      }
       final wasUnread = _unread[key];
       _unread[key] = unread;
       final known = _surfaced[key];
@@ -184,9 +195,10 @@ class ActivitySurfaceOrder {
   void noteReads(Iterable<Map<String, dynamic>> rows) {
     for (final row in rows) {
       if ((row['unreadCount'] as num? ?? 0) > 0) continue;
-      final key = activityItemKey(row);
-      if (key == null || _unread[key] != true) continue;
+      final key = activityItemKey(row), at = activityRowTime(row);
+      if (key == null || at == null || _unread[key] != true) continue;
       _unread[key] = false;
+      _readElsewhere[key] = at;
       _pending.remove(key);
     }
   }
