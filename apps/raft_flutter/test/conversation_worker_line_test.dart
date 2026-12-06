@@ -375,6 +375,56 @@ void main() {
       store.unmount(thread);
     });
 
+    test('listens to events only while the flag is on', () async {
+      await setUpStore(flag: false);
+      addTearDown(w.dispose);
+      store.mount(thread);
+      await settle();
+      expect(store.listening, isFalse);
+      api.routes['POST /feature-flags/evaluate'] = (_) => {
+        'evaluations': [
+          {'key': 'worker_v1', 'enabled': true},
+        ],
+      };
+      WorkerV1Flag.of(w).reevaluate();
+      await settle();
+      expect(store.enabled, isTrue);
+      expect(store.listening, isTrue);
+      api.routes['POST /feature-flags/evaluate'] = (_) => {
+        'evaluations': [
+          {'key': 'worker_v1', 'enabled': false},
+        ],
+      };
+      WorkerV1Flag.of(w).reevaluate();
+      await settle();
+      expect(store.listening, isFalse);
+      store.unmount(thread);
+    });
+
+    test('another server keeps none of this one\'s, its flag on too', () async {
+      await setUpStore();
+      addTearDown(w.dispose);
+      void open(String id) {
+        w.server = RaftRecord({'id': id, 'role': 'member'});
+        w.notifyListeners();
+      }
+
+      // Both servers' flags are on and remembered on the device.
+      open('s2');
+      await settle();
+      open('s1');
+      await settle();
+      expect(store.enabled, isTrue);
+      served = [wire()];
+      store.mount(thread);
+      await settle();
+      expect(store.statesOf(thread), hasLength(1));
+      open('s2');
+      expect(store.enabled, isTrue);
+      expect(store.statesOf(thread), isEmpty);
+      store.unmount(thread);
+    });
+
     test('an answer for another server is dropped', () async {
       await setUpStore();
       addTearDown(w.dispose);

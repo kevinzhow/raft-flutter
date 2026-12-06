@@ -212,11 +212,39 @@ class ConversationWorkerStates extends ChangeNotifier {
   final _mounted = <String, (WorkerConversationTarget, int)>{};
   StreamSubscription<RaftEvent>? _events;
 
+  /// The server the held states are from: another one's are never shown,
+  /// even when the flag stays on across the switch.
+  String? _server;
+
   bool get enabled => _flag.enabled;
+
+  /// Whether the store listens to the client's events (only while a line is
+  /// mounted and the flag is on).
+  @visibleForTesting
+  bool get listening => _events != null;
+
+  void _serverCheck() {
+    final server = w.server?.id;
+    if (server == _server) return;
+    _server = server;
+    _held.clear();
+    _pushedAt.clear();
+  }
+
+  void _listen() {
+    if (_disposed || !enabled || _mounted.isEmpty) return;
+    _events ??= w.client.events.listen(receive);
+  }
+
+  void _stopListening() {
+    unawaited(_events?.cancel());
+    _events = null;
+  }
 
   /// The agents' states in [target], by agent id; empty with the flag off.
   List<HeldConversationWorkerState> statesOf(WorkerConversationTarget target) {
     if (!enabled) return const [];
+    _serverCheck();
     final held = _held[workerConversationKey(target)];
     if (held == null || held.isEmpty) return const [];
     return [...held.values]
@@ -228,7 +256,8 @@ class ConversationWorkerStates extends ChangeNotifier {
     final key = workerConversationKey(target);
     final count = (_mounted[key]?.$2 ?? 0) + 1;
     _mounted[key] = (target, count);
-    _events ??= w.client.events.listen(receive);
+    _serverCheck();
+    _listen();
     if (count == 1) unawaited(_read(target));
   }
 
@@ -243,10 +272,7 @@ class ConversationWorkerStates extends ChangeNotifier {
     _mounted.remove(key);
     _pushedAt.remove(key);
     if (_held.remove(key) != null) _notify();
-    if (_mounted.isEmpty) {
-      unawaited(_events?.cancel());
-      _events = null;
-    }
+    if (_mounted.isEmpty) _stopListening();
   }
 
   Future<void> _read(WorkerConversationTarget target) async {
@@ -283,6 +309,7 @@ class ConversationWorkerStates extends ChangeNotifier {
         !enabled) {
       return;
     }
+    _serverCheck();
     _replace(key, states, requestStart);
   }
 
@@ -320,6 +347,7 @@ class ConversationWorkerStates extends ChangeNotifier {
     if (event.name != eventName || !enabled) return;
     final state = ConversationWorkerState.parse(event.payload);
     if (state == null) return;
+    _serverCheck();
     final key = state.conversationKey;
     if (!_mounted.containsKey(key)) return;
     final at = now();
@@ -341,10 +369,12 @@ class ConversationWorkerStates extends ChangeNotifier {
     if (on == _flagOn) return;
     _flagOn = on;
     if (on) {
+      _listen();
       for (final (target, _) in [..._mounted.values]) {
         unawaited(_read(target));
       }
     } else {
+      _stopListening();
       _held.clear();
       _pushedAt.clear();
       _notify();
@@ -360,8 +390,7 @@ class ConversationWorkerStates extends ChangeNotifier {
     if (_disposed) return;
     _disposed = true;
     _flag.removeListener(_flagChanged);
-    unawaited(_events?.cancel());
-    _events = null;
+    _stopListening();
     super.dispose();
   }
 }
