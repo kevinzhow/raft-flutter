@@ -22,6 +22,36 @@ Map<String, dynamic> _seqRow(
   int unread = 0,
 }) => {..._row(id, minute, unread: unread), 'latestActivitySeq': '$seq'};
 
+/// A row whose read-state frontier ([frontier], the read cursor's own seq
+/// domain) is past the activity it displays: a partial read that left a newer
+/// reply unread, or a thread showing its parent channel's seq.
+Map<String, dynamic> _frontierRow(
+  String id,
+  int minute,
+  int seq, {
+  required int frontier,
+  int unread = 0,
+}) => {
+  ..._seqRow(id, minute, seq, unread: unread),
+  'readState': {
+    'kind': 'present',
+    'latestActivity': {'seq': '$frontier'},
+  },
+};
+
+/// A joint conversation's row: its seqs are this server's display domain while
+/// a read cursor is the canonical storage server's, so the two never compare.
+Map<String, dynamic> _jointRow(
+  String id,
+  int minute,
+  int seq, {
+  required int frontier,
+  int unread = 0,
+}) => {
+  ..._frontierRow(id, minute, seq, frontier: frontier, unread: unread),
+  'channelType': 'joint',
+};
+
 /// The keys of [rows] as [order] shows them.
 List<String> _shown(
   ActivitySurfaceOrder order,
@@ -282,6 +312,87 @@ void main() {
     test('nothing known for the scope moves nothing', () {
       _shown(order, listed);
       expect(_shown(order, again, readThrough: (_) => null), ['a', 'b']);
+    });
+
+    // The row the ledger read is the one the list already holds, unread, at
+    // the seq the read covers: that copy predates the read, and the read row
+    // that would replace it may never come (no window carries it).
+    test('a copy of the row still unread at the read moves nothing, and its '
+        'next message still moves it', () {
+      _shown(order, listed);
+      // A second message in b: it stays in place (#396), showing seq 41.
+      final absorbed = [listed[0], _seqRow('b', 55, 41, unread: 2)];
+      expect(_shown(order, absorbed), ['a', 'b']);
+      // b is read elsewhere, through everything it showed.
+      BigInt? read(String scope) => scope == 'b' ? BigInt.from(41) : null;
+      expect(_shown(order, [...absorbed], readThrough: read), ['a', 'b']);
+      // The refreshed read row, for a window that does carry it.
+      expect(
+        _shown(order, [listed[0], _seqRow('b', 55, 41)], readThrough: read),
+        ['a', 'b'],
+      );
+      // The next message is the move that read earns.
+      expect(
+        _shown(order, [
+          listed[0],
+          _seqRow('b', 57, 42, unread: 1),
+        ], readThrough: read),
+        ['b', 'a'],
+      );
+    });
+
+    test('a joint conversation takes no cursor: its seqs are this server\'s '
+        'display domain, the cursor the storage server\'s', () {
+      final joint = [
+        listed[0],
+        _jointRow('b', 40, 10, frontier: 501, unread: 1),
+      ];
+      _shown(order, joint);
+      // The storage server read it through 500; the row shows 10, then 11.
+      expect(
+        _shown(order, [
+          listed[0],
+          _jointRow('b', 55, 11, frontier: 502, unread: 2),
+        ], readThrough: (scope) => scope == 'b' ? BigInt.from(500) : null),
+        ['a', 'b'],
+      );
+    });
+
+    test('a cursor short of the row\'s read-state frontier (a partial read) '
+        'moves nothing', () {
+      final partial = [
+        listed[0],
+        _frontierRow('b', 40, 30, frontier: 31, unread: 2),
+      ];
+      _shown(order, partial);
+      // The read covers the seq the row displays, not the reply at 31 that
+      // keeps it unread.
+      expect(
+        _shown(order, [
+          listed[0],
+          _frontierRow('b', 55, 32, frontier: 32, unread: 2),
+        ], readThrough: (scope) => scope == 'b' ? BigInt.from(30) : null),
+        ['a', 'b'],
+      );
+    });
+
+    test('a row read through, then unread again with no activity seq, does '
+        'not take the old cursor for its next message', () {
+      final a = _seqRow('a', 52, 90);
+      BigInt? read(String scope) => scope == 'b' ? BigInt.from(40) : null;
+      _shown(order, [a, _seqRow('b', 40, 40, unread: 1)]);
+      _shown(order, [a, _seqRow('b', 40, 40)], readThrough: read);
+      // Unread again on a row that carries no seq (none on the wire): the
+      // move is its own, by time.
+      expect(_shown(order, [a, _row('b', 50, unread: 1)], readThrough: read), [
+        'a',
+        'b',
+      ]);
+      // Its second message moves nothing: the old cursor read none of it.
+      expect(_shown(order, [a, _row('b', 55, unread: 2)], readThrough: read), [
+        'a',
+        'b',
+      ]);
     });
   });
 
