@@ -7,6 +7,7 @@ import 'package:dio/dio.dart' show RequestOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/app_card_buttons.dart';
+import 'package:raft_flutter/features/integrations_views.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'support/integ_fixture.dart';
@@ -339,5 +340,115 @@ void main() {
         expect(allow.hitTestable(), findsOne);
       });
     }
+  });
+  group('beside Approve update on the installed detail', () {
+    const notifications =
+        '/integrations/marketplace/app1/install/app-notifications';
+    const changed = 'https://acme.example/v2';
+
+    /// The update waiting is only the new card-button address; [pending]
+    /// says whether it still waits, for both reads.
+    Map<String, dynamic> installation(bool pending) => {
+      'requested_scopes': ['openid'],
+      'approved_scopes': ['openid'],
+      'requested_groups': <String>[],
+      'approved_groups': <String>[],
+      'subscribed_events': <String>[],
+      'effective_groups': <String>[],
+      'effective_events': <String>[],
+      'app_review_pending': false,
+      'approval_required': pending,
+      'action_endpoint': {
+        'current': changed,
+        'allowed': pending ? _endpoint : changed,
+        'state': pending ? 'endpoint_changed' : 'allowed',
+      },
+    };
+
+    Future<IntegAdapter> detail(
+      WidgetTester t,
+      bool Function() pending, {
+      Object? Function()? buttons,
+    }) async {
+      t.view.physicalSize = const Size(1280, 2400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final (w, a) = (await t.runAsync(() => integFixture('owner')))!;
+      addTearDown(w.dispose);
+      a.routes['GET /integrations/marketplace'] = (_) => [
+        {
+          'id': 'app1',
+          'clientId': 'client_app1',
+          'name': 'Acme',
+          'description': 'desc',
+          'category': 'Developer Tools',
+          'publisherName': 'Labs',
+          'homepageUrl': 'https://example.com',
+          'returnUrl': 'https://example.com/cb',
+          'allowedScopes': ['openid'],
+          'installedAt': '2026-12-01T00:00:00.000Z',
+          'installationId': 'inst1',
+          'privateShared': false,
+          'publishStatus': 'published',
+          'appNotificationGroups': <String>[],
+          'appNotificationEvents': <String>[],
+          'permissionApprovalRequired': pending(),
+        },
+      ];
+      a.routes['GET /integrations/clients'] = (_) => <dynamic>[];
+      a.routes['GET /integrations/overview'] = (_) => <dynamic>[];
+      a.routes['GET $notifications'] = (_) => installation(pending());
+      a.routes['GET $_path'] = (_) =>
+          buttons?.call() ??
+          (pending()
+              ? _view('endpoint_changed', endpoint: changed, allowed: _endpoint)
+              : _view('allowed', endpoint: changed, allowed: changed));
+      await t.pumpWidget(integHost(IntegrationsView(controller: w)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('connected-apps-tab-yours')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('connected-app-item-app1')));
+      await t.pumpAndSettle();
+      expect(find.text('Update waiting for approval.'), findsOne);
+      expect(find.text('Waiting for update approval'), findsOne);
+      return a;
+    }
+
+    testWidgets('approving the update reads the card buttons again', (t) async {
+      var pending = true;
+      final a = await detail(t, () => pending);
+      a.routes['PUT $notifications/grant'] = (_) {
+        pending = false;
+        return {'ok': true};
+      };
+      await t.tap(find.byKey(const ValueKey('app-update-review-approve')));
+      await t.pumpAndSettle();
+      expect(find.text('Update waiting for approval.'), findsNothing);
+      expect(find.text('Waiting for update approval'), findsNothing);
+    });
+
+    testWidgets('revoking the card buttons reads the update again', (t) async {
+      var pending = true;
+      Object? buttons;
+      final a = await detail(t, () => pending, buttons: () => buttons);
+      a.routes['DELETE $_path/own-server-actions'] = (_) {
+        pending = false;
+        buttons = _view('not_allowed', endpoint: changed);
+        return {'ok': true};
+      };
+      await t.ensureVisible(
+        find.byKey(const ValueKey('connected-app-card-buttons-switch')),
+      );
+      await t.tap(
+        find.byKey(const ValueKey('connected-app-card-buttons-switch')),
+      );
+      await t.pumpAndSettle();
+      await t.tap(
+        find.byKey(const ValueKey('connected-app-card-buttons-revoke-confirm')),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Waiting for update approval'), findsNothing);
+      expect(find.text('Update waiting for approval.'), findsNothing);
+    });
   });
 }

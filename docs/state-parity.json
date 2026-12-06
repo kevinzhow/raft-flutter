@@ -6407,6 +6407,12 @@
         "owner": "W45-10-10",
         "reason": "Draws the section in the row frame."
       },
+      "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_InstalledAppCardButtonsState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-10",
+        "reason": "Reads the row again on a new reload token: an approved update can settle it (Web InstalledAppCardButtons reloadToken)."
+      },
       "apps/raft_flutter/lib/features/app_card_buttons.dart#class:_CardButtonsRow": {
         "role": "entry_composition",
         "familyRefs": [
@@ -6997,6 +7003,12 @@
         ],
         "owner": "W45-10-01",
         "reason": "Composes RaftAppPermissionsSummary, then either the update Banner with AppUpdateReviewSections and the outline Approve update Button or the confirmed prompt text."
+      },
+      "apps/raft_flutter/lib/features/installed_app_permissions.dart#method:_InstalledAppPermissionsState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-10",
+        "reason": "Reads the installation again on a new reload token: allowing or withdrawing the card buttons can settle the update (Web InstalledAppNotifications reloadToken)."
       },
       "apps/raft_flutter/lib/features/browser_tab_icon.dart#class:BrowserTabIcon": {
         "role": "entry_composition",

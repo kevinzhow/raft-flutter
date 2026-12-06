@@ -162,10 +162,14 @@ class CardButtonsLoader extends ChangeNotifier {
   CardButtonsRead? read;
   bool _disposed = false;
 
+  /// Only the latest read lands: one from before a change must not bring
+  /// the old state back.
+  int _seq = 0;
+
   String get _path => '/integrations/clients/$clientRowId/action-endpoint';
 
   Future<CardButtonsRead?> load() async {
-    final identity = pageIdentity(workspace);
+    final identity = pageIdentity(workspace), seq = ++_seq;
     CardButtonsRead? next;
     try {
       next = readCardButtons(
@@ -175,7 +179,9 @@ class CardButtonsLoader extends ChangeNotifier {
     } catch (_) {
       next = null;
     }
-    if (_disposed || identity != pageIdentity(workspace)) return null;
+    if (_disposed || seq != _seq || identity != pageIdentity(workspace)) {
+      return null;
+    }
     read = next;
     notifyListeners();
     return next;
@@ -255,7 +261,9 @@ String cardButtonsStatus(CardButtonsRead read) => switch (read) {
 
 /// Card buttons on an installed App's detail (Web InstalledAppCardButtons):
 /// read while the detail is open, drawn as one row once read, nothing
-/// otherwise. For App managers only.
+/// otherwise. For App managers only. [onChanged]: an allow or a withdraw
+/// went through (either can settle what Approve update shows); a new
+/// [reloadToken] reads the row again (an approved update can settle it).
 class InstalledAppCardButtons extends StatefulWidget {
   const InstalledAppCardButtons({
     super.key,
@@ -263,12 +271,14 @@ class InstalledAppCardButtons extends StatefulWidget {
     required this.appId,
     required this.appName,
     required this.serverName,
+    this.reloadToken = 0,
     this.onChanged,
     this.padding = EdgeInsets.zero,
   });
 
   final WorkspaceController workspace;
   final String appId, appName, serverName;
+  final int reloadToken;
   final VoidCallback? onChanged;
 
   /// Around the row, once there is one.
@@ -286,6 +296,12 @@ class _InstalledAppCardButtonsState extends State<InstalledAppCardButtons> {
     installed: true,
     onChanged: () => widget.onChanged?.call(),
   )..load();
+
+  @override
+  void didUpdateWidget(InstalledAppCardButtons oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reloadToken != widget.reloadToken) loader.load();
+  }
 
   @override
   void dispose() {

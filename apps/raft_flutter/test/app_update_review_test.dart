@@ -156,7 +156,7 @@ Future<_Client> _mount(
             topInset: 0,
             groupLabel: (group) => group,
             onError: (message) => errors?.add(message),
-            onUpdated: () async {},
+            onUpdated: ({required actionEndpoint}) async {},
           ),
         ),
       ),
