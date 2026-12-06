@@ -24,6 +24,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'computer_delete_dialog.dart';
 import 'computer_owner.dart';
 import 'computer_proc_jobs.dart';
+import 'computer_worker_runtimes.dart';
 import 'computers_rack/computers_rack_actions.dart'
     show askComputerRestart, askComputerUpgrade;
 import 'computer_restart_request.dart';
@@ -1060,6 +1061,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
   @override
   Widget build(BuildContext context) => RaftComputerDetailView(
     agentNotice: _modelNotice(),
+    afterInfo: ComputerWorkerRuntimesSection(controller: w, machine: m),
     agentFooter: (agentId) => procJobsRow(
       jobs: procJobs,
       agentId: agentId,

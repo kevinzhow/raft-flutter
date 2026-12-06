@@ -496,6 +496,7 @@ class RaftComputerDetailView extends StatefulWidget {
     this.backKey,
     this.headerKey,
     this.agentNotice,
+    this.afterInfo,
     this.agentFooter,
   });
   final RaftComputerDetailData data;
@@ -510,6 +511,9 @@ class RaftComputerDetailView extends StatefulWidget {
   final VoidCallback? onClose;
   final Key? backKey, headerKey;
   final Widget? agentNotice;
+
+  /// A section between Info and the agents (Web MachineWorkerRuntimesSection).
+  final Widget? afterInfo;
 
   /// The attached row under an agent's row outside selection (Web
   /// MachineAgentProcJobs).
@@ -926,6 +930,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                     _nameSection(t, manage),
                     _descriptionSection(t, manage),
                     _infoSection(t),
+                    ?widget.afterInfo,
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,

@@ -26,4 +26,14 @@ const Map<String, String> zhCatalogW45D07C = {
   "Couldn’t stop {name}. Try again.": "未能停止 {name}，请重试。",
   "Update this Computer to stop its jobs from here.":
       "请先更新这台 Computer，才能在这里停止它的任务。",
+  // W45-07-05: Runtimes for Workers (machine.workerRuntimes.*).
+  "Runtimes for Workers": "Worker 可用的运行时",
+  "Workers can always use their agent’s own runtime. Turn on another runtime to let Workers of agents on this Computer use it too: they run on this Computer’s sign-in and quota for it.": "Worker 总能用它所属 Agent 自己的运行时。打开另一个运行时后，这台 Computer 上 Agent 的 Worker 也能用它，用的是这台 Computer 上该运行时的登录和额度。",
+  "This Computer reports no runtimes yet.": "这台 Computer 还没有报告任何运行时。",
+  "@{name}, this Computer’s owner, or a server owner or admin can change this.":
+      "@{name}（这台 Computer 的所有者）或服务器的所有者、管理员可以更改此项。",
+  "This Computer is Public: any member of this server can change this.":
+      "这台 Computer 是公共的：此服务器的任何成员都可以更改此项。",
+  "Couldn’t change {runtime} for Workers. Try again.":
+      "没能为 Worker 打开或关闭 {runtime}，请重试。",
 };

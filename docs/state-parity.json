@@ -3156,6 +3156,28 @@
           "justification": "Web 1.45 MachineAgentList stopProcJob toasts \"{name} had already ended.\", \"Update this Computer to stop its jobs from here.\" or \"Couldn't stop {name}. Try again.\". Flutter shows the same toasts (computer_proc_jobs.dart, widget-tested in computer_proc_jobs_test.dart); no visual parity case yet.",
           "size": "S",
           "gapKind": "case-missing"
+        },
+        {
+          "state": "empty",
+          "variant": "Runtimes for Workers: the Computer reports no runtimes",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 MachineWorkerRuntimesSection shows \"This Computer reports no runtimes yet.\" in place of the switches when the Computer reports none and none is turned on. Flutter shows the same row (computer_worker_runtimes.dart); no visual parity case yet because the shared fixtures run with worker_v1 off.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "error",
+          "variant": "Runtimes for Workers: a switch the server refused (back as it was, reason under the row)",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web 1.45 WorkerRuntimeRow puts the switch back when the server refuses (setMachineWorkerRuntimes) and says why under its row (ImmediateSaveStatus), else \"Couldn't change {runtime} for Workers. Try again.\". Flutter does the same (computer_worker_runtimes.dart, widget-tested in computer_worker_runtimes_test.dart); no visual parity case yet.",
+          "size": "S",
+          "gapKind": "case-missing"
         }
       ]
     },
@@ -6423,6 +6445,70 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/computer_worker_runtimes.dart#class:ComputerWorkerRuntimesSection": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch",
+          "button"
+        ],
+        "owner": "W45-07-05",
+        "reason": "Web 1.45 MachineWorkerRuntimesSection: the Computer page's Runtimes for Workers, shown while worker_v1 is on and the server sends the list."
+      },
+      "apps/raft_flutter/lib/features/computer_worker_runtimes.dart#class:_ComputerWorkerRuntimesSectionState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch",
+          "button"
+        ],
+        "owner": "W45-07-05",
+        "reason": "Holds the worker_v1 answer, one immediate save per runtime and Make it mine's busy state."
+      },
+      "apps/raft_flutter/lib/features/computer_worker_runtimes.dart#method:ComputerWorkerRuntimesSection.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-05",
+        "reason": "Creates the section's state."
+      },
+      "apps/raft_flutter/lib/features/computer_worker_runtimes.dart#method:_ComputerWorkerRuntimesSectionState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch",
+          "button"
+        ],
+        "owner": "W45-07-05",
+        "reason": "FormSection's title and description, then one row per runtime, the none row and the row that names who can change them."
+      },
+      "apps/raft_flutter/lib/features/computer_worker_runtimes.dart#method:_ComputerWorkerRuntimesSectionState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-07-05",
+        "reason": "Asks worker_v1 again and clears the saves when the page's server or Computer changes."
+      },
+      "apps/raft_flutter/lib/features/computer_worker_runtimes.dart#method:_ComputerWorkerRuntimesSectionState._row": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch"
+        ],
+        "owner": "W45-07-05",
+        "reason": "WorkerRuntimeRow: the runtime's name, its save failure under it, and its switch."
+      },
+      "apps/raft_flutter/lib/features/computer_worker_runtimes.dart#method:_ComputerWorkerRuntimesSectionState._changeByRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "button"
+        ],
+        "owner": "W45-07-05",
+        "reason": "The row that names who can change them, with Make it mine beside it, or under it when large text leaves the line too little room."
+      },
       "apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:procJobsRow": {
         "role": "entry_composition",
         "familyRefs": [
