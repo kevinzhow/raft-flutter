@@ -1941,6 +1941,18 @@ final auditSurfaces = <AuditSurface>[
     Size(420, 360),
   ),
   AuditSurface(
+    'workersListPreview',
+    'Workers list',
+    workersListPreview,
+    Size(420, 640),
+  ),
+  AuditSurface(
+    'workerTimelinePreview',
+    'Worker timeline',
+    workerTimelinePreview,
+    Size(420, 520),
+  ),
+  AuditSurface(
     'followNewestLogPreview',
     'Follow newest log',
     followNewestLogPreview,
