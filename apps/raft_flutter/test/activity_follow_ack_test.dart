@@ -116,8 +116,11 @@ void main() {
               controller: workspace,
               section: 'activity',
               onMessage: (_, _) async {},
-              onActivityWindowAccepted: (window, {firstPage = false}) =>
-                  acceptedWindows.add(window),
+              onActivityWindowAccepted: (
+                window, {
+                firstPage = false,
+                local = false,
+              }) => acceptedWindows.add(window),
             ),
           ),
         ),

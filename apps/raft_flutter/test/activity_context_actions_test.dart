@@ -30,7 +30,7 @@ Future<dynamic> mount(
   WidgetTester tester,
   ActivityClient client,
   ActivityWorkspace w, {
-  void Function(Map? window, {bool firstPage})? onAccepted,
+  void Function(Map? window, {bool firstPage, bool local})? onAccepted,
 }) async {
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
@@ -89,7 +89,7 @@ void main() {
         tester,
         client,
         w,
-        onAccepted: (window, {firstPage = false}) {
+        onAccepted: (window, {firstPage = false, local = false}) {
           if (window != null) windows.add(window);
         },
       );

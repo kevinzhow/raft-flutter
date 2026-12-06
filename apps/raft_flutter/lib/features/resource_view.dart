@@ -194,7 +194,10 @@ class ResourceView extends StatefulWidget {
 
   /// Accepted Activity response for an independent scoped unread data owner.
   /// Includes real row frontiers; null retires it after an authority denial.
-  final void Function(Map? window, {bool firstPage})? onActivityWindowAccepted;
+  /// `local`: this page's rows after a read, Done or follow made here, not a
+  /// server answer.
+  final void Function(Map? window, {bool firstPage, bool local})?
+  onActivityWindowAccepted;
   @override
   State<ResourceView> createState() => _ResourceViewState();
 }
@@ -4208,7 +4211,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         acceptWindow?.call({
           'items': acceptedActivityItems.isEmpty ? rows : acceptedActivityItems,
           'totalUnreadCount': totalUnreadCount,
-        });
+        }, local: true);
       }
     }
     unawaited(persistActivityRead(key, scopeId, scope, report: report));
@@ -4857,7 +4860,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         'allCount': activityAllCount,
         'groups': activityGroups,
         'totalUnreadCount': totalUnreadCount,
-      });
+      }, local: true);
       if (isActivityObjectRow(row)) {
         unawaited(writeActivityObject(row, scope, 'done'));
       }
@@ -4928,7 +4931,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                 ? rows
                 : acceptedActivityItems,
             'totalUnreadCount': totalUnreadCount,
-          });
+          }, local: true);
         }
       }
       try {
@@ -5025,7 +5028,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             acceptWindow?.call({
               'items': rows,
               'totalUnreadCount': totalUnreadCount,
-            });
+            }, local: true);
           }
         }
       } catch (e) {

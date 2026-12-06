@@ -836,11 +836,19 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
   /// Accept the actual Activity DTO, including its server-wide total when the
   /// page is filtered. This also supersedes an older background count response.
+  ///
+  /// A [local] window is the page's own rows after a read, Done or follow made
+  /// here (Web markRead and friends change the store's rows in place). It is
+  /// shown, but it is no server answer: it releases no hold of a row a live
+  /// message moved, and covers no served seq and no expected message, so a
+  /// later answer that predates those messages still leaves their rows where
+  /// they are (task #396).
   void acceptWindow(
     Map window, {
     required String? scope,
     int? authorityEpoch,
     bool firstPage = false,
+    bool local = false,
   }) {
     _bind();
     if (_disposed ||
@@ -871,8 +879,13 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return;
     }
     // A served row still behind a row patched in place keeps its unread.
-    _inPlace.counted.noteServed(served, reset: firstPage);
-    final kept = _inPlace.keepAhead(served, _rows, now: now);
+    if (!local) _inPlace.counted.noteServed(served, reset: firstPage);
+    final kept = _inPlace.keepAhead(
+      served,
+      _rows,
+      now: now,
+      localWindow: local,
+    );
     final rows = kept.rows;
     final supplied = window['totalUnreadCount'];
     final served0 = supplied == null
@@ -887,7 +900,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _revision++;
     final retained = _rows;
     _rows = rows;
-    _served = served;
+    if (!local) _served = served;
     _total = count;
     _objectUnread = ActivityObjectCounts.fromWindow(window).objectUnreadCount;
     _projectReadStateRows(retainedRows: retained);
@@ -901,7 +914,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       _windowSerial = ++_serials;
       _acceptedAt = clock();
     }
-    _convergence.observe(served);
+    if (!local) _convergence.observe(served);
     notifyListeners();
   }
 

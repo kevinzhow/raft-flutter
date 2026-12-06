@@ -1548,7 +1548,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                     wide &&
                     activityFlag.masterDetail(MediaQuery.sizeOf(context).width),
                 onActivityWindowAccepted: route == 'activity'
-                    ? (window, {firstPage = false}) {
+                    ? (window, {firstPage = false, local = false}) {
                         if (!identical(attentionOwner, activityUnread)) return;
                         if (window == null) {
                           attentionOwner.deny(
@@ -1561,6 +1561,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                             scope: attentionScope,
                             authorityEpoch: attentionEpoch,
                             firstPage: firstPage,
+                            local: local,
                           );
                         }
                       }

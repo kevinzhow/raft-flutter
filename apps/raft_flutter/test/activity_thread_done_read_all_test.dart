@@ -65,15 +65,17 @@ class _MountedDone {
             controller: w,
             section: 'activity',
             onMessage: (_, _) async {},
-            onActivityWindowAccepted: (window, {firstPage = false}) {
-              if (window != null) {
-                result.attention.acceptWindow(
-                  window,
-                  scope: scope,
-                  authorityEpoch: epoch,
-                );
-              }
-            },
+            onActivityWindowAccepted:
+                (window, {firstPage = false, local = false}) {
+                  if (window != null) {
+                    result.attention.acceptWindow(
+                      window,
+                      scope: scope,
+                      authorityEpoch: epoch,
+                      local: local,
+                    );
+                  }
+                },
           ),
         ),
       ),
