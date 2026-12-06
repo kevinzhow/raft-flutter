@@ -6382,6 +6382,12 @@
         "owner": "W45-10-03",
         "reason": "One agent: name, In external channels Badge, description, what choosing it does, and its (half-)checked Checkbox."
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState._fitOrScroll": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "Holds the home's RaftEmptyState pages (Artifacts off, nothing found, settledEmpty) under the toolbar: centred where they fit, scrolling where enlarged text outgrows the room."
+      },
       "apps/raft_flutter/lib/features/app_update_review.dart#class:AppUpdateReviewSections": {
         "role": "entry_composition",
         "familyRefs": [

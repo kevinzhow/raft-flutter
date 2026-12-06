@@ -229,20 +229,33 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
   /// hidden, or under Settled (Web `settledEmpty`).
   Widget settledEmpty(BuildContext context, ArtifactHomeGroups groups) {
     final unsettled = groups.status == ArtifactHomeStatus.unsettled;
-    return RaftEmptyState(
-      glyph: RaftGlyph.fileText,
-      detail: '',
-      title: raftText(
-        context,
-        unsettled ? 'No unsettled Artifacts' : 'No settled Artifacts',
-      ),
-      action: RaftButton(
-        key: const Key('artifacts-all-show-settled'),
-        label: raftText(context, unsettled ? 'Show settled' : 'See all'),
-        onPressed: () => showStatus(ArtifactHomeStatus.all),
+    return _fitOrScroll(
+      RaftEmptyState(
+        glyph: RaftGlyph.fileText,
+        detail: '',
+        title: raftText(
+          context,
+          unsettled ? 'No unsettled Artifacts' : 'No settled Artifacts',
+        ),
+        action: RaftButton(
+          key: const Key('artifacts-all-show-settled'),
+          label: raftText(context, unsettled ? 'Show settled' : 'See all'),
+          onPressed: () => showStatus(ArtifactHomeStatus.all),
+        ),
       ),
     );
   }
+
+  /// An empty page under the toolbar: centred where it fits; where the text
+  /// has grown past the room, it scrolls.
+  Widget _fitOrScroll(Widget empty) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: box.maxHeight),
+        child: Center(child: empty),
+      ),
+    ),
+  );
 
   bool get settledEnabled => switch (page?.rows) {
     final rows? when rows.isNotEmpty => artifactHomeSettledSupported(rows),
@@ -719,41 +732,33 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
       );
     }
     final narrowed = answered?.narrowed == true;
-    // Centred where it fits; where the text has grown past the room under
-    // the toolbar, it scrolls.
-    final empty = RaftEmptyState(
-      glyph: RaftGlyph.fileText,
-      detail: '',
-      title: raftText(
-        context,
-        !available
-            ? "Artifacts aren't on for this server"
-            : failed
-            ? "Couldn't load your Artifacts"
-            : search.text.trim().isNotEmpty
-            ? 'No Artifacts match your search'
-            : relevant
-            ? 'Nothing here involves you yet'
-            : narrowed
-            ? 'No Artifacts match these filters'
-            : 'No Artifacts yet',
-      ),
-      action: available && (failed || narrowed)
-          ? RaftButton(
-              label: raftText(
-                context,
-                failed ? 'Try again' : 'Clear search and filter',
-              ),
-              onPressed: failed ? read : () => clear(all: true),
-            )
-          : null,
-    );
-    return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight),
-          child: Center(child: empty),
+    return _fitOrScroll(
+      RaftEmptyState(
+        glyph: RaftGlyph.fileText,
+        detail: '',
+        title: raftText(
+          context,
+          !available
+              ? "Artifacts aren't on for this server"
+              : failed
+              ? "Couldn't load your Artifacts"
+              : search.text.trim().isNotEmpty
+              ? 'No Artifacts match your search'
+              : relevant
+              ? 'Nothing here involves you yet'
+              : narrowed
+              ? 'No Artifacts match these filters'
+              : 'No Artifacts yet',
         ),
+        action: available && (failed || narrowed)
+            ? RaftButton(
+                label: raftText(
+                  context,
+                  failed ? 'Try again' : 'Clear search and filter',
+                ),
+                onPressed: failed ? read : () => clear(all: true),
+              )
+            : null,
       ),
     );
   }

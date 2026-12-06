@@ -48,6 +48,7 @@ Future<void> _pump(
   WidgetTester tester, {
   required double textScale,
   bool enabled = true,
+  List<Map<String, Object?>>? rows,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(360, 800);
@@ -58,13 +59,15 @@ Future<void> _pump(
   addTearDown(workspace.dispose);
   addTearDown(client.ingress.close);
   client.answers[_route] = (_) => {
-    'rows': [
-      _row('1', 'Launch plan', mentions: 1, comments: 3, versions: 1),
-      _row('2', 'Settled but mentioned', mentions: 1, settled: true),
-      _row('3', 'Quiet notes', daysAgo: 1),
-      _row('4', 'Older plan', daysAgo: 12),
-      _row('5', 'Last year', daysAgo: 400),
-    ],
+    'rows': ?rows,
+    if (rows == null)
+      'rows': [
+        _row('1', 'Launch plan', mentions: 1, comments: 3, versions: 1),
+        _row('2', 'Settled but mentioned', mentions: 1, settled: true),
+        _row('3', 'Quiet notes', daysAgo: 1),
+        _row('4', 'Older plan', daysAgo: 12),
+        _row('5', 'Last year', daysAgo: 400),
+      ],
   };
   await tester.pumpWidget(
     MaterialApp(
@@ -83,6 +86,45 @@ Future<void> _pump(
 
 void main() {
   for (final scale in [1.0, 3.1]) {
+    testWidgets('"No unsettled Artifacts" fits at text scale $scale', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        textScale: scale,
+        rows: [_row('1', 'Done', settled: true)],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No unsettled Artifacts'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(_overflowing(), isEmpty);
+      await tester.ensureVisible(
+        find.byKey(const Key('artifacts-all-show-settled')),
+      );
+      expect(find.text('Show settled').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('"No settled Artifacts" fits at text scale $scale', (
+      tester,
+    ) async {
+      await _pump(tester, textScale: scale, rows: [_row('1', 'Working')]);
+      await tester.pumpAndSettle();
+      final picker = find.byKey(const Key('artifacts-all-status'));
+      await tester.ensureVisible(picker);
+      await tester.pumpAndSettle();
+      tester.widget<RaftPickerTriggerButton>(picker).onPressed!();
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(RaftMenuItem, 'Settled'));
+      await tester.pumpAndSettle();
+      expect(find.text('No settled Artifacts'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(_overflowing(), isEmpty);
+      await tester.ensureVisible(
+        find.byKey(const Key('artifacts-all-show-settled')),
+      );
+      expect(find.text('See all').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('phone rows fit at text scale $scale', (tester) async {
       await _pump(tester, textScale: scale);
       await tester.pumpAndSettle();
