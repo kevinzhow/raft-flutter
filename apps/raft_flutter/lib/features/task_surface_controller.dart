@@ -23,8 +23,8 @@ enum TaskDiscussionAccess {
   /// server (`readOnlyReason`): it reads here and nobody writes into it.
   readOnly,
 
-  /// Such a task whose discussion answered 403: nothing to read on this
-  /// server, the discussion stays on the host server.
+  /// Such a task whose discussion answered 403 `joint_task_read_only`:
+  /// nothing to read on this server, the discussion stays on the host server.
   elsewhere,
 }
 
@@ -532,7 +532,15 @@ class TaskSurfaceController extends ChangeNotifier {
           final local = data is Map ? data['conversationChannelId'] : null;
           if (local is String && local.isNotEmpty) bindConversation(local);
         } on RaftApiException catch (e) {
-          if (e.status != 403 || !pinned()) return;
+          // Only the server's own "nothing to read here" (Web keys on the
+          // 403 of a `readOnlyReason` task; the route answers it with
+          // `joint_task_read_only`): any other refusal is no sign the
+          // discussion is on the host server.
+          if (e.status != 403 ||
+              e.code != 'joint_task_read_only' ||
+              !pinned()) {
+            return;
+          }
           _unreadable = visit;
           changed();
         } catch (_) {

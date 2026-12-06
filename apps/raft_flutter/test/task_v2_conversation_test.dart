@@ -324,6 +324,30 @@ void main() {
     });
   }
 
+  testWidgets('a plain 403 on a historical joint task is no sign the '
+      'discussion is elsewhere', (t) async {
+    final (w, a, task) = (await t.runAsync(_fixture))!;
+    addTearDown(w.dispose);
+    historicalJoint(task);
+    a.routes['POST /tasks/task-7/conversation'] = (_) => (
+      403,
+      {'code': 'channel_membership_required', 'error': 'Join to reply'},
+    );
+    await _open(t, w);
+    expect(
+      a.calls.where((c) => c.path == '/tasks/task-7/conversation'),
+      hasLength(1),
+    );
+    expect(
+      find.byKey(const ValueKey('task-conversation-elsewhere')),
+      findsNothing,
+    );
+    expect(find.text('This discussion stays on the host server'), findsNothing);
+    expect(find.text(readOnlyNotice), findsOne);
+    await _close(t);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a historical joint task readable here keeps the read-only '
       'notice in the composer\'s place', (t) async {
     final (w, a, task) = (await t.runAsync(_fixture))!;
