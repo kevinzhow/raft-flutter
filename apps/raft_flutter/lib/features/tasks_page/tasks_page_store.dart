@@ -186,7 +186,7 @@ class TasksPageStore extends ChangeNotifier {
   final List<int> _firstReadsInFlight = [];
   int _pageLoads = 0;
   final Set<String> _touched = {};
-  List<ServerTaskFilters> _watched = const [];
+  List<ServerTaskFilters> Function() _watched = () => const [];
   final Map<String, Timer> _timers = {};
   final Set<Timer> _retries = {};
   bool _disposed = false;
@@ -595,8 +595,17 @@ class TasksPageStore extends ChangeNotifier {
   /// read of that set began (a fixed time, so a steady stream of changes
   /// can't put it off). Only while [shown].
   void watchCounts(Iterable<ServerTaskFilters> wanted, {bool? shown}) {
+    final sets = wanted.toSet().toList();
     _shown = shown ?? _shown;
-    _watched = wanted.toSet().toList();
+    _watched = () => sets;
+    _scheduleCounts();
+  }
+
+  /// The page's sets: those of [plan], which grow by the per-relation reads
+  /// when an older server answers a bundled read without `mine`.
+  void watchPlan(TasksCountsPlan plan, {bool? shown}) {
+    _shown = shown ?? _shown;
+    _watched = () => plan.wantedIn(counts);
     _scheduleCounts();
   }
 
@@ -609,11 +618,12 @@ class TasksPageStore extends ChangeNotifier {
 
   void _scheduleCounts() {
     if (_disposed) return;
-    final keys = {for (final f in _watched) f.key};
+    final watched = _watched();
+    final keys = {for (final f in watched) f.key};
     for (final key in _timers.keys.toList()) {
       if (!keys.contains(key)) _timers.remove(key)?.cancel();
     }
-    for (final filters in _watched.toList()) {
+    for (final filters in watched) {
       final key = filters.key;
       _timers.remove(key)?.cancel();
       final entry = counts[key];
@@ -651,9 +661,12 @@ class TasksPageStore extends ChangeNotifier {
   /// Drop the reads made for 你发起的's done-since instant [since]: the page
   /// has moved past it.
   void evictCompletedSince(String since) {
-    final marker = 'completed_since=${Uri.encodeQueryComponent(since)}';
-    lanes.removeWhere((key, _) => key.contains(marker));
-    counts.removeWhere((key, _) => key.contains(marker));
+    final at = Uri.encodeQueryComponent(since);
+    bool dated(String key) =>
+        key.contains('completed_since=$at') ||
+        key.contains('mine_done_since=$at');
+    lanes.removeWhere((key, _) => dated(key));
+    counts.removeWhere((key, _) => dated(key));
     _pruneCovered();
     _changed(counts: false);
   }
@@ -712,31 +725,81 @@ class TasksPageStore extends ChangeNotifier {
 /// The filter sets behind the page's numbers: the tabs (no filter), the head's
 /// N under the filters, the 我的 sections and the board's columns. They are
 /// those of the lanes, so each number counts exactly the rows its lane pages
-/// through.
+/// through. Web useTasksPageCounts: the tabs and an unfiltered view come from
+/// one read that also asks for 我的's sections (`mine_done_since`), a 我的
+/// list under filters other than status from one more; an older server
+/// answers no `mine`, and then the sections' sets are read one by one.
 @immutable
 class TasksCountsPlan {
-  TasksCountsPlan(this.tab, this.view, this.filters, String doneSince)
-    : mineUnfiltered = [
+  factory TasksCountsPlan(
+    TasksPageTab tab,
+    TasksPageView view,
+    PageFilters filters,
+    String doneSince,
+  ) {
+    final searching = filters.query.isNotEmpty;
+    final list = view == TasksPageView.list;
+    final reusesAll =
+        !searching &&
+        (list
+            ? !filters.hasToolbarFilter
+            : tab == TasksPageTab.all &&
+                  filters.channelIds.isEmpty &&
+                  filters.creators.isEmpty &&
+                  filters.assignees.isEmpty);
+    final bundles =
+        !searching &&
+        list &&
+        tab == TasksPageTab.mine &&
+        filters.hasToolbarFilter &&
+        filters.statuses.isEmpty;
+    return TasksCountsPlan._(
+      tab,
+      view,
+      filters,
+      all: ServerTaskFilters(mineDoneSince: doneSince),
+      mineUnfiltered: [
         assignedSectionFilters(PageFilters.none),
         ...startedSectionFilters(PageFilters.none, doneSince),
       ],
-      searching = filters.query.isNotEmpty,
-      viewSets = filters.query.isNotEmpty
+      searching: searching,
+      reusesAll: reusesAll,
+      bundledMine: bundles
+          ? serverFiltersOf(filters).copyWith(mineDoneSince: doneSince)
+          : null,
+      viewSets: searching || reusesAll
           ? const []
-          : view == TasksPageView.board
+          : !list
           ? boardCountsFilters(tab, filters)
           : tab == TasksPageTab.all
           ? [serverFiltersOf(filters)]
           : [
               assignedSectionFilters(filters),
               ...startedSectionFilters(filters, doneSince),
-            ];
+            ],
+    );
+  }
+
+  const TasksCountsPlan._(
+    this.tab,
+    this.view,
+    this.filters, {
+    required this.all,
+    required this.mineUnfiltered,
+    required this.searching,
+    required this.reusesAll,
+    required this.bundledMine,
+    required this.viewSets,
+  });
 
   final TasksPageTab tab;
   final TasksPageView view;
   final PageFilters filters;
 
-  /// 我的's three filter sets under no filter.
+  /// Every task, with 我的's sections asked for: the tabs' numbers.
+  final ServerTaskFilters all;
+
+  /// 我的's three sets under no filter, for a server that answers no `mine`.
   final List<ServerTaskFilters> mineUnfiltered;
 
   /// A search narrows the view: the counts take no search (`q` is not sent;
@@ -744,15 +807,45 @@ class TasksCountsPlan {
   /// numbers are not read.
   final bool searching;
 
-  /// Up to three filter sets (a 我的 view has one per relation).
+  /// The view's numbers are [all]'s: an unfiltered list, or the 全部 board
+  /// filtered by status at most.
+  final bool reusesAll;
+
+  /// A 我的 list under filters other than status: its sections in one read.
+  final ServerTaskFilters? bundledMine;
+
+  /// The view's sets, up to three (a 我的 view has one per relation). Under
+  /// [bundledMine] they are read only when it comes back without `mine`.
   final List<ServerTaskFilters> viewSets;
 
-  /// Hand to [TasksPageStore.watchCounts].
-  List<ServerTaskFilters> get wanted => [
-    const ServerTaskFilters(),
-    ...mineUnfiltered,
-    ...viewSets,
+  static bool _lacksMine(
+    Map<String, CountsEntry> counts,
+    ServerTaskFilters filters,
+  ) {
+    final data = counts[filters.key]?.data;
+    return data != null && data.mine == null;
+  }
+
+  List<ServerTaskFilters> _tabSetsIn(Map<String, CountsEntry> counts) => [
+    all,
+    if (_lacksMine(counts, all)) ...mineUnfiltered,
   ];
+
+  /// The sets the view's own numbers come from, given what was read.
+  List<ServerTaskFilters> _viewSetsIn(Map<String, CountsEntry> counts) =>
+      searching
+      ? const []
+      : reusesAll
+      ? (tab == TasksPageTab.mine ? _tabSetsIn(counts) : [all])
+      : [
+          ?bundledMine,
+          if (bundledMine == null || _lacksMine(counts, bundledMine!))
+            ...viewSets,
+        ];
+
+  /// Hand to [TasksPageStore.watchPlan]: what to read, given what was read.
+  List<ServerTaskFilters> wantedIn(Map<String, CountsEntry> counts) =>
+      {..._tabSetsIn(counts), ..._viewSetsIn(counts)}.toList();
 }
 
 /// The Tasks page's numbers, every one the server's count.
@@ -803,49 +896,74 @@ extension TasksPageCountsRead on TasksPageStore {
   TasksPageCounts countsOf(TasksCountsPlan plan) {
     ServerTaskCounts? data(ServerTaskFilters f) => counts[f.key]?.data;
     int? total(ServerTaskFilters f) => data(f)?.total;
-    final slotData = [for (final f in plan.viewSets) data(f)];
+    // 我的's sections: [bundled]'s `mine`, else the sum of the three sets.
+    ({int assigned, int started})? mineOf(
+      ServerTaskFilters? bundled,
+      List<ServerTaskFilters> sets,
+    ) {
+      if (bundled != null) {
+        final read = data(bundled);
+        if (read == null) return null;
+        if (read.mine case final mine?) return mine;
+      }
+      if (sets.length != 3) return null;
+      final assigned = total(sets[0]);
+      final started = _sum([total(sets[1]), total(sets[2])]);
+      return assigned == null || started == null
+          ? null
+          : (assigned: assigned, started: started);
+    }
+
+    final unfiltered = mineOf(plan.all, plan.mineUnfiltered);
     final tabs = {
-      TasksPageTab.mine: _sum([for (final f in plan.mineUnfiltered) total(f)]),
-      TasksPageTab.all: total(const ServerTaskFilters()),
+      TasksPageTab.mine: unfiltered == null
+          ? null
+          : unfiltered.assigned + unfiltered.started,
+      TasksPageTab.all: total(plan.all),
     };
     Map<MineSection, int>? sections;
     Map<String, int>? columns;
     int? shown;
-    if (plan.view == TasksPageView.board) {
-      if (!slotData.contains(null) && slotData.isNotEmpty) {
+    if (plan.searching) {
+      // A search reads none of the view's numbers.
+    } else if (plan.view == TasksPageView.board) {
+      final read = [
+        for (final f in plan.reusesAll ? [plan.all] : plan.viewSets) data(f),
+      ];
+      if (read.isNotEmpty && !read.contains(null)) {
         columns = {
           for (final s in boardStatuses)
-            s: slotData.fold<int>(0, (sum, d) => sum + d!.statuses[s]!),
+            s: read.fold<int>(0, (sum, d) => sum + d!.statuses[s]!),
         };
         shown = boardColumns(plan.filters)
             .fold<int>(0, (t, s) => t + columns![s]!);
       }
     } else if (plan.tab == TasksPageTab.all) {
-      shown = slotData.isEmpty ? null : slotData[0]?.total;
-    } else if (slotData.length == 3) {
-      final assigned = slotData[0]?.total;
-      final started = _sum([slotData[1]?.total, slotData[2]?.total]);
-      if (assigned != null && started != null) {
+      shown = plan.reusesAll
+          ? total(plan.all)
+          : plan.viewSets.isEmpty
+          ? null
+          : total(plan.viewSets.first);
+    } else {
+      final mine = plan.reusesAll
+          ? unfiltered
+          : mineOf(plan.bundledMine, plan.viewSets);
+      if (mine != null) {
         sections = {
-          MineSection.assigned: assigned,
-          MineSection.started: started,
+          MineSection.assigned: mine.assigned,
+          MineSection.started: mine.started,
         };
+        shown = mine.assigned + mine.started;
       }
-      shown = _sum([assigned, started]);
     }
-    final all = [
-      const ServerTaskFilters(),
-      ...plan.mineUnfiltered,
-      ...plan.viewSets,
-    ];
     return TasksPageCounts(
       tabs: tabs,
       shown: shown,
       searching: plan.searching,
       sections: sections,
       columns: columns,
-      current: all.every(countsCurrent),
-      failed: plan.viewSets.any((f) {
+      current: plan.wantedIn(counts).every(countsCurrent),
+      failed: plan._viewSetsIn(counts).any((f) {
         final e = counts[f.key];
         return e != null && e.failed && e.data == null;
       }),
@@ -854,7 +972,7 @@ extension TasksPageCountsRead on TasksPageStore {
 
   /// Try again for every set of [plan] that failed.
   void retryFailedCounts(TasksCountsPlan plan) {
-    for (final f in plan.wanted) {
+    for (final f in plan.wantedIn(counts)) {
       if (counts[f.key]?.failed ?? false) unawaited(retryCounts(f));
     }
   }

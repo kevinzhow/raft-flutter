@@ -27,8 +27,8 @@ class TasksPageRecentHistory {
 
   TasksCountsPlan get plan => _planAt(visit.doneSince);
 
-  void watch({bool? shown}) => store.watchCounts(
-    _planAt(visit.refreshing ?? visit.doneSince).wanted,
+  void watch({bool? shown}) => store.watchPlan(
+    _planAt(visit.refreshing ?? visit.doneSince),
     shown: shown,
   );
 
@@ -66,8 +66,9 @@ class TasksPageRecentHistory {
     if (cutoff == null || !store.shown) return null;
     final next = _planAt(cutoff);
     final entries = [
-      for (final filters in next.wanted.toSet())
-        if (filters.completedSince != null) store.counts[filters.key],
+      for (final filters in next.wantedIn(store.counts))
+        if (filters.completedSince != null || filters.mineDoneSince != null)
+          store.counts[filters.key],
     ];
     if (entries.any((entry) => entry?.failed == true)) {
       _dropRefresh();

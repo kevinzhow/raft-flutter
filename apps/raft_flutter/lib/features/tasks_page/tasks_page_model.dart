@@ -140,6 +140,7 @@ class ServerTaskFilters {
     this.relation,
     this.completedSince,
     this.createdSince,
+    this.mineDoneSince,
     this.query = '',
   });
 
@@ -154,12 +155,18 @@ class ServerTaskFilters {
 
   /// An instant (ISO with offset): tasks created before it are left out.
   final String? createdSince;
+
+  /// An instant (ISO with offset): a counts read also answers 我的's section
+  /// totals ([ServerTaskCounts.mine]), done ones since it, where the server
+  /// knows how.
+  final String? mineDoneSince;
   final String query;
 
   ServerTaskFilters copyWith({
     List<String>? statuses,
     TaskRelation? relation,
     String? completedSince,
+    String? mineDoneSince,
   }) => ServerTaskFilters(
     statuses: statuses ?? this.statuses,
     channelIds: channelIds,
@@ -168,6 +175,7 @@ class ServerTaskFilters {
     relation: relation ?? this.relation,
     completedSince: completedSince ?? this.completedSince,
     createdSince: createdSince,
+    mineDoneSince: mineDoneSince ?? this.mineDoneSince,
     query: query,
   );
 
@@ -193,6 +201,9 @@ class ServerTaskFilters {
     }
     if (createdSince != null && createdSince!.isNotEmpty) {
       params['created_since'] = createdSince!;
+    }
+    if (mineDoneSince != null && mineDoneSince!.isNotEmpty) {
+      params['mine_done_since'] = mineDoneSince!;
     }
     if (query.isNotEmpty) params['q'] = query;
     return params;
@@ -232,6 +243,7 @@ class ServerTaskFilters {
       relation == other.relation &&
       completedSince == other.completedSince &&
       createdSince == other.createdSince &&
+      mineDoneSince == other.mineDoneSince &&
       query == other.query;
 
   @override
@@ -243,6 +255,7 @@ class ServerTaskFilters {
     relation,
     completedSince,
     createdSince,
+    mineDoneSince,
     query,
   );
 }
@@ -355,10 +368,18 @@ class LaneRead {
 /// GET /tasks/server/counts: per status, and per relation (open work).
 @immutable
 class ServerTaskCounts {
-  const ServerTaskCounts({required this.statuses, required this.relations});
+  const ServerTaskCounts({
+    required this.statuses,
+    required this.relations,
+    this.mine,
+  });
 
   final Map<String, int> statuses;
   final Map<String, int> relations;
+
+  /// 我的's section totals, when the read asked for them
+  /// ([ServerTaskFilters.mineDoneSince]) and the server answers them.
+  final ({int assigned, int started})? mine;
 
   /// Every task the filters match.
   int get total => boardStatuses.fold(0, (sum, s) => sum + (statuses[s] ?? 0));
@@ -367,12 +388,14 @@ class ServerTaskCounts {
   bool operator ==(Object other) =>
       other is ServerTaskCounts &&
       mapEquals(statuses, other.statuses) &&
-      mapEquals(relations, other.relations);
+      mapEquals(relations, other.relations) &&
+      mine == other.mine;
 
   @override
   int get hashCode => Object.hash(
     Object.hashAll(statuses.entries.map((e) => Object.hash(e.key, e.value))),
     Object.hashAll(relations.entries.map((e) => Object.hash(e.key, e.value))),
+    mine,
   );
 }
 
@@ -386,11 +409,18 @@ ServerTaskCounts readServerTaskCounts(Object? data) {
   final relations = body['relations'] is Map
       ? body['relations'] as Map
       : const {};
+  final mine = body['mine'];
   return ServerTaskCounts(
     statuses: {for (final s in boardStatuses) s: _count(statuses[s])},
     relations: {
       for (final r in TaskRelation.values) r.wire: _count(relations[r.wire]),
     },
+    mine: mine is Map
+        ? (
+            assigned: _count(mine['assigned']),
+            started: _count(mine['created']) + _count(mine['from_my_message']),
+          )
+        : null,
   );
 }
 

@@ -513,12 +513,13 @@ void main() {
   group('counts of a view', () {
     Future<TasksPageStore> loaded(TasksCountsPlan plan, FakeApi api) async {
       final s = storeOf(api);
-      s.watchCounts(plan.wanted);
+      s.watchPlan(plan);
       await pumpEventQueue();
       return s;
     }
 
-    test('mine list: tabs, sections and the head total', () async {
+    test('mine list: tabs, sections and the head total (an older server '
+        'without `mine`)', () async {
       final api = FakeApi();
       api.handler = (_, q) {
         final relation = q['relation'];
@@ -546,9 +547,108 @@ void main() {
       expect(c.shown, 7);
       expect(c.current, isTrue);
       expect(c.failed, isFalse);
-      // 3 tab sets + all + the view's three sets are the same sets: 4 reads.
+      // All, then 我的's three sets once all came back without `mine` (the
+      // view's three sets are the same sets): 4 reads.
       expect(api.countReads, 4);
     });
+
+    const doneSince = '2026-11-16T00:00:00.000Z';
+    Map<String, dynamic> withMine(Map<String, String> q) => {
+      'counts': {'todo': q.containsKey('channel') ? 10 : 100},
+      if (q.containsKey('mine_done_since'))
+        'mine': q.containsKey('channel')
+            ? {'assigned': 2, 'created': 3, 'from_my_message': 1}
+            : {'assigned': 5, 'created': 7, 'from_my_message': 11},
+    };
+
+    test(
+      'mine list: one read gives the tabs, the sections and the head',
+      () async {
+        final api = FakeApi()..handler = (_, q) => withMine(q);
+        final plan = TasksCountsPlan(
+          TasksPageTab.mine,
+          TasksPageView.list,
+          PageFilters.none,
+          doneSince,
+        );
+        final s = await loaded(plan, api);
+        expect(api.calls.map((c) => c.$2), [
+          {'mine_done_since': doneSince},
+        ]);
+        final c = s.countsOf(plan);
+        expect(c.tabs, {TasksPageTab.mine: 23, TasksPageTab.all: 100});
+        expect(c.sections, {MineSection.assigned: 5, MineSection.started: 18});
+        expect(c.shown, 23);
+        expect(c.current, isTrue);
+      },
+    );
+
+    test('a filtered mine list reads its sections in one more read', () async {
+      final api = FakeApi()..handler = (_, q) => withMine(q);
+      final plan = TasksCountsPlan(
+        TasksPageTab.mine,
+        TasksPageView.list,
+        const PageFilters(channelIds: ['c1']),
+        doneSince,
+      );
+      final s = await loaded(plan, api);
+      expect(api.calls.map((c) => c.$2).toSet(), {
+        {'mine_done_since': doneSince},
+        {'channel': 'c1', 'mine_done_since': doneSince},
+      });
+      final c = s.countsOf(plan);
+      expect(c.tabs[TasksPageTab.mine], 23);
+      expect(c.sections, {MineSection.assigned: 2, MineSection.started: 4});
+      expect(c.shown, 6);
+      expect(c.current, isTrue);
+    });
+
+    test('a filtered mine list falls back to each relation on an older '
+        'server', () async {
+      final api = FakeApi()
+        ..handler = (_, q) => {
+          'counts': {
+            'todo': switch (q['relation']) {
+              'assigned_to_me' => q.containsKey('channel') ? 1 : 10,
+              'created_by_me' => q.containsKey('channel') ? 2 : 20,
+              'from_my_message' => q.containsKey('channel') ? 4 : 40,
+              _ => 100,
+            },
+          },
+        };
+      final plan = TasksCountsPlan(
+        TasksPageTab.mine,
+        TasksPageView.list,
+        const PageFilters(channelIds: ['c1']),
+        doneSince,
+      );
+      final s = await loaded(plan, api);
+      final c = s.countsOf(plan);
+      expect(c.tabs[TasksPageTab.mine], 70);
+      expect(c.sections, {MineSection.assigned: 1, MineSection.started: 6});
+      expect(c.shown, 7);
+      expect(c.current, isTrue);
+      // The two bundled reads, then three relations under no filter and three
+      // under the channel.
+      expect(api.countReads, 8);
+    });
+
+    test(
+      'evicting a done-since drops the reads that asked for `mine` by it',
+      () async {
+        final api = FakeApi()..handler = (_, q) => withMine(q);
+        final plan = TasksCountsPlan(
+          TasksPageTab.mine,
+          TasksPageView.list,
+          PageFilters.none,
+          doneSince,
+        );
+        final s = await loaded(plan, api);
+        expect(s.counts, isNotEmpty);
+        s.evictCompletedSince(doneSince);
+        expect(s.counts, isEmpty);
+      },
+    );
 
     test('board: columns are the sum over relations; a search reads none of the view', () async {
       final api = FakeApi();
@@ -595,7 +695,7 @@ void main() {
           const PageFilters(channelIds: ['c1']),
           '2026-11-16T00:00:00.000Z',
         );
-        s.watchCounts(plan.wanted);
+        s.watchPlan(plan);
         async.elapse(const Duration(seconds: 10));
         expect(s.countsOf(plan).failed, isTrue);
         api.handler = (_, _) => counts;

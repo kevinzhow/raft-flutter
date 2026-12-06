@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/tasks_page/tasks_page.dart';
-import 'package:raft_flutter/features/tasks_page/tasks_page_model.dart';
 import 'package:raft_flutter/features/tasks_page/tasks_page_store.dart';
 
 import 'support/tasks_page_harness.dart';
@@ -54,8 +53,11 @@ void main() {
         await tester.tap(find.byKey(ValueKey('tasks-page-view-$view')));
         await settleTasks(tester);
 
-        const all = ServerTaskFilters();
-        expect(store.countsCurrent(all), isTrue);
+        // Every task's count (it also asks for 我的's sections).
+        final all = store.counts.keys.singleWhere(
+          (key) => key.startsWith('mine_done_since=') && !key.contains('&'),
+        );
+        expect(store.counts[all]?.revision, store.liveRevision);
         final before = reads;
         final second = pageTask('second');
         hold = true;
@@ -76,15 +78,15 @@ void main() {
           await tester.pump(const Duration(seconds: 10));
           await tester.pump();
           expect(reads, greaterThan(before));
-          expect(store.counts[all.key]?.data?.total, 1);
+          expect(store.counts[all]?.data?.total, 1);
           expect(builds, 0);
         } finally {
           debugOnRebuildDirtyWidget = previous;
           answer.complete();
         }
         await settleTasks(tester);
-        expect(store.countsCurrent(all), isTrue);
-        expect(store.counts[all.key]?.data?.total, 2);
+        expect(store.counts[all]?.revision, store.liveRevision);
+        expect(store.counts[all]?.data?.total, 2);
       },
     );
   }

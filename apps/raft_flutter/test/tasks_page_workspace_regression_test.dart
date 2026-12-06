@@ -205,7 +205,13 @@ void main() {
       Iterable<RequestOptions> reads() => api.calls.where(
         (request) => request.path == tasks || request.path == counts,
       );
-      const relations = ['created_by_me', 'from_my_message'];
+      // Every task's count asks for 我的's sections by the cutoff too; this
+      // server answers none, so the two dated relations follow it.
+      const relations = [null, 'created_by_me', 'from_my_message'];
+      String? dated(RequestOptions request) =>
+          (request.queryParameters['completed_since'] ??
+                  request.queryParameters['mine_done_since'])
+              as String?;
       List<String> signatures() => [
         for (final request in reads())
           '${request.path}:${request.queryParameters['relation']}',
@@ -244,19 +250,14 @@ void main() {
         unorderedEquals([
           for (final relation in relations) '$counts:$relation',
           if (mine && !board)
-            for (final relation in relations) '$tasks:$relation',
+            for (final relation in relations.skip(1)) '$tasks:$relation',
         ]),
       );
-      expect(
-        reads()
-            .map((request) => request.queryParameters['completed_since'])
-            .toSet(),
-        hasLength(1),
-      );
+      expect(reads().map(dated).toSet(), hasLength(1));
       expect(
         reads().every(
           (request) =>
-              request.queryParameters['completed_since'] is String &&
+              dated(request) != null &&
               (request.path != tasks ||
                   request.queryParameters['limit'] == '20'),
         ),

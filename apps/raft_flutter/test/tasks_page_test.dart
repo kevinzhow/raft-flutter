@@ -46,6 +46,14 @@ Future<void> tapTab(WidgetTester t, TasksPageTab tab) async {
   await settleTasks(t);
 }
 
+/// A counts read's query in a stable order, the done-since instants starred.
+String countsKey(Map<String, dynamic> q) =>
+    (q.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))
+        .map((e) => '${e.key}=${e.value}')
+        .join('&')
+        .replaceAll(RegExp('completed_since=[^&]*'), 'completed_since=*')
+        .replaceAll(RegExp('mine_done_since=[^&]*'), 'mine_done_since=*');
+
 void main() {
   group('which page shows', () {
     Future<void> mountResource(WidgetTester t, WorkspaceController w) async {
@@ -124,18 +132,14 @@ void main() {
             .data,
         '2',
       );
-      // Exactly four counts, one request each: every task, then the three
-      // relations of 我的 (the sections' filters and the head's are the same).
-      final doneSince = RegExp('completed_since=[^&]*');
-      String key(Map<String, dynamic> q) =>
-          (q.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))
-              .map((e) => '${e.key}=${e.value}')
-              .join('&')
-              .replaceAll(doneSince, 'completed_since=*');
+      // This server answers no `mine`: exactly four counts, one request
+      // each. Every task with 我的 asked for, then the three relations of 我的
+      // (the sections' filters and the head's are the same).
       expect(
-        server.countReads.map((r) => key(r.queryParameters)).toList()..sort(),
+        server.countReads.map((r) => countsKey(r.queryParameters)).toList()
+          ..sort(),
         [
-          '',
+          'mine_done_since=*',
           'completed_since=*&relation=created_by_me&status=backlog,done,in_progress,in_review,todo',
           'completed_since=*&relation=from_my_message&status=backlog,done,in_progress,in_review,todo',
           'relation=assigned_to_me&status=backlog,in_progress,in_review,todo',
@@ -159,6 +163,42 @@ void main() {
       expect(find.byKey(const Key('tasks-page-row-open-s1')), findsOneWidget);
       // Not mine: only under 全部.
       expect(find.byKey(const Key('tasks-page-row-open-o1')), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('我的: a server that answers `mine` gives every number in one '
+        'read', (t) async {
+      final (w, server) = (await t.runAsync(
+        () => tasksFixture(tasks: fixtureTasks()),
+      ))!;
+      addTearDown(w.dispose);
+      server.routes['GET /tasks/server/counts'] = (o) => (
+        200,
+        {
+          'counts': {'backlog': 1, 'todo': 4, 'in_progress': 1, 'closed': 1},
+          'relations': {
+            'assigned_to_me': 3,
+            'created_by_me': 0,
+            'from_my_message': 0,
+          },
+          'mine': {'assigned': 3, 'created': 2, 'from_my_message': 0},
+        },
+      );
+      await mountPage(t, w);
+      expect(headNumber('5'), findsOneWidget);
+      expect(tabCounts(t), ['5', '7']);
+      expect(
+        t
+            .widget<Text>(
+              find.byKey(const Key('tasks-page-section-count-started')),
+            )
+            .data,
+        '2',
+      );
+      expect(
+        server.countReads.map((r) => countsKey(r.queryParameters)).toList(),
+        ['mine_done_since=*'],
+      );
       await t.pumpWidget(const SizedBox());
     });
 
