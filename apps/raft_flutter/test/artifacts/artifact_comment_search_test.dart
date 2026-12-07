@@ -60,6 +60,23 @@ void main() {
           author: 'Peer Reviewer',
           authorId: 'u2',
         ),
+        {
+          ..._comment('m', '', author: 'Ops Bot', authorId: 'u4'),
+          'body': [
+            {'type': 'text', 'text': 'Ping '},
+            {'type': 'mention', 'actor': artifactActor()},
+            {'type': 'text', 'text': ' and '},
+            {
+              'type': 'mention',
+              'actor': {
+                'type': 'user',
+                'id': 'u3',
+                'name': 'lead',
+                'displayName': 'Design Lead',
+              },
+            },
+          ],
+        },
         _comment('d', 'Old note about the LOGO font', resolved: true),
         _comment('e', 'Resolved typo', resolved: true),
       ],
@@ -150,6 +167,18 @@ void main() {
     expect(find.textContaining('Swap the colours'), findsOneWidget);
     expect(find.textContaining('The logo is too small'), findsNothing);
     expect(marks(tester), ['Peer']);
+  });
+
+  // Web ArtifactCommentText's ArtifactMention: the words are marked inside
+  // a mention too, an `@` just before a word taken into its mark.
+  testWidgets('the words are marked inside mentions', (tester) async {
+    await open(tester);
+    await type(tester, 'lead');
+    expect(find.textContaining('Ping'), findsOneWidget);
+    expect(marks(tester), ['Lead']);
+    // The reader's own mention is a chip: marked in it too.
+    await type(tester, '@developer');
+    expect(marks(tester), contains('@Developer'));
   });
 
   testWidgets('nothing found says so; Esc and × give the list back', (

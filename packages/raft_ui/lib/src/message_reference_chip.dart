@@ -14,6 +14,7 @@ import 'raft/css_box.dart';
 import 'hover_card.dart';
 import 'icons.dart';
 import 'localization.dart';
+import 'message_body.dart' show raftSearchMatchSpan;
 import 'message_touch_taps.dart';
 import 'mounted_task_chip.dart';
 import 'panel_layout.dart' show raftCssBaseline;
@@ -85,20 +86,29 @@ class RaftReferenceAppearance {
   final WidgetBuilder? hoverCard;
 }
 
+/// A mention as a comment draws it: the reader's own as a chip, another's as
+/// text. [labelMarks]: [label] cut into runs, the marked ones (a list's
+/// search words, `true`) drawn as Web `MessageItemSearchMatch` inside the
+/// mention (Web ArtifactCommentText `ArtifactMention`'s ArtifactSearchMarks).
 InlineSpan raftMentionTextSpan(
   BuildContext context, {
   required String label,
   required TextStyle base,
   required bool own,
   bool useSourceTypography = false,
+  List<(String, bool)>? labelMarks,
 }) {
   if (!own) {
     final t = RaftTokens.of(context);
     final resolver = RaftRecipeTokens(t);
     final style = _secondaryMention(t, resolver);
+    final text = _secondaryMentionTextStyle(t, resolver, style, base);
     return TextSpan(
-      text: label,
-      style: _secondaryMentionTextStyle(t, resolver, style, base),
+      text: labelMarks == null ? label : null,
+      style: text,
+      children: labelMarks == null
+          ? null
+          : _markedLabel(context, labelMarks, text),
     );
   }
   return WidgetSpan(
@@ -106,12 +116,58 @@ InlineSpan raftMentionTextSpan(
     baseline: TextBaseline.alphabetic,
     child: RaftReferenceChip(
       label: label,
+      labelMarks: labelMarks,
       appearance: const RaftReferenceAppearance(RaftReferenceKind.selfMention),
       fontSize: base.fontSize ?? RaftTypeScale.callout.fontSize,
       fontFamily: base.fontFamily,
       fontFamilyFallback: base.fontFamilyFallback,
       useSourceTypography: useSourceTypography,
     ),
+  );
+}
+
+List<InlineSpan> _markedLabel(
+  BuildContext context,
+  List<(String, bool)> marks,
+  TextStyle style,
+) => [
+  for (final (text, hit) in marks)
+    hit ? raftSearchMatchSpan(context, text, style) : TextSpan(text: text),
+];
+
+/// The chip's one-line label: [label], or its [marks] runs where a search
+/// marks words in it.
+Widget _chipLabel(
+  BuildContext context,
+  String label,
+  List<(String, bool)>? marks, {
+  required TextStyle style,
+}) {
+  // CSS line-height fixes the line box even when a CJK fallback glyph has
+  // taller font metrics than the surrounding face.
+  final strut = StrutStyle.fromTextStyle(
+    style,
+    leading: 0,
+    leadingDistribution: TextLeadingDistribution.even,
+    forceStrutHeight: true,
+  );
+  if (marks == null) {
+    return Text(
+      label,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+      strutStyle: strut,
+    );
+  }
+  return Text.rich(
+    TextSpan(children: _markedLabel(context, marks, style)),
+    maxLines: 1,
+    softWrap: false,
+    overflow: TextOverflow.ellipsis,
+    style: style,
+    strutStyle: strut,
   );
 }
 
@@ -268,8 +324,12 @@ class RaftReferenceChip extends StatelessWidget {
     this.fontFamily,
     this.fontFamilyFallback,
     this.useSourceTypography = false,
+    this.labelMarks,
   });
   final String label;
+
+  /// [label] cut into runs, the marked ones drawn as a search match.
+  final List<(String, bool)>? labelMarks;
   final RaftReferenceAppearance appearance;
   final double fontSize;
   final String? fontFamily;
@@ -429,21 +489,7 @@ class RaftReferenceChip extends StatelessWidget {
                   ),
                 ),
                 baselineType: TextBaseline.alphabetic,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: text,
-                  // CSS line-height fixes the line box even when a CJK fallback
-                  // glyph has taller font metrics than the surrounding face.
-                  strutStyle: StrutStyle.fromTextStyle(
-                    text,
-                    leading: 0,
-                    leadingDistribution: TextLeadingDistribution.even,
-                    forceStrutHeight: true,
-                  ),
-                ),
+                child: _chipLabel(context, label, labelMarks, style: text),
               ),
             ),
           ),
@@ -517,19 +563,7 @@ class RaftReferenceChip extends StatelessWidget {
       child: Baseline(
         baseline: raftCssBaseline(scaledStyle),
         baselineType: TextBaseline.alphabetic,
-        child: Text(
-          label,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: style,
-          strutStyle: StrutStyle.fromTextStyle(
-            style,
-            leading: 0,
-            leadingDistribution: TextLeadingDistribution.even,
-            forceStrutHeight: true,
-          ),
-        ),
+        child: _chipLabel(context, label, labelMarks, style: style),
       ),
     );
     if (source != null) {
