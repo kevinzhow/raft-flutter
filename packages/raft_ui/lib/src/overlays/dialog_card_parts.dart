@@ -230,7 +230,7 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
                             padding: contentInset.copyWith(bottom: 0),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.end,
-                              children: [closeButton!],
+                              children: [closeButton],
                             ),
                           ),
                         Flexible(
