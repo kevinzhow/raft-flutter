@@ -154,6 +154,21 @@ class WorkspaceMessageNavigation {
         replaceEntry: replaceEntry,
       );
     }
+    var next = [
+      ...m.channels.channels,
+      ...m.channels.dms,
+    ].where((c) => c.id == channelId).firstOrNull;
+    // An object window sends another conversation to the main window whole,
+    // before anything of it is asked for or changed here: the main window
+    // resolves it (a link to a conversation this window never loaded).
+    if (navigate &&
+        m.presentation.navigation.redirectsConversation(
+          channelId,
+          dm: next?.type == 'dm',
+          messageId: messageId,
+        )) {
+      return;
+    }
     m.contextLoadError = null;
     final generation = m.ledger.generation;
     var navigationWindow = m.presentation.navigationRevision;
@@ -172,10 +187,6 @@ class WorkspaceMessageNavigation {
         !request.current) {
       return;
     }
-    var next = [
-      ...m.channels.channels,
-      ...m.channels.dms,
-    ].where((c) => c.id == channelId).firstOrNull;
     try {
       next ??= RaftChannel(
         Map<String, dynamic>.from(
@@ -198,15 +209,6 @@ class WorkspaceMessageNavigation {
       return;
     }
     ChannelAccessLoss.of(m.transport.client).noteOpenResult(channelId, null);
-    // An object window sends another conversation to the main window.
-    if (navigate &&
-        m.presentation.navigation.redirectsConversation(
-          next.id,
-          dm: next.type == 'dm',
-          messageId: messageId,
-        )) {
-      return;
-    }
     if (messageId == null) {
       await m.entries.selectChannel(next, navigate: navigate);
       return;
