@@ -85,4 +85,88 @@ void main() {
       reason: 'the scroller is not re-parented',
     );
   });
+
+  // Apps' Yours at 1280: a search alone narrows the list, so Clear All
+  // appears with a group after its own. The line fits with it, so the search
+  // gives it room and the chip stays whole, Clear All a gap after it.
+  testWidgets('an end that appears is fitted with its width', (t) async {
+    late StateSetter setEnd;
+    var showEnd = false;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                setEnd = setState;
+                return RaftFitToolbar(
+                  wrap: true,
+                  children: [
+                    const RaftFitSearch(semanticLabel: 'Search', hintText: 'x'),
+                    RaftFitGroup(
+                      scroll: true,
+                      wrapOrder: 30,
+                      end: showEnd
+                          ? RaftButton(
+                              key: const Key('clear'),
+                              label: 'Clear All',
+                              onPressed: () {},
+                            )
+                          : null,
+                      items: [
+                        RaftFitChild(
+                          child: RaftButton(
+                            key: const Key('chip'),
+                            label: 'Source: All',
+                            onPressed: () {},
+                          ),
+                        ),
+                      ],
+                    ),
+                    RaftFitGroup(
+                      firstLine: true,
+                      items: [
+                        RaftFitButton(
+                          key: const Key('add'),
+                          label: 'Add app',
+                          variant: RaftButtonVariant.primary,
+                          onPressed: () {},
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    final search = find.byType(RaftInputGroup);
+    final searchBefore = t.getRect(search);
+    final chipBefore = t.getRect(find.byKey(const Key('chip')));
+
+    setEnd(() => showEnd = true);
+    await t.pumpAndSettle();
+
+    final chip = t.getRect(find.byKey(const Key('chip')));
+    final clear = t.getRect(find.byKey(const Key('clear')));
+    final viewport = t.getRect(find.byType(SingleChildScrollView));
+    final rects = 'chip $chip, Clear All $clear, viewport $viewport';
+    expect(chip.width, moreOrLessEquals(chipBefore.width), reason: rects);
+    expect(chip.left, greaterThanOrEqualTo(viewport.left - .01), reason: rects);
+    expect(chip.right, lessThanOrEqualTo(viewport.right + .01), reason: rects);
+    expect(clear.left - chip.right, moreOrLessEquals(8), reason: rects);
+    expect(
+      t.getRect(find.byKey(const Key('add'))).left - clear.right,
+      moreOrLessEquals(8),
+      reason: rects,
+    );
+    expect(
+      t.getRect(search).width,
+      moreOrLessEquals(searchBefore.width - clear.width - 8),
+    );
+  });
 }
