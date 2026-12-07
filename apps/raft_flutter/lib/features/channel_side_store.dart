@@ -41,15 +41,20 @@ String? activeSideCard(Iterable<String> open, Map<String, int> focusAt) {
 typedef _DockWidths = ({ChannelSideLayout layout, int? conversationWidth});
 
 class ChannelSideStore extends ChangeNotifier {
-  ChannelSideStore._(this.w) {
-    _openByConversation = _readOpenByConversation();
-    _collapsed = _readCards(_collapsedKey);
-    _splits = _readSplits();
-    _layout = _readDeviceLayout();
-    _conversationWidth = _readConversationWidth();
+  ChannelSideStore._(this.w) : _windowLocal = w.navigation.objectWindow {
+    _openByConversation = _windowLocal ? {} : _readOpenByConversation();
+    _collapsed = _windowLocal
+        ? {for (final card in ChannelSideCard.values) card: false}
+        : _readCards(_collapsedKey);
+    _splits = _windowLocal ? {} : _readSplits();
+    _layout = _windowLocal
+        ? ChannelSideLayout.defaults.complete()
+        : _readDeviceLayout();
+    _conversationWidth = _windowLocal ? null : _readConversationWidth();
     _confirmed = (layout: _layout, conversationWidth: _conversationWidth);
-    w.addListener(_orderChanged);
     w.services.disposeWithSession(dispose);
+    if (_windowLocal) return;
+    w.addListener(_orderChanged);
     _orderChanged();
   }
 
@@ -62,6 +67,13 @@ class ChannelSideStore extends ChangeNotifier {
 
   final WorkspaceController w;
   bool _ended = false;
+
+  /// An object window's (WorkspaceNavigation.objectWindow): its cards, splits
+  /// and columns start closed and default and stay in this window, never
+  /// read from or kept on the device or the server, so they never move the
+  /// main window's (Web 1.45 ChatObjectWindows.tsx:208-210 local side cards,
+  /// ChatWindowRightColumn.tsx:11-15).
+  final bool _windowLocal;
 
   // ---- the cards -----------------------------------------------------------
 
@@ -286,7 +298,7 @@ class ChannelSideStore extends ChangeNotifier {
     };
   }
 
-  static void _writeCards(String key, Map<ChannelSideCard, bool> flags) =>
+  void _writeCards(String key, Map<ChannelSideCard, bool> flags) =>
       _remember(key, {for (final e in flags.entries) e.key.name: e.value});
 
   // ---- the column layout ---------------------------------------------------
@@ -403,7 +415,7 @@ class ChannelSideStore extends ChangeNotifier {
   void _save(ChannelSideLayout layout) {
     final widths = (layout: layout, conversationWidth: _conversationWidth);
     final seq = ++_latest;
-    if (w.client.serverId == null) {
+    if (_windowLocal || w.client.serverId == null) {
       _confirmedSeq = seq;
       _latestSaved = true;
       _confirm(widths);
@@ -532,7 +544,8 @@ class ChannelSideStore extends ChangeNotifier {
 
   // ---- the device ------------------------------------------------------------
 
-  static void _remember(String key, Object? value) {
+  void _remember(String key, Object? value) {
+    if (_windowLocal) return;
     try {
       final preferences = DevicePreferences.current;
       if (preferences != null) {
@@ -551,7 +564,7 @@ class ChannelSideStore extends ChangeNotifier {
   void dispose() {
     if (_ended) return;
     _ended = true;
-    w.removeListener(_orderChanged);
+    if (!_windowLocal) w.removeListener(_orderChanged);
     super.dispose();
   }
 }

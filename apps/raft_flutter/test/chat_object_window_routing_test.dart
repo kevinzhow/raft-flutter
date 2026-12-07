@@ -8,6 +8,7 @@
 // the main layout only).
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +25,7 @@ import 'package:raft_flutter/features/artifacts/artifact_place.dart';
 import 'package:raft_flutter/features/beside_memory_sync.dart';
 import 'package:raft_flutter/features/channel_artifact_place.dart';
 import 'package:raft_flutter/features/channel_side_flags.dart';
+import 'package:raft_flutter/features/channel_side_store.dart';
 import 'package:raft_flutter/features/channel_side_web_preview.dart';
 import 'package:raft_flutter/features/conversation_panel.dart';
 import 'package:raft_flutter/features/quoted_message_preview.dart';
@@ -426,6 +428,39 @@ void main() {
       );
       expect(handled, isFalse, reason: 'the caller opens the browser');
       expect(WebPreviewStore.of(w).page, isNull);
+      await unmount(t);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets(
+    "M3: a chat window's Tasks and Files start closed and never touch the main window's",
+    (t) async {
+      addTearDown(DevicePreferences.reset);
+      const open = 'raft.channelSide.openByConversation';
+      final remembered = jsonEncode({
+        'c1': {'tasks': true},
+      });
+      final (w, _) = await _window(
+        t,
+        seed: (w, _) async {
+          SharedPreferences.setMockInitialValues({open: remembered});
+          DevicePreferences.adopt(await SharedPreferences.getInstance());
+        },
+      );
+      final store = ChannelSideStore.of(w);
+      expect(
+        store.cardOpen(ChannelSideCard.tasks, conversationId: 'c1'),
+        isFalse,
+      );
+      store.setCollapsed(ChannelSideCard.files, true);
+      await settle(t);
+      expect(store.collapsed(ChannelSideCard.files), isTrue);
+      expect(DevicePreferences.current!.getString(open), remembered);
+      expect(
+        DevicePreferences.current!.getString('raft.channelSide.collapsed'),
+        isNull,
+      );
       await unmount(t);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.linux),

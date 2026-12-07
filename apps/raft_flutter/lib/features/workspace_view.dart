@@ -422,9 +422,24 @@ class _WorkspaceViewState extends State<WorkspaceView>
       objectWindow == null &&
       raftLayoutClassOf(context) == RaftLayoutClass.wide;
 
+  /// An object window's navigation rule, bound before anything of the
+  /// workspace (its side area included) reads whether it is one. False in
+  /// the main window.
+  bool bindObjectWindowNavigation() {
+    if (chatWindow case final window?) {
+      bindChatObjectWindowNavigation(w, window);
+    } else if (threadWindow case final window?) {
+      bindThreadObjectWindowNavigation(w, window);
+    } else {
+      return false;
+    }
+    return true;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    bindObjectWindowNavigation();
     w.mobileNavigation = !wide;
     BesideMemorySync.of(w).wide = besideMemoryWide;
     w.bindNavigation();
@@ -1366,11 +1381,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
         mobileSettingsRevision++;
       }
       desktopNavigation.bind(desktopAuthority);
-      if (chatWindow case final window?) {
-        bindChatObjectWindowNavigation(w, window);
-      } else if (threadWindow case final window?) {
-        bindThreadObjectWindowNavigation(w, window);
-      } else {
+      if (!bindObjectWindowNavigation()) {
         // Asks for chat_object_window_v0 before a Cmd/Ctrl-click needs it.
         chatObjectWindowsAvailable(
           AppServicesScope.maybeReadOf(context)?.desktopWindows,

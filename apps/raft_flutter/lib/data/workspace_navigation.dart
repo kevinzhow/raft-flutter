@@ -109,7 +109,7 @@ class WorkspaceNavigation {
 
   /// This workspace is an object window's ([bindObjectWindow]): it keeps
   /// nothing of the main window's beside its object (no beside memory, no
-  /// web page).
+  /// web page, no side cards or column layout of the device or server).
   bool get objectWindow => _shows != null;
 
   /// [redirects] for opening the conversation [channelId] (at [messageId],
