@@ -15,6 +15,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/rail_places.dart';
 import '../data/workspace_controller.dart';
 import 'administration_immediate.dart' show showUndoToast;
+import 'rail_place_drag.dart';
 import 'rail_places_store.dart';
 
 /// The person's places as the rail draws them (Web useRailPlaces): the
@@ -45,6 +46,29 @@ class RailPlacesView {
   final List<RailPlaceApp> placeableApps;
 
   List<RailPlaceKey> get keys => [for (final p in places) p.key];
+
+  /// The place [key] stands for: on the list, an installed App this viewer
+  /// may put on it, or one of Raft's own.
+  RailPlace? placeFor(RailPlaceKey key) {
+    for (final place in places) {
+      if (place.key == key) return place;
+    }
+    if (key.appClientId case final id?) {
+      for (final app in placeableApps) {
+        if (app.clientId == id) return AppRailPlace(app);
+      }
+      return null;
+    }
+    final builtIn = key.builtIn;
+    return builtIn == null ? null : BuiltInRailPlace(builtIn);
+  }
+
+  /// The places in [order] (a drag's preview), or as they are when null.
+  RailPlacesView inOrder(List<RailPlaceKey>? order) => order == null
+      ? this
+      : RailPlacesView._(ready, [
+          for (final key in order) ?placeFor(key),
+        ], placeableApps);
 }
 
 /// An installed App's mark, its logo or its initials.
@@ -238,7 +262,8 @@ Future<void> showRailPlaceMenu(
   },
 );
 
-/// Pops its route when a server other than [serverId] is on screen.
+/// Pops its route when a server other than [serverId] is on screen, or a
+/// rail place is picked up.
 class _ClosesOnServerChange extends StatefulWidget {
   const _ClosesOnServerChange({
     required this.w,
@@ -257,20 +282,30 @@ class _ClosesOnServerChange extends StatefulWidget {
 class _ClosesOnServerChangeState extends State<_ClosesOnServerChange> {
   bool _closed = false;
 
+  late final _drag = RailPlaceDrag.of(widget.w);
+
   @override
   void initState() {
     super.initState();
     widget.w.addListener(_check);
+    _drag.addListener(_check);
   }
 
   @override
   void dispose() {
     widget.w.removeListener(_check);
+    _drag.removeListener(_check);
     super.dispose();
   }
 
   void _check() {
-    if (_closed || !mounted || widget.w.server?.id == widget.serverId) return;
+    // A finger's long press opened it and the same finger picks the place
+    // up: it closes as the drag starts (Web useCloseOnRailDrag).
+    if (_closed ||
+        !mounted ||
+        (widget.w.server?.id == widget.serverId && !_drag.dragging)) {
+      return;
+    }
     _closed = true;
     Navigator.of(context).pop();
   }
@@ -291,9 +326,14 @@ class RailMore extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     required this.onEdit,
+    required this.drag,
   });
 
   final List<RaftRailDestination> hidden, notOnList;
+
+  /// The rail's place drag: it opens More (a place held on it), drops on it
+  /// and on its menu, and drags its places out onto the rail.
+  final RailPlaceDrag drag;
   final String selected;
   final ValueChanged<String> onSelected;
   final VoidCallback onEdit;
@@ -306,6 +346,7 @@ class RailMore extends StatelessWidget {
           d.iconWidget ??
           RaftIcon(d.glyph ?? RaftGlyph.circle, size: RaftMetrics.iconSm),
       onPressed: () => onSelected(d.id),
+      wrap: (row) => RailMoreRowDrag(drag: drag, id: d.id, child: row),
     );
     final inside = [...hidden, ...notOnList];
     final label = raftText(context, 'More');
@@ -313,7 +354,9 @@ class RailMore extends StatelessWidget {
       key: const ValueKey('rail-more'),
       label: label,
       kind: RaftMenuKind.dropdownMenu,
+      controller: drag.moreMenu,
       surfaceKey: const ValueKey('rail-more-menu'),
+      panelKey: drag.menuKey,
       width: 224,
       side: RaftDropdownSide.right,
       align: RaftDropdownAlign.start,
@@ -333,15 +376,19 @@ class RailMore extends StatelessWidget {
           onPressed: onEdit,
         ),
       ],
-      triggerBuilder: (context, focus, action) => RaftWorkspaceRailAction(
-        key: const ValueKey('rail-more-button'),
-        label: label,
-        glyph: RaftGlyph.ellipsis,
-        navigation: true,
-        onPressed: action,
-        focusNode: focus,
-        selected: inside.any((d) => d.id == selected),
-        attention: inside.any((d) => d.attention && d.id != selected),
+      triggerBuilder: (context, focus, action) => KeyedSubtree(
+        key: drag.moreKey,
+        child: RaftWorkspaceRailAction(
+          key: const ValueKey('rail-more-button'),
+          label: label,
+          glyph: RaftGlyph.ellipsis,
+          navigation: true,
+          onPressed: action,
+          focusNode: focus,
+          showTooltip: !drag.dragging,
+          selected: inside.any((d) => d.id == selected),
+          attention: inside.any((d) => d.attention && d.id != selected),
+        ),
       ),
     );
   }

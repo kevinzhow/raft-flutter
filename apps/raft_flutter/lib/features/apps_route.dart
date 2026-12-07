@@ -7,6 +7,7 @@ import 'app_permission_updates.dart';
 import 'artifacts/artifact_dashboard.dart';
 import 'artifacts/artifact_session.dart';
 import 'integrations_views.dart';
+import 'rail_place_drag.dart';
 import 'rail_places_store.dart';
 
 const workspaceCatalogRoutes = {'apps', 'artifacts'};
@@ -23,7 +24,11 @@ Widget listenWorkspaceRail(
     ]),
     builder: (_, _) => ListenableBuilder(
       listenable: RailPlacesStore.of(workspace),
-      builder: (_, _) => build(),
+      // A place dragged on the rail redraws it where it stands.
+      builder: (_, _) => ListenableBuilder(
+        listenable: RailPlaceDrag.of(workspace),
+        builder: (_, _) => build(),
+      ),
     ),
   ),
 );

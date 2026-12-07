@@ -51,6 +51,7 @@ import 'working_agents.dart';
 import 'apps_route.dart';
 import 'workspace_rail_destinations.dart';
 import 'workspace_rail_places.dart';
+import 'rail_place_drag.dart';
 import 'edit_navigation_bar_dialog.dart';
 import 'rail_places_store.dart';
 import '../data/rail_places.dart';
@@ -2046,8 +2047,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
                     t,
                     MediaQuery.sizeOf(context).height,
                   ) +
-                  (DesktopNavigationPolicy.forSection(route)
-                          .usesConversationSidebar
+                  (DesktopNavigationPolicy.forSection(
+                        route,
+                      ).usesConversationSidebar
                       ? sidebarWidth
                       : 0)
             : 0,
@@ -2704,7 +2706,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
     desktopFrame: showWorkspaceTopBar && RaftTokens.of(context).desktop,
     chatAttention: hasChatAttention,
     activityAttention: hasActivityAttention,
-    places: railPlacesOn ? RailPlacesView.of(w) : null,
+    places: railPlacesOn ? railPlacesDrawn : null,
   );
 
   Widget workspaceRail() => listenWorkspaceRail(w, artifactAwareRail);
@@ -2715,7 +2717,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
     final selected = DesktopNavigationPolicy.forSection(
       w.location.route == RaftRoute.settings ? 'settings' : w.section,
     ).railMode;
-    return RaftWorkspaceRail(
+    final rail = RaftWorkspaceRail(
       phone: !wide,
       itemAreaKey: railItemArea,
       thinDivider: w.location.route == RaftRoute.activity,
@@ -2726,6 +2728,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
       selected: selected,
       overflow: placesOn ? railPlacesOverflow(selected) : null,
       onDestinationMenu: placesOn ? openRailPlaceMenu : null,
+      wrapDestination: placesOn ? wrapRailPlace : null,
+      tooltips: !placesOn || !RailPlaceDrag.of(w).dragging,
       onSelected: (id) =>
           wide ? selectRailPlace(id) : selectRailDestination(id),
       workspaceName: w.server?.name ?? 'Raft',
@@ -2788,6 +2792,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
         ],
       ),
     );
+    return placesOn ? railPlaceDragHost(rail) : rail;
   }
 
   Widget settingsRailAction() {
