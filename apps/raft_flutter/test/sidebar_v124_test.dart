@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/raft_ui.dart' show RaftExternalChannelMark;
 
 import 'message_context_transition_test.dart' show row;
 import 'mounted_message_navigation_test.dart' show mountPage, pageFixture;
@@ -487,7 +488,24 @@ void main() {
       };
       api.routes['POST /channels/new-channel/external-invites'] = (_) {
         invited++;
-        return invited == 1 ? (503, {'error': 'Temporary failure'}) : {};
+        return invited == 1
+            ? (503, {'error': 'Temporary failure'})
+            : {
+                'sent': [
+                  {'id': 'invite-1', 'email': 'sidebar@example.invalid'},
+                ],
+              };
+      };
+      var refreshes = 0;
+      api.routes['GET /channels/new-channel'] = (_) {
+        refreshes++;
+        return {
+          'id': 'new-channel',
+          'name': 'partner-review',
+          'type': 'private',
+          'hasExternalRelation': true,
+          'joined': true,
+        };
       };
       api.routes['GET /messages/channel/new-channel'] = (_) => {
         'messages': [
@@ -587,14 +605,36 @@ void main() {
         creation.complete({
           'id': 'new-channel',
           'name': 'partner-review',
+          'type': 'private',
+          'hasExternalRelation': false,
           'joined': true,
         });
         await tester.pumpAndSettle();
         expect((created, invited), (1, 1));
+        expect(
+          workspace.channelById('new-channel')?.hasExternalRelation,
+          false,
+        );
+        expect(refreshes, 0);
         expect(find.textContaining('was created, but'), findsOneWidget);
         await tester.tap(find.text('Invite'));
         await tester.pumpAndSettle();
         expect((created, invited, connected), (1, 2, 1));
+        expect(refreshes, 1);
+        expect(workspace.channelById('new-channel')?.type, 'private');
+        final external = _key('sidebar-section-system:joint');
+        final createdRow = _key('sidebar-channel-new-channel');
+        expect(
+          tester.getTopLeft(external).dy,
+          lessThan(tester.getTopLeft(createdRow).dy),
+        );
+        expect(
+          find.descendant(
+            of: createdRow,
+            matching: find.byType(RaftExternalChannelMark),
+          ),
+          findsOneWidget,
+        );
         expect(workspace.channel?.id, 'new-channel');
         expect(
           find.text('Welcome to the partner channel.', findRichText: true),
