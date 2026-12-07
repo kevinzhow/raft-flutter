@@ -6969,6 +6969,48 @@
         "owner": "W45-09-03",
         "reason": "The conflict and save-failed toasts (Web railPlaceActions.ts) through RaftToastHost."
       },
+      "apps/raft_flutter/lib/features/chat_object_window.dart#function:chatObjectWindowHeaderActions": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "panel-header",
+          "button"
+        ],
+        "owner": "W45-09-10",
+        "reason": "Open in main window in a chat window's conversation header (Web ObjectWindowOpenInMainAction): a raftConversationHeaderAction after Settings."
+      },
+      "apps/raft_flutter/lib/features/chat_object_window.dart#function:chatObjectWindowOf": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-10",
+        "reason": "Reads the engine's DesktopWindows to tell a chat object window from the main window; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/chat_object_window.dart#function:openChatObjectWindow": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-10",
+        "reason": "Opens a conversation in a chat object window (Web tryOpenChatInWindow); past the limit an info showRaftToast."
+      },
+      "apps/raft_flutter/lib/features/sidebar_workspace_groups.dart#method:_SidebarWorkspaceGroups.sidebarMenus": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu",
+          "sidebar"
+        ],
+        "owner": "W45-09-10",
+        "reason": "The sidebar row menus (workspace_view_sidebar_menus.dart), with Open in new window where chat object windows are on."
+      },
+      "apps/raft_flutter/lib/features/workspace_view.dart#method:_WorkspaceViewState.newWindowClick": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-10",
+        "reason": "Whether a sidebar row tap is Web's isChatNewWindowClick with chat object windows on; draws nothing."
+      },
+      "apps/raft_flutter/lib/platform/desktop_title_bar.dart#method:_DesktopTitleBarState._syncTitle": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-10",
+        "reason": "Sets the native window title, \"<conversation> \u00b7 <server>\" in a chat object window; draws nothing."
+      },
       "apps/raft_flutter/lib/features/workspace_rail_places.dart#function:showRailPlaceMenu": {
         "role": "entry_composition",
         "familyRefs": [
@@ -58154,6 +58196,24 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "Opened from More and a place's menu; test/rail_places_rail_test.dart edits, saves, meets a 409 and checks 360x800 at text scale 1.0 and 3.1."
+      },
+      "surface:apps/raft_flutter/lib/features/chat_object_window.dart#function:chatObjectWindowHeaderActions": {
+        "owner": "W45-09-10",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "In a chat object window's channel and DM headers; test/chat_object_window_test.dart mounts the window and the real app root and presses it.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/chat_object_window.dart#function:chatObjectWindowHeaderActions"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/chat_object_window.dart#function:openChatObjectWindow": {
+        "owner": "W45-09-10",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "From a Cmd/Ctrl-clicked sidebar row and the row menu's Open in new window; test/chat_object_window_test.dart mounts the sidebar and checks the limit toast.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/chat_object_window.dart#function:openChatObjectWindow"
+        ]
       },
       "surface:apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#function:showEditNavigationBarDialog": {
         "owner": "W45-09-06",

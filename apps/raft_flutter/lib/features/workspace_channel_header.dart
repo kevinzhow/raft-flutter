@@ -26,6 +26,7 @@ class WorkspaceChannelHeader extends StatelessWidget {
     this.onBack,
     this.backKey,
     this.workingAgents = const [],
+    this.trailingActions = const [],
     this.launch = managementLaunch,
   });
   final Key headerKey;
@@ -36,6 +37,9 @@ class WorkspaceChannelHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final Key? backKey;
   final List<RaftWorkingAgent> workingAgents;
+
+  /// After Settings: a chat window's Open in main window.
+  final List<Widget> trailingActions;
 
   /// Opens a description link outside the app.
   final Future<void> Function(String url) launch;
@@ -73,6 +77,7 @@ class WorkspaceChannelHeader extends StatelessWidget {
             onSettings: onSettings,
             settingsPressed: pressed,
             middleActions: channelSideToggles(context, controller),
+            trailingActions: trailingActions,
             searchLabel: raftText(context, 'Search This Channel'),
             settingsLabel: raftText(context, 'Channel Details and Settings'),
             archivedLabel: channel.archived

@@ -1008,14 +1008,21 @@ class WorkspaceController extends ChangeNotifier
     bool retainContextUntilAccepted = false,
     bool preserveThread = false,
     VoidCallback? onDraftRestored,
-  }) => _messages.selectChannel(
-    next,
-    autoRead: autoRead,
-    navigate: navigate,
-    retainContextUntilAccepted: retainContextUntilAccepted,
-    preserveThread: preserveThread,
-    onDraftRestored: onDraftRestored,
-  );
+  }) async {
+    // An object window sends another conversation to the main window.
+    if (navigate &&
+        navigation.redirectsConversation(next.id, dm: next.type == 'dm')) {
+      return;
+    }
+    await _messages.selectChannel(
+      next,
+      autoRead: autoRead,
+      navigate: navigate,
+      retainContextUntilAccepted: retainContextUntilAccepted,
+      preserveThread: preserveThread,
+      onDraftRestored: onDraftRestored,
+    );
+  }
 
   Future<void> markRead(String id) =>
       _messages.windowReceiver.channels.markRead(id);

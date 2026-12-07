@@ -14,4 +14,9 @@ const Map<String, String> zhCatalogDesktopWindows = {
   'Drafts are taking too long to save': '保存草稿耗时过长',
   'This window will stay open. Keep editing, then try closing it again.':
       '此窗口将保持打开。你可以继续编辑，然后再次尝试关闭。',
+  // Web zh-cn objectWindow.* (chat object windows).
+  'Open in main window': '在主窗口中打开',
+  'You can open up to {max} windows at once': '最多同时打开 {max} 个窗口',
+  '⌘ Click': '⌘ 点击',
+  'Ctrl+Click': 'Ctrl+点击',
 };

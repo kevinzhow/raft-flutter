@@ -14,6 +14,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/personal_presentation.dart';
 import '../data/sidebar_disclosure.dart';
 import '../data/workspace_controller.dart';
+import 'chat_object_window.dart' show chatNewWindowShortcutHint;
 import 'notification_level_menu.dart' show channelNotificationSubmenu;
 import 'sidebar_projection.dart';
 import 'sidebar_read_all.dart';
@@ -33,6 +34,7 @@ class WorkspaceSidebarMenus {
     required this.createJointChannel,
     required this.sidebarCanCreateJoint,
     required this.sidebarCreateJointLabel,
+    this.openInNewWindow,
   });
 
   final BuildContext context;
@@ -46,6 +48,17 @@ class WorkspaceSidebarMenus {
   final Future<void> Function() createChannel, createJointChannel;
   final bool sidebarCanCreateJoint;
   final String sidebarCreateJointLabel;
+
+  /// Web "Open in new window" (chat_object_window.dart): a conversation, or
+  /// an agent's DM (made first when there is none), in a window of its own;
+  /// focus goes back to the opener when it closes. Null where object windows
+  /// are off.
+  final Future<void> Function(
+    RaftChannel? channel,
+    Map<String, dynamic>? agent,
+    FocusNode? opener,
+  )?
+  openInNewWindow;
 
   bool get mounted => context.mounted;
   String get mobileAuthority => currentAuthority();
@@ -650,6 +663,31 @@ class WorkspaceSidebarMenus {
     ];
   };
 
+  /// SidebarRowContextMenu `openInNewWindowAction` with its ⌘ Click / Ctrl+Click
+  /// hint, after a divider; nothing where object windows are off.
+  List<RaftSidebarMenuEntry> _newWindowItems(
+    VoidCallback close,
+    FocusNode? opener, {
+    RaftChannel? channel,
+    Map<String, dynamic>? agent,
+  }) {
+    final open = openInNewWindow;
+    if (open == null) return const [];
+    return [
+      const RaftSidebarMenuDivider(),
+      RaftSidebarMenuItem(
+        itemKey: const ValueKey('sidebar-menu-open-in-new-window'),
+        label: tr('Open in new window'),
+        glyph: RaftGlyph.externalLink,
+        hint: chatNewWindowShortcutHint(context),
+        onPressed: () {
+          close();
+          unawaited(open(channel, agent, opener));
+        },
+      ),
+    ];
+  }
+
   RaftSidebarMenuItem _moveItem() => RaftSidebarMenuItem(
     itemKey: const ValueKey('sidebar-menu-move-to-section'),
     label: tr('Move to Section'),
@@ -687,6 +725,7 @@ class WorkspaceSidebarMenus {
         c.type != 'joint' &&
         !c.archived;
     final canLeave = c.joined && c.name != 'all' && !c.archived;
+    final opener = FocusManager.instance.primaryFocus;
     return _openSidebarMenu(
       at,
       (close) => [
@@ -719,6 +758,7 @@ class WorkspaceSidebarMenus {
             close,
             () => _toggleMute(c),
           ),
+        ..._newWindowItems(close, opener, channel: c),
         if (canArchive || canLeave) const RaftSidebarMenuDivider(),
         if (canArchive)
           _item(
@@ -746,6 +786,7 @@ class WorkspaceSidebarMenus {
     final agent = dm.string('peerType') == 'agent';
     final ref = _pinRefOf('channel', dm.id);
     final pinned = _isPinned(ref.$1, ref.$2);
+    final opener = FocusManager.instance.primaryFocus;
     return _openSidebarMenu(
       at,
       (close) => [
@@ -761,6 +802,7 @@ class WorkspaceSidebarMenus {
             if (agent) ('agent', ref.$2),
           ]),
         ),
+        ..._newWindowItems(close, opener, channel: dm),
         const RaftSidebarMenuDivider(),
         _item('Close chat', RaftGlyph.x, close, () => _closeDm(dm.id)),
       ],
@@ -785,6 +827,7 @@ class WorkspaceSidebarMenus {
             dm == null
         ? ('agent', id)
         : ('channel', dm.id);
+    final opener = FocusManager.instance.primaryFocus;
     return _openSidebarMenu(
       at,
       (close) => [
@@ -800,6 +843,7 @@ class WorkspaceSidebarMenus {
             if (dm != null) ('channel', dm.id),
           ]),
         ),
+        ..._newWindowItems(close, opener, channel: dm, agent: agent),
         if (dm != null) ...[
           const RaftSidebarMenuDivider(),
           _item('Close chat', RaftGlyph.x, close, () => _closeDm(dm.id)),
@@ -814,6 +858,7 @@ class WorkspaceSidebarMenus {
     final channel = entry.channel!;
     final id = channel.id;
     final pinned = _isPinned('channel', id);
+    final opener = FocusManager.instance.primaryFocus;
     return _openSidebarMenu(
       at,
       (close) => [
@@ -836,6 +881,7 @@ class WorkspaceSidebarMenus {
             close,
             () => _toggleMute(channel),
           ),
+        ..._newWindowItems(close, opener, channel: channel),
         const RaftSidebarMenuDivider(),
         _item('Close chat', RaftGlyph.x, close, () => _closeDm(id)),
       ],

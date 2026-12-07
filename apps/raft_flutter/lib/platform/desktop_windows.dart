@@ -70,6 +70,34 @@ Uri desktopWindowStart(DesktopWindows? windows, RaftRecord server) {
   };
 }
 
+/// An object window was asked to switch servers: the main window shows that
+/// server instead and this window keeps its object.
+class ObjectWindowShownInMain extends DesktopWindowAlreadyOpen {
+  const ObjectWindowShownInMain();
+}
+
+/// Moves this window's workspace to [server]. An object window never
+/// switches servers (Web sends another server's links to the main window):
+/// the main window shows [location], or else that server, and
+/// [ObjectWindowShownInMain] ends the selection here.
+Future<void> selectDesktopServer(
+  DesktopWindows? windows,
+  RaftRecord server,
+  Uri? location,
+) async {
+  final slug = server.string('slug');
+  if (windows case final DesktopObjectWindow window
+      when !window.object.within(slug)) {
+    await window.navigateMain(
+      location != null && isServerLocation(location, slug: slug)
+          ? location
+          : Uri(pathSegments: ['', 's', slug]),
+    );
+    throw const ObjectWindowShownInMain();
+  }
+  await windows?.selectServer(server.id);
+}
+
 /// Sole session owner, living in the primary engine. Window bindings are
 /// minted before creation; every native pair is bound to this login epoch.
 /// Object windows (desktop_object_windows.dart) live in the same bindings.

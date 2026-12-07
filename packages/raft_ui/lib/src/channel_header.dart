@@ -525,12 +525,17 @@ class RaftChannelHeader extends StatelessWidget {
     this.publicPage = false,
     this.workingAgents = const [],
     this.middleActions = const [],
+    this.trailingActions = const [],
   });
   final String name, description, kind, backLabel, searchLabel, settingsLabel;
 
   /// The head's own buttons between Search and Settings (Tasks and Files,
   /// `useChannelHeadToggles`). Empty keeps the head as it was.
   final List<Widget> middleActions;
+
+  /// Buttons after Settings (an object window's Open in main window, where
+  /// ChatPanel puts the conversation's Expand).
+  final List<Widget> trailingActions;
 
   /// Agents working in this channel (members only), in the order they
   /// started. The subtitle then starts with up to three faces and
@@ -714,14 +719,17 @@ class RaftChannelHeader extends StatelessWidget {
                       ),
               ),
       ),
-      actions: raftConversationHeaderActions(
-        searchLabel: searchLabel,
-        settingsLabel: settingsLabel,
-        onSearch: onSearch,
-        onSettings: onSettings,
-        settingsPressed: settingsPressed,
-        middleActions: middleActions,
-      ),
+      actions: [
+        ...raftConversationHeaderActions(
+          searchLabel: searchLabel,
+          settingsLabel: settingsLabel,
+          onSearch: onSearch,
+          onSettings: onSettings,
+          settingsPressed: settingsPressed,
+          middleActions: middleActions,
+        ),
+        ...trailingActions,
+      ],
     );
   }
 
