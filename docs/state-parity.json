@@ -41694,6 +41694,22 @@
         "owner": "P1 dialogs / canonical Choice integration",
         "reason": "Resolved builder composes the current render/state/input path; it owns 0 resolved paint use(s) and 0 direct canonical delegation target(s). It is not a second canonical API; mounted-entry/state/visual acceptance remains pending."
       },
+      "packages/raft_ui/lib/src/overlays/dialog_card_parts.dart#local-function:CLASS:_CardDialogPartsState/METHOD:build/FUNCTION:headerRowOf": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web DialogCard.tsx:116-117 builds the title row, `flex items-start justify-between gap-2` with DialogTitle and the close button beside it; this builder is that row, with the close button dropped when the card pins it on its own row above the scrollport at large text. It owns no paint of its own and is not a second canonical API; the recipe keeps the title style."
+      },
+      "packages/raft_ui/lib/src/overlays/dialog_card_parts.dart#local-function:CLASS:_CardDialogPartsState/METHOD:build/FUNCTION:headingOf": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web DialogCard.tsx:116-128 is the title row plus the optional DialogDescription under it (`mb-4 mt-1`); this builder is that heading. It owns no paint of its own and is not a second canonical API; the recipe keeps the title and description styles."
+      },
       "packages/raft_ui/lib/src/steps.dart#local-function:CLASS:_PublishedStep/METHOD:build/FUNCTION:line": {
         "role": "unresolved",
         "familyRefs": [
