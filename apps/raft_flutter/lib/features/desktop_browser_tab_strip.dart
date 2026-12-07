@@ -288,7 +288,13 @@ class _DesktopBrowserTabStripState extends State<DesktopBrowserTabStrip> {
                   for (final tab in more)
                     RaftMenuEntry(
                       label: browserTabLabel(context, tab),
-                      glyph: _tabGlyph(tab),
+                      // Web MoreTab: the icon the tab itself shows.
+                      leading: BrowserTabIcon(
+                        url: tab.url,
+                        apps: widget.installedApps,
+                        glyph: _tabGlyph(tab),
+                        size: 16,
+                      ),
                       onPressed: () => widget.onSelect(tab.id),
                     ),
                 ],

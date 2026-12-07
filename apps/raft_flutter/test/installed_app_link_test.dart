@@ -255,6 +255,41 @@ void main() {
       (widget) => widget is RaftIcon && widget.glyph == wanted,
     );
 
+    testWidgets('each entry carries the icon its tab shows', (tester) async {
+      final apps = ValueNotifier(InstalledAppOrigins.none);
+      addTearDown(apps.dispose);
+      await mountTabs(tester, apps: apps);
+      final appIcon = find.byKey(const ValueKey('browser-tab-app-icon'));
+      expect(
+        entryIcon('notes.example.test', glyph(RaftGlyph.globe)),
+        findsOneWidget,
+        reason: 'the globe until the App icon arrives',
+      );
+      apps.value = InstalledAppOrigins.parse({
+        'origins': ['https://notes.example.test'],
+        'icons': {
+          'https://notes.example.test': '/api/integration-logos/n.webp',
+        },
+      }, raft: Uri.parse('https://app.example.test'));
+      await tester.pump();
+      expect(
+        entryIcon('notes.example.test', appIcon),
+        findsOneWidget,
+        reason: 'the installed App\'s registered icon',
+      );
+      expect(
+        entryIcon('localhost:8040', glyph(RaftGlyph.laptop)),
+        findsOneWidget,
+        reason: 'a page on this computer',
+      );
+      expect(
+        entryIcon('site4.test', glyph(RaftGlyph.globe)),
+        findsOneWidget,
+        reason: 'any other page',
+      );
+      expect(entryIcon('site4.test', appIcon), findsNothing);
+    });
+
     for (final scale in [1.0, 3.1]) {
       testWidgets('a long title fits a 360x800 phone at text scale $scale', (
         tester,
