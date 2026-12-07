@@ -38,6 +38,12 @@ class Peer implements DesktopWindowPeer, SharedSessionAuthority {
     closes++;
   }
 
+  int detaches = 0;
+  @override
+  Future<void> detach() async {
+    detaches++;
+  }
+
   @override
   Future<void> publish(SharedSessionSnapshot? snapshot) async {
     stream.add(snapshot);
@@ -103,6 +109,17 @@ DesktopSessionBroker peerBroker(
     focusPrimary: focusPrimary ?? () async {},
   );
   return broker;
+}
+
+/// A peer whose next focus waits for [gate], then fails if [dead].
+class GatedPeer extends Peer {
+  GatedPeer(super.broker, super.id);
+  Completer<void>? gate;
+  @override
+  Future<void> focus() async {
+    await gate?.future;
+    return super.focus();
+  }
 }
 
 class CountingPeer extends Peer {
@@ -711,6 +728,120 @@ void main() {
       throwsA(isA<FormatException>()),
     );
     expect(events, hasLength(4));
+    await broker.dispose();
+    await client.dispose();
+  });
+
+  // Review #829 B2: a raise whose window died while it waited finds the
+  // object's replacement instead of opening a duplicate or reporting limit.
+  for (final full in [false, true]) {
+    test(
+      'a failed raise raises the replacement opened meanwhile (8 open: $full)',
+      () async {
+        final (client, _) = await owner();
+        final peers = <Peer>[];
+        late DesktopSessionBroker broker;
+        broker = peerBroker(
+          peers,
+          create: (binding) async => GatedPeer(broker, binding),
+        );
+        broker.bind(client, 'a', cache: RootCache());
+        await broker.openObject(chat('c1'));
+        final stale = peers.single as GatedPeer..gate = Completer<void>();
+        final raising = broker.openObject(chat('c1'));
+        await Future<void>.delayed(Duration.zero);
+        // Its native window closes; the object opens again in a new one.
+        broker.removeClosed({});
+        expect(
+          await broker.openObject(chat('c1')),
+          ObjectWindowOpenResult.opened,
+        );
+        final replacement = peers.last;
+        if (full) {
+          for (var i = 2; i <= maxObjectWindows; i++) {
+            await broker.openObject(chat('c$i'));
+          }
+        }
+        stale
+          ..dead = true
+          ..gate!.complete();
+        expect(await raising, ObjectWindowOpenResult.raised);
+        expect(replacement.focuses, 2);
+        final live = peers.where((p) => p.closes == 0 && !identical(p, stale));
+        expect(live, hasLength(full ? maxObjectWindows : 1));
+        if (!full) {
+          // Seven more fit, and no more: the limit counts windows, not keys.
+          for (var i = 2; i <= maxObjectWindows; i++) {
+            expect(
+              await broker.openObject(chat('c$i')),
+              ObjectWindowOpenResult.opened,
+            );
+          }
+        }
+        expect(
+          await broker.openObject(chat('c9')),
+          ObjectWindowOpenResult.limit,
+        );
+        await broker.dispose();
+        await client.dispose();
+      },
+    );
+  }
+
+  test('a window closed natively releases its paired channel', () async {
+    final (client, _) = await owner();
+    final peers = <Peer>[];
+    final broker = peerBroker(peers);
+    broker.bind(client, 'a', cache: RootCache());
+    await broker.openServer(beta);
+    await broker.openObject(chat('c1'));
+    broker.removeClosed({});
+    await Future<void>.delayed(Duration.zero);
+    expect(peers.map((p) => p.detaches), [1, 1]);
+    await broker.dispose();
+    await client.dispose();
+  });
+
+  test('an exit in progress refuses main navigation and fences an object window still being created', () async {
+    final (client, api) = await owner();
+    final peers = <Peer>[];
+    final broker = peerBroker(peers);
+    final navigated = <Uri>[];
+    broker.bind(
+      client,
+      'a',
+      cache: RootCache(),
+      prepareClose: () async => true,
+    );
+    broker.bindNavigation((location) async => navigated.add(location));
+    await broker.openObject(chat('c1'));
+    expect(await broker.prepareExit(), isTrue);
+    await expectLater(
+      broker.navigateMain(peers.single.id, Uri(path: '/s/alpha/channel/c1')),
+      throwsA(isA<RaftApiException>()),
+    );
+    expect(navigated, isEmpty);
+    broker.cancelClose();
+    await Future<void>.delayed(Duration.zero);
+    // The membership re-check after native creation is held while an exit
+    // starts and is accepted: the new window is closed, not kept.
+    final held = Completer<void>(), reached = Completer<void>();
+    var directory = 0;
+    api.routes['GET /servers'] = (_) async {
+      if (++directory == 2) {
+        reached.complete();
+        await held.future;
+      }
+      return [alpha.json, beta.json];
+    };
+    final opening = broker.openObject(chat('c2'));
+    await reached.future;
+    expect(await broker.prepareExit(), isTrue);
+    held.complete();
+    expect(await opening, ObjectWindowOpenResult.failed);
+    expect(peers.last.closes, 1);
+    expect(peers.last.focuses, 0);
+    broker.cancelClose();
     await broker.dispose();
     await client.dispose();
   });

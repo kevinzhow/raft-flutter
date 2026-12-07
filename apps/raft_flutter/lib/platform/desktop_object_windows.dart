@@ -159,7 +159,10 @@ abstract interface class DesktopObjectWindowHost {
 
   /// Shows a location in the main window for an object window's
   /// "Open in main window" and its own-app links (AppServicesHost.onNavigate).
-  void bindNavigation(Future<void> Function(Uri location)? onNavigate);
+  /// The returned unbind clears this binding only while it is still current.
+  void Function() bindNavigation(
+    Future<void> Function(Uri location)? onNavigate,
+  );
 }
 
 /// An object window's own engine.
@@ -174,35 +177,48 @@ abstract interface class DesktopObjectWindow {
   Future<bool> openInMain(Uri location);
 }
 
-/// Web restoreOpenerFocus (objectWindowFocusWiring.ts): an object window
-/// closed, so [opener] gets focus back if it is still in the tree and focus
-/// in this (the primary) window was lost. The window is never raised: the
-/// system decides which window comes forward, and the focus waits there.
+/// Web restoreOpenerFocus (objectWindowFocusWiring.ts): the person (or the
+/// system) closed an object window, so its opener gets focus back if it is
+/// still in the tree and focus in this (the primary) window was lost. The
+/// window is never raised: the system decides which window comes forward,
+/// and the focus waits there. Dispose, sign-out, exit and Open in main
+/// window close windows without it.
 ///
-/// While this engine is inactive Flutter parks its focus and restores it on
-/// resume, so the opener only takes what is left after that restoration.
-void returnObjectWindowFocus(WeakReference<FocusNode>? opener) {
-  if (opener?.target == null) return;
-  final binding = WidgetsBinding.instance;
-  final state = binding.lifecycleState;
-  if (state == null || state == AppLifecycleState.resumed) {
-    _focusIfLost(opener!.target);
-    return;
-  }
-  late final AppLifecycleListener listener;
-  listener = AppLifecycleListener(
-    binding: binding,
-    onResume: () {
-      listener.dispose();
-      // FocusManager observed the resume first and asked for its parked
-      // node; apply that before deciding whether focus is lost.
-      FocusManager.instance.applyFocusChangesIfNeeded();
+/// While this engine is inactive (Linux and Windows while another window has
+/// focus; macOS only while another app is active) Flutter parks its focus
+/// and restores it on resume, so the opener only takes what is left then.
+/// One return waits at a time: the window closed last decides.
+class ObjectWindowFocusReturn {
+  AppLifecycleListener? _waiting;
+
+  void closed(WeakReference<FocusNode>? opener) {
+    cancel();
+    if (opener?.target == null) return;
+    final binding = WidgetsBinding.instance;
+    final state = binding.lifecycleState;
+    if (state == null || state == AppLifecycleState.resumed) {
       _focusIfLost(opener!.target);
-    },
-  );
+      return;
+    }
+    _waiting = AppLifecycleListener(
+      binding: binding,
+      onResume: () {
+        cancel();
+        _focusIfLost(opener!.target);
+      },
+    );
+  }
+
+  void cancel() {
+    _waiting?.dispose();
+    _waiting = null;
+  }
 }
 
 void _focusIfLost(FocusNode? opener) {
+  // A resume or another request may still be pending (FocusManager applies
+  // them in a microtask): what it restores is not lost focus.
+  FocusManager.instance.applyFocusChangesIfNeeded();
   if (opener == null ||
       opener.context?.mounted != true ||
       opener.parent == null ||

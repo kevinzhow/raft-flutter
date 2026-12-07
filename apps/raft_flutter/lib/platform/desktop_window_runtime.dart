@@ -302,9 +302,12 @@ class _NativePeer implements DesktopWindowPeer {
           .invokeMethod<void>('close')
           .timeout(const Duration(seconds: 3));
     } finally {
-      await channel.setMethodCallHandler(null);
+      await detach();
     }
   }
+
+  @override
+  Future<void> detach() => channel.setMethodCallHandler(null);
 
   @override
   Future<void> publish(SharedSessionSnapshot? snapshot) => channel
@@ -600,7 +603,7 @@ class _ObjectChildWindows extends _ChildWindows implements DesktopObjectWindow {
   @override
   Future<bool> openInMain(Uri location) async {
     if (!isServerLocation(location)) throw const FormatException();
-    if (!await prepareExit()) return false;
+    if (_closed || !await prepareExit()) return false;
     try {
       await _invoke<void>('openInMain', '$location');
     } catch (_) {

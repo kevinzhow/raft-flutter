@@ -48,6 +48,9 @@ abstract interface class DesktopWindowPeer {
   Future<bool> prepareClose();
   Future<void> cancelClose();
   Future<void> publish(SharedSessionSnapshot? snapshot);
+
+  /// Releases this end of a window whose native window is already gone.
+  Future<void> detach();
 }
 
 typedef DesktopWindowFactory = Future<DesktopWindowPeer> Function(
@@ -92,6 +95,7 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
   final Map<String, Future<void>> _opening = {};
   final _objectOpening = <(String, ObjectWindowKind, String), _ObjectOpen>{};
   Future<void> Function(Uri location)? _onNavigate;
+  final _focusReturn = ObjectWindowFocusReturn();
   RaftClient? _client;
   String? _principal, _server;
   int? _authentication;
@@ -524,7 +528,7 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
       }
       entry.peer = peer;
       final latest = await client.accountServers();
-      if ((!_current(client, epoch) || !requested()) ||
+      if ((_exit != null || !_current(client, epoch) || !requested()) ||
           !identical(_windows[binding], entry) ||
           !latest.any((s) => s.id == serverId)) {
         remove(binding);
@@ -538,8 +542,16 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
   }
 
   @override
-  void bindNavigation(Future<void> Function(Uri location)? onNavigate) =>
-      _onNavigate = onNavigate;
+  void Function() bindNavigation(
+    Future<void> Function(Uri location)? onNavigate,
+  ) {
+    // A binding of its own, so an older owner cannot clear a newer one.
+    final bound = onNavigate == null ? null : (Uri l) => onNavigate(l);
+    if (!_disposed) _onNavigate = bound;
+    return () {
+      if (identical(_onNavigate, bound)) _onNavigate = null;
+    };
+  }
 
   /// The object a binding shows, for its v2 window arguments.
   ObjectWindowRoute? objectRoute(String binding) => _windows[binding]?.object;
@@ -558,37 +570,46 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
       final node? => WeakReference(node),
       null => null,
     };
-    // The latest opener gets focus back (Web openedFrom on raise).
-    final shown = _windows.entries.where((e) => e.value.shows(id)).toList();
-    for (final entry in shown) {
-      entry.value.opener = opener ?? entry.value.opener;
-    }
-    if (_objectOpening[id] case final pending?) {
-      pending.opener = opener ?? pending.opener;
-      return pending.result;
-    }
-    for (final MapEntry(key: binding, value: entry) in shown) {
+    // Each pass sees the windows as they are after the last await: a raise
+    // that failed may meet a replacement opened meanwhile (review #829 B2).
+    final tried = <String>{};
+    while (true) {
+      if (_exit != null || !_current(client, epoch)) {
+        return ObjectWindowOpenResult.disabled;
+      }
+      // The latest opener gets focus back (Web openedFrom on raise).
+      for (final entry in _windows.values) {
+        if (entry.shows(id)) entry.opener = opener ?? entry.opener;
+      }
+      if (_objectOpening[id] case final pending?) {
+        pending.opener = opener ?? pending.opener;
+        return pending.result;
+      }
+      final live = _windows.entries
+          .where(
+            (e) =>
+                e.value.shows(id) &&
+                e.value.peer != null &&
+                !tried.contains(e.key),
+          )
+          .firstOrNull;
+      if (live == null) break;
+      tried.add(live.key);
       try {
-        await entry.peer!.focus();
+        await live.value.peer!.focus();
         return ObjectWindowOpenResult.raised;
       } catch (_) {
-        remove(binding); // A dead engine is replaced.
+        remove(live.key); // A dead engine is replaced.
       }
     }
-    if (_exit != null || !_current(client, epoch)) {
-      return ObjectWindowOpenResult.disabled;
+    // Windows, not keys: every object binding plus opens not yet bound.
+    final objects = _windows.values.where((e) => e.object != null).toList();
+    final unbound = _objectOpening.keys.where(
+      (key) => !objects.any((e) => e.shows(key)),
+    );
+    if (objects.length + unbound.length >= maxObjectWindows) {
+      return ObjectWindowOpenResult.limit;
     }
-    if (_objectOpening[id] case final pending?) {
-      pending.opener = opener ?? pending.opener;
-      return pending.result;
-    }
-    final open = {
-      for (final entry in _windows.values)
-        if (entry.object case final object?)
-          (entry.server, object.kind, object.key),
-      ..._objectOpening.keys,
-    };
-    if (open.length >= maxObjectWindows) return ObjectWindowOpenResult.limit;
     final pending = _objectOpening[id] = _ObjectOpen(opener);
     pending.result = _openObject(client, request, pending).whenComplete(() {
       if (identical(_objectOpening[id], pending)) _objectOpening.remove(id);
@@ -634,6 +655,7 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
     bool close = false,
   }) async {
     snapshot(binding);
+    if (_exit != null) throw const RaftApiException.staleScope();
     final entry = _windows[binding]!;
     if (entry.object == null || !isServerLocation(location)) {
       throw const FormatException();
@@ -643,7 +665,7 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
       throw StateError('Main window navigation is unavailable.');
     }
     await navigate(location);
-    if (!identical(_windows[binding], entry)) {
+    if (_exit != null || !identical(_windows[binding], entry)) {
       throw const RaftApiException.staleScope();
     }
     await focusPrimary();
@@ -699,7 +721,6 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
   void remove(String binding) {
     final entry = _windows.remove(binding);
     if (entry == null) return;
-    returnObjectWindowFocus(entry.opener);
     final peer = entry.peer, cache = entry.cache;
     if (peer == null && cache != null) {
       unawaited(
@@ -723,7 +744,9 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
       if (peer != null && !liveIds.contains(peer.id)) {
         final cache = entry.value.cache;
         _windows.remove(entry.key);
-        returnObjectWindowFocus(entry.value.opener);
+        unawaited(peer.detach().catchError((Object _) {}));
+        // Only a window the person or the system closed gives focus back.
+        if (entry.value.object != null) _focusReturn.closed(entry.value.opener);
         if (cache != null) {
           unawaited(
             cache.then<void>(
@@ -754,6 +777,7 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
     _retiredDrafts = Future.wait([_retiredDrafts, _drafts.retire()]);
     _epoch++;
     _objectOpening.clear();
+    _focusReturn.cancel();
     _revision = _credentialRevision = 0;
     _client = null;
     _onLogout = null;
@@ -772,6 +796,7 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
   @override
   Future<void> dispose() async {
     _disposed = true;
+    _onNavigate = null;
     _revoke();
     await releaseNative?.call();
   }
