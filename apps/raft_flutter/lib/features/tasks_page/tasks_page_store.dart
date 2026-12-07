@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
 import '../../data/resource_row_reconcile.dart' show rowDeepEquals;
+import '../../data/source_time_formatter.dart' show sourceTimeNow;
 import '../../data/task_board_reconcile.dart' show mergeTaskFields;
 import '../../data/workspace_controller.dart';
 import '../server_task_scope.dart';
@@ -108,7 +109,7 @@ class TasksPageStore extends ChangeNotifier {
     required this.viewerId,
     this.belongs,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? (() => sourceTimeNow());
 
   static final _stores = Expando<TasksPageStore>('tasks page store');
   static final _identities = Expando<String>('tasks page identity');

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/source_time_formatter.dart';
 import 'package:raft_flutter/features/tasks_page/tasks_page_model.dart';
 import 'package:raft_flutter/features/tasks_page/tasks_page_store.dart';
 
@@ -77,6 +78,18 @@ const counts = {
 };
 
 void main() {
+  test('without its own clock the store and its rules read the app clock', () {
+    final fixed = DateTime.utc(2026, 6, 18, 8);
+    sourceTimeNow = () => fixed;
+    addTearDown(() => sourceTimeNow = DateTime.now);
+    final store = storeOf(FakeApi());
+    addTearDown(store.dispose);
+    expect(store.newDoneSince(), recentDoneSince(fixed));
+    final old = task('t1', activityAt: '2026-06-14T08:00:00.000Z');
+    expect(isStaleTask(old), isTrue);
+    expect(isStaleTask(old, fixed.subtract(const Duration(days: 2))), isFalse);
+  });
+
   group('lane reads', () {
     test('first page, then the next by cursor, ids in server order', () async {
       final api = FakeApi();

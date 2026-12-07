@@ -12,6 +12,8 @@
 // Rows stay `Map<String, dynamic>`, the app's task row everywhere.
 import 'package:flutter/foundation.dart';
 
+import '../../data/source_time_formatter.dart' show sourceTimeNow;
+
 enum TasksPageTab { mine, all }
 
 enum TasksPageView { list, board }
@@ -63,7 +65,7 @@ const staleAfter = Duration(days: 3);
 /// The server takes a search this long at most (`q`).
 const taskSearchMaxLength = 200;
 
-String recentDoneSince([DateTime? now]) => (now ?? DateTime.now())
+String recentDoneSince([DateTime? now]) => (now ?? sourceTimeNow())
     .toUtc()
     .subtract(recentDoneWindow)
     .toIso8601String();
@@ -588,7 +590,7 @@ bool isStaleTask(Map<String, dynamic> task, [DateTime? now]) {
   }
   final at = DateTime.tryParse(taskActivityAt(task));
   if (at == null) return false;
-  return (now ?? DateTime.now()).difference(at) > staleAfter;
+  return (now ?? sourceTimeNow()).difference(at) > staleAfter;
 }
 
 /// Whether a task matches the search as the server reads it: every word in
