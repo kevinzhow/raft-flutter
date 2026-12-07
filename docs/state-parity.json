@@ -4211,6 +4211,50 @@
       ]
     },
     {
+      "id": "apps.mcp-app-detail",
+      "title": "MCP app detail, a member's Accounts section",
+      "webEntry": "packages/web/src/components/settings/mcpApps/McpAppMemberAccounts.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/mcp_app_detail.dart",
+      "states": [
+        {
+          "state": "loading",
+          "variant": "the app view is still being read",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "The whole page waits on GET /mcp/apps/:id (Web mounts McpAppMemberAccounts only from the loaded view), so the Accounts section has no loading state of its own: the card shows Loading until the view lands. mcp_app_member_detail_test holds the view open through the feature-flag answer."
+        },
+        {
+          "state": "empty",
+          "variant": "no agents of their own, and no account connected",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "\"You don't have agents of your own yet.\" with no Your accounts list, as Web renders `memberAccounts.noAgents` and drops the list while `connections` is empty. mcp_app_member_detail_test covers it, including 360x800 at text scale 1.0 and 3.1; no visual parity case captures this page yet."
+        },
+        {
+          "state": "error",
+          "variant": "a write on an account fails",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "The failure stays in the open confirmation (Web keeps it in the section banner); the account list is untouched. mcp_app_member_detail_test fails a Disconnect and asserts the dialog stays with its message."
+        },
+        {
+          "state": "partial",
+          "variant": "an account whose sign-in ran out",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "The Sign-in expired badge with \"You can sign in again\", and Sign in again in Edit's place (Web McpAccountRow's `signInVisible`). Rename, the per-account OAuth client form and the OAuth waiting banner are not ported: each needs the in-app OAuth flow this client does not have."
+        }
+      ]
+    },
+    {
       "id": "settings.mcp-editor",
       "title": "Managed MCP app editor",
       "webEntry": "packages/web/src/components/settings/mcpApps/McpAppEditor.tsx",
@@ -7812,10 +7856,13 @@
         "role": "entry_composition",
         "familyRefs": [
           "card",
-          "button"
+          "button",
+          "list_row",
+          "menu",
+          "dialog"
         ],
         "owner": "W45-10-06",
-        "reason": "Reads GET /mcp/apps/:id for the member's view."
+        "reason": "Reads GET /mcp/apps/:id for the member's view; Edit agents, Sign out and Disconnect write only after their dialog or confirmation, under the page identity the row was read with."
       },
       "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:McpAppDetail.createState": {
         "role": "entry_composition",
@@ -7830,7 +7877,65 @@
           "button"
         ],
         "owner": "W45-10-06",
-        "reason": "Composes RaftConnectedAppDetailCard: the head, the description, RaftMcpAppTools and Basic information."
+        "reason": "Composes RaftConnectedAppDetailCard: the head, the description, the Accounts section, RaftMcpAppTools and Basic information."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._accounts": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "button",
+          "list_row"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web McpAppMemberAccounts (McpAppDetail.tsx:246-253): the Accounts section's intro or admins-only line, Use my account, Your agents and Your accounts."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._group": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-06",
+        "reason": "One part of the Accounts section: its bold line, then its rows (Web's `section` with a text-subhead heading)."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._agentRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web McpAppMemberAccounts's Your agents row: the agent's avatar, its name and the account it uses now."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._accountRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "button",
+          "menu"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web McpAccountRow for the viewer's own account: the label and whose it is, the Sign-in expired Badge, the agents using it, then Edit or Sign in again and the ⋯ menu."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._editAgents": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Opens McpAccountAgentsDialog as a scoped form from an account row's Edit and toasts Saved."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._disconnect": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web's Disconnect confirmation (settings.mcpApp.accounts.disconnectTitle/Message); DELETE /mcp/connections/:id only on confirm."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._signOut": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-06",
+        "reason": "Web's Sign out confirmation for a personal account (settings.mcpApp.accounts.signOutPersonal); DELETE …/connections/:id/oauth only on confirm."
       },
       "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._information": {
         "role": "entry_composition",
@@ -57491,6 +57596,34 @@
         "mountStatus": "source_reviewed",
         "reason": "Mounted by WorkspaceSettings as the 'app-authorizations' destination in the On {server} group (not for a guest). Widget evidence only (app_authorizations_test.dart); no visual PASS is asserted."
       },
+      "surface:apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._editAgents": {
+        "owner": "W45-10-06",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "scopedRaftModal (form) mounts McpAccountAgentsDialog from an account row's Edit; mcp_app_member_detail_test opens it.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._editAgents",
+          "apps/raft_flutter/lib/features/mcp_account_agents_dialog.dart#class:McpAccountAgentsDialog"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._disconnect": {
+        "owner": "W45-10-06",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "ManagementState.confirm mounts the Disconnect confirmation from an account row's ⋯ menu; mcp_app_member_detail_test confirms, cancels and fails it.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._disconnect"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._signOut": {
+        "owner": "W45-10-06",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "ManagementState.confirm mounts a personal account's Sign out confirmation from its ⋯ menu; mcp_app_member_detail_test confirms it.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._signOut"
+        ]
+      },
       "surface:apps/raft_flutter/lib/features/app_authorizations.dart#method:_AppAuthorizationsState._editAgents": {
         "owner": "W45-10-03",
         "kind": "surface_factory",
@@ -58471,6 +58604,17 @@
         "declarationRefs": [],
         "mountStatus": "unresolved",
         "reason": "Existing lifecycle screen record; exact builder/family composition and current mounted state are not yet established."
+      },
+      "screen:apps.mcp-app-detail": {
+        "owner": "W45-10-06",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "apps.mcp-app-detail",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState.build",
+          "apps/raft_flutter/lib/features/mcp_app_detail.dart#method:_McpAppDetailState._accounts"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "An MCP App's read-only detail for a member, with the Accounts section; mounted by mcp_app_member_detail_test at desktop width and on a 360x800 phone at text scale 1.0 and 3.1. No visual parity case captures it yet."
       },
       "screen:messages.notification-activation": {
         "owner": "design-system alignment",
@@ -62465,6 +62609,12 @@
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Review the real entry and applicable theme/input/state dimensions; historical case names do not establish current visual coverage."
+      },
+      "screen:apps.mcp-app-detail:applicability": {
+        "entryId": "screen:apps.mcp-app-detail",
+        "applicability": "unknown",
+        "owner": "W45-10-06",
+        "reason": "The widget tests mount the page and its states; which theme/input dimensions a visual acceptance needs is not established yet."
       },
       "screen:messages.notification-activation:applicability": {
         "entryId": "screen:messages.notification-activation",
