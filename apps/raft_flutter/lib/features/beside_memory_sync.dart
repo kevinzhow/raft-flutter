@@ -77,12 +77,11 @@ class BesideCheckCancel {
 }
 
 /// Checks each open kind of a state; never throws.
-typedef BesideVisibilityCheck =
-    Future<BesideVisibilityAnswers> Function(
-      WorkspaceController w,
-      BesideState state,
-      BesideCheckCancel cancel,
-    );
+typedef BesideVisibilityCheck = Future<BesideVisibilityAnswers> Function(
+  WorkspaceController w,
+  BesideState state,
+  BesideCheckCancel cancel,
+);
 
 /// How long a request may take before its thing is left closed for this
 /// visit (Web `BESIDE_VISIBILITY_TIMEOUT_MS`).
@@ -292,14 +291,15 @@ class BesideMemorySync {
         ? kept.artifact
         : null;
     if (carried != null) named = named.without(const [BesideKind.artifact]);
-    final visit = _visit = _Visit(
-      page.key,
-      shown: kept.only(named.kinds),
-      held: kept.without(named.kinds),
-      heldFront: remembered?.front,
-    )
-      ..written = kept
-      ..carried = carried;
+    final visit = _visit =
+        _Visit(
+            page.key,
+            shown: kept.only(named.kinds),
+            held: kept.without(named.kinds),
+            heldFront: remembered?.front,
+          )
+          ..written = kept
+          ..carried = carried;
     _commit(page);
     // Back and Forward land on an entry that says what it showed; a window
     // widened from a narrower layout entered nothing.

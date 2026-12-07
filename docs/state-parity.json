@@ -43889,6 +43889,12 @@
         "owner": "Artifact viewer",
         "reason": "WP-ART1 Artifact viewer, cards and attachment save (Web v1.24); compositions of raft_ui parts, real-entry mapping stays with the viewer owner."
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-09-02 the host retargets the open Artifact to another version (the version remembered beside a conversation); state only, no rendering, real-entry mapping stays with the viewer owner."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_viewer_panels.dart#class:ArtifactFilesPanel": {
         "role": "unresolved",
         "familyRefs": [],

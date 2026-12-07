@@ -17867,7 +17867,7 @@
     },
     {
      "file": "apps/raft_flutter/lib/features/workspace_view.dart",
-     "needle": "BesideMemorySync.of(w).wide = wide"
+     "needle": "raftLayoutClassOf(context) == RaftLayoutClass.wide"
     }
    ],
    "justification": "",

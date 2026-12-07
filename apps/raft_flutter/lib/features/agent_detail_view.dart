@@ -340,6 +340,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         : visible.firstOrNull;
     changed(next == fallback ? null : agentTabQuery(next));
   }
+
   String get displayName => agentRowName(a);
   bool get external => a['external'] == true || a['runtime'] == 'external';
 
