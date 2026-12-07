@@ -109,7 +109,6 @@ void _closeMatchingSideThread(
       kind: RaftNavigationKind.replace,
     );
     w.closeThread(navigate: false);
-    w.notifyListeners();
   } else if (list ||
       here.route == RaftRoute.channel ||
       here.route == RaftRoute.dm) {
