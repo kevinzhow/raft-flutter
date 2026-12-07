@@ -6,41 +6,13 @@ import 'package:raft_client/raft_client.dart' show RaftApiException;
 import 'package:raft_ui/raft_ui.dart' show RaftUserError;
 
 import 'managed_mcp_apps.dart';
+import 'mcp_agent_accounts.dart';
 
-/// `shared` (the admins') or `personal` (a member's own). An older server
-/// sends no kind: shared.
-enum McpAccountKind {
-  shared,
-  personal;
-
-  static McpAccountKind parse(Object? value) =>
-      value == 'personal' ? personal : shared;
-}
-
-/// A person on an account (`McpUserRef`): who signed it in, whose own it is.
-class McpPerson {
-  const McpPerson({
-    required this.userId,
-    required this.departed,
-    this.displayName,
-  });
-
-  static McpPerson? parse(Object? value) => switch (value) {
-    {'userId': final String userId} => McpPerson(
-      userId: userId,
-      departed: value['departed'] == true,
-      displayName: value['displayName'] as String?,
-    ),
-    _ => null,
-  };
-
-  final String userId;
-  final bool departed;
-  final String? displayName;
-}
-
-/// One Agent on an account row (`McpAccountAgent`).
-typedef McpAccountRowAgent = ({String agentId, bool inExternalChannels});
+/// The account kind, a person on an account and one Agent on an account row
+/// live with the rest of the account domain (mcp_agent_accounts.dart) so the
+/// App view can parse them too; every caller still reads them from here.
+export 'mcp_agent_accounts.dart'
+    show McpAccountKind, McpAccountRowAgent, McpPerson;
 
 /// One account of `GET /mcp/accounts` (`McpAccountRow`).
 class McpAccount {
@@ -91,11 +63,7 @@ class McpAccount {
   bool get expired => status == 'needs_auth' || status == 'expired';
 
   /// The provider's label (an email, a workspace), else its name.
-  String labelOr(String unnamed) => switch ((label?.trim(), name?.trim())) {
-    (final String label, _) when label.isNotEmpty => label,
-    (_, final String name) when name.isNotEmpty => name,
-    _ => unnamed,
-  };
+  String labelOr(String unnamed) => mcpAccountLabel(label, name) ?? unnamed;
 }
 
 /// `GET /mcp/accounts`: `mine` for everyone; `shared` and other members'

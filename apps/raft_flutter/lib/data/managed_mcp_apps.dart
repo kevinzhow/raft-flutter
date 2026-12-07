@@ -2,6 +2,8 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart'
     show RaftMcpHealth, RaftMcpAppTool, RaftMcpToolKind, RaftUserError;
 
+import 'mcp_agent_accounts.dart';
+
 typedef McpJson = Map<String, dynamic>;
 
 McpJson mcpObject(Object? value) =>
@@ -39,6 +41,7 @@ class ManagedMcpApp {
       connections = mcpRows(json['connections'])
           .map(McpConnection.new)
           .toList(),
+      myAgents = McpMyAgent.parse(json['myAgents']),
       canManage = mcpObject(json['viewer'])['canManage'] == true,
       personalAccounts = json['personalAccounts'] == true,
       membersCanConnect = json['membersCanConnect'] == true;
@@ -46,6 +49,10 @@ class ManagedMcpApp {
   final String id;
   final McpJson profile, server, source, agents;
   final List<McpConnection> connections;
+
+  /// Each of the viewer's own Agents and the account it uses for this App
+  /// now (`myAgents`); empty on a server older than the field.
+  final List<McpMyAgent> myAgents;
   final bool canManage;
 
   /// The Server's MCP App accounts are on (`mcp_personal_accounts`).
@@ -102,6 +109,16 @@ class McpConnection {
       headerNames = (json['headerNames'] as List? ?? const [])
           .whereType<String>()
           .toList(),
+      kind = McpAccountKind.parse(json['ownerKind']),
+      owner = McpPerson.parse(json['owner']),
+      agents = [
+        for (final agent in mcpRows(json['agents']))
+          if (agent['agentId'] case final String id)
+            (
+              agentId: id,
+              inExternalChannels: agent['inExternalChannels'] == true,
+            ),
+      ],
       status = json['status'] as String? ?? '';
 
   final String id, status;
@@ -112,6 +129,33 @@ class McpConnection {
   final String? name, account, lastError;
   final bool isDefault, hasClient;
   final McpAuthKind auth;
+
+  /// The admins' account or a member's own (`ownerKind`).
+  final McpAccountKind kind;
+
+  /// A personal account's owner; null for a team one.
+  final McpPerson? owner;
+
+  /// The Agents it is given (personal) or pinned to it (shared), of those
+  /// the viewer can find; empty on a server older than the field.
+  final List<McpAccountRowAgent> agents;
+
+  /// Whose account it is, as the Accounts section's second line says it
+  /// (`McpAccountRow`'s `who`).
+  McpAccountWho who(String? viewerUserId) => mcpAccountWho(
+    kind: kind,
+    ownerUserId: owner?.userId,
+    viewerUserId: viewerUserId,
+  );
+
+  /// How that line names the owner (`mcpAccountOwnerName`).
+  McpAccountOwner get ownerName => mcpConnectionOwner(owner);
+
+  /// The provider's label (an email, a workspace), else its name.
+  String? get label => mcpAccountLabel(account, name);
+
+  /// The sign-in ran out or was never finished (`accountRowExpired`).
+  bool get expired => status == 'needs_auth' || status == 'expired';
 
   String get statusLabel => switch (status) {
     'ready' => 'Ready',
