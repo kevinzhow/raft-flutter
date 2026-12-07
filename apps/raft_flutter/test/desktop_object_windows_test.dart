@@ -1,14 +1,22 @@
-// Object windows (Web 1.45 objectWindowFocusWiring.ts restoreOpenerFocus):
-// focus return to the opener in the primary window and its navigation hook.
+// Object windows (Web 1.45 objectWindowFocusWiring.ts restoreOpenerFocus,
+// chatObjectWindowFlag.ts): focus return to the opener in the primary window
+// and the chat_object_window_v0 gate.
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart' show RaftClient;
+import 'package:raft_flutter/data/device_preferences.dart';
+import 'package:raft_flutter/features/chat_object_window_flag.dart';
 import 'package:raft_flutter/platform/app_services.dart';
 import 'package:raft_flutter/platform/desktop_object_windows.dart';
 import 'package:raft_flutter/platform/desktop_windows.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_global_server_selector_test.dart' show RootCache;
+import 'desktop_server_windows_test.dart' show WindowsFixture;
 import 'desktop_window_broker_test.dart' show Peer, chat, owner, peerBroker;
+import 'message_presentation_test.dart' show fixture;
 
 void main() {
   // FocusManager parks a window's focus while it is inactive only on desktop.
@@ -184,4 +192,51 @@ void main() {
       await t.pumpWidget(const SizedBox());
     },
   );
+
+  group('chat_object_window_v0', () {
+    setUp(() async {
+      DevicePreferences.reset();
+      SharedPreferences.setMockInitialValues({});
+      DevicePreferences.adopt(await SharedPreferences.getInstance());
+    });
+    tearDown(DevicePreferences.reset);
+
+    test('is off by default and object windows are available only from the primary desktop window with it on', () async {
+      final (w, api) = await fixture('owner');
+      addTearDown(w.dispose);
+      final answer = Completer<dynamic>();
+      final asked = <Object?>[];
+      api.routes['POST /feature-flags/evaluate'] = (o) {
+        asked.add(o.data);
+        return answer.future;
+      };
+      // No desktop windows, or windows that are not the primary broker (a
+      // child engine's): never available, and the flag is never asked.
+      expect(chatObjectWindowsAvailable(null, w), isFalse);
+      expect(chatObjectWindowsAvailable(WindowsFixture(), w), isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(asked, isEmpty);
+      final broker = DesktopSessionBroker(
+        createWindow: (_, _, _) => throw UnimplementedError(),
+        focusPrimary: () async {},
+      );
+      addTearDown(broker.dispose);
+      // Off while the server has not answered.
+      expect(chatObjectWindowsAvailable(broker, w), isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(asked, hasLength(1));
+      expect((asked.single as Map)['keys'], ['chat_object_window_v0']);
+      answer.complete({
+        'evaluations': [
+          {'key': 'chat_object_window_v0', 'enabled': true},
+        ],
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(ChatObjectWindowFlag.of(w).enabled, isTrue);
+      expect(chatObjectWindowsAvailable(broker, w), isTrue);
+      expect(chatObjectWindowsAvailable(WindowsFixture(), w), isFalse);
+      ChatObjectWindowFlag.of(w).debugSetEnabled(false);
+      expect(chatObjectWindowsAvailable(broker, w), isFalse);
+    });
+  });
 }

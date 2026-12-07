@@ -147,6 +147,10 @@ abstract final class RaftFeatureFlags {
   /// serverFeatureFlags.ts:78.
   static const personalAssistant = 'personal_assistant';
 
+  /// Web v1.45 serverFeatureFlags.ts:93. Chat and Thread object windows
+  /// on desktop (server scoped, default off).
+  static const chatObjectWindow = 'chat_object_window_v0';
+
   /// serverFeatureFlags.ts:96.
   static const deepLinks = 'deep_links_v1';
 
