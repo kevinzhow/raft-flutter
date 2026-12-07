@@ -26,6 +26,9 @@ class LiveUnread {
 /// `POST /feature-flags/evaluate` key of Web step 3a (server-scoped, default off).
 const inboxReadInplaceFlagKey = 'inbox_read_inplace_v1';
 
+/// Web step 2, server-scoped and off before evaluation.
+const inboxRowPositionFlagKey = 'inbox_row_position_v1';
+
 /// The unread fields a live message moves on a row.
 const inPlaceUnreadKeys = [
   'unreadCount',

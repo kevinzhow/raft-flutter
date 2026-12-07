@@ -150,6 +150,7 @@ void main() {
   test('retired and unrequested keys in the answer change nothing', () async {
     expect(ActivityRolloutFlags.keys, [
       ActivityRolloutFlags.inboxReadInplaceKey,
+      'inbox_row_position_v1',
     ]);
     expect(_flag, ActivityRolloutFlags.inboxReadInplaceKey);
     client.pending.single.complete({

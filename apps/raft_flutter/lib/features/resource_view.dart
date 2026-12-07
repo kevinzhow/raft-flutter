@@ -1217,6 +1217,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   void refilterRows(Set<String> lost) {
     if (lost.isEmpty) return;
     bool keep(Map row) => !rowChannelIds(row).any(lost.contains);
+    if (activityPage) activityUnreadSnapshots.dropWhere((row) => !keep(row));
     rows = rows.where(keep).toList();
     for (final MapEntry(key: view, value: window)
         in viewWindows.entries.toList()) {
@@ -1755,7 +1756,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   /// A scope's rows are the server's pick (pins, saves): live facts reach them
   /// through the reconcile that follows, not by inserting rows here.
   bool get activityRowsLive =>
-      widget.section == 'activity' && globalInbox && rows.isNotEmpty;
+      activityPage && globalInbox && (rows.isNotEmpty || filter == 'unread');
 
   /// Apply live Activity facts before the canonical reconcile.
   void patchActivity(RaftEvent event) {
@@ -1830,18 +1831,34 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       _authorityCache.activityMuted(row, channels: w.channels, dms: w.dms);
 
   void advanceActivity(Map message) {
-    final next = ActivityRowWindow.from(rows).advance(
+    final window = ActivityRowWindow.from(rows), inbox = sharedInbox;
+    final live = inbox?.liveUnreadOf(message);
+    final listed = window.advance(
       message,
       muted: activityMuted,
       newestFirst: advanced.direction != 'asc',
-      live: sharedInbox?.liveUnreadOf(message),
+      live: live,
     );
+    final next =
+        listed ??
+        ActivityUnreadScope.of(w).revive(
+          window,
+          message,
+          inbox,
+          live: live,
+          view: rowsView == listView ? rowsView : null,
+          serverId: w.server?.id,
+        );
     if (next == null) return;
     final key = next.key, frontier = activityFrontier(next.row);
     if (key != null && frontier != null) {
       activityLocalFrontiers[key] = frontier;
     }
     setState(() {
+      if (listed == null) {
+        activityUnreadSnapshots.forgetUnreadAgain([next.row]);
+        if (totalCount != null) totalCount = totalCount! + 1;
+      }
       totalUnreadCount = totalUnreadCount == null
           ? null
           : totalUnreadCount! + next.delta;

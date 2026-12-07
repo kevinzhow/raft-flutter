@@ -291,12 +291,32 @@ class ActivityUnreadSnapshotStore {
 
   /// The snapshot's copy of the row [key] when it is kept (the store no
   /// longer lists it).
-  Map<String, dynamic>? keptRow(String key) {
+  Map<String, dynamic>? keptRow(String key, {String? list, int? visit}) {
     final snapshot = _snapshot;
-    if (snapshot == null || !snapshot.kept.contains(key)) return null;
+    if (snapshot == null ||
+        list != null && snapshot.list != list ||
+        visit != null && snapshot.visit != visit ||
+        !snapshot.kept.contains(key)) {
+      return null;
+    }
     return snapshot.rows
         .where((row) => activityItemKey(row) == key)
         .firstOrNull;
+  }
+
+  /// The retained read conversation a live message may bring back into Unread.
+  Map<String, dynamic>? keptConversation(
+    Object? scopeId, {
+    required String? serverId,
+    required int visit,
+  }) {
+    if (scopeId is! String) return null;
+    final list = listKey(serverId: serverId, filter: 'unread');
+    for (final kind in const ['channel', 'dm', 'thread']) {
+      final row = keptRow('$kind:$scopeId', list: list, visit: visit);
+      if (row != null) return row;
+    }
+    return null;
   }
 
   /// Where to put the row [key] among [items] so it stays where the list

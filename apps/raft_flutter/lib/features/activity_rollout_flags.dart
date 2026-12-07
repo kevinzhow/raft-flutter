@@ -1,10 +1,11 @@
-import '../data/inbox_in_place_unread.dart' show inboxReadInplaceFlagKey;
+import '../data/inbox_in_place_unread.dart'
+    show inboxReadInplaceFlagKey, inboxRowPositionFlagKey;
 import '../data/workspace_controller.dart';
 import 'server_rollout_flags.dart';
 
 /// The Web flags that gate Activity (`serverFeatureFlags.ts`): the Activity
-/// conversation list and (v1.24) `inbox_read_inplace_v1`, the in-place
-/// persisted read. Both default off until evaluated. A missing or
+/// in-place persisted read and the targeted row reconciliation. They
+/// default off until evaluated. A missing or
 /// invalid evaluation keeps the last accepted value instead of turning it off.
 ///
 /// Web 1.24 no longer reads the other two this class evaluated:
@@ -33,7 +34,7 @@ class ActivityRolloutFlags extends ServerRolloutFlags {
   static ActivityRolloutFlags? peek(WorkspaceController w) => _owners[w];
 
   static const inboxReadInplaceKey = inboxReadInplaceFlagKey;
-  static const keys = [inboxReadInplaceKey];
+  static const keys = [inboxReadInplaceKey, inboxRowPositionFlagKey];
 
   @override
   void onAccepted(Map<String, bool> accepted, {required bool changed}) {
