@@ -25,6 +25,17 @@ Future<void> openRaftPermalink(
   ].where((c) => c.id == permalink.channelId).firstOrNull;
   final parent = permalink.threadParentMessageId;
   if (parent != null) {
+    // An object window sends another conversation's thread to the main
+    // window whole, before anything of it is selected here.
+    if (w.channel?.id != permalink.channelId &&
+        w.navigation.redirectsConversation(
+          permalink.channelId,
+          dm: permalink.isDm,
+          thread: '${permalink.channelId}:$parent',
+          messageId: permalink.messageId,
+        )) {
+      return;
+    }
     if (selectChannelRoute) {
       final generation = w.client.generation;
       final selecting = w.jumpToMessage(permalink.channelId, null);

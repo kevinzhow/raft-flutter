@@ -2,6 +2,7 @@ import 'package:raft_client/raft_client.dart';
 
 import '../data/raft_location.dart';
 import '../data/workspace_controller.dart';
+import '../features/agent_lounge.dart' show isLoungeChannel, loungeAgentName;
 import 'desktop_object_windows.dart';
 
 /// Web `genericAppDocumentTitle`: the title outside a workspace.
@@ -71,11 +72,14 @@ String workspaceWindowTitle(
   }
 
   if (object?.kind == ObjectWindowKind.chat) {
-    final conversation =
-        label(object!.key) ??
-        (w.channel?.id == object.key
-            ? windowTitleChannelLabel(w.channel)
-            : null);
+    final channel =
+        conversations.where((c) => c.id == object!.key).firstOrNull ??
+        (w.channel?.id == object!.key ? w.channel : null);
+    // A Lounge is named after its agent (Web useLoungeTitle), never by its
+    // `<agent>-lounge` channel name.
+    final conversation = isLoungeChannel(channel)
+        ? "${loungeAgentName(w, channel!)}'s Lounge"
+        : windowTitleChannelLabel(channel);
     if (conversation != null) {
       return chatWindowTitle(conversation, server.string('name'));
     }

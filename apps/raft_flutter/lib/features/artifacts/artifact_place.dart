@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../../data/raft_location.dart';
 import '../../data/workspace_controller.dart';
 import '../../platform/system_bars.dart';
 import '../channel_artifact_place.dart';
@@ -57,12 +58,28 @@ final List<(ArtifactPlace, ArtifactPlaceOpener)> artifactPlaces = [
 ];
 
 /// Opens the Artifact [target] names where [context] is ([artifactPlaces]).
+/// An object window has no place of its own for one (Web
+/// ChatWindowRightColumn): it opens beside the conversation in the main
+/// window.
 Future<void> openWorkspaceArtifact(
   BuildContext context,
   WorkspaceController w,
   ArtifactLinkTarget target, {
   ArtifactCard? seed,
 }) {
+  final conversation = w.navigation.objectWindow
+      ? ChannelSideCards.conversation(w)
+      : null;
+  if (conversation != null &&
+      w.navigation.redirects(
+        RaftLocation.at(
+          serverSlug: w.location.serverSlug,
+          route: conversation.type == 'dm' ? RaftRoute.dm : RaftRoute.channel,
+          entityId: conversation.id,
+        ).withQuery(artifactSlotQuery(target)),
+      )) {
+    return Future<void>.value();
+  }
   for (final (_, open) in artifactPlaces) {
     if (open(context, w, target, seed)) return Future<void>.value();
   }
@@ -83,17 +100,28 @@ bool _channelColumn(
       RaftAdaptiveWorkspace.compactOf(context) && !desktopBrowserAvailable(w)) {
     return false;
   }
+  showArtifactBesideConversation(w, channel.id, target, seed: seed);
+  return true;
+}
+
+/// Shows [target] in the column beside [conversation], in front of its
+/// built-in browser; focus goes back to what has it now when it closes.
+void showArtifactBesideConversation(
+  WorkspaceController w,
+  String conversation,
+  ArtifactLinkTarget target, {
+  ArtifactCard? seed,
+}) {
   final opener = FocusManager.instance.primaryFocus;
-  WebPreviewStore.of(w).browserTabs.park(channel.id);
+  WebPreviewStore.of(w).browserTabs.park(conversation);
   ChannelArtifactPlace.of(w).show(
-    channel.id,
+    conversation,
     target,
     seed: seed,
     returnFocus: () {
       if (opener?.context != null) opener?.requestFocus();
     },
   );
-  return true;
 }
 
 /// Web: the slot opens at once; with Artifacts off it shows nothing.

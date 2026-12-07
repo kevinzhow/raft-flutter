@@ -12,6 +12,7 @@ import '../platform/desktop_object_windows.dart';
 import '../platform/app_window.dart';
 import 'app_root_router.dart';
 import 'app_theme.dart';
+import 'chat_object_window.dart' show showObjectWindowLocation;
 import 'workspace_host_scope.dart';
 import '../platform/desktop_title_bar.dart';
 import '../platform/keyboard_inset_guard.dart';
@@ -115,8 +116,12 @@ Widget buildRaftApplication({
             cache: cache,
             navigatorKey: router.navigatorKey,
             // An object window shows its own-app links here
-            // (desktop_object_windows.dart).
-            onNavigate: openLocation,
+            // (desktop_object_windows.dart, chat_object_window.dart).
+            onNavigate: (location) => showObjectWindowLocation(
+              location,
+              workspace: () => workspace,
+              open: openLocation,
+            ),
             child: buildAppViewport(
               screenshotKey: screenshotKey,
               workspace: workspace,

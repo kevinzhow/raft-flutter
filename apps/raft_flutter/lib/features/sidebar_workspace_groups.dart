@@ -32,7 +32,11 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
         )
         ? (channel, agent, opener) => channel == null
               ? chooseSidebarAgent(agent, null, inWindow: true, opener: opener)
-              : openInChatWindow(channel, null, opener: opener)
+              : openInChatWindow(
+                  channel,
+                  () => chooseChannel(channel),
+                  opener: opener,
+                )
         : null,
   );
 

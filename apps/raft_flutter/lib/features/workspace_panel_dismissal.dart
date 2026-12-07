@@ -75,6 +75,8 @@ extension _WorkspacePanelDismissal on _WorkspaceViewState {
       }
       if (fromEscape) return;
     }
+    // A chat window's conversation is all it shows: nothing to go back to.
+    if (chatWindow != null) return;
     final previous = w.location;
     wide ? w.navigation.back() : backMobilePage(w.navigation);
     pendingDesktopSelection = false;

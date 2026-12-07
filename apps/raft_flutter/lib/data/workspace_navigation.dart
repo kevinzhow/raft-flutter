@@ -87,12 +87,18 @@ class WorkspaceNavigation {
 
   bool redirects(RaftLocation next) => redirect?.call(next) ?? false;
 
-  /// [redirects] for opening the conversation [channelId] (at [messageId]),
-  /// asked before anything of it is selected.
+  /// This workspace is an object window's ([redirect]): it keeps nothing of
+  /// the main window's beside its object (no beside memory, no web page).
+  bool get objectWindow => redirect != null;
+
+  /// [redirects] for opening the conversation [channelId] (at [messageId],
+  /// or its [thread] focused on [messageId]), asked before anything of it is
+  /// selected.
   bool redirectsConversation(
     String channelId, {
     bool dm = false,
     String? messageId,
+    String? thread,
   }) =>
       redirect != null &&
       redirects(switch (locationForSection(
@@ -101,8 +107,8 @@ class WorkspaceNavigation {
         channelId: channelId,
         dm: dm,
       )) {
-        final at when messageId == null => at,
-        final at => at.withQuery({'msg': messageId}),
+        final at when messageId == null && thread == null => at,
+        final at => at.withQuery({'thread': thread, 'msg': messageId}),
       });
 
   static bool taskOnlyTransition(RaftLocation from, RaftLocation to) =>
