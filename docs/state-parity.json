@@ -6677,6 +6677,41 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/received_quote_prose.dart#function:receivedQuoteProse": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation timeline",
+        "reason": "Mounts the shared quote chip for a verified quote in the conversation body."
+      },
+      "apps/raft_flutter/lib/features/received_quote_prose.dart#function:_quotedAvatar": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation timeline",
+        "reason": "Uses the shared miniature avatar for the loaded sender of a verified quote."
+      },
+      "apps/raft_flutter/lib/features/received_quote_prose.dart#function:_jump": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation timeline",
+        "reason": "Shows feedback from the quote action through the shared toast host."
+      },
+      "packages/raft_ui/lib/src/composer_quote_chip.dart#local-function:CLASS:RaftComposerQuoteChip/METHOD:build/FUNCTION:<anonymous>/FUNCTION:frame": {
+        "role": "internal_part",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation composer",
+        "reason": "Applies the shared chip surface and interactions in the composer and message body.",
+        "delegatesTo": [
+          "packages/raft_ui/lib/src/composer_quote_chip.dart#class:RaftComposerQuoteChip"
+        ]
+      },
       "apps/raft_flutter/lib/features/rail_place_drag.dart#method:_RailPlaceDragLayerState.didUpdateWidget": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -58134,6 +58169,15 @@
       }
     },
     "entries": {
+      "surface:apps/raft_flutter/lib/features/received_quote_prose.dart#function:_jump": {
+        "owner": "conversation timeline",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/received_quote_prose.dart#function:_jump"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "The joined channel quote action reports an unavailable source through the existing toast host."
+      },
       "screen:shell.rail-places": {
         "owner": "W45-09-03",
         "kind": "route_or_panel_candidate",

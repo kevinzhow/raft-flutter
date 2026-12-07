@@ -2039,7 +2039,31 @@
     }
    ],
    "justification": "Channel quotes support insertion at the caret, whole-message actions, draft restoration, reply slots and retries through the normal message submission path.",
-   "impact": "Quote jumps, other composer hosts and some quote keyboard interactions need separate alignment.",
+   "impact": "Composer quote jumps, other composer hosts and some quote keyboard interactions need separate alignment.",
+   "size": "M"
+  },
+  {
+   "kind": "ui",
+   "id": "ui:messages.received-quote-jump",
+   "area": "messages",
+   "capability": "Open the original message from a received quote chip",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/web/src/components/message/QuoteReplyPreview.tsx",
+   "gate": "Joined channel with a whole-message quote verified by its fresh tail response",
+   "flutterEntry": "received_quote_prose.dart renders a chip and received_message_quote.dart reveals the original with its canonical ID",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/received_quote_prose.dart",
+     "needle": "Widget? receivedQuoteProse"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/received_message_quote.dart",
+     "needle": "Future<ReceivedQuoteJump> jumpToReceivedQuote"
+    }
+   ],
+   "justification": "The current channel window exposes whole-message quotes backed by the server response. The action reveals the original message and handles unavailable targets in the same channel.",
+   "impact": "Partial quotes, DM, thread and task hosts, older and live arrivals, hydration, and trace IDs need separate alignment. Avatars require a source message already known to the window.",
    "size": "M"
   },
   {

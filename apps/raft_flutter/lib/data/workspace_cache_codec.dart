@@ -96,6 +96,7 @@ dynamic _cacheSafe(dynamic value, {String? key}) {
           'signedUrl',
           'downloadUrl',
           'uploadUrl',
+          'resolvedQuotes',
         }.contains(e.key))
           e.key.toString(): _cacheSafe(e.value, key: e.key.toString()),
     };

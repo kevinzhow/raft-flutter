@@ -10,6 +10,7 @@ import 'message_history_verification.dart';
 import 'message_history_memory.dart';
 import 'history_snapshot_writes.dart';
 import 'message_window_snapshot.dart';
+import 'received_message_quote.dart';
 import 'workspace_cache.dart';
 import 'workspace_message_host.dart';
 import 'workspace_message_windows.dart';
@@ -171,6 +172,7 @@ class MessageHistoryPages {
     String id,
     String target, {
     bool thread = false,
+    bool receivedQuote = false,
   }) async {
     final w = host.messageDomain;
     opened(w, id).ignore();
@@ -185,22 +187,52 @@ class MessageHistoryPages {
       ),
       current: () => request.current && w.device.writable,
       held: () => w.ledger.messages(id),
-      ticket: w.messageHistoryTicket(
-        thread ? w.threadParentChannelId ?? id : id,
-      ),
+      ticket: receivedQuote
+          ? (w.messageHistoryTicket(id), 'received quote')
+          : w.messageHistoryTicket(thread ? w.threadParentChannelId ?? id : id),
+      localFirst: !receivedQuote,
       focused: true,
       target: target,
-      remote: () => RaftClient.runRevalidating(
-        () => w.transport.client.messageContext(id, target),
-      ),
+      remote: receivedQuote
+          ? () async => Map<String, dynamic>.from(
+              await RaftClient.runFresh<Future<dynamic>>(
+                () => w.transport.client.get(
+                  '/messages/context/$target',
+                  query: {'channelId': id},
+                ),
+              ),
+            )
+          : () => RaftClient.runRevalidating(
+              () => w.transport.client.messageContext(id, target),
+            ),
     );
   }
 
-  static Future<Map<String, dynamic>> readTail(
+  /// Admits the tail to the window and installs viewer data only on the
+  /// recorded canonical row. The device cache receives the ordinary page.
+  static Future<void> acceptTail(
     WorkspaceMessageHost host,
     MessageWindowRequest request,
     String id,
-  ) => read(host, request, id, revalidate: true);
+    void Function(Map<String, dynamic> page) accept,
+  ) async {
+    final w = host.messageDomain;
+    final authority = receivedQuoteAuthority(w, id);
+    final projection = authority == null ? null : ReceivedQuoteTail(id);
+    final fresh = await read(
+      host,
+      request,
+      id,
+      revalidate: true,
+      captureFreshResponse: projection?.capture,
+    );
+    if (!request.current) return;
+    accept(fresh);
+    final recorded = await record(host, request, fresh);
+    if (recorded && request.current && authority != null) {
+      projection!.admit(w, authority, fresh);
+    }
+  }
 
   static Future<Map<String, dynamic>> read(
     WorkspaceMessageHost host,
@@ -214,6 +246,7 @@ class MessageHistoryPages {
     bool gap = false,
     bool revalidate = false,
     Future<Map<String, dynamic>> Function()? remote,
+    Map<String, dynamic> Function(Map<String, dynamic>)? captureFreshResponse,
   }) async {
     final w = host.messageDomain;
     if (before == null && after == null) opened(w, id).ignore();
@@ -223,6 +256,23 @@ class MessageHistoryPages {
       before: before,
       after: after,
       limit: limit,
+    );
+    final channel = w.presentation.channel?.id == id
+        ? w.presentation.channel
+        : w.channels.channels.where((channel) => channel.id == id).firstOrNull;
+    // A joined-channel prefetch and its foreground reader can share a wire
+    // response. Neither may borrow the client's settled response cache.
+    final sharedFreshTail =
+        w.source == null &&
+        channel?.joined == true &&
+        channel?.type == 'channel' &&
+        !thread &&
+        before == null &&
+        after == null &&
+        !gap &&
+        remote == null;
+    final ticket = w.messageHistoryTicket(
+      thread ? w.threadParentChannelId ?? id : id,
     );
     return load(
       cache: w.device.cache,
@@ -237,7 +287,7 @@ class MessageHistoryPages {
       remote:
           remote ??
           () {
-            if (gap) return RaftClient.runFresh(readRemote);
+            if (sharedFreshTail || gap) return RaftClient.runFresh(readRemote);
             return revalidate
                 ? RaftClient.runRevalidating(readRemote)
                 : readRemote();
@@ -248,9 +298,8 @@ class MessageHistoryPages {
       // Explicit gap repair verifies the missing interval with the server;
       // returning the same local page would leave its proof unchanged.
       localFirst: localFirst && !gap,
-      ticket: w.messageHistoryTicket(
-        thread ? w.threadParentChannelId ?? id : id,
-      ),
+      ticket: sharedFreshTail ? (ticket, 'fresh channel tail') : ticket,
+      captureFreshResponse: sharedFreshTail ? captureFreshResponse : null,
       reason: gap || remote != null ? HistoryReadReason.gap : null,
     );
   }
@@ -456,22 +505,29 @@ class MessageHistoryPages {
     Object? ticket,
     HistoryReadReason? reason,
     int retiredAttempts = 0,
+    Map<String, dynamic> Function(Map<String, dynamic>)? captureFreshResponse,
   }) async {
     final device = storage(cache);
-    if (device == null || scope == null) return remote();
+    Map<String, dynamic> project(Map<String, dynamic> page) =>
+        current() && captureFreshResponse != null
+        ? captureFreshResponse(page)
+        : takeReceivedQuotes(page);
+    if (device == null || scope == null) return project(await remote());
     final queryKey = historyQueryKey(
       before: before,
       after: after,
       limit: limit,
       target: target,
     );
-    Future<Map<String, dynamic>> wire() => device.reads.fetch(
-      historyReadKey(scope, ticket ?? scope.authority, queryKey),
-      reason ??
-          (before != null || after != null || focused
-              ? HistoryReadReason.missing
-              : HistoryReadReason.tail),
-      remote,
+    Future<Map<String, dynamic>> wire() async => project(
+      await device.reads.fetch(
+        historyReadKey(scope, ticket ?? scope.authority, queryKey),
+        reason ??
+            (before != null || after != null || focused
+                ? HistoryReadReason.missing
+                : HistoryReadReason.tail),
+        remote,
+      ),
     );
     Future<DateTime?> verified(DateTime? fallback) async {
       try {
@@ -589,6 +645,7 @@ class MessageHistoryPages {
         ticket: ticket,
         reason: HistoryReadReason.evicted,
         retiredAttempts: retiredAttempts + 1,
+        captureFreshResponse: captureFreshResponse,
       );
     } catch (_) {
       merged = raw;

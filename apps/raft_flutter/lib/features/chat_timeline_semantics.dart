@@ -93,6 +93,8 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
     navigation: ChatNavigationScope.maybeOf(context),
     message: message,
     unavailablePermalink: unavailablePermalink,
+    allowReceivedQuotes:
+        presentationActive && !widget.thread && w.section == 'chat',
     content: content,
     taskByNumber: taskProjection.taskByNumber,
     onExternalLink: link,

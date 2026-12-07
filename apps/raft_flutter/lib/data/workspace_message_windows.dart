@@ -181,8 +181,11 @@ class WorkspaceMessageWindows {
   Iterable<ConversationWindowSnapshot> get retainedSnapshots =>
       _windows.values.map((window) => window.snapshot);
   // Canonical row versions are replaced, never mutated. Each keeps one wrapper.
-  RaftMessage presented(Map<String, dynamic> row) =>
-      _presentedRows[row] ??= RaftMessage(row);
+  RaftMessage presented(Map<String, dynamic> row, [RaftMessage? prepared]) {
+    if (prepared == null) return _presentedRows[row] ??= RaftMessage(row);
+    _dirty(prepared.channelId);
+    return _presentedRows[row] = prepared;
+  }
 
   void rememberWindow(
     MessageWindowRequest request,
@@ -231,10 +234,9 @@ class WorkspaceMessageWindows {
     if (_admits(visit.request)) _pendingContext = visit;
   }
 
-  String? get pendingContextChannelId =>
-      _pendingContext?.request.current == true
-      ? _pendingContext!.channelId
-      : null;
+  PendingMessageContext? get activeContextVisit =>
+      _pendingContext?.request.current == true ? _pendingContext : null;
+  String? get pendingContextChannelId => activeContextVisit?.channelId;
   bool get contextRetainsRows => _pendingContext?.retainRows ?? false;
   void finishContextVisit(MessageWindowRequest request) {
     if (identical(request, liveWindowWrite) ||
@@ -396,9 +398,7 @@ class WorkspaceMessageWindows {
     List<RaftMessage> rows,
     String? scope, {
     bool context = false,
-  }) => context || scope == null
-      ? rows
-      : sends.project(rows, scope).map((row) => presented(row.json)).toList();
+  }) => context || scope == null ? rows : sends.project(rows, scope);
 
   ConversationWindowSnapshot _read(ConversationWindowScope scope) {
     if (layout(scope).$1) return presentation(scope.parentMessageId != null);

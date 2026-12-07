@@ -215,6 +215,7 @@ export 'src/message_list_end_fade.dart';
 export 'src/system_message.dart';
 
 export 'src/composer_recipe.dart';
+export 'src/composer_quote_chip.dart';
 export 'src/tap_slop.dart' show RaftTapSlopHost;
 export 'src/composer_attachments.dart';
 export 'src/composer_recoverable_uploads.dart';

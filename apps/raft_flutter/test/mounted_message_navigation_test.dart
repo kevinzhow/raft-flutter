@@ -115,6 +115,253 @@ Future<void> pageFrames(
 }
 
 void main() {
+  for (final initialStatus in [
+    'open',
+    'loaded',
+    'missing',
+    'denied',
+    'foreign',
+    'thread',
+    'stale',
+    'stale server',
+    'wide thread',
+  ]) {
+    final available = initialStatus == 'open' || initialStatus == 'wide thread';
+
+    testWidgets(
+      switch (initialStatus) {
+        'open' => 'verified channel quote opens its original message',
+        'wide thread' => 'channel quote preserves the mounted wide thread',
+        _ => 'mounted quote handles $initialStatus source',
+      },
+      (t) async {
+        final (w, api) = await pageFixture(t);
+        const quoted = '0b0b0b0b-0000-4000-8000-000000000002';
+        const carrier = 'aaaaaaaa-0000-4000-8000-000000000003';
+        const excerpt = 'Release gates are green';
+        var includeQuote = true;
+        var status = initialStatus;
+        final delayed = Completer<Map<String, dynamic>>();
+        final held = status.startsWith('stale');
+        final next = RaftChannel({'id': 'c2', 'name': 'two', 'joined': true});
+        w.channels = [...w.channels, next];
+        api.routes['GET /messages/channel/c2'] = (_) => {
+          'messages': [row('second', 'c2', 1)],
+        };
+        api.routes['GET /announcements/active'] = (_) => {'announcements': []};
+        api.routes['GET /messages/channel/c1'] = (_) => {
+          if (status == 'wide thread')
+            'threadSummariesByParentMessageId': {
+              carrier: {'replyCount': 1},
+            },
+          'messages': [
+            if (status == 'loaded')
+              {...row(quoted, 'c1', 2), 'content': excerpt},
+            {
+              ...row(carrier, 'c1', 3),
+              'content': '> $excerpt\n> msg=0b0b0b0b\n\nShip today.',
+              if (includeQuote)
+                'resolvedQuotes': {
+                  '0': {
+                    'messageId': quoted,
+                    'shortId': '0b0b0b0b',
+                    'author': {'name': 'Bob', 'type': 'user'},
+                    'createdAt': '2026-11-20T10:42:00.000Z',
+                    'isPartial': false,
+                  },
+                },
+            },
+          ],
+        };
+        api.routes['GET /channels/c1/threads/$carrier'] = (_) => {
+          'threadChannelId': 't1',
+        };
+        api.routes['GET /messages/channel/t1'] = (_) => {
+          'messages': [row('reply', 't1', 1)],
+        };
+        api.routes['GET /messages/context/$quoted'] = (request) {
+          expect(request.queryParameters['channelId'], 'c1');
+          if (status == 'missing') return (404, {'error': 'Missing context'});
+          if (status == 'denied') return (403, {'error': 'Denied'});
+          if (held) return delayed.future;
+          return {
+            'channelId': 'c1',
+            'targetMessageId': quoted,
+            'hasNewer': true,
+            'messages': [
+              {...row(quoted, 'c1', 2), 'content': excerpt},
+            ],
+            'canonicalTarget': {
+              'kind': status == 'thread' ? 'thread' : 'channel',
+              'channelId': status == 'foreign' ? 'c2' : 'c1',
+              'messageId': quoted,
+            },
+          };
+        };
+
+        final semantics = t.ensureSemantics();
+        try {
+          await t.runAsync(() => w.selectChannel(w.channels.first));
+          await mountPage(
+            t,
+            w,
+            false,
+            builder: (_, child) => RaftToastHost(child: child!),
+          );
+          if (status == 'wide thread') {
+            await t.tap(
+              find.byKey(const ValueKey('thread-replies-badge-$carrier')),
+            );
+            await t.runAsync(() async {
+              for (var attempt = 0; attempt < 100; attempt++) {
+                if (!w.messageDomain.state.threadLoading) return;
+                await Future<void>.delayed(const Duration(milliseconds: 5));
+              }
+            });
+            await t.pumpAndSettle();
+            expect(paintedMessage(t, 'reply'), isNotNull);
+          }
+          expect(paintedMessage(t, carrier), isNotNull);
+          expect(
+            find.text('Ship today.', findRichText: true),
+            findsNWidgets(status == 'wide thread' ? 2 : 1),
+          );
+          if (status != 'loaded') expect(paintedMessage(t, quoted), isNull);
+
+          final action = find.bySemanticsLabel(
+            'Quote from Bob: $excerpt. Go to the quoted message',
+          );
+          expect(action.hitTestable(), findsOneWidget);
+          final before = w.location;
+          Future<void> jump(int count) async {
+            await t.tap(action.hitTestable());
+            await t.runAsync(() async {
+              for (var attempt = 0; attempt < 100; attempt++) {
+                final sent = api.calls
+                    .where(
+                      (request) => request.path == '/messages/context/$quoted',
+                    )
+                    .length;
+                if (sent == count &&
+                    (held ||
+                        w.messageDomain.pendingMessageContextChannelId ==
+                            null)) {
+                  return;
+                }
+                await Future<void>.delayed(const Duration(milliseconds: 5));
+              }
+            });
+            await t.pumpAndSettle();
+          }
+
+          if (status == 'loaded') {
+            await t.tap(action.hitTestable());
+            await t.pumpAndSettle();
+            expect(w.location, before);
+            expect(w.messageDomain.state.highlightedMessageId, quoted);
+            expect(paintedMessage(t, quoted), isNotNull);
+            expect(
+              api.calls.where((r) => r.path.startsWith('/messages/context/')),
+              isEmpty,
+            );
+            return;
+          }
+          await jump(1);
+          expect(
+            api.calls.where(
+              (request) => request.path == '/messages/context/$quoted',
+            ),
+            hasLength(1),
+          );
+          expect(
+            api.calls.where((r) => r.path.endsWith('/resolved-quotes')),
+            isEmpty,
+          );
+          if (held) {
+            await t.runAsync(() async {
+              if (status == 'stale server') {
+                w.client.selectServer('s2');
+              } else {
+                await w.selectChannel(next);
+              }
+              delayed.complete({
+                'channelId': 'c1',
+                'targetMessageId': quoted,
+                'messages': [
+                  {...row(quoted, 'c1', 2), 'content': excerpt},
+                ],
+              });
+              await Future<void>.delayed(const Duration(milliseconds: 20));
+            });
+            await t.pumpAndSettle();
+            if (status == 'stale server') {
+              expect(w.client.serverId, 's2');
+              expect(w.messageDomain.ledger.message('c1', quoted), isNull);
+            } else {
+              expect(w.channel?.id, 'c2');
+              expect(paintedMessage(t, 'second'), isNotNull);
+            }
+            expect(paintedMessage(t, quoted), isNull);
+            expect(w.messageDomain.state.highlightedMessageId, isNull);
+            expect(find.text("Original message isn't available"), findsNothing);
+            return;
+          }
+          expect(w.channel?.id, 'c1');
+          expect(w.location, before);
+          if (!available) {
+            expect(
+              find.text("Original message isn't available"),
+              findsOneWidget,
+            );
+            expect(paintedMessage(t, carrier), isNotNull);
+            expect(paintedMessage(t, quoted), isNull);
+            if (status != 'missing') return;
+            expect(action, findsOneWidget);
+            await t.pump(const Duration(seconds: 6));
+            await t.pumpAndSettle();
+            expect(find.text("Original message isn't available"), findsNothing);
+            expect(action.hitTestable(), findsOneWidget);
+            expect(
+              api.calls.where((r) => r.path == '/messages/channel/c1'),
+              hasLength(1),
+            );
+            status = 'open';
+            await jump(2);
+            expect(find.text("Original message isn't available"), findsNothing);
+          }
+          expect(w.messageDomain.state.highlightedMessageId, quoted);
+          expect(paintedMessage(t, quoted), isNotNull);
+          if (status == 'wide thread') {
+            expect(w.threadIdentity?.parentMessageId, carrier);
+            expect(paintedMessage(t, 'reply'), isNotNull);
+          }
+          includeQuote = false;
+          await t.tap(find.text('Back to Bottom').hitTestable());
+          await t.runAsync(() async {
+            for (var attempt = 0; attempt < 100; attempt++) {
+              if (!w.messageDomain.state.hasNewer) return;
+              await Future<void>.delayed(const Duration(milliseconds: 5));
+            }
+          });
+          await t.pumpAndSettle();
+          expect(paintedMessage(t, carrier), isNotNull);
+          expect(action, findsNothing);
+          if (status == 'wide thread') {
+            expect(w.location.uri.path, before.uri.path);
+            expect(w.location.uri.queryParameters, isEmpty);
+            expect(paintedMessage(t, 'reply'), isNull);
+          } else {
+            expect(w.location, before);
+          }
+        } finally {
+          semantics.dispose();
+          await t.pumpWidget(const SizedBox());
+          await t.pump(const Duration(seconds: 5));
+        }
+      },
+    );
+  }
+
   for (final dark in raftThemeMatrix([false, true])) {
     for (final switchThread in [false, true]) {
       testWidgets(

@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'agent_profile.dart' show RaftAvatarSlotContext;
-import 'design_primitives.dart' show RaftLayoutMetrics, RaftMetrics;
+import 'design_primitives.dart'
+    show RaftInteractionState, RaftInteractive, RaftLayoutMetrics, RaftMetrics;
 import 'icons.dart';
 import 'interaction.dart';
 import 'localization.dart';
@@ -25,16 +26,16 @@ class RaftComposerQuoteChip extends StatelessWidget {
     this.author,
     this.avatar,
     this.partial = false,
-    required this.onRemove,
+    this.onRemove,
     this.onFocusBelow,
+    this.onOpen,
   });
 
   final String excerpt;
   final String? author;
   final Widget? avatar;
   final bool partial;
-  final VoidCallback onRemove;
-  final VoidCallback? onFocusBelow;
+  final VoidCallback? onRemove, onFocusBelow, onOpen;
 
   // Web 1.45 quoteChipModel.ts, QuoteChipContent and ComposerQuoteBlocks.
   static const _desktopWidth = 360.0;
@@ -104,8 +105,11 @@ class RaftComposerQuoteChip extends StatelessWidget {
             constraints.maxWidth,
             desktop ? _desktopWidth : MediaQuery.sizeOf(context).width,
           );
-          final controlsWidth = actionSize * (onFocusBelow == null ? 1 : 2);
-          final inlineSpace = 3 * RaftSpace.x1_5 + RaftSpace.half;
+          final controls =
+              (onRemove == null ? 0 : 1) + (onFocusBelow == null ? 0 : 1);
+          final controlsWidth = actionSize * controls;
+          final inlineSpace =
+              3 * RaftSpace.x1_5 + (controls == 0 ? 0 : RaftSpace.half);
           final avatarWidth = avatar == null
               ? 0.0
               : avatarSize + RaftSpace.x1_5;
@@ -113,87 +117,103 @@ class RaftComposerQuoteChip extends StatelessWidget {
             _authorWidth,
             math.max(0.0, maxWidth - controlsWidth - inlineSpace - avatarWidth),
           );
+          Widget frame(RaftInteractionState state) => ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: maxWidth,
+              minHeight: desktop ? _desktopHeight : _compactHeight,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: state.hovered ? t.ui['fill-strong'] : t.ui.fillMuted,
+                border: state.focusVisible
+                    ? Border.all(color: t.ink, width: RaftSpace.half)
+                    : null,
+                borderRadius: t.corner(
+                  'radius.chip',
+                  fallback: RaftRadius.chip,
+                ),
+              ),
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: RaftSpace.x1_5,
+                  end: controls == 0 ? RaftSpace.x1_5 : RaftSpace.half,
+                ),
+                child: Row(
+                  mainAxisSize: desktop ? MainAxisSize.min : MainAxisSize.max,
+                  children: [
+                    if (avatar case final leading?) ...[
+                      ExcludeSemantics(
+                        child: SizedBox.square(
+                          dimension: avatarSize,
+                          child: leading,
+                        ),
+                      ),
+                      const SizedBox(width: RaftSpace.x1_5),
+                    ],
+                    if (title.isNotEmpty) ...[
+                      ExcludeSemantics(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: authorWidth),
+                          child: RaftCssText(
+                            title,
+                            style: authorStyle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: RaftSpace.x1_5),
+                    ],
+                    Flexible(
+                      fit: desktop ? FlexFit.loose : FlexFit.tight,
+                      child: ExcludeSemantics(
+                        child: RaftCssText(
+                          text,
+                          style: style,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    if (controls > 0) const SizedBox(width: RaftSpace.x1_5),
+                    if (onFocusBelow case final insert?)
+                      action(
+                        RaftGlyph.messageSquarePlus,
+                        'Insert reply below',
+                        insert,
+                      ),
+                    if (onRemove case final remove?)
+                      action(RaftGlyph.x, 'Remove quote', remove),
+                  ],
+                ),
+              ),
+            ),
+          );
           return Align(
             alignment: AlignmentDirectional.centerStart,
             widthFactor: 1,
             heightFactor: 1,
-            child: Semantics(
-              container: true,
-              explicitChildNodes: true,
-              label: label,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: maxWidth,
-                  minHeight: desktop ? _desktopHeight : _compactHeight,
-                ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: t.ui.fillMuted,
-                    borderRadius: t.corner(
-                      'radius.chip',
-                      fallback: RaftRadius.chip,
+            child: onOpen == null
+                ? Semantics(
+                    container: true,
+                    explicitChildNodes: true,
+                    label: label,
+                    child: frame(const RaftInteractionState()),
+                  )
+                : RaftInteractive(
+                    onPressed: onOpen,
+                    semanticLabel: raftFormat(
+                      context,
+                      'Quote from {author}: {excerpt}. Go to the quoted message',
+                      {
+                        'author': title,
+                        'excerpt': text.characters.take(120).toString(),
+                      },
                     ),
+                    expandTouchTarget: false,
+                    cancelOutsideRelease: true,
+                    builder: (_, state) => frame(state),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: RaftSpace.x1_5,
-                      end: RaftSpace.half,
-                    ),
-                    child: Row(
-                      mainAxisSize: desktop
-                          ? MainAxisSize.min
-                          : MainAxisSize.max,
-                      children: [
-                        if (avatar case final leading?) ...[
-                          ExcludeSemantics(
-                            child: SizedBox.square(
-                              dimension: avatarSize,
-                              child: leading,
-                            ),
-                          ),
-                          const SizedBox(width: RaftSpace.x1_5),
-                        ],
-                        if (title.isNotEmpty) ...[
-                          ExcludeSemantics(
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: authorWidth,
-                              ),
-                              child: RaftCssText(
-                                title,
-                                style: authorStyle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: RaftSpace.x1_5),
-                        ],
-                        Flexible(
-                          fit: desktop ? FlexFit.loose : FlexFit.tight,
-                          child: ExcludeSemantics(
-                            child: RaftCssText(
-                              text,
-                              style: style,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: RaftSpace.x1_5),
-                        if (onFocusBelow case final insert?)
-                          action(
-                            RaftGlyph.messageSquarePlus,
-                            'Insert reply below',
-                            insert,
-                          ),
-                        action(RaftGlyph.x, 'Remove quote', onRemove),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
           );
         },
       ),
