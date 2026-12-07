@@ -593,6 +593,9 @@ void main() {
     expect(client.writes, [
       ['DELETE', '/mcp/connections/c-mine', null],
     ]);
+    // Web names the account that went, not the App: `settings.mcpApp
+    // .connections.deleted` is "{name} was deleted."
+    expect(find.text('me@acme.com was deleted.'), findsOneWidget);
     expect(_inDetail(find.text('Your accounts')), findsNothing);
   });
 
@@ -730,7 +733,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Your Notion account was disconnected.'),
+      find.text('me@acme.com was deleted.'),
       findsNothing,
       reason: 'it was not this Server\'s account',
     );
