@@ -123,14 +123,24 @@ class WebPreviewPlatform {
       artifactFrameSupportFor(os) == ArtifactFrameSupport.webView &&
       (webViewAvailable ?? WebViewPlatform.instance != null);
 
-  bool get hasDesktopBrowser =>
+  /// This system has a desktop browser for this app, whatever VoiceOver says
+  /// now — what a widget may decide a subscription by, as [hasWebView] is to
+  /// [frames]. VoiceOver goes on and off while a view is on screen, so a
+  /// subscription chosen by [hasDesktopBrowser] can be the wrong one from the
+  /// next frame (#805 B3).
+  bool get hasDesktopBrowserSupport =>
       !kIsWeb &&
       switch (os) {
-        'macos' => !voiceOverState.value && (webViewAvailable ?? true),
+        'macos' => webViewAvailable ?? true,
         'windows' => webViewAvailable ?? InAppWebViewPlatform.instance != null,
         'linux' => webViewAvailable ?? true,
         _ => false,
       };
+
+  /// A page can open in the desktop browser right now: macOS hands its windows
+  /// to VoiceOver instead, as the Artifact frame does ([frames]).
+  bool get hasDesktopBrowser =>
+      hasDesktopBrowserSupport && !(os == 'macos' && voiceOverState.value);
 
   /// A page can be shown in the app right now.
   bool get frames =>
