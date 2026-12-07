@@ -128,6 +128,11 @@ const closeScanExempt = <String, String>{
       'RaftToastHost overlay only paints the toast viewport; a toast is not '
       'a closable layer',
   '../../packages/raft_ui/lib/src/panel_layout.dart': 'RaftPanelHeaderBar primitive: each panel that uses it is a listed surface',
+  'lib/features/rail_place_drag.dart':
+      "the rail place drag's OverlayPortal only paints the lifted copy of the "
+      'held place and its refusal chip while a pointer or the keyboard holds '
+      'a place; it takes no pointer, and letting go, Escape or another server '
+      'on screen ends it, so it is not a closable layer',
   '../../packages/raft_ui/lib/src/large_content_viewer.dart':
       'Large Content Viewer overlay only lives while a finger is held on a '
       'bounded chrome item and goes away when it lifts; it is not a closable '

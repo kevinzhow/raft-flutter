@@ -152,9 +152,8 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
   void openRailPlaceMenu(RaftRailDestination destination, Offset at) {
     // A finger's long press: the menu waits for the finger to lift, so the
     // same finger can still move on and drag the place.
-    if (RailPlaceDrag.of(
-      w,
-    ).deferMenu(() => openRailPlaceMenu(destination, at))) {
+    if (RailPlaceDrag.of(w)
+        .deferMenu(() => openRailPlaceMenu(destination, at))) {
       return;
     }
     final view = RailPlacesView.of(w);
