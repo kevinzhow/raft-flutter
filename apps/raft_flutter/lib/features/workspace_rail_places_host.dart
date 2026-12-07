@@ -21,12 +21,18 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
 
   RaftRailOverflow railPlacesOverflow(String selected) => RaftRailOverflow(
     fixedCount: railHasSearch ? 1 : 0,
+    onPlaceSlots: (count) => RailPlaceDrag.of(w).placeSlots = count,
     more: (hidden) {
       final view = RailPlacesView.of(w);
       final builtIns = railBuiltIns;
       final keys = view.keys;
+      // A drag doesn't change More: it holds what it held before the rail
+      // made room.
+      final drag = RailPlaceDrag.of(w);
+      if (drag.preview == null) drag.settledHidden = hidden;
       return RailMore(
-        hidden: hidden,
+        drag: drag,
+        hidden: drag.preview == null ? hidden : drag.settledHidden,
         notOnList: [
           for (final id in builtInsNotOnList(keys, builtIns.containsKey))
             ?builtIns[id],
@@ -40,7 +46,57 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
     },
   );
 
+  /// The person's places as the rail draws them: during a drag, with the
+  /// held place where it stands.
+  RailPlacesView get railPlacesDrawn =>
+      RailPlacesView.of(w).inOrder(RailPlaceDrag.of(w).preview);
+
+  /// [rail] with the place drag over it, told what it needs this build.
+  Widget railPlaceDragHost(Widget rail) {
+    final drag = RailPlaceDrag.of(w);
+    final builtIns = railBuiltIns;
+    final view = RailPlacesView.of(w);
+    RaftRailDestination? destination(String id) {
+      final key = RailPlaceKey.parse(id, RailPlacesList.desktop);
+      final place = key == null ? null : view.placeFor(key);
+      return switch (place) {
+        AppRailPlace(:final app) => railAppDestination(app),
+        BuiltInRailPlace(:final id) => builtIns[id],
+        null => id == 'search' ? builtIns[RailBuiltIn.search] : null,
+      };
+    }
+
+    drag.sync(
+      RailDragHost(
+        context: context,
+        fixed: {if (railHasSearch) 'search'},
+        nav: railItemArea,
+        drawn: (key) =>
+            key.appClientId != null || builtIns[key.builtIn] != null,
+        nameOf: (id) =>
+            id == 'more' ? tr('More') : destination(id)?.label ?? id,
+        iconOf: (id) {
+          final d = destination(id);
+          if (d == null) return const SizedBox.shrink();
+          return d.iconWidget ??
+              RaftIcon(d.glyph ?? RaftGlyph.circle, size: 20);
+        },
+      ),
+    );
+    return RailPlaceDragLayer(drag: drag, child: rail);
+  }
+
+  /// A rail item as the place drag sees it.
+  Widget wrapRailPlace(RaftRailDestination d, Widget item) => RailPlaceSlot(
+    drag: RailPlaceDrag.of(w),
+    id: d.id,
+    draggable: d.id != 'search' && RailPlacesView.of(w).ready,
+    child: item,
+  );
+
   void selectRailPlace(String id) {
+    // Letting go of a drag never clicks (Web useClickBlock).
+    if (RailPlaceDrag.of(w).swallowsClick) return;
     // Any rail choice takes an App's empty state away, the place already on
     // screen too (review #823 B6; Web: any navigation does).
     RailPlacesStore.of(w).clearUnavailable();
@@ -94,6 +150,13 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
   }
 
   void openRailPlaceMenu(RaftRailDestination destination, Offset at) {
+    // A finger's long press: the menu waits for the finger to lift, so the
+    // same finger can still move on and drag the place.
+    if (RailPlaceDrag.of(
+      w,
+    ).deferMenu(() => openRailPlaceMenu(destination, at))) {
+      return;
+    }
     final view = RailPlacesView.of(w);
     final key = RailPlaceKey.parse(destination.id, RailPlacesList.desktop);
     final actions = RailPlaceActions(context, w);
