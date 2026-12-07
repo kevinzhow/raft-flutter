@@ -37,6 +37,7 @@ enum BesideKind { artifact, profile }
 final _id = RegExp(r'^[0-9A-Za-z_-]+$');
 final _profile = RegExp(r'^(?:agent|human|computer):[0-9A-Za-z_-]+$');
 final _tab = RegExp(r'^[0-9A-Za-z_-]{1,64}$');
+final _trailingSlash = RegExp(r'/$');
 
 /// An Artifact as remembered: its id and its pinned version (null: the
 /// latest).
@@ -257,7 +258,7 @@ class BesideMemoryStore {
           !_id.hasMatch(userId) ||
           !_id.hasMatch(serverId)
       ? null
-      : '${accountPrefix(Uri.encodeComponent(origin), userId)}$serverId';
+      : '${accountPrefix(Uri.encodeComponent(origin.replaceFirst(_trailingSlash, '')), userId)}$serverId';
 
   Map<String, ({BesideState state, int at})> _read(String key) {
     final raw = DevicePreferences.current?.getString(key);

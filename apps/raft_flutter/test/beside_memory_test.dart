@@ -175,6 +175,17 @@ void main() {
       expect(DevicePreferences.current!.containsKey(_key), isFalse);
     });
 
+    test('an origin with a trailing slash is the same account (the key the '
+        'sign-out sweep removes)', () {
+      const BesideMemoryStore(
+        origin: 'https://fixture.invalid/',
+        userId: 'alice',
+        serverId: 's1',
+      ).remember('c1', const BesideState(profile: 'agent:a1'));
+      expect(DevicePreferences.current!.containsKey(_key), isTrue);
+      expect(_store.recall('c1')?.profile, 'agent:a1');
+    });
+
     test('keeps the 200 most recently written conversations', () {
       for (var i = 0; i <= besideMemoryMaxConversations; i++) {
         _store.remember('c$i', const BesideState(profile: 'agent:a1'), now: i);
