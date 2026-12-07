@@ -155,6 +155,14 @@ Map<String, dynamic> _errorDetails(Map? body, int? status) {
     'archivedChannelName',
     'archivedChannelType',
     'canUnarchiveArchivedChannel',
+    // RAIL_PLACES_VERSION_CONFLICT / MOBILE_PLACES_VERSION_CONFLICT (409):
+    // the list another client of the same person saved, which the rail shows
+    // instead of asking again. Place keys and App names only.
+    'placesVersion',
+    'places',
+    'desktopPlaces',
+    'mobilePlacesVersion',
+    'mobilePlaces',
     // Joint-invite rejections (`joint_invitee_not_found`, ...): the target
     // server slug and the exact invitee the server refused, which the create
     // dialog localizes into its own sentence. Plain strings only.
