@@ -205,7 +205,8 @@ VoidCallback? _historyStep(
     history.index,
     forward: forward,
   );
-  if (index == null) return null;
+  // An object window never steps out to a place it does not show.
+  if (index == null || !history.canVisit(index)) return null;
   final expectedUri = entries[index].uri;
   final authority = workspace.navigationAuthority;
   return () => unawaited(

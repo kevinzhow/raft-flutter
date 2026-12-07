@@ -176,7 +176,7 @@ Future<void> unmount(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
-/// Clicks [row] with [keys] held.
+/// Clicks [row] with the mouse, [keys] held.
 Future<void> clickWith(
   WidgetTester t,
   Finder row,
@@ -185,7 +185,7 @@ Future<void> clickWith(
   for (final key in keys) {
     await t.sendKeyDownEvent(key);
   }
-  await t.tap(row);
+  await t.tap(row, kind: PointerDeviceKind.mouse);
   for (final key in keys.reversed) {
     await t.sendKeyUpEvent(key);
   }

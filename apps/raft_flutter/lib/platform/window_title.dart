@@ -3,6 +3,7 @@ import 'package:raft_client/raft_client.dart';
 import '../data/raft_location.dart';
 import '../data/workspace_controller.dart';
 import '../features/agent_lounge.dart' show isLoungeChannel, loungeAgentName;
+import '../features/agent_metadata_projection.dart' show agentRowName;
 import 'desktop_object_windows.dart';
 
 /// Web `genericAppDocumentTitle`: the title outside a workspace.
@@ -94,6 +95,15 @@ String workspaceWindowTitle(
     if (channel != null && isLoungeChannel(channel)) {
       return text("{name}'s Lounge", {'name': loungeAgentName(w, channel)});
     }
+    // An agent's DM under the agent's current name (Web
+    // resolveAgentDmProfileSource), not the DM's snapshot of it.
+    final agent =
+        channel != null &&
+            channel.type == 'dm' &&
+            channel.string('peerType') == 'agent'
+        ? w.services.entityDirectory.agent(channel.string('peerId'))
+        : null;
+    if (agent != null) return '@${agentRowName(agent)}';
     return windowTitleChannelLabel(channel);
   }
 

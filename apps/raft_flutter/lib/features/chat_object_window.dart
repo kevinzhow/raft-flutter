@@ -165,11 +165,11 @@ void bindChatObjectWindowNavigation(
   WorkspaceController w,
   DesktopObjectWindow window,
 ) {
-  w.navigation.redirect ??= (next) {
-    if (chatObjectWindowShows(window.object, next)) return false;
-    navigateObjectWindowMain(window, chatObjectWindowMainTarget(w, next));
-    return true;
-  };
+  w.navigation.bindObjectWindow(
+    shows: (next) => chatObjectWindowShows(window.object, next),
+    showInMain: (next) =>
+        navigateObjectWindowMain(window, chatObjectWindowMainTarget(w, next)),
+  );
 }
 
 /// The main window's side of what an object window sends it

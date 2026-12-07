@@ -14,18 +14,25 @@ import 'package:raft_flutter/data/beside_memory.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/data/workspace_entity_directory.dart'
+    show WorkspaceEntityKind;
 import 'package:raft_flutter/features/beside_memory_sync.dart';
 import 'package:raft_flutter/data/raft_permalink.dart';
 import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/artifacts/artifact_place.dart';
+import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart'
+    show ArtifactWorkspaceViewer;
 import 'package:raft_flutter/features/channel_artifact_place.dart';
 import 'package:raft_flutter/features/chat_view.dart' show RaftChatView;
 import 'package:raft_flutter/features/quoted_message_preview.dart';
 import 'package:raft_flutter/features/thread_object_window.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_flutter/platform/app_services.dart';
+import 'package:raft_flutter/platform/content_coordinator.dart';
 import 'package:raft_flutter/platform/desktop_object_windows.dart';
 import 'package:raft_flutter/platform/desktop_windows.dart';
+import 'package:raft_flutter/platform/macos_dock_unread.dart';
+import 'package:raft_flutter/platform/native_notifications.dart';
 import 'package:raft_flutter/platform/window_title.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -437,6 +444,125 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.linux),
     );
 
+    for (final menu in [false, true]) {
+      testWidgets(
+        '${menu ? 'its menu' : 'a Ctrl-click'} on a thread row open beside the list closes it there (review #834 B2)',
+        (t) async {
+          final host = HostFixture();
+          final (w, _) = await mountThreadPage(
+            t,
+            host,
+            section: 'activity',
+            inbox: [threadRow],
+          );
+          await clickWith(t, threadKey, const []);
+          expect(threadHeader, findsOneWidget);
+          expect(w.location.thread.toString(), 'c1:m1');
+          if (menu) {
+            await t.tap(threadKey, buttons: kSecondaryMouseButton);
+            await t.pumpAndSettle();
+            await t.tap(menuItem);
+            await settle(t);
+          } else {
+            await clickWith(t, threadKey, [ctrl]);
+          }
+          expect(host.requests.single.key, 'c1:m1');
+          expect(threadHeader, findsNothing);
+          expect(w.location.route, RaftRoute.activity);
+          expect(w.location.thread, isNull);
+          expect(w.location.content, isNull);
+          expect(w.threadIdentity, isNull);
+          await unmount(t);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      );
+    }
+
+    testWidgets(
+      'its menu opens the row here when no window opens, and only says so past the limit (review #834 B3)',
+      (t) async {
+        final host = HostFixture()..result = ObjectWindowOpenResult.limit;
+        final (w, _) = await mountThreadPage(
+          t,
+          host,
+          section: 'activity',
+          inbox: [threadRow],
+        );
+        Future<void> openInNewWindow() async {
+          await t.tap(threadKey, buttons: kSecondaryMouseButton);
+          await t.pumpAndSettle();
+          await t.tap(menuItem);
+          await settle(t);
+        }
+
+        await openInNewWindow();
+        expect(host.requests, hasLength(1));
+        expect(w.location.thread, isNull, reason: 'the toast, no open');
+        expect(
+          find.text('You can open up to $maxObjectWindows windows at once'),
+          findsOneWidget,
+        );
+
+        host.result = ObjectWindowOpenResult.failed;
+        await openInNewWindow();
+        expect(host.requests, hasLength(2));
+        expect(w.location.thread.toString(), 'c1:m1', reason: 'opened here');
+        expect(threadHeader, findsOneWidget);
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
+    testWidgets(
+      'only a mouse Ctrl-click opens a row in a window, never a key or a touch (review #834 B4)',
+      (t) async {
+        final host = HostFixture();
+        final (w, _) = await mountThreadPage(
+          t,
+          host,
+          section: 'activity',
+          inbox: [threadRow, channelRow],
+        );
+        // A press that leaves the row opens nothing.
+        final drag = await t.startGesture(
+          t.getCenter(threadKey),
+          kind: PointerDeviceKind.mouse,
+        );
+        await drag.moveBy(const Offset(0, 500));
+        await drag.up();
+        await settle(t);
+        expect(w.location.content, isNull);
+        // Activated from the keyboard with Ctrl held, the focused row opens
+        // here. (The default Enter and Space shortcuts take no modifier, so
+        // the activation is invoked as theirs is.)
+        final trigger = t
+            .widget<RaftInteractive>(
+              find.descendant(
+                of: threadKey,
+                matching: find.byKey(const ValueKey('inbox-item-open')),
+              ),
+            )
+            .focusNode!;
+        trigger.requestFocus();
+        await t.pump();
+        await t.sendKeyDownEvent(ctrl);
+        Actions.invoke(trigger.context!, const ActivateIntent());
+        await t.sendKeyUpEvent(ctrl);
+        await settle(t);
+        expect(host.requests, isEmpty, reason: 'a key opens no window');
+        expect(w.location.thread.toString(), 'c1:m1');
+        // A touch with Ctrl held opens the row here too.
+        await t.sendKeyDownEvent(ctrl);
+        await t.tap(channelKey);
+        await t.sendKeyUpEvent(ctrl);
+        await settle(t);
+        expect(host.requests, isEmpty, reason: 'a touch opens no window');
+        expect(w.location.content?.id, 'c2');
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
     testWidgets(
       'with the flag off a Ctrl-click opens the row here and the menu has no Open in new window',
       (t) async {
@@ -715,6 +841,33 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.linux),
     );
 
+    testWidgets(
+      'an Artifact goes to the main window before its conversation loads (review #834 M1)',
+      (t) async {
+        final thread = window();
+        final (w, _) = await mountThreadPage(
+          t,
+          thread,
+          at: Uri.parse(threadAt),
+        );
+        w.channel = null;
+        await openWorkspaceArtifact(
+          t.element(threadHeader),
+          w,
+          const ArtifactLinkTarget('pt_plan', 3),
+        );
+        await settle(t);
+        expectPlace(
+          thread.main.single,
+          '/s/demo/channel/c1?artifact=pt_plan&version=3',
+        );
+        expect(find.byType(ArtifactWorkspaceViewer), findsNothing);
+        expect(threadHeader, findsOneWidget);
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
     testWidgets("never restores or rewrites the main window's beside memory", (
       t,
     ) async {
@@ -785,7 +938,11 @@ void main() {
 
     testWidgets('is titled "Thread in <place> · <server>"', (t) async {
       final thread = window();
-      final (w, _) = await mountThreadPage(t, thread, at: Uri.parse(threadAt));
+      final (w, api) = await mountThreadPage(
+        t,
+        thread,
+        at: Uri.parse(threadAt),
+      );
       expect(
         workspaceWindowTitle(w, object: thread.object),
         'Thread in #test · Alpha',
@@ -796,6 +953,50 @@ void main() {
         location: Uri.parse('/s/demo/dm/d1?thread=d1%3Ax'),
       );
       expect(workspaceWindowTitle(w, object: dm), 'Thread in @Bob · Alpha');
+      // An agent's DM goes by the agent's current name (review #834 M4).
+      w.dms = [
+        ...w.dms,
+        RaftChannel({
+          'id': 'da',
+          'name': 'dm-ada',
+          'type': 'dm',
+          'peerType': 'agent',
+          'peerId': 'ag-1',
+          'peerDisplayName': 'Ada Old',
+        }),
+      ];
+      final agentDm = ObjectWindowRoute(
+        kind: ObjectWindowKind.thread,
+        key: 'da:x',
+        location: Uri.parse('/s/demo/dm/da?thread=da%3Ax'),
+      );
+      expect(
+        workspaceWindowTitle(w, object: agentDm),
+        'Thread in @Ada Old · Alpha',
+        reason: 'the DM, while the directory does not know the agent',
+      );
+      api.routes['GET /agents'] = (_) => [
+        {'id': 'ag-1', 'name': 'ada', 'displayName': 'Ada Lovelace'},
+      ];
+      await t.runAsync(
+        () =>
+            w.entityDirectory.refresh(WorkspaceEntityKind.agents, force: true),
+      );
+      expect(
+        workspaceWindowTitle(w, object: agentDm),
+        'Thread in @Ada Lovelace · Alpha',
+      );
+      expect(
+        workspaceWindowTitle(
+          w,
+          object: ObjectWindowRoute(
+            kind: ObjectWindowKind.chat,
+            key: 'da',
+            location: Uri.parse('/s/demo/dm/da'),
+          ),
+        ),
+        '@Ada Lovelace · Alpha',
+      );
       final unknown = ObjectWindowRoute(
         kind: ObjectWindowKind.thread,
         key: 'gone:x',
@@ -884,6 +1085,161 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
 
+  group('history Back in a real object window (review #834 B1)', () {
+    /// The platform's history Back: Alt+Left, or Cmd+[ on macOS.
+    Future<void> historyBack(WidgetTester t) async {
+      final mac = defaultTargetPlatform == TargetPlatform.macOS;
+      final modifier = mac
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.altLeft;
+      await t.sendKeyDownEvent(modifier);
+      await t.sendKeyEvent(
+        mac ? LogicalKeyboardKey.bracketLeft : LogicalKeyboardKey.arrowLeft,
+      );
+      await t.sendKeyUpEvent(modifier);
+    }
+
+    /// The real app root in [window] with the real content coordinator,
+    /// which takes a start location naming a message (`&msg=`) as a link.
+    /// Its close unmounts the root and disposes the coordinator.
+    Future<(RootFixture, Future<void> Function())> mountRoot(
+      WidgetTester t,
+      ChatWindowFixture window,
+    ) async {
+      final notifications = _QuietNotifications();
+      final coordinator = NativeContentCoordinator(
+        ownsSystemIntegration: false,
+        notifications: notifications,
+        dockUnread: MacOSDockUnread(platform: TargetPlatform.android),
+      );
+      final f = RootFixture(contentOverride: coordinator);
+      Future<void> close() async {
+        await f.close(t);
+        // The fixture's own coordinator, unused here, is disposed too.
+        var closed = false;
+        final closing = Future.wait([
+          coordinator.dispose(),
+          coordinator.dockUnread.dispose(),
+          f.content.dispose(),
+        ]).whenComplete(() => closed = true);
+        for (var i = 0; i < 30 && !closed; i++) {
+          await f.flush(t);
+        }
+        await closing;
+        notifications.dispose();
+      }
+
+      f.overrides['GET /channels/cb'] = (_) => {
+        'id': 'cb',
+        'serverId': 'b',
+        'name': 'general-b',
+        'type': 'channel',
+        'joined': true,
+      };
+      f.overrides['GET /channels/cb/threads/mb'] = (_) => {
+        'threadChannelId': 'tb',
+      };
+      f.overrides['GET /messages/context/mb'] = (_) => {
+        'messages': [message('mb', 'cb', text: 'Parent b')],
+      };
+      f.overrides['GET /messages/context/rc'] = (_) => {
+        'messages': [message('rc', 'tb', text: 'Reply c')],
+        'canonicalTarget': {
+          'kind': 'thread',
+          'messageId': 'rc',
+          'threadParentMessageId': 'mb',
+          'threadChannelId': 'tb',
+        },
+      };
+      f.overrides['GET /messages/channel/tb'] = (_) => {
+        'messages': [
+          message('rb', 'tb', text: 'Reply b'),
+          message('rc', 'tb', text: 'Reply c'),
+        ],
+      };
+      f.overrides['POST /channels/tb/read'] = (_) => {};
+      await f.mount(
+        t,
+        'light',
+        1280,
+        uri: window.initialLocation,
+        desktopWindows: window,
+      );
+      await f.flush(t);
+      return (f, close);
+    }
+
+    for (final at in [
+      '/s/beta/channel/cb?thread=cb%3Amb',
+      '/s/beta/channel/cb?thread=cb%3Amb&msg=rc',
+    ]) {
+      testWidgets('a thread window at $at stays on its thread', (t) async {
+        final thread = ThreadWindowFixture('cb:mb', at, server: 'b');
+        final (f, close) = await mountRoot(t, thread);
+        final w = f.workspace(t);
+        final before = w.location.uri;
+        expect(w.location.thread.toString(), 'cb:mb');
+        await historyBack(t);
+        await f.flush(t);
+        expect(w.location.uri, before, reason: 'Back never leaves it');
+        expect(w.threadIdentity?.parentMessageId, 'mb');
+        expect(threadHeader, findsOneWidget);
+        expect(thread.main, isEmpty);
+        await close();
+      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+    }
+
+    testWidgets('a thread window stays on its thread on Cmd+[', (t) async {
+      final thread = ThreadWindowFixture(
+        'cb:mb',
+        '/s/beta/channel/cb?thread=cb%3Amb',
+        server: 'b',
+      );
+      final (f, close) = await mountRoot(t, thread);
+      final w = f.workspace(t);
+      final before = w.location.uri;
+      await historyBack(t);
+      await f.flush(t);
+      expect(w.location.uri, before);
+      expect(w.threadIdentity?.parentMessageId, 'mb');
+      expect(threadHeader, findsOneWidget);
+      expect(thread.main, isEmpty);
+      await close();
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets(
+      'a chat window stays on its conversation, and steps back within it',
+      (t) async {
+        final chat = ChatWindowFixture('cb', '/s/beta/channel/cb', server: 'b');
+        final (f, close) = await mountRoot(t, chat);
+        final w = f.workspace(t);
+        expect(w.location.uri.path, '/s/beta/channel/cb');
+        await historyBack(t);
+        await f.flush(t);
+        expect(w.location.uri.path, '/s/beta/channel/cb');
+        expect(
+          find.byKey(const Key('workspace-channel-header')),
+          findsOneWidget,
+        );
+        expect(chat.main, isEmpty);
+        // A page of its own conversation is still a step back.
+        final page = w.location.withQuery({'channelPage': 'settings:cb'});
+        w.navigation.navigate(page);
+        await f.flush(t);
+        expect(w.location.uri, page.uri);
+        await historyBack(t);
+        await f.flush(t);
+        expect(w.location.uri.path, '/s/beta/channel/cb');
+        expect(w.location.channelPage, isNull);
+        await close();
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.linux,
+        TargetPlatform.macOS,
+      }),
+    );
+  });
+
   test('locations and keys', () {
     final thread = ObjectWindowRoute(
       kind: ObjectWindowKind.thread,
@@ -908,6 +1264,7 @@ void main() {
       '$threadAt&legacyTask=c1%3At9',
       '$threadAt&open=channel%3Ac1',
       '$threadAt&artifact=a1',
+      '$threadAt&channelPage=settings%3Ac1',
       '/s/demo/search',
     ]) {
       expect(
@@ -923,7 +1280,28 @@ void main() {
       isTrue,
     );
     expect(canOpenActivityRowInNewWindow(taskRow), isFalse);
+    // An empty id names nothing to open (review #834 M2).
+    expect(
+      canOpenActivityRowInNewWindow({...channelRow, 'channelId': ''}),
+      isFalse,
+    );
+    expect(
+      canOpenActivityRowInNewWindow({...threadRow, 'parentChannelId': ''}),
+      isFalse,
+    );
+    expect(
+      canOpenActivityRowInNewWindow({...threadRow, 'parentMessageId': ''}),
+      isFalse,
+    );
     expect(canOpenActivityRowInNewWindow({'kind': 'object'}), isFalse);
     expect(canOpenActivityRowInNewWindow({'kind': 'mention_action'}), isFalse);
   });
+}
+
+class _QuietNotifications extends NativeNotificationService {
+  @override
+  Future<void> bindAuthenticatedWorkspace(String? scope) async {}
+
+  @override
+  Future<void> detachWorkspace(String? account) async {}
 }

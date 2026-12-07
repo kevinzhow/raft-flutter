@@ -67,15 +67,23 @@ Future<void> openWorkspaceArtifact(
   ArtifactLinkTarget target, {
   ArtifactCard? seed,
 }) {
-  final conversation = w.navigation.objectWindow
-      ? ChannelSideCards.conversation(w)
-      : null;
-  if (conversation != null &&
+  // Its conversation, or (one not loaded yet) the one its place names.
+  final here = w.location;
+  final conversation = ChannelSideCards.conversation(w);
+  final route = conversation == null
+      ? here.route
+      : conversation.type == 'dm'
+      ? RaftRoute.dm
+      : RaftRoute.channel;
+  final id = conversation?.id ?? here.entityId;
+  if (w.navigation.objectWindow &&
+      (route == RaftRoute.channel || route == RaftRoute.dm) &&
+      id != null &&
       w.navigation.redirects(
         RaftLocation.at(
-          serverSlug: w.location.serverSlug,
-          route: conversation.type == 'dm' ? RaftRoute.dm : RaftRoute.channel,
-          entityId: conversation.id,
+          serverSlug: here.serverSlug,
+          route: route,
+          entityId: id,
         ).withQuery(artifactSlotQuery(target)),
       )) {
     return Future<void>.value();

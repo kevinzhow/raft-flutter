@@ -79,15 +79,11 @@ extension _WorkspacePanelDismissal on _WorkspaceViewState {
     }
     // An object window steps back only within what it shows (a chat window's
     // thread or channel page back to its conversation); it never walks out.
-    if (objectWindow case final window?) {
+    if (w.navigation.objectWindow) {
       final pages = mobilePageStack(w.navigation);
-      final shows = switch (window.object.kind) {
-        ObjectWindowKind.chat => chatObjectWindowShows,
-        ObjectWindowKind.thread => threadObjectWindowShows,
-      };
       if (wide ||
           pages.length < 2 ||
-          !shows(window.object, pages[pages.length - 2])) {
+          !w.navigation.showsHere(pages[pages.length - 2])) {
         return;
       }
     }

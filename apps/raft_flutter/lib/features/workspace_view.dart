@@ -123,7 +123,7 @@ import 'workspace_dm_header.dart';
 import 'chat_object_window.dart';
 import 'thread_object_window.dart';
 import '../platform/desktop_object_windows.dart'
-    show DesktopObjectWindow, ObjectWindowKind, ObjectWindowOpenResult;
+    show DesktopObjectWindow, ObjectWindowOpenResult;
 import 'chat_object_window_flag.dart' show chatObjectWindowsAvailable;
 import 'workspace_view_sidebar_menus.dart';
 import 'management_support.dart' show managementLaunch;
