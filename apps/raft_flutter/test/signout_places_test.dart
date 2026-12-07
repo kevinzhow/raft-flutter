@@ -22,11 +22,20 @@ void main() {
           '$surface.window.aux.b': '/s/beta/computers',
           'raft.rail-memory.v1.$origin.alice.beta.chat': '/s/beta/saved',
           'raft.place.v1.$origin.alice.beta': '{"tab":"chat"}',
+          // W45-09-02: what was open beside each conversation, every server.
+          'raft.beside-memory.v1.$origin.alice.s1':
+              '{"v":1,"conversations":{"c1":{"profile":"agent:a1"}}}',
+          'raft.beside-memory.v1.$origin.alice.s2':
+              '{"v":1,"conversations":{"c9":{"profile":"agent:a1"}}}',
         };
         final retained = {
           'raft.server-surface.$origin.alice2.last': 'beta',
           'raft.rail-memory.v1.$origin.bob.beta.chat': '/s/beta/saved',
           'raft.place.v1.$origin.bob.beta': '{"tab":"chat"}',
+          'raft.beside-memory.v1.$origin.bob.s1':
+              '{"v":1,"conversations":{"c1":{"profile":"agent:a1"}}}',
+          'raft.beside-memory.v1.other.alice.s1':
+              '{"v":1,"conversations":{"c1":{"profile":"agent:a1"}}}',
           'raft.server-surface.other.alice.b': '/s/beta/settings',
         };
         await fixture.mount(

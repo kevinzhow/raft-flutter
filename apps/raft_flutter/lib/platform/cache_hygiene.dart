@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:raft_client/raft_client.dart';
 
 import '../data/attachment_disk_cache.dart';
+import '../data/beside_memory.dart' show besideMemoryStoragePrefix;
 import '../data/device_preferences.dart';
 import 'artifact_web_data.dart';
 import 'cache_staging.dart';
@@ -77,6 +78,7 @@ Future<void> purgeAccountCaches(String origin, String principal) async {
       await Future.wait([
         for (final key in prefs.getKeys())
           if (key.startsWith('raft.place.v1.$scope') ||
+              key.startsWith('$besideMemoryStoragePrefix.$scope') ||
               key.startsWith('raft.rail-memory.v1.$scope') ||
               key.startsWith('raft.server-surface.$scope') ||
               key.startsWith('raft.server-surface.$legacyScope'))
