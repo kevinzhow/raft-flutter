@@ -98,6 +98,10 @@ abstract final class RaftFeatureFlags {
   /// featureFlags.ts:77.
   static const workspaceArtifacts = 'workspace_artifacts_v0';
 
+  /// Web v1.45 serverFeatureFlags.ts:164. The person's own places on the
+  /// rail, More, Edit navigation bar and App places (task #415).
+  static const railPlaces = 'rail_places_v0';
+
   /// featureFlags.ts:85.
   static const interactiveLinkCards = 'interactive_link_cards';
 
