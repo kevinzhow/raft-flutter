@@ -6677,6 +6677,36 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/rail_place_drag.dart#method:_RailPlaceDragLayerState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-04",
+        "reason": "What the hand holds during a rail place drag (raft-ui DragLift and DragRefusalHint): the place's icon on the shared drag lift surface (drag_visuals.dart) and the refusal chip, in an OverlayPortal over the rail; the drag recipe is still unresolved downstream. The drag ends with the layer, and Back during it puts the place back."
+      },
+      "apps/raft_flutter/lib/features/rail_place_drag.dart#method:_RailPlaceDragLayerState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-04",
+        "reason": "What the hand holds during a rail place drag (raft-ui DragLift and DragRefusalHint): the place's icon on the shared drag lift surface (drag_visuals.dart) and the refusal chip, in an OverlayPortal over the rail; the drag recipe is still unresolved downstream. The drag ends with the layer, and Back during it puts the place back."
+      },
+      "apps/raft_flutter/lib/features/rail_place_drag.dart#method:_RailPlaceDragLayerState._layer": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-04",
+        "reason": "What the hand holds during a rail place drag (raft-ui DragLift and DragRefusalHint): the place's icon on the shared drag lift surface (drag_visuals.dart) and the refusal chip, in an OverlayPortal over the rail; the drag recipe is still unresolved downstream. The drag ends with the layer, and Back during it puts the place back."
+      },
+      "apps/raft_flutter/lib/features/rail_place_drag.dart#method:RailPlaceDragLayer.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-04",
+        "reason": "What the hand holds during a rail place drag (raft-ui DragLift and DragRefusalHint): the place's icon on the shared drag lift surface (drag_visuals.dart) and the refusal chip, in an OverlayPortal over the rail; the drag recipe is still unresolved downstream. The drag ends with the layer, and Back during it puts the place back."
+      },
+      "apps/raft_flutter/lib/features/rail_place_drag.dart#class:_RailPlaceDragLayerState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-04",
+        "reason": "What the hand holds during a rail place drag (raft-ui DragLift and DragRefusalHint): the place's icon on the shared drag lift surface (drag_visuals.dart) and the refusal chip, in an OverlayPortal over the rail; the drag recipe is still unresolved downstream. The drag ends with the layer, and Back during it puts the place back."
+      },
       "apps/raft_flutter/lib/features/workspace_rail_places_host.dart#method:_WorkspaceRailPlaces.wrapRailPlace": {
         "role": "entry_composition",
         "familyRefs": [
@@ -6692,12 +6722,6 @@
         ],
         "owner": "W45-09-04",
         "reason": "The desktop rail with the place drag over it (RailPlaceDragLayer); tells the drag the fixed tabs, the item area, names and icons."
-      },
-      "apps/raft_flutter/lib/features/rail_place_drag.dart#method:RailPlaceDragLayer.build": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "W45-09-04",
-        "reason": "What the hand holds during a rail place drag (raft-ui DragLift and DragRefusalHint): the place's icon on the shared drag lift surface (drag_visuals.dart) and the refusal chip, in an OverlayPortal over the rail; the drag recipe is still unresolved downstream."
       },
       "apps/raft_flutter/lib/features/rail_place_drag.dart#class:RailPlaceDragLayer": {
         "role": "entry_composition",

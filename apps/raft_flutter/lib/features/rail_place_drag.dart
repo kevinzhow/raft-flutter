@@ -3,11 +3,13 @@
 // RailMore.tsx).
 //
 // A place is dragged to reorder: a mouse's drag starts only past 6px, a
-// finger's on the first move after a 500ms still hold, so a click (a tap)
-// still opens it; once a drag has started, letting go never clicks, not even
-// where it started. Space picks a focused place up, the arrows move it, Space
-// drops it, Escape cancels (any drag, a pointer's too), Enter still opens.
-// While a place is dragged no rail tooltip shows.
+// finger's past 10px after a 500ms still hold (felt when it arms), so a click
+// (a tap) still opens it and a held finger's wobble still opens its menu;
+// once a drag has started, letting go never clicks, not even where it
+// started. Space picks a focused place up, the arrows move it, Space drops
+// it, Escape or Back cancels (any drag, a pointer's too), Enter still opens.
+// While a place is dragged no rail tooltip shows. A drag lives as long as the
+// rail that draws it, on the server it started on.
 //
 // With a pointer, one rule (railSlotAt) makes room and drops, wherever the
 // drag started: over a place's upper half it stands before it, over its
@@ -32,7 +34,8 @@
 // Each step is announced (dnd-kit's announcements, Web's words).
 //
 // Every write is one save of the whole list through RailPlacesStore (its
-// version, its 409), with RailPlaceActions' toasts.
+// version, its 409), with RailPlaceActions' toasts, at the version the list
+// the person saw was made on.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -51,8 +54,12 @@ import 'workspace_rail_places.dart';
 /// How far a mouse or a pen moves before its press is a drag.
 const railDragMouseSlop = 6.0;
 
-/// How long a finger holds still before its next move is a drag.
+/// How long a finger holds still before it can drag.
 const railDragTouchHold = Duration(milliseconds: 500);
+
+/// How far a held finger moves before its press is a drag: a wobble within
+/// it is not a move (Web's touch drag distance).
+const railDragTouchSlop = 10.0;
 
 /// How long a place is held on More before its menu opens.
 const railMoreDwell = Duration(milliseconds: 500);
@@ -120,13 +127,22 @@ class RailDragHost {
 }
 
 class _Press {
-  _Press(this.pointer, this.key, this.from, this.start, this.touch)
-    : armed = !touch;
+  _Press(
+    this.pointer,
+    this.key,
+    this.from,
+    this.start,
+    this.touch,
+    this.serverId,
+  ) : armed = !touch;
   final int pointer;
   final RailPlaceKey key;
   final RailDragSource from;
   final Offset start;
   final bool touch;
+
+  /// The server on screen when it was pressed: on another, it is over.
+  final String? serverId;
 
   /// A finger's press after its still hold; a mouse's at once.
   bool armed;
@@ -142,6 +158,7 @@ class RailPlaceDrag extends ChangeNotifier {
       return;
     }
     w.addListener(_serverCheck);
+    _store = RailPlacesStore.of(w)..addListener(_storeCheck);
     w.services.disposeWithSession(dispose);
   }
 
@@ -151,6 +168,7 @@ class RailPlaceDrag extends ChangeNotifier {
       _owners[w] ??= RailPlaceDrag._(w);
 
   final WorkspaceController w;
+  RailPlacesStore? _store;
   bool _disposed = false;
 
   /// More's menu: opened by a click, or by a place held on More.
@@ -193,6 +211,10 @@ class RailPlaceDrag extends ChangeNotifier {
   RailDragSource _source = RailDragSource.rail;
   bool _viaPointer = false;
   List<RailPlaceKey>? _preview;
+
+  /// The version [_preview] was made on: its drop saves at it, so a list
+  /// another client changed meanwhile meets the store's 409.
+  int? _previewBase;
   String? _refusal;
   String? _over;
   String? _said;
@@ -241,18 +263,22 @@ class RailPlaceDrag extends ChangeNotifier {
     _hold?.cancel();
     _blockClicks = false;
     final touch = e.kind == PointerDeviceKind.touch;
-    final press = _Press(e.pointer, key, from, e.position, touch);
+    final press = _Press(e.pointer, key, from, e.position, touch, w.server?.id);
     _press = press;
     if (touch) {
       _hold = Timer(railDragTouchHold, () {
-        if (identical(_press, press)) press.armed = true;
+        if (!identical(_press, press)) return;
+        press.armed = true;
+        // Felt, as the sidebar's held row is: the place can move now (Web
+        // shows the place's menu here, which waits for the finger to lift).
+        unawaited(HapticFeedback.selectionClick());
       });
     }
   }
 
   void pressMove(PointerMoveEvent e, BuildContext at) {
     final press = _press;
-    if (press == null || press.pointer != e.pointer) return;
+    if (_disposed || press == null || press.pointer != e.pointer) return;
     if (!dragging) {
       final moved = (e.position - press.start).distance;
       if (!press.armed) {
@@ -260,7 +286,9 @@ class RailPlaceDrag extends ChangeNotifier {
         if (moved > kTouchSlop) _endPress();
         return;
       }
-      if (!press.touch && moved <= railDragMouseSlop) return;
+      if (moved <= (press.touch ? railDragTouchSlop : railDragMouseSlop)) {
+        return;
+      }
       if (!_begin(press, at, e.position)) {
         _endPress();
         return;
@@ -270,7 +298,7 @@ class RailPlaceDrag extends ChangeNotifier {
   }
 
   void pressUp(PointerUpEvent e) {
-    if (_press?.pointer != e.pointer) return;
+    if (_disposed || _press?.pointer != e.pointer) return;
     final menu = _menuAfterHold;
     _endPress();
     if (dragging && _viaPointer) return _drop();
@@ -278,7 +306,7 @@ class RailPlaceDrag extends ChangeNotifier {
   }
 
   void pressCancel(PointerCancelEvent e) {
-    if (_press?.pointer != e.pointer) return;
+    if (_disposed || _press?.pointer != e.pointer) return;
     _endPress();
     if (dragging && _viaPointer) cancel();
   }
@@ -333,6 +361,7 @@ class RailPlaceDrag extends ChangeNotifier {
     _source = from;
     _viaPointer = pointer;
     _preview = null;
+    _previewBase = null;
     _refusal = null;
     _over = key.wire;
     _said = key.wire;
@@ -361,7 +390,7 @@ class RailPlaceDrag extends ChangeNotifier {
     } else {
       _stopDwell();
     }
-    var preview = _preview;
+    var preview = _preview, base = _previewBase;
     String? refusal;
     String? over;
     if (onMore || onMenu) {
@@ -389,11 +418,13 @@ class RailPlaceDrag extends ChangeNotifier {
             preview = _source == RailDragSource.rail && listEquals(next, keys)
                 ? null
                 : next;
+            base = _store?.base(RailPlacesList.desktop);
           }
         }
       }
     }
     _announceOver(over);
+    _previewBase = base;
     if (listEquals(preview, _preview) && refusal == _refusal) return;
     _preview = preview;
     _refusal = refusal;
@@ -416,9 +447,8 @@ class RailPlaceDrag extends ChangeNotifier {
 
   void _drop() {
     final key = _held!, host = _host, keys = _keys;
-    final from = _source, staged = _preview, menuOpen = moreMenu.isOpen;
-    final at = hand.value;
-    final onRail = _onRail();
+    final from = _source, staged = _preview, base = _previewBase;
+    final menuOpen = moreMenu.isOpen, at = hand.value;
     final onMore = _contains(moreKey, at);
     final onMenu = menuOpen && _contains(menuKey, at);
     final onNav = host != null && _contains(host.nav, at);
@@ -441,6 +471,7 @@ class RailPlaceDrag extends ChangeNotifier {
         );
       }
       // On More before it opened: to the rail's last spot.
+      final onRail = _shown(keys);
       final last = onRail.isEmpty
           ? null
           : RailPlaceKey.parse(onRail.last, RailPlacesList.desktop);
@@ -462,13 +493,16 @@ class RailPlaceDrag extends ChangeNotifier {
     if (!onNav || onMore || onMenu || host.fixed.contains(over)) {
       return cancelled();
     }
-    if (staged == null || !onRail.contains(key.wire)) {
+    // Where the list let go puts it, not where the rail drew it last: a
+    // release can come before the frame that draws the place there.
+    final onRail = staged == null ? const <String>[] : _shown(staged);
+    if (!onRail.contains(key.wire)) {
       // From the rail, let go in its own slot it stays; from More, never on
       // the rail, it goes back.
       if (from == RailDragSource.menu) return cancelled();
       return _say(raftFormat(context, '{name} dropped.', {'name': name}));
     }
-    unawaited(actions.save(staged));
+    unawaited(actions.save(staged, at: base));
     _say(_landed(context, key.wire, onRail, added: !keys.contains(key)));
   }
 
@@ -515,7 +549,7 @@ class RailPlaceDrag extends ChangeNotifier {
 
   /// A key on the focused place [id] (its slot is [at]).
   KeyEventResult keyEvent(String id, KeyEvent e, BuildContext at) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
+    if (_disposed || (e is! KeyDownEvent && e is! KeyRepeatEvent)) {
       return KeyEventResult.ignored;
     }
     final k = e.logicalKey;
@@ -567,6 +601,7 @@ class RailPlaceDrag extends ChangeNotifier {
       _preview = target == null || target == key
           ? null
           : movePlaceTo(keys, key, target);
+      _previewBase = _store?.base(RailPlacesList.desktop);
       _refusal = null;
     }
     _announceOver(over);
@@ -575,6 +610,7 @@ class RailPlaceDrag extends ChangeNotifier {
 
   void _keyboardDrop() {
     final key = _held!, over = _over, host = _host, keys = _keys;
+    final staged = _preview, base = _previewBase;
     _finish();
     if (host == null || keys == null || !host.context.mounted) return;
     final context = host.context, name = _name(key.wire);
@@ -583,9 +619,10 @@ class RailPlaceDrag extends ChangeNotifier {
         raftFormat(context, 'Moving {name} cancelled.', {'name': name}),
       );
     }
-    final target = RailPlaceKey.parse(over, RailPlacesList.desktop);
-    final next = target == null ? null : movePlaceTo(keys, key, target);
-    if (next != null) unawaited(RailPlaceActions(context, w).save(next));
+    // The list the person saw, at the version it was made on.
+    if (staged != null) {
+      unawaited(RailPlaceActions(context, w).save(staged, at: base));
+    }
     _say(
       raftFormat(context, '{name} dropped at the position of {target}.', {
         'name': name,
@@ -596,7 +633,7 @@ class RailPlaceDrag extends ChangeNotifier {
 
   /// The focus left the held place: the keyboard's drag is cancelled.
   void focusLeft(String id) {
-    if (dragging && !_viaPointer && _held?.wire == id) cancel();
+    if (!_disposed && dragging && !_viaPointer && _held?.wire == id) cancel();
   }
 
   // ---- either -------------------------------------------------------------
@@ -615,7 +652,7 @@ class RailPlaceDrag extends ChangeNotifier {
   /// Puts the held place back where it was.
   void cancel() {
     final key = _held, host = _host;
-    if (key == null) return;
+    if (_disposed || key == null) return;
     _endPress();
     _finish();
     if (host != null && host.context.mounted) {
@@ -628,32 +665,67 @@ class RailPlaceDrag extends ChangeNotifier {
   }
 
   void _finish() {
+    _clear();
+    _blockClicks = true;
+    _unblock?.cancel();
+    _unblock = Timer(_clickAfterDrop, () => _blockClicks = false);
+    // More opened by the drag closes with it; one the person opened stays.
+    _closeOpenedMore();
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Nothing held any more; the lifted copy goes.
+  void _clear() {
     _stopDwell();
     FocusManager.instance.removeEarlyKeyEventHandler(_onEarlyKey);
     _held = null;
     _preview = null;
+    _previewBase = null;
     _refusal = null;
     _over = null;
     _said = null;
     _steps = const [];
-    portal.hide();
-    // More opened by the drag closes with it; one the person opened stays.
-    if (_openedByDrag) {
-      _openedByDrag = false;
-      moreMenu.close();
-    }
-    _blockClicks = true;
-    _unblock?.cancel();
-    _unblock = Timer(_clickAfterDrop, () => _blockClicks = false);
-    if (!_disposed) notifyListeners();
+    // Not shown when its layer is already gone (a rail taken away mid-drag).
+    if (portal.isShowing) portal.hide();
+  }
+
+  void _closeOpenedMore() {
+    if (!_openedByDrag) return;
+    _openedByDrag = false;
+    moreMenu.close();
+  }
+
+  /// The rail that draws the drag is gone (the places turned off, a compact
+  /// window, the workspace off screen): the press and the drag end without
+  /// a word, and nothing is left held. Called as its layer unmounts, so the
+  /// listeners hear it once the frame is done.
+  void detach() {
+    _endPress();
+    if (!dragging) return;
+    _clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_disposed) return;
+      _closeOpenedMore();
+      notifyListeners();
+    });
   }
 
   void _serverCheck() {
-    if (dragging && w.server?.id != _serverId) {
+    final id = w.server?.id;
+    // A finger's hold on one server opens nothing on another.
+    if (_press case final press? when press.serverId != id) _endPress();
+    if (dragging && id != _serverId) {
       // Another server on screen: the drag ends without a word.
       _endPress();
       _finish();
     }
+  }
+
+  void _storeCheck() {
+    if (_store?.on ?? false) return;
+    // The places turned off: nothing on the rail is a place any more.
+    _endPress();
+    if (dragging) _finish();
   }
 
   // ---- what the hand is over ---------------------------------------------
@@ -711,8 +783,6 @@ class RailPlaceDrag extends ChangeNotifier {
         (key: s.id, top: s.rect.top, bottom: s.rect.bottom),
   ];
 
-  List<String> _onRail() => [for (final s in _standing()) s.key];
-
   /// The rail item whose middle is nearest [global].
   String? _closest(Offset global) {
     String? best;
@@ -727,15 +797,19 @@ class RailPlaceDrag extends ChangeNotifier {
     return best;
   }
 
-  /// Whether [key] would be on the rail, not in More, were the list [next].
-  bool _fits(List<RailPlaceKey> next, RailPlaceKey key) {
+  /// The places the rail shows, top to bottom, were the list [list]: those
+  /// the viewer sees, as many as the rail has room for (the rest are More's).
+  List<String> _shown(List<RailPlaceKey> list) {
     final drawn = _host?.drawn;
-    final shown = [
-      for (final k in next)
-        if (drawn == null || drawn(k)) k,
-    ];
-    return shown.indexOf(key) < placeSlots;
+    return [
+      for (final k in list)
+        if (drawn == null || drawn(k)) k.wire,
+    ].take(placeSlots).toList();
   }
+
+  /// Whether [key] would be on the rail, not in More, were the list [next].
+  bool _fits(List<RailPlaceKey> next, RailPlaceKey key) =>
+      _shown(next).contains(key.wire);
 
   void _say(String text) {
     final context = _host?.context;
@@ -756,11 +830,17 @@ class RailPlaceDrag extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _hold?.cancel();
+    _endPress();
+    _held = null;
+    _preview = null;
+    _previewBase = null;
+    _refusal = null;
+    _openedByDrag = false;
     _dwell?.cancel();
     _unblock?.cancel();
     FocusManager.instance.removeEarlyKeyEventHandler(_onEarlyKey);
     w.removeListener(_serverCheck);
+    _store?.removeListener(_storeCheck);
     moreMenu.dispose();
     hand.dispose();
     super.dispose();
@@ -896,8 +976,8 @@ class RailMoreRowDrag extends StatelessWidget {
 
 /// The rail with what the hand holds over everything: the lifted copy of the
 /// held place (a rail tile on the popover surface) and why a drop there is
-/// refused.
-class RailPlaceDragLayer extends StatelessWidget {
+/// refused. A drag lives only while its rail does: taken away, it ends.
+class RailPlaceDragLayer extends StatefulWidget {
   const RailPlaceDragLayer({
     super.key,
     required this.drag,
@@ -908,7 +988,41 @@ class RailPlaceDragLayer extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
+  State<RailPlaceDragLayer> createState() => _RailPlaceDragLayerState();
+}
+
+class _RailPlaceDragLayerState extends State<RailPlaceDragLayer> {
+  @override
+  void didUpdateWidget(RailPlaceDragLayer old) {
+    super.didUpdateWidget(old);
+    if (old.drag != widget.drag) old.drag.detach();
+  }
+
+  @override
+  void dispose() {
+    widget.drag.detach();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final drag = widget.drag;
+    // Back during a drag puts the place back, as Escape does; More stays
+    // open (Web RailPlacesNav keeps it open while a drag is on).
+    return ListenableBuilder(
+      listenable: drag,
+      builder: (context, layer) => PopScope<Object?>(
+        canPop: !drag.dragging,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) drag.cancel();
+        },
+        child: layer!,
+      ),
+      child: _layer(drag),
+    );
+  }
+
+  Widget _layer(RailPlaceDrag drag) =>
       // ds-allow: a drag's lifted copy floats over every surface, More's open menu included; raft-ui has no drag-lift host yet (the drag recipe is unresolved in tool/ds-audit-families.json), and the server strip's drag uses the same OverlayPortal.
       OverlayPortal(
         controller: drag.portal,
@@ -935,6 +1049,8 @@ class RailPlaceDragLayer extends StatelessWidget {
                 );
                 final refusal = drag.refusal;
                 if (!drag.viaPointer) {
+                  // Beside the held place, on the window's side of the rail.
+                  final right = RaftRailEdgeScope.onRightOf(context);
                   return Stack(
                     children: [
                       CompositedTransformFollower(
@@ -946,9 +1062,16 @@ class RailPlaceDragLayer extends StatelessWidget {
                         CompositedTransformFollower(
                           link: drag.liftLink,
                           showWhenUnlinked: false,
-                          targetAnchor: Alignment.centerRight,
-                          followerAnchor: Alignment.centerLeft,
-                          offset: const Offset(RaftSpace.x2, 0),
+                          targetAnchor: right
+                              ? Alignment.centerLeft
+                              : Alignment.centerRight,
+                          followerAnchor: right
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          offset: Offset(
+                            right ? -RaftSpace.x2 : RaftSpace.x2,
+                            0,
+                          ),
                           child: DragRefusalHint(
                             key: const ValueKey('rail-drag-refusal'),
                             text: refusal,
@@ -989,6 +1112,6 @@ class RailPlaceDragLayer extends StatelessWidget {
             ),
           ),
         ),
-        child: child,
+        child: widget.child,
       );
 }

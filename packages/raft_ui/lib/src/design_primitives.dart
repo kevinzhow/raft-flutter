@@ -2045,6 +2045,7 @@ class RaftDropdownMenu extends StatefulWidget {
     this.header,
     this.surfaceKey,
     this.panelKey,
+    this.heldOpen,
     this.panelInset,
     this.snapShadowToDevicePixels = false,
     this.openOnHover = false,
@@ -2071,6 +2072,11 @@ class RaftDropdownMenu extends StatefulWidget {
   /// Holds the open popup's panel, so a host can find where it stands (a
   /// drop target for a drag).
   final GlobalKey? panelKey;
+
+  /// While it answers true, the open menu is part of a gesture of the host's
+  /// (a drag through it): Back doesn't close it, and a row's press (the drag
+  /// let go on a row) neither runs nor closes it.
+  final bool Function()? heldOpen;
   final EdgeInsetsGeometry? panelInset;
   final bool snapShadowToDevicePixels;
   final bool openOnHover;
@@ -2338,7 +2344,7 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
       return;
     }
     final action = widget.entries[index].onPressed;
-    if (action == null) {
+    if (action == null || (widget.heldOpen?.call() ?? false)) {
       return;
     }
     close();
@@ -2463,7 +2469,9 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
     return OverlayPortal(
       controller: portal,
       overlayChildBuilder: raftBackDismissed(
-        () => close(),
+        () {
+          if (!(widget.heldOpen?.call() ?? false)) close();
+        },
         (context) => !triggerEnabled
             ? const SizedBox.shrink()
             : Stack(

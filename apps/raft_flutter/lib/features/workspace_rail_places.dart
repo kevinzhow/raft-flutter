@@ -121,8 +121,10 @@ class RailPlaceActions {
       ? _store.snapshot(RailPlacesList.desktop)?.keys
       : null;
 
-  Future<RailPlacesSaveResult> save(List<RailPlaceKey>? keys) async {
-    final result = await _store.save(RailPlacesList.desktop, keys);
+  /// [at]: the version the edit was made on (a drag's, from when it made
+  /// its list); else the store's own.
+  Future<RailPlacesSaveResult> save(List<RailPlaceKey>? keys, {int? at}) async {
+    final result = await _store.save(RailPlacesList.desktop, keys, at: at);
     if (context.mounted) reportRailPlacesSave(context, result);
     return result;
   }
@@ -357,6 +359,9 @@ class RailMore extends StatelessWidget {
       controller: drag.moreMenu,
       surfaceKey: const ValueKey('rail-more-menu'),
       panelKey: drag.menuKey,
+      // A drag through More holds it open: Back puts the place back (the
+      // drag's), and a drag let go on a row doesn't choose the row.
+      heldOpen: () => drag.swallowsClick,
       width: 224,
       side: RaftDropdownSide.right,
       align: RaftDropdownAlign.start,

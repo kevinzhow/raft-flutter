@@ -4,7 +4,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/rail_places.dart';
+import 'package:raft_flutter/data/rail_side_preference.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/rail_place_drag.dart';
 import 'package:raft_flutter/features/rail_places_store.dart';
@@ -12,7 +14,8 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'package:raft_flutter/features/workspace_view.dart';
 
-import 'rail_places_rail_test.dart' show RailServer, b, mountRail, railOrder;
+import 'rail_places_rail_test.dart'
+    show RailServer, answer, b, mountRail, railOrder;
 import 'support/app_services_fixture.dart';
 import 'workspace_source_location_contract_test.dart' show pageFixture;
 
@@ -78,6 +81,7 @@ bool dimmed(Finder item) => find
 Future<(WorkspaceController, RailServer)> mountRailWithSearch(
   WidgetTester t, {
   required List<String> places,
+  RailSideStore? railSide,
 }) async {
   final (w, api) = await pageFixture(t);
   api.routes['POST /feature-flags/evaluate'] = (_) => {
@@ -116,6 +120,7 @@ Future<(WorkspaceController, RailServer)> mountRailWithSearch(
           appearance: RaftAppearance(),
           onAppearance: (_) async {},
           onLogout: () async {},
+          railSide: railSide,
         ),
       ),
     ),
@@ -644,5 +649,326 @@ void main() {
     await g.up();
     await landed(t);
     expect(server.patches, isEmpty);
+  });
+
+  // Review #825 (Martin, /mnt/data/tmp/martin/rev-rf-825/REPORT.md).
+
+  testWidgets('review #825 B1: places turned off during a keyboard drag end '
+      'it; on again, nothing is held and the rail opens places', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks', 'members'],
+    );
+    final drag = RailPlaceDrag.of(w);
+    focusPlace(t, 'tasks');
+    await t.pump();
+    await key(t, LogicalKeyboardKey.space);
+    await key(t, LogicalKeyboardKey.arrowDown);
+    expect(drag.dragging, isTrue);
+    RailPlacesFlag.of(w).debugSetEnabled(false);
+    await t.pumpAndSettle();
+    expect(drag.dragging, isFalse);
+    expect(drag.swallowsClick, isFalse);
+    RailPlacesFlag.of(w).debugSetEnabled(true);
+    await t.pumpAndSettle();
+    expect(lift, findsNothing);
+    expect(drag.dragging, isFalse);
+    await t.tap(rail('members'));
+    await landed(t);
+    expect(w.section, 'members');
+    await key(t, LogicalKeyboardKey.escape);
+    expect(t.takeException(), isNull);
+    expect(server.patches, isEmpty);
+  });
+
+  testWidgets('review #825 B1: places turned off during a pointer drag; the '
+      'release writes nothing and nothing throws', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks', 'members'],
+    );
+    final g = await mouseDown(t, t.getCenter(rail('tasks')));
+    await g.moveTo(part(t, 'chat', lower: false));
+    await t.pump();
+    expect(lift, findsOneWidget);
+    RailPlacesFlag.of(w).debugSetEnabled(false);
+    await t.pumpAndSettle();
+    await g.up();
+    await landed(t);
+    expect(t.takeException(), isNull);
+    expect(RailPlaceDrag.of(w).dragging, isFalse);
+    expect(server.patches, isEmpty);
+  });
+
+  testWidgets('review #825 B1: a window made compact during a pointer drag '
+      'ends it', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks', 'members'],
+    );
+    final g = await mouseDown(t, t.getCenter(rail('tasks')));
+    await g.moveTo(part(t, 'chat', lower: false));
+    await t.pump();
+    expect(lift, findsOneWidget);
+    t.view.physicalSize = const Size(390, 844);
+    await t.pumpAndSettle();
+    await g.up();
+    await landed(t);
+    expect(t.takeException(), isNull);
+    expect(RailPlaceDrag.of(w).dragging, isFalse);
+    expect(server.patches, isEmpty);
+  });
+
+  testWidgets('review #825 B1: the workspace taken off screen during a '
+      'keyboard drag ends it; Escape is the next screen\'s again', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks', 'members'],
+    );
+    focusPlace(t, 'tasks');
+    await t.pump();
+    await key(t, LogicalKeyboardKey.space);
+    expect(RailPlaceDrag.of(w).dragging, isTrue);
+    var escapes = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Focus(
+          autofocus: true,
+          onKeyEvent: (_, e) {
+            if (e is KeyDownEvent &&
+                e.logicalKey == LogicalKeyboardKey.escape) {
+              escapes++;
+            }
+            return KeyEventResult.handled;
+          },
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(RailPlaceDrag.of(w).dragging, isFalse);
+    await key(t, LogicalKeyboardKey.escape);
+    expect(t.takeException(), isNull);
+    expect(escapes, 1);
+    expect(server.patches, isEmpty);
+  });
+
+  testWidgets('review #825 B1: the session ended during a drag held on '
+      'More: the release and More\'s timer do nothing', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks', 'members'],
+    );
+    final g = await mouseDown(t, t.getCenter(rail('tasks')));
+    await g.moveTo(t.getCenter(rail('more-button')));
+    await t.pump();
+    expect(lift, findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    w.dispose();
+    await t.pump(const Duration(milliseconds: 600));
+    await g.up();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.takeException(), isNull);
+    expect(RailPlaceDrag.of(w).dragging, isFalse);
+    expect(server.patches, isEmpty);
+  });
+
+  testWidgets('review #825 B2: a finger\'s wobble within 10px after its hold '
+      'is not a drag: the place\'s menu opens when it lifts', (t) async {
+    final (_, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks', 'members'],
+    );
+    final g = await t.startGesture(t.getCenter(rail('members')));
+    await t.pump(const Duration(milliseconds: 600));
+    // Web railPlaces.behavior.test.tsx: (20, 90) -> (22, 94).
+    await g.moveBy(const Offset(2, 4));
+    await t.pump();
+    expect(lift, findsNothing);
+    await g.up();
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('rail-place-menu')), findsOneWidget);
+    expect(server.patches, isEmpty);
+  });
+
+  testWidgets('review #825 B3: a drop after another client changed the list '
+      'writes at the version the drag was made on and meets the 409', (
+    t,
+  ) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks', 'members'],
+    );
+    server.api.routes['PATCH /servers/s1/sidebar-order'] = (o) {
+      final body = Map<String, dynamic>.from(
+        o.data is String ? jsonDecode(o.data as String) : o.data as Map,
+      );
+      server.patches.add(body);
+      return (
+        409,
+        {
+          'error': 'Your places changed on another client',
+          'code': 'RAIL_PLACES_VERSION_CONFLICT',
+          ...server.current,
+        },
+      );
+    };
+    final g = await mouseDown(t, t.getCenter(rail('tasks')));
+    await g.moveTo(part(t, 'chat', lower: false));
+    await t.pump();
+    expect(railOrder(t).take(4), ['tasks', 'chat', 'activity', 'members']);
+    // Another client: Members out, Wiki in, at version 2.
+    server.current = answer(['chat', 'activity', 'tasks', wiki], version: 2);
+    await t.runAsync(w.loadSidebar);
+    await t.pump();
+    expect(RailPlacesStore.of(w).snapshot(RailPlacesList.desktop)!.version, 2);
+    await g.up();
+    await landed(t);
+    expect(server.patches.single, {
+      'places': ['tasks', 'chat', 'activity', 'members'],
+      'placesVersion': 1,
+    });
+    expect(
+      [
+        for (final k in RailPlacesStore.of(
+          w,
+        ).snapshot(RailPlacesList.desktop)!.keys)
+          k.wire,
+      ],
+      ['chat', 'activity', 'tasks', wiki],
+    );
+  });
+
+  testWidgets('review #825 B4: a place dragged out of More and let go before '
+      'the rail drew it there is still added', (t) async {
+    final (_, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks'],
+    );
+    await t.tap(rail('more-button'));
+    await t.pumpAndSettle();
+    final row = find.descendant(of: moreMenu, matching: find.text('Wiki'));
+    final g = await mouseDown(t, t.getCenter(row));
+    await g.moveBy(const Offset(-20, 0));
+    await g.moveTo(part(t, 'activity', lower: false));
+    // No frame between the last move and the release.
+    await g.up();
+    await landed(t);
+    expect(server.patches.single, {
+      'places': ['chat', wiki, 'activity', 'tasks'],
+      'placesVersion': 1,
+    });
+  });
+
+  testWidgets('review #825 B5: a finger held on one server and lifted on '
+      'another opens no menu', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks', 'members'],
+    );
+    final g = await t.startGesture(t.getCenter(rail('tasks')));
+    await t.pump(const Duration(milliseconds: 600));
+    w.server = RaftRecord({'id': 's2', 'name': 'Beta', 'role': 'owner'});
+    w.notifyListeners();
+    await t.pump();
+    await g.up();
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('rail-place-menu')), findsNothing);
+    expect(server.patches, isEmpty);
+  });
+
+  testWidgets('review #825 M1: a mouse drag of a More row let go 8px away '
+      'leaves More open and opens nothing', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks'],
+    );
+    final section = w.section;
+    await t.tap(rail('more-button'));
+    await t.pumpAndSettle();
+    final row = find.descendant(of: moreMenu, matching: find.text('Wiki'));
+    final g = await mouseDown(t, t.getCenter(row));
+    await g.moveBy(const Offset(8, 0));
+    await t.pump();
+    expect(lift, findsOneWidget);
+    await g.up();
+    await landed(t);
+    expect(moreMenu, findsOneWidget);
+    expect(w.section, section);
+    expect(server.patches, isEmpty);
+  });
+
+  testWidgets('review #825 M2: with the rail on the right, the keyboard\'s '
+      'refusal shows inside the window', (t) async {
+    final side = RailSideStore()..update(RaftRailSide.end);
+    addTearDown(side.dispose);
+    final (_, server) = await mountRailWithSearch(
+      t,
+      places: ['chat', 'activity', 'tasks'],
+      railSide: side,
+    );
+    focusPlace(t, 'chat');
+    await t.pump();
+    await key(t, LogicalKeyboardKey.space);
+    await key(t, LogicalKeyboardKey.arrowUp);
+    expect(refusal, findsOneWidget);
+    final chip = t.getRect(refusal), slot = t.getRect(rail('chat'));
+    expect(chip.right, lessThanOrEqualTo(slot.left));
+    expect(chip.left, greaterThanOrEqualTo(0));
+    await key(t, LogicalKeyboardKey.escape);
+    await landed(t);
+    expect(server.patches, isEmpty);
+  });
+
+  testWidgets('review #825 M3: Back during a drag puts the place back and '
+      'leaves More open (Web RailPlacesNav onOpenChange)', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks'],
+    );
+    await t.tap(rail('more-button'));
+    await t.pumpAndSettle();
+    final row = find.descendant(of: moreMenu, matching: find.text('Wiki'));
+    final g = await mouseDown(t, t.getCenter(row));
+    await g.moveTo(part(t, 'activity', lower: false));
+    await t.pump();
+    expect(lift, findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(RailPlaceDrag.of(w).dragging, isFalse);
+    expect(lift, findsNothing);
+    expect(moreMenu, findsOneWidget);
+    await g.up();
+    await landed(t);
+    expect(server.patches, isEmpty);
+    expect(railOrder(t).take(3), ['chat', 'activity', 'tasks']);
+  });
+
+  testWidgets('review #825 M3: a finger\'s hold that can now drag is felt '
+      '(the sidebar\'s hold-to-drag click)', (t) async {
+    final felt = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method.startsWith('HapticFeedback')) {
+          felt.add('${call.method} ${call.arguments}');
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await mountRail(t, places: ['chat', 'activity', 'tasks', 'members']);
+    final g = await t.startGesture(t.getCenter(rail('tasks')));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(felt, isEmpty);
+    await t.pump(const Duration(milliseconds: 200));
+    expect(felt, ['HapticFeedback.vibrate HapticFeedbackType.selectionClick']);
+    await g.up();
+    await t.pumpAndSettle();
   });
 }
