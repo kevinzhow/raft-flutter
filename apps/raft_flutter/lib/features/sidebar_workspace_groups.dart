@@ -25,6 +25,15 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
     createJointChannel: createJointChannel,
     sidebarCanCreateJoint: sidebarCanCreateJoint,
     sidebarCreateJointLabel: sidebarCreateJointLabel,
+    openInNewWindow:
+        chatObjectWindowsAvailable(
+          AppServicesScope.maybeReadOf(context)?.desktopWindows,
+          w,
+        )
+        ? (channel, agent, opener) => channel == null
+              ? chooseSidebarAgent(agent, null, inWindow: true, opener: opener)
+              : openInChatWindow(channel, null, opener: opener)
+        : null,
   );
 
   Widget? sidebarChannelLeading(RaftChannel channel) {
@@ -219,11 +228,10 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
       activityMuted: channel.flag('activityMuted'),
       onTap: () {
         if (scope != mobileAuthority) return;
-        if (w.channelById(channel.id) != null) {
-          unawaited(chooseChannel(channel, expectedScope: scope));
-        } else {
-          unawaited(w.jumpToMessage(channel.id, null));
-        }
+        Future<void> open() => w.channelById(channel.id) != null
+            ? chooseChannel(channel, expectedScope: scope)
+            : w.jumpToMessage(channel.id, null);
+        unawaited(newWindowClick ? openInChatWindow(channel, open) : open());
       },
     );
   }

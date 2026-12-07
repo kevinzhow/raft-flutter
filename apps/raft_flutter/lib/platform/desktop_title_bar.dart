@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
+import 'app_services.dart';
+import 'desktop_object_windows.dart';
 import 'window_title.dart';
 import 'desktop_caption_controls.dart';
 
@@ -489,7 +491,18 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
 
   void _syncTitle() {
     if (_controller.mode == DesktopTitleBarMode.none) return;
-    unawaited(_controller.setTitle(workspaceWindowTitle(widget.workspace)));
+    final windows = AppServicesScope.maybeReadOf(context)?.desktopWindows;
+    unawaited(
+      _controller.setTitle(
+        workspaceWindowTitle(
+          widget.workspace,
+          object: switch (windows) {
+            DesktopObjectWindow(:final object) => object,
+            _ => null,
+          },
+        ),
+      ),
+    );
   }
 
   void _syncLayout() {

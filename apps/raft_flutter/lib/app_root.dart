@@ -1592,7 +1592,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       await w.flushCache();
       if (!current()) return;
       if (w.server?.id != selected.id) {
-        await desktopWindows?.selectServer(selected.id);
+        await selectDesktopServer(desktopWindows, selected, location);
         if (!current()) return;
         // A server with an on-device workspace opens as soon as that cache
         // is painted; its fresh channels and page revalidate in place.
@@ -1674,7 +1674,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     } catch (e) {
       if (current()) {
         if (e is DesktopWindowAlreadyOpen) {
-          await recoverDesktopServerSelection(w, chooseServer);
+          await recoverDesktopServerSelection(w, chooseServer, e);
         } else {
           setState(
             () => selectorError = userErrorText(

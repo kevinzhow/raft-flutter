@@ -8,6 +8,7 @@ import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_cache.dart';
 import '../platform/app_services.dart';
+import '../platform/desktop_object_windows.dart';
 import '../platform/app_window.dart';
 import 'app_root_router.dart';
 import 'app_theme.dart';
@@ -113,12 +114,18 @@ Widget buildRaftApplication({
             onLogout: onLogout,
             cache: cache,
             navigatorKey: router.navigatorKey,
+            // An object window shows its own-app links here
+            // (desktop_object_windows.dart).
+            onNavigate: openLocation,
             child: buildAppViewport(
               screenshotKey: screenshotKey,
               workspace: workspace,
+              // A chat window has no workspace top bar: the plain title bar
+              // stays above its conversation.
               integrated:
                   workspace?.server != null &&
                   !showServerSelector &&
+                  services.desktopWindows is! DesktopObjectWindow &&
                   WorkspaceHostScope.showsTopBar(context),
               coordinator: coordinator,
               openLocation: openLocation,

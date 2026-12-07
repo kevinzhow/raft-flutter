@@ -153,17 +153,21 @@ String desktopServerMemoryKey(
 
 /// Only the typed already-focused result uses this recovery. The rejected
 /// selection has not mutated the controller, so its existing route/draft wins.
+/// An object window's refusal ([ObjectWindowShownInMain]) already showed the
+/// server in the main window and needs no notice.
 Future<void> recoverDesktopServerSelection(
   WorkspaceController workspace,
-  Future<void> Function(RaftRecord server, {Uri? location}) select,
-) async {
+  Future<void> Function(RaftRecord server, {Uri? location}) select, [
+  Object? refusal,
+]) async {
   final server = workspace.server;
   if (server == null) return;
   final client = workspace.client,
       authentication = workspace.client.authenticationGeneration;
   final principal = client.user?.id, location = workspace.location.uri;
   await select(server, location: location);
-  if (client.authenticationGeneration == authentication &&
+  if (refusal is! ObjectWindowShownInMain &&
+      client.authenticationGeneration == authentication &&
       client.user?.id == principal &&
       workspace.server?.id == server.id) {
     // ignore: raft_lints/avoid_imperative_notice_state -- One current-account notice after the focused-window selection restores the original editor.

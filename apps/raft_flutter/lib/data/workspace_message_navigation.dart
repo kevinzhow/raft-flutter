@@ -198,6 +198,15 @@ class WorkspaceMessageNavigation {
       return;
     }
     ChannelAccessLoss.of(m.transport.client).noteOpenResult(channelId, null);
+    // An object window sends another conversation to the main window.
+    if (navigate &&
+        m.presentation.navigation.redirectsConversation(
+          next.id,
+          dm: next.type == 'dm',
+          messageId: messageId,
+        )) {
+      return;
+    }
     if (messageId == null) {
       await m.entries.selectChannel(next, navigate: navigate);
       return;

@@ -60,6 +60,7 @@ Widget? loungeHeaderFor(
     ),
     onBack: channelBackClosingSide(controller, header.onBack),
     middleActions: channelSideToggles(context, controller),
+    trailingActions: header.trailingActions,
     backKey: header.backKey,
     backLabel: header.backLabel,
     onSearch: header.onSearch,

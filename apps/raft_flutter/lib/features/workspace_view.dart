@@ -120,6 +120,10 @@ import 'workspace_channel_access.dart';
 import 'channel_side_cards.dart'
     show channelSideListener, channelSideToggles, ChannelSideCards;
 import 'workspace_dm_header.dart';
+import 'chat_object_window.dart';
+import '../platform/desktop_object_windows.dart'
+    show DesktopObjectWindow, ObjectWindowOpenResult;
+import 'chat_object_window_flag.dart' show chatObjectWindowsAvailable;
 import 'workspace_view_sidebar_menus.dart';
 import 'management_support.dart' show managementLaunch;
 import 'sender_avatar_projection.dart';
@@ -662,7 +666,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
   );
   bool get wide => !RaftAdaptiveWorkspace.compactOf(context);
 
-  bool get showWorkspaceTopBar => WorkspaceHostScope.showsTopBar(context);
+  bool get showWorkspaceTopBar =>
+      chatWindow == null && WorkspaceHostScope.showsTopBar(context);
+
+  /// This engine is a chat window (chat_object_window.dart): its one
+  /// conversation, with no sidebar, rail or top bar.
+  DesktopObjectWindow? get chatWindow => chatObjectWindowOf(context);
 
   Widget workspaceTopBar() => WorkspaceBrowserHeader(
     searchKey: quickSwitcher.searchKey,
@@ -1318,6 +1327,15 @@ class _WorkspaceViewState extends State<WorkspaceView>
         mobileSettingsRevision++;
       }
       desktopNavigation.bind(desktopAuthority);
+      if (chatWindow case final window?) {
+        bindChatObjectWindowNavigation(w, window);
+      } else {
+        // Asks for chat_object_window_v0 before a Cmd/Ctrl-click needs it.
+        chatObjectWindowsAvailable(
+          AppServicesScope.maybeReadOf(context)?.desktopWindows,
+          w,
+        );
+      }
       if (wide &&
           desktopNavigation.masterRoute == null &&
           ['search', 'activity'].contains(w.section)) {
@@ -1849,13 +1867,17 @@ class _WorkspaceViewState extends State<WorkspaceView>
                                       .defaultProfileWidthBounds,
                             onProfileWidthChanged: profilePanelWidth.save,
                             profileResizeLabel: tr('Resize profile'),
-                            sidebarVisible: DesktopNavigationPolicy.forSection(
-                              route,
-                            ).usesConversationSidebar,
+                            sidebarVisible:
+                                chatWindow == null &&
+                                DesktopNavigationPolicy.forSection(route)
+                                    .usesConversationSidebar,
+                            railVisible: chatWindow == null,
                             // Phones mount neither; only desktop widths consume them.
-                            sidebar: wide ? sidebar() : const SizedBox.shrink(),
+                            sidebar: wide && chatWindow == null
+                                ? sidebar()
+                                : const SizedBox.shrink(),
                             navigationOnRight: navigationOnRight,
-                            rail: wide
+                            rail: wide && chatWindow == null
                                 ? RailGestureExclusion(
                                     itemArea: railItemArea,
                                     // A rail on the right edge is kept clear of
@@ -1868,7 +1890,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                                 t.option('mobileNav.style', or: 'docked') ==
                                 'floatingCapsule',
                             mobileNavigationClearance: raftTabBarClearance(),
-                            mobileRail: railShown
+                            mobileRail: railShown && chatWindow == null
                                 ? RailGestureExclusion(
                                     itemArea: railItemArea,
                                     // Back swipes start at both window edges;
@@ -1881,7 +1903,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
                             // side rail there is no bottom navigation at all.
                             // A retained page can lay out during a push/pop;
                             // keep its selection on the captured page location.
-                            mobileNavigation: railNavigation
+                            mobileNavigation:
+                                railNavigation || chatWindow != null
                                 ? null
                                 : rootTab == null || w.server == null
                                 ? null
@@ -2047,7 +2070,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
         // RightPanel handles content routes before its workspace guard.
         presented: true,
         leadingOnRight: navigationOnRight,
-        leadingExtent: wide
+        leadingExtent: wide && chatWindow == null
             ? RaftLayoutMetrics.railWidth(
                     t,
                     MediaQuery.sizeOf(context).height,
@@ -3136,6 +3159,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       onSearch: searchThisChannel,
       onSettings: channelSettings,
       workingAgents: working,
+      trailingActions: chatObjectWindowHeaderActions(context, w),
     ),
   );
 
@@ -3172,7 +3196,10 @@ class _WorkspaceViewState extends State<WorkspaceView>
       backKey: mobile ? const Key('mobile-detail-back') : null,
       onSearch: searchThisChannel,
       onSettings: channelSettings,
-      trailingActions: trailingActions,
+      trailingActions: [
+        ...trailingActions,
+        ...chatObjectWindowHeaderActions(context, w),
+      ],
     );
   }
 
@@ -3265,9 +3292,56 @@ class _WorkspaceViewState extends State<WorkspaceView>
     loungeLabel: (channel) => loungeTitle(context, w, channel),
   );
 
-  Future<void> chooseSidebarAgent(SidebarEntry entry) async {
-    if (entry.channel != null) {
-      await chooseChannel(entry.channel!);
+  /// Web isChatNewWindowClick on a sidebar row, where object windows are on.
+  bool get newWindowClick =>
+      isChatNewWindowClick() &&
+      chatObjectWindowsAvailable(
+        AppServicesScope.maybeReadOf(context)?.desktopWindows,
+        w,
+      );
+
+  /// Opens [c] in a window of its own; focus goes back to [opener] (the
+  /// focus when the row was clicked) when it closes. A click's window that
+  /// can't open leaves [open] (the plain click) to show it here, as Web's
+  /// "disabled" result does.
+  Future<void> openInChatWindow(
+    RaftChannel c,
+    Future<void> Function()? open, {
+    FocusNode? opener,
+  }) async {
+    final result = await openChatObjectWindow(
+      context,
+      w,
+      c,
+      opener: opener ?? FocusManager.instance.primaryFocus,
+    );
+    if (mounted &&
+        open != null &&
+        (result == ObjectWindowOpenResult.disabled ||
+            result == ObjectWindowOpenResult.failed)) {
+      await open();
+    }
+  }
+
+  /// An agent row: its DM, made first when there is none, here or (Cmd/Ctrl
+  /// click, its menu's Open in new window) in a window of its own.
+  Future<void> chooseSidebarAgent(
+    Map<String, dynamic>? agent,
+    RaftChannel? dm, {
+    bool? inWindow,
+    FocusNode? opener,
+  }) async {
+    final window = inWindow ?? newWindowClick;
+    opener ??= FocusManager.instance.primaryFocus;
+    Future<void> open(RaftChannel c) => window
+        ? openInChatWindow(
+            c,
+            inWindow == null ? () => chooseChannel(c) : null,
+            opener: opener,
+          )
+        : chooseChannel(c);
+    if (dm != null) {
+      await open(dm);
       return;
     }
     final authority = workspaceAuthority(w);
@@ -3275,12 +3349,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
       final result = await w.command(
         'POST',
         '/channels/dm',
-        data: {'agentId': entry.agent!['id']},
+        data: {'agentId': agent!['id']},
       );
       if (!mounted || authority != workspaceAuthority(w)) return;
       await w.refreshChannels();
       if (!mounted || authority != workspaceAuthority(w)) return;
-      await chooseChannel(RaftChannel(Map<String, dynamic>.from(result)));
+      await open(RaftChannel(Map<String, dynamic>.from(result)));
     } catch (e) {
       if (mounted && authority == workspaceAuthority(w)) {
         // ignore: raft_lints/avoid_imperative_notice_state -- Workspace error is a one-shot toast, consumed by syncWorkspaceError; set only while the workspace authority is unchanged.
@@ -3362,7 +3436,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       unread: w.conversationReads.unread[entry.channel?.id] ?? 0,
       markedUnread: w.conversationReads.marks.contains(entry.channel?.id),
       hasDraft: (w.drafts[entry.channel?.id] ?? '').isNotEmpty,
-      onTap: () => chooseSidebarAgent(entry),
+      onTap: () => chooseSidebarAgent(agent, entry.channel),
     );
   }
 
@@ -3485,7 +3559,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
             ? 'thread with new replies'
             : 'threads with new replies',
       ),
-      onTap: () => chooseChannel(c, expectedScope: scope),
+      onTap: () => newWindowClick
+          ? openInChatWindow(c, () => chooseChannel(c, expectedScope: scope))
+          : chooseChannel(c, expectedScope: scope),
     );
   }
 

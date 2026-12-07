@@ -2,6 +2,7 @@ import 'package:raft_client/raft_client.dart';
 
 import '../data/raft_location.dart';
 import '../data/workspace_controller.dart';
+import 'desktop_object_windows.dart';
 
 /// Web `genericAppDocumentTitle`: the title outside a workspace.
 const appWindowTitle = 'Raft';
@@ -44,10 +45,20 @@ String? windowTitleChannelLabel(RaftChannel? channel) {
   return channel.type == 'dm' ? '@$text' : '#$text';
 }
 
+/// Web formatChatWindowTitle: `<conversation> · <server>`.
+String chatWindowTitle(String conversation, String serverName) {
+  final server = serverName.trim();
+  return server.isEmpty ? conversation : '$conversation · $server';
+}
+
 /// The window title for the workspace's accepted location, as the Web
 /// ServerResolver computes it from the route, the open thread and the channel
-/// lists. [appWindowTitle] while no workspace is open.
-String workspaceWindowTitle(WorkspaceController? w) {
+/// lists. [appWindowTitle] while no workspace is open. A chat window
+/// ([object]) is titled by its conversation once that is known.
+String workspaceWindowTitle(
+  WorkspaceController? w, {
+  ObjectWindowRoute? object,
+}) {
   final server = w?.server;
   final slug = server?.string('slug') ?? '';
   if (w == null || server == null || slug.isEmpty) return appWindowTitle;
@@ -57,6 +68,17 @@ String workspaceWindowTitle(WorkspaceController? w) {
     if (id == null) return null;
     final channel = conversations.where((c) => c.id == id).firstOrNull;
     return windowTitleChannelLabel(channel);
+  }
+
+  if (object?.kind == ObjectWindowKind.chat) {
+    final conversation =
+        label(object!.key) ??
+        (w.channel?.id == object.key
+            ? windowTitleChannelLabel(w.channel)
+            : null);
+    if (conversation != null) {
+      return chatWindowTitle(conversation, server.string('name'));
+    }
   }
 
   final inConversation = {

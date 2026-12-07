@@ -37,8 +37,12 @@ class RaftSidebarMenuItem extends RaftSidebarMenuEntry {
     this.submenuEntries,
     this.submenuLabel,
     this.submenuWidth,
+    this.hint,
   });
   final String label;
+
+  /// Trailing `ContextMenuShortcut`: how else to do this ("⌘ Click").
+  final String? hint;
 
   /// 14px lucide icon before the label (`icon={<Plus size={14} />}`).
   final RaftGlyph? glyph;
@@ -342,7 +346,13 @@ class _RaftSidebarContextMenuState extends State<RaftSidebarContextMenu> {
                         ? const RaftIcon(RaftGlyph.check, size: 14)
                         : entry.submenu
                         ? const RaftIcon(RaftGlyph.chevronRight, size: 14)
-                        : null,
+                        : entry.hint == null
+                        ? null
+                        : RaftRecipeBox(
+                            style: s.shortcut,
+                            tokens: resolver,
+                            child: Text(entry.hint!),
+                          ),
                     onPressed: entry.submenu
                         ? () => setOpen(true, entry)
                         : (entry.onPressed ?? () {}),

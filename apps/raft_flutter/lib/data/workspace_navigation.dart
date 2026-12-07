@@ -80,6 +80,31 @@ class WorkspaceNavigation {
 
   int reserve() => ++_revision;
 
+  /// A window that shows one object (desktop_object_windows.dart): given a
+  /// location this workspace was about to show, true when that location went
+  /// to the main window instead and this workspace stays where it is.
+  bool Function(RaftLocation next)? redirect;
+
+  bool redirects(RaftLocation next) => redirect?.call(next) ?? false;
+
+  /// [redirects] for opening the conversation [channelId] (at [messageId]),
+  /// asked before anything of it is selected.
+  bool redirectsConversation(
+    String channelId, {
+    bool dm = false,
+    String? messageId,
+  }) =>
+      redirect != null &&
+      redirects(switch (locationForSection(
+        location.serverSlug,
+        'chat',
+        channelId: channelId,
+        dm: dm,
+      )) {
+        final at when messageId == null => at,
+        final at => at.withQuery({'msg': messageId}),
+      });
+
   static bool taskOnlyTransition(RaftLocation from, RaftLocation to) =>
       from.uri != to.uri &&
       from.withQuery(_taskQuery).uri == to.withQuery(_taskQuery).uri;
@@ -154,6 +179,7 @@ class WorkspaceNavigation {
     if (kind == RaftNavigationKind.pop) {
       throw ArgumentError('Use back/forward for observed history');
     }
+    if (redirects(next)) return;
     _traversed = false;
     if (kind == RaftNavigationKind.replace && _index >= 0) {
       _entries[_index] = next;

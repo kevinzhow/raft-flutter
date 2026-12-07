@@ -1421,6 +1421,7 @@ const displayCatalog = <String, List<String?>>{
   "Credentials": ["Credenciales", "Credenciais", "Учётные данные", "자격 증명", "認証情報", "憑證"],
   "Credits available": ["Créditos disponibles", "Créditos disponíveis", "Кредиты доступны", "크레딧 사용 가능", "クレジット利用可能", "有可用 credits"],
   "Critters": ["Bichitos", "Bichinhos", "Зверушки", "동물 친구", "どうぶつ", "小動物"],
+  "Ctrl+Click": ["Ctrl+Clic", "Ctrl+Clique", "Ctrl+Клик", "Ctrl+클릭", "Ctrl+クリック", "Ctrl+點擊"],
   "Curly": ["Rizado", "Cacheado", "Кудри", "곱슬", "カール", "捲髮"],
   "Current cloud agent model: {model}": ["Modelo actual del agente en la nube: {model}", "Modelo atual do agente na nuvem: {model}", "Текущая модель облачного агента: {model}", "현재 클라우드 에이전트 모델: {model}", "現在のクラウドエージェントのモデル：{model}", "雲端 Agent 目前的模型：{model}"],
   "Current details": ["Detalles actuales", "Detalhes atuais", "Текущее описание", "현재 세부 정보", "現在の詳細", "目前詳細資訊"],
@@ -3286,6 +3287,7 @@ const displayCatalog = <String, List<String?>>{
   "Open in ChatGPT": ["Abrir en ChatGPT", "Abrir no ChatGPT", "Открыть в ChatGPT", "ChatGPT에서 열기", "ChatGPT で開く", "在 ChatGPT 中開啟"],
   "Open in Claude": ["Abrir en Claude", "Abrir no Claude", "Открыть в Claude", "Claude에서 열기", "Claude で開く", "在 Claude 中開啟"],
   "Open in browser": ["Abrir en el navegador", "Abrir no navegador", "Открыть в браузере", "브라우저에서 열기", "ブラウザーで開く", "在瀏覽器中開啟"],
+  "Open in main window": ["Abrir en la ventana principal", "Abrir na janela principal", "Открыть в главном окне", "메인 창에서 열기", "メインウィンドウで開く", "在主視窗中開啟"],
   "Open in new page": ["Abrir en una página nueva", "Abrir em uma nova página", "Открыть на новой странице", "새 페이지에서 열기", "新しいページで開く", "在新頁面開啟"],
   "Open in new tab": ["Abrir en una pestaña nueva", "Abrir em nova aba", "Открыть в новой вкладке", "새 탭에서 열기", "新しいタブで開く", "在新分頁中開啟"],
   "Open in new window": ["Abrir en ventana nueva", "Abrir em nova janela", "Открыть в новом окне", "새 창에서 열기", "新しいウィンドウで開く", "新視窗開啟"],
@@ -5782,6 +5784,7 @@ const displayCatalog = <String, List<String?>>{
   "You can invite {count} more.": ["Puedes invitar a {count} más.", "Você pode convidar mais {count}.", "Можно пригласить ещё {count}.", "{count}명 더 초대할 수 있어요.", "あと {count} 人招待できます。", "還能邀請 {count} 位。"],
   "You can no longer approve this request": ["Ya no puedes aprobar esta solicitud", "Você não pode mais aprovar esta solicitação", "Вы больше не можете одобрить этот запрос", "더 이상 이 요청을 승인할 수 없어요", "このリクエストを承認できなくなりました", "你已無法核准這項申請"],
   "You can no longer change who can see it. Send it as it is, or cancel.": ["Ya no puedes cambiar quién puede verlo. Envíalo tal cual o cancela.", "Você não pode mais mudar quem pode ver. Envie assim mesmo ou cancele.", "Вы больше не можете менять доступ к нему. Отправьте как есть или отмените отправку.", "이제 공개 범위를 넓힐 수 없어요. 그대로 보내거나 취소하세요.", "公開範囲を広げる権限がなくなりました。そのまま送るか、キャンセルしてください。", "你現在無法擴大它的可見範圍。可以照樣傳，或取消。"],
+  "You can open up to {max} windows at once": ["Puedes abrir hasta {max} ventanas a la vez", "Você pode abrir até {max} janelas ao mesmo tempo", "Можно открыть не более {max} окон одновременно", "창은 한 번에 최대 {max}개까지 열 수 있어요", "同時に開けるウィンドウは最大 {max} 個です", "最多同時開啟 {max} 個視窗"],
   "You can remind again {time}": ["Podrás recordar de nuevo {time}", "Você pode lembrar de novo {time}", "Напомнить снова можно {time}", "{time} 다시 알릴 수 있어요", "{time}にもう一度知らせられます", "{time}可以再提醒"],
   "You can remind once every 24 hours": ["Solo puedes recordar una vez cada 24 horas", "Só dá para lembrar uma vez a cada 24 horas", "Напоминать можно раз в 24 часа", "24시간에 한 번만 알릴 수 있어요", "知らせられるのは 24 時間に 1 回です", "每 24 小時只能提醒一次"],
   "You can see how this Agent uses the App, but you can't change it.": ["Puedes ver cómo usa la app este agente, pero no puedes cambiarlo.", "Você pode ver como este agente usa o app, mas não pode fazer alterações.", "Вы можете посмотреть, как этот агент использует приложение, но не можете это изменить.", "이 에이전트가 앱을 어떻게 사용하는지 볼 수 있지만, 변경할 수는 없어요.", "このエージェントによるアプリの利用状況は確認できますが、変更はできません。", "你可以檢視這個 Agent 如何使用此應用程式，但無法變更。"],
@@ -6579,6 +6582,7 @@ const displayCatalog = <String, List<String?>>{
   "— target channel": ["— canal de destino", "— canal de destino", "— целевой канал", "— 대상 채널", "（対象チャンネル）", "（目標頻道）"],
   "—": ["—", "—", "—", "—", "—", "—"],
   "“{next}” is pinned in #{channel} instead. “{current}” stays in the channel as an Artifact.": ["“{next}” queda fijado en #{channel} en su lugar. “{current}” sigue en el canal como Artifact.", "“{next}” fica fixado em #{channel} no lugar. “{current}” continua no canal como Artifact.", "Вместо этого в #{channel} будет закреплён «{next}». «{current}» останется в канале как Artifact.", "대신 “{next}”이(가) #{channel}에 고정돼요. “{current}”은(는) Artifact로 채널에 남아요.", "代わりに「{next}」が #{channel} にピン留めされます。「{current}」は Artifact としてチャンネルに残ります。", "「{next}」將改為釘選在 #{channel}。「{current}」仍作為 Artifact 留在頻道裡。"],
+  "⌘ Click": ["⌘ Clic", "⌘ Clique", "⌘ Клик", "⌘ 클릭", "⌘ クリック", "⌘ 點擊"],
 };
 
 const displayVariants = <(String, String), List<String?>>{

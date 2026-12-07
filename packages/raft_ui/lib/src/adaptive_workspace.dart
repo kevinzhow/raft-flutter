@@ -48,6 +48,7 @@ class RaftAdaptiveWorkspace extends StatefulWidget {
     this.profileResizeLabel = 'Resize profile',
     this.onPresentationChanged,
     this.sidebarVisible = true,
+    this.railVisible = true,
     this.mobileNavigation,
     this.mobileRail,
     this.mobileNavigationFloating = false,
@@ -100,6 +101,10 @@ class RaftAdaptiveWorkspace extends StatefulWidget {
   /// Tasks and content masters exclude conversation navigation from layout,
   /// interaction and semantics.
   final bool sidebarVisible;
+
+  /// False drops the desktop rail and its width (a window showing one
+  /// conversation, which has no navigation of its own).
+  final bool railVisible;
   final Widget? thread, mobileNavigation;
 
   /// The phone layout's navigation when [phoneRailOf] holds: the desktop rail
@@ -674,10 +679,9 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
       }
       if (widget.sidebarVisible) retainedSidebar = widget.sidebar;
       final t = RaftTokens.of(context);
-      final railWidth = RaftLayoutMetrics.railWidth(
-        t,
-        MediaQuery.sizeOf(context).height,
-      );
+      final railWidth = widget.railVisible
+          ? RaftLayoutMetrics.railWidth(t, MediaQuery.sizeOf(context).height)
+          : 0.0;
       final onRight = widget.navigationOnRight;
       final sidebarColor = t.colors['layer-sidebar'] ?? t.sidebar;
       // The divider always faces the content.
@@ -772,7 +776,8 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
             // whatever the text direction.
             textDirection: TextDirection.ltr,
             children: [
-              if (!onRight) navigationRail(t, railWidth, onRight),
+              if (!onRight && widget.railVisible)
+                navigationRail(t, railWidth, onRight),
               if (!onRight) navigationSidebar(t, sidebarColor, sidebarBorder),
               Expanded(
                 child: RaftNavigationColumnScope(
@@ -789,7 +794,8 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
               ),
               SizedBox(width: widget.trailingExtent),
               if (onRight) navigationSidebar(t, sidebarColor, sidebarBorder),
-              if (onRight) navigationRail(t, railWidth, onRight),
+              if (onRight && widget.railVisible)
+                navigationRail(t, railWidth, onRight),
             ],
           ),
           if (widget.sidebarVisible)
