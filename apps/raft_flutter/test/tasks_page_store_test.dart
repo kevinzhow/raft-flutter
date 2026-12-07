@@ -87,6 +87,9 @@ void main() {
     expect(store.newDoneSince(), recentDoneSince(fixed));
     final old = task('t1', activityAt: '2026-06-14T08:00:00.000Z');
     expect(isStaleTask(old), isTrue);
+    // A day old at the app clock, months old at the wall clock.
+    final fresh = task('t2', activityAt: '2026-06-17T08:00:00.000Z');
+    expect(isStaleTask(fresh), isFalse);
     expect(isStaleTask(old, fixed.subtract(const Duration(days: 2))), isFalse);
   });
 
