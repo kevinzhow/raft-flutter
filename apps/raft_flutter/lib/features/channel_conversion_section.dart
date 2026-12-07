@@ -11,6 +11,7 @@ import 'management_support.dart';
 import 'channel_conversion_strip.dart';
 
 final _observations = Expando<Map<String, ConversionObservation>>();
+const _observationWindow = Duration(seconds: 10);
 
 class ChannelConversionSection extends StatefulWidget {
   const ChannelConversionSection({
@@ -52,13 +53,17 @@ class _ConversionSectionState
       'channel-conversion:${widget.channelId}:${widget.uploadsOnly}';
   @override
   Map<String, Object?> captureSnapshot() => {
-    'uncertain': uncertain,
+    'warningDeadline': warningDeadline,
     'uploads': uploads,
     'snapshot': snapshot,
   };
   @override
   bool restoreSnapshot(Map<String, Object?> fields) {
-    uncertain = fields['uncertain'] as bool;
+    final restoredDeadline = fields['warningDeadline'] as DateTime?;
+    if (warningDeadline != restoredDeadline) {
+      warningDeadline = restoredDeadline;
+      scheduleWarning();
+    }
     uploads = fields['uploads'] as List<Map<String, dynamic>>;
     snapshot = fields['snapshot'] as ChannelConversionSnapshot;
     return true;
@@ -69,7 +74,10 @@ class _ConversionSectionState
   Map<String, ConversionObservation> get observations =>
       _observations[w.client] ??= {};
   ConversionObservation? get pending => observations[scopeKey];
-  bool uncertain = false, visible = true, foreground = true;
+  DateTime? warningDeadline;
+  bool get uncertain => warningDeadline != null;
+  DateTime get now => WidgetsBinding.instance.samplingClock.now();
+  bool visible = true, foreground = true;
   bool refreshChannelRequested = false;
   List<Map<String, dynamic>> uploads = [];
   final canceledUploads = <String>{};
@@ -78,7 +86,7 @@ class _ConversionSectionState
     {},
     {},
   );
-  Timer? poll;
+  Timer? poll, warningTimer;
   StreamSubscription<RaftEvent>? events;
   int revision = 0, authorityRevision = 0;
   BuildContext? modal;
@@ -155,12 +163,35 @@ class _ConversionSectionState
     uploads = [];
     canceledUploads.clear();
     snapshot = const ChannelConversionSnapshot('idle', {}, {});
-    uncertain = false;
+    clearWarning();
     refreshChannelRequested = false;
     poll?.cancel();
   }
 
   bool same(String source) => mounted && source == authority && manager;
+
+  void showWarning() {
+    if (warningDeadline != null) return;
+    warningDeadline = now.add(_observationWindow);
+    scheduleWarning();
+  }
+
+  void clearWarning() {
+    warningDeadline = null;
+    warningTimer?.cancel();
+  }
+
+  void scheduleWarning() {
+    warningTimer?.cancel();
+    final remaining = warningDeadline?.difference(now);
+    if (!visible ||
+        !foreground ||
+        remaining == null ||
+        remaining <= Duration.zero) {
+      return;
+    }
+    warningTimer = Timer(remaining, () => setState(() {}));
+  }
 
   /// Web `responseData.error || formatMessage('channel.edit.failedConvertJoint')`.
   String conversionError(RaftApiException e) => userErrorText(
@@ -243,7 +274,7 @@ class _ConversionSectionState
         observations.remove(scopeKey);
       }
       snapshot = fresh;
-      uncertain = false;
+      clearWarning();
       schedule();
     } catch (e) {
       if (same(source) &&
@@ -255,9 +286,15 @@ class _ConversionSectionState
             observations.remove(scopeKey);
           }
           clearData();
-        } else {
-          uncertain = true;
+          saveSnapshot();
+        } else if (!widget.uploadsOnly) {
+          showWarning();
           schedule();
+          if (e is! RaftApiException || !e.structured) {
+            logUserError(e, where: 'channel conversion observation');
+          }
+          // Save the warning with the last known receipt on a revisit.
+          return;
         }
       }
       rethrow;
@@ -271,12 +308,15 @@ class _ConversionSectionState
     if (active == visible) return;
     visible = active;
     schedule();
+    scheduleWarning();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     foreground = state == AppLifecycleState.resumed;
+    scheduleWarning();
     if (foreground) {
+      if (uncertain) setState(() {});
       super.didChangeAppLifecycleState(state);
     } else {
       poll?.cancel();
@@ -355,7 +395,7 @@ class _ConversionSectionState
       revision++;
       if (receipt.status != 'pending') observations.remove(key);
       snapshot = receipt;
-      uncertain = false;
+      clearWarning();
     } catch (e) {
       if (!same(source) || observations[key] != observation) return;
       if (e is RaftApiException && e.details['conversionJob'] is Map) {
@@ -373,7 +413,7 @@ class _ConversionSectionState
           invalidateDeniedMutation(e);
         }
       } else {
-        uncertain = true;
+        showWarning();
       }
     }
     if (!same(source)) return;
@@ -469,6 +509,10 @@ class _ConversionSectionState
       status: status,
       job: showsJob ? snapshot.job : const {},
       connectionWarning: uncertain,
+      observationSettled: switch (warningDeadline) {
+        final DateTime deadline => !now.isBefore(deadline),
+        null => false,
+      },
       busy: busy,
       error: uncertain ? null : error ?? (failure is String ? failure : null),
       onCheckStatus: uncertain ? guard(reload) : null,
@@ -484,6 +528,7 @@ class _ConversionSectionState
   @override
   void dispose() {
     poll?.cancel();
+    warningTimer?.cancel();
     events?.cancel();
     super.dispose();
   }

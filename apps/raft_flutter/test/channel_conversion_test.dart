@@ -342,6 +342,91 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
   }
+  testWidgets('conversion warning keeps its deadline across a hung revisit', (
+    t,
+  ) async {
+    final (w, a) = (await t.runAsync(fixture))!;
+    addTearDown(w.dispose);
+    final running = channel(job: job('running'));
+    w.channels = [RaftChannel(running)];
+    const channelRead = 'GET /channels/c1';
+    const jobRead = 'GET /channels/conversion-jobs/j1';
+    a.routes[channelRead] = (_) => running;
+    a.routes[jobRead] = (_) => running;
+    Widget section() =>
+        host(ChannelConversionSection(controller: w, channelId: 'c1'));
+    void refreshChannel() =>
+        w.emit(const RaftEvent('channel:updated', {'channelId': 'c1'}));
+
+    final initial = find.textContaining(
+      'Conversion status could not be confirmed.',
+    );
+    final delayed = find.textContaining(
+      "We haven't received confirmation yet.",
+    );
+    final check = find.text('View latest status');
+    final progress = find.text('Connecting with people outside…');
+    final unavailable = Completer<dynamic>();
+    final held = Completer<dynamic>();
+    try {
+      await t.pumpWidget(section());
+      await flush(t);
+      expect(progress, findsOneWidget);
+
+      a.routes[channelRead] = (_) => unavailable.future;
+      a.statuses[channelRead] = 500;
+      a.statuses[jobRead] = 500;
+      refreshChannel();
+      await flush(t);
+      expect(a.calls.where((c) => c.path == '/channels/c1'), hasLength(2));
+      unavailable.complete(running);
+      await t.idle();
+      await t.pump();
+      expect(initial, findsOneWidget);
+      expect(delayed, findsNothing);
+      expect(progress, findsOneWidget);
+
+      await t.pump(const Duration(seconds: 3));
+      refreshChannel();
+      await t.pump();
+      await t.pump();
+      expect(initial, findsOneWidget);
+      await t.pump(const Duration(seconds: 3));
+      await t.pumpWidget(const SizedBox());
+      a.routes[jobRead] = (_) => held.future;
+      await t.pumpWidget(section());
+      await t.pump();
+      expect(initial, findsOneWidget);
+      expect(a.calls.last.path, '/channels/conversion-jobs/j1');
+
+      await t.pump(const Duration(milliseconds: 3999));
+      expect(initial, findsOneWidget);
+      expect(delayed, findsNothing);
+      await t.pump(const Duration(milliseconds: 1));
+      expect(initial, findsNothing);
+      expect(delayed, findsOneWidget);
+      expect(check, findsOneWidget);
+      expect(progress, findsOneWidget);
+
+      a.statuses.remove(channelRead);
+      a.statuses.remove(jobRead);
+      held.complete(running);
+      await flush(t);
+      expect(delayed, findsNothing);
+      expect(check, findsNothing);
+
+      a.statuses[channelRead] = 500;
+      refreshChannel();
+      await flush(t);
+      expect(initial, findsOneWidget);
+      expect(delayed, findsNothing);
+    } finally {
+      await t.pumpWidget(const SizedBox());
+      if (!unavailable.isCompleted) unavailable.complete(running);
+      if (!held.isCompleted) held.complete(running);
+      await t.pump();
+    }
+  });
   testWidgets(
     'failed admission without a job shows an error without progress',
     (t) async {
