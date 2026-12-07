@@ -1,0 +1,221 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/channel_side_web_preview.dart';
+import 'package:raft_flutter/features/installed_apps.dart';
+import 'package:raft_flutter/features/message_presentation.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+import 'message_presentation_test.dart' show host;
+import 'support/web_preview_fixture.dart';
+
+/// Web `MessageCardBody` `MessageCardLink`: in Raft Desktop a card button to
+/// an App installed on this Server opens as that App's tab beside the
+/// conversation (`beside = pageBeside || appTab`, `openInstalledAppBeside`
+/// first), whatever the sender's `open` says, and takes the panel mark
+/// instead of ↗.
+const _appOrigin = 'https://notes.example.test';
+const _app = '$_appOrigin/doc/1';
+const _site = 'https://example.test/page';
+
+Map<String, dynamic> _card(String url, {String? open}) => {
+  'kind': 'message-card',
+  'revision': 1,
+  'updatedAt': '2026-11-01T09:00:00.000Z',
+  'card': {
+    'version': 1,
+    'root': 'root',
+    'elements': {
+      'root': {
+        'type': 'Stack',
+        'props': {'direction': 'row'},
+        'children': ['go'],
+      },
+      'go': {
+        'type': 'Button',
+        'props': {
+          'label': 'Open Notes',
+          'action': {'kind': 'navigate', 'url': url},
+          'open': ?open,
+        },
+      },
+    },
+  },
+};
+
+void main() {
+  final linux = TargetPlatformVariant({TargetPlatform.linux});
+
+  final panelMark = find.byWidgetPredicate(
+    (widget) => widget is RaftIcon && widget.glyph == RaftGlyph.panelRight,
+  );
+  final leavingMark = find.byWidgetPredicate(
+    (widget) => widget is RaftIcon && widget.glyph == RaftGlyph.arrowUpRight,
+  );
+
+  Future<(WorkspaceController, List<String>)> mount(
+    WidgetTester tester, {
+    required String url,
+    String? open,
+    String channelId = 'c1',
+    List<String> origins = const [_appOrigin],
+    Widget Function(Widget child)? frame,
+  }) async {
+    final (workspace, _) = (await tester.runAsync(
+      () => webPreviewFixture(
+        flag: false,
+        os: 'linux',
+        desktopBrowser: true,
+        appOrigins: (_) => {
+          'origins': origins,
+          'icons': {_appOrigin: '/api/integration-logos/n.webp'},
+        },
+      ),
+    ))!;
+    addTearDown(workspace.dispose);
+    // The fixture's read of the App origins comes back in real time.
+    await tester.runAsync(() async {
+      final apps = InstalledApps.of(workspace);
+      for (var i = 0; i < 250; i++) {
+        if (apps.value.appFor(_app) != null) break;
+        if (origins.isEmpty && i > 4) break;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    final external = <String>[];
+    final presentation = MessagePresentation(
+      controller: workspace,
+      onExternalLink: external.add,
+      message: RaftMessage({
+        'id': 'm1',
+        'channelId': channelId,
+        'senderType': 'agent',
+        'content': 'Fallback',
+        'actionMetadata': _card(url, open: open),
+      }),
+    );
+    await tester.pumpWidget(
+      frame == null ? host(presentation) : frame(presentation),
+    );
+    await tester.pump();
+    return (workspace, external);
+  }
+
+  Uri? front(WorkspaceController w, [String conversation = 'c1']) =>
+      WebPreviewStore.of(w).browserTabs
+          .forConversation(conversation)
+          ?.active
+          .url;
+
+  for (final open in [null, 'tab', 'beside']) {
+    testWidgets('a card button to an installed App opens as its tab with '
+        'open: ${open ?? 'unset'}', (tester) async {
+      final (workspace, external) = await mount(tester, url: _app, open: open);
+      expect(panelMark, findsOneWidget, reason: 'the App tab mark');
+      expect(leavingMark, findsNothing, reason: 'it does not leave Raft');
+      await tester.tap(find.text('Open Notes'));
+      await tester.pump();
+      expect(front(workspace), Uri.parse(_app));
+      expect(external, isEmpty);
+    }, variant: linux);
+  }
+
+  testWidgets(
+    'a card button to another site with open: "tab" still opens the browser',
+    (tester) async {
+      final (workspace, external) = await mount(
+        tester,
+        url: _site,
+        open: 'tab',
+      );
+      expect(panelMark, findsNothing);
+      expect(leavingMark, findsOneWidget);
+      await tester.tap(find.text('Open Notes'));
+      await tester.pump();
+      expect(external, [_site]);
+      expect(front(workspace), isNull);
+    },
+    variant: linux,
+  );
+
+  testWidgets(
+    'read from Activity, Search or Saved, where another conversation is on '
+    'screen: the browser opens and the button keeps ↗',
+    (tester) async {
+      final (workspace, external) = await mount(
+        tester,
+        url: _app,
+        open: 'tab',
+        channelId: 'c2',
+      );
+      expect(panelMark, findsNothing, reason: 'no conversation can take it');
+      expect(leavingMark, findsOneWidget);
+      await tester.tap(find.text('Open Notes'));
+      await tester.pump();
+      expect(external, [_app]);
+      expect(front(workspace), isNull);
+      expect(front(workspace, 'c2'), isNull);
+    },
+    variant: linux,
+  );
+
+  testWidgets(
+    'App origins that arrive after the card was drawn change the mark and '
+    'the next tap',
+    (tester) async {
+      final (workspace, external) = await mount(
+        tester,
+        url: _app,
+        open: 'tab',
+        origins: const [],
+      );
+      expect(panelMark, findsNothing);
+      await tester.tap(find.text('Open Notes'));
+      await tester.pump();
+      expect(external, [_app]);
+      expect(front(workspace), isNull);
+
+      InstalledApps.of(workspace).value = InstalledAppOrigins.parse({
+        'origins': [_appOrigin],
+      }, raft: Uri.parse('https://example.invalid'));
+      await tester.pump();
+      expect(panelMark, findsOneWidget, reason: '#805 B3: a late read');
+      await tester.tap(find.text('Open Notes'));
+      await tester.pump();
+      expect(front(workspace), Uri.parse(_app));
+      expect(external, [_app], reason: 'the second tap stays in Raft');
+    },
+    variant: linux,
+  );
+
+  for (final scale in [1.0, 3.1]) {
+    testWidgets('the card button fits a 360x800 phone at text scale $scale', (
+      tester,
+    ) async {
+      const size = Size(360, 800);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await mount(
+        tester,
+        url: _app,
+        open: 'tab',
+        frame: (child) => MaterialApp(
+          theme: raftTheme(),
+          builder: (context, inner) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(size: size, textScaler: TextScaler.linear(scale)),
+            child: RaftTextScaling(child: inner!),
+          ),
+          home: Scaffold(body: child),
+        ),
+      );
+      expect(panelMark, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }, variant: linux);
+  }
+}

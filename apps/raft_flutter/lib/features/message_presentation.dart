@@ -898,7 +898,13 @@ class MessagePresentation extends StatelessWidget {
               }
             },
       opensBeside: interactive
-          ? (button) => cardButtonOpensBeside(controller, button)
+          ? (button) =>
+                cardButtonBeside(
+                  controller,
+                  button,
+                  conversationId: message.channelId,
+                ) !=
+                null
           : null,
       onExternalButtonFor: interactive
           ? (button) => _externalWebLink(button.url)
@@ -909,9 +915,9 @@ class MessagePresentation extends StatelessWidget {
         : raftCardButtons(card.root);
     final availability = buttons.isEmpty
         ? null
-        : webPreviewAvailability(
+        : cardButtonBesideChanges(
             controller,
-            evaluate: buttons.any((button) => button.beside),
+            beside: buttons.any((button) => button.beside),
           );
     return ListenableBuilder(
       listenable: availability ?? _noWebPreviewChanges,

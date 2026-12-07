@@ -149,15 +149,59 @@ Listenable? webPreviewAvailability(
   return WebPreviewStore.of(w).availabilityChanges;
 }
 
-/// A card button `open: "beside"` (Web `MessageCardBody` `openBeside`): true
-/// when it opened the page beside the conversation, false when the caller
-/// opens it as any other button (a new tab in Web). An Artifact's address
-/// stays an Artifact opener whatever `open` says.
-bool cardButtonOpensBeside(WorkspaceController w, RaftCardButton button) =>
-    button.beside && webPreviewAvailable(w) ||
-    button.openMode == RaftCardOpenMode.automatic &&
-        desktopBrowserAvailable(w) &&
-        webPreviewTarget(button.url, raftAppHostnames(w)) != null;
+/// Where a card button's address opens on a plain click (Web
+/// `MessageCardBody` `MessageCardLink`: `beside = pageBeside || appTab`, then
+/// `openBeside`): the conversation whose side takes the page, or null when
+/// the button opens as any other card button does (an Artifact or a permalink
+/// of this Server in the app, anything else in the system browser).
+///
+/// One answer for the click and for the button's end mark, so the two cannot
+/// disagree. Decided from the sender's `open`, whether the address is an App
+/// installed on this Server, and whether a conversation on screen can host a
+/// page:
+///
+/// - an Artifact's address stays an Artifact opener whatever `open` says;
+/// - an installed App's page opens as that App's tab whatever `open` says
+///   (Web `openInstalledAppBeside`, tried before the page: the system browser
+///   could not sign the person in to it);
+/// - `open: "beside"` opens beside wherever a page can; in the desktop
+///   browser so does any button that does not say `open: "tab"`.
+String? cardButtonBeside(
+  WorkspaceController w,
+  RaftCardButton button, {
+  required String conversationId,
+}) {
+  if (mayLinkArtifacts(button.url)) return null;
+  final appTab =
+      desktopBrowserAvailable(w) &&
+      InstalledApps.of(w).value.appFor(button.url) != null;
+  final pageBeside =
+      button.beside && webPreviewAvailable(w) ||
+      button.openMode == RaftCardOpenMode.automatic &&
+          desktopBrowserAvailable(w) &&
+          webPreviewTarget(button.url, raftAppHostnames(w)) != null;
+  if (!appTab && !pageBeside) return null;
+  return webPreviewConversationHost(w, conversationId);
+}
+
+/// What [cardButtonBeside] answers from, for a card that draws by it (the
+/// button's end mark): the web preview's availability, and in the desktop
+/// browser the Apps installed on this Server, whose read can land after the
+/// card was drawn (#805 B3). Null where nothing can change the answer: the
+/// side flags have not been read, so no card button opens beside yet.
+///
+/// [beside] says whether any of the card's buttons asked for `open: "beside"`,
+/// the one case that reads the flags for a card of its own (a conversation on
+/// screen has read them already, and only there can a button open beside).
+Listenable? cardButtonBesideChanges(
+  WorkspaceController w, {
+  required bool beside,
+}) {
+  final availability = webPreviewAvailability(w, evaluate: beside);
+  // The flags exist by here, so this evaluates nothing of its own.
+  if (availability == null || !desktopBrowserAvailable(w)) return availability;
+  return Listenable.merge([availability, InstalledApps.of(w)]);
+}
 
 bool desktopBrowserLinkAvailable(
   WorkspaceController w,
@@ -235,19 +279,22 @@ Future<void> showDesktopWebLinkMenu(
   openExternal();
 }
 
+/// Opens [button]'s address beside the conversation (Web `MessageCardLink`
+/// `openBeside`). False when it opens somewhere else ([cardButtonBeside]
+/// null, or the page turned out not to be one this device can show): the
+/// caller opens it as any other card button.
 bool openCardButtonBeside(
   WorkspaceController w,
   RaftCardButton button, {
   required String conversationId,
 }) {
-  if (!cardButtonOpensBeside(w, button) || mayLinkArtifacts(button.url)) {
-    return false;
-  }
+  final beside = cardButtonBeside(w, button, conversationId: conversationId);
+  if (beside == null) return false;
   final opener = FocusManager.instance.primaryFocus;
   return openWebPreviewBeside(
     w,
     button.url,
-    conversationId: conversationId,
+    conversationId: beside,
     onBrowserClose: () {
       if (opener?.context != null) opener?.requestFocus();
     },
