@@ -374,6 +374,7 @@ const _sharedEnglishFallbacks = <String>{
   "Could not load runtimes. Try again.",
   "Could not load your servers. Try again.",
   "Could not open app settings.",
+  "Could not open the quoted message",
   "Could not open the server window. Try again.",
   "Could not open this address.",
   "Could not open this conversation. Your draft and files are kept.",
