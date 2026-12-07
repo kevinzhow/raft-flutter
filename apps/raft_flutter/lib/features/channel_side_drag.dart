@@ -27,6 +27,7 @@ import '../data/source_list_format.dart';
 import 'channel_side_drop_targets.dart';
 import 'channel_side_layout.dart';
 import 'channel_side_store.dart';
+import 'drag_visuals.dart';
 
 /// The pointer must move this far from the press to pick a section up.
 const channelSideDragSlop = 4.0;
@@ -34,7 +35,7 @@ const channelSideDragSlop = 4.0;
 /// A keyboard drag sets the copy this far in from the place's corner, so the
 /// place's dashed outline still shows (Web `DRAG_KEYBOARD_OFFSET_PX`).
 const _keyboardLift = 6.0;
-const _proxyMaxWidth = 240.0, _proxyMinHeight = 40.0, _hintMaxWidth = 320.0;
+const _proxyMaxWidth = 240.0, _proxyMinHeight = 40.0;
 
 // The grip (Web `top-1.5 h-6 w-24`) and its bar (`top-[2px] h-1 w-14`).
 const _gripWidth = 96.0, _gripHeight = 24.0, _gripTop = RaftSpace.x1_5;
@@ -687,9 +688,8 @@ class ChannelSideDragLayer extends StatelessWidget {
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomSingleChildLayout(
-                  delegate: _HintLayout(drag.pointer),
-                  child: _Hint(
-                    tokens: t,
+                  delegate: DragRefusalHintLayout(drag.pointer),
+                  child: DragRefusalHint(
                     text: raftText(
                       context,
                       'The window is too narrow for another column.',
@@ -764,24 +764,13 @@ class _Proxy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = tokens;
-    final radius = BorderRadius.circular(
-      t.size('radius.control', fallback: RaftRadius.control),
-    );
     return Container(
       constraints: const BoxConstraints(
         minHeight: _proxyMinHeight,
         maxWidth: _proxyMaxWidth,
       ),
       padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x3),
-      decoration: BoxDecoration(
-        color: t.colors['layer-popover'],
-        borderRadius: radius,
-        border: Border.all(color: t.colors['line-seam']!),
-        boxShadow: [
-          for (final layer in t.shadowLayers('shadow.float').reversed)
-            if (!layer.inset) layer.toBoxShadow(),
-        ],
-      ),
+      decoration: dragLiftDecoration(t),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -815,43 +804,6 @@ class _Proxy extends StatelessWidget {
   }
 }
 
-/// `DragRefusalHint`: a HUD chip with the reason.
-class _Hint extends StatelessWidget {
-  const _Hint({required this.tokens, required this.text});
-  final RaftTokens tokens;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = tokens;
-    return Container(
-      constraints: const BoxConstraints(maxWidth: _hintMaxWidth),
-      padding: const EdgeInsets.symmetric(
-        horizontal: RaftSpace.x2,
-        vertical: RaftSpace.x1,
-      ),
-      decoration: BoxDecoration(
-        color: t.colors['layer-hud'],
-        borderRadius: BorderRadius.circular(
-          t.size('radius.chip', fallback: RaftRadius.chip),
-        ),
-        border: Border.all(color: t.colors['line-seam']!),
-        boxShadow: [
-          for (final layer in t.shadowLayers('shadow.float').reversed)
-            if (!layer.inset) layer.toBoxShadow(),
-        ],
-      ),
-      child: RaftCssText(
-        text,
-        style: t.scale(
-          t.typeSlot('caption'),
-          color: t.colors['foreground-on-hud'],
-        ),
-      ),
-    );
-  }
-}
-
 /// The copy: with the pointer it hangs by the point it was picked up at (kept
 /// inside it); with the keyboard it stands at [at], the place's corner.
 class _ProxyLayout extends SingleChildLayoutDelegate {
@@ -873,32 +825,4 @@ class _ProxyLayout extends SingleChildLayoutDelegate {
   @override
   bool shouldRelayout(_ProxyLayout old) =>
       old.at != at || old.pointer != pointer || old.grab != grab;
-}
-
-/// The chip sits right of and below the pointer; left of it near the right
-/// edge, above it near the bottom; 8px inside the area (Web
-/// `placeRefusalHint`).
-class _HintLayout extends SingleChildLayoutDelegate {
-  const _HintLayout(this.pointer);
-  final Offset pointer;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      constraints.loosen();
-
-  @override
-  Offset getPositionForChild(Size size, Size child) {
-    final maxX = size.width - 8 - child.width;
-    final maxY = size.height - 8 - child.height;
-    final right = pointer.dx + 14, below = pointer.dy + 16;
-    final x = right <= maxX ? right : pointer.dx - 14 - child.width;
-    final y = below <= maxY ? below : pointer.dy - 16 - child.height;
-    return Offset(
-      x.clamp(8.0, maxX < 8 ? 8.0 : maxX),
-      y.clamp(8.0, maxY < 8 ? 8.0 : maxY),
-    );
-  }
-
-  @override
-  bool shouldRelayout(_HintLayout old) => old.pointer != pointer;
 }

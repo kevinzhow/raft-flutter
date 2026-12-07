@@ -6677,6 +6677,18 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/drag_visuals.dart#class:DragRefusalHint": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "raft-ui DragRefusalHint: a HUD chip with the reason a drop is refused, shared by the channel side section drag and the rail place drag (was channel_side_drag.dart _Hint); the drag recipe is still unresolved downstream."
+      },
+      "apps/raft_flutter/lib/features/drag_visuals.dart#method:DragRefusalHint.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "raft-ui DragRefusalHint: a HUD chip with the reason a drop is refused, shared by the channel side section drag and the rail place drag (was channel_side_drag.dart _Hint); the drag recipe is still unresolved downstream."
+      },
       "apps/raft_flutter/lib/features/workspace_rail_places.dart#class:RailPlaceUnavailableHost": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -49330,12 +49342,6 @@
         "owner": "design-system alignment",
         "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/channel_side_drag.dart#class:_Hint": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
-      },
       "apps/raft_flutter/lib/features/channel_side_drag.dart#class:_Placeholder": {
         "role": "unresolved",
         "familyRefs": [],
@@ -49373,12 +49379,6 @@
         "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/channel_side_drag.dart#method:_ChannelSideHeadState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/channel_side_drag.dart#method:_Hint.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
