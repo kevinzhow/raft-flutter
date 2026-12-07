@@ -929,9 +929,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   // Every consumer, including the retained first page, sees that projection.
   bool _projectReadStateRows({List<Map<String, dynamic>>? retainedRows}) {
     if (!hasAcceptedWindow) return false;
+    final window = _window;
+    final seed = (window?['items'] as List?)?.whereType<Map<String, dynamic>>();
     final retained = activityRowsByReadVersion([
-      if (_window?['items'] case final List items)
-        ...items.whereType<Map>().map(Map<String, dynamic>.from),
+      ...?seed,
       ...retainedRows ?? _rows,
     ]);
     var delta = 0, changed = false;
@@ -946,25 +947,28 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       changed = true;
       delta += _count(projected['unreadCount']) - _count(row['unreadCount']);
     }
-    if (!changed) return false;
-    _rows = next;
-    _total = (_total! + delta).clamp(0, 1 << 53);
-    final window = _window;
-    if (window != null) {
-      _window = {
-        ...window,
-        'items': [
-          for (final row in (window['items'] as List).whereType<Map>())
-            _projectWindowRow(
-              Map<String, dynamic>.from(row),
-              retained: retained[activityScopeId(row)],
-            ),
-        ],
-        'totalUnreadCount': _total,
-      };
+    if (changed) {
+      _rows = next;
+      _total = (_total! + delta).clamp(0, 1 << 53);
+    }
+    if (window == null || seed == null) return changed;
+    // A local read can already be reflected in _rows while the retained first
+    // page still has the old unread count. Project that page independently.
+    var seedChanged = false;
+    final seedRows = <Map<String, dynamic>>[];
+    for (final row in seed) {
+      final projected = _projectWindowRow(
+        row,
+        retained: retained[activityScopeId(row)],
+      );
+      seedChanged = seedChanged || !identical(projected, row);
+      seedRows.add(projected);
+    }
+    if (changed || seedChanged) {
+      _window = {...window, 'items': seedRows, 'totalUnreadCount': _total};
       _windowSerial = ++_serials;
     }
-    return true;
+    return changed || seedChanged;
   }
 
   Map<String, dynamic> _projectWindowRow(
