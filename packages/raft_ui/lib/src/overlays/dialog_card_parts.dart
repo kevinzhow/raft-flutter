@@ -133,28 +133,33 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
         ],
       );
     }
-    final headerRow = Padding(
+    final closeButton = d.showClose
+        ? RaftDialogClose._product(
+            onPressed: raftGuardedClose(context, d.onClose),
+            enabled: d.closeEnabled,
+          )
+        : null;
+    // [beside] puts the close button on the title's row. A pinned heading
+    // drops it: the button is pinned on its own row instead, so the title is
+    // free to scroll (a title wraps to hundreds of pixels at large text).
+    Widget headerRowOf({required bool beside}) => Padding(
       padding: EdgeInsets.only(bottom: header.margin.bottom),
       child: Row(
         spacing: header.columnGap ?? 0,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(child: Semantics(header: true, child: titleContent)),
-          if (d.showClose)
-            RaftDialogClose._product(
-              onPressed: raftGuardedClose(context, d.onClose),
-              enabled: d.closeEnabled,
-            ),
+          if (beside && closeButton != null) closeButton,
         ],
       ),
     );
-    final heading = d.description == null
-        ? headerRow
+    Widget headingOf({required bool beside}) => d.description == null
+        ? headerRowOf(beside: beside)
         : Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              headerRow,
+              headerRowOf(beside: beside),
               Padding(
                 padding: product.description.margin,
                 child: Text(
@@ -167,14 +172,20 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
               ),
             ],
           );
+    final heading = headingOf(beside: true);
+    // A scaled card with no action row of its own pins the close button and
+    // scrolls the title with the body; a card with one already scrolls its
+    // whole heading under the pinned actions.
+    final pinsClose = actions == null && closeButton != null;
     Widget scrollingContent({
       required bool includeHeading,
       required bool includeFooter,
+      bool closeBeside = true,
     }) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (includeHeading) heading,
+        if (includeHeading) headingOf(beside: closeBeside),
         body,
         if (includeFooter && footer != null) ...[
           SizedBox(height: d.footerGap ?? footerMargin),
@@ -210,10 +221,17 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (scaled) ...[
-                        if (actions == null)
+                        // Only the close button is pinned above the body: a
+                        // pinned title takes the whole card at large text
+                        // (hundreds of pixels once it wraps), which leaves the
+                        // body nothing and pushes a pinned footer off screen.
+                        if (pinsClose)
                           Padding(
                             padding: contentInset.copyWith(bottom: 0),
-                            child: heading,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [closeButton!],
+                            ),
                           ),
                         Flexible(
                           child: SingleChildScrollView(
@@ -223,7 +241,7 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
                             padding:
                                 EdgeInsets.fromLTRB(
                                   contentInset.left,
-                                  actions != null ? contentInset.top : 0,
+                                  pinsClose ? 0 : contentInset.top,
                                   contentInset.right,
                                   actions == null &&
                                           !(d.pinFooterAtLargeText &&
@@ -238,8 +256,9 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
                                       : EdgeInsets.zero,
                                 ),
                             child: scrollingContent(
-                              includeHeading: actions != null,
+                              includeHeading: true,
                               includeFooter: !d.pinFooterAtLargeText,
+                              closeBeside: !pinsClose,
                             ),
                           ),
                         ),
@@ -309,8 +328,10 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
     // Web Modal scrolls the entire natural-height card. An enclosing Modal or
     // form frame already supplies that scrollport; a bare dialog route needs
     // one here. Above the default text size, cap the surface and scroll its
-    // content: an explicit action row stays visible, otherwise the heading
-    // does. Forms can also pin their footer for keyboard and submit access.
+    // content: an explicit action row stays visible, otherwise the close
+    // button does. Forms can also pin their footer for keyboard and submit
+    // access. Only bounded controls are ever pinned, so the title can never
+    // crowd the body or the footer out of the card.
     return LayoutBuilder(
       builder: (context, box) {
         final hasOuterPadding =
