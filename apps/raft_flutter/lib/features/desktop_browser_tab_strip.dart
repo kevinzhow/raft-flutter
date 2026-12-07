@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -419,6 +420,10 @@ class _BrowserTabState extends State<_BrowserTab> {
                   alignment: AlignmentDirectional.centerStart,
                   minWidth: _frontTabMin,
                   maxWidth: _tabMax,
+                  // Only the width is measured here. Under larger text the
+                  // panel header scrolls, so this row's height arrives
+                  // unbounded and a box that takes all of it has none.
+                  fit: OverflowBoxFit.deferToChild,
                   child: IntrinsicWidth(key: measure, child: button),
                 ),
               )

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -176,4 +177,116 @@ void main() {
       ),
     );
   }, variant: linux);
+
+  group('More tabs', () {
+    const localPage = 'http://localhost:8040/service';
+    const longTitle =
+        'A page whose title is far too long for one row of the menu';
+
+    Future<DesktopBrowserTabs> mountTabs(
+      WidgetTester tester, {
+      required ValueListenable<InstalledAppOrigins> apps,
+      Size size = const Size(900, 600),
+      double width = 160,
+      double scale = 1.0,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      final tabs = DesktopBrowserTabs()
+        ..open('channel', Uri.parse(_app))
+        ..open('channel', Uri.parse(localPage))
+        ..open('channel', Uri.parse(_site));
+      addTearDown(tabs.dispose);
+      // Only the tab in front stays in the row at this width; the rest go
+      // under More tabs.
+      for (var number = 4; number <= 8; number++) {
+        tabs.open('channel', Uri.parse('https://site$number.test/page'));
+      }
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          builder: (context, inner) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(size: size, textScaler: TextScaler.linear(scale)),
+            child: RaftTextScaling(child: inner!),
+          ),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                height: size.height,
+                child: DesktopBrowserPanel(
+                  tabs: tabs,
+                  conversation: 'channel',
+                  raftHosts: const {'raft.test'},
+                  installedApps: apps,
+                  pageBuilder: (context, tab, visible, events) =>
+                      const SizedBox(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('browser-more-tabs')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('browser-more-tabs-menu')),
+        findsOneWidget,
+      );
+      return tabs;
+    }
+
+    Finder entryIcon(String label, Finder icon) => find.descendant(
+      of: find.ancestor(
+        of: find.text(label),
+        matching: find.byType(RaftMenuItem),
+      ),
+      matching: icon,
+    );
+
+    Finder glyph(RaftGlyph wanted) => find.byWidgetPredicate(
+      (widget) => widget is RaftIcon && widget.glyph == wanted,
+    );
+
+    for (final scale in [1.0, 3.1]) {
+      testWidgets('a long title fits a 360x800 phone at text scale $scale', (
+        tester,
+      ) async {
+        final apps = ValueNotifier(
+          InstalledAppOrigins.parse({
+            'origins': ['https://notes.example.test'],
+          }, raft: Uri.parse('https://app.example.test')),
+        );
+        addTearDown(apps.dispose);
+        // A 360-wide phone: the browser covers the whole screen there.
+        final tabs = await mountTabs(
+          tester,
+          apps: apps,
+          size: const Size(360, 800),
+          width: 360,
+          scale: scale,
+        );
+        final browser = tabs.forConversation('channel')!;
+        for (final tab in browser.tabs) {
+          tabs.report('channel', tab.id, (
+            url: tab.url,
+            title: longTitle,
+            back: false,
+            forward: false,
+            loading: false,
+          ));
+        }
+        await tester.pumpAndSettle();
+        expect(find.text(longTitle), findsWidgets);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 }
