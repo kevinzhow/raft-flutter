@@ -14774,6 +14774,36 @@
         "owner": "W45-10-02",
         "reason": "Web 1.45 IntegrationsSection uninstallLines: reads the App's live entry for the confirmation; draws nothing."
       },
+      "apps/raft_flutter/lib/features/integrations_views.dart#function:showAppRemoveConfirm": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 features/apps/AppRemoveDialog.tsx: opens Remove an App? on the Raft dialog route (showRaftDialog, no second backdrop), for a Raft App's details and for an MCP App added from Raft's list (components/settings/mcpApps/McpAppDangerZone.tsx)."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#class:AppPageReads": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 AppRemoveDialog's owner recomputes appRemoveLines on every render; this is the page's read signal the Flutter confirmation follows from its own route. Draws nothing."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:AppPageReads.read": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Says the page read an App again, so an open confirmation re-reads its bullets; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_AppRemoveDialogState._reread": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 AppRemoveDialog reads its lines from the live entry on every render: redraws the bullets when, and only when, the page reads something else."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_AppRemoveDialogState._confirm": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Runs the removal with the bullets held as they were read; draws nothing."
+      },
       "apps/raft_flutter/lib/features/integrations_views.dart#class:_AppRemoveDialog": {
         "role": "entry_composition",
         "familyRefs": ["dialog"],
@@ -59616,6 +59646,15 @@
         ],
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
+      },
+      "surface:apps/raft_flutter/lib/features/integrations_views.dart#function:showAppRemoveConfirm": {
+        "owner": "W45-10-02",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Opens Remove {app} from {server}? as the Raft confirmation dialog, from a Raft App's details and from an MCP App's editor (Web AppRemoveDialog.tsx).",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/integrations_views.dart#function:showAppRemoveConfirm"
+        ]
       },
       "surface:apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState.confirmUninstall": {
         "owner": "design-system alignment",

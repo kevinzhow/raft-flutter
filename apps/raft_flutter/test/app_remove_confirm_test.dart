@@ -101,6 +101,9 @@ Future<(WorkspaceController, IntegAdapter)> _open(
   FutureOr<Object?> Function()? delete,
   Size size = const Size(1280, 2400),
   double textScale = 1,
+
+  /// Holds the card-buttons read, so a test can act before it lands.
+  Completer<Object?>? heldCards,
 }) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
@@ -115,7 +118,7 @@ Future<(WorkspaceController, IntegAdapter)> _open(
     _,
   ) => _installation;
   a.routes['GET /integrations/clients/github/action-endpoint'] = (_) =>
-      _cardButtons(cardButtons);
+      heldCards?.future ?? _cardButtons(cardButtons);
   a.routes['DELETE /integrations/marketplace/github/install'] = (_) =>
       delete == null ? <String, Object?>{} : delete();
   await t.pumpWidget(
@@ -359,6 +362,95 @@ void main() {
       1,
       reason: 'the server it moved to is read once, for itself',
     );
+  });
+
+  testWidgets('a card-buttons read that lands while the confirmation is open '
+      'says its cards stop too', (t) async {
+    final cards = Completer<Object?>();
+    addTearDown(() {
+      if (!cards.isCompleted) cards.complete(_cardButtons('allowed'));
+    });
+    await _open(t, heldCards: cards);
+    await _openConfirm(t);
+    expect(
+      find.text(_agents),
+      findsOne,
+      reason: 'nothing read yet, so nothing is claimed about its cards',
+    );
+    cards.complete(_cardButtons('allowed'));
+    await t.idle();
+    await t.pumpAndSettle();
+    expect(
+      find.text(_agentsAndCards),
+      findsOne,
+      reason: 'the read says they answer here now',
+    );
+    expect(find.text(_agents), findsNothing);
+  });
+
+  testWidgets('an account archived while the confirmation is open takes its '
+      'line away', (t) async {
+    final (_, a) = await _open(t);
+    await _openConfirm(t);
+    expect(find.text(_bot), findsOne);
+    // Its account is removed elsewhere; the page reads the App again.
+    a.routes['GET /integrations/marketplace'] = (_) => [_app(grant: 'revoked')];
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(_dialog, findsOne, reason: 'the App is still this server\'s');
+    expect(find.text(_bot), findsNothing);
+    expect(find.text(_agentsAndCards), findsOne, reason: 'the rest stands');
+  });
+
+  testWidgets('the lines hold still while Remove is running, and follow the '
+      'page again when it fails', (t) async {
+    final held = Completer<Object?>();
+    addTearDown(() {
+      if (!held.isCompleted) held.complete(<String, Object?>{});
+    });
+    final (_, a) = await _open(t, delete: () => held.future);
+    await _openConfirm(t);
+    expect(find.text(_bot), findsOne);
+    await t.tap(_confirm);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    // Its account is removed elsewhere while the removal is still out.
+    a.routes['GET /integrations/marketplace'] = (_) => [_app(grant: 'revoked')];
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.idle();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(
+      find.text(_bot),
+      findsOne,
+      reason: 'what was read stays until the removal it asked for answers',
+    );
+    held.complete(const IntegReply(409, {'error': 'Someone else has it'}));
+    await t.idle();
+    await t.pumpAndSettle();
+    expect(_dialog, findsOne);
+    expect(find.text('Someone else has it'), findsOne);
+    expect(find.text(_bot), findsNothing, reason: 'it follows the page again');
+  });
+
+  testWidgets('the page unmounted while it is reading the Apps again throws '
+      'nothing', (t) async {
+    final held = Completer<Object?>();
+    addTearDown(() {
+      if (!held.isCompleted) held.complete(<Object>[]);
+    });
+    final (_, a) = await _open(t);
+    a.routes['GET /integrations/marketplace'] = (_) => held.future;
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pump();
+    await t.pumpWidget(const SizedBox.shrink());
+    held.complete(<Object>[]);
+    await t.idle();
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
   });
 
   for (final scale in [1.0, 3.1]) {

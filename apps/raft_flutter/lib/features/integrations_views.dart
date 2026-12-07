@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:raft_client/raft_client.dart';
@@ -235,6 +236,11 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   /// surface that names people listens here itself.
   WorkspaceEntityDirectory? makers;
 
+  /// Fires whenever the page has read an App again, so a confirmation open on
+  /// a route of its own can follow what the page now says (this page's
+  /// setState does not reach a route above it).
+  final appReads = AppPageReads();
+
   @override
   void initState() {
     super.initState();
@@ -271,6 +277,16 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   }
 
   @override
+  Future<void> reload() async {
+    try {
+      await super.reload();
+    } finally {
+      // An App's entry may read differently now.
+      appReads.read();
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant IntegrationsView oldWidget) {
     super.didUpdateWidget(oldWidget);
     rebindManagementController();
@@ -289,6 +305,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     createdSecret.dispose();
     serviceAdds.dispose();
     detailSlot?.dispose();
+    appReads.dispose();
     super.dispose();
   }
 
@@ -782,46 +799,45 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
   /// Remove an App from this Server (Web AppRemoveDialog): what removing it
   /// does, line by line, then a plain red Remove with Cancel focused. True
-  /// once it is gone. [cardsRespond]: its card buttons answer a press here
-  /// now, so its cards in chat stop responding too.
+  /// once it is gone. [cardsRespond] reads whether its card buttons answer a
+  /// press here now, so its cards in chat stop responding too; it is read on
+  /// every frame of the confirmation, because the row's own read can land
+  /// after Remove was pressed.
   Future<bool> confirmUninstall(
     Map<String, dynamic> app, {
-    bool cardsRespond = false,
+    bool Function()? cardsRespond,
   }) async {
     final source = authority;
     final generation = w.client.generation;
     final id = '${app['id']}';
     setState(appActionNotice.clear);
     var removed = false;
-    final ok = await showRaftDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      nestedBackdrop: false,
-      builder: (_) => _AppRemoveDialog(
-        workspace: w,
-        identity: source,
-        appName: '${app['name'] ?? ''}',
-        serverName: w.server?.name ?? '',
-        facts: () => raftAppRemoveFacts(
-          _removeTarget(id, app),
-          cardsRespond: cardsRespond,
-        ),
-        onConfirm: () async {
-          if (!accepts(generation) || source != authority) return;
-          final failure = await _mutate(
-            id,
-            () async {
-              await w.client.delete('/integrations/marketplace/$id/install');
-              removed = true;
-            },
-            fallback: 'Failed to uninstall marketplace app',
-            refresh: false,
-          );
-          if (!accepts(generation) || source != authority) return;
-          // Web ConfirmDialog: the dialog stays open with the server's words.
-          if (failure != null) throw RaftUserError(failure);
-        },
+    final ok = await showAppRemoveConfirm(
+      context,
+      workspace: w,
+      identity: source,
+      appName: '${app['name'] ?? ''}',
+      serverName: w.server?.name ?? '',
+      watch: appReads,
+      facts: () => raftAppRemoveFacts(
+        _removeTarget(id, app),
+        cardsRespond: cardsRespond?.call() ?? false,
       ),
+      onConfirm: () async {
+        if (!accepts(generation) || source != authority) return;
+        final failure = await _mutate(
+          id,
+          () async {
+            await w.client.delete('/integrations/marketplace/$id/install');
+            removed = true;
+          },
+          fallback: 'Failed to uninstall marketplace app',
+          refresh: false,
+        );
+        if (!accepts(generation) || source != authority) return;
+        // Web ConfirmDialog: the dialog stays open with the server's words.
+        if (failure != null) throw RaftUserError(failure);
+      },
     );
     if (ok != true || !removed || !accepts(generation) || source != authority) {
       return false;
@@ -1365,6 +1381,8 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               onCardButtonsRead: (read) {
                 if (modal.mounted && source == authority) {
                   setModal(() => cardButtonsRead = read);
+                  // An open Remove says whether its cards stop too.
+                  appReads.read();
                 }
               },
               agentAccess: InstalledAppAgentAccess(
@@ -1402,7 +1420,9 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                   ? () async {
                       final removed = await confirmUninstall(
                         app.source,
-                        cardsRespond: cardButtonsRespond(cardButtonsRead),
+                        // Read on every frame: the row's read can land while
+                        // the confirmation is already open.
+                        cardsRespond: () => cardButtonsRespond(cardButtonsRead),
                       );
                       if (removed && modal.mounted) close();
                     }
@@ -2005,12 +2025,59 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 List<String> parseIntegrationScopes(String input) =>
     input.split(RegExp(r'[,\s]+')).where((v) => v.isNotEmpty).toSet().toList();
 
+/// A page's "I read an App again" signal, for a confirmation it opened on a
+/// route of its own: the page's setState does not reach a route above it, so
+/// the confirmation follows this and re-reads what it shows.
+class AppPageReads extends ChangeNotifier {
+  bool _gone = false;
+
+  /// A read that lands after the page went away says nothing: the page is
+  /// disposed with a request still out often enough.
+  void read() {
+    if (!_gone) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    super.dispose();
+  }
+}
+
+/// Asks "Remove {app} from {server}?" and removes it on the confirm (Web
+/// AppRemoveDialog, on the Raft dialog route with no second backdrop). True
+/// once the confirmation was confirmed and closed.
+Future<bool?> showAppRemoveConfirm(
+  BuildContext context, {
+  required WorkspaceController workspace,
+  required String identity,
+  required String appName,
+  required String serverName,
+  required AppRemoveFacts Function() facts,
+  required Future<void> Function() onConfirm,
+  Listenable? watch,
+}) => showRaftDialog<bool>(
+  context: context,
+  barrierDismissible: false,
+  nestedBackdrop: false,
+  builder: (_) => _AppRemoveDialog(
+    workspace: workspace,
+    identity: identity,
+    appName: appName,
+    serverName: serverName,
+    facts: facts,
+    watch: watch,
+    onConfirm: onConfirm,
+  ),
+);
+
 /// Remove an App from this Server (Web AppRemoveDialog.tsx on ConfirmDialog):
 /// "Remove {app} from {server}?", one bullet per thing removing it does, then
 /// that it can be added again; a plain red Remove, Cancel focused, and a
 /// failure in the dialog's own banner with the dialog open. The bullets are
-/// read from the App's entry as the page has it when the confirmation is
-/// built ([facts]), never from the record its detail opened with.
+/// read from the App's entry as the page has it ([facts]), never from the
+/// record its detail opened with, and they follow it while the confirmation
+/// is open, as Web recomputes them on every render.
 class _AppRemoveDialog extends StatefulWidget {
   const _AppRemoveDialog({
     required this.workspace,
@@ -2019,6 +2086,7 @@ class _AppRemoveDialog extends StatefulWidget {
     required this.serverName,
     required this.facts,
     required this.onConfirm,
+    this.watch,
   });
 
   final WorkspaceController workspace;
@@ -2028,6 +2096,10 @@ class _AppRemoveDialog extends StatefulWidget {
   final String identity;
   final String appName, serverName;
   final AppRemoveFacts Function() facts;
+
+  /// Fires when the page may read the App differently, so [facts] is worth
+  /// reading again. Null where nothing can change the App while this is open.
+  final Listenable? watch;
   final Future<void> Function() onConfirm;
 
   @override
@@ -2037,16 +2109,48 @@ class _AppRemoveDialog extends StatefulWidget {
 class _AppRemoveDialogState extends State<_AppRemoveDialog> {
   bool closing = false;
 
+  /// The removal is out: the bullets stay as they were read until it answers,
+  /// so nothing changes under the finger that pressed Remove.
+  bool removing = false;
+
+  /// The bullets as the page last read them.
+  late List<AppRemoveLine> lines = appRemoveLines(widget.facts());
+
   @override
   void initState() {
     super.initState();
     widget.workspace.addListener(_moved);
+    widget.watch?.addListener(_reread);
   }
 
   @override
   void dispose() {
     widget.workspace.removeListener(_moved);
+    widget.watch?.removeListener(_reread);
     super.dispose();
+  }
+
+  /// The page read the App again. Only a reading that says something else
+  /// redraws the confirmation: an unrelated read must not repaint it under
+  /// someone's eyes.
+  void _reread() {
+    if (!mounted || closing || removing) return;
+    final next = appRemoveLines(widget.facts());
+    if (listEquals(next, lines)) return;
+    setState(() => lines = next);
+  }
+
+  /// Removes it, with the bullets held still while the request is out. A
+  /// failure keeps the confirmation open, so it follows the page again: the
+  /// reader has to decide a second time.
+  Future<void> _confirm() async {
+    removing = true;
+    try {
+      await widget.onConfirm();
+    } finally {
+      removing = false;
+      _reread();
+    }
   }
 
   /// The page moved to another Server, account or role: this confirmation is
@@ -2159,10 +2263,7 @@ class _AppRemoveDialogState extends State<_AppRemoveDialog> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: RaftSpace.x1,
-          children: [
-            for (final line in appRemoveLines(widget.facts()))
-              _line(context, line),
-          ],
+          children: [for (final line in lines) _line(context, line)],
         ),
         RaftDialogDescription(
           raftText(
@@ -2177,6 +2278,6 @@ class _AppRemoveDialogState extends State<_AppRemoveDialog> {
     cancelLabel: raftText(context, 'Cancel'),
     loadingLabel: raftText(context, 'Removing…'),
     initialFocusCancel: true,
-    onConfirm: widget.onConfirm,
+    onConfirm: _confirm,
   );
 }
