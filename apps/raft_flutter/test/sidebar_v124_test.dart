@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 
+import 'message_context_transition_test.dart' show row;
 import 'mounted_message_navigation_test.dart' show mountPage, pageFixture;
 
 Finder _key(String value) => find.byKey(ValueKey(value));
@@ -457,6 +458,14 @@ void main() {
         invited++;
         return invited == 1 ? (503, {'error': 'Temporary failure'}) : {};
       };
+      api.routes['GET /messages/channel/new-channel'] = (_) => {
+        'messages': [
+          {
+            ...row('new-channel-message', 'new-channel', 1),
+            'content': 'Welcome to the partner channel.',
+          },
+        ],
+      };
       await mountPage(tester, workspace, false);
       try {
         await _contextMenu(tester, _key('workspace-sidebar'));
@@ -555,6 +564,11 @@ void main() {
         await tester.tap(find.text('Invite'));
         await tester.pumpAndSettle();
         expect((created, invited, connected), (1, 2, 1));
+        expect(workspace.channel?.id, 'new-channel');
+        expect(
+          find.text('Welcome to the partner channel.', findRichText: true),
+          findsOneWidget,
+        );
         expect(_key('create-external-channel-invites'), findsNothing);
         expect(find.textContaining('was created, but'), findsNothing);
       } finally {

@@ -839,16 +839,20 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
     );
     if (!_externalVisited) return view;
     final external = _step == _CreateChannelStep.externalPeople;
+    final popped = ModalRoute.of(context)?.popped;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         final created = _createdExternal;
         final onCreated = widget.onCreated;
-        if (didPop &&
-            created != null &&
-            onCreated != null &&
-            pageIdentity(w) == authority) {
-          unawaited(Future.microtask(() => onCreated(created)));
+        if (!didPop || created == null || onCreated == null || popped == null) {
+          return;
         }
+        final workspace = w, source = authority;
+        unawaited(
+          popped.then((_) async {
+            if (pageIdentity(workspace) == source) await onCreated(created);
+          }),
+        );
       },
       child: ExternalInviteForm.forCreate(
         workspace: w,

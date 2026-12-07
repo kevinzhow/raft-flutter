@@ -61,6 +61,7 @@ class ExternalInviteForm extends StatefulWidget {
       onBusyChanged = null;
 
   const ExternalInviteForm.forCreate({
+    super.key,
     required this.workspace,
     required this.createChannel,
     required this.channelName,
