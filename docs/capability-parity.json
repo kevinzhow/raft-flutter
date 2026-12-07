@@ -2741,7 +2741,7 @@
     },
     {
      "file": "apps/raft_flutter/lib/features/create_channel_dialog.dart",
-     "needle": "Future<void> _submitExternal"
+     "needle": "Future<RaftChannel> _createExternal"
     },
     {
      "file": "apps/raft_flutter/lib/features/create_channel_dialog.dart",

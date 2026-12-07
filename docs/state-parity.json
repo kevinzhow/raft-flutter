@@ -52358,7 +52358,7 @@
         "owner": "WP-EXT",
         "reason": "Composes existing Raft controls for external-channel actions."
       },
-      "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#class:_ExternalInviteDialog": {
+      "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#class:ExternalInviteForm": {
         "role": "entry_composition",
         "familyRefs": [
           "button",
@@ -52369,7 +52369,7 @@
         "owner": "WP-EXT",
         "reason": "Composes existing Raft controls for external-channel actions."
       },
-      "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#class:_ExternalInviteDialogState": {
+      "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#class:_ExternalInviteFormState": {
         "role": "entry_composition",
         "familyRefs": [
           "button",
@@ -52402,7 +52402,7 @@
         "owner": "WP-EXT",
         "reason": "Composes existing Raft controls for external-channel actions."
       },
-      "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#method:_ExternalInviteDialog.createState": {
+      "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#method:ExternalInviteForm.createState": {
         "role": "entry_composition",
         "familyRefs": [
           "button",
@@ -52413,7 +52413,7 @@
         "owner": "WP-EXT",
         "reason": "Composes existing Raft controls for external-channel actions."
       },
-      "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#method:_ExternalInviteDialogState.build": {
+      "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#method:_ExternalInviteFormState.build": {
         "role": "entry_composition",
         "familyRefs": [
           "button",
@@ -52423,6 +52423,12 @@
         ],
         "owner": "WP-EXT",
         "reason": "Composes existing Raft controls for external-channel actions."
+      },
+      "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#method:_ExternalInviteFormState.initState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-EXT",
+        "reason": "Loads eligible servers for the shared invitation form."
       },
       "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#method:_ExternalReviewRow.build": {
         "role": "entry_composition",
@@ -53960,11 +53966,11 @@
         "owner": "WP-SIDEBAR",
         "reason": "After Create Channel submits, the narrow form reveals a validation error or an archived-name notice below the pinned header."
       },
-      "apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState._submitExternal": {
+      "apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState._completeExternal": {
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "WP-SIDEBAR",
-        "reason": "The mounted channel form composes shared form, member picker and confirmation controls."
+        "reason": "The channel creation flow uses the shared toast for a partial server connection failure."
       },
       "apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState.initState": {
         "role": "entry_composition",
@@ -53973,12 +53979,6 @@
         ],
         "owner": "WP-SIDEBAR",
         "reason": "The channel form registers one draft change check with the shared discard confirmation while details and members mount in separate steps."
-      },
-      "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#function:showNewExternalChannelInvites": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-SIDEBAR",
-        "reason": "The mounted channel form composes shared form, member picker and confirmation controls."
       },
       "apps/raft_flutter/lib/features/sidebar_workspace_groups.dart#method:_SidebarWorkspaceGroups.createJointChannel": {
         "role": "entry_composition",
@@ -62336,23 +62336,14 @@
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
-      "surface:apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState._submitExternal": {
+      "surface:apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState._completeExternal": {
         "owner": "WP-SIDEBAR",
         "kind": "surface_factory",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState._submitExternal"
+          "apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState._completeExternal"
         ],
         "mountStatus": "source_reviewed",
-        "reason": "The mounted channel form composes shared form, member picker and confirmation controls."
-      },
-      "surface:apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#function:showNewExternalChannelInvites": {
-        "owner": "WP-SIDEBAR",
-        "kind": "surface_factory",
-        "declarationRefs": [
-          "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#function:showNewExternalChannelInvites"
-        ],
-        "mountStatus": "source_reviewed",
-        "reason": "The mounted channel form composes shared form, member picker and confirmation controls."
+        "reason": "The channel creation flow uses the shared toast for a partial server connection failure."
       },
       "surface:apps/raft_flutter/lib/features/workspace_view_sidebar_menus.dart#method:WorkspaceSidebarMenus._confirmLeave": {
         "owner": "WP-SIDEBAR",
