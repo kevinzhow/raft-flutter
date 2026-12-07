@@ -5,12 +5,14 @@
 //   reconnect and resume, the reply of any sidebar-order write) carries both
 //   lists; the store reads them from `w.sidebarOrder` when that answer's list
 //   is new. An answer older than what is shown is ignored.
-// - Write: the whole list at the version it was read at, one write after
-//   another. Shown at once; a 409 shows the list the server has now (it
-//   carries it), any other failure puts back what was there.
+// - Write: the whole list at the version it was made on, one write after
+//   another per server (RailPlacesLedger). Shown at once; a 409 shows the
+//   list the server has now (it carries it), any other failure shows the
+//   server's newest list. A saved answer is the workspace's sidebar order
+//   too (and its device copy).
 // - Live: `rail_places:updated` / `mobile_places:updated` (the person's own
-//   other clients), and `permission-updates:changed` (an App installed or
-//   removed here), which reads the sidebar order again.
+//   other clients), and, with rail_places_v0 on, `permission-updates:changed`
+//   (an App installed or removed here), which reads the sidebar order again.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -18,8 +20,11 @@ import 'package:raft_client/raft_client.dart';
 
 import '../data/feature_flag_client_facts.dart';
 import '../data/rail_places.dart';
+import '../data/rail_places_ledger.dart';
 import '../data/workspace_controller.dart';
 import 'server_rollout_flags.dart';
+
+export '../data/rail_places_ledger.dart' show RailPlacesSaveResult;
 
 /// `rail_places_v0` (Web useRailPlacesOn): off while it loads or can't be
 /// read, so the rail draws its fixed tabs until the answer is in.
@@ -44,8 +49,6 @@ class RailPlacesFlag extends ServerRolloutFlags {
   void debugSetEnabled(bool enabled) => replaceRolloutValue(key, enabled);
 }
 
-enum RailPlacesSaveResult { saved, conflict, failed, skipped }
-
 /// The App whose place was opened after it stopped being usable on
 /// [serverId], and the navigation it was opened at.
 typedef RailAppUnavailable = ({
@@ -57,6 +60,11 @@ typedef RailAppUnavailable = ({
 
 class RailPlacesStore extends ChangeNotifier {
   RailPlacesStore._(this.w) : _flag = RailPlacesFlag.of(w) {
+    if (w.services.isDisposed()) {
+      // Asked for after the workspace ended: an inert store.
+      _disposed = true;
+      return;
+    }
     w.addListener(_sync);
     _flag.addListener(_notify);
     _events = w.client.events.listen(_event);
@@ -75,22 +83,30 @@ class RailPlacesStore extends ChangeNotifier {
   bool _disposed = false;
   String? _serverId;
   int _scope = 0;
-  final _lists = <RailPlacesList, RailPlacesSnapshot>{};
+
+  /// The lists of the server on screen; a new server starts new ones.
+  var _ledgers = <RailPlacesList, RailPlacesLedger>{};
   final _seen = <RailPlacesList, Object?>{};
-  final _pending = <RailPlacesList, int>{};
-  Future<void> _tail = Future.value();
+
+  /// Each server's writes, one after another.
+  final _tails = <String, Future<void>>{};
 
   /// Whether the person's places are on for the server on screen
   /// (rail_places_v0). Listeners hear the flag change too.
   bool get on => _flag.enabled;
 
-  /// [list] as the server on screen last confirmed it (with this client's
-  /// own writes shown at once), or null until it is read, or from a server
-  /// without places.
+  /// [list] as this client shows it on the server on screen: the server's
+  /// newest list with this client's own writes still out, or null until it
+  /// is read, or from a server without places.
   RailPlacesSnapshot? snapshot(RailPlacesList list) {
-    final value = _lists[list];
+    final value = _ledgers[list]?.shown;
     return value != null && value.serverId == w.server?.id ? value : null;
   }
+
+  /// The version an edit made now on [list] as shown is based on, when
+  /// nothing is out (a dialog saves at it); null while writes are out.
+  int? base(RailPlacesList list) =>
+      snapshot(list) == null ? null : _ledgers[list]?.base;
 
   /// How long a read of the places counts as recent (Web
   /// RAIL_PLACES_FRESH_MS): opening an App's place reads them again first
@@ -124,7 +140,7 @@ class RailPlacesStore extends ChangeNotifier {
 
   void showUnavailable(String clientId, String name) {
     final id = w.server?.id;
-    if (id == null) return;
+    if (id == null || _disposed) return;
     _unavailable = (
       serverId: id,
       clientId: clientId,
@@ -140,6 +156,9 @@ class RailPlacesStore extends ChangeNotifier {
     _notify();
   }
 
+  RailPlacesLedger _ledger(RailPlacesList list) =>
+      _ledgers[list] ??= RailPlacesLedger();
+
   void _sync() {
     if (_disposed) return;
     final id = w.server?.id;
@@ -150,13 +169,14 @@ class RailPlacesStore extends ChangeNotifier {
     if (id != _serverId) {
       _serverId = id;
       _scope++;
-      _lists.clear();
+      _ledgers = {};
       _seen.clear();
       _readAt = null;
       _notify();
     }
     if (id == null) return;
     final order = w.sidebarOrder;
+    var changed = false;
     for (final list in RailPlacesList.values) {
       final raw =
           order[list.listField] ??
@@ -165,22 +185,9 @@ class RailPlacesStore extends ChangeNotifier {
       _seen[list] = raw;
       if (list == RailPlacesList.desktop) _readAt = DateTime.now();
       final parsed = RailPlacesSnapshot.parse(id, list, order);
-      if (parsed != null) _accept(list, parsed);
+      if (parsed != null && _ledger(list).read(parsed)) changed = true;
     }
-  }
-
-  /// Takes an answer unless what is shown is newer: a higher version, or the
-  /// same one with this client's own write of it still out.
-  void _accept(RailPlacesList list, RailPlacesSnapshot next) {
-    final current = _lists[list];
-    if (current != null && current.serverId == next.serverId) {
-      if (next.version < current.version) return;
-      if (next.version == current.version && (_pending[list] ?? 0) > 0) {
-        return;
-      }
-    }
-    _lists[list] = next;
-    _notify();
+    if (changed) _notify();
   }
 
   void _event(RaftEvent event) {
@@ -189,46 +196,50 @@ class RailPlacesStore extends ChangeNotifier {
     final id = _serverId;
     if (id == null || payload['serverId'] != id) return;
     if (event.name == 'permission-updates:changed') {
-      unawaited(w.loadSidebar());
+      // The places are read again only where they are on (review #823 B4).
+      if (on) unawaited(w.loadSidebar());
       return;
     }
     for (final list in RailPlacesList.values) {
       if (event.name != list.pushEvent) continue;
-      final current = _lists[list];
       final version = payload[list.versionField];
       final places = list.placesOf(payload);
-      if (current == null || version is! num || places == null) return;
-      if (version < current.version) return;
-      _lists[list] = current.copyWith(places: places, version: version.toInt());
-      _notify();
+      if (version is! num || places == null) return;
+      if (_ledgers[list]?.pushed(places, version.toInt()) ?? false) _notify();
     }
   }
 
   /// Saves [keys] (the whole list) as the person's [list] here, or null to
   /// go back to the default. Shown at once. Writes run one after another,
-  /// each at the version the one before it left.
+  /// each at the version its edit was made on: [at] (a dialog's, from
+  /// [base] when it opened), else the one before it left.
   Future<RailPlacesSaveResult> save(
     RailPlacesList list,
-    List<RailPlaceKey>? keys,
-  ) {
+    List<RailPlaceKey>? keys, {
+    int? at,
+  }) {
     final id = _serverId, scope = _scope, generation = w.client.generation;
-    final before = _lists[list];
-    if (id == null || before == null || before.serverId != id) {
+    final ledger = _ledgers[list];
+    final write = id == null || _disposed ? null : ledger?.write(keys, at: at);
+    if (id == null || ledger == null || write == null) {
       return Future.value(RailPlacesSaveResult.skipped);
     }
-    if (keys != null) {
-      _lists[list] = before.copyWith(places: before.placesFor(keys));
-      _notify();
-    }
+    _notify();
     bool current() =>
         !_disposed &&
         scope == _scope &&
         generation == w.client.generation &&
         w.server?.id == id;
-    _pending[list] = (_pending[list] ?? 0) + 1;
-    final run = _tail.then((_) async {
-      final at = _lists[list];
-      if (!current() || at == null) return RailPlacesSaveResult.skipped;
+    final run = (_tails[id] ?? Future<void>.value()).then((_) async {
+      if (!current()) {
+        ledger.dropped(write);
+        return RailPlacesSaveResult.skipped;
+      }
+      final send = ledger.send(write);
+      if (send.result case final result?) {
+        _notify();
+        return result;
+      }
       try {
         final data = await w.client.request(
           'PATCH',
@@ -237,40 +248,57 @@ class RailPlacesStore extends ChangeNotifier {
             list.writeField: keys == null
                 ? null
                 : [for (final k in keys) k.wire],
-            list.versionField: at.version,
+            list.versionField: send.version,
           },
         );
-        if (!current()) return RailPlacesSaveResult.skipped;
-        final answer = RailPlacesSnapshot.parse(id, list, data);
-        if (answer != null && answer.version >= _lists[list]!.version) {
-          _lists[list] = answer;
-          _notify();
+        if (!current()) {
+          ledger.dropped(write);
+          return RailPlacesSaveResult.skipped;
         }
+        ledger.saved(write, RailPlacesSnapshot.parse(id, list, data));
+        if (data is Map) _keepAnswer(data);
+        _notify();
         return RailPlacesSaveResult.saved;
       } catch (error) {
-        if (!current()) return RailPlacesSaveResult.skipped;
-        final latest = _lists[list]!;
-        final conflict = error is RaftApiException && error.status == 409
-            ? RailPlacesSnapshot.parse(id, list, error.details)
-            : null;
-        if (conflict != null) {
-          _lists[list] = latest.copyWith(
-            places: conflict.places,
-            version: conflict.version,
+        if (!current()) {
+          ledger.dropped(write);
+          return RailPlacesSaveResult.skipped;
+        }
+        if (error is RaftApiException && error.status == 409) {
+          ledger.conflicted(
+            write,
+            RailPlacesSnapshot.parse(id, list, error.details),
           );
           _notify();
           return RailPlacesSaveResult.conflict;
         }
-        _lists[list] = latest.copyWith(places: before.places);
+        ledger.failed(write);
         _notify();
         return RailPlacesSaveResult.failed;
       }
     });
-    final settled = run.whenComplete(() {
-      _pending[list] = (_pending[list] ?? 1) - 1;
-    });
-    _tail = settled.then<void>((_) {}, onError: (_) {});
-    return settled;
+    _tails[id] = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
+
+  /// A saved answer's lists become the workspace's sidebar order (and its
+  /// device copy), so the next start shows them (review #823 M2).
+  void _keepAnswer(Map<dynamic, dynamic> data) {
+    const fields = {
+      'desktopPlaces',
+      'places',
+      'placesVersion',
+      'placeableApps',
+      'mobilePlaces',
+      'mobilePlacesVersion',
+    };
+    final next = {
+      ...w.sidebarOrder,
+      for (final MapEntry(:key, :value) in data.entries)
+        if (fields.contains(key)) key as String: value,
+    };
+    w.sidebarOrder = next;
+    unawaited(w.deviceStore.write('sidebar-order', '', next));
   }
 
   void _notify() {
@@ -279,7 +307,9 @@ class RailPlacesStore extends ChangeNotifier {
 
   @override
   void dispose() {
-    if (_disposed) return;
+    if (_disposed) {
+      return;
+    }
     _disposed = true;
     _scope++;
     w.removeListener(_sync);

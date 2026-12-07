@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
@@ -398,6 +399,73 @@ void main() {
     expect(RailPlacesStore.of(w).snapshot(RailPlacesList.desktop)!.version, 7);
   });
 
+  testWidgets('B5: a save after a 409 that then fails says so', (t) async {
+    final (_, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks'],
+    );
+    server.api.routes['PATCH /servers/s1/sidebar-order'] = (_) => (
+      409,
+      {
+        'error': 'Your places changed on another client',
+        'code': 'RAIL_PLACES_VERSION_CONFLICT',
+        'placesVersion': 7,
+        'places': [b('tasks')],
+        'desktopPlaces': [b('tasks'), b('chat'), b('activity')],
+      },
+    );
+    await t.tap(find.byKey(const ValueKey('rail-more-button')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Edit navigation bar'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('edit-navigation-bar-save')));
+    await settle(t);
+    expect(
+      find.byKey(const ValueKey('edit-navigation-bar-conflict')),
+      findsOneWidget,
+    );
+    server.api.routes['PATCH /servers/s1/sidebar-order'] = (_) =>
+        (500, {'error': 'nope'});
+    await t.tap(find.byKey(const ValueKey('edit-navigation-bar-save')));
+    await settle(t);
+    expect(
+      find.text("Couldn't save your navigation bar. Try again."),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('edit-navigation-bar-dialog')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('B2: the dialog closed by another server while its save is out '
+      'takes the late answer quietly', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks'],
+    );
+    final answer = Completer<Object?>();
+    server.api.routes['PATCH /servers/s1/sidebar-order'] = (_) => answer.future;
+    await t.tap(find.byKey(const ValueKey('rail-more-button')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Edit navigation bar'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('edit-nav-up-tasks')));
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('edit-navigation-bar-save')));
+    await t.pump();
+    w.server = RaftRecord({'id': 's2', 'name': 'Beta', 'role': 'owner'});
+    w.notifyListeners();
+    await t.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('edit-navigation-bar-dialog')),
+      findsNothing,
+    );
+    answer.complete(answer2(['chat', 'tasks', 'activity'], 2));
+    await settle(t);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('W45-09-06: the dialog closes when another server is on '
       'screen', (t) async {
     final (w, _) = await mountRail(t, places: ['chat', 'activity', 'tasks']);
@@ -475,3 +543,6 @@ void main() {
     });
   }
 }
+
+Map<String, Object?> answer2(List<String> keys, int version) =>
+    answer(keys, version: version);
