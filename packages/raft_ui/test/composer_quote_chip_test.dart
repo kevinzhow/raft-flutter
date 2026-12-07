@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
-import 'package:raft_ui/src/composer_quote_chip.dart';
 
 void main() {
   testWidgets('desktop quote can focus the reply below and remove by mouse', (

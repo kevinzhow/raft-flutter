@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:raft_previews/previews.dart';
 import 'package:raft_ui/raft_ui.dart';
-import 'package:raft_ui/src/composer_quote_chip.dart';
 
 @RaftPreviews('Composer quote chip', size: Size(390, 140))
 Widget composerQuoteChipPreview() {
