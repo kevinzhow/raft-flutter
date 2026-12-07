@@ -17848,6 +17848,34 @@
   },
   {
    "kind": "ui",
+   "id": "ui:global-ui.beside-memory",
+   "area": "global-ui",
+   "capability": "Switching back to a conversation brings back the Artifact (with its pinned version) and the profile (with an agent's tab) that were open beside it, and which of them was in front; kept across restarts, per person and server",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45 packages/web/src/store/besideMemory.ts (localStorage raft:beside-memory:v1:<userId>:<serverId>, 200 conversations, cleared on sign-out) and packages/web/src/components/layout/useBesideMemory.ts + besideVisibility.ts (written on every address change of a conversation page, restored on entry after a visibility check; not on a phone, not on Back/Forward)",
+   "gate": "Wide layout (not compact)",
+   "flutterEntry": "data/beside_memory.dart BesideMemoryStore (raft.beside-memory.v1.<origin>.<userId>.<serverId>); features/beside_memory_sync.dart BesideMemorySync writes what ChannelArtifactPlace and the address's profile= show and restores them on entering a conversation, raising the remembered front in the side stack (ChannelSideStore.raiseOnOpen); platform/cache_hygiene.dart removes the account's entries on sign-out. The open thread is not part of the record: it comes back through the rail memory (ui:global-ui.tab-route-memory).",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/beside_memory.dart",
+     "needle": "class BesideMemoryStore"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/beside_memory_sync.dart",
+     "needle": "class BesideMemorySync"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/workspace_view.dart",
+     "needle": "BesideMemorySync.of(w).wide = wide"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "ui",
    "id": "ui:global-ui.workspace-dnd-open-in-panel",
    "area": "global-ui",
    "capability": "Drag a channel/DM from the sidebar, a saved message, or a search hit onto the workspace to open it in a panel",
