@@ -109,6 +109,17 @@ Map<String, Object?> _state({
   },
 };
 
+/// The agent text an update changes, as `GET …/install/app-notifications`
+/// reads it: [before] is what agents use now, [after] what approving confirms.
+Map<String, Object?> _promptText({
+  required Map<String, Object?>? before,
+  required Map<String, Object?> after,
+}) => {
+  'confirmation_required': true,
+  if (before != null) 'confirmed': {'id': 'garden-old', ...before},
+  'current': {'id': 'garden-revision', ...after},
+};
+
 /// [state] answers each read of the installation; [shown] is what a revisit
 /// paints before the first read lands.
 Future<_Client> _mount(
@@ -116,6 +127,8 @@ Future<_Client> _mount(
   Object? Function() state, {
   List<String?>? errors,
   Map<String, Object?>? shown,
+  Size size = const Size(1000, 1600),
+  double textScale = 1,
 }) async {
   final client = _Client((method, path, _) {
     if (path == '/feature-flags/evaluate') {
@@ -140,12 +153,17 @@ Future<_Client> _mount(
   }
   addTearDown(workspace.dispose);
   addTearDown(client.dispose);
-  tester.view.physicalSize = const Size(1000, 1600);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
       theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+      builder: (context, page) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: page!,
+      ),
       home: Scaffold(
         body: SingleChildScrollView(
           child: InstalledAppPermissions(
@@ -170,6 +188,33 @@ Future<_Client> _mount(
 Finder _address(String url) => find.byWidgetPredicate(
   (widget) => widget is RaftCopyableCode && widget.command == url,
 );
+
+/// A field near the 160-code-point limit where every other word changed, so
+/// the diff is many short runs: the widest a block can get.
+String _longText(String mark) => [
+  for (var index = 0; index < 20; index++)
+    index.isEven ? 'topic$index' : '$mark$index',
+].join(' ');
+
+/// One field's word-by-word block as a reader sees it: each run of text with
+/// its mark, `+` added (on the soft success tint), `-` removed (struck on the
+/// soft danger tint) and empty for a run both versions have.
+List<(String, String)> _runs(WidgetTester tester, String field) {
+  final block = tester.widget<Text>(
+    find.byKey(ValueKey('app-update-text-$field-words')),
+  );
+  return [
+    for (final span in (block.textSpan! as TextSpan).children!.cast<TextSpan>())
+      (
+        span.style?.decoration == TextDecoration.lineThrough
+            ? '-'
+            : span.style?.backgroundColor != null
+            ? '+'
+            : '',
+        span.text!,
+      ),
+  ];
+}
 
 void main() {
   group('Approve update expectation', () {
@@ -272,9 +317,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(change(scopes, 'openid', 'unchanged'), findsOneWidget);
 
+    // Reading the kept and added words of a field gives the text approving
+    // confirms.
     expect(
-      find.textContaining('Answer questions about the greenhouse.'),
-      findsOneWidget,
+      [
+        for (final (mark, text) in _runs(tester, 'whenToUse'))
+          if (mark != '-') text,
+      ].join(),
+      'Answer questions about the greenhouse.',
     );
     final endpoint = find.byKey(const ValueKey('app-update-review-endpoint'));
     expect(
@@ -313,6 +363,103 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('the agent text reads field by field, with only the changed '
+      'words marked', (tester) async {
+    await _mount(
+      tester,
+      () => {
+        ..._state(),
+        'prompt_text': _promptText(
+          before: {
+            'name': 'Garden',
+            'description': 'Plant care.',
+            'when_to_use': 'Answer questions about plants.',
+          },
+          after: {
+            'name': 'Garden Pro',
+            'description': 'Plant care.',
+            'when_to_use': 'Answer questions about the greenhouse.',
+          },
+        ),
+      },
+    );
+    expect(find.text('Text for agents · word by word'), findsOneWidget);
+    expect(_runs(tester, 'name'), [('', 'Garden'), ('+', ' Pro')]);
+    expect(_runs(tester, 'description'), [('', 'Plant care.')]);
+    expect(_runs(tester, 'whenToUse'), [
+      ('', 'Answer questions about '),
+      ('-', 'plants'),
+      ('+', 'the greenhouse'),
+      ('', '.'),
+    ]);
+    // When to use has a length limit: how much of it the new text takes.
+    expect(find.text('38 / 160'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a field the update fills reads as all new; one empty before '
+      'and after is left out', (tester) async {
+    await _mount(
+      tester,
+      () => {
+        ..._state(),
+        'prompt_text': _promptText(
+          before: {'name': 'Garden', 'when_to_use': 'Plants.'},
+          after: {
+            'name': 'Garden',
+            'description': 'Plant care for the greenhouse.',
+            'when_to_use': 'Plants.',
+          },
+        ),
+      },
+    );
+    expect(_runs(tester, 'description'), [
+      ('+', 'Plant care for the greenhouse.'),
+    ]);
+    expect(_runs(tester, 'whenToUse'), [('', 'Plants.')]);
+    // Nothing changed in When to use, so it carries no length.
+    expect(find.text('7 / 160'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('text agents never read is not compared', (tester) async {
+    await _mount(tester, () => _state());
+    expect(find.byKey(const ValueKey('app-update-text-name')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('app-update-text-description')),
+      findsNothing,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final scale in [1.0, 3.1]) {
+    testWidgets('the review fits a 360x800 phone at text scale $scale, with a '
+        'diff of many changed words', (tester) async {
+      await _mount(
+        tester,
+        () => {
+          ..._state(),
+          'prompt_text': _promptText(
+            before: {
+              'name': 'Garden',
+              'description': _longText('was'),
+              'when_to_use': _longText('old'),
+            },
+            after: {
+              'name': 'Garden of the long and winding greenhouse paths',
+              'description': _longText('now'),
+              'when_to_use': _longText('new'),
+            },
+          ),
+        },
+        size: const Size(360, 800),
+        textScale: scale,
+      );
+      expect(tester.takeException(), isNull, reason: 'nothing overflows');
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 
   testWidgets('an address the app changed again after it was shown says so '
       'and the next approval sends the new one', (tester) async {

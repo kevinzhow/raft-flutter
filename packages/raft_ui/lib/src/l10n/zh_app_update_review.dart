@@ -7,8 +7,10 @@ const Map<String, String> zhCatalogAppUpdateReview = <String, String>{
   "Newly requested": "新增",
   "Dropped": "移除",
   "{count} more unchanged": "另有 {count} 项不变",
+  "Text for agents · word by word": "给 Agent 的文字 · 逐字对比",
   "Agents get the approved text the next time they start.":
       "批准后，每个 Agent 下次启动时用上新文字。",
+  "{count} / {max}": "{count} / {max}",
   "Card buttons": "卡片上的按钮",
   "When a member presses a button on a card, Raft sends the press, and who pressed it, to an address of {app}’s. This update changes that address.":
       "成员点卡片上的按钮时，Raft 把这次操作和点的人是谁发到 {app} 的一个地址。这次更新换了这个地址。",

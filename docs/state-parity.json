@@ -7726,6 +7726,18 @@
         "owner": "W45-10-01",
         "reason": "Composes the scopes and groups sections, the prompt-text comparison, the card-button address with its New address badge and copyable code, and the approval note."
       },
+      "apps/raft_flutter/lib/features/app_update_review.dart#class:_TextSection": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-01",
+        "reason": "Web 1.45 AppUpdateReviewDialog TextSection: the agent text field by field with each changed word marked."
+      },
+      "apps/raft_flutter/lib/features/app_update_review.dart#method:_TextSection.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-01",
+        "reason": "Lays out App name, Description and When to use, each a label with the When to use length and a mono block of the word-by-word runs on the soft success and danger tints."
+      },
       "apps/raft_flutter/lib/features/app_update_review.dart#class:_Section": {
         "role": "entry_composition",
         "familyRefs": [],

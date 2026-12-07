@@ -175,6 +175,14 @@ class ConnectedAppPromptText {
         : '${String.fromCharCodes(line.runes.take(160))}[truncated]';
   }
 
+  /// Each field as it reads inside [lines] (Web
+  /// `appPromptTextFieldsAsRead`): the same one-line clamp, empty for a field
+  /// the lines leave out. A screen that compares two versions field by field
+  /// compares the words agents read.
+  String get nameAsRead => _line(name);
+  String get descriptionAsRead => _line(description);
+  String get whenToUseAsRead => _line(whenToUse);
+
   String? get lines {
     final label = _line(name);
     final guidance = _line(whenToUse);

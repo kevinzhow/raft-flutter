@@ -2,8 +2,74 @@ import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/app_install_expectation.dart';
+import '../data/word_diff.dart';
 import 'connected_app_consent.dart';
 import 'management_support.dart';
+
+/// Web `APP_WHEN_TO_USE_MAX_CODE_POINTS`: how long an app's When to use may
+/// be, in code points after trimming.
+const appWhenToUseMaxCodePoints = 160;
+
+/// One field of an app's agent text, as the App editor names it where the
+/// publisher writes it (Web AppUpdateReviewDialog `TEXT_FIELDS`).
+enum AppTextField {
+  name('App name'),
+  description('Description'),
+  whenToUse('When to use');
+
+  const AppTextField(this.label);
+
+  /// The English label, as every other catalog key here.
+  final String label;
+
+  String _asRead(ConnectedAppPromptText? text) => switch (this) {
+    AppTextField.name => text?.nameAsRead ?? '',
+    AppTextField.description => text?.descriptionAsRead ?? '',
+    AppTextField.whenToUse => text?.whenToUseAsRead ?? '',
+  };
+}
+
+/// One field of the agent text an update confirms, before and after, exactly
+/// as agents read it.
+class AppUpdateTextChange {
+  const AppUpdateTextChange({
+    required this.field,
+    required this.before,
+    required this.after,
+  });
+
+  final AppTextField field;
+
+  /// What agents read now ([before], empty before any confirmation) and what
+  /// approving confirms ([after]).
+  final String before, after;
+
+  bool get changed => before != after;
+
+  /// [before] and [after] word by word, in reading order.
+  List<WordDiffPart> get words => wordDiff(before, after);
+}
+
+/// The agent text field by field (Web `TextSection`). A field empty before
+/// and after is left out; an unchanged one still shows, because Approve
+/// update confirms the whole text either way.
+List<AppUpdateTextChange> appUpdateTextChanges(
+  ConnectedAppPromptText? before,
+  ConnectedAppPromptText after,
+) {
+  final changes = <AppUpdateTextChange>[];
+  for (final field in AppTextField.values) {
+    final change = AppUpdateTextChange(
+      field: field,
+      before: field._asRead(before),
+      after: field._asRead(after),
+    );
+    if (change.before.isNotEmpty || change.after.isNotEmpty) {
+      changes.add(change);
+    }
+  }
+  return changes;
+}
 
 /// One kind of permission an installed app's update changes against this
 /// Server's approval: what it adds, removes and keeps (Web
@@ -177,19 +243,7 @@ class AppUpdateReviewSections extends StatelessWidget {
             ),
             description: connectedAppGroupSummary,
           ),
-        if (text != null)
-          _Section(
-            id: 'app-update-review-text',
-            title: tr('Text added to agent prompts'),
-            note: tr('Agents get the approved text the next time they start.'),
-            style: style,
-            child: ConnectedAppPromptComparison(
-              before: text.before,
-              after: text.after,
-              beforeTitle: 'Agents use now',
-              afterTitle: 'After you confirm',
-            ),
-          ),
+        if (text != null) _TextSection(text: text, style: style),
         if (endpoint != null)
           _Section(
             id: 'app-update-review-endpoint',
@@ -253,6 +307,97 @@ class AppUpdateReviewSections extends StatelessWidget {
           style: style,
         ),
       ],
+    );
+  }
+}
+
+/// The agent text, field by field as agents read it, each changed word
+/// marked: added on the soft success tint, removed struck on the soft danger
+/// tint, in the mono code style (Web AppUpdateReviewDialog `TextSection`;
+/// raft_ui has no inline text diff, as raft-ui has none).
+class _TextSection extends StatelessWidget {
+  const _TextSection({required this.text, required this.style});
+
+  final ({ConnectedAppPromptText? before, ConnectedAppPromptText after}) text;
+
+  /// The surrounding surface's text style.
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = RaftTokens.of(context);
+    final label = tokens.scale(RaftTypeScale.callout, weight: FontWeight.w600);
+    final meta = tokens.scale(
+      RaftTypeScale.footnote,
+      color: tokens.ui.foregroundMuted,
+    );
+    final hint = text.after.whenToUse?.trim() ?? '';
+    // raft_ui has no inline text diff, as raft-ui has none: the soft success
+    // and danger tints on the mono code style, `<ins>` and a struck `<del>`.
+    final words = tokens.scale(RaftTypeScale.monoCode, mono: true);
+    final added = words.copyWith(backgroundColor: tokens.ui['success-soft']);
+    final removed = words.copyWith(
+      backgroundColor: tokens.ui['danger-soft'],
+      decoration: TextDecoration.lineThrough,
+    );
+    return _Section(
+      id: 'app-update-review-text',
+      title: raftText(context, 'Text for agents · word by word'),
+      note: raftText(
+        context,
+        'Agents get the approved text the next time they start.',
+      ),
+      style: style,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: RaftSpace.x3,
+        children: [
+          for (final change in appUpdateTextChanges(text.before, text.after))
+            Column(
+              key: ValueKey('app-update-text-${change.field.name}'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: RaftSpace.half,
+              children: [
+                Wrap(
+                  spacing: RaftSpace.x2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(raftText(context, change.field.label), style: label),
+                    // When to use has a length limit: how much of it the new
+                    // text takes.
+                    if (change.field == AppTextField.whenToUse &&
+                        change.changed &&
+                        hint.isNotEmpty)
+                      Text(
+                        raftFormat(context, '{count} / {max}', {
+                          'count': hint.runes.length,
+                          'max': appWhenToUseMaxCodePoints,
+                        }),
+                        style: meta,
+                      ),
+                  ],
+                ),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      for (final part in change.words)
+                        TextSpan(
+                          text: part.text,
+                          style: switch (part.kind) {
+                            WordDiffKind.same => null,
+                            WordDiffKind.added => added,
+                            WordDiffKind.removed => removed,
+                          },
+                        ),
+                    ],
+                  ),
+                  key: ValueKey('app-update-text-${change.field.name}-words'),
+                  style: words,
+                ),
+              ],
+            ),
+        ],
+      ),
     );
   }
 }
