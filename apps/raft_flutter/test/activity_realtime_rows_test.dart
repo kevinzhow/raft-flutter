@@ -91,8 +91,9 @@ void main() {
         f.overrides['GET /channels/inbox'] = (request) {
           final ids = request.queryParameters['ids'] as String?;
           requests.add(ids ?? 'list');
-          if (ids == null)
+          if (ids == null) {
             return _window([other, answeredRow ? canonical : initial]);
+          }
           answeredRow = true;
           return {
             'items': [if (!missing) canonical],

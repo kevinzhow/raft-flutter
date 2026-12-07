@@ -628,7 +628,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   /// for during the delay. The window stays live until the answer arrives.
   void _requestRowReread(String id, Map message) {
     final seq = InboxConvergence.seqOf(message['seq']);
-    final prior = _rowRereads[id];
     final waitingSeq = _rowRereads[id]?.seq;
     if (waitingSeq == null || seq != null && seq > waitingSeq) {
       _rowRereads[id] = InboxWant(
