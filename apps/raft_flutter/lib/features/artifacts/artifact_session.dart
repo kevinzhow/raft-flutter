@@ -283,6 +283,13 @@ class ObjectSummaryLoader {
     return kept?.state ?? ArtifactLinkLoading(target);
   }
 
+  /// The answer already kept for [target], if still fresh; null otherwise.
+  /// Asks nothing and changes nothing (Web `peekObjectSummaries`).
+  ArtifactLinkState? peek(ArtifactLinkTarget target) {
+    final kept = _kept[target];
+    return kept != null && kept.until.isAfter(_now()) ? kept.state : null;
+  }
+
   /// Forgets [target]'s answer (an Artifact changed) and reads it again.
   void invalidate(String id) {
     _kept.removeWhere((target, _) => target.id == id);

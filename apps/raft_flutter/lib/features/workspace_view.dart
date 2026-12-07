@@ -395,7 +395,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
   void didChangeDependencies() {
     super.didChangeDependencies();
     w.mobileNavigation = !wide;
-    BesideMemorySync.of(w).wide = wide;
+    BesideMemorySync.of(w).wide =
+        raftLayoutClassOf(context) == RaftLayoutClass.wide;
     w.bindNavigation();
     ensureLayoutLocation();
   }
@@ -867,7 +868,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
       _desktopNavigation = null;
       mobileRouteAuthority = null;
       w.mobileNavigation = !wide;
-      BesideMemorySync.of(w).wide = wide;
+      BesideMemorySync.of(w).wide =
+          raftLayoutClassOf(context) == RaftLayoutClass.wide;
       oldWidget.controller.releaseConversationPresentation(this);
       oldWidget.controller.removeListener(syncChannelSearch);
       channelSearchSeed = channelSearchAuthority = null;
