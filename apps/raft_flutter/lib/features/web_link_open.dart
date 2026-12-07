@@ -233,9 +233,9 @@ CardButtonDestination cardButtonDestination(
 }
 
 /// What [cardButtonDestination] answers from, for a card that draws by it
-/// (the button's end mark): the web preview's availability, and in the
-/// desktop browser the Apps installed on this Server, whose read can land
-/// after the card was drawn (#805 B3). Null where nothing can change the
+/// (the button's end mark): the web preview's availability, and on a device
+/// with a desktop browser the Apps installed on this Server, whose read can
+/// land after the card was drawn (#805 B3). Null where nothing can change the
 /// answer: the side flags have not been read, so no card button opens beside
 /// yet. An Artifact's answer never changes either way.
 ///
@@ -247,9 +247,15 @@ Listenable? cardButtonDestinationChanges(
   required bool beside,
 }) {
   final availability = webPreviewAvailability(w, evaluate: beside);
-  // The flags exist by here, so this evaluates nothing of its own.
-  if (availability == null || !desktopBrowserAvailable(w)) return availability;
-  return Listenable.merge([availability, InstalledApps.of(w)]);
+  if (availability == null) return availability;
+  // The flags exist by here, so nothing below evaluates one, and the Apps are
+  // not read until the desktop browser's flag allows it. The subscription
+  // turns on the platform, never on that flag: it can resolve after the card
+  // was drawn, and a card that subscribed by it would miss the read it then
+  // starts. [InstalledApps.appForChanges] is one object per workspace, so
+  // every build of the card attaches to the same listeners.
+  if (!WebPreviewStore.of(w).platform.hasDesktopBrowser) return availability;
+  return InstalledApps.of(w).appForChanges;
 }
 
 bool desktopBrowserLinkAvailable(

@@ -104,6 +104,16 @@ class InstalledApps extends ValueNotifier<InstalledAppOrigins> {
 
   final WorkspaceController _workspace;
   late final Listenable _availability;
+
+  /// Everything that can change which App [InstalledAppOrigins.appFor]
+  /// answers: this read, and what decides whether it happens at all (the side
+  /// flags and VoiceOver). A widget that draws by an App link subscribes to
+  /// this one object, so a flag or an origin that lands after it was drawn
+  /// still reaches it (#805 B3, Web `useInstalledAppFor`). Merged once, as
+  /// [WebPreviewStore.availabilityChanges] is: a fresh `Listenable.merge` per
+  /// build detaches and reattaches every listener on each rebuild.
+  late final Listenable appForChanges = Listenable.merge([_availability, this]);
+
   String _authority;
   String? _asked;
   DateTime? _readAt;

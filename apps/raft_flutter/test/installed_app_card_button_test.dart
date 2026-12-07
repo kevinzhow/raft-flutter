@@ -1,13 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_web_preview.dart';
 import 'package:raft_flutter/features/installed_apps.dart';
 import 'package:raft_flutter/features/message_presentation.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import 'message_presentation_test.dart' show host;
+import 'message_presentation_test.dart' show MessageAdapter, host;
 import 'support/web_preview_fixture.dart';
 
 /// Web `MessageCardBody` `MessageCardLink`: in Raft Desktop a card button to
@@ -185,6 +188,88 @@ void main() {
       await tester.pump();
       expect(front(workspace), Uri.parse(_app));
       expect(external, [_app], reason: 'the second tap stays in Raft');
+    },
+    variant: linux,
+  );
+
+  testWidgets(
+    'the desktop browser flag that resolves after the card was drawn, then '
+    'the App origins it allows, change the mark and the next tap (#805 B3)',
+    (tester) async {
+      final (WorkspaceController workspace, MessageAdapter api) = (await tester
+          .runAsync(() async {
+            final started = await webPreviewFixture(
+              flag: false,
+              os: 'linux',
+              desktopBrowser: false,
+              appOrigins: (_) => {'origins': const <String>[]},
+            );
+            // The desktop browser reads the Apps installed on this Server; the
+            // flag that allows the read has not resolved yet, so this asks
+            // nothing.
+            InstalledApps.of(started.$1);
+            return started;
+          }))!;
+      addTearDown(workspace.dispose);
+      final external = <String>[];
+      await tester.pumpWidget(
+        host(
+          MessagePresentation(
+            controller: workspace,
+            onExternalLink: external.add,
+            message: RaftMessage({
+              'id': 'm1',
+              'channelId': 'c1',
+              'senderType': 'agent',
+              'content': 'Fallback',
+              'actionMetadata': _card(_app, open: 'tab'),
+            }),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(panelMark, findsNothing, reason: 'the flag has not resolved');
+      expect(leavingMark, findsOneWidget);
+
+      // /feature-flags/evaluate answers after the card was drawn.
+      final flags = ChannelSideFlags.of(workspace);
+      api.routes['POST /feature-flags/evaluate'] = (_) => {
+        'evaluations': [
+          {'key': ChannelSideFlags.desktopBrowserKey, 'enabled': true},
+        ],
+      };
+      await tester.runAsync(() async {
+        final resolved = Completer<void>();
+        void changed() {
+          if (flags.desktopBrowser && !resolved.isCompleted) {
+            resolved.complete();
+          }
+        }
+
+        flags.addListener(changed);
+        try {
+          flags.reevaluate();
+          await resolved.future.timeout(const Duration(seconds: 3));
+          // The read of the App origins the flag just allowed.
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        } finally {
+          flags.removeListener(changed);
+        }
+      });
+      await tester.pump();
+      expect(desktopBrowserAvailable(workspace), isTrue);
+      expect(panelMark, findsNothing, reason: 'this Server has no Apps yet');
+
+      InstalledApps.of(workspace).value = InstalledAppOrigins.parse({
+        'origins': [_appOrigin],
+      }, raft: Uri.parse('https://example.invalid'));
+      await tester.pump();
+      expect(panelMark, findsOneWidget, reason: 'the App tab mark');
+      expect(leavingMark, findsNothing);
+      await tester.tap(find.text('Open Notes'));
+      await tester.pump();
+      expect(front(workspace), Uri.parse(_app));
+      expect(external, isEmpty);
     },
     variant: linux,
   );
