@@ -46,6 +46,15 @@ class RailPlacesFlag extends ServerRolloutFlags {
 
 enum RailPlacesSaveResult { saved, conflict, failed, skipped }
 
+/// The App whose place was opened after it stopped being usable on
+/// [serverId], and the navigation it was opened at.
+typedef RailAppUnavailable = ({
+  String serverId,
+  String clientId,
+  String name,
+  int at,
+});
+
 class RailPlacesStore extends ChangeNotifier {
   RailPlacesStore._(this.w) : _flag = RailPlacesFlag.of(w) {
     w.addListener(_sync);
@@ -83,14 +92,67 @@ class RailPlacesStore extends ChangeNotifier {
     return value != null && value.serverId == w.server?.id ? value : null;
   }
 
+  /// How long a read of the places counts as recent (Web
+  /// RAIL_PLACES_FRESH_MS): opening an App's place reads them again first
+  /// when the last read is older.
+  static const freshFor = Duration(seconds: 15);
+  DateTime? _readAt;
+
+  /// Whether the places of the server on screen were read in [freshFor].
+  bool get fresh {
+    final at = _readAt;
+    return at != null && DateTime.now().difference(at) < freshFor;
+  }
+
+  @visibleForTesting
+  void debugForgetRead() => _readAt = null;
+
+  /// Reads the places again unless the last read is recent.
+  Future<void> ensureFresh() async {
+    if (!fresh) await w.loadSidebar();
+  }
+
+  /// An App's place opened after the App stopped being usable here
+  /// (Web RailPlaceUnavailable): shown in the main area until the person
+  /// goes anywhere, or another server is on screen.
+  RailAppUnavailable? get unavailable {
+    final value = _unavailable;
+    return value != null && value.serverId == w.server?.id ? value : null;
+  }
+
+  RailAppUnavailable? _unavailable;
+
+  void showUnavailable(String clientId, String name) {
+    final id = w.server?.id;
+    if (id == null) return;
+    _unavailable = (
+      serverId: id,
+      clientId: clientId,
+      name: name,
+      at: w.navigationRevision,
+    );
+    _notify();
+  }
+
+  void clearUnavailable() {
+    if (_unavailable == null) return;
+    _unavailable = null;
+    _notify();
+  }
+
   void _sync() {
     if (_disposed) return;
     final id = w.server?.id;
+    if (_unavailable case final shown?
+        when shown.serverId != id || shown.at != w.navigationRevision) {
+      clearUnavailable();
+    }
     if (id != _serverId) {
       _serverId = id;
       _scope++;
       _lists.clear();
       _seen.clear();
+      _readAt = null;
       _notify();
     }
     if (id == null) return;
@@ -101,6 +163,7 @@ class RailPlacesStore extends ChangeNotifier {
           (list == RailPlacesList.desktop ? order['places'] : null);
       if (identical(raw, _seen[list])) continue;
       _seen[list] = raw;
+      if (list == RailPlacesList.desktop) _readAt = DateTime.now();
       final parsed = RailPlacesSnapshot.parse(id, list, order);
       if (parsed != null) _accept(list, parsed);
     }

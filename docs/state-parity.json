@@ -5811,6 +5811,17 @@
           "gapKind": "case-missing",
           "size": "S",
           "justification": "The places that don't fit move into More, in order (railSlots; RaftRailOverflow; test/rail_places_rail_test.dart at height 480). No parity case renders a short window."
+        },
+        {
+          "state": "error",
+          "variant": "an App's place opened after the App stopped being usable here",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "The places are read again unless the last read is recent; an App no longer usable shows \"{app} isn't on {server} anymore\" with Go to Apps over the main area until the person goes anywhere (RailPlaceUnavailable.tsx; test/rail_places_app_test.dart). No parity case opens it."
         }
       ]
     },
@@ -6570,6 +6581,20 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#class:RailPlaceUnavailable": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-07",
+        "reason": "An App no longer usable here: RaftEmptyState with a RaftButton over the main area (Web layout/RailPlaceUnavailable.tsx)."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#method:RailPlaceUnavailable.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-09-07",
+        "reason": "An App no longer usable here: RaftEmptyState with a RaftButton over the main area (Web layout/RailPlaceUnavailable.tsx)."
+      },
       "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#class:EditNavigationBarDialog": {
         "role": "entry_composition",
         "familyRefs": [

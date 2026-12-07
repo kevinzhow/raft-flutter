@@ -43,21 +43,41 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
   void selectRailPlace(String id) {
     final key = RailPlaceKey.parse(id, RailPlacesList.desktop);
     final clientId = key?.appClientId;
-    if (clientId != null) return openRailApp(clientId);
+    if (clientId != null) {
+      unawaited(openRailApp(clientId));
+      return;
+    }
     if (id == 'search') return openSearchFromRail();
     select(id, fromRail: true);
   }
 
-  /// An App's place: its homepage, as the Web rail opens it outside Raft
-  /// Desktop's tabbed browser.
-  void openRailApp(String clientId) {
-    final app = RailPlacesStore.of(w)
-        .snapshot(RailPlacesList.desktop)
-        ?.usableApp(clientId);
-    final url = app == null ? null : Uri.tryParse(app.homepageUrl);
-    if (url != null) {
-      unawaited(launchUrl(url, mode: LaunchMode.externalApplication));
+  /// An App's place (Web useOpenRailApp off Raft Desktop): its homepage
+  /// outside Raft. The places are read again first unless the last read is
+  /// recent; an App no longer usable here shows its empty state in the main
+  /// area instead.
+  Future<void> openRailApp(String clientId) async {
+    final store = RailPlacesStore.of(w);
+    final serverId = w.server?.id, generation = w.client.generation;
+    final name = [
+      for (final place
+          in store.snapshot(RailPlacesList.desktop)?.places ??
+              const <RailPlace>[])
+        if (place case AppRailPlace(:final app) when app.clientId == clientId)
+          app.name,
+    ].firstOrNull;
+    await store.ensureFresh();
+    if (!mounted ||
+        w.server?.id != serverId ||
+        w.client.generation != generation) {
+      return;
     }
+    final app = store.snapshot(RailPlacesList.desktop)?.usableApp(clientId);
+    final url = app == null ? null : Uri.tryParse(app.homepageUrl);
+    if (url == null) {
+      store.showUnavailable(clientId, app?.name ?? name ?? clientId);
+      return;
+    }
+    await launchUrl(url, mode: LaunchMode.externalApplication);
   }
 
   void openRailPlaceMenu(RaftRailDestination destination, Offset at) {
