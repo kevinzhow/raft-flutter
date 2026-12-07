@@ -15,6 +15,7 @@ const Map<String, String> zhCatalogMcpAccounts = <String, String>{
   "{owner}'s {app} account was disconnected.": "{owner} 的 {app} 账号已断开。",
   "Your {app} account was disconnected.": "你的 {app} 账号已断开。",
   "{name} was signed out.": "已退出 {name} 的登录。",
+  "{name} was deleted.": "已删除 {name}。",
   "Couldn't load the accounts.": "无法加载账号。",
   "Accounts you connected": "你连接的账号",
   "Your own accounts you connected to apps, for agents to work as you. They disconnect if you leave {serverName}.":

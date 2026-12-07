@@ -152,11 +152,11 @@ class _McpAppDetailState extends ManagementState<McpAppDetail> {
       destructive: true,
     );
     if (!done || !mounted || source != authority) return;
+    // Web names the account, not the App (`settings.mcpApp.connections
+    // .deleted` with `mcpAccountLabel`): a member can have several.
     showRaftToast(
       context,
-      raftFormat(context, 'Your {app} account was disconnected.', {
-        'app': appName,
-      }),
+      raftFormat(context, '{name} was deleted.', {'name': _label(row)}),
       tone: RaftToastRecipeTone.success,
     );
   });
