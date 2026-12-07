@@ -166,16 +166,15 @@ class WorkspaceMessageSelection {
           : m.messages.map((m) => m.json).toList();
       final retainedHasMore = m.state.hasMore;
       m.transport.client.joinChannel(next.id);
-      final fresh = await MessageHistoryPages.readTail(m, request, next.id);
-      if (!request.current) return;
-      m.acceptFreshTail(
-        next.id,
-        fresh,
-        retained: retained,
-        retainedHasMore: retainedHasMore,
-        request: request,
-      );
-      await MessageHistoryPages.record(m, request, fresh);
+      await MessageHistoryPages.acceptTail(m, request, next.id, (fresh) {
+        _acceptFreshTail(
+          next.id,
+          fresh,
+          retained: retained,
+          retainedHasMore: retainedHasMore,
+          request: request,
+        );
+      });
       if (!request.current) return;
       m.state.channelLoading = false;
       m.context.changed();
@@ -208,7 +207,7 @@ class WorkspaceMessageSelection {
   /// page is authoritative over its own range, older retained rows stay, and
   /// nothing outside the page range is dropped. Shared by the open and by the
   /// silent revalidation of a retained window.
-  void acceptFreshTail(
+  void _acceptFreshTail(
     String id,
     Map<String, dynamic> fresh, {
     required List<Map<String, dynamic>> retained,
@@ -256,16 +255,15 @@ class WorkspaceMessageSelection {
     try {
       final retained = m.messages.map((m) => m.json).toList();
       final retainedHasMore = m.state.hasMore;
-      final fresh = await MessageHistoryPages.readTail(m, request, id);
-      if (!request.current) return;
-      m.acceptFreshTail(
-        id,
-        fresh,
-        retained: retained,
-        retainedHasMore: retainedHasMore,
-        request: request,
-      );
-      await MessageHistoryPages.record(m, request, fresh);
+      await MessageHistoryPages.acceptTail(m, request, id, (fresh) {
+        _acceptFreshTail(
+          id,
+          fresh,
+          retained: retained,
+          retainedHasMore: retainedHasMore,
+          request: request,
+        );
+      });
       if (!request.current) return;
       m.context.changed();
       await m.saveWindow(id);

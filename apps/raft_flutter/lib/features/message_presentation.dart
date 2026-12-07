@@ -21,6 +21,7 @@ import '../platform/attachment_files.dart';
 import '../platform/raft_deployment_links.dart';
 import 'foreign_permalink.dart';
 import 'inline_quote_fallback.dart';
+import 'received_quote_prose.dart';
 import 'chat_navigation.dart';
 import 'message_action_card.dart';
 import 'attachment_view.dart';
@@ -191,7 +192,10 @@ class MessagePresentation extends StatelessWidget {
     this.unavailablePermalink,
     this.onOpenTask,
     this.navigation,
-  }) : text = inlineQuoteFallbackMarkdown(content ?? message.content);
+    bool allowReceivedQuotes = false,
+  }) : allowReceivedQuotes =
+           allowReceivedQuotes && content == null && !exportMode,
+       text = inlineQuoteFallbackMarkdown(content ?? message.content);
 
   /// Web `onOpenTaskRef`: an in-body `#N` / `task #N` reference opens the task
   /// slot (the same surface as the footer task chip). A host with no task slot
@@ -224,7 +228,7 @@ class MessagePresentation extends StatelessWidget {
   final RaftMessage message;
   final ValueChanged<String> onExternalLink;
   final double fontSize;
-  final bool exportMode;
+  final bool exportMode, allowReceivedQuotes;
   final Widget Function(Map<String, dynamic>)? exportAttachmentBuilder;
   final List<RaftTextReference> directoryReferences;
   bool get localAuthority =>
@@ -849,6 +853,15 @@ class MessagePresentation extends StatelessWidget {
           card,
         ],
       );
+    }
+    if (allowReceivedQuotes) {
+      final quoted = receivedQuoteProse(
+        context,
+        workspace: controller,
+        carrier: message,
+        prose: (content) => body(context, content: content),
+      );
+      if (quoted != null) return quoted;
     }
     return body(context);
   }

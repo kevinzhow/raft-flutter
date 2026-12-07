@@ -1,0 +1,280 @@
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/quote_content.dart';
+
+import 'message_history.dart';
+import 'message_history_pages.dart';
+import 'message_window_snapshot.dart';
+import 'workspace_message_windows.dart';
+import 'workspace_messages.dart';
+
+typedef ReceivedQuoteAuthority = (MessageWindowAuthority, int);
+
+/// One presented server row. Viewer data is absent from the underlying JSON.
+class _ReceivedQuoteCarrier extends RaftMessage {
+  _ReceivedQuoteCarrier(super.value, this.scope, this.quotes);
+  final ReceivedQuoteAuthority scope;
+  final Map<int, ReceivedMessageQuote> quotes;
+}
+
+/// A whole-message quote verified for the viewer by the channel page.
+class ReceivedMessageQuote {
+  const ReceivedMessageQuote({
+    required this.blockIndex,
+    required this.messageId,
+    required this.authorName,
+    required this.authorType,
+    required this.createdAt,
+  });
+
+  final int blockIndex;
+  final String messageId, authorName, authorType;
+  final DateTime createdAt;
+
+  static Map<int, ReceivedMessageQuote> read(String body, Map wire) {
+    final parts = RaftQuoteDraft.parse(body).parts
+        .whereType<RaftQuoteReference>();
+    final verified = <int, ReceivedMessageQuote>{};
+    for (final (index, reference)
+        in parts.take(RaftQuoteDraft.maxQuotes).indexed) {
+      final entry = wire['$index'];
+      if (entry case {
+        'messageId': final String id,
+        'shortId': final String short,
+        'isPartial': false,
+        'author': {'name': final String name, 'type': final String type},
+        'createdAt': final String timestamp,
+      }) {
+        if (id.length != 36 ||
+            raftQuoteShortId(id) != short ||
+            (reference.messageId.length == 36
+                ? reference.messageId.toLowerCase() != id.toLowerCase()
+                : raftQuoteShortId(reference.messageId) != short)) {
+          continue;
+        }
+        final createdAt = DateTime.tryParse(timestamp);
+        if (createdAt == null) continue;
+        verified[index] = ReceivedMessageQuote(
+          blockIndex: index,
+          messageId: id,
+          authorName: name,
+          authorType: type,
+          createdAt: createdAt,
+        );
+      }
+    }
+    return Map.unmodifiable(verified);
+  }
+}
+
+enum ReceivedQuoteJump { opened, unavailable, failed, stale }
+
+/// The carrier version covered by a single viewer-scoped response.
+Object _carrierVersion(Map<String, dynamic> row) => (
+  row['content'],
+  row['seq']?.toString(),
+  row['createdAt'],
+  row['updatedAt'],
+  row['deletedAt'],
+);
+
+/// Removes the viewer projection before the page enters the ordinary history
+/// pipeline. The caller may hold the proof only for the current admission.
+Map<String, dynamic> takeReceivedQuotes(
+  Map<String, dynamic> page, {
+  void Function(Map<String, dynamic> row, Map wire)? capture,
+}) {
+  final rows = page['messages'];
+  if (rows is! List ||
+      !rows.any((row) => row is Map && row.containsKey('resolvedQuotes'))) {
+    return page;
+  }
+  return {
+    ...page,
+    'messages': [
+      for (final row in rows)
+        if (row is Map && row.containsKey('resolvedQuotes'))
+          _stripReceivedQuotes(Map<String, dynamic>.from(row), capture)
+        else
+          row,
+    ],
+  };
+}
+
+Map<String, dynamic> _stripReceivedQuotes(
+  Map<String, dynamic> row,
+  void Function(Map<String, dynamic> row, Map wire)? capture,
+) {
+  final wire = row.remove('resolvedQuotes');
+  if (capture != null && wire is Map && wire.isNotEmpty) capture(row, wire);
+  return row;
+}
+
+/// Ephemeral projection of a single fresh tail response.
+class ReceivedQuoteTail {
+  ReceivedQuoteTail(this.channelId);
+  final String channelId;
+  final _quotes = <String, (Object, Map<int, ReceivedMessageQuote>)>{};
+
+  Map<String, dynamic> capture(Map<String, dynamic> page) {
+    _quotes.clear();
+    return takeReceivedQuotes(
+      page,
+      capture: (row, wire) {
+        if (row
+            case {
+              'id': final String id,
+              'channelId': final String owner,
+              'content': final String body,
+            }
+            when owner == channelId && row['deletedAt'] == null) {
+          final quotes = ReceivedMessageQuote.read(body, wire);
+          if (quotes.isNotEmpty) {
+            _quotes[id] = (_carrierVersion(row), quotes);
+          }
+        }
+      },
+    );
+  }
+
+  void admit(
+    WorkspaceMessages workspace,
+    ReceivedQuoteAuthority scope,
+    Map<String, dynamic> page,
+  ) {
+    if (_quotes.isEmpty ||
+        receivedQuoteAuthority(workspace, channelId) != scope) {
+      return;
+    }
+    final windows = workspace.messageWindows;
+    for (final row in acceptedWindowRows(page['messages'], channelId)) {
+      final id = row['id'] as String, proof = _quotes[id];
+      final canonical = workspace.ledger.message(channelId, id);
+      if (proof != null &&
+          canonical != null &&
+          proof.$1 == _carrierVersion(row) &&
+          proof.$1 == _carrierVersion(canonical) &&
+          windows.containsVisible(channelId, id)) {
+        windows.presented(
+          canonical,
+          _ReceivedQuoteCarrier(canonical, scope, proof.$2),
+        );
+      }
+    }
+  }
+}
+
+ReceivedQuoteAuthority? receivedQuoteAuthority(WorkspaceMessages m, String id) {
+  final channel = m.presentation.channel;
+  if (m.source != null ||
+      channel?.id != id ||
+      channel?.type != 'channel' ||
+      channel?.joined != true) {
+    return null;
+  }
+  final authority = m.windowAuthorityFor((
+    channelId: id,
+    parentMessageId: null,
+  ));
+  return authority == null
+      ? null
+      : (authority, m.messageWindows.channelGeneration);
+}
+
+Map<int, ReceivedMessageQuote> receivedQuotes(
+  WorkspaceMessages m,
+  RaftMessage carrier,
+) {
+  if (carrier is! _ReceivedQuoteCarrier) return const {};
+  final id = carrier.channelId;
+  final row = m.ledger.message(id, carrier.id);
+  final windows = m.messageWindows;
+  return row != null &&
+          identical(windows.presented(row), carrier) &&
+          windows.containsVisible(id, carrier.id) &&
+          windows.retainsContextRows(id) &&
+          !windows.isDiskOnly(id) &&
+          carrier.scope == receivedQuoteAuthority(m, id)
+      ? carrier.quotes
+      : const {};
+}
+
+Future<ReceivedQuoteJump> jumpToReceivedQuote(
+  WorkspaceMessages m,
+  RaftMessage carrier,
+  ReceivedMessageQuote quote,
+) async {
+  final id = carrier.channelId;
+  final windows = m.messageWindows;
+  final scope = receivedQuoteAuthority(m, id);
+  if (scope == null) return ReceivedQuoteJump.stale;
+  bool visible() =>
+      receivedQuoteAuthority(m, id) == scope &&
+      m.presentation.presentationActive &&
+      m.windowLayout((channelId: id, parentMessageId: null)).$2;
+  bool verified() =>
+      identical(receivedQuotes(m, carrier)[quote.blockIndex], quote);
+  if (!visible() || !verified()) return ReceivedQuoteJump.stale;
+  final target = quote.messageId;
+  if (m.presentsMessage(target)) {
+    if (m.ledger.message(id, target)?['deletedAt'] != null) {
+      return ReceivedQuoteJump.unavailable;
+    }
+    m.state.highlightedMessageId = target;
+    m.context.changed();
+    return ReceivedQuoteJump.opened;
+  }
+
+  final request = m.windowRequest(id, checkNavigation: true, allowed: visible);
+  bool current() =>
+      request.current &&
+      identical(windows.activeContextVisit?.request, request);
+  windows.beginContextVisit((
+    channelId: id,
+    request: request,
+    retainRows: true,
+  ));
+  try {
+    final page = await MessageHistoryPages.context(
+      m,
+      request,
+      id,
+      target,
+      receivedQuote: true,
+    );
+    if (!current() || !verified()) return ReceivedQuoteJump.stale;
+    final wire = page is MessageHistoryPage ? page.remotePage ?? page : page;
+    final rows = acceptedWindowRows(wire['messages'], id);
+    final canonical = wire['canonicalTarget'];
+    if (wire['channelId'] != id ||
+        wire['targetMessageId'] != target ||
+        (canonical != null && canonical is! Map) ||
+        (canonical is Map &&
+            (canonical['kind'] != 'channel' ||
+                canonical['channelId'] != id ||
+                canonical['messageId'] != target)) ||
+        !rows.any((row) => row['id'] == target && row['deletedAt'] == null)) {
+      return ReceivedQuoteJump.unavailable;
+    }
+    m.acceptContextPage(request, id, page);
+    await MessageHistoryPages.record(m, request, page);
+    if (!current()) return ReceivedQuoteJump.stale;
+    if (!m.presentsMessage(target) ||
+        m.ledger.message(id, target)?['deletedAt'] != null) {
+      m.context.changed();
+      return ReceivedQuoteJump.unavailable;
+    }
+    m.state.highlightedMessageId = target;
+    windows.finishContextVisit(request);
+    m.context.changed();
+    await m.entries.markRead(id);
+    return ReceivedQuoteJump.opened;
+  } catch (error) {
+    if (!current() || !verified()) return ReceivedQuoteJump.stale;
+    return error is RaftApiException &&
+            (error.status == 403 || error.status == 404)
+        ? ReceivedQuoteJump.unavailable
+        : ReceivedQuoteJump.failed;
+  } finally {
+    windows.finishContextVisit(request);
+  }
+}

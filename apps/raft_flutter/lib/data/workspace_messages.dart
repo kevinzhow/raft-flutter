@@ -453,28 +453,10 @@ class WorkspaceMessages implements WorkspaceMessageHost {
     onDraftRestored: onDraftRestored,
   );
 
-  /// Reconciles a freshly read first page into the open channel's window: the
-  /// page is authoritative over its own range, older retained rows stay, and
-  /// nothing outside the page range is dropped. Shared by the open and by the
-  /// silent revalidation of a retained window.
-  void acceptFreshTail(
-    String id,
-    Map<String, dynamic> fresh, {
-    required List<Map<String, dynamic>> retained,
-    required bool retainedHasMore,
-    required MessageWindowRequest request,
-  }) => selection.acceptFreshTail(
-    id,
-    fresh,
-    retained: retained,
-    retainedHasMore: retainedHasMore,
-    request: request,
-  );
-
   /// Source ChatPanel shows a retained bucket at once and re-reads the tail
   /// behind it. Used where a held window is shown without [selectChannel]
   /// (a jump to a message the window holds, a live seq gap): the first page is
-  /// merged into the open window by [_acceptFreshTail], so rows already shown
+  /// merged into the open window, so rows already shown
   /// keep their place and only the missing newer rows are added.
   Future<void> revalidateTail(String id) => selection.revalidateTail(id);
 
