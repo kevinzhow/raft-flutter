@@ -2,6 +2,8 @@
 // (with its pinned version) and the profile (with an agent's tab) that were
 // open beside it, and which of them was in front (Web 1.45
 // useBesideMemory.ts, besideMemory.ts).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -9,19 +11,26 @@ import 'package:raft_flutter/data/beside_memory.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/agent_detail_view.dart';
 import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/artifacts/artifact_session.dart';
+import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
 import 'package:raft_flutter/features/beside_memory_sync.dart';
 import 'package:raft_flutter/features/channel_artifact_place.dart';
 import 'package:raft_flutter/features/channel_side_area.dart';
 import 'package:raft_flutter/features/channel_side_layout.dart';
+import 'package:raft_flutter/features/workspace_history_controls.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'message_presentation_test.dart' show MessageAdapter;
 import 'support/app_services_fixture.dart';
+import 'support/artifact_fake_client.dart'
+    show artifactCardJson, artifactId, artifactViewerJson;
 import 'support/close_support.dart' show closeRows, frames;
+import 'support/fake_artifact_webview.dart';
 import 'workspace_source_location_contract_test.dart' show pageFixture;
 
 const _artifact = 'pt_launch-plan';
@@ -33,6 +42,7 @@ final _c2 = RaftChannel({'id': 'c2', 'name': 'two', 'joined': true});
 Future<BesideVisibilityAnswers> _allVisible(
   WorkspaceController w,
   BesideState state,
+  BesideCheckCancel cancel,
 ) async => {for (final kind in state.kinds) kind: BesideVisibility.visible};
 
 BesideMemoryStore _store(WorkspaceController w, {String server = 's1'}) =>
@@ -350,4 +360,351 @@ void main() {
       expect(_store(w).recall('c1'), remembered);
     },
   );
+
+  testWidgets('the medium layout (800 wide, panes over the chat) neither '
+      'restores nor forgets', (t) async {
+    const remembered = BesideState(
+      artifact: (id: _artifact, version: 2),
+      profile: 'agent:a1',
+      front: BesideKind.profile,
+    );
+    final (w, _) = await _mount(
+      t,
+      size: const Size(800, 800),
+      seed: (w) => _store(w).remember('c1', remembered),
+    );
+    expect(_artifactOf(w, 'c1'), isNull);
+    expect(w.location.profile, isNull);
+    await _open(t, w, _c2);
+    await _open(t, w, w.channels.first);
+    expect(_artifactOf(w, 'c1'), isNull);
+    expect(w.location.profile, isNull);
+    expect(_store(w).recall('c1'), remembered);
+  });
+
+  testWidgets(
+    'an Artifact still open from earlier, closed while the profile is '
+    'checked, stays closed and is forgotten',
+    (t) async {
+      final asked = <Completer<BesideVisibilityAnswers>>[];
+      final (w, _) = await _mount(
+        t,
+        check: (w, state, cancel) {
+          final answer = Completer<BesideVisibilityAnswers>();
+          asked.add(answer);
+          return answer.future;
+        },
+      );
+      w.openProfile(RaftProfileKind.agent, 'a1');
+      await frames(t);
+      _openArtifact(w, 2);
+      await frames(t);
+      await _open(t, w, _c2);
+      await _open(t, w, w.channels.first);
+      // The place still holds the Artifact; only the profile is asked.
+      expect(asked, hasLength(1));
+      expect(_artifactOf(w, 'c1'), const ArtifactLinkTarget(_artifact, 2));
+
+      ChannelArtifactPlace.of(w).close('c1');
+      await frames(t);
+      // The check was asked while the channel opened (outside the fake
+      // clock): its answer arrives there too.
+      await t.runAsync(() async {
+        asked.single.complete({BesideKind.profile: BesideVisibility.visible});
+        await Future<void>.delayed(Duration.zero);
+      });
+      await frames(t);
+      expect(_artifactOf(w, 'c1'), isNull);
+      expect(w.location.profile?.id, 'a1');
+      expect(_store(w).recall('c1')?.artifact, isNull);
+      expect(_store(w).recall('c1')?.profile, 'agent:a1');
+    },
+  );
+
+  testWidgets(
+    'a check with no answer gives up after 4 s and lets go of the session',
+    (t) async {
+      final (w, api) = await _mount(
+        t,
+        check: null,
+        routes: (api) =>
+            api.routes['POST /objects/summaries'] = (_) =>
+                Completer<Object?>().future,
+        seed: (w) {
+          ArtifactSession.of(w).debugSetEnabled(true);
+          _store(w).remember(
+            'c1',
+            const BesideState(artifact: (id: _artifact, version: null)),
+          );
+        },
+      );
+      expect(_summaryPosts(api), 1);
+      // 1.5 s mounted: still waiting.
+      await t.pump(const Duration(seconds: 2));
+      expect(_artifactOf(w, 'c1'), isNull);
+      await t.pump(const Duration(seconds: 1));
+      await frames(t, 4);
+      // No answer: left closed, still remembered.
+      expect(_artifactOf(w, 'c1'), isNull);
+      expect(
+        _store(w).recall('c1'),
+        const BesideState(
+          artifact: (id: _artifact, version: null),
+          front: BesideKind.artifact,
+        ),
+      );
+      // Nothing listens for the summary any more: a cleared loader and a
+      // session change ask nothing.
+      final session = ArtifactSession.of(w);
+      session.summaries.clear();
+      session.debugSetEnabled(true);
+      await frames(t, 4);
+      expect(_summaryPosts(api), 1);
+    },
+  );
+
+  for (final leave in ['another conversation', 'another server']) {
+    testWidgets('leaving for $leave stops the check: nothing more is asked, '
+        'no timer is left', (t) async {
+      final (w, api) = await _mount(
+        t,
+        check: null,
+        routes: (api) =>
+            api.routes['POST /objects/summaries'] = (_) =>
+                Completer<Object?>().future,
+        seed: (w) {
+          ArtifactSession.of(w).debugSetEnabled(true);
+          _store(w).remember(
+            'c1',
+            const BesideState(artifact: (id: _artifact, version: 1)),
+          );
+        },
+      );
+      expect(_summaryPosts(api), 1);
+      if (leave == 'another conversation') {
+        await _open(t, w, _c2);
+      } else {
+        w.server = RaftRecord({
+          'id': 's2',
+          'slug': 'other',
+          'name': 'Bravo',
+          'role': 'owner',
+        });
+        w.notifyListeners();
+        await frames(t, 4);
+      }
+      final session = ArtifactSession.of(w);
+      session.summaries.clear();
+      session.debugSetEnabled(true);
+      await frames(t, 4);
+      // The old conversation's Artifact is not asked again (of the new
+      // server either).
+      expect(_summaryPosts(api), 1);
+      expect(_artifactOf(w, 'c1'), isNull);
+      // The test ends well before 4 s: a timer still running fails it.
+    });
+  }
+
+  testWidgets('looking for a kept summary asks nothing', (t) async {
+    final (w, api) = await _mount(
+      t,
+      check: null,
+      seed: (w) => ArtifactSession.of(w).debugSetEnabled(true),
+    );
+    final before = _summaryPosts(api);
+    expect(
+      peekBesideVisibility(
+        w,
+        const BesideState(artifact: (id: _artifact, version: null)),
+      ),
+      isNull,
+    );
+    await frames(t, 2);
+    expect(_summaryPosts(api), before);
+  });
+
+  testWidgets(
+    'a tab picked in the agent panel is in the address and remembered; '
+    'the default tab clears it',
+    (t) async {
+      final (w, _) = await _mount(t);
+      w.openProfile(RaftProfileKind.agent, 'a1');
+      await frames(t);
+      final entries = w.navigation.entries.length;
+      final tabs = find.byType(RaftPanelTabBar<AgentDetailTab>);
+      await t.tap(
+        find.descendant(of: tabs, matching: find.text('Activity')).first,
+      );
+      await frames(t);
+      expect(w.location.agentTab, 'activity');
+      expect(w.navigation.entries.length, entries, reason: 'replaced');
+      expect(_store(w).recall('c1')?.agentTab, 'activity');
+
+      await _open(t, w, _c2);
+      await _open(t, w, w.channels.first);
+      expect(w.location.agentTab, 'activity');
+      expect(
+        t.widget<RaftPanelTabBar<AgentDetailTab>>(tabs).value,
+        AgentDetailTab.activity,
+      );
+
+      await t.tap(
+        find.descendant(of: tabs, matching: find.text('Profile')).first,
+      );
+      await frames(t);
+      expect(w.location.agentTab, isNull);
+      expect(
+        _store(w).recall('c1'),
+        const BesideState(profile: 'agent:a1', front: BesideKind.profile),
+      );
+    },
+  );
+
+  testWidgets(
+    'a version picked in the viewer is remembered, without a remount or a '
+    'second read',
+    (t) async {
+      FakeArtifactWebView.reset();
+      WebViewPlatform.instance = FakeArtifactWebView();
+      final (w, api) = await _mount(
+        t,
+        seed: (w) => ArtifactSession.of(w).debugSetEnabled(true),
+        routes: (api) {
+          api.routes['GET /artifacts/$artifactId'] = (_) => artifactViewerJson(
+            card: artifactCardJson(version: 2, latest: 2),
+            versions: [1, 2],
+          );
+          api.routes['GET /artifacts/$artifactId?version=1'] = (_) =>
+              artifactViewerJson(
+                card: artifactCardJson(version: 1, latest: 2, pinned: true),
+                versions: [1, 2],
+              );
+        },
+      );
+      ChannelArtifactPlace.of(
+        w,
+      ).show('c1', const ArtifactLinkTarget(artifactId, 1), returnFocus: () {});
+      await frames(t);
+      expect(_store(w).recall('c1')?.artifact, (id: artifactId, version: 1));
+      final viewer = t.state(find.byType(ArtifactWorkspaceViewer));
+      int latestReads() => api.calls
+          .where((c) => c.method == 'GET' && c.path == '/artifacts/$artifactId')
+          .length;
+      expect(latestReads(), 0);
+
+      await t.tap(find.byKey(const ValueKey('artifact-viewer-back-to-latest')));
+      await frames(t);
+      expect(_artifactOf(w, 'c1'), const ArtifactLinkTarget(artifactId));
+      expect(_store(w).recall('c1')?.artifact, (id: artifactId, version: null));
+      expect(t.state(find.byType(ArtifactWorkspaceViewer)), same(viewer));
+      expect(latestReads(), 1);
+    },
+  );
+
+  testWidgets('Back and Forward neither restore nor forget; a new visit '
+      'restores', (t) async {
+    final (w, _) = await _mount(t);
+    await _open(t, w, _c2);
+    const remembered = BesideState(
+      profile: 'agent:a1',
+      front: BesideKind.profile,
+    );
+    _store(w).remember('c1', remembered);
+
+    Future<void> traverse(bool Function() move) async {
+      final previous = w.location;
+      move();
+      await t.runAsync(() => followHistoryEntry(w, previous));
+      await frames(t, 25);
+    }
+
+    await traverse(() {
+      w.navigation.back();
+      return true;
+    });
+    expect(w.location.entityId, 'c1');
+    expect(w.location.profile, isNull);
+    expect(_store(w).recall('c1'), remembered);
+    await traverse(w.navigation.forward);
+    expect(w.location.entityId, 'c2');
+    expect(_store(w).recall('c1'), remembered);
+
+    await _open(t, w, w.channels.first);
+    expect(w.location.profile?.id, 'a1');
+  });
+
+  for (final (listed, machines, opens, kept) in [
+    (
+      'listed',
+      {
+        'machines': [
+          {'id': 'm1', 'name': 'box', 'status': 'online'},
+        ],
+      },
+      true,
+      true,
+    ),
+    ('not listed', {'machines': <Object>[]}, false, false),
+    ('not loaded', (500, {'error': 'boom'}), false, true),
+  ]) {
+    testWidgets('a Computer profile, $listed', (t) async {
+      final (w, _) = await _mount(
+        t,
+        check: null,
+        routes: (api) =>
+            api.routes['GET /servers/s1/machines'] = (_) => machines,
+        seed: (w) =>
+            _store(w).remember('c1', const BesideState(profile: 'computer:m1')),
+      );
+      await frames(t, 4);
+      expect(
+        w.location.profile?.kind,
+        opens ? RaftProfileKind.computer : isNull,
+      );
+      expect(_store(w).recall('c1')?.profile, kept ? 'computer:m1' : isNull);
+    });
+  }
+
+  testWidgets('a thread the address names stays on top of what comes back', (
+    t,
+  ) async {
+    // Wide enough that the thread docks in the side row beside the Artifact
+    // (narrower, it folds into the conversation and never competes).
+    final (w, _) = await _mount(t, size: const Size(1920, 1000));
+    await t.runAsync(
+      () => w.messageDomain.threads.openThread(
+        RaftMessage(closeRows().firstWhere((r) => r['id'] == 'mt')),
+      ),
+    );
+    await frames(t, 25);
+    final withThread = w.location;
+    expect(withThread.thread, isNotNull);
+    await _open(t, w, _c2);
+    _store(w).remember(
+      'c1',
+      const BesideState(
+        artifact: (id: _artifact, version: null),
+        front: BesideKind.artifact,
+      ),
+    );
+
+    final previous = w.location;
+    w.navigation.navigate(withThread);
+    await t.runAsync(() => followHistoryEntry(w, previous));
+    await frames(t, 25);
+    expect(w.location.query('thread'), withThread.query('thread'));
+    expect(_artifactOf(w, 'c1'), const ArtifactLinkTarget(_artifact));
+    final opened = t
+        .state<ChannelSideAreaState>(find.byType(ChannelSideArea).first)
+        .openStack!
+        .openedAt;
+    expect(
+      opened[ChannelSideSection.thread],
+      greaterThan(opened[ChannelSideSection.artifact]!),
+    );
+  });
 }
+
+int _summaryPosts(MessageAdapter api) => api.calls
+    .where((c) => c.method == 'POST' && c.path == '/objects/summaries')
+    .length;
