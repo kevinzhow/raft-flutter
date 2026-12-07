@@ -16,11 +16,13 @@ import '../message_presentation_test.dart' show MessageAdapter, fixture;
 /// A member's workspace with channel `c1` on screen, `web_preview_v0`
 /// [flag] (remembered on the device, so the first read already has it), on a
 /// device whose operating system is [os]. [appOrigins] answers GET
-/// /integrations/app-origins (else a 404).
+/// /integrations/app-origins (else a 404). [readFlags] false hands back a
+/// workspace whose side flags nothing has read yet.
 Future<(WorkspaceController, MessageAdapter)> webPreviewFixture({
   bool flag = true,
   String os = 'android',
   bool desktopBrowser = false,
+  bool readFlags = true,
   ValueListenable<bool>? voiceOver,
   FutureOr<dynamic> Function(RequestOptions request)? appOrigins,
 }) async {
@@ -50,9 +52,13 @@ Future<(WorkspaceController, MessageAdapter)> webPreviewFixture({
   );
   // Read the flag, and in the desktop browser the installed Apps, now: their
   // first read asks the server (a 404 here), which must be over before a
-  // widget test starts counting timers.
-  ChannelSideFlags.of(w);
-  if (desktopBrowser) InstalledApps.of(w);
-  await Future<void>.delayed(const Duration(milliseconds: 20));
+  // widget test starts counting timers. [readFlags] false leaves them unread,
+  // as a cold Activity, Search or Saved view does: no conversation has asked
+  // for them, so `ChannelSideFlags.existingOf(w)` is null.
+  if (readFlags) {
+    ChannelSideFlags.of(w);
+    if (desktopBrowser) InstalledApps.of(w);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
   return (w, api);
 }

@@ -201,6 +201,12 @@ final class CardButtonBesideConversation extends CardButtonDestination {
 ///   could not sign the person in to it);
 /// - `open: "beside"` opens beside wherever a page can; in the desktop
 ///   browser so does any button that does not say `open: "tab"`.
+///
+/// Reading the side flags is a request, so only a button that asked for
+/// `open: "beside"` may make one here, as [cardButtonDestinationChanges]
+/// subscribes: nothing else may ask the server for a card that is merely on
+/// screen. An Artifact answers before any flag is read, and while no flag has
+/// been read nothing else can open beside anyway.
 CardButtonDestination cardButtonDestination(
   WorkspaceController w,
   RaftCardButton button, {
@@ -208,6 +214,9 @@ CardButtonDestination cardButtonDestination(
 }) {
   // Web reads `artifact` first, in `pageBeside` and again in `openBeside`.
   if (mayLinkArtifacts(button.url)) return const CardButtonArtifactViewer();
+  if (!button.beside && ChannelSideFlags.existingOf(w) == null) {
+    return const CardButtonLeavesRaft();
+  }
   final appTab =
       desktopBrowserAvailable(w) &&
       InstalledApps.of(w).value.appFor(button.url) != null;

@@ -7,6 +7,7 @@ import 'package:raft_flutter/data/personal_presentation.dart';
 import 'package:raft_flutter/data/search_memory.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/appearance_section.dart';
+import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_web_preview.dart';
 import 'package:raft_flutter/features/message_card_read.dart';
 import 'package:raft_flutter/features/message_presentation.dart';
@@ -226,8 +227,11 @@ void main() {
       WidgetTester t, {
       String? open,
       String channelId = 'c1',
+      bool readFlags = true,
     }) async {
-      final (w, _) = (await t.runAsync(webPreviewFixture))!;
+      final (w, _) = (await t.runAsync(
+        () => webPreviewFixture(readFlags: readFlags),
+      ))!;
       addTearDown(w.dispose);
       await t.pumpWidget(
         host(
@@ -286,6 +290,26 @@ void main() {
         await mount(t, open: 'beside', channelId: 'c2');
         expect(panelIcon, findsOneWidget);
         expect(leavingMark, findsNothing);
+      },
+    );
+
+    testWidgets(
+      'read cold, before anything has read the side flags: the viewer holds '
+      'the Artifact, so the mark stays and the card asks the server nothing',
+      (t) async {
+        final w = await mount(
+          t,
+          open: 'tab',
+          channelId: 'c2',
+          readFlags: false,
+        );
+        expect(panelIcon, findsOneWidget, reason: 'the Artifact place\'s mark');
+        expect(leavingMark, findsNothing, reason: 'it does not leave Raft');
+        expect(
+          ChannelSideFlags.existingOf(w),
+          isNull,
+          reason: 'drawing a card must not evaluate the side flags',
+        );
       },
     );
 

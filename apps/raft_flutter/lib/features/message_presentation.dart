@@ -859,7 +859,10 @@ class MessagePresentation extends StatelessWidget {
     String relative(DateTime at) =>
         resourceRelativeTime(at.toIso8601String(), locale: locale);
     final updatedAt = card.updatedAt;
-    Widget cardOf({bool interactive = false}) => RaftMessageCard(
+    // An export and another Server's message read the card, they don't act on
+    // it: no button opens, and none says where it would.
+    final live = !exportMode && localAuthority;
+    Widget cardOf() => RaftMessageCard(
       key: ValueKey('message-card-${message.id}'),
       header: card.header,
       root: card.root,
@@ -886,7 +889,7 @@ class MessagePresentation extends StatelessWidget {
         });
       },
       onOpen: exportMode ? null : (href) => open(context, href),
-      onOpenButton: exportMode || !localAuthority
+      onOpenButton: !live
           ? null
           : (button) {
               if (!openCardButtonBeside(
@@ -897,29 +900,31 @@ class MessagePresentation extends StatelessWidget {
                 unawaited(open(context, button.url, plain: true));
               }
             },
-      opensBeside: interactive
-          ? (button) => cardButtonDestination(
+      // The mark reads the destination the click reads, so the two cannot
+      // disagree, whatever the side flags have answered so far.
+      opensBeside: !live
+          ? null
+          : (button) => cardButtonDestination(
               controller,
               button,
               conversationId: message.channelId,
-            ).beside
-          : null,
-      onExternalButtonFor: interactive
-          ? (button) => _externalWebLink(button.url)
-          : null,
+            ).beside,
+      onExternalButtonFor: !live
+          ? null
+          : (button) => _externalWebLink(button.url),
     );
-    final buttons = exportMode || !localAuthority
-        ? const <RaftCardButton>[]
-        : raftCardButtons(card.root);
-    final availability = buttons.isEmpty
+    final buttons = live
+        ? raftCardButtons(card.root)
+        : const <RaftCardButton>[];
+    final changes = buttons.isEmpty
         ? null
         : cardButtonDestinationChanges(
             controller,
             beside: buttons.any((button) => button.beside),
           );
     return ListenableBuilder(
-      listenable: availability ?? _noWebPreviewChanges,
-      builder: (_, _) => cardOf(interactive: availability != null),
+      listenable: changes ?? _noWebPreviewChanges,
+      builder: (_, _) => cardOf(),
     );
   }
 
