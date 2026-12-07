@@ -97,6 +97,7 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
     unawaited(
       showRailPlaceMenu(
         context,
+        w,
         at: at,
         place: key,
         onList: onList,

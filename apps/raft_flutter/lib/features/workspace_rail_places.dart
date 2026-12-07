@@ -83,15 +83,19 @@ List<RaftRailDestination> railPlaceDestinations(
 /// another client got in first shows the server's list and says so; any
 /// other failure puts the list back and says so.
 class RailPlaceActions {
-  RailPlaceActions(this.context, this.w);
+  RailPlaceActions(this.context, this.w) : serverId = w.server?.id;
 
   final BuildContext context;
   final WorkspaceController w;
 
+  /// The server the actions were offered for; on another, they do nothing.
+  final String? serverId;
+
   RailPlacesStore get _store => RailPlacesStore.of(w);
 
-  List<RailPlaceKey>? get _keys =>
-      _store.snapshot(RailPlacesList.desktop)?.keys;
+  List<RailPlaceKey>? get _keys => w.server?.id == serverId
+      ? _store.snapshot(RailPlacesList.desktop)?.keys
+      : null;
 
   Future<RailPlacesSaveResult> save(List<RailPlaceKey>? keys) async {
     final result = await _store.save(RailPlacesList.desktop, keys);
@@ -101,7 +105,7 @@ class RailPlaceActions {
 
   /// Applied at once, with Undo in a toast; Undo puts it back where it was.
   void remove(RailPlaceKey key, String name) {
-    final keys = _keys, serverId = w.server?.id;
+    final keys = _keys, serverId = this.serverId;
     final next = keys == null ? null : removePlace(keys, key);
     if (next == null || serverId == null) return;
     final at = keys!.indexOf(key);
@@ -160,7 +164,8 @@ void reportRailPlacesSave(BuildContext context, RailPlacesSaveResult result) {
 /// navigation bar, then Edit navigation bar. [place] null is Search, which
 /// has Edit navigation bar alone. An action left null shows disabled.
 Future<void> showRailPlaceMenu(
-  BuildContext context, {
+  BuildContext context,
+  WorkspaceController w, {
   required Offset at,
   required RailPlaceKey? place,
   required bool onList,
@@ -173,58 +178,106 @@ Future<void> showRailPlaceMenu(
   context: context,
   anchor: at,
   builder: (menu) {
+    // Opened for one server: another on screen closes it, and nothing it
+    // offered runs there.
+    final serverId = w.server?.id;
     void run(VoidCallback? action) {
       Navigator.of(menu).pop();
-      action?.call();
+      if (w.server?.id == serverId) action?.call();
     }
 
     VoidCallback? item(VoidCallback? action) =>
         action == null ? null : () => run(action);
-    return RaftContextMenuContent(
-      key: const ValueKey('rail-place-menu'),
-      onDismiss: () => Navigator.of(menu).pop(),
-      entries: [
-        if (place != null && onList) ...[
-          RaftContextMenuContentItem(
-            itemKey: const ValueKey('rail-place-menu-move-up'),
-            label: raftText(context, 'Move up'),
-            glyph: RaftGlyph.arrowUp,
-            onPressed: item(onMoveUp),
-          ),
-          RaftContextMenuContentItem(
-            itemKey: const ValueKey('rail-place-menu-move-down'),
-            label: raftText(context, 'Move down'),
-            glyph: RaftGlyph.arrowDown,
-            onPressed: item(onMoveDown),
-          ),
-          if (RailPlacesList.desktop.removable(place))
+    return _ClosesOnServerChange(
+      w: w,
+      serverId: serverId,
+      child: RaftContextMenuContent(
+        key: const ValueKey('rail-place-menu'),
+        onDismiss: () => Navigator.of(menu).pop(),
+        entries: [
+          if (place != null && onList) ...[
             RaftContextMenuContentItem(
-              itemKey: const ValueKey('rail-place-menu-remove'),
-              label: raftText(context, 'Remove from navigation bar'),
-              glyph: RaftGlyph.x,
-              onPressed: item(onRemove),
+              itemKey: const ValueKey('rail-place-menu-move-up'),
+              label: raftText(context, 'Move up'),
+              glyph: RaftGlyph.arrowUp,
+              onPressed: item(onMoveUp),
             ),
-          const RaftContextMenuContentSeparator(),
-        ],
-        if (place != null && !onList) ...[
+            RaftContextMenuContentItem(
+              itemKey: const ValueKey('rail-place-menu-move-down'),
+              label: raftText(context, 'Move down'),
+              glyph: RaftGlyph.arrowDown,
+              onPressed: item(onMoveDown),
+            ),
+            if (RailPlacesList.desktop.removable(place))
+              RaftContextMenuContentItem(
+                itemKey: const ValueKey('rail-place-menu-remove'),
+                label: raftText(context, 'Remove from navigation bar'),
+                glyph: RaftGlyph.x,
+                onPressed: item(onRemove),
+              ),
+            const RaftContextMenuContentSeparator(),
+          ],
+          if (place != null && !onList) ...[
+            RaftContextMenuContentItem(
+              itemKey: const ValueKey('rail-place-menu-add'),
+              label: raftText(context, 'Add to navigation bar'),
+              glyph: RaftGlyph.plus,
+              onPressed: item(onAdd),
+            ),
+            const RaftContextMenuContentSeparator(),
+          ],
           RaftContextMenuContentItem(
-            itemKey: const ValueKey('rail-place-menu-add'),
-            label: raftText(context, 'Add to navigation bar'),
-            glyph: RaftGlyph.plus,
-            onPressed: item(onAdd),
+            itemKey: const ValueKey('rail-place-menu-edit'),
+            label: raftText(context, 'Edit navigation bar'),
+            glyph: RaftGlyph.panelTop,
+            onPressed: () => run(onEdit),
           ),
-          const RaftContextMenuContentSeparator(),
         ],
-        RaftContextMenuContentItem(
-          itemKey: const ValueKey('rail-place-menu-edit'),
-          label: raftText(context, 'Edit navigation bar'),
-          glyph: RaftGlyph.panelTop,
-          onPressed: () => run(onEdit),
-        ),
-      ],
+      ),
     );
   },
 );
+
+/// Pops its route when a server other than [serverId] is on screen.
+class _ClosesOnServerChange extends StatefulWidget {
+  const _ClosesOnServerChange({
+    required this.w,
+    required this.serverId,
+    required this.child,
+  });
+
+  final WorkspaceController w;
+  final String? serverId;
+  final Widget child;
+
+  @override
+  State<_ClosesOnServerChange> createState() => _ClosesOnServerChangeState();
+}
+
+class _ClosesOnServerChangeState extends State<_ClosesOnServerChange> {
+  bool _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.w.addListener(_check);
+  }
+
+  @override
+  void dispose() {
+    widget.w.removeListener(_check);
+    super.dispose();
+  }
+
+  void _check() {
+    if (_closed || !mounted || widget.w.server?.id == widget.serverId) return;
+    _closed = true;
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 /// More, the rail's last item (RailMore): the places that don't fit the
 /// window ([hidden], in order), More places (Raft's own and installed Apps

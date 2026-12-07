@@ -304,6 +304,27 @@ void main() {
     expect(server.patches.single['places'], ['activity', 'chat', 'tasks']);
   });
 
+  testWidgets('W45-09-05: a place\'s menu closes when another server is on '
+      'screen, and writes nothing there', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks', 'members'],
+    );
+    final gesture = await t.startGesture(
+      t.getCenter(find.byKey(const ValueKey('rail-tasks'))),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await gesture.up();
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('rail-place-menu')), findsOneWidget);
+    w.server = RaftRecord({'id': 's2', 'name': 'Beta', 'role': 'owner'});
+    w.notifyListeners();
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('rail-place-menu')), findsNothing);
+    expect(server.patches, isEmpty);
+  });
+
   testWidgets('W45-09-06: Edit navigation bar moves, removes and adds, and '
       'writes only on Save', (t) async {
     final (_, server) = await mountRail(
