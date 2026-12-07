@@ -392,12 +392,12 @@ class WorkspaceThreadCommands {
       m.windowReceiver.threads.closeThreadLocal(navigate);
 
   void closeThreadLocal(bool navigate) {
-    if (navigate && m.presentation.location.thread != null) {
-      final next = m.presentation.location.withQuery({'thread': null});
-      m.presentation.navigation.navigate(
-        next,
-        kind: m.presentation.location.panelNavigationKindTo(next),
-      );
+    final here = m.presentation.location;
+    final next = here.withQuery({'thread': null}),
+        nav = m.presentation.navigation;
+    // A thread window keeps its address (threadObjectWindowAccess).
+    if (navigate && here.thread != null && nav.showsHere(next)) {
+      nav.navigate(next, kind: here.panelNavigationKindTo(next));
     }
     ThreadRooms.leave(m);
     m.channels.reads.releaseOpenThreadUnread();

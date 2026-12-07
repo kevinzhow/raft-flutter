@@ -18,6 +18,34 @@ import '../platform/desktop_object_windows.dart';
 import 'chat_object_window.dart';
 import 'chat_object_window_flag.dart';
 import 'desktop_navigation_policy.dart' show desktopContentLocation;
+import 'workspace_channel_access.dart';
+
+/// Whether a thread window has shown its thread (threadObjectWindowAccess).
+final _threadShown = Expando<bool>('thread window shown');
+
+/// Never blank (W45-09-12): a thread window whose thread was closed under it
+/// after it showed it (its channel removed, access denied: the thread's
+/// replies are gone from this workspace) reads as a conversation that is
+/// not available, the channel access page, instead of an empty thread.
+/// Null otherwise, and before its thread first opens.
+WorkspaceChannelAccess? threadObjectWindowAccess(
+  WorkspaceController w,
+  DesktopObjectWindow? window,
+) {
+  final own = window == null ? null : threadObjectOf(window.object);
+  if (own == null) return null;
+  // The thread this workspace holds, current or not: a navigation since it
+  // opened retires its visit (threadIdentity), closing it forgets it.
+  final open = w.messageDomain.state.threadIdentity;
+  if (open?.parentChannelId == own.channelId &&
+      open?.parentMessageId == own.itemId) {
+    _threadShown[w] = true;
+    return null;
+  }
+  return open == null && _threadShown[w] == true
+      ? WorkspaceChannelAccess.unavailable
+      : null;
+}
 
 /// Web threadWindowKey.
 String threadObjectWindowKey(String parentChannelId, String parentMessageId) =>
