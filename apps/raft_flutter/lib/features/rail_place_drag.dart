@@ -881,15 +881,14 @@ class RailMoreRowDrag extends StatelessWidget {
     child: GestureDetector(
       supportedDevices: const {PointerDeviceKind.touch},
       onLongPress: () {},
-      child: ListenableBuilder(
-        listenable: drag,
+      // Built afresh with More's entries, which the rail rebuilds on every
+      // change of the drag (listenWorkspaceRail): the dim needs no listener
+      // of its own, and stays a plain on/off Opacity, not an animation.
+      child: Opacity(
+        opacity: drag.source == RailDragSource.menu && drag.held?.wire == id
+            ? .4
+            : 1,
         child: child,
-        builder: (context, child) => Opacity(
-          opacity: drag.source == RailDragSource.menu && drag.held?.wire == id
-              ? .4
-              : 1,
-          child: child,
-        ),
       ),
     ),
   );
