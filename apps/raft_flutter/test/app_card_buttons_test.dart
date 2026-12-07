@@ -421,6 +421,13 @@ void main() {
         pending = false;
         return {'ok': true};
       };
+      // Approve update lives in the review now (Web AppUpdateReviewDialog),
+      // so Review update opens it first.
+      final open = find.byKey(const ValueKey('app-update-pending-review'));
+      await t.ensureVisible(open);
+      await t.pumpAndSettle();
+      await t.tap(open);
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('app-update-review-approve')));
       await t.pumpAndSettle();
       expect(find.text('Update waiting for approval.'), findsNothing);
