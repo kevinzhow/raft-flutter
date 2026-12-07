@@ -788,8 +788,13 @@ void main() {
         matching: find.byType(RaftControl),
       );
       // SidebarCellList has 8px after the last painted row, including its margin.
-      expect(groupRect('pinned').top - tester.getRect(savedControl).bottom, 8);
-      expect(tester.getRect(section).top, groupRect('joint').bottom);
+      final pinnedBounds = groupRect('pinned');
+      expect(pinnedBounds.top - tester.getRect(savedControl).bottom, 8);
+      expect(
+        find.byKey(const ValueKey('sidebar-group-system:joint')),
+        findsNothing,
+      );
+      expect(tester.getRect(section).top, pinnedBounds.bottom);
       expect(tester.getRect(disclosure).top - tester.getRect(section).top, 16);
       await tester.tap(disclosure);
       await tester.pumpAndSettle();
