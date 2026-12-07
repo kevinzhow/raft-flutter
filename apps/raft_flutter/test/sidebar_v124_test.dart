@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -439,64 +441,159 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
 
-  testWidgets('external invite retry reuses the created private channel', (
-    tester,
-  ) async {
-    final (workspace, api) = await pageFixture(tester);
-    api.routes['POST /feature-flags/evaluate'] = (request) => {
-      'evaluations': [
-        for (final key in request.data['keys'] as List)
-          {'key': key, 'enabled': key == 'external_channels_v1'},
-      ],
-    };
-    api.routes['GET /channels/external-availability'] = (_) => {};
-    api.routes['GET /channels/external-connect-servers'] = (_) => {
-      'servers': [],
-    };
-    api.routes['POST /channels/external-invites/preview'] = (request) => {
-      'valid': request.data['emails'],
-    };
-    var created = 0, invited = 0;
-    api.routes['POST /channels'] = (request) {
-      created++;
-      expect(request.data['visibility'], 'private');
-      return {'id': 'new-channel', 'name': 'partner-review', 'joined': true};
-    };
-    api.routes['POST /channels/new-channel/external-invites'] = (_) {
-      invited++;
-      return invited == 1 ? (503, {'error': 'Temporary failure'}) : {};
-    };
-    await mountPage(tester, workspace, false);
-    addTearDown(() => tester.pumpWidget(const SizedBox()));
-    await _contextMenu(tester, _key('workspace-sidebar'));
-    await tester.tap(find.text('Create external channel'));
-    await tester.pumpAndSettle();
-    await tester.enterText(_key('create-channel-name'), 'partner-review');
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    expect(find.text('Add people to #partner-review'), findsOneWidget);
-    await tester.enterText(
-      _key('external-invite-emails'),
-      'sidebar@example.invalid',
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: _key('create-external-channel-invites'),
-        matching: find.text('Create and invite'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect((created, invited), (0, 0));
-    await tester.tap(find.text('Create and invite'));
-    await tester.pumpAndSettle();
-    expect((created, invited), (1, 1));
-    expect(find.textContaining('was created, but'), findsOneWidget);
-    await tester.tap(find.text('Invite'));
-    await tester.pumpAndSettle();
-    expect((created, invited), (1, 2));
-    expect(_key('create-external-channel-invites'), findsNothing);
-    expect(find.textContaining('was created, but'), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  testWidgets(
+    'external create keeps one route and reuses the channel after send failure',
+    (tester) async {
+      final (workspace, api) = await pageFixture(tester);
+      api.routes['POST /feature-flags/evaluate'] = (request) => {
+        'evaluations': [
+          for (final key in request.data['keys'] as List)
+            {'key': key, 'enabled': key == 'external_channels_v1'},
+        ],
+      };
+      api.routes['GET /channels/external-availability'] = (_) => {};
+      api.routes['GET /channels/external-connect-servers'] = (_) => {
+        'servers': [
+          {'id': 's2', 'name': 'Partner server'},
+        ],
+      };
+      var previews = 0;
+      api.routes['POST /channels/external-invites/preview'] = (request) {
+        previews++;
+        return {'valid': request.data['emails']};
+      };
+      api.routes['GET /agents'] = (_) => [
+        {'id': 'reviewer', 'name': 'Review Bot'},
+      ];
+      api.routes['GET /servers/s1/members'] = (_) => [
+        {'userId': 'teammate', 'name': 'Team Member', 'role': 'member'},
+      ];
+      var created = 0, invited = 0, connected = 0;
+      api.routes['POST /channels/new-channel/external-connect-servers'] =
+          (request) {
+            connected++;
+            expect(request.data['serverIds'], ['s2']);
+            return {'servers': []};
+          };
+      final creation = Completer<Map<String, Object>>();
+      api.routes['POST /channels'] = (request) {
+        created++;
+        expect(request.data['visibility'], 'private');
+        expect(request.data['agentIds'], ['reviewer']);
+        expect(request.data['userIds'], ['teammate']);
+        expect(request.data['description'], 'Private project details');
+        return creation.future;
+      };
+      api.routes['POST /channels/new-channel/external-invites'] = (_) {
+        invited++;
+        return invited == 1 ? (503, {'error': 'Temporary failure'}) : {};
+      };
+      await mountPage(tester, workspace, false);
+      try {
+        await _contextMenu(tester, _key('workspace-sidebar'));
+        await tester.tap(find.text('Create external channel'));
+        await tester.pumpAndSettle();
+        final name = _key('create-channel-name');
+        final emails = _key('external-invite-emails');
+        final createRoute = ModalRoute.of(tester.element(name));
+        final description = find.widgetWithText(
+          TextField,
+          'What is this channel about?',
+        );
+        await tester.enterText(name, 'partner-review');
+        await tester.enterText(description, 'Private project details');
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+        expect(find.text('Add people to #partner-review'), findsOneWidget);
+        expect(ModalRoute.of(tester.element(emails)), same(createRoute));
+        final server = find.text('Partner server');
+        final member = _key('member-choice-agent:reviewer');
+        await tester.ensureVisible(server);
+        await tester.tap(server);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Create and invite'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Partner server connects now'),
+          findsOneWidget,
+        );
+        expect((previews, created, invited, connected), (0, 0, 0, 0));
+        await tester.tap(find.text('Back'));
+        await tester.pumpAndSettle();
+        await tester.enterText(emails, 'sidebar@example.invalid');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(member);
+        await tester.tap(member);
+        final human = _key('member-choice-human:teammate');
+        await tester.ensureVisible(human);
+        await tester.tap(human);
+        await tester.tap(find.text('Back'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(name).controller!.text,
+          'partner-review',
+        );
+        expect(
+          tester.widget<TextField>(description).controller!.text,
+          'Private project details',
+        );
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.widget<TextField>(emails).controller!.text,
+          'sidebar@example.invalid',
+        );
+        await tester.tap(find.text('Create and invite'));
+        await tester.pumpAndSettle();
+        final review = find.text('sidebar@example.invalid');
+        expect(ModalRoute.of(tester.element(review)), same(createRoute));
+        expect(
+          find.textContaining('Partner server connects now'),
+          findsOneWidget,
+        );
+        expect((previews, created, invited, connected), (1, 0, 0, 0));
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Discard your changes?'), findsOneWidget);
+        await tester.tap(find.text('Keep Editing'));
+        await tester.pumpAndSettle();
+        expect(review, findsOneWidget);
+        await tester.tap(find.text('Back'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(emails).controller!.text,
+          'sidebar@example.invalid',
+        );
+        await tester.tap(find.text('Create and invite'));
+        await tester.pumpAndSettle();
+        expect((created, invited, connected), (0, 0, 0));
+        await tester.tap(find.text('Create and invite'));
+        await tester.pumpAndSettle();
+        expect((created, invited), (1, 0));
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(review, findsOneWidget);
+        expect(find.text('Discard your changes?'), findsNothing);
+        creation.complete({
+          'id': 'new-channel',
+          'name': 'partner-review',
+          'joined': true,
+        });
+        await tester.pumpAndSettle();
+        expect((created, invited), (1, 1));
+        expect(find.textContaining('was created, but'), findsOneWidget);
+        await tester.tap(find.text('Invite'));
+        await tester.pumpAndSettle();
+        expect((created, invited, connected), (1, 2, 1));
+        expect(_key('create-external-channel-invites'), findsNothing);
+        expect(find.textContaining('was created, but'), findsNothing);
+      } finally {
+        if (!creation.isCompleted) creation.complete({});
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
 }

@@ -103,6 +103,7 @@ class SurfaceProbe {
     this.back,
     this.scrim,
     this.dragHandle,
+    this.confirmClose,
   });
 
   /// True while the surface is on screen.
@@ -116,6 +117,7 @@ class SurfaceProbe {
 
   /// The drag handle of a bottom sheet.
   final Finder? dragHandle;
+  final Future<void> Function(WidgetTester tester)? confirmClose;
 }
 
 /// Opens a surface at [size] and describes it. Called once per affordance.
@@ -180,5 +182,6 @@ Future<void> expectCloses(
       );
       await frames(t, 20);
   }
+  await probe.confirmClose?.call(t);
   expect(probe.isOpen(), isFalse, reason: '$label - the surface stayed open');
 }
