@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/raft_location.dart';
@@ -157,8 +158,10 @@ void main() {
           'messages': [
             if (status == 'loaded')
               {...row(quoted, 'c1', 2), 'content': excerpt},
+            if (status == 'loaded')
+              for (var seq = 3; seq < 32; seq++) row('between-$seq', 'c1', seq),
             {
-              ...row(carrier, 'c1', 3),
+              ...row(carrier, 'c1', status == 'loaded' ? 32 : 3),
               'content': '> $excerpt\n> msg=0b0b0b0b\n\nShip today.',
               if (includeQuote)
                 'resolvedQuotes': {
@@ -255,11 +258,42 @@ void main() {
           }
 
           if (status == 'loaded') {
-            await t.tap(action.hitTestable());
-            await t.pumpAndSettle();
-            expect(w.location, before);
+            Future<Rect> tapQuote() async {
+              expect(action.hitTestable(), findsOneWidget);
+              await t.tap(action.hitTestable());
+              await t.pumpAndSettle();
+              expect(w.messageDomain.state.highlightedMessageId, quoted);
+              final target = paintedMessage(t, quoted);
+              expect(target, isNotNull);
+              return target!;
+            }
+
+            Future<void> scrollBack(Rect target) async {
+              await t.sendEventToBinding(
+                PointerScrollEvent(
+                  position: target.center,
+                  scrollDelta: const Offset(0, 4000),
+                ),
+              );
+              await t.pumpAndSettle();
+              expect(paintedMessage(t, carrier), isNotNull);
+              expect(paintedMessage(t, quoted), isNull);
+            }
+
+            expect(paintedMessage(t, quoted), isNull);
+            final first = await tapQuote();
+            await t.pump(const Duration(seconds: 2));
+            expect(w.messageDomain.state.highlightedMessageId, isNull);
+            await scrollBack(first);
+            final second = await tapQuote();
+            await t.pump(const Duration(milliseconds: 1200));
+            await scrollBack(second);
+            await tapQuote();
+            await t.pump(const Duration(seconds: 1));
             expect(w.messageDomain.state.highlightedMessageId, quoted);
-            expect(paintedMessage(t, quoted), isNotNull);
+            await t.pump(const Duration(seconds: 1));
+            expect(w.messageDomain.state.highlightedMessageId, isNull);
+            expect(w.location, before);
             expect(
               api.calls.where((r) => r.path.startsWith('/messages/context/')),
               isEmpty,
