@@ -54,15 +54,29 @@ class _ObservedCache extends DriftWorkspaceCache {
 }
 
 void main() {
-  for (final retract in [true, false]) {
+  for (final scenario in [
+    'retraction',
+    'write failure',
+    'capacity limit',
+    'live deletion without SQLite',
+  ]) {
+    final opensOnline = scenario == 'capacity limit';
+    final withoutCache = scenario == 'live deletion without SQLite';
     test(
-      'quote context keeps the tail when ${retract ? 'the target is retracted in flight' : 'SQLite rejects the write'}',
+      'quote context ${opensOnline ? 'opens online at the' : 'keeps the tail after a'} $scenario',
       () async {
-        final cache = DriftWorkspaceCache(NativeDatabase.memory());
+        var free = 2 << 30;
+        final cache = withoutCache
+            ? null
+            : DriftWorkspaceCache(
+                NativeDatabase.memory(),
+                automaticHistoryMaintenance: false,
+                historyAvailableSpace: (_) async => free,
+              );
         final (w, api) = await fixture('owner', cache: cache);
         addTearDown(() async {
           w.dispose();
-          await cache.close();
+          await cache?.close();
         });
         w.loading = false;
         final messages = w.messageDomain;
@@ -95,7 +109,13 @@ void main() {
           started.complete();
           return release.future;
         };
+        api.routes['POST /channels/c1/read'] = (_) => {};
         await w.selectChannel(w.channel!, autoRead: false);
+        if (withoutCache) {
+          messages.ledger.ingest([
+            original,
+          ], expectedGeneration: messages.ledger.generation);
+        }
         final scope = MessageHistoryPages.scope(messages, 'c1')!;
         final presented = messages.messages.last;
         final quote = receivedQuotes(messages, presented).values.single;
@@ -106,16 +126,20 @@ void main() {
         final jump = jumpToReceivedQuote(messages, presented, quote);
         await started.future.timeout(const Duration(seconds: 5));
         try {
-          if (retract) {
-            await cache.messageHistory.acceptEvents(scope, [
+          if (withoutCache) {
+            messages.ledger.remove('c1', quoted);
+          } else if (scenario == 'retraction') {
+            await cache!.messageHistory.acceptEvents(scope, [
               {...original, 'deletedAt': deletedAt},
             ], live: true);
             final stored = await cache.messageHistory.projections(scope, [
               quoted,
             ]);
             expect(stored[quoted]?['deletedAt'], deletedAt);
+          } else if (opensOnline) {
+            free = 512 << 20;
           } else {
-            await cache.customStatement('''
+            await cache!.customStatement('''
               CREATE TRIGGER reject_quote_context
               BEFORE INSERT ON raft_history_rows WHEN NEW.message_id = '$quoted'
               BEGIN SELECT RAISE(ABORT, 'fixture rejects context write'); END
@@ -133,8 +157,22 @@ void main() {
 
         expect(
           await jump.timeout(const Duration(seconds: 5)),
-          retract ? ReceivedQuoteJump.unavailable : ReceivedQuoteJump.failed,
+          switch (scenario) {
+            'retraction' ||
+            'live deletion without SQLite' => ReceivedQuoteJump.unavailable,
+            'write failure' => ReceivedQuoteJump.failed,
+            _ => ReceivedQuoteJump.opened,
+          },
         );
+        if (opensOnline) {
+          expect(messages.messages.map((m) => m.id), ['before', quoted]);
+          expect(messages.state.hasNewer, isTrue);
+          final stored = await cache!.messageHistory.projections(scope, [
+            quoted,
+          ]);
+          expect(stored[quoted], isNull);
+          return;
+        }
         expect(messages.messages.map((m) => m.id), tail);
         expect(messages.state.hasNewer, isFalse);
         expect(messages.state.hasMore, isFalse);

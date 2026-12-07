@@ -87,8 +87,10 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
     navigation: ChatNavigationScope.maybeOf(context),
     message: message,
     unavailablePermalink: unavailablePermalink,
-    allowReceivedQuotes:
-        presentationActive && !widget.thread && w.section == 'chat',
+    onReceivedQuoteFocus:
+        presentationActive && !widget.thread && w.section == 'chat'
+        ? resetQuoteFocusReceipt
+        : null,
     content: content,
     taskByNumber: taskProjection.taskByNumber,
     onExternalLink: link,
@@ -97,6 +99,12 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
     fontSize: fontSize,
     searchHighlight: searchActive == message.id ? boundSearch?.query : null,
   );
+
+  void resetQuoteFocusReceipt() {
+    scrolledHighlight = revealing = null;
+    ++revealTicket;
+    highlightTimer?.cancel();
+  }
 
   Widget? previewMessageTile(
     RaftMessage message,

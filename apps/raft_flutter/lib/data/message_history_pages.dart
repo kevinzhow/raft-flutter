@@ -377,14 +377,7 @@ class MessageHistoryPages {
       }
       // A stored edit can arrive after load reconciled but before admission.
       // Publish that projection only while no later in-memory event owns it.
-      final merged = await device.reconcilePage(
-        page.scope,
-        page,
-        requestedRevision: page.revision,
-        before: page.before,
-        after: page.after,
-        focused: page.focused,
-      );
+      final merged = await _reconcileRecordedPage(device, page);
       if (!request.current || !w.device.writable) return false;
       final current = {for (final row in w.ledger.messages(id)) row['id']: row};
       final accepted = <Map<String, dynamic>>[];
@@ -470,6 +463,54 @@ class MessageHistoryPages {
       return false;
     }
   }
+
+  static Future<Map<String, dynamic>?> recordQuoteContext(
+    WorkspaceMessageHost host,
+    Map<String, dynamic> page, {
+    required bool Function() current,
+  }) async {
+    final w = host.messageDomain;
+    final device = storage(w.device.cache);
+    if (device == null) return page;
+    if (page is! MessageHistoryPage || !current()) return null;
+    try {
+      await device.acceptPage(page);
+    } on HistoryCapacityExceeded {
+      // The write rolled back cleanly. Reconcile for online-only viewing.
+    }
+    if (!current()) return null;
+    final merged = await _reconcileRecordedPage(device, page);
+    if (!current()) return null;
+    final live = _live(
+      merged,
+      page.heldBeforeAdmission,
+      w.ledger.messages(page.scope.channel),
+      focused: true,
+    );
+    return {
+      ...live,
+      'messages': [
+        for (final row in live['messages'] as List<Map<String, dynamic>>)
+          if (device.receiver.pendingUpdate(page.scope, row['id'] as String)
+              case final pending?)
+            mergeMessageProjection(row, pending)
+          else
+            row,
+      ],
+    };
+  }
+
+  static Future<Map<String, dynamic>> _reconcileRecordedPage(
+    MessageHistoryStorage device,
+    MessageHistoryPage page,
+  ) => device.reconcilePage(
+    page.scope,
+    page,
+    requestedRevision: page.revision,
+    before: page.before,
+    after: page.after,
+    focused: page.focused,
+  );
 
   static MessageHistoryStorage? storage(WorkspaceCache? cache) =>
       cache is MessageHistoryProvider &&
