@@ -217,8 +217,11 @@ CardButtonDestination cardButtonDestination(
   if (!button.beside && ChannelSideFlags.existingOf(w) == null) {
     return const CardButtonLeavesRaft();
   }
+  // An App's origin on one of Raft's own hosts is still a page the preview
+  // refuses, as `openWebPreviewBeside` refuses it: the mark says so too.
   final appTab =
       desktopBrowserAvailable(w) &&
+      webPreviewTarget(button.url, raftAppHostnames(w)) != null &&
       InstalledApps.of(w).value.appFor(button.url) != null;
   final pageBeside =
       button.beside && webPreviewAvailable(w) ||

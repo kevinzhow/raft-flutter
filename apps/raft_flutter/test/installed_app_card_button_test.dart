@@ -274,6 +274,23 @@ void main() {
     variant: linux,
   );
 
+  // The mark may not promise beside where the click cannot deliver: Raft never
+  // shows its own hosts in the web preview (`webPreviewTarget`,
+  // `openWebPreviewBeside`), whatever the App origins say.
+  testWidgets('an App installed on one of Raft\'s own hosts keeps ↗', (
+    tester,
+  ) async {
+    const raftApp = 'https://app.raft.build';
+    await mount(
+      tester,
+      url: '$raftApp/doc/1',
+      open: 'tab',
+      origins: const [_appOrigin, raftApp],
+    );
+    expect(panelMark, findsNothing, reason: 'the page cannot open beside');
+    expect(leavingMark, findsOneWidget);
+  }, variant: linux);
+
   for (final scale in [1.0, 3.1]) {
     testWidgets('the card button fits a 360x800 phone at text scale $scale', (
       tester,
