@@ -76,18 +76,22 @@ class ObjectWindowShownInMain extends DesktopWindowAlreadyOpen {
   const ObjectWindowShownInMain();
 }
 
-/// Moves this window's workspace to [server]. An object window never
-/// switches servers (Web sends another server's links to the main window):
-/// the main window shows [location], or else that server, and
-/// [ObjectWindowShownInMain] ends the selection here.
+/// Moves this window's workspace from [current] to [server]. An object
+/// window never leaves the server it opened on (Web sends another server's
+/// links to the main window): the main window shows [location], or else that
+/// server, and [ObjectWindowShownInMain] ends the selection here. Its own
+/// server is told by id, so a slug renamed since it opened still selects it.
 Future<void> selectDesktopServer(
   DesktopWindows? windows,
   RaftRecord server,
   Uri? location,
+  RaftRecord? current,
 ) async {
   final slug = server.string('slug');
   if (windows case final DesktopObjectWindow window
-      when !window.object.within(slug)) {
+      when current != null &&
+          current.id != server.id &&
+          windows?.startupServerId != server.id) {
     await window.navigateMain(
       location != null && isServerLocation(location, slug: slug)
           ? location
