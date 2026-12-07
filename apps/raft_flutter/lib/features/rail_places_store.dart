@@ -47,8 +47,9 @@ class RailPlacesFlag extends ServerRolloutFlags {
 enum RailPlacesSaveResult { saved, conflict, failed, skipped }
 
 class RailPlacesStore extends ChangeNotifier {
-  RailPlacesStore._(this.w) {
+  RailPlacesStore._(this.w) : _flag = RailPlacesFlag.of(w) {
     w.addListener(_sync);
+    _flag.addListener(_notify);
     _events = w.client.events.listen(_event);
     w.services.disposeWithSession(dispose);
     _sync();
@@ -60,6 +61,7 @@ class RailPlacesStore extends ChangeNotifier {
       _owners[w] ??= RailPlacesStore._(w);
 
   final WorkspaceController w;
+  final RailPlacesFlag _flag;
   StreamSubscription<RaftEvent>? _events;
   bool _disposed = false;
   String? _serverId;
@@ -68,6 +70,10 @@ class RailPlacesStore extends ChangeNotifier {
   final _seen = <RailPlacesList, Object?>{};
   final _pending = <RailPlacesList, int>{};
   Future<void> _tail = Future.value();
+
+  /// Whether the person's places are on for the server on screen
+  /// (rail_places_v0). Listeners hear the flag change too.
+  bool get on => _flag.enabled;
 
   /// [list] as the server on screen last confirmed it (with this client's
   /// own writes shown at once), or null until it is read, or from a server
@@ -214,6 +220,7 @@ class RailPlacesStore extends ChangeNotifier {
     _disposed = true;
     _scope++;
     w.removeListener(_sync);
+    _flag.removeListener(_notify);
     unawaited(_events?.cancel());
     super.dispose();
   }

@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'announcement_host.dart';
 import 'computers_rack/computers_rack_page.dart';
@@ -49,6 +50,10 @@ import 'chat_agent_presentation.dart';
 import 'working_agents.dart';
 import 'apps_route.dart';
 import 'workspace_rail_destinations.dart';
+import 'workspace_rail_places.dart';
+import 'edit_navigation_bar_dialog.dart';
+import 'rail_places_store.dart';
+import '../data/rail_places.dart';
 import 'computers_rack/computer_attention_seen.dart';
 import 'chat_view.dart';
 import 'mobile_route_gate.dart';
@@ -133,6 +138,7 @@ part 'sidebar_workspace_groups.dart';
 part 'mobile_workspace_route.dart';
 part 'mobile_settings_route.dart';
 part 'workspace_panel_dismissal.dart';
+part 'workspace_rail_places_host.dart';
 
 class WorkspaceView extends StatefulWidget {
   const WorkspaceView({
@@ -2687,12 +2693,17 @@ class _WorkspaceViewState extends State<WorkspaceView>
     desktopFrame: showWorkspaceTopBar && RaftTokens.of(context).desktop,
     chatAttention: hasChatAttention,
     activityAttention: hasActivityAttention,
+    places: railPlacesOn ? RailPlacesView.of(w) : null,
   );
 
   Widget workspaceRail() => listenWorkspaceRail(w, artifactAwareRail);
 
   Widget artifactAwareRail() {
     final mobileAppScope = mobileAppBadge.key;
+    final placesOn = railPlacesOn;
+    final selected = DesktopNavigationPolicy.forSection(
+      w.location.route == RaftRoute.settings ? 'settings' : w.section,
+    ).railMode;
     return RaftWorkspaceRail(
       phone: !wide,
       itemAreaKey: railItemArea,
@@ -2701,12 +2712,11 @@ class _WorkspaceViewState extends State<WorkspaceView>
       destinations: railDestinations
           .where((d) => !showWorkspaceTopBar || d.id != 'search')
           .toList(),
-      selected: DesktopNavigationPolicy.forSection(
-        w.location.route == RaftRoute.settings ? 'settings' : w.section,
-      ).railMode,
-      onSelected: (id) => wide
-          ? (id == 'search' ? openSearchFromRail() : select(id, fromRail: true))
-          : selectRailDestination(id),
+      selected: selected,
+      overflow: placesOn ? railPlacesOverflow(selected) : null,
+      onDestinationMenu: placesOn ? openRailPlaceMenu : null,
+      onSelected: (id) =>
+          wide ? selectRailPlace(id) : selectRailDestination(id),
       workspaceName: w.server?.name ?? 'Raft',
       workspaceTooltip: tr('Switch Server'),
       workspaceHeader: showWorkspaceTopBar

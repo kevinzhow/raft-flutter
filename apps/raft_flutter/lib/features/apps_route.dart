@@ -7,6 +7,7 @@ import 'app_permission_updates.dart';
 import 'artifacts/artifact_dashboard.dart';
 import 'artifacts/artifact_session.dart';
 import 'integrations_views.dart';
+import 'rail_places_store.dart';
 
 const workspaceCatalogRoutes = {'apps', 'artifacts'};
 
@@ -20,7 +21,10 @@ Widget listenWorkspaceRail(
       ArtifactSession.of(workspace),
       AppPermissionUpdates.of(workspace),
     ]),
-    builder: (_, _) => build(),
+    builder: (_, _) => ListenableBuilder(
+      listenable: RailPlacesStore.of(workspace),
+      builder: (_, _) => build(),
+    ),
   ),
 );
 

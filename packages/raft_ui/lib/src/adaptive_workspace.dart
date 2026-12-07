@@ -1098,6 +1098,31 @@ class RaftRailDestination {
   final VoidCallback? onDoubleClick;
 }
 
+/// The rail's last item, More (Web RailPlacesNav): the destinations past
+/// [fixedCount] that don't fit the rail's height go into it, in order.
+@immutable
+class RaftRailOverflow {
+  const RaftRailOverflow({required this.fixedCount, required this.more});
+
+  /// The leading destinations that always show (Search).
+  final int fixedCount;
+
+  /// More, given the destinations that didn't fit (none when all do).
+  final Widget Function(List<RaftRailDestination> hidden) more;
+
+  /// How many of [placeCount] places show when [slots] items fit: after the
+  /// fixed ones, with More always last (railPlaceList.ts visiblePlaceCount).
+  static int visiblePlaces(int placeCount, int slots, int fixedCount) =>
+      (slots - fixedCount - 1).clamp(0, placeCount);
+
+  /// Whole items of [extent] px, [gap] apart, in [available] px.
+  static int slots(double available, double extent, double gap) {
+    if (!available.isFinite || extent <= 0) return 1 << 30;
+    final step = extent + math.max(0, gap);
+    return math.max(0, ((available + math.max(0, gap)) / step).floor());
+  }
+}
+
 class RaftWorkspaceRail extends StatelessWidget {
   const RaftWorkspaceRail({
     super.key,
@@ -1113,7 +1138,16 @@ class RaftWorkspaceRail extends StatelessWidget {
     this.thinDivider = false,
     this.phone = false,
     this.itemAreaKey,
+    this.overflow,
+    this.onDestinationMenu,
   });
+
+  /// Fit the destinations to the rail's height, the rest in More.
+  final RaftRailOverflow? overflow;
+
+  /// A destination's own menu: right click, or a touch long press.
+  final void Function(RaftRailDestination destination, Offset globalPosition)?
+  onDestinationMenu;
 
   /// Marks the scrolling destination list (hosts measure it, for example to
   /// exclude the rail from system back gestures).
@@ -1136,6 +1170,43 @@ class RaftWorkspaceRail extends StatelessWidget {
 
   /// LeftRail's Activity caller uses a one-pixel border-right override.
   final bool thinDivider;
+
+  ({List<RaftRailDestination> shown, Widget? more}) _fit(
+    double available,
+    double extent,
+    double gap,
+  ) {
+    final overflow = this.overflow;
+    if (overflow == null) return (shown: destinations, more: null);
+    final fixed = math.min(overflow.fixedCount, destinations.length);
+    final count = RaftRailOverflow.visiblePlaces(
+      destinations.length - fixed,
+      RaftRailOverflow.slots(available, extent, gap),
+      fixed,
+    );
+    return (
+      shown: destinations.sublist(0, fixed + count),
+      more: overflow.more(destinations.sublist(fixed + count)),
+    );
+  }
+
+  Widget _menuTarget(
+    BuildContext context,
+    RaftRailDestination destination,
+    Widget child,
+  ) {
+    final open = onDestinationMenu;
+    if (open == null) return child;
+    final touch = RaftInteraction.of(context).touch;
+    return GestureDetector(
+      onSecondaryTapDown: (details) =>
+          open(destination, details.globalPosition),
+      onLongPressStart: touch
+          ? (details) => open(destination, details.globalPosition)
+          : null,
+      child: child,
+    );
+  }
 
   Widget railGlyph(RaftRailDestination destination, double size) =>
       destination.iconWidget ??
@@ -1169,6 +1240,27 @@ class RaftWorkspaceRail extends StatelessWidget {
     );
     final visualSize = recipe.itemSize;
     final footerScrolls = phone && MediaQuery.sizeOf(context).height <= 600;
+    // A phone's 48 dp targets need the whole 56 dp column.
+    final itemPadding = EdgeInsets.fromLTRB(
+      phone ? 0 : t.size('space.railInline', fallback: 0),
+      pointerFrame
+          ? navPadding.top
+          : topBar
+          ? MediaQuery.sizeOf(context).height <= 600
+                ? 4
+                : 8
+          : t.size(
+              MediaQuery.sizeOf(context).height <= 600
+                  ? 'space.railNavTopCompact'
+                  : 'space.railNavTop',
+              fallback: navPadding.top,
+            ),
+      phone ? 0 : t.size('space.railInline', fallback: 0),
+      t.size('space.railNavBottom', fallback: 8),
+    );
+    final gap = pointerFrame
+        ? t.themeOverrides?.geometry['space.railItemGap'] ?? nav.rowGap ?? 0
+        : t.size('space.railItemGap', fallback: nav.rowGap ?? 0);
     // Reserve the regular divider's inset on every route. Painting Activity's
     // thinner divider must not resize the rail or recenter any of its slots.
 
@@ -1221,77 +1313,69 @@ class RaftWorkspaceRail extends StatelessWidget {
                     ),
                 Expanded(
                   key: itemAreaKey,
-                  child: SingleChildScrollView(
-                    // A phone's 48 dp targets need the whole 56 dp column.
-                    padding: EdgeInsets.fromLTRB(
-                      phone ? 0 : t.size('space.railInline', fallback: 0),
-                      pointerFrame
-                          ? navPadding.top
-                          : topBar
-                          ? MediaQuery.sizeOf(context).height <= 600
-                                ? 4
-                                : 8
-                          : t.size(
-                              MediaQuery.sizeOf(context).height <= 600
-                                  ? 'space.railNavTopCompact'
-                                  : 'space.railNavTop',
-                              fallback: navPadding.top,
-                            ),
-                      phone ? 0 : t.size('space.railInline', fallback: 0),
-                      t.size('space.railNavBottom', fallback: 8),
-                    ),
-                    child: Column(
-                      spacing: pointerFrame
-                          ? t.themeOverrides?.geometry['space.railItemGap'] ??
-                                nav.rowGap ??
-                                0
-                          : t.size(
-                              'space.railItemGap',
-                              fallback: nav.rowGap ?? 0,
-                            ),
-                      children: [
-                        for (final d in destinations)
-                          RaftMouseDoubleClick(
-                            onDoubleClick: d.onDoubleClick,
-                            child: RaftWorkspaceRailAction(
-                              key: ValueKey('rail-${d.id}'),
-                              label: d.label,
-                              semanticLabel: d.unread > 0
-                                  ? raftFormat(
-                                      context,
-                                      '{label}, {count} unread',
-                                      {
-                                        'label': d.label,
-                                        'count': '${d.unread}',
-                                      },
-                                    )
-                                  : d.label,
-                              glyph: d.glyph,
-                              icon: railGlyph(d, recipe.glyphSize),
-                              navigation: true,
-                              selected: selected == d.id,
-                              badge: d.unread > 0
-                                  ? RaftRailUnreadCount(count: d.unread)
-                                  : null,
-                              attention:
-                                  d.attention &&
-                                  (!d.attentionInactiveOnly ||
-                                      selected != d.id),
-                              onPressed: () {
-                                if (d.onDoubleClick != null &&
-                                    RaftMouseDoubleClick.secondClick) {
-                                  return;
-                                }
-                                onSelected(d.id);
-                              },
-                            ),
-                          ),
-                        // Short phone windows (landscape): the footer scrolls
-                        // with the list, so the list is never cut off above a
-                        // pinned footer with its tail unreachable-looking.
-                        if (footerScrolls && footer != null) footer!,
-                      ],
-                    ),
+                  child: LayoutBuilder(
+                    builder: (context, area) {
+                      final fitted = _fit(
+                        footerScrolls
+                            ? double.infinity
+                            : area.maxHeight - itemPadding.vertical,
+                        visualSize,
+                        gap,
+                      );
+                      return SingleChildScrollView(
+                        padding: itemPadding,
+                        child: Column(
+                          spacing: gap,
+                          children: [
+                            for (final d in fitted.shown)
+                              _menuTarget(
+                                context,
+                                d,
+                                RaftMouseDoubleClick(
+                                  onDoubleClick: d.onDoubleClick,
+                                  child: RaftWorkspaceRailAction(
+                                    key: ValueKey('rail-${d.id}'),
+                                    label: d.label,
+                                    semanticLabel: d.unread > 0
+                                        ? raftFormat(
+                                            context,
+                                            '{label}, {count} unread',
+                                            {
+                                              'label': d.label,
+                                              'count': '${d.unread}',
+                                            },
+                                          )
+                                        : d.label,
+                                    glyph: d.glyph,
+                                    icon: railGlyph(d, recipe.glyphSize),
+                                    navigation: true,
+                                    selected: selected == d.id,
+                                    badge: d.unread > 0
+                                        ? RaftRailUnreadCount(count: d.unread)
+                                        : null,
+                                    attention:
+                                        d.attention &&
+                                        (!d.attentionInactiveOnly ||
+                                            selected != d.id),
+                                    onPressed: () {
+                                      if (d.onDoubleClick != null &&
+                                          RaftMouseDoubleClick.secondClick) {
+                                        return;
+                                      }
+                                      onSelected(d.id);
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ?fitted.more,
+                            // Short phone windows (landscape): the footer scrolls
+                            // with the list, so the list is never cut off above a
+                            // pinned footer with its tail unreachable-looking.
+                            if (footerScrolls && footer != null) footer!,
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ),
                 if (!footerScrolls && footer != null) footer!,

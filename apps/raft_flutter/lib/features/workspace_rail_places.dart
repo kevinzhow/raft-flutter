@@ -1,0 +1,295 @@
+// The rail's places (Web 1.45 components/layout/RailPlacesNav.tsx,
+// railPlaces.ts, railPlaceActions.ts, RailPlaceMenu.tsx, RailMore.tsx): the
+// fixed Search, then the person's places on this server in their order, as
+// many as the window's height allows, then More, always last, holding the
+// places that don't fit, the places not on the list and Edit navigation bar.
+// Right click (a touch long press) on a place opens its menu: Move up, Move
+// down, Remove from navigation bar (not Chat and Activity), or Add for one in
+// More places, then Edit navigation bar; Search has Edit navigation bar alone.
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+import '../data/rail_places.dart';
+import '../data/workspace_controller.dart';
+import 'administration_immediate.dart' show showUndoToast;
+import 'rail_places_store.dart';
+
+/// The person's places as the rail draws them (Web useRailPlaces): the
+/// server's list, or until it is read (or from a server with no places yet)
+/// Chat and Activity then the account's rail order of the other places.
+@immutable
+class RailPlacesView {
+  const RailPlacesView._(this.ready, this.places, this.placeableApps);
+
+  factory RailPlacesView.of(WorkspaceController w) {
+    final snapshot = RailPlacesStore.of(w).snapshot(RailPlacesList.desktop);
+    if (snapshot != null) {
+      return RailPlacesView._(true, snapshot.places, snapshot.placeableApps);
+    }
+    final order = RaftUserFields(w.client.user?.json ?? const {});
+    return RailPlacesView._(
+      false,
+      railPlacesFromAccountOrder(order.railTabOrder),
+      const [],
+    );
+  }
+
+  /// Whether this is the server's list: a write needs it.
+  final bool ready;
+
+  /// Every place on the list, ones the viewer can't see included.
+  final List<RailPlace> places;
+  final List<RailPlaceApp> placeableApps;
+
+  List<RailPlaceKey> get keys => [for (final p in places) p.key];
+}
+
+/// An installed App's mark, its logo or its initials.
+Widget railAppMark(RailPlaceApp app, double size) => RaftAvatar(
+  name: app.name,
+  size: size,
+  kind: RaftAvatarKind.app,
+  imageUrl: app.iconUrl,
+);
+
+/// An App's place on the rail (RailAppPlace): its mark and its name.
+RaftRailDestination railAppDestination(RailPlaceApp app) => RaftRailDestination(
+  id: app.key.wire,
+  label: app.name,
+  iconWidget: railAppMark(app, 20),
+);
+
+/// The rail's destinations with the person's places on: [fixed] (Search,
+/// where the rail has it), then each place of [view] the viewer can see
+/// ([builtIns] has it, or it is an App).
+List<RaftRailDestination> railPlaceDestinations(
+  RailPlacesView view, {
+  required List<RaftRailDestination> fixed,
+  required Map<RailBuiltIn, RaftRailDestination> builtIns,
+}) => [
+  ...fixed,
+  for (final place in view.places)
+    switch (place) {
+      AppRailPlace(:final app) => railAppDestination(app),
+      BuiltInRailPlace(:final id) => builtIns[id],
+    },
+].nonNulls.toList();
+
+/// What changing the person's places does, the same from the rail item's
+/// menu, More and Edit navigation bar: one write of the whole list. A write
+/// another client got in first shows the server's list and says so; any
+/// other failure puts the list back and says so.
+class RailPlaceActions {
+  RailPlaceActions(this.context, this.w);
+
+  final BuildContext context;
+  final WorkspaceController w;
+
+  RailPlacesStore get _store => RailPlacesStore.of(w);
+
+  List<RailPlaceKey>? get _keys =>
+      _store.snapshot(RailPlacesList.desktop)?.keys;
+
+  Future<RailPlacesSaveResult> save(List<RailPlaceKey>? keys) async {
+    final result = await _store.save(RailPlacesList.desktop, keys);
+    if (context.mounted) reportRailPlacesSave(context, result);
+    return result;
+  }
+
+  /// Applied at once, with Undo in a toast; Undo puts it back where it was.
+  void remove(RailPlaceKey key, String name) {
+    final keys = _keys, serverId = w.server?.id;
+    final next = keys == null ? null : removePlace(keys, key);
+    if (next == null || serverId == null) return;
+    final at = keys!.indexOf(key);
+    unawaited(save(next));
+    showUndoToast(
+      context,
+      w,
+      title: raftFormat(context, 'Removed {name} from your navigation bar', {
+        'name': name,
+      }),
+      serverId: serverId,
+      undo: () {
+        final now = _keys;
+        if (now == null || now.contains(key)) return;
+        unawaited(save([...now]..insert(at.clamp(0, now.length), key)));
+      },
+    );
+  }
+
+  void add(RailPlaceKey key) {
+    final keys = _keys;
+    final next = keys == null ? null : addPlace(keys, key);
+    if (next != null) unawaited(save(next));
+  }
+
+  void move(RailPlaceKey key, List<RailPlaceKey> visible, int direction) {
+    final keys = _keys;
+    final next = keys == null ? null : movePlace(keys, visible, key, direction);
+    if (next != null) unawaited(save(next));
+  }
+}
+
+void reportRailPlacesSave(BuildContext context, RailPlacesSaveResult result) {
+  final host = RaftToastHost.maybeOf(context);
+  switch (result) {
+    case RailPlacesSaveResult.conflict:
+      host?.show(
+        raftText(
+          context,
+          'Your navigation bar was just changed on another device. The latest is shown.',
+        ),
+        tone: RaftToastRecipeTone.warning,
+      );
+    case RailPlacesSaveResult.failed:
+      host?.show(
+        raftText(context, "Couldn't save your navigation bar. Try again."),
+        tone: RaftToastRecipeTone.error,
+      );
+    case RailPlacesSaveResult.saved || RailPlacesSaveResult.skipped:
+  }
+}
+
+/// A place's menu (RailPlaceMenu), the same on the rail and for a place in
+/// More: for a place on the list Move up, Move down and Remove from
+/// navigation bar (none for Chat and Activity), for one not on it Add to
+/// navigation bar, then Edit navigation bar. [place] null is Search, which
+/// has Edit navigation bar alone. An action left null shows disabled.
+Future<void> showRailPlaceMenu(
+  BuildContext context, {
+  required Offset at,
+  required RailPlaceKey? place,
+  required bool onList,
+  VoidCallback? onMoveUp,
+  VoidCallback? onMoveDown,
+  VoidCallback? onRemove,
+  VoidCallback? onAdd,
+  required VoidCallback onEdit,
+}) => showRaftMessageContextMenu<void>(
+  context: context,
+  anchor: at,
+  builder: (menu) {
+    void run(VoidCallback? action) {
+      Navigator.of(menu).pop();
+      action?.call();
+    }
+
+    VoidCallback? item(VoidCallback? action) =>
+        action == null ? null : () => run(action);
+    return RaftContextMenuContent(
+      key: const ValueKey('rail-place-menu'),
+      onDismiss: () => Navigator.of(menu).pop(),
+      entries: [
+        if (place != null && onList) ...[
+          RaftContextMenuContentItem(
+            itemKey: const ValueKey('rail-place-menu-move-up'),
+            label: raftText(context, 'Move up'),
+            glyph: RaftGlyph.arrowUp,
+            onPressed: item(onMoveUp),
+          ),
+          RaftContextMenuContentItem(
+            itemKey: const ValueKey('rail-place-menu-move-down'),
+            label: raftText(context, 'Move down'),
+            glyph: RaftGlyph.arrowDown,
+            onPressed: item(onMoveDown),
+          ),
+          if (RailPlacesList.desktop.removable(place))
+            RaftContextMenuContentItem(
+              itemKey: const ValueKey('rail-place-menu-remove'),
+              label: raftText(context, 'Remove from navigation bar'),
+              glyph: RaftGlyph.x,
+              onPressed: item(onRemove),
+            ),
+          const RaftContextMenuContentSeparator(),
+        ],
+        if (place != null && !onList) ...[
+          RaftContextMenuContentItem(
+            itemKey: const ValueKey('rail-place-menu-add'),
+            label: raftText(context, 'Add to navigation bar'),
+            glyph: RaftGlyph.plus,
+            onPressed: item(onAdd),
+          ),
+          const RaftContextMenuContentSeparator(),
+        ],
+        RaftContextMenuContentItem(
+          itemKey: const ValueKey('rail-place-menu-edit'),
+          label: raftText(context, 'Edit navigation bar'),
+          glyph: RaftGlyph.panelTop,
+          onPressed: () => run(onEdit),
+        ),
+      ],
+    );
+  },
+);
+
+/// More, the rail's last item (RailMore): the places that don't fit the
+/// window ([hidden], in order), More places (Raft's own and installed Apps
+/// that aren't on the list; choosing one opens it) and Edit navigation bar.
+/// It takes the selected look when the place on screen is in it.
+class RailMore extends StatelessWidget {
+  const RailMore({
+    super.key,
+    required this.hidden,
+    required this.notOnList,
+    required this.selected,
+    required this.onSelected,
+    required this.onEdit,
+  });
+
+  final List<RaftRailDestination> hidden, notOnList;
+  final String selected;
+  final ValueChanged<String> onSelected;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    RaftMenuEntry entry(RaftRailDestination d) => RaftMenuEntry(
+      label: d.label,
+      leading:
+          d.iconWidget ??
+          RaftIcon(d.glyph ?? RaftGlyph.circle, size: RaftMetrics.iconSm),
+      onPressed: () => onSelected(d.id),
+    );
+    final inside = [...hidden, ...notOnList];
+    final label = raftText(context, 'More');
+    return RaftDropdownMenu(
+      key: const ValueKey('rail-more'),
+      label: label,
+      kind: RaftMenuKind.dropdownMenu,
+      surfaceKey: const ValueKey('rail-more-menu'),
+      width: 224,
+      side: RaftDropdownSide.right,
+      align: RaftDropdownAlign.start,
+      sideOffset: 8,
+      entries: [
+        for (final d in hidden) entry(d),
+        if (hidden.isNotEmpty && notOnList.isNotEmpty)
+          const RaftMenuEntry.separator(),
+        if (notOnList.isNotEmpty) ...[
+          RaftMenuEntry.heading(raftText(context, 'More places')),
+          for (final d in notOnList) entry(d),
+        ],
+        if (inside.isNotEmpty) const RaftMenuEntry.separator(),
+        RaftMenuEntry(
+          label: raftText(context, 'Edit navigation bar'),
+          glyph: RaftGlyph.panelTop,
+          onPressed: onEdit,
+        ),
+      ],
+      triggerBuilder: (context, focus, action) => RaftWorkspaceRailAction(
+        key: const ValueKey('rail-more-button'),
+        label: label,
+        glyph: RaftGlyph.ellipsis,
+        navigation: true,
+        onPressed: action,
+        focusNode: focus,
+        selected: inside.any((d) => d.id == selected),
+        attention: inside.any((d) => d.attention && d.id != selected),
+      ),
+    );
+  }
+}

@@ -465,28 +465,3 @@ List<RailPlaceApp> appsNotOnList(
   for (final app in apps)
     if (!keys.contains(app.key)) app,
 ];
-
-/// How many rail items of [item] px, [gap] apart, fit [available] px.
-/// Unmeasured (zero or less), everything fits.
-int railSlots(double available, double item, double gap) {
-  if (!(available > 0) || !(item > 0)) return _unbounded;
-  return (available / (item + (gap > 0 ? gap : 0))).floor().clamp(
-    0,
-    _unbounded,
-  );
-}
-
-const _unbounded = 1 << 30;
-
-/// How many of [placeCount] places the rail shows when [slots] items fit,
-/// after [fixedCount] fixed items (Search) and [trailingCount] others, with
-/// More always last. The rest go into More, in order.
-int visiblePlaceCount(
-  int placeCount,
-  int slots, {
-  int fixedCount = 0,
-  int trailingCount = 0,
-}) {
-  if (slots >= _unbounded) return placeCount;
-  return (slots - fixedCount - trailingCount - 1).clamp(0, placeCount);
-}

@@ -244,21 +244,6 @@ void main() {
     });
   });
 
-  group('fitting the rail', () {
-    test('slots: whole items of item+gap; unmeasured fits everything', () {
-      expect(railSlots(400, 40, 8), 8);
-      expect(visiblePlaceCount(10, railSlots(0, 40, 8)), 10);
-      expect(visiblePlaceCount(10, railSlots(400, 0, 8)), 10);
-    });
-
-    test('places shown: after the fixed and trailing items, More last; '
-        'never negative', () {
-      expect(visiblePlaceCount(10, 8, fixedCount: 1), 6);
-      expect(visiblePlaceCount(3, 8, fixedCount: 1), 3);
-      expect(visiblePlaceCount(10, 1, fixedCount: 1, trailingCount: 1), 0);
-    });
-  });
-
   test('placesFor draws Apps from the list, then placeableApps; an App '
       'known nowhere is left out', () {
     final snapshot = RailPlacesSnapshot.parse('s1', RailPlacesList.desktop, {
