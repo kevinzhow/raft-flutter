@@ -61,4 +61,6 @@ const Map<String, String> zhCatalogAppsScopes = <String, String>{
   "Nothing in {app} is deleted.": "{app} 里的内容不会被删除。",
   "Agents can’t use it anymore, and its cards stop responding. You can add it again later.":
       "Agent 马上不能再用它，它的卡片不再响应。以后可以重新添加。",
+  "Agents can’t use it anymore, and its accounts are disconnected. You can add it again later.":
+      "Agent 马上不能再用它，它的账号都会断开。以后可以重新添加。",
 };

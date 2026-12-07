@@ -9381,6 +9381,18 @@
         "owner": "WP-MCP",
         "reason": "The managed MCP App editor inside the shared connected-app editor card."
       },
+      "apps/raft_flutter/lib/features/mcp_app_editor.dart#method:_McpAppEditorState._confirmRemove": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 components/settings/mcpApps/McpAppDangerZone.tsx: an MCP App added from Raft's list is removed through AppRemoveDialog with mcpAppRemoveLines, not the plain Delete confirmation."
+      },
+      "apps/raft_flutter/lib/features/mcp_app_editor.dart#method:_McpAppEditorState._removeFacts": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 McpAppDangerZone counts the App's shared and personal accounts for mcpAppRemoveLines; draws nothing."
+      },
       "apps/raft_flutter/lib/features/mcp_app_editor.dart#method:_McpAppEditorState.build": {
         "role": "entry_composition",
         "familyRefs": [

@@ -15,11 +15,12 @@ Map<String, Object?> appView({
   String name = 'Team Wiki',
   int tools = 1,
   List<Map<String, Object?>> connections = const [],
+  String source = 'url',
 }) => {
   'id': appId,
   'kind': 'mcp',
   'profile': {'name': name},
-  'source': {'kind': 'url', 'maintainedByRaft': false},
+  'source': {'kind': source, 'maintainedByRaft': false},
   'server': {
     'endpointUrl': endpoint,
     'authKind': 'headers',
@@ -99,6 +100,77 @@ Future<void> enter(WidgetTester tester, String field, String value) async {
   await tester.ensureVisible(key(field));
   await tester.enterText(key(field), value);
   await tester.pumpAndSettle();
+}
+
+/// One account of the App, the team's or a member's own.
+Map<String, Object?> _account(String id, {bool personal = false}) => {
+  'id': id,
+  'name': personal ? 'My account' : 'Team account',
+  'authKind': 'headers',
+  'status': 'ready',
+  'ownerKind': personal ? 'personal' : 'shared',
+};
+
+/// An App added from Raft's list, with [accounts] (shared, personal).
+ScreenFixtureClient _templateClient(
+  (int, int) accounts, {
+  List<(String, String)>? deletes,
+  Object? Function()? delete,
+}) => ScreenFixtureClient(
+  (method, path, _) {
+    switch ((method, path)) {
+      case ('GET', '/mcp/apps'):
+        return {
+          'apps': [
+            {'id': appId, 'name': 'Team Wiki'},
+          ],
+        };
+      case ('GET', '/mcp/apps/$appId'):
+        return appView(
+          source: 'template',
+          connections: [
+            for (var index = 0; index < accounts.$1; index++)
+              _account('team$index'),
+            for (var index = 0; index < accounts.$2; index++)
+              _account('mine$index', personal: true),
+          ],
+        );
+      case ('DELETE', '/mcp/apps/$appId'):
+        deletes?.add((method, path));
+        return delete == null ? const <String, Object?>{} : delete();
+      default:
+        return const <Object>[];
+    }
+  },
+  user: const {'id': 'owner'},
+  server: 'server',
+);
+
+const _mcpAgents = 'Every agent loses it at once.';
+const _mcpAccounts =
+    "All its accounts are disconnected: the team's, and the ones members "
+    'connected.';
+const _mcpShared = 'Its team accounts are disconnected.';
+const _mcpPersonal = 'The accounts members connected are disconnected.';
+const _mcpContentKept = 'Nothing in Team Wiki is deleted.';
+const _addAgain =
+    'You can add it again later. Members will see it disappear from Apps.';
+
+final _removeDialog = find.byKey(
+  const ValueKey('connected-app-uninstall-dialog'),
+);
+final _removeConfirm = find.byKey(
+  const ValueKey('connected-app-uninstall-confirm-button'),
+);
+
+/// Opens the App's editor, where its danger zone is.
+Future<void> _openEditor(WidgetTester tester) =>
+    tap(tester, find.text('Team Wiki'));
+
+/// Opens the App's editor and presses the danger zone's button.
+Future<void> _openRemove(WidgetTester tester) async {
+  await _openEditor(tester);
+  await tap(tester, key('mcp-app-delete'));
 }
 
 void main() {
@@ -432,4 +504,124 @@ void main() {
       await tester.pumpAndSettle();
     }
   });
+
+  testWidgets('removing an App added from Raft\'s list says what goes with '
+      'it, line by line', (tester) async {
+    final deletes = <(String, String)>[];
+    final client = _templateClient((1, 2), deletes: deletes);
+    await mount(tester, client);
+    await _openEditor(tester);
+    expect(find.text('Remove from Garden'), findsOneWidget);
+    expect(find.text('Delete app'), findsNothing);
+    expect(
+      find.text(
+        'Agents can’t use it anymore, and its accounts are disconnected. You '
+        'can add it again later.',
+      ),
+      findsOneWidget,
+      reason: 'the danger zone says its accounts go too',
+    );
+    await tap(tester, key('mcp-app-delete'));
+    expect(_removeDialog, findsOneWidget);
+    expect(find.text('Remove Team Wiki from Garden?'), findsOneWidget);
+    for (final line in [_mcpAgents, _mcpAccounts, _mcpContentKept]) {
+      expect(find.text(line), findsOneWidget, reason: line);
+    }
+    expect(find.text(_mcpShared), findsNothing);
+    expect(find.text(_mcpPersonal), findsNothing);
+    expect(find.text(_addAgain), findsOneWidget);
+    expect(find.textContaining('Delete Team Wiki?'), findsNothing);
+    await tap(tester, _removeConfirm);
+    expect(deletes, [('DELETE', '/mcp/apps/$appId')]);
+    expect(_removeDialog, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final (accounts, line) in [
+    ((1, 0), _mcpShared),
+    ((0, 1), _mcpPersonal),
+    ((0, 0), null),
+  ]) {
+    testWidgets('its accounts line reads ${line ?? 'nothing'} for '
+        '${accounts.$1} team and ${accounts.$2} members\' own', (tester) async {
+      await mount(tester, _templateClient(accounts));
+      await _openRemove(tester);
+      for (final other in [_mcpAccounts, _mcpShared, _mcpPersonal]) {
+        expect(
+          find.text(other),
+          other == line ? findsOneWidget : findsNothing,
+          reason: other,
+        );
+      }
+      expect(find.text(_mcpContentKept), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('an App connected by its URL keeps Delete', (tester) async {
+    final client = ScreenFixtureClient(
+      (method, path, _) => switch ((method, path)) {
+        ('GET', '/mcp/apps') => {
+          'apps': [
+            {'id': appId, 'name': 'Team Wiki'},
+          ],
+        },
+        ('GET', '/mcp/apps/$appId') => appView(),
+        _ => const <Object>[],
+      },
+      user: const {'id': 'owner'},
+      server: 'server',
+    );
+    await mount(tester, client);
+    await _openEditor(tester);
+    expect(find.text('Delete app'), findsOneWidget);
+    expect(find.text('Remove from Garden'), findsNothing);
+    await tap(tester, key('mcp-app-delete'));
+    expect(_removeDialog, findsNothing);
+    expect(find.text('Delete Team Wiki?'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a removal the server refuses stays in the confirmation with '
+      'its words', (tester) async {
+    final client = _templateClient(
+      (1, 1),
+      delete: () => throw RaftApiException.response(
+        'Someone else has it',
+        status: 409,
+        body: {'error': 'Someone else has it'},
+      ),
+    );
+    await mount(tester, client);
+    await _openRemove(tester);
+    await tap(tester, _removeConfirm);
+    expect(_removeDialog, findsOneWidget);
+    expect(find.text('Someone else has it'), findsOneWidget);
+    expect(find.text(_mcpAccounts), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final size in const [Size(360, 800), Size(280, 653)]) {
+    for (final scale in [1.0, 3.1]) {
+      testWidgets('every line fits ${size.width.round()} wide at text scale '
+          '$scale', (tester) async {
+        await mount(tester, _templateClient((1, 1)), size: size);
+        await _openRemove(tester);
+        expect(_removeDialog, findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'nothing overflows');
+        final last = find.text(_mcpContentKept);
+        await tester.scrollUntilVisible(
+          last,
+          100,
+          scrollable: find
+              .descendant(of: _removeDialog, matching: find.byType(Scrollable))
+              .first,
+        );
+        expect(last, findsOneWidget);
+        expect(_removeConfirm.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'nothing overflows');
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
 }

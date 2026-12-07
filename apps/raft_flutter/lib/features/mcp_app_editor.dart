@@ -4,10 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/managed_mcp_apps.dart';
+import '../data/mcp_agent_accounts.dart' show McpAccountKind;
 import '../data/workspace_controller.dart';
 import '../platform/file_selection.dart';
+import 'app_remove_lines.dart' show McpAppRemoveFacts;
 import 'integrations_views.dart'
-    show integrationCategories, integrationCategoryDisplay, integrationInitials;
+    show
+        integrationCategories,
+        integrationCategoryDisplay,
+        integrationInitials,
+        showAppRemoveConfirm;
 import 'management_support.dart';
 import 'mcp_app_connections.dart';
 import 'mcp_app_server.dart';
@@ -199,21 +205,76 @@ class _McpAppEditorState extends ManagementState<McpAppEditor> {
     widget.onChanged();
   }, refresh: false);
 
+  /// An App added from Raft's list is removed from this Server, in an
+  /// installed App's words (Web McpAppDangerZone: `source.kind ===
+  /// "template"` goes through AppRemoveDialog with `mcpAppRemoveLines`). One
+  /// connected by its URL keeps Delete, as an App built here does.
+  bool get _fromRaftList => app?.source['kind'] == 'template';
+
+  /// What removing it takes with it, as the confirmation reads it. A
+  /// connection with no owner kind is a shared one, as older servers send.
+  McpAppRemoveFacts _removeFacts(ManagedMcpApp current) {
+    final personal = current.connections
+        .where((account) => account.kind == McpAccountKind.personal)
+        .length;
+    return McpAppRemoveFacts(
+      name: current.name,
+      sharedAccounts: current.connections.length - personal,
+      personalAccounts: personal,
+    );
+  }
+
   Future<void> deleteApp() async {
     final current = app!;
-    final deleted = await confirm(
-      raftFormat(context, 'Delete {name}?', {'name': current.name}),
-      'Removes the App, its connections and their sign-ins. Agents lose its tools.',
-      () async {
-        await mutate('DELETE', ManagedMcpAppsApi.app(current.id));
-      },
-      submit: 'Delete app',
-      destructive: true,
-    );
-    if (deleted && live) {
+    final removed = _fromRaftList
+        ? await _confirmRemove(current)
+        : await confirm(
+            raftFormat(context, 'Delete {name}?', {'name': current.name}),
+            'Removes the App, its connections and their sign-ins. Agents lose its tools.',
+            () async {
+              await mutate('DELETE', ManagedMcpAppsApi.app(current.id));
+            },
+            submit: 'Delete app',
+            destructive: true,
+          );
+    if (removed && live) {
       widget.onChanged();
       widget.onClose();
     }
+  }
+
+  /// "Remove {app} from {server}?" with one bullet per thing removing it
+  /// does, the same confirmation an installed App's details open. True once
+  /// the server has removed it.
+  Future<bool> _confirmRemove(ManagedMcpApp current) async {
+    final generation = w.client.generation;
+    var removed = false;
+    final ok = await showAppRemoveConfirm(
+      context,
+      workspace: w,
+      identity: scope,
+      appName: current.name,
+      serverName: w.server?.name ?? '',
+      // No `watch`: the editor reads nothing while this covers it, so the
+      // bullets have nothing to follow.
+      facts: () => _removeFacts(current),
+      onConfirm: () async {
+        if (!manageable || !accepts(generation)) return;
+        try {
+          await mutate('DELETE', ManagedMcpAppsApi.app(current.id));
+        } catch (error) {
+          if (!live || !accepts(generation)) return;
+          // The role was revoked under it: the editor drops its data and the
+          // confirmation closes with nothing done.
+          if (invalidateDeniedMutation(error)) return;
+          // Web ConfirmDialog: it stays open with the server's words.
+          rethrow;
+        }
+        if (!live || !accepts(generation)) return;
+        removed = true;
+      },
+    );
+    return ok == true && removed;
   }
 
   @override
@@ -353,12 +414,27 @@ class _McpAppEditorState extends ManagementState<McpAppEditor> {
               title: 'Danger zone',
               description: 'Deleting the App removes it for every Agent.',
               status: raftText(context, 'Restricted'),
+              // The row translates its own copy, so the English stays here
+              // and only the two it fills in come in formatted.
               child: RaftAppEditorActionRow(
-                title: 'Delete app',
-                description: 'Removes the App, its connections and their sign-ins. Agents lose its tools.',
+                title: _fromRaftList
+                    ? raftFormat(context, 'Remove from {server}', {
+                        'server': w.server?.name ?? '',
+                      })
+                    : 'Delete app',
+                description: _fromRaftList
+                    ? (current.connections.isEmpty
+                          ? 'Agents can’t use it anymore. You can add it again later.'
+                          : 'Agents can’t use it anymore, and its accounts are disconnected. You can add it again later.')
+                    : 'Removes the App, its connections and their sign-ins. Agents lose its tools.',
                 action: RaftButton(
-                  label: 'Delete',
-                  glyph: RaftGlyph.trash2,
+                  key: const ValueKey('mcp-app-delete'),
+                  label: _fromRaftList
+                      ? raftFormat(context, 'Remove {app}', {
+                          'app': current.name,
+                        })
+                      : 'Delete',
+                  glyph: _fromRaftList ? null : RaftGlyph.trash2,
                   uiVariant: RaftButtonVariant.danger,
                   onPressed: busy ? null : deleteApp,
                 ),
