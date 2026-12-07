@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/platform/desktop_object_windows.dart';
 import 'package:raft_flutter/platform/desktop_windows.dart';
 
 import 'app_global_server_selector_test.dart' show RootCache;
@@ -63,6 +65,53 @@ class NoWrites extends MemorySessionStore {
   @override
   Future<void> write(String origin, Session? session) async {
     writes++;
+  }
+}
+
+/// An object request on [server] (alpha or beta) for chat [key].
+ObjectWindowRequest chat(
+  String key, {
+  RaftRecord? server,
+  FocusNode? opener,
+  ObjectWindowKind kind = ObjectWindowKind.chat,
+}) {
+  final s = server ?? alpha;
+  return ObjectWindowRequest(
+    serverId: s.id,
+    slug: s.string('slug'),
+    kind: kind,
+    key: key,
+    location: Uri(path: '/s/${s.string('slug')}/channel/$key'),
+    opener: opener,
+  );
+}
+
+/// A broker whose windows are [Peer]s in [peers], keyed by binding.
+DesktopSessionBroker peerBroker(
+  List<Peer> peers, {
+  Future<Peer> Function(String binding)? create,
+  Future<void> Function()? focusPrimary,
+}) {
+  late DesktopSessionBroker broker;
+  broker = DesktopSessionBroker(
+    createWindow: (binding, server, _) async {
+      final peer =
+          await (create?.call(binding) ?? Future.value(Peer(broker, binding)));
+      peers.add(peer);
+      return peer;
+    },
+    focusPrimary: focusPrimary ?? () async {},
+  );
+  return broker;
+}
+
+class CountingPeer extends Peer {
+  CountingPeer(super.broker, super.id);
+  int prepares = 0;
+  @override
+  Future<bool> prepareClose() async {
+    prepares++;
+    return true;
   }
 }
 
@@ -414,4 +463,255 @@ void main() {
       }
     },
   );
+
+  test('object windows: the same key raises even at 8, distinct keys open, the ninth is refused, server windows are not counted', () async {
+    final (client, _) = await owner();
+    final peers = <Peer>[];
+    final broker = peerBroker(peers);
+    broker.bind(client, 'a', cache: RootCache());
+    await broker.openServer(beta);
+    final server = peers.single;
+    for (var i = 0; i < maxObjectWindows; i++) {
+      expect(
+        await broker.openObject(chat('c$i', server: i.isEven ? alpha : beta)),
+        ObjectWindowOpenResult.opened,
+      );
+    }
+    expect(peers, hasLength(1 + maxObjectWindows));
+    expect(await broker.openObject(chat('c8')), ObjectWindowOpenResult.limit);
+    expect(
+      await broker.openObject(chat('c3', kind: ObjectWindowKind.thread)),
+      ObjectWindowOpenResult.limit,
+      reason: 'the same key of another kind is another object',
+    );
+    expect(peers, hasLength(1 + maxObjectWindows));
+    final third = peers[1 + 3];
+    expect(third.focuses, 1);
+    expect(
+      await broker.openObject(chat('c3', server: beta)),
+      ObjectWindowOpenResult.raised,
+    );
+    expect(third.focuses, 2);
+    expect(peers, hasLength(1 + maxObjectWindows));
+    // The server window keeps its own rule beside beta's object windows.
+    await broker.openServer(beta);
+    expect(server.focuses, 2);
+    expect(peers, hasLength(1 + maxObjectWindows));
+    await broker.dispose();
+    await client.dispose();
+  });
+
+  test('object windows are exempt from the one-window-per-server rule and never switch servers', () async {
+    final (client, _) = await owner();
+    final peers = <Peer>[];
+    final broker = peerBroker(peers);
+    broker.bind(client, 'a', cache: RootCache());
+    await broker.openObject(chat('c1', server: beta));
+    final object = peers.single;
+    // A server window for beta is still created, not the object focused.
+    await broker.openServer(beta);
+    expect(peers, hasLength(2));
+    expect(object.focuses, 1);
+    // Another server window may bind to beta's object's server... until a
+    // real server window holds it (the existing rule).
+    final server = peers.last;
+    await broker.bindServer(server.id, 'b');
+    // An object window stays on its server.
+    await broker.bindServer(object.id, 'b');
+    await broker.bindServer(object.id, null);
+    await expectLater(
+      broker.bindServer(object.id, 'a'),
+      throwsA(isA<RaftApiException>()),
+    );
+    // The primary's own server still focuses the primary, objects aside.
+    await broker.openObject(chat('c2'));
+    var primaryFocus = 0;
+    final second = peerBroker([], focusPrimary: () async => primaryFocus++);
+    second.bind(client, 'a', cache: RootCache());
+    await second.openObject(chat('c3'));
+    await second.openServer(alpha);
+    expect(primaryFocus, 1);
+    await second.dispose();
+    await broker.dispose();
+    await client.dispose();
+  });
+
+  test(
+    'an object open in flight is joined, distinct keys open separately',
+    () async {
+      final (client, _) = await owner();
+      final peers = <Peer>[];
+      final held = Completer<void>();
+      var creates = 0;
+      late DesktopSessionBroker broker;
+      broker = peerBroker(
+        peers,
+        create: (binding) async {
+          creates++;
+          await held.future;
+          return Peer(broker, binding);
+        },
+      );
+      broker.bind(client, 'a', cache: RootCache());
+      final first = broker.openObject(chat('c1'));
+      final joined = broker.openObject(chat('c1'));
+      final other = broker.openObject(chat('c2'));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(creates, 2);
+      held.complete();
+      expect(await Future.wait([first, joined, other]), [
+        ObjectWindowOpenResult.opened,
+        ObjectWindowOpenResult.opened,
+        ObjectWindowOpenResult.opened,
+      ]);
+      expect(peers, hasLength(2));
+      expect(peers.first.focuses, 1);
+      // Done: the same key now raises its window.
+      expect(
+        await broker.openObject(chat('c1')),
+        ObjectWindowOpenResult.raised,
+      );
+      await broker.dispose();
+      await client.dispose();
+    },
+  );
+
+  test('object windows: sign-out closes them, exit prepares them, closed ones are reconciled', () async {
+    final (client, _) = await owner();
+    final peers = <Peer>[];
+    late DesktopSessionBroker broker;
+    broker = peerBroker(
+      peers,
+      create: (binding) async => CountingPeer(broker, binding),
+    );
+    var mainPrepared = 0;
+    void bind() => broker.bind(
+      client,
+      'a',
+      cache: RootCache(),
+      prepareClose: () async {
+        mainPrepared++;
+        return true;
+      },
+    );
+    bind();
+    await broker.openServer(beta);
+    await broker.openObject(chat('c1'));
+    await broker.openObject(chat('c2', server: beta));
+    expect(await broker.prepareExit(), isTrue);
+    expect(peers.map((p) => (p as CountingPeer).prepares), [1, 1, 1]);
+    expect(mainPrepared, 1);
+    // During an accepted exit no object window opens.
+    expect(
+      await broker.openObject(chat('c3')),
+      ObjectWindowOpenResult.disabled,
+    );
+    broker.cancelClose();
+    await Future<void>.delayed(Duration.zero);
+    // The native window of c1 is gone: its key opens a new window.
+    broker.removeClosed({peers[0].id, peers[2].id});
+    expect(await broker.openObject(chat('c1')), ObjectWindowOpenResult.opened);
+    expect(peers, hasLength(4));
+    expect(
+      await broker.openObject(chat('c2', server: beta)),
+      ObjectWindowOpenResult.raised,
+    );
+    // Sign-out closes the server and every object window.
+    broker.bind(null, null);
+    await Future<void>.delayed(Duration.zero);
+    expect(peers.map((p) => p.closes), [1, 0, 1, 1]);
+    expect(
+      await broker.openObject(chat('c1')),
+      ObjectWindowOpenResult.disabled,
+    );
+    await broker.dispose();
+    await client.dispose();
+  });
+
+  test('a foreign, bare or remote location or a stale slug never opens an object window', () async {
+    final (client, _) = await owner();
+    final peers = <Peer>[];
+    final broker = peerBroker(peers);
+    broker.bind(client, 'a', cache: RootCache());
+    for (final location in [
+      Uri(path: '/s/beta/channel/c1'),
+      Uri(path: '/s/alpha'),
+      Uri.parse('https://example.invalid/s/alpha/channel/c1'),
+      Uri.parse('/s/alpha/channel/c1#x'),
+      Uri(path: '/s/alpha/../beta/channel/c1'),
+    ]) {
+      final request = ObjectWindowRequest(
+        serverId: 'a',
+        slug: 'alpha',
+        kind: ObjectWindowKind.chat,
+        key: 'c1',
+        location: location,
+      );
+      expect(
+        await broker.openObject(request),
+        ObjectWindowOpenResult.failed,
+        reason: '$location',
+      );
+    }
+    // A slug the account's server no longer has is refused before creation.
+    expect(
+      await broker.openObject(
+        ObjectWindowRequest(
+          serverId: 'a',
+          slug: 'renamed',
+          kind: ObjectWindowKind.chat,
+          key: 'c1',
+          location: Uri(path: '/s/renamed/channel/c1'),
+        ),
+      ),
+      ObjectWindowOpenResult.failed,
+    );
+    expect(peers, isEmpty);
+    await broker.dispose();
+    await client.dispose();
+  });
+
+  test('an object window navigates main through the bound hook, and opening in main closes it after', () async {
+    final (client, _) = await owner();
+    final peers = <Peer>[];
+    final events = <String>[];
+    final broker = peerBroker(
+      peers,
+      focusPrimary: () async => events.add('focus main'),
+    );
+    broker.bind(client, 'a', cache: RootCache());
+    await broker.openServer(beta);
+    await broker.openObject(chat('c1'));
+    final (server, object) = (peers.first, peers.last);
+    final target = Uri(path: '/s/beta/channel/c9');
+    // No hook bound: refused, the window stays.
+    await expectLater(
+      broker.navigateMain(object.id, target, close: true),
+      throwsA(isA<StateError>()),
+    );
+    broker.bindNavigation((location) async => events.add('navigate $location'));
+    await broker.navigateMain(object.id, target);
+    expect(events, ['navigate /s/beta/channel/c9', 'focus main']);
+    expect(object.closes, 0);
+    await broker.navigateMain(object.id, target, close: true);
+    await Future<void>.delayed(Duration.zero);
+    expect(events.skip(2), ['navigate /s/beta/channel/c9', 'focus main']);
+    expect(object.closes, 1);
+    expect(await broker.openObject(chat('c1')), ObjectWindowOpenResult.opened);
+    // Only object windows, only local workspace locations.
+    await expectLater(
+      broker.navigateMain(server.id, target),
+      throwsA(isA<FormatException>()),
+    );
+    await expectLater(
+      broker.navigateMain(
+        peers.last.id,
+        Uri.parse('https://example.invalid/s/beta'),
+      ),
+      throwsA(isA<FormatException>()),
+    );
+    expect(events, hasLength(4));
+    await broker.dispose();
+    await client.dispose();
+  });
 }
