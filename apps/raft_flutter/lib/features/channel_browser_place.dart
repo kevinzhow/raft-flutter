@@ -156,7 +156,13 @@ class ChannelBrowserPlace extends StatelessWidget {
                     child: TickerMode(
                       enabled: !browserInFront,
                       child: ArtifactWorkspaceViewer(
-                        key: ValueKey(artifact.target),
+                        // Not the version: a version picked in the viewer
+                        // comes back as its target without a remount.
+                        key: ValueKey((
+                          artifact.target.id,
+                          artifact.target.commentId,
+                          artifact.target.reviewId,
+                        )),
                         session: ArtifactSession.of(workspace),
                         target: artifact.target,
                         seed: artifact.seed,
@@ -168,6 +174,11 @@ class ChannelBrowserPlace extends StatelessWidget {
                           conversation,
                           artifact.target,
                           title,
+                        ),
+                        onVersionPicked: (version) => artifacts.setVersion(
+                          conversation,
+                          artifact.target,
+                          version,
                         ),
                         headerLeading: browser == null
                             ? null

@@ -89,6 +89,7 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
     this.wrapHeader,
     this.headerActions = const [],
     this.onShownTitle,
+    this.onVersionPicked,
     this.columnMargin,
     this.onDeleted,
     this.webViewBuilder,
@@ -113,6 +114,11 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
   final Widget Function(BuildContext, Widget)? wrapHeader;
   final List<Widget> headerActions;
   final ValueChanged<String>? onShownTitle;
+
+  /// The reader picked another version and it is shown: its number when
+  /// pinned, null for the latest (Web writes `?version=`). A host that keeps
+  /// the target passes it back as [target] without remounting the viewer.
+  final ValueChanged<int?>? onVersionPicked;
 
   /// The host column's header inset, inherited by the Viewer on Web.
   final double? columnMargin;
@@ -565,7 +571,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// Reads the viewer for [version] (null: the latest). While another
   /// version is shown, it stays until the answer comes; a failed switch keeps
   /// it with a notice (Web `useArtifactViewer`).
-  Future<void> _load(int? version) async {
+  Future<void> _load(int? version, {bool picked = false}) async {
     final mine = ++ticket;
     if (data != null) {
       if (panel == _Panel.comments && _commentsIntent?.filePath != null) {
@@ -600,6 +606,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         }
       });
       if (result != null) widget.onShownTitle?.call(result.card.title);
+      if (result != null && picked) widget.onVersionPicked?.call(pinned);
     } catch (_) {
       if (!current || mine != ticket) return;
       setState(() {
@@ -616,7 +623,22 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   void _pick(int? version) {
     pinned = version;
-    unawaited(_load(version));
+    unawaited(_load(version, picked: true));
+  }
+
+  @override
+  void didUpdateWidget(ArtifactWorkspaceViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The same Artifact retargeted by its host to a version this viewer
+    // does not show (a host that echoes [onVersionPicked] back is already
+    // there).
+    final target = widget.target;
+    if (target.id == oldWidget.target.id &&
+        target.version != oldWidget.target.version &&
+        target.version != pinned) {
+      pinned = target.version;
+      unawaited(_load(target.version));
+    }
   }
 
   /// Whether a newer version is out (Web `useArtifactNewerVersion`: a poll

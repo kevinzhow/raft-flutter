@@ -83,6 +83,32 @@ class ChannelArtifactPlace extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The viewer beside [channel] now shows [target]'s Artifact at [version]
+  /// (null: the latest), picked in the viewer (Web writes `?version=`). The
+  /// place keeps its position and opener.
+  void setVersion(String channel, ArtifactLinkTarget target, int? version) {
+    final artifact = _open[channel];
+    if (artifact == null ||
+        artifact.target != target ||
+        artifact.target.version == version) {
+      return;
+    }
+    _open[channel] = (
+      target: target.commentId == null && target.reviewId == null
+          ? ArtifactLinkTarget(target.id, version)
+          : ArtifactLinkTarget.activity(
+              target.id,
+              version,
+              commentId: target.commentId,
+              reviewId: target.reviewId,
+            ),
+      seed: artifact.seed,
+      title: artifact.title,
+      openedAt: artifact.openedAt,
+    );
+    notifyListeners();
+  }
+
   void close(String channel) {
     if (_open.remove(channel) == null) return;
     final focus = _opener.remove(channel);
