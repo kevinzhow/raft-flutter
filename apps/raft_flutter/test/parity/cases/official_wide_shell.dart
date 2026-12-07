@@ -185,6 +185,7 @@ ScreenRoute _routes(ParityContext ctx) {
   };
   final channelPath = RegExp(r'^/channels/([^/]+)$');
   final messagesPath = RegExp(r'^/messages/channel/([^/]+)$');
+  final contextPath = RegExp(r'^/messages/context/([^/]+)$');
   return (method, path, query) {
     if (method != 'GET') return null;
     if (path == '/channels') return channelRows.values.toList();
@@ -207,6 +208,22 @@ ScreenRoute _routes(ParityContext ctx) {
         'unreadCount': 0,
         'firstUnreadMessageId': null,
       };
+    }
+    // GET /messages/context/:id (before 0, after 0): the message itself. The
+    // thread panel reads its parent here; the server holds the same rows
+    // GET /messages/channel/:id serves.
+    if (contextPath.firstMatch(path)?[1] case final id?) {
+      for (final MapEntry(key: channelId, value: rows)
+          in conversations.entries) {
+        for (final message in (rows as List).cast<Map>()) {
+          if (message['id'] == id) {
+            return {
+              'messages': [messageRow(message, channelId as String)],
+            };
+          }
+        }
+      }
+      return null;
     }
     if (messagesPath.firstMatch(path)?[1] case final id?) {
       return {
