@@ -900,11 +900,13 @@ void registerCloseDialogTests(TestPart part) {
             appUpdateReviewRoute(
               context,
               builder: (_) => AppUpdateReviewDialog(
-                review: review,
+                content: AppUpdateReviewContent(
+                  review: review,
+                  approval: const AppUpdateIdle(),
+                ),
                 appName: 'Garden',
                 developer: 'Labs',
                 groupLabel: (group) => group,
-                approval: const AppUpdateIdle(),
                 onApprove: () {},
                 onClose: () => unawaited(navigator.maybePop()),
               ),

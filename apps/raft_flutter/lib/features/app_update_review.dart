@@ -271,6 +271,17 @@ final class AppUpdateRefused extends AppUpdateApproval {
   final String message;
 }
 
+/// Everything the review draws, as one value: the update that waits for an
+/// admin and where its Approve update is. The review is a route of its own,
+/// so its host publishes this and the route follows it; the two are read from
+/// the same moment or not at all.
+class AppUpdateReviewContent {
+  const AppUpdateReviewContent({required this.review, required this.approval});
+
+  final AppUpdateReview review;
+  final AppUpdateApproval approval;
+}
+
 /// "Review {app}'s update" (Web AppUpdateReviewDialog), opened by Review
 /// update on the installed detail's banner: a section per kind of change the
 /// update has, then Not now and Approve update, which approves exactly what
@@ -296,28 +307,29 @@ RaftPresentedRoute<void> appUpdateReviewRoute(
 class AppUpdateReviewDialog extends StatelessWidget {
   const AppUpdateReviewDialog({
     super.key,
-    required this.review,
+    required this.content,
     required this.appName,
     required this.developer,
     required this.groupLabel,
-    required this.approval,
     required this.onApprove,
     required this.onClose,
   });
 
-  final AppUpdateReview review;
+  /// The update and its approval as the host last published them: the review
+  /// is what this says, and nothing else.
+  final AppUpdateReviewContent content;
   final String appName;
 
   /// Who the update is from; empty when the app names nobody.
   final String developer;
   final String Function(String group) groupLabel;
-  final AppUpdateApproval approval;
   final VoidCallback onApprove, onClose;
 
   @override
   Widget build(BuildContext context) {
     final tokens = RaftTokens.of(context);
     String tr(String text) => raftText(context, text);
+    final approval = content.approval;
     final approving = approval is AppUpdateApproving;
     final approve = RaftButton(
       key: const ValueKey('app-update-review-approve'),
@@ -364,7 +376,7 @@ class AppUpdateReviewDialog extends StatelessWidget {
                   ),
                 ),
               AppUpdateReviewSections(
-                review: review,
+                review: content.review,
                 appName: appName,
                 groupLabel: groupLabel,
                 style: tokens.scale(RaftTypeScale.callout),

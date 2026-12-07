@@ -9,6 +9,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/app_install_expectation.dart';
@@ -612,6 +613,39 @@ void main() {
     expect(_dialog, findsNothing);
     expect(_reviewButton, findsOneWidget, reason: 'it can be opened again');
     expect(client.approvals, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a review closed with Escape leaves the page reading its '
+      'permissions', (tester) async {
+    final errors = <String?>[];
+    final client = await _mount(
+      tester,
+      () => _state(),
+      errors: errors,
+      size: const Size(390, 844),
+    );
+    await _openReview(tester);
+    // Escape closes the review, and on a phone the sheet slides out over
+    // 180ms. Something rebuilds it on its way out, as the keyboard going away
+    // or a focus change does.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 100);
+    await tester.pumpAndSettle();
+    expect(_dialog, findsNothing);
+    errors.clear();
+    // The card buttons' change reads the installation again.
+    client.reload.value++;
+    await tester.pumpAndSettle();
+    expect(
+      errors.nonNulls,
+      isEmpty,
+      reason: 'the read after the closed review says nothing failed',
+    );
+    expect(_reviewButton, findsOneWidget, reason: 'the update still waits');
+    await _openReview(tester);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

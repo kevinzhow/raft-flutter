@@ -73,12 +73,18 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   bool textConsent = false;
   bool loading = true;
 
+  /// Everything the open review draws, published as one value: the update
+  /// that waits for an admin and the approval state it shows, null when
+  /// nothing waits. The review is a route of its own, so this page's
+  /// setState does not reach it; it listens here instead and stops when it
+  /// unmounts, so a review on its way out leaves nothing of itself behind.
+  final _review = ValueNotifier<AppUpdateReviewContent?>(null);
+
   /// What waits for an admin in [state], read again with every read of the
   /// installation; null when nothing does.
-  AppUpdateReview? review;
+  AppUpdateReview? get review => _review.value?.review;
 
-  /// Where Approve update is. The review is a route of its own, so a change
-  /// here has to repaint it. It belongs to the attempt that started it, not
+  /// Where Approve update is. It belongs to the attempt that started it, not
   /// to whatever review is on screen, and so outlives the review's route: a
   /// read that takes the review away mid-flight must not let a second
   /// approval out (#820).
@@ -104,10 +110,8 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
       ? approval
       : const AppUpdateIdle();
 
-  /// The open review's route and the call that repaints its content, both
-  /// null while it is closed.
+  /// The open review's route, null while it is closed.
   RaftPresentedRoute<void>? _reviewRoute;
-  VoidCallback? _repaintReview;
 
   /// Only the latest read lands (Web `readSeq`): one from before an approval
   /// must not bring its update back.
@@ -129,7 +133,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
         readPageSnapshot(widget.controller, _snapshotKey)?['textConsent'] ==
         true;
     loading = state == null;
-    review = _readReview();
+    _showReview(_readReview());
     load();
   }
 
@@ -143,6 +147,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   void dispose() {
     // This page is going away: its review goes with it and never writes.
     _closeReview(deferred: true);
+    _review.dispose();
     super.dispose();
   }
 
@@ -162,22 +167,27 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
           );
   }
 
-  /// Reads [state] again into [review], then tells an open review: it shows
-  /// what the last read said, and closes when nothing waits for an admin any
-  /// more (Web unmounts the dialog with the banner that owns it).
+  /// Publishes what the review draws, for an open one and for the next. The
+  /// only writer of [_review]: called for every change the review shows, the
+  /// update itself, the approval, and which open owns it.
+  void _showReview(AppUpdateReview? waiting) => _review.value = waiting == null
+      ? null
+      : AppUpdateReviewContent(review: waiting, approval: _shownApproval);
+
+  /// Reads [state] again into [review]: an open review shows what the last
+  /// read said, and closes when nothing waits for an admin any more (Web
+  /// unmounts the dialog with the banner that owns it).
   void _acceptReview() {
-    review = _readReview();
-    if (review == null) {
-      _closeReview();
-    } else {
-      _repaintReview?.call();
-    }
+    _showReview(_readReview());
+    if (review == null) _closeReview();
   }
 
   void _setApproval(AppUpdateApproval next) {
     if (!mounted) return;
-    setState(() => approval = next);
-    _repaintReview?.call();
+    setState(() {
+      approval = next;
+      _showReview(review);
+    });
   }
 
   /// Takes the review away. [deferred] only while this page is being torn
@@ -187,7 +197,6 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   void _closeReview({bool deferred = false}) {
     final route = _reviewRoute;
     _reviewRoute = null;
-    _repaintReview = null;
     if (route == null) return;
     void remove() {
       if (route.isActive) route.navigator?.removeRoute(route);
@@ -206,25 +215,25 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
     if (_reviewRoute != null || review == null) return;
     final identity = pageIdentity(widget.controller);
     _reviewOpens++;
+    // A refusal belongs to the open that asked for it, so this open starts
+    // with what it owns and nothing an earlier one left.
+    _showReview(review);
     final route = appUpdateReviewRoute(
       context,
-      builder: (_) => StatefulBuilder(
-        builder: (modal, repaint) {
-          // A route of its own: this page's setState does not reach it.
-          _repaintReview = () => repaint(() {});
-          final shown = review;
-          return shown == null
-              ? const SizedBox.shrink()
-              : AppUpdateReviewDialog(
-                  review: shown,
-                  appName: widget.appName,
-                  developer: widget.developer,
-                  groupLabel: widget.groupLabel,
-                  approval: _shownApproval,
-                  onApprove: () => unawaited(_approve()),
-                  onClose: _closeReview,
-                );
-        },
+      // A route of its own: this page's setState does not reach it, so it
+      // reads what the page publishes for as long as it is mounted.
+      builder: (_) => ValueListenableBuilder<AppUpdateReviewContent?>(
+        valueListenable: _review,
+        builder: (_, content, _) => content == null
+            ? const SizedBox.shrink()
+            : AppUpdateReviewDialog(
+                content: content,
+                appName: widget.appName,
+                developer: widget.developer,
+                groupLabel: widget.groupLabel,
+                onApprove: () => unawaited(_approve()),
+                onClose: _closeReview,
+              ),
       ),
     );
     _reviewRoute = route;
@@ -237,10 +246,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
       await Navigator.of(context, rootNavigator: true).push(route);
     } finally {
       widget.controller.removeListener(moved);
-      if (_reviewRoute == route) {
-        _reviewRoute = null;
-        _repaintReview = null;
-      }
+      if (_reviewRoute == route) _reviewRoute = null;
     }
   }
 
