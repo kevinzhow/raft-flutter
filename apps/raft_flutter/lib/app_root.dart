@@ -1021,7 +1021,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         await chooseServer(
           target,
           location: startupServer != null
-              ? Uri(pathSegments: ['', 's', target.string('slug')])
+              ? desktopWindowStart(desktopWindows, target)
               : explicit
               ? requestedLocation
               : storedServerSurface(

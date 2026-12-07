@@ -11,6 +11,7 @@ import 'desktop_windows.dart';
 import 'desktop_cache_scope.dart';
 import '../data/workspace_cache.dart';
 import 'desktop_drafts.dart';
+import 'desktop_object_windows.dart';
 
 const _host = MethodChannel('app.raft/desktop-window');
 
@@ -63,23 +64,15 @@ Future<DesktopWindows?> initializeDesktopWindows(List<String> arguments) async {
     );
     return broker;
   }
-  late final Map value;
+  late final _ChildWindows child;
   try {
-    final decoded = jsonDecode(current.arguments);
-    if (decoded is! Map ||
-        decoded['v'] != 1 ||
-        decoded['binding'] is! String ||
-        decoded['server'] is! String ||
-        decoded['slug'] is! String ||
-        decoded.length != 4) {
-      throw const FormatException();
-    }
-    value = decoded;
+    child = _ChildWindows.of(
+      parseDesktopWindowRoute(jsonDecode(current.arguments)),
+    );
   } catch (_) {
     await _host.invokeMethod<void>('forceClose');
     throw const FormatException('Invalid desktop window route.');
   }
-  final child = _ChildWindows(value['binding'], value['server'], value['slug']);
   try {
     await child.start();
   } catch (_) {
@@ -168,6 +161,18 @@ Future<DesktopWindowPeer> _create(
         case 'bind':
           await broker.bindServer(binding, call.arguments as String?);
           return null;
+        case 'navigateMain':
+        case 'openInMain':
+          final location = call.arguments is String
+              ? Uri.tryParse(call.arguments)
+              : null;
+          if (location == null) throw const FormatException();
+          await broker.navigateMain(
+            binding,
+            location,
+            close: call.method == 'openInMain',
+          );
+          return null;
         case 'open':
           final snapshot = broker.snapshot(binding);
           final serverId = call.arguments;
@@ -210,12 +215,14 @@ Future<DesktopWindowPeer> _create(
     broker.snapshot(binding); // The native check may outlive account authority.
     final window = await WindowController.create(
       WindowConfiguration(
-        arguments: jsonEncode({
-          'v': 1,
-          'binding': binding,
-          'server': server.id,
-          'slug': server.string('slug'),
-        }),
+        arguments: jsonEncode(
+          desktopWindowArguments(
+            binding,
+            server.id,
+            server.string('slug'),
+            broker.objectRoute(binding),
+          ),
+        ),
       ),
     );
     return _NativePeer(window, channel, ready.future);
@@ -308,12 +315,28 @@ class _NativePeer implements DesktopWindowPeer {
       .timeout(const Duration(seconds: 3));
 }
 
+/// A child engine for [arguments] (desktopWindowArguments) without its
+/// native start, so tests can drive its paired channel calls.
+@visibleForTesting
+DesktopWindows debugDesktopChildWindows(String arguments) =>
+    _ChildWindows.of(parseDesktopWindowRoute(jsonDecode(arguments)));
+
 class _ChildWindows implements DesktopWindows, SharedSessionAuthority {
   _ChildWindows(this.binding, this.serverId, this.slug)
     : channel = WindowMethodChannel(
         'app.raft/session/$binding',
         mode: ChannelMode.bidirectional,
       );
+
+  factory _ChildWindows.of(DesktopWindowRoute route) => switch (route.object) {
+    final object? => _ObjectChildWindows(
+      route.binding,
+      route.server,
+      route.slug,
+      object,
+    ),
+    null => _ChildWindows(route.binding, route.server, route.slug),
+  };
   final String binding, serverId, slug;
   final WindowMethodChannel channel;
   final _changes = StreamController<SharedSessionSnapshot?>.broadcast();
@@ -548,5 +571,42 @@ class _ChildWindows implements DesktopWindows, SharedSessionAuthority {
     await _revoke();
     await channel.setMethodCallHandler(null);
     await _changes.close();
+  }
+}
+
+/// An object window: opens at its object, stays on its server, and sends
+/// main-window navigation to the primary over its paired channel.
+class _ObjectChildWindows extends _ChildWindows implements DesktopObjectWindow {
+  _ObjectChildWindows(super.binding, super.serverId, super.slug, this.object);
+
+  @override
+  final ObjectWindowRoute object;
+
+  @override
+  Uri get initialLocation => object.location;
+
+  @override
+  Future<void> selectServer(String serverId) async {
+    if (serverId != this.serverId) throw const RaftApiException.staleScope();
+    await super.selectServer(serverId);
+  }
+
+  @override
+  Future<void> navigateMain(Uri location) async {
+    if (!isServerLocation(location)) throw const FormatException();
+    await _invoke<void>('navigateMain', '$location');
+  }
+
+  @override
+  Future<bool> openInMain(Uri location) async {
+    if (!isServerLocation(location)) throw const FormatException();
+    if (!await prepareExit()) return false;
+    try {
+      await _invoke<void>('openInMain', '$location');
+    } catch (_) {
+      cancelClose();
+      rethrow;
+    }
+    return true;
   }
 }

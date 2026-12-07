@@ -14,6 +14,7 @@ import '../features/human_login_scope.dart';
 import 'app_update.dart';
 import 'display_folds.dart';
 import 'local_network_access.dart';
+import 'desktop_object_windows.dart';
 import 'desktop_windows.dart';
 
 /// Stable application services. Account and server state have their own owners.
@@ -82,6 +83,7 @@ class AppServicesHost extends StatefulWidget {
     this.onLogout,
     this.cache,
     this.navigatorKey,
+    this.onNavigate,
     required this.child,
   });
   final AppServices services;
@@ -93,6 +95,10 @@ class AppServicesHost extends StatefulWidget {
   final Future<void> Function()? onLogout;
   final WorkspaceCache? cache;
   final GlobalKey<NavigatorState>? navigatorKey;
+
+  /// Shows a location in this (the main) window when an object window asks
+  /// (desktop_object_windows.dart). Without it those requests are refused.
+  final Future<void> Function(Uri location)? onNavigate;
   final Widget child;
 
   @override
@@ -134,14 +140,20 @@ class _AppServicesHostState extends State<AppServicesHost>
     _retired.remove(widget.services.appUpdate);
   }
 
-  void _bindWindows() => widget.services.desktopWindows?.bind(
-    widget.session?.$1,
-    widget.session?.$2?.server?.id,
-    onLogout: widget.onLogout,
-    cache: widget.cache,
-    prepareClose: _prepareClose,
-    cancelClose: _cancelClose,
-  );
+  void _bindWindows() {
+    final windows = widget.services.desktopWindows;
+    windows?.bind(
+      widget.session?.$1,
+      widget.session?.$2?.server?.id,
+      onLogout: widget.onLogout,
+      cache: widget.cache,
+      prepareClose: _prepareClose,
+      cancelClose: _cancelClose,
+    );
+    if (windows case final DesktopObjectWindowHost host) {
+      host.bindNavigation(widget.onNavigate);
+    }
+  }
 
   Future<bool> _prepareClose() {
     final existing = _preparingClose;

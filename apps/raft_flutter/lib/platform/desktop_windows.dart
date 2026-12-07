@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:raft_client/raft_client.dart';
 
 import '../data/workspace_cache.dart';
 import 'desktop_drafts.dart';
 import 'desktop_cache_scope.dart';
+import 'desktop_object_windows.dart';
 
 /// The existing live window was focused; no workspace selection occurred.
 class DesktopWindowAlreadyOpen implements Exception {
@@ -54,9 +56,21 @@ typedef DesktopWindowFactory = Future<DesktopWindowPeer> Function(
   DesktopSessionBroker broker,
 );
 
+/// Where a child engine opens on [server]: an object window at its object,
+/// a server window at the server root.
+Uri desktopWindowStart(DesktopWindows? windows, RaftRecord server) {
+  final slug = server.string('slug');
+  return switch (windows) {
+    DesktopObjectWindow(:final object) when object.within(slug) =>
+      object.location,
+    _ => Uri(pathSegments: ['', 's', slug]),
+  };
+}
+
 /// Sole session owner, living in the primary engine. Window bindings are
 /// minted before creation; every native pair is bound to this login epoch.
-class DesktopSessionBroker implements DesktopWindows {
+/// Object windows (desktop_object_windows.dart) live in the same bindings.
+class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
   DesktopSessionBroker({
     required this.createWindow,
     required this.focusPrimary,
@@ -76,6 +90,8 @@ class DesktopSessionBroker implements DesktopWindows {
   final _cacheRemovals = <String, Completer<void>>{};
   final Map<String, _WindowBinding> _windows = {};
   final Map<String, Future<void>> _opening = {};
+  final _objectOpening = <(String, ObjectWindowKind, String), _ObjectOpen>{};
+  Future<void> Function(Uri location)? _onNavigate;
   RaftClient? _client;
   String? _principal, _server;
   int? _authentication;
@@ -387,6 +403,13 @@ class DesktopSessionBroker implements DesktopWindows {
 
   Future<void> bindServer(String binding, String? serverId) async {
     final before = snapshot(binding), entry = _windows[binding]!;
+    if (entry.object != null) {
+      // An object window never switches servers.
+      if (serverId != null && serverId != entry.server) {
+        throw const RaftApiException.staleScope();
+      }
+      return;
+    }
     final sequence = ++entry.sequence;
     if (serverId == null) {
       entry.server = null;
@@ -399,7 +422,9 @@ class DesktopSessionBroker implements DesktopWindows {
       throw const RaftApiException.staleScope();
     }
     for (final other in _windows.values) {
-      if (!identical(entry, other) && other.server == serverId) {
+      if (!identical(entry, other) &&
+          other.object == null &&
+          other.server == serverId) {
         final peer = other.peer;
         if (peer == null) throw const RaftApiException.staleScope();
         await peer.focus();
@@ -449,7 +474,11 @@ class DesktopSessionBroker implements DesktopWindows {
       return;
     }
     for (final entry in _windows.entries.toList()) {
-      if (entry.value.server != serverId || entry.value.peer == null) continue;
+      if (entry.value.object != null ||
+          entry.value.server != serverId ||
+          entry.value.peer == null) {
+        continue;
+      }
       try {
         await entry.value.peer?.focus();
         return;
@@ -457,15 +486,30 @@ class DesktopSessionBroker implements DesktopWindows {
         remove(entry.key);
       }
     }
+    await _spawn(client, epoch, candidates.first, requested);
+  }
+
+  /// Creates a native window for [server]; it is focused once it is current.
+  Future<void> _spawn(
+    RaftClient client,
+    int epoch,
+    RaftRecord server,
+    bool Function() requested, {
+    ObjectWindowRoute? object,
+    WeakReference<FocusNode>? opener,
+  }) async {
+    final serverId = server.id;
     final nonce = List.generate(
       4,
       (_) => _entropy.nextInt(1 << 32).toRadixString(16).padLeft(8, '0'),
     ).join();
     final binding = '${_epoch}_$nonce';
-    final entry = _WindowBinding(epoch, serverId);
+    final entry = _WindowBinding(epoch, serverId)
+      ..object = object
+      ..opener = opener;
     _windows[binding] = entry;
     try {
-      final peer = await createWindow(binding, candidates.first, this);
+      final peer = await createWindow(binding, server, this);
       entry.peer = peer;
       if ((!_current(client, epoch) || !requested()) ||
           !identical(_windows[binding], entry)) {
@@ -491,6 +535,119 @@ class DesktopSessionBroker implements DesktopWindows {
       remove(binding);
       rethrow;
     }
+  }
+
+  @override
+  void bindNavigation(Future<void> Function(Uri location)? onNavigate) =>
+      _onNavigate = onNavigate;
+
+  /// The object a binding shows, for its v2 window arguments.
+  ObjectWindowRoute? objectRoute(String binding) => _windows[binding]?.object;
+
+  @override
+  Future<ObjectWindowOpenResult> openObject(ObjectWindowRequest request) async {
+    if (!request.route.within(request.slug)) {
+      return ObjectWindowOpenResult.failed;
+    }
+    final client = _client, epoch = _epoch;
+    if (client == null || _exit != null || !_current(client, epoch)) {
+      return ObjectWindowOpenResult.disabled;
+    }
+    final id = request.identity;
+    final opener = switch (request.opener) {
+      final node? => WeakReference(node),
+      null => null,
+    };
+    // The latest opener gets focus back (Web openedFrom on raise).
+    final shown = _windows.entries.where((e) => e.value.shows(id)).toList();
+    for (final entry in shown) {
+      entry.value.opener = opener ?? entry.value.opener;
+    }
+    if (_objectOpening[id] case final pending?) {
+      pending.opener = opener ?? pending.opener;
+      return pending.result;
+    }
+    for (final MapEntry(key: binding, value: entry) in shown) {
+      try {
+        await entry.peer!.focus();
+        return ObjectWindowOpenResult.raised;
+      } catch (_) {
+        remove(binding); // A dead engine is replaced.
+      }
+    }
+    if (_exit != null || !_current(client, epoch)) {
+      return ObjectWindowOpenResult.disabled;
+    }
+    if (_objectOpening[id] case final pending?) {
+      pending.opener = opener ?? pending.opener;
+      return pending.result;
+    }
+    final open = {
+      for (final entry in _windows.values)
+        if (entry.object case final object?)
+          (entry.server, object.kind, object.key),
+      ..._objectOpening.keys,
+    };
+    if (open.length >= maxObjectWindows) return ObjectWindowOpenResult.limit;
+    final pending = _objectOpening[id] = _ObjectOpen(opener);
+    pending.result = _openObject(client, request, pending).whenComplete(() {
+      if (identical(_objectOpening[id], pending)) _objectOpening.remove(id);
+    });
+    return pending.result;
+  }
+
+  Future<ObjectWindowOpenResult> _openObject(
+    RaftClient client,
+    ObjectWindowRequest request,
+    _ObjectOpen open,
+  ) async {
+    final epoch = _epoch;
+    if (!_drafts.available) return ObjectWindowOpenResult.disabled;
+    try {
+      final servers = await client.accountServers();
+      if (_exit != null || !_current(client, epoch)) {
+        return ObjectWindowOpenResult.failed;
+      }
+      final server = servers.where((s) => s.id == request.serverId).firstOrNull;
+      if (server == null || server.string('slug') != request.slug) {
+        return ObjectWindowOpenResult.failed;
+      }
+      await _spawn(
+        client,
+        epoch,
+        server,
+        () => true,
+        object: request.route,
+        opener: open.opener,
+      );
+      return ObjectWindowOpenResult.opened;
+    } catch (_) {
+      return ObjectWindowOpenResult.failed;
+    }
+  }
+
+  /// An object window asks the main window to show [location] and come
+  /// forward; with [close] the window (already saved) closes afterwards.
+  Future<void> navigateMain(
+    String binding,
+    Uri location, {
+    bool close = false,
+  }) async {
+    snapshot(binding);
+    final entry = _windows[binding]!;
+    if (entry.object == null || !isServerLocation(location)) {
+      throw const FormatException();
+    }
+    final navigate = _onNavigate;
+    if (navigate == null) {
+      throw StateError('Main window navigation is unavailable.');
+    }
+    await navigate(location);
+    if (!identical(_windows[binding], entry)) {
+      throw const RaftApiException.staleScope();
+    }
+    await focusPrimary();
+    if (close) remove(binding);
   }
 
   bool _current(RaftClient client, int epoch) =>
@@ -542,6 +699,7 @@ class DesktopSessionBroker implements DesktopWindows {
   void remove(String binding) {
     final entry = _windows.remove(binding);
     if (entry == null) return;
+    returnObjectWindowFocus(entry.opener);
     final peer = entry.peer, cache = entry.cache;
     if (peer == null && cache != null) {
       unawaited(
@@ -565,6 +723,7 @@ class DesktopSessionBroker implements DesktopWindows {
       if (peer != null && !liveIds.contains(peer.id)) {
         final cache = entry.value.cache;
         _windows.remove(entry.key);
+        returnObjectWindowFocus(entry.value.opener);
         if (cache != null) {
           unawaited(
             cache.then<void>(
@@ -594,6 +753,7 @@ class DesktopSessionBroker implements DesktopWindows {
     _exit = null;
     _retiredDrafts = Future.wait([_retiredDrafts, _drafts.retire()]);
     _epoch++;
+    _objectOpening.clear();
     _revision = _credentialRevision = 0;
     _client = null;
     _onLogout = null;
@@ -623,10 +783,24 @@ class _DesktopExitAttempt {
   bool cancelled = false;
 }
 
+class _ObjectOpen {
+  _ObjectOpen(this.opener);
+  WeakReference<FocusNode>? opener;
+  late final Future<ObjectWindowOpenResult> result;
+}
+
 class _WindowBinding {
   _WindowBinding(this.epoch, this.server);
   final int epoch;
   String? server;
+
+  /// Set for an object window, whose [server] never changes.
+  ObjectWindowRoute? object;
+  WeakReference<FocusNode>? opener;
+  bool shows((String, ObjectWindowKind, String) id) => switch (object) {
+    final object? => (server, object.kind, object.key) == id,
+    null => false,
+  };
   DesktopWindowPeer? peer;
   int sequence = 0;
   Future<DesktopOwnedCache>? cache;

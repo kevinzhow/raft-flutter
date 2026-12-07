@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/platform/desktop_object_windows.dart';
 import 'package:raft_flutter/platform/desktop_windows.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_cache.dart';
@@ -29,6 +30,44 @@ class StartupWindow extends WindowsFixture {
   }) {
     if (serverId != null) resolved = true;
   }
+}
+
+/// A child engine started for an object of server b (beta).
+class ObjectStartupWindow extends WindowsFixture
+    implements DesktopObjectWindow {
+  ObjectStartupWindow(String location)
+    : object = ObjectWindowRoute(
+        kind: ObjectWindowKind.chat,
+        key: 'cb',
+        location: Uri.parse(location),
+      );
+  @override
+  final ObjectWindowRoute object;
+  bool resolved = false;
+  @override
+  bool get isChild => true;
+  @override
+  String get navigationNamespace => 'fixture-object';
+  @override
+  String? get startupServerId => resolved ? null : 'b';
+  @override
+  Uri get initialLocation => object.location;
+  @override
+  void bind(
+    RaftClient? client,
+    String? serverId, {
+    Future<void> Function()? onLogout,
+    WorkspaceCache? cache,
+    Future<bool> Function()? prepareClose,
+    void Function()? cancelClose,
+  }) {
+    if (serverId != null) resolved = true;
+  }
+
+  @override
+  Future<void> navigateMain(Uri location) async {}
+  @override
+  Future<bool> openInMain(Uri location) async => false;
 }
 
 void main() {
@@ -110,4 +149,29 @@ void main() {
       expect(primary.disposalCount, 1);
     },
   );
+
+  for (final (location, expected) in [
+    ('/s/beta/channel/cb', '/s/beta/channel/cb'),
+    // Renamed since it opened: its server's root, never another server.
+    ('/s/old-beta/channel/cb', '/s/beta'),
+  ]) {
+    testWidgets(
+      'an object window starts at its object, not its server root ($location)',
+      (t) async {
+        final f = RootFixture();
+        final window = ObjectStartupWindow(location);
+        await f.mount(
+          t,
+          'light',
+          1280,
+          uri: window.initialLocation,
+          desktopWindows: window,
+        );
+        final w = f.workspace(t);
+        expect(w.server!.id, 'b');
+        expect(w.location.uri.path, expected);
+        await f.close(t);
+      },
+    );
+  }
 }
