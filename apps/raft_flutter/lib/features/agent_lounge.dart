@@ -149,6 +149,10 @@ Future<bool> openAgentLounge(
     // The row lives with the workspace's own, joined to its realtime room.
     w.putSharedChannelRow(row);
     w.client.joinChannel(row.id);
+    // A chat window on the agent's DM sends the Lounge to the main window
+    // and keeps its own thread and profile (Web switches the window in
+    // place, replaceChatWindow, which a window here cannot).
+    if (w.navigation.redirectsConversation(row.id)) return true;
     w.closeProfile();
     w.closeThread();
     await w.jumpToMessage(row.id, null);

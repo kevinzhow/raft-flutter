@@ -10,11 +10,14 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/phone_stack.dart' show artifactSlotRemoval;
 import '../data/raft_location.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../platform/app_services.dart';
 import '../platform/desktop_object_windows.dart';
+import 'artifacts/artifact_content_slot.dart' show artifactAddressTarget;
+import 'artifacts/artifact_place.dart' show showArtifactBesideConversation;
 import 'chat_object_window_flag.dart';
 
 /// Web isChatNewWindowClick: Cmd alone on Apple platforms, Ctrl alone
@@ -90,16 +93,50 @@ DesktopObjectWindow? chatObjectWindowOf(BuildContext context) =>
     };
 
 /// A chat window shows its own conversation: a message in it, its threads,
-/// tasks, files and pages. Never a profile (Web opens those in the main
-/// window), another conversation or any other page.
+/// its Tasks and Files cards and its pages. Never a profile (Web opens those
+/// in the main window), another conversation's thread (MessageItem
+/// openThreadFromLink), a task (useOpenTask), an Artifact
+/// (ChatWindowRightColumn has none), another conversation or any other page.
 bool chatObjectWindowShows(ObjectWindowRoute object, RaftLocation next) =>
     (next.route == RaftRoute.channel || next.route == RaftRoute.dm) &&
     next.entityId == object.key &&
-    next.profile == null;
+    next.profile == null &&
+    (next.thread == null || next.thread!.channelId == object.key) &&
+    next.task == null &&
+    next.legacyTask == null &&
+    next.query('artifact') == null &&
+    (next.content == null || next.content!.kind == RaftContentKind.thread);
+
+/// Where the main window shows [next], a place a chat window does not: as it
+/// is, but another conversation's thread or task named on a conversation's
+/// address opens on that conversation (Web navigates to the thread's parent
+/// first), without this conversation's own cards, pages or thread.
+Uri chatObjectWindowMainTarget(WorkspaceController w, RaftLocation next) {
+  final anchor = next.task ?? next.legacyTask ?? next.thread;
+  if ((next.route != RaftRoute.channel && next.route != RaftRoute.dm) ||
+      anchor == null ||
+      anchor.channelId == next.entityId) {
+    return next.uri;
+  }
+  final thread = next.thread?.channelId == anchor.channelId;
+  return RaftLocation.at(
+    serverSlug: next.serverSlug,
+    route: w.dms.any((c) => c.id == anchor.channelId)
+        ? RaftRoute.dm
+        : RaftRoute.channel,
+    entityId: anchor.channelId,
+  ).withQuery({
+    for (final MapEntry(:key, :value) in next.uri.queryParameters.entries)
+      if (!const {'chatTab', 'channelPage', 'thread', 'msg'}.contains(key) ||
+          thread && (key == 'thread' || key == 'msg'))
+        key: value,
+  }).uri;
+}
 
 /// The chat window's rule on [w]'s navigation: a place it does not show
-/// ([chatObjectWindowShows]) goes to the main window, which comes forward,
-/// and this window stays.
+/// ([chatObjectWindowShows]) goes to the main window
+/// ([chatObjectWindowMainTarget]), which comes forward, and this window
+/// stays.
 void bindChatObjectWindowNavigation(
   WorkspaceController w,
   DesktopObjectWindow window,
@@ -108,13 +145,48 @@ void bindChatObjectWindowNavigation(
     if (chatObjectWindowShows(window.object, next)) return false;
     unawaited(
       window
-          .navigateMain(next.uri)
+          .navigateMain(chatObjectWindowMainTarget(w, next))
           .catchError(
             (Object e) => logUserError(e, where: 'object window navigation'),
           ),
     );
     return true;
   };
+}
+
+/// The main window's side of what an object window sends it
+/// (AppServicesHost.onNavigate): [open] shows [location] as a link would,
+/// with two differences. A server this account does not have is refused (an
+/// error: the object window keeps its place and says so) instead of showing
+/// the server list. An Artifact on a conversation's address (`?artifact=`)
+/// opens beside that conversation (Web openArtifactInPlace raises the main
+/// window with it).
+Future<void> showObjectWindowLocation(
+  Uri location, {
+  required WorkspaceController? Function() workspace,
+  required Future<void> Function(Uri location) open,
+}) async {
+  final w = workspace();
+  final slug = location.pathSegments.elementAtOrNull(1);
+  if (w != null &&
+      w.servers.isNotEmpty &&
+      !w.servers.any((s) => s.string('slug') == slug)) {
+    throw StateError('The main window has no server "$slug".');
+  }
+  final at = RaftLocation.fromUri(location);
+  final address = at.query('artifact');
+  final conversation = at.route == RaftRoute.channel || at.route == RaftRoute.dm
+      ? at.entityId
+      : null;
+  final target = address == null || conversation == null
+      ? null
+      : artifactAddressTarget(at, address);
+  if (target == null) return open(location);
+  await open(at.withQuery(artifactSlotRemoval).uri);
+  final shown = workspace();
+  if (shown != null && shown.location.entityId == conversation) {
+    showArtifactBesideConversation(shown, conversation!, target);
+  }
 }
 
 /// Web ChatObjectWindows openInMain: the conversation, with the thread open
@@ -125,7 +197,11 @@ Uri chatObjectWindowMainLocation(
 ) {
   final here = w.location;
   if (!chatObjectWindowShows(object, here)) {
-    return Uri(path: object.location.path);
+    // Under the slug its server has now (a rename since it opened).
+    final path = [...object.location.pathSegments];
+    final slug = w.server?.string('slug') ?? '';
+    if (path.length > 1 && slug.isNotEmpty) path[1] = slug;
+    return Uri(pathSegments: ['', ...path]);
   }
   final thread = here.thread, focused = here.threadFocusedMessageId;
   return Uri(

@@ -3,6 +3,8 @@
 // sidebar, the window's shell, its navigation rule, the main window's
 // navigation hook and the window title.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -91,12 +93,14 @@ typedef Page = (WorkspaceController, MessageAdapter);
 
 /// A desktop WorkspaceView on channel c1 of "demo", with a second channel c2
 /// and a DM d1 in its sidebar, in [windows]. [flag] answers
-/// chat_object_window_v0.
+/// chat_object_window_v0; [seed] runs before the view mounts.
 Future<Page> mountWorkspace(
   WidgetTester t,
   DesktopWindows windows, {
   bool flag = true,
   List<Map<String, dynamic>> agents = const [],
+  Size size = const Size(1280, 800),
+  FutureOr<void> Function(WorkspaceController w, MessageAdapter api)? seed,
 }) async {
   final (w, api) = await pageFixture(t, section: 'chat');
   final c2 = RaftChannel({'id': 'c2', 'name': 'second', 'joined': true});
@@ -133,9 +137,10 @@ Future<Page> mountWorkspace(
       {'key': 'chat_object_window_v0', 'enabled': flag},
     ],
   };
-  t.view.physicalSize = const Size(1280, 800);
+  t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
+  if (seed != null) await t.runAsync(() async => seed(w, api));
   await t.pumpWidget(
     MaterialApp(
       theme: raftTheme().copyWith(platform: defaultTargetPlatform),

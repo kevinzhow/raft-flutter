@@ -274,10 +274,13 @@ bool desktopBrowserAvailable(WorkspaceController w) =>
     ChannelSideFlags.of(w).desktopBrowser;
 
 /// Links in the visible side thread use its parent conversation's preview.
+/// An object window hosts none: its web links open in the system browser
+/// (Web mounts WebLinkRouter in the main layout only).
 String? webPreviewConversationHost(
   WorkspaceController w,
   String conversationId,
 ) {
+  if (w.navigation.objectWindow) return null;
   final channelId = w.channel?.id;
   if (channelId == conversationId) return channelId;
   final thread = w.threadIdentity;

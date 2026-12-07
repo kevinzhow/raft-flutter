@@ -221,18 +221,25 @@ class DesktopNavigationState {
   bool bind(String scope) {
     if (_scope == scope) return false;
     final hadScope = _scope != null;
+    final server = _server;
     _scope = scope;
+    _server = navigation.location.serverSlug;
     if (_standalone) {
       navigation.bind(
         scope,
         RaftLocation.at(serverSlug: '_', route: RaftRoute.home),
       );
-    } else if (hadScope) {
+    } else if (hadScope && server == _server) {
       // Scope loss retires the private detail without erasing a public master.
+      // A switch to another server already shows that server's own location
+      // (a thread or profile it was opened at stays).
       closeTarget();
     }
     return true;
   }
+
+  /// The server [navigation] was on when the scope was last bound.
+  String? _server;
 
   void selectRoute(String route) => navigation.selectSection(route);
   int beginSelection() => navigation.reserve();

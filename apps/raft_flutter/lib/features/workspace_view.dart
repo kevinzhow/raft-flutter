@@ -299,11 +299,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     final channelId = row['channelId'];
     final itemId = taskSurfaceItemId(row);
     if (channelId is! String || itemId is! String || itemId.isEmpty) return;
-    taskSeed = TaskSurfaceSeed(
-      {...row},
-      taskSurfaceAuthority(w, channelId),
-      reload,
-    );
     final legacy = row['isLegacy'] == true;
     // Every entry point opens a task the same way: the Tasks page, a channel's
     // Tasks card (ChannelTasksPanel.tsx:75) and a message's own task list
@@ -318,6 +313,13 @@ class _WorkspaceViewState extends State<WorkspaceView>
       'task': legacy ? null : '$channelId:$itemId',
       if (legacy) 'thread': null,
     });
+    // An object window sends a task to the main window (Web useOpenTask).
+    if (w.navigation.redirects(next)) return;
+    taskSeed = TaskSurfaceSeed(
+      {...row},
+      taskSurfaceAuthority(w, channelId),
+      reload,
+    );
     if (!wide) {
       // The open above clears a profile/legacy thread before the new page.
       // Back must return to that accepted list, not revive a discarded panel.
@@ -366,9 +368,25 @@ class _WorkspaceViewState extends State<WorkspaceView>
     }
   }
 
+  /// The Search page's location, searching [channelId] or for [query].
+  RaftLocation searchLocation({String? channelId, String? query}) {
+    final q = query?.trim() ?? '';
+    return WorkspaceNavigation.locationForSection(
+      w.location.serverSlug,
+      'search',
+    ).withQuery({
+      'channelId': channelId,
+      'defer': channelId == null ? null : '1',
+      'q': channelId == null && q.isNotEmpty ? q : null,
+    });
+  }
+
   void searchThisChannel() {
     final channel = w.channel;
     if (channel == null || !w.can('viewChannel', resource: channel)) return;
+    // A chat window searches in the main window (Web
+    // handleSearchChannelInMain).
+    if (w.navigation.redirects(searchLocation(channelId: channel.id))) return;
     if (wide && w.canVisitSection('search')) {
       quickSwitcher.open(
         context,
@@ -396,12 +414,17 @@ class _WorkspaceViewState extends State<WorkspaceView>
   ]);
   String? mobileRouteAuthority;
 
+  /// Beside memory works in the wide layout class of the main window; a
+  /// chat window neither restores nor writes it (Web useBesideMemory lives
+  /// in MainLayout only).
+  bool get besideMemoryWide =>
+      chatWindow == null && raftLayoutClassOf(context) == RaftLayoutClass.wide;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     w.mobileNavigation = !wide;
-    BesideMemorySync.of(w).wide =
-        raftLayoutClassOf(context) == RaftLayoutClass.wide;
+    BesideMemorySync.of(w).wide = besideMemoryWide;
     w.bindNavigation();
     ensureLayoutLocation();
   }
@@ -878,8 +901,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       _desktopNavigation = null;
       mobileRouteAuthority = null;
       w.mobileNavigation = !wide;
-      BesideMemorySync.of(w).wide =
-          raftLayoutClassOf(context) == RaftLayoutClass.wide;
+      BesideMemorySync.of(w).wide = besideMemoryWide;
       oldWidget.controller.releaseConversationPresentation(this);
       oldWidget.controller.removeListener(syncChannelSearch);
       channelSearchSeed = channelSearchAuthority = null;
@@ -1101,6 +1123,14 @@ class _WorkspaceViewState extends State<WorkspaceView>
       return;
     }
     if (!w.canVisitSection(section)) return;
+    // A chat window sends Search to the main window whole, with what it
+    // searches.
+    if (section == 'search' &&
+        w.navigation.redirects(
+          searchLocation(channelId: searchChannelId, query: searchQuery),
+        )) {
+      return;
+    }
     desktopNavigation.bind(desktopAuthority);
     pendingDesktopSelection = false;
     if (section == 'search') {
@@ -2460,6 +2490,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
 
   void openSearchShortcut() {
     if (!w.canVisitSection('search')) return;
+    // A chat window's Cmd/Ctrl+K acts on the main window (Web dispatcher
+    // global commands).
+    if (w.navigation.redirects(searchLocation())) return;
     // Source routeGlobalSearchShortcut: the Search page is already showing, so
     // focus its field (and select the query) instead of opening another one.
     if (w.section == 'search') {
@@ -3142,6 +3175,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
     onInvite: () => unawaited(inviteFromServerMenu(scope)),
   );
 
+  /// A narrow conversation's Back. A chat window has none (Web ChatPanel
+  /// `onMobileBack={inWindow ? undefined : ...}`): its conversation is all
+  /// it shows. Only a selection there still has its Exit Selection.
+  VoidCallback? get mobileDetailBack =>
+      chatWindow == null || mainSelection.active ? dismissPanel : null;
+
   Widget channelHeader({bool mobile = false}) => NativeChannelWorkingAgents(
     controller: w,
     channelId: w.channel!.id,
@@ -3153,8 +3192,10 @@ class _WorkspaceViewState extends State<WorkspaceView>
       ),
       controller: w,
       channel: w.channel!,
-      onBack: mobile ? dismissPanel : null,
-      backKey: mobile ? const Key('mobile-detail-back') : null,
+      onBack: mobile ? mobileDetailBack : null,
+      backKey: mobile && mobileDetailBack != null
+          ? const Key('mobile-detail-back')
+          : null,
       backLabel: mainSelection.active ? tr('Exit Selection') : tr('Back'),
       onSearch: searchThisChannel,
       onSettings: channelSettings,
@@ -3192,8 +3233,10 @@ class _WorkspaceViewState extends State<WorkspaceView>
         avatarContext: RaftMountedAvatarContext.panelHeader,
       ),
       selectionActive: () => mainSelection.active,
-      onBack: mobile ? dismissPanel : null,
-      backKey: mobile ? const Key('mobile-detail-back') : null,
+      onBack: mobile ? mobileDetailBack : null,
+      backKey: mobile && mobileDetailBack != null
+          ? const Key('mobile-detail-back')
+          : null,
       onSearch: searchThisChannel,
       onSettings: channelSettings,
       trailingActions: [
@@ -3216,11 +3259,13 @@ class _WorkspaceViewState extends State<WorkspaceView>
           title: thread ? tr('Thread') : title,
           height: raftPageHeaderHeight(context),
           mobile: true,
-          backKey: const Key('mobile-detail-back'),
+          backKey: mobileDetailBack != null
+              ? const Key('mobile-detail-back')
+              : null,
           backLabel: thread
               ? (threadSelection.active ? 'Exit Selection' : 'Close Thread')
               : (mainSelection.active ? 'Exit Selection' : 'Back'),
-          onBack: dismissPanel,
+          onBack: mobileDetailBack,
           actions: [
             if (w.section == 'chat' && w.channel != null && !thread)
               RaftIconButton(
@@ -3301,12 +3346,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
       );
 
   /// Opens [c] in a window of its own; focus goes back to [opener] (the
-  /// focus when the row was clicked) when it closes. A click's window that
-  /// can't open leaves [open] (the plain click) to show it here, as Web's
-  /// "disabled" result does.
+  /// focus when the row was clicked) when it closes. A window that can't
+  /// open (a click's or the row menu's) leaves [open] (the plain click) to
+  /// show it here, as Web's "disabled" result does for a click.
   Future<void> openInChatWindow(
     RaftChannel c,
-    Future<void> Function()? open, {
+    Future<void> Function() open, {
     FocusNode? opener,
   }) async {
     final result = await openChatObjectWindow(
@@ -3316,7 +3361,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       opener: opener ?? FocusManager.instance.primaryFocus,
     );
     if (mounted &&
-        open != null &&
         (result == ObjectWindowOpenResult.disabled ||
             result == ObjectWindowOpenResult.failed)) {
       await open();
@@ -3334,11 +3378,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
     final window = inWindow ?? newWindowClick;
     opener ??= FocusManager.instance.primaryFocus;
     Future<void> open(RaftChannel c) => window
-        ? openInChatWindow(
-            c,
-            inWindow == null ? () => chooseChannel(c) : null,
-            opener: opener,
-          )
+        ? openInChatWindow(c, () => chooseChannel(c), opener: opener)
         : chooseChannel(c);
     if (dm != null) {
       await open(dm);

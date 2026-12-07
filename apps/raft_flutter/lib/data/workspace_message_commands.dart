@@ -105,15 +105,20 @@ class WorkspaceThreadCommands {
         )) {
       return;
     }
+    final next = navigate
+        ? m.presentation.location.withQuery({
+            'thread': '$parentChannelId:$parentMessageId',
+            'msg': ?focusedMessageId,
+          })
+        : null;
+    // An object window sends a thread it does not show to the main window
+    // and keeps its own.
+    if (next != null && m.presentation.navigation.redirects(next)) return;
     if (m.state.threadIdentity?.parentMessageId != parentMessageId ||
         m.state.threadIdentity?.parentChannelId != parentChannelId) {
       m.channels.reads.releaseOpenThreadUnread();
     }
-    if (navigate) {
-      final next = m.presentation.location.withQuery({
-        'thread': '$parentChannelId:$parentMessageId',
-        'msg': ?focusedMessageId,
-      });
+    if (next != null) {
       m.presentation.navigation.navigate(
         next,
         kind: m.presentation.location.panelNavigationKindTo(next),
