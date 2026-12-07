@@ -49,6 +49,7 @@ import 'artifact_open_in_browser.dart';
 // The viewer re-exports this below; a "Linked from" document row opens where
 // the viewer itself is, so the state needs the name in scope as well.
 import 'artifact_place.dart' show openWorkspaceArtifact;
+import 'artifact_phone_status_line.dart';
 import 'artifact_presence.dart';
 import 'artifact_recent.dart';
 import 'artifact_review_batch_bar.dart';
@@ -207,6 +208,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   bool confirmingDelete = false;
   bool discussionLanding = false;
 
+  /// The comment the phone status line opened the comments on; it goes when
+  /// they close.
+  String? _statusComment;
+
   /// Asking the server to settle it or take it back to Working: the menu item
   /// waits, so a second press starts nothing (Web `ArtifactSettle.busy`).
   bool settling = false;
@@ -285,6 +290,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         card: widget.seed?.id == shown.id ? widget.seed?.unseen : null,
         openedOn: widget.target.commentId,
       ),
+      openedVersion: shown.version,
     )..addListener(_discussionScopeChanged);
     if (data!.capabilities.comment) review = ArtifactReviewStore(discussion!);
     if (widget.target.commentId != null || widget.target.reviewId != null) {
@@ -407,6 +413,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final fromMore = _commentsIntent?.fromMore ?? false;
     setState(() {
       discussionLanding = false;
+      _statusComment = null;
       panel = _Panel.none;
       _commentsIntent = null;
       report = null;
@@ -443,6 +450,14 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     if (!current || discussion?.current != true || report != null) return;
     if (!_regularCommentsOpen) _toggleComments();
     if (!_commentsInSheet) _focusCommentsEntry();
+  }
+
+  /// The phone status line opens a comment (Web `openStatusTarget`): the
+  /// comments open on its thread.
+  void _showStatusComment(String id) {
+    if (!current || discussion?.current != true) return;
+    _statusComment = id;
+    _openComments(fromMore: false);
   }
 
   void _toggleComments({bool fromMore = false}) {
@@ -2571,7 +2586,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     review: review,
     data: data,
     clock: widget.commentClock,
-    initialComment: discussionLanding ? widget.target.commentId : null,
+    initialComment:
+        _statusComment ?? (discussionLanding ? widget.target.commentId : null),
     filePath: _commentsIntent?.filePath,
     insert: report,
     onClose: onClose,
@@ -2657,6 +2673,21 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             ),
           ),
         ),
+        // Web ArtifactSurface: the phone page's foot (`talkBar`), where Web's
+        // talk bar is; this app has none, so the line stands alone there.
+        if (draftReview != null &&
+            widget.page &&
+            !switching &&
+            !data.card.fromAnotherServer &&
+            _canComment(data) &&
+            RaftAdaptiveWorkspace.compactOf(context))
+          ArtifactPhoneStatusBar(
+            store: discussion!,
+            review: draftReview,
+            data: data,
+            onShowComment: _showStatusComment,
+            onOpenVersions: () => setState(() => panel = _Panel.versions),
+          ),
       ],
     );
     // A pane too narrow for both: the discussion over the artifact.

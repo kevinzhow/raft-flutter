@@ -6712,6 +6712,66 @@
           "packages/raft_ui/lib/src/composer_quote_chip.dart#class:RaftComposerQuoteChip"
         ]
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#method:_ArtifactPhoneStatusBarState._build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-11-10",
+        "reason": "The phone's comment status line at the foot of the phone's Artifact page (Web ArtifactPhoneTalkBar `ArtifactPhoneStatusLine`, page variant): the drafts and failure rows with their Send or Try again button, else the author agent's sentence; rebuilt as the comments and drafts change."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#class:ArtifactPhoneStatusBar": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-10",
+        "reason": "The phone's comment status line at the foot of the phone's Artifact page (Web ArtifactPhoneTalkBar `ArtifactPhoneStatusLine`, page variant): min-h-9 layer-card row under a line-seam, footnote text; Try again (ghost sm) or Send (outline sm) for drafts, or one press that opens what the author agent's sentence speaks of."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#method:ArtifactPhoneStatusBar.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-10",
+        "reason": "The phone's comment status line at the foot of the phone's Artifact page (Web ArtifactPhoneTalkBar `ArtifactPhoneStatusLine`, page variant): min-h-9 layer-card row under a line-seam, footnote text; Try again (ghost sm) or Send (outline sm) for drafts, or one press that opens what the author agent's sentence speaks of."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#class:_ArtifactPhoneStatusBarState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-10",
+        "reason": "The phone's comment status line at the foot of the phone's Artifact page (Web ArtifactPhoneTalkBar `ArtifactPhoneStatusLine`, page variant): min-h-9 layer-card row under a line-seam, footnote text; Try again (ghost sm) or Send (outline sm) for drafts, or one press that opens what the author agent's sentence speaks of."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#method:_ArtifactPhoneStatusBarState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-10",
+        "reason": "The phone's comment status line at the foot of the phone's Artifact page (Web ArtifactPhoneTalkBar `ArtifactPhoneStatusLine`, page variant): min-h-9 layer-card row under a line-seam, footnote text; Try again (ghost sm) or Send (outline sm) for drafts, or one press that opens what the author agent's sentence speaks of."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#method:_ArtifactPhoneStatusBarState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-11-10",
+        "reason": "The phone's comment status line at the foot of the phone's Artifact page (Web ArtifactPhoneTalkBar `ArtifactPhoneStatusLine`, page variant): min-h-9 layer-card row under a line-seam, footnote text; Try again (ghost sm) or Send (outline sm) for drafts, or one press that opens what the author agent's sentence speaks of."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#local-function:CLASS:_ArtifactPhoneStatusBarState/METHOD:_build/FUNCTION:frame": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-10",
+        "reason": "The phone's comment status line at the foot of the phone's Artifact page (Web ArtifactPhoneTalkBar `ArtifactPhoneStatusLine`, page variant): min-h-9 layer-card row under a line-seam, footnote text; Try again (ghost sm) or Send (outline sm) for drafts, or one press that opens what the author agent's sentence speaks of."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#local-function:CLASS:_ArtifactPhoneStatusBarState/METHOD:_build/FUNCTION:action": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-11-10",
+        "reason": "The phone's comment status line at the foot of the phone's Artifact page (Web ArtifactPhoneTalkBar `ArtifactPhoneStatusLine`, page variant): min-h-9 layer-card row under a line-seam, footnote text; Try again (ghost sm) or Send (outline sm) for drafts, or one press that opens what the author agent's sentence speaks of."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#method:_ArtifactPhoneStatusBarState._agentLine": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-10",
+        "reason": "The phone's comment status line at the foot of the phone's Artifact page (Web ArtifactPhoneTalkBar `ArtifactPhoneStatusLine`, page variant): min-h-9 layer-card row under a line-seam, footnote text; Try again (ghost sm) or Send (outline sm) for drafts, or one press that opens what the author agent's sentence speaks of."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_home_menu.dart#class:ArtifactHomeMenuTrigger": {
         "role": "entry_composition",
         "familyRefs": [],
