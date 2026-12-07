@@ -24,4 +24,7 @@ const Map<String, String> zhCatalogW45D09A = {
   'Add {name}': '添加 {name}',
   'Your navigation bar was just changed on another device. This is the latest; check it and save again.':
       '你的导航栏刚在另一台设备上改过，这里显示的是最新的，请检查后再保存。',
+  // layout/RailPlaceUnavailable.tsx.
+  "{app} isn't on {server} anymore": '{app} 已不在 {server} 上',
+  'Go to Apps': '前往应用',
 };

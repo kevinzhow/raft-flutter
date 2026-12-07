@@ -293,3 +293,56 @@ class RailMore extends StatelessWidget {
     );
   }
 }
+
+/// An App's place opened after the App stopped being usable here (Web
+/// RailPlaceUnavailable): over the main area, "Stamp isn't on Raft HQ
+/// anymore" with Go to Apps, until the person goes anywhere. The page under
+/// it stays.
+class RailPlaceUnavailable extends StatelessWidget {
+  const RailPlaceUnavailable({
+    super.key,
+    required this.w,
+    required this.onGoToApps,
+  });
+
+  final WorkspaceController w;
+  final VoidCallback onGoToApps;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = RailPlacesStore.of(w);
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final shown = store.unavailable, server = w.server;
+        if (shown == null || server == null) return const SizedBox.shrink();
+        return ColoredBox(
+          key: const ValueKey('rail-place-unavailable'),
+          color: RaftTokens.of(context).colors['layer-canvas']!,
+          child: Center(
+            child: SingleChildScrollView(
+              child: RaftEmptyState(
+                glyph: RaftGlyph.blocks,
+                titleHeading: true,
+                title: raftFormat(context, "{app} isn't on {server} anymore", {
+                  'app': shown.name,
+                  'server': server.name,
+                }),
+                action: RaftButton(
+                  key: const ValueKey('rail-place-unavailable-go-to-apps'),
+                  label: raftText(context, 'Go to Apps'),
+                  uiVariant: RaftButtonVariant.primary,
+                  uiSize: RaftButtonSize.md,
+                  onPressed: () {
+                    store.clearUnavailable();
+                    onGoToApps();
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
