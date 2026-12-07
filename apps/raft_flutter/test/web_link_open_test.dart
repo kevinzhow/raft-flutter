@@ -60,6 +60,7 @@ Map<String, dynamic> _card(Map<String, Map<String, dynamic>> buttons) => {
 
 const _review = 'https://deploy.example.com/runs/1';
 const _docs = 'https://docs.example.com/deploy';
+const _artifact = 'https://app.raft.build/artifacts/wk1a2b3c';
 
 void main() {
   setUpAll(() => WebViewPlatform.instance = FakeWebView());
@@ -212,6 +213,146 @@ void main() {
       expect(external, ['https://app.raft.build/pricing']);
       expect(WebPreviewStore.of(w).page, isNull);
     });
+  });
+
+  // Web `MessageCardBody` `MessageCardLink`:
+  // `pageBeside = artifact !== null || besideByDefault || …`, then
+  // `beside = pageBeside || appTab`, so a button whose address is an Artifact
+  // ends in the panel icon whatever `open` says. Its click is the Artifact
+  // viewer's (`openArtifactOnPlainClick`, in the layout it was clicked in),
+  // never a page in the web preview.
+  group('a card button to an Artifact', () {
+    Future<WorkspaceController> mount(
+      WidgetTester t, {
+      String? open,
+      String channelId = 'c1',
+    }) async {
+      final (w, _) = (await t.runAsync(webPreviewFixture))!;
+      addTearDown(w.dispose);
+      await t.pumpWidget(
+        host(
+          MessagePresentation(
+            controller: w,
+            onExternalLink: (_) {},
+            message: RaftMessage({
+              'id': 'm1',
+              'channelId': channelId,
+              'senderType': 'agent',
+              'content': 'Fallback',
+              'actionMetadata': _card({
+                'report': _button(_artifact, open: open, label: 'Report'),
+              }),
+            }),
+          ),
+        ),
+      );
+      await t.pump();
+      return w;
+    }
+
+    final panelIcon = find.byWidgetPredicate(
+      (widget) => widget is RaftIcon && widget.glyph == RaftGlyph.panelRight,
+    );
+    final leavingMark = find.byWidgetPredicate(
+      (widget) => widget is RaftIcon && widget.glyph == RaftGlyph.arrowUpRight,
+    );
+
+    for (final open in [null, 'tab', 'beside']) {
+      testWidgets('ends in the panel icon with open: ${open ?? 'unset'}', (
+        t,
+      ) async {
+        await mount(t, open: open);
+        expect(panelIcon, findsOneWidget, reason: 'the Artifact place\'s mark');
+        expect(leavingMark, findsNothing, reason: 'it does not leave Raft');
+      });
+    }
+
+    testWidgets('is announced as opening beside the conversation', (t) async {
+      final semantics = t.ensureSemantics();
+      await mount(t, open: 'beside');
+      expect(
+        find.bySemanticsLabel(
+          'Report · app.raft.build, opens beside the conversation',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets(
+      'read from Activity, Search or Saved: the viewer needs no conversation '
+      'beside it, so the mark stays (#805 B4)',
+      (t) async {
+        await mount(t, open: 'beside', channelId: 'c2');
+        expect(panelIcon, findsOneWidget);
+        expect(leavingMark, findsNothing);
+      },
+    );
+
+    testWidgets('the web preview never takes its click', (t) async {
+      final (w, _) = (await t.runAsync(webPreviewFixture))!;
+      addTearDown(w.dispose);
+      final button = raftCardButtons(
+        readMessageCard(_card({'report': _button(_artifact, open: 'beside')}))!
+            .root,
+      ).single;
+      expect(
+        openCardButtonBeside(w, button, conversationId: 'c1'),
+        isFalse,
+        reason:
+            'the Artifact viewer opens it in place, in the layout it was '
+            'clicked in (Web openArtifactOnPlainClick)',
+      );
+      expect(WebPreviewStore.of(w).page, isNull);
+    });
+
+    for (final scale in [1.0, 3.1]) {
+      testWidgets('the button fits a 360x800 phone at text scale $scale', (
+        t,
+      ) async {
+        const size = Size(360, 800);
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          t.view.resetPhysicalSize();
+          t.view.resetDevicePixelRatio();
+        });
+        final (w, _) = (await t.runAsync(webPreviewFixture))!;
+        addTearDown(w.dispose);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            builder: (context, inner) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(size: size, textScaler: TextScaler.linear(scale)),
+              child: RaftTextScaling(child: inner!),
+            ),
+            home: Scaffold(
+              body: MessagePresentation(
+                controller: w,
+                onExternalLink: (_) {},
+                message: RaftMessage({
+                  'id': 'm1',
+                  'channelId': 'c1',
+                  'senderType': 'agent',
+                  'content': 'Fallback',
+                  'actionMetadata': _card({
+                    'report': _button(
+                      _artifact,
+                      open: 'beside',
+                      label: 'Report',
+                    ),
+                  }),
+                }),
+              ),
+            ),
+          ),
+        );
+        await t.pump();
+        expect(panelIcon, findsOneWidget);
+        expect(t.takeException(), isNull);
+      });
+    }
   });
 
   group('a web link in a message', () {

@@ -151,27 +151,63 @@ Listenable? webPreviewAvailability(
 
 /// Where a card button's address opens on a plain click (Web
 /// `MessageCardBody` `MessageCardLink`: `beside = pageBeside || appTab`, then
-/// `openBeside`): the conversation whose side takes the page, or null when
-/// the button opens as any other card button does (an Artifact or a permalink
-/// of this Server in the app, anything else in the system browser).
+/// `openBeside`). One answer, which both the click and the button's end mark
+/// read, so the two cannot disagree: [beside] is the mark, and only
+/// [CardButtonBesideConversation] names a conversation for the web preview.
+sealed class CardButtonDestination {
+  const CardButtonDestination();
+
+  /// Web `beside`: the button ends in the panel icon and is announced as
+  /// opening beside the conversation. Every destination in a place beside the
+  /// conversation says so, the Artifact viewer's place included.
+  bool get beside => switch (this) {
+    CardButtonLeavesRaft() => false,
+    CardButtonArtifactViewer() || CardButtonBesideConversation() => true,
+  };
+}
+
+/// The button opens as any other card button does, ending in ↗: the system
+/// browser, or a permalink of this Server in the app.
+final class CardButtonLeavesRaft extends CardButtonDestination {
+  const CardButtonLeavesRaft();
+}
+
+/// The Artifact viewer takes the click, in the layout the button was clicked
+/// in (Web `openArtifactOnPlainClick`). It holds the Artifact itself, so no
+/// conversation has to be able to host a page: this answers wherever the
+/// message is read from (Activity, Search, Saved).
+final class CardButtonArtifactViewer extends CardButtonDestination {
+  const CardButtonArtifactViewer();
+}
+
+/// The page opens in the web preview beside [conversationId] (Web
+/// `openCardLinkBeside`, or `openInstalledAppBeside` for an installed App).
+final class CardButtonBesideConversation extends CardButtonDestination {
+  const CardButtonBesideConversation(this.conversationId);
+
+  /// The conversation whose side takes the page, which is not always the one
+  /// the message belongs to.
+  final String conversationId;
+}
+
+/// Where [button]'s address opens on a plain click, decided from the sender's
+/// `open`, whether the address is an Artifact or an App installed on this
+/// Server, and whether a conversation on screen can host a page:
 ///
-/// One answer for the click and for the button's end mark, so the two cannot
-/// disagree. Decided from the sender's `open`, whether the address is an App
-/// installed on this Server, and whether a conversation on screen can host a
-/// page:
-///
-/// - an Artifact's address stays an Artifact opener whatever `open` says;
+/// - an Artifact's address is an Artifact opener whatever `open` says, and
+///   Web's `pageBeside` counts it as beside;
 /// - an installed App's page opens as that App's tab whatever `open` says
 ///   (Web `openInstalledAppBeside`, tried before the page: the system browser
 ///   could not sign the person in to it);
 /// - `open: "beside"` opens beside wherever a page can; in the desktop
 ///   browser so does any button that does not say `open: "tab"`.
-String? cardButtonBeside(
+CardButtonDestination cardButtonDestination(
   WorkspaceController w,
   RaftCardButton button, {
   required String conversationId,
 }) {
-  if (mayLinkArtifacts(button.url)) return null;
+  // Web reads `artifact` first, in `pageBeside` and again in `openBeside`.
+  if (mayLinkArtifacts(button.url)) return const CardButtonArtifactViewer();
   final appTab =
       desktopBrowserAvailable(w) &&
       InstalledApps.of(w).value.appFor(button.url) != null;
@@ -180,20 +216,24 @@ String? cardButtonBeside(
       button.openMode == RaftCardOpenMode.automatic &&
           desktopBrowserAvailable(w) &&
           webPreviewTarget(button.url, raftAppHostnames(w)) != null;
-  if (!appTab && !pageBeside) return null;
-  return webPreviewConversationHost(w, conversationId);
+  if (!appTab && !pageBeside) return const CardButtonLeavesRaft();
+  final host = webPreviewConversationHost(w, conversationId);
+  return host == null
+      ? const CardButtonLeavesRaft()
+      : CardButtonBesideConversation(host);
 }
 
-/// What [cardButtonBeside] answers from, for a card that draws by it (the
-/// button's end mark): the web preview's availability, and in the desktop
-/// browser the Apps installed on this Server, whose read can land after the
-/// card was drawn (#805 B3). Null where nothing can change the answer: the
-/// side flags have not been read, so no card button opens beside yet.
+/// What [cardButtonDestination] answers from, for a card that draws by it
+/// (the button's end mark): the web preview's availability, and in the
+/// desktop browser the Apps installed on this Server, whose read can land
+/// after the card was drawn (#805 B3). Null where nothing can change the
+/// answer: the side flags have not been read, so no card button opens beside
+/// yet. An Artifact's answer never changes either way.
 ///
 /// [beside] says whether any of the card's buttons asked for `open: "beside"`,
 /// the one case that reads the flags for a card of its own (a conversation on
 /// screen has read them already, and only there can a button open beside).
-Listenable? cardButtonBesideChanges(
+Listenable? cardButtonDestinationChanges(
   WorkspaceController w, {
   required bool beside,
 }) {
@@ -279,22 +319,27 @@ Future<void> showDesktopWebLinkMenu(
   openExternal();
 }
 
-/// Opens [button]'s address beside the conversation (Web `MessageCardLink`
-/// `openBeside`). False when it opens somewhere else ([cardButtonBeside]
-/// null, or the page turned out not to be one this device can show): the
-/// caller opens it as any other card button.
+/// Opens [button]'s address in the web preview beside its conversation (Web
+/// `MessageCardLink` `openBeside`). False when it opens somewhere else: the
+/// caller's own open takes it (the Artifact viewer, a permalink of this
+/// Server, the system browser), or the page turned out not to be one this
+/// device can show.
 bool openCardButtonBeside(
   WorkspaceController w,
   RaftCardButton button, {
   required String conversationId,
 }) {
-  final beside = cardButtonBeside(w, button, conversationId: conversationId);
-  if (beside == null) return false;
+  final destination = cardButtonDestination(
+    w,
+    button,
+    conversationId: conversationId,
+  );
+  if (destination is! CardButtonBesideConversation) return false;
   final opener = FocusManager.instance.primaryFocus;
   return openWebPreviewBeside(
     w,
     button.url,
-    conversationId: beside,
+    conversationId: destination.conversationId,
     onBrowserClose: () {
       if (opener?.context != null) opener?.requestFocus();
     },

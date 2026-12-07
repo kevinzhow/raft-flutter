@@ -898,13 +898,11 @@ class MessagePresentation extends StatelessWidget {
               }
             },
       opensBeside: interactive
-          ? (button) =>
-                cardButtonBeside(
-                  controller,
-                  button,
-                  conversationId: message.channelId,
-                ) !=
-                null
+          ? (button) => cardButtonDestination(
+              controller,
+              button,
+              conversationId: message.channelId,
+            ).beside
           : null,
       onExternalButtonFor: interactive
           ? (button) => _externalWebLink(button.url)
@@ -915,7 +913,7 @@ class MessagePresentation extends StatelessWidget {
         : raftCardButtons(card.root);
     final availability = buttons.isEmpty
         ? null
-        : cardButtonBesideChanges(
+        : cardButtonDestinationChanges(
             controller,
             beside: buttons.any((button) => button.beside),
           );
