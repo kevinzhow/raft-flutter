@@ -17854,8 +17854,8 @@
    "background": false,
    "status": "covered",
    "webEntry": "Web 1.45 packages/web/src/store/besideMemory.ts (localStorage raft:beside-memory:v1:<userId>:<serverId>, 200 conversations, cleared on sign-out) and packages/web/src/components/layout/useBesideMemory.ts + besideVisibility.ts (written on every address change of a conversation page, restored on entry after a visibility check; not on a phone, not on Back/Forward)",
-   "gate": "Wide layout (not compact)",
-   "flutterEntry": "data/beside_memory.dart BesideMemoryStore (raft.beside-memory.v1.<origin>.<userId>.<serverId>); features/beside_memory_sync.dart BesideMemorySync writes what ChannelArtifactPlace and the address's profile= show and restores them on entering a conversation, raising the remembered front in the side stack (ChannelSideStore.raiseOnOpen); platform/cache_hygiene.dart removes the account's entries on sign-out. The open thread is not part of the record: it comes back through the rail memory (ui:global-ui.tab-route-memory).",
+   "gate": "Wide layout class only (1024 and wider; below it the app's panes cover the chat)",
+   "flutterEntry": "data/beside_memory.dart BesideMemoryStore (raft.beside-memory.v1.<origin>.<userId>.<serverId>); features/beside_memory_sync.dart BesideMemorySync writes what ChannelArtifactPlace and the address's profile= show and restores them on entering a conversation in the wide layout class (1024 and wider), raising the remembered front in the side stack (ChannelSideStore.raiseOnOpen); platform/cache_hygiene.dart removes the account's entries on sign-out. The agent panel writes its tab to the address (AgentDetailPanel.onTabChanged → WorkspaceController.replaceAgentTab) and the viewer's version picks are written back (ChannelArtifactPlace.setVersion). The open thread is not part of the record: it comes back through the rail memory (ui:global-ui.tab-route-memory).",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/beside_memory.dart",
