@@ -6581,6 +6581,38 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#class:_ClosesOnServerChange": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu"
+        ],
+        "owner": "W45-09-05",
+        "reason": "Closes a rail place's menu when another server is on screen (review #819); draws only its child."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#class:_ClosesOnServerChangeState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu"
+        ],
+        "owner": "W45-09-05",
+        "reason": "Closes a rail place's menu when another server is on screen (review #819); draws only its child."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#method:_ClosesOnServerChange.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu"
+        ],
+        "owner": "W45-09-05",
+        "reason": "Closes a rail place's menu when another server is on screen (review #819); draws only its child."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#method:_ClosesOnServerChangeState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu"
+        ],
+        "owner": "W45-09-05",
+        "reason": "Closes a rail place's menu when another server is on screen (review #819); draws only its child."
+      },
       "apps/raft_flutter/lib/features/workspace_rail_places.dart#class:RailPlaceUnavailable": {
         "role": "entry_composition",
         "familyRefs": [],

@@ -13,6 +13,7 @@ import 'support/close_registry_rail_places.dart';
 import 'support/close_runner.dart';
 import 'support/close_support.dart';
 import 'support/close_surface.dart';
+import 'workspace_source_location_contract_test.dart' show pageFixture;
 
 /// Edit navigation bar (Web: X, Cancel and Esc; an outside press keeps it)
 /// and a rail place's menu (Web ContextMenu: Esc and an outside press).
@@ -36,6 +37,7 @@ void main() {
       ),
     ),
     'rail-place-menu': (t, size) async {
+      final (w, _) = await pageFixture(t);
       late BuildContext host;
       await mountHost(t, size, (context) {
         host = context;
@@ -44,6 +46,7 @@ void main() {
       unawaited(
         showRailPlaceMenu(
           host,
+          w,
           at: const Offset(40, 100),
           place: RailPlaceKey.builtIn(RailBuiltIn.tasks),
           onList: true,
