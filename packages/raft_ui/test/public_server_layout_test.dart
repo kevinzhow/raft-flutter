@@ -283,6 +283,40 @@ void main() {
       expect(box.height, lessThan(copy.height + 2 * 16));
     });
 
+    testWidgets('desktop: the buttons take taps along their full height', (
+      tester,
+    ) async {
+      // The 32px buttons overhang the 20px copy line by 6px each side; a tap
+      // there must still reach them (as in RaftBanner).
+      final taps = <String>[];
+      await mount(
+        tester,
+        banner(
+          'Read only.',
+          actions: [
+            for (final label in ['Join', 'Sign in'])
+              RaftPublicActionButton(
+                label: label,
+                glyph: RaftGlyph.logIn,
+                accent: label == 'Join',
+                onPressed: () => taps.add(label),
+              ),
+          ],
+        ),
+      );
+      final copy = tester.getRect(find.text('Read only.'));
+      for (final label in ['Join', 'Sign in']) {
+        final b = rectOf(tester, label);
+        expect(b.top, lessThan(copy.top));
+        expect(b.bottom, greaterThan(copy.bottom));
+        for (final y in [b.top + 2, b.center.dy, b.bottom - 2]) {
+          await tester.tapAt(Offset(b.center.dx, y));
+          await tester.pump();
+        }
+      }
+      expect(taps, ['Join', 'Join', 'Join', 'Sign in', 'Sign in', 'Sign in']);
+    });
+
     testWidgets(
       'desktop: a copy too long for the line puts the actions under it',
       (tester) async {

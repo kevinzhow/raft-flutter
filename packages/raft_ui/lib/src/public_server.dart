@@ -311,44 +311,47 @@ class RaftPublicBottomBanner extends StatelessWidget {
       key: const ValueKey('public-server-bottom-action'),
       container: true,
       liveRegion: true,
-      child: RaftRecipeBox(
-        style: recipe.root,
-        tokens: tokens,
-        width: double.infinity,
-        applyText: false,
-        padding: EdgeInsets.zero,
-        decorationOverride: (d) => d.copyWith(
-          borderRadius: BorderRadius.zero,
-          border: d.border is Border
-              ? Border(top: (d.border as Border).top)
-              : d.border,
-          boxShadow: const [],
-        ),
-        child: RaftBottomInsetSurface(
-          avoidKeyboard: true,
-          avoidSides: true,
-          padding: EdgeInsets.symmetric(
-            horizontal: narrow ? RaftSpace.x3 : RaftSpace.x5,
-            vertical: narrow ? RaftSpace.x2 : recipe.root.padding.top,
+      // The buttons overhang the copy line; the host takes those taps.
+      child: RaftBannerOverhangHost(
+        child: RaftRecipeBox(
+          style: recipe.root,
+          tokens: tokens,
+          width: double.infinity,
+          applyText: false,
+          padding: EdgeInsets.zero,
+          decorationOverride: (d) => d.copyWith(
+            borderRadius: BorderRadius.zero,
+            border: d.border is Border
+                ? Border(top: (d.border as Border).top)
+                : d.border,
+            boxShadow: const [],
           ),
-          child: actions.isEmpty
-              ? copy
-              // The `@min-[452px]` container query measures the content box.
-              : LayoutBuilder(
-                  builder: (context, box) => RaftBannerBody(
-                    besideAllowed: box.maxWidth >= 452,
-                    gap: recipe.root.columnGap ?? RaftSpace.x2,
-                    belowGap: recipe.action.margin.top,
-                    children: [
-                      copy,
-                      RaftBannerActionSlot(
-                        style: recipe.action,
-                        inline: true,
-                        children: actions,
-                      ),
-                    ],
+          child: RaftBottomInsetSurface(
+            avoidKeyboard: true,
+            avoidSides: true,
+            padding: EdgeInsets.symmetric(
+              horizontal: narrow ? RaftSpace.x3 : RaftSpace.x5,
+              vertical: narrow ? RaftSpace.x2 : recipe.root.padding.top,
+            ),
+            child: actions.isEmpty
+                ? copy
+                // The `@min-[452px]` container query measures the content box.
+                : LayoutBuilder(
+                    builder: (context, box) => RaftBannerBody(
+                      besideAllowed: box.maxWidth >= 452,
+                      gap: recipe.root.columnGap ?? RaftSpace.x2,
+                      belowGap: recipe.action.margin.top,
+                      children: [
+                        copy,
+                        RaftBannerActionSlot(
+                          style: recipe.action,
+                          inline: true,
+                          children: actions,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
