@@ -1402,9 +1402,11 @@ class _WorkspaceViewState extends State<WorkspaceView>
         RaftRoute.channel,
         RaftRoute.dm,
       }.contains(location.route);
-      final access = channelRoute
-          ? WorkspaceChannelAccess.forChannel(w, location.entityId)
-          : null;
+      final access =
+          (channelRoute
+              ? WorkspaceChannelAccess.forChannel(w, location.entityId)
+              : null) ??
+          threadObjectWindowAccess(w, threadWindow);
       final unresolvedChannelRoute =
           channelRoute &&
           (w.channel?.id != location.entityId || access != null);

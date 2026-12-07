@@ -38,11 +38,15 @@ class WorkspaceChannelAccessPage extends StatelessWidget {
   void leave(bool guest) {
     final owner = workspace.presentationSource ?? workspace;
     final marks = ChannelAccessLoss.of(owner.client);
-    owner.closeThread(navigate: false);
     final home = RaftLocation.at(
       serverSlug: owner.location.serverSlug,
       route: guest ? RaftRoute.settings : RaftRoute.home,
     );
+    // An object window shows the way back in the main window, which comes
+    // forward; this window keeps its place and goes on saying why, opening
+    // nothing else here.
+    if (owner.navigation.redirects(home)) return;
+    owner.closeThread(navigate: false);
     owner.navigation.navigate(
       home,
       kind: guest ? RaftNavigationKind.push : RaftNavigationKind.replace,

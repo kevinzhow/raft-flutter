@@ -1,0 +1,184 @@
+// An object window is never blank (W45-09-12): when its conversation or
+// thread cannot be shown, at startup or while it is open, it says so in its
+// own place and never moves the main window by itself. Web 1.45
+// ChannelAccessLost.tsx (the main layout's "You're no longer in this
+// channel" / "This conversation isn't available to you"), ChatPanel.tsx:1669
+// ChatPanelNoChannel ("Select a channel", no Back in a window).
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/channel_access_loss.dart';
+import 'package:raft_flutter/data/raft_location.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/platform/desktop_windows.dart';
+
+import 'chat_object_window_routing_test.dart' show expectPlace;
+import 'chat_object_window_test.dart'
+    show ChatWindowFixture, mountWorkspace, settle, unmount;
+import 'message_presentation_test.dart' show MessageAdapter;
+import 'thread_object_window_test.dart'
+    show ThreadWindowFixture, mountThreadPage, openSideThread, threadAt;
+
+final _lost = find.text("You're no longer in this channel");
+final _unavailable = find.text("This conversation isn't available to you");
+
+void _loseAccess(WorkspaceController w, String channel) =>
+    ChannelAccessLoss.of(w.client).noteReadError(
+      channel,
+      RaftApiException.response(
+        'Access denied',
+        status: 403,
+        body: {'error': 'Access denied'},
+      ),
+    );
+
+/// [windows] on c1, then at c9, which GET /channels/c9 answers with
+/// [status] and [error].
+Future<(WorkspaceController, MessageAdapter)> _openUnreadable(
+  WidgetTester t,
+  DesktopWindows windows, {
+  required int status,
+  required String error,
+}) async {
+  final (w, api) = await mountWorkspace(t, windows);
+  api.routes['GET /channels/c9'] = (_) => (status, {'error': error});
+  w.navigation.navigate(RaftLocation.parse('/s/demo/channel/c9'));
+  await t.runAsync(() => w.resolveConversationChannel('c9'));
+  await settle(t);
+  return (w, api);
+}
+
+void main() {
+  group('a chat window', () {
+    testWidgets(
+      'that loses its conversation says so; Back to channels shows them in the main window and this window keeps its conversation',
+      (t) async {
+        final window = ChatWindowFixture('c1', '/s/demo/channel/c1');
+        final (w, _) = await mountWorkspace(t, window);
+        _loseAccess(w, 'c1');
+        await settle(t);
+        expect(_lost, findsOneWidget);
+        await t.tap(find.text('Back to channels'));
+        await settle(t);
+        expectPlace(window.main.single, '/s/demo');
+        expect(w.location.uri.path, '/s/demo/channel/c1');
+        expect(w.channel?.id, 'c1', reason: 'no other channel is opened here');
+        expect(_lost, findsOneWidget);
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
+    testWidgets(
+      'that cannot open its conversation (deleted, or not for this person) says so',
+      (t) async {
+        final window = ChatWindowFixture('c9', '/s/demo/channel/c9');
+        await _openUnreadable(
+          t,
+          window,
+          status: 404,
+          error: 'Channel not found or not visible',
+        );
+        expect(_unavailable, findsOneWidget);
+        expect(window.main, isEmpty);
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
+    testWidgets(
+      'that cannot load its conversation says "Select a channel", with no Back',
+      (t) async {
+        final window = ChatWindowFixture('c9', '/s/demo/channel/c9');
+        await _openUnreadable(t, window, status: 500, error: 'Server error');
+        expect(find.text('Select a channel'), findsOneWidget);
+        expect(find.text('Back'), findsNothing);
+        expect(window.main, isEmpty);
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
+    testWidgets('closing its own thread still closes it here', (t) async {
+      final window = ChatWindowFixture('c1', '/s/demo/channel/c1');
+      final (w, _) = await mountWorkspace(t, window);
+      await t.runAsync(
+        () =>
+            w.openThreadIdentity(parentChannelId: 'c1', parentMessageId: 'm1'),
+      );
+      await settle(t);
+      expect(w.location.thread.toString(), 'c1:m1');
+      w.closeThread();
+      await settle(t);
+      expect(w.location.thread, isNull);
+      expect(window.main, isEmpty);
+      await unmount(t);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  });
+
+  group('a thread window', () {
+    testWidgets(
+      'whose thread is closed under it (its channel removed, access denied) says so and leaves the main window where it is',
+      (t) async {
+        final window = ThreadWindowFixture('c1:m1', threadAt);
+        final (w, _) = await mountThreadPage(
+          t,
+          window,
+          at: Uri.parse(threadAt),
+        );
+        await openSideThread(t, w);
+        expect(_unavailable, findsNothing);
+        w.closeThread();
+        await settle(t);
+        expect(window.main, isEmpty, reason: 'the main window is not moved');
+        expect(w.location.thread.toString(), 'c1:m1');
+        expect(_unavailable, findsOneWidget);
+        expect(find.text('No replies yet'), findsNothing);
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
+    testWidgets(
+      "whose thread cannot be loaded (its message deleted) says so in the thread",
+      (t) async {
+        const at = '/s/demo/channel/c1?thread=c1%3Am9';
+        final window = ThreadWindowFixture('c1:m9', at);
+        final (w, api) = await mountThreadPage(t, window, at: Uri.parse(at));
+        api.routes['GET /channels/c1/threads/m9'] = (_) =>
+            (404, {'error': 'Message not found'});
+        await t.runAsync(
+          () => w.openThreadIdentity(
+            parentChannelId: 'c1',
+            parentMessageId: 'm9',
+            navigate: false,
+          ),
+        );
+        await settle(t);
+        expect(find.text("Couldn't load this thread"), findsOneWidget);
+        expect(window.main, isEmpty);
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
+    testWidgets('that loses its conversation says so instead of its thread', (
+      t,
+    ) async {
+      final window = ThreadWindowFixture('c1:m1', threadAt);
+      final (w, _) = await mountThreadPage(t, window, at: Uri.parse(threadAt));
+      await openSideThread(t, w);
+      _loseAccess(w, 'c1');
+      await settle(t);
+      expect(_lost, findsOneWidget);
+      await t.tap(find.text('Back to channels'));
+      await settle(t);
+      expectPlace(window.main.single, '/s/demo');
+      expect(w.location.thread.toString(), 'c1:m1');
+      expect(w.channel?.id, 'c1', reason: 'no other channel is opened here');
+      expect(_lost, findsOneWidget);
+      await unmount(t);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  });
+}
