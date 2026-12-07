@@ -1166,6 +1166,13 @@ class ArtifactCommentBody extends StatelessWidget {
               raftMentionTextSpan(
                 context,
                 label: artifactCommentMentionLabel(context, actor),
+                // Web ArtifactMention: the words are marked in it too.
+                labelMarks: marks.isEmpty
+                    ? null
+                    : commentSearchParts(
+                        artifactCommentMentionLabel(context, actor),
+                        marks,
+                      ),
                 base: base,
                 useSourceTypography: true,
                 own:
