@@ -12,6 +12,7 @@ class ChannelConversionStrip extends StatefulWidget {
     required this.status,
     required this.connectionWarning,
     required this.busy,
+    this.observationSettled = false,
     this.error,
     this.onCheckStatus,
     this.onRetry,
@@ -20,7 +21,7 @@ class ChannelConversionStrip extends StatefulWidget {
 
   final Map<String, dynamic> job;
   final String status;
-  final bool connectionWarning, busy;
+  final bool connectionWarning, busy, observationSettled;
   final String? error;
   final VoidCallback? onCheckStatus, onRetry, onCancel;
 
@@ -70,7 +71,9 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
           _notice(
             raftText(
               context,
-              'Conversion status could not be confirmed. Reconnecting; the last known progress is preserved.',
+              widget.observationSettled
+                  ? "We haven't received confirmation yet. View the latest status; background checks will continue."
+                  : 'Conversion status could not be confirmed. Reconnecting; the last known progress is preserved.',
             ),
             [
               if (widget.onCheckStatus != null)
