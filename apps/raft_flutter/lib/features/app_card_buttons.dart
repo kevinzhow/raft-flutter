@@ -5,6 +5,8 @@
 // switches them off and on; an App from elsewhere has them allowed here (the
 // endpoint in force, exactly as shown) and withdrawn. A changed endpoint is
 // approved in Approve update only.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:raft_client/raft_client.dart' show RaftApiException;
@@ -264,6 +266,8 @@ String cardButtonsStatus(CardButtonsRead read) => switch (read) {
 /// otherwise. For App managers only. [onChanged]: an allow or a withdraw
 /// went through (either can settle what Approve update shows); a new
 /// [reloadToken] reads the row again (an approved update can settle it).
+/// [onRead]: what each read landed with, for the detail's other parts (Remove
+/// says its cards stop only while its buttons answer here now).
 class InstalledAppCardButtons extends StatefulWidget {
   const InstalledAppCardButtons({
     super.key,
@@ -273,6 +277,7 @@ class InstalledAppCardButtons extends StatefulWidget {
     required this.serverName,
     this.reloadToken = 0,
     this.onChanged,
+    this.onRead,
     this.padding = EdgeInsets.zero,
   });
 
@@ -280,6 +285,7 @@ class InstalledAppCardButtons extends StatefulWidget {
   final String appId, appName, serverName;
   final int reloadToken;
   final VoidCallback? onChanged;
+  final ValueChanged<CardButtonsRead?>? onRead;
 
   /// Around the row, once there is one.
   final EdgeInsetsGeometry padding;
@@ -295,16 +301,26 @@ class _InstalledAppCardButtonsState extends State<InstalledAppCardButtons> {
     widget.appId,
     installed: true,
     onChanged: () => widget.onChanged?.call(),
-  )..load();
+  )..addListener(_read);
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(loader.load());
+  }
+
+  /// A read landed: the row draws it, and the detail's Remove reads it too.
+  void _read() => widget.onRead?.call(loader.read);
 
   @override
   void didUpdateWidget(InstalledAppCardButtons oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.reloadToken != widget.reloadToken) loader.load();
+    if (oldWidget.reloadToken != widget.reloadToken) unawaited(loader.load());
   }
 
   @override
   void dispose() {
+    loader.removeListener(_read);
     loader.dispose();
     super.dispose();
   }

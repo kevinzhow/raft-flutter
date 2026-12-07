@@ -18,7 +18,9 @@ import 'management_support.dart';
 import 'app_notifications_catalog.dart';
 import 'app_permission_request_summary.dart';
 import 'app_permission_updates.dart';
+import 'app_card_buttons.dart' show CardButtonsRead;
 import 'app_cards.dart';
+import 'app_remove_lines.dart';
 import 'app_agent_access.dart';
 import 'app_detail_host.dart';
 import 'app_view.dart';
@@ -740,53 +742,56 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     }
   }
 
+  /// The App's entry as the page has it now (Web `uninstallLines` reads
+  /// `connectedAppEntries`, not the snapshot the detail opened with), so an
+  /// account added or removed meanwhile shows at once; [opened] while the
+  /// page no longer lists it.
+  Map<String, dynamic> _removeTarget(String id, Map<String, dynamic> opened) =>
+      projection.entries.where((entry) => entry.id == id).firstOrNull?.source ??
+      opened;
+
+  /// Remove an App from this Server (Web AppRemoveDialog): what removing it
+  /// does, line by line, then a plain red Remove with Cancel focused. True
+  /// once it is gone. [cardsRespond]: its card buttons answer a press here
+  /// now, so its cards in chat stop responding too.
   Future<bool> confirmUninstall(
     Map<String, dynamic> app, {
-    ValueChanged<String?>? onError,
+    bool cardsRespond = false,
   }) async {
     final source = authority;
     final generation = w.client.generation;
-    final showError =
-        onError ?? (message) => setState(() => appActionNotice.raise(message));
-    showError(null);
+    final id = '${app['id']}';
+    setState(appActionNotice.clear);
     var removed = false;
-    final ok = await RaftConfirmDialog.show(
-      context,
-      RaftConfirmDialog(
-        surfaceKey: const ValueKey('connected-app-uninstall-dialog'),
-        confirmKey: const ValueKey('connected-app-uninstall-confirm-button'),
-        title: raftFormat(context, 'Uninstall {name}?', {'name': app['name']}),
-        content: RaftInlineCodeMessage(
-          prefix: raftText(
-            context,
-            'This removes the marketplace app from this server and revokes its existing Login with Raft access for agents on this server. Active grants and tokens will be revoked, and pending agent login requests will be denied. Agents must get a fresh approval before using ',
-          ),
-          code: '${app['clientId'] ?? ''}',
-          suffix:
-              '${raftText(context, ' again.')}${app['official'] == true ? ' ${raftText(context, 'This also opts this server out of automatic installation. It stays uninstalled until an owner or admin explicitly installs it again.')}' : ''}',
+    final ok = await showRaftDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      nestedBackdrop: false,
+      builder: (_) => _AppRemoveDialog(
+        workspace: w,
+        identity: source,
+        appName: '${app['name'] ?? ''}',
+        serverName: w.server?.name ?? '',
+        facts: () => raftAppRemoveFacts(
+          _removeTarget(id, app),
+          cardsRespond: cardsRespond,
         ),
-        confirmLabel: raftText(context, 'Uninstall'),
-        cancelLabel: raftText(context, 'Cancel'),
-        loadingLabel: raftText(context, 'Uninstalling...'),
-        confirmGlyph: RaftGlyph.trash2,
         onConfirm: () async {
           if (!accepts(generation) || source != authority) return;
           final failure = await _mutate(
-            '${app['id']}',
+            id,
             () async {
-              await w.client.delete(
-                '/integrations/marketplace/${app['id']}/install',
-              );
+              await w.client.delete('/integrations/marketplace/$id/install');
               removed = true;
             },
             fallback: 'Failed to uninstall marketplace app',
             refresh: false,
           );
           if (!accepts(generation) || source != authority) return;
-          if (failure != null) showError(failure);
+          // Web ConfirmDialog: the dialog stays open with the server's words.
+          if (failure != null) throw RaftUserError(failure);
         },
       ),
-      nestedBackdrop: false,
     );
     if (ok != true || !removed || !accepts(generation) || source != authority) {
       return false;
@@ -798,7 +803,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   Future<void> openListing(Map<String, dynamic> opened) async {
     final source = authority;
     final promptTextFlag = _readInstallTextFlag();
-    final dangerRowKey = GlobalKey();
     var joinBot = true, installing = false;
     // Who can use it once added: what the admin picked, else (null) what the
     // App suggests (Web MarketplaceInstallConfirm `picked`).
@@ -1165,7 +1169,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                   RaftConnectedAppDetailSection(
                     title: 'Danger zone',
                     child: RaftConnectedAppDangerRow(
-                      key: dangerRowKey,
                       description: tr(
                         'Removing this app revokes its existing Login with Raft access for this server.',
                       ),
@@ -1180,37 +1183,11 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                         onPressed: saving
                             ? null
                             : () async {
-                                final scroll = Scrollable.of(
-                                  dangerRowKey.currentContext!,
-                                ).position;
-                                final distanceFromEnd = scroll.extentAfter;
-                                final removed = await confirmUninstall(
-                                  listing,
-                                  onError: (message) {
-                                    if (modal.mounted) {
-                                      setModal(() => modalError = message);
-                                    }
-                                  },
-                                );
-                                if (removed && modal.mounted) {
-                                  close();
-                                } else if (modalError != null) {
-                                  await WidgetsBinding.instance.endOfFrame;
-                                  final row = dangerRowKey.currentContext;
-                                  if (row != null && row.mounted) {
-                                    final position = Scrollable.of(row)
-                                        .position;
-                                    position.jumpTo(
-                                      (position.maxScrollExtent -
-                                              distanceFromEnd)
-                                          .clamp(
-                                            position.minScrollExtent,
-                                            position.maxScrollExtent,
-                                          )
-                                          .toDouble(),
-                                    );
-                                  }
-                                }
+                                // A failed removal stays in its own dialog,
+                                // so this detail's layout never moves under
+                                // it (Web ConfirmDialog).
+                                final removed = await confirmUninstall(listing);
+                                if (removed && modal.mounted) close();
                               },
                       ),
                     ),
@@ -1273,6 +1250,8 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     // Approve update and the card buttons settle each other: each change
     // reads the other again (Web `installedReads`).
     var permissionReads = 0, cardButtonReads = 0;
+    // What the card buttons row read, once it landed: Remove reads it too.
+    CardButtonsRead? cardButtonsRead;
     await presentAppDetail(
       context,
       detailSlot,
@@ -1348,6 +1327,15 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                 }
                 unawaited(reload());
               },
+              // Remove says its cards stop only while its buttons answer
+              // here now (Web `selectedCardsRespond`), from the row's own
+              // read: no request of its own.
+              cardsRespond: cardButtonsRespond(cardButtonsRead),
+              onCardButtonsRead: (read) {
+                if (modal.mounted && source == authority) {
+                  setModal(() => cardButtonsRead = read);
+                }
+              },
               agentAccess: InstalledAppAgentAccess(
                 workspace: w,
                 appId: app.id,
@@ -1383,11 +1371,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                   ? () async {
                       final removed = await confirmUninstall(
                         app.source,
-                        onError: (message) {
-                          if (modal.mounted) {
-                            setModal(() => modalError.raise(message));
-                          }
-                        },
+                        cardsRespond: cardButtonsRespond(cardButtonsRead),
                       );
                       if (removed && modal.mounted) close();
                     }
@@ -1988,3 +1972,179 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
 List<String> parseIntegrationScopes(String input) =>
     input.split(RegExp(r'[,\s]+')).where((v) => v.isNotEmpty).toSet().toList();
+
+/// Remove an App from this Server (Web AppRemoveDialog.tsx on ConfirmDialog):
+/// "Remove {app} from {server}?", one bullet per thing removing it does, then
+/// that it can be added again; a plain red Remove, Cancel focused, and a
+/// failure in the dialog's own banner with the dialog open. The bullets are
+/// read from the App's entry as the page has it when the confirmation is
+/// built ([facts]), never from the record its detail opened with.
+class _AppRemoveDialog extends StatefulWidget {
+  const _AppRemoveDialog({
+    required this.workspace,
+    required this.identity,
+    required this.appName,
+    required this.serverName,
+    required this.facts,
+    required this.onConfirm,
+  });
+
+  final WorkspaceController workspace;
+
+  /// The page identity it was opened for: the confirmation closes when the
+  /// Server, the account or this viewer's role changes under it.
+  final String identity;
+  final String appName, serverName;
+  final AppRemoveFacts Function() facts;
+  final Future<void> Function() onConfirm;
+
+  @override
+  State<_AppRemoveDialog> createState() => _AppRemoveDialogState();
+}
+
+class _AppRemoveDialogState extends State<_AppRemoveDialog> {
+  bool closing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.workspace.addListener(_moved);
+  }
+
+  @override
+  void dispose() {
+    widget.workspace.removeListener(_moved);
+    super.dispose();
+  }
+
+  /// The page moved to another Server, account or role: this confirmation is
+  /// no longer about what it says, so it closes with nothing done. Removing
+  /// its own route (never whichever is on top now) after the frame: the
+  /// Navigator may be building.
+  void _moved() {
+    if (!mounted ||
+        closing ||
+        pageIdentity(widget.workspace) == widget.identity) {
+      return;
+    }
+    final route = ModalRoute.of(context);
+    if (route?.isActive != true) return;
+    closing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route!.isActive) route.navigator?.removeRoute(route);
+    });
+  }
+
+  /// One `list-disc ps-5` bullet: the marker in its gutter (as raft_ui draws
+  /// an unordered marker), then the sentence. The gutter grows with the text,
+  /// so a large marker is never clipped or pushed into the sentence.
+  Widget _line(BuildContext context, AppRemoveLine line) => Row(
+    key: ValueKey('app-remove-line-${line.kind.key}'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(
+        width: RaftScaled.extent(context, RaftSpace.x5),
+        child: const RaftCssText('•', textAlign: TextAlign.center),
+      ),
+      Expanded(child: RaftCssText(_sentence(context, line))),
+    ],
+  );
+
+  /// What each line says (Web `en.ts` apps.detail.remove.line.*).
+  String _sentence(BuildContext context, AppRemoveLine line) =>
+      switch (line.kind) {
+        AppRemoveLineKind.agents => raftText(
+          context,
+          'Every agent loses it at once.',
+        ),
+        AppRemoveLineKind.agentsAndCards => raftText(
+          context,
+          'Every agent loses it at once, and its cards in chat stop '
+          'responding.',
+        ),
+        AppRemoveLineKind.bot => raftFormat(
+          context,
+          '@{handle} is archived, and the tasks it claimed are released.',
+          {'handle': line.value ?? ''},
+        ),
+        AppRemoveLineKind.promptText => raftText(
+          context,
+          'The text it adds to every agent’s system prompt is removed.',
+        ),
+        AppRemoveLineKind.signIns => raftText(
+          context,
+          'Sign-ins to it with Raft on this server end.',
+        ),
+        AppRemoveLineKind.accessNotKept => raftText(
+          context,
+          'Which agents can use it won’t be kept.',
+        ),
+        AppRemoveLineKind.officialOptOut => raftText(
+          context,
+          'Raft won’t add it back on its own: it stays removed until an owner '
+          'or admin adds it again.',
+        ),
+        // The section the line points to, as its own title reads.
+        AppRemoveLineKind.keeps => raftFormat(
+          context,
+          'What it keeps itself stays with its developer (see {section}).',
+          {'section': raftText(context, 'Privacy and permissions')},
+        ),
+        AppRemoveLineKind.mcpAccounts => raftText(
+          context,
+          "All its accounts are disconnected: the team's, and the ones "
+          'members connected.',
+        ),
+        AppRemoveLineKind.mcpSharedAccounts => raftText(
+          context,
+          'Its team accounts are disconnected.',
+        ),
+        AppRemoveLineKind.mcpPersonalAccounts => raftText(
+          context,
+          'The accounts members connected are disconnected.',
+        ),
+        AppRemoveLineKind.mcpContentKept => raftFormat(
+          context,
+          'Nothing in {app} is deleted.',
+          {'app': line.value ?? ''},
+        ),
+      };
+
+  @override
+  Widget build(BuildContext context) => RaftConfirmDialog(
+    surfaceKey: const ValueKey('connected-app-uninstall-dialog'),
+    confirmKey: const ValueKey('connected-app-uninstall-confirm-button'),
+    title: raftFormat(context, 'Remove {app} from {server}?', {
+      'app': widget.appName,
+      'server': widget.serverName,
+    }),
+    // The bullets are the body, in the base ink, not a banner.
+    plainMessage: true,
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: RaftSpace.x3,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: RaftSpace.x1,
+          children: [
+            for (final line in appRemoveLines(widget.facts()))
+              _line(context, line),
+          ],
+        ),
+        RaftDialogDescription(
+          raftText(
+            context,
+            'You can add it again later. Members will see it disappear from '
+            'Apps.',
+          ),
+        ),
+      ],
+    ),
+    confirmLabel: raftText(context, 'Remove'),
+    cancelLabel: raftText(context, 'Cancel'),
+    loadingLabel: raftText(context, 'Removing…'),
+    initialFocusCancel: true,
+    onConfirm: widget.onConfirm,
+  );
+}

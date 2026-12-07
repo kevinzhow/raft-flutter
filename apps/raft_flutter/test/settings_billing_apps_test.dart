@@ -298,7 +298,10 @@ void main() {
       await t.ensureVisible(remove);
       await t.tap(remove);
       await t.pumpAndSettle();
-      expect(find.text('Uninstall GitHub Issues?'), findsOneWidget);
+      expect(
+        find.text('Remove GitHub Issues from Test workspace?'),
+        findsOneWidget,
+      );
       await t.tap(
         find.byKey(const ValueKey('connected-app-uninstall-confirm-button')),
       );

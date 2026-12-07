@@ -37,4 +37,26 @@ const Map<String, String> zhCatalogAppsScopes = <String, String>{
   "Basic information": "基础信息",
   "Makes changes": "会改动",
   "Not marked by the server": "服务没标",
+  // Remove an App from this Server (Web AppRemoveDialog, appRemoveLines).
+  "Remove {app} from {server}?": "从 {server} 移除 {app}？",
+  "You can add it again later. Members will see it disappear from Apps.":
+      "以后可以重新添加。成员会看到它从应用里消失。",
+  "Every agent loses it at once.": "所有 Agent 马上不能再用它。",
+  "Every agent loses it at once, and its cards in chat stop responding.":
+      "所有 Agent 马上不能再用它，它在聊天里的卡片不再响应。",
+  "@{handle} is archived, and the tasks it claimed are released.":
+      "@{handle} 会被归档，它认领的任务会被释放。",
+  "The text it adds to every agent’s system prompt is removed.":
+      "它加进 Agent 系统提示的那段文字会被删掉。",
+  "Sign-ins to it with Raft on this server end.": "本服务器上用 Raft 登录它的会话会结束。",
+  "Which agents can use it won’t be kept.": "不会保留哪些 Agent 能用它。",
+  "Raft won’t add it back on its own: it stays removed until an owner or admin adds it again.":
+      "Raft 不会再自动把它装回来，除非所有者或管理员再次添加。",
+  "What it keeps itself stays with its developer (see {section}).":
+      "它自己保存的数据留在开发者那边，见「{section}」。",
+  "All its accounts are disconnected: the team's, and the ones members connected.":
+      "它的账号都会断开：团队账号，和成员连的个人账号。",
+  "Its team accounts are disconnected.": "它的团队账号会断开。",
+  "The accounts members connected are disconnected.": "成员连的个人账号会断开。",
+  "Nothing in {app} is deleted.": "{app} 里的内容不会被删除。",
 };

@@ -14673,10 +14673,52 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState.confirmUninstall": {
-        "role": "unresolved",
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 AppRemoveDialog.tsx: opens Remove an App? on the Raft dialog route (showRaftDialog, no second backdrop) and removes the App on its confirm."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState._removeTarget": {
+        "role": "entry_composition",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 IntegrationsSection uninstallLines: reads the App's live entry for the confirmation; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#class:_AppRemoveDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 AppRemoveDialog.tsx on RaftConfirmDialog: what removing the App does, line by line, then a plain red Remove with Cancel focused."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_AppRemoveDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Creates the confirmation's state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#class:_AppRemoveDialogState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 AppRemoveDialog body: the bullet list and the helper line; closes itself when the page identity changes under it."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_AppRemoveDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "W45-10-02",
+        "reason": "Composes the ConfirmDialog surface: title, the bullets as the plain body, the add-again helper line and Remove."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_AppRemoveDialogState._line": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 AppRemoveDialog `<ul class=\"list-disc ps-5\">` item: the marker in its gutter, then the sentence."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#method:_AppRemoveDialogState._sentence": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-02",
+        "reason": "Web 1.45 en.ts apps.detail.remove.line.*: the sentence each bullet shows; draws nothing."
       },
       "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState.openInstalled": {
         "role": "unresolved",

@@ -303,12 +303,19 @@ void main() {
       const ValueKey('connected-app-uninstall-confirm-button'),
     );
     expect(confirmation, findsOneWidget);
-    final appId = find.descendant(
-      of: confirmation,
-      matching: find.text('garden'),
+    // Web 1.45 AppRemoveDialog names the App and the Server it leaves, and
+    // says nothing about its client id.
+    expect(
+      find.descendant(
+        of: confirmation,
+        matching: find.text('Remove Garden Notes from Garden?'),
+      ),
+      findsOneWidget,
     );
-    expect(appId, findsOneWidget);
-    expect(tester.widget<Text>(appId).style?.fontWeight, FontWeight.w400);
+    expect(
+      find.descendant(of: confirmation, matching: find.text('garden')),
+      findsNothing,
+    );
     expect(requests, 0);
 
     await tester.tap(confirm);
@@ -327,10 +334,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(confirmation, findsNothing);
-    // The failure shows in the detail, which stays open; no Retry.
+    // The failure stays in the confirmation the viewer is still in; no Retry.
+    // The App is still installed behind it, and its detail still open.
     final failure = find.text('Failed to uninstall marketplace app');
-    expect(find.descendant(of: detail, matching: failure), findsOneWidget);
+    expect(confirmation, findsOneWidget);
+    expect(
+      find.descendant(of: confirmation, matching: failure),
+      findsOneWidget,
+    );
     expect(
       find.descendant(
         of: find.ancestor(of: failure, matching: find.byType(RaftBanner)),
@@ -339,15 +350,16 @@ void main() {
       findsNothing,
     );
     expect(card, findsOneWidget);
+    expect(detail, findsOneWidget);
     expect(
       tester.widget<RaftConnectedAppButton>(uninstall).onPressed,
       isNotNull,
     );
 
-    await _tap(tester, uninstall);
-    expect(failure, findsNothing);
+    // Remove again: the first failure is over while the second one runs.
     await tester.tap(confirm);
     await tester.pump();
+    expect(failure, findsNothing);
     expect(requests, 2);
     expect(confirmation, findsOneWidget);
 
@@ -418,17 +430,28 @@ void main() {
       find.byKey(const ValueKey('connected-app-uninstall-confirm-button')),
     );
 
-    expect(
-      find.byKey(const ValueKey('connected-app-uninstall-dialog')),
-      findsNothing,
+    final confirmation = find.byKey(
+      const ValueKey('connected-app-uninstall-dialog'),
     );
+    final failure = find.text('Failed to uninstall marketplace app');
+    // The failure stays in the confirmation; the detail behind it is
+    // untouched, so nothing it shows moves.
+    expect(confirmation, findsOneWidget);
     expect(
-      find.descendant(
-        of: detail,
-        matching: find.text('Failed to uninstall marketplace app'),
-      ),
+      find.descendant(of: confirmation, matching: failure),
       findsOneWidget,
     );
+    expect(find.descendant(of: detail, matching: failure), findsNothing);
+    expect(tester.getRect(dangerRow), dangerBeforeFailure);
+
+    // Leaving the confirmation leaves the detail as it was, with the App
+    // still installed and its Uninstall still there to press.
+    await _tap(
+      tester,
+      find.descendant(of: confirmation, matching: find.text('Cancel')),
+    );
+    expect(confirmation, findsNothing);
+    expect(failure, findsNothing);
     expect(
       find.text('Uninstall from this server').hitTestable(),
       findsOneWidget,

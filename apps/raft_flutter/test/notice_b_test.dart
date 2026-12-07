@@ -697,13 +697,19 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(confirm));
       await t.pumpAndSettle();
+      // A refused removal stays in the confirmation the viewer is still in
+      // (Web AppRemoveDialog), not behind it in the detail.
       expect(
-        find.descendant(of: detail, matching: find.text('Uninstall refused')),
+        find.descendant(
+          of: find.byKey(const ValueKey('connected-app-uninstall-dialog')),
+          matching: find.text('Uninstall refused'),
+        ),
         findsOneWidget,
       );
-      await t.ensureVisible(button);
-      await t.tap(button);
-      await t.pumpAndSettle();
+      expect(
+        find.descendant(of: detail, matching: find.text('Uninstall refused')),
+        findsNothing,
+      );
       await t.tap(find.byKey(confirm));
       await t.pump();
       // The second uninstall is running: the first one's failure is over.
