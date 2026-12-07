@@ -20,12 +20,22 @@ class WorkspaceThreadHeader extends StatefulWidget {
     required this.mobile,
     required this.selectionActive,
     required this.onClose,
+    this.inWindow,
+    this.onOpenInNewWindow,
   });
 
   final WorkspaceController controller;
   final ChatViewportHandle viewport;
   final bool mobile, selectionActive;
   final VoidCallback onClose;
+
+  /// In a thread window: no Close, Back or Expand, no place in the meta line
+  /// (the window's title names it), View in channel and Open in main window
+  /// going to the main window.
+  final ThreadWindowChrome? inWindow;
+
+  /// The overflow menu's Open in new window (Web canPopOutThread).
+  final VoidCallback? onOpenInNewWindow;
 
   @override
   State<WorkspaceThreadHeader> createState() => _WorkspaceThreadHeaderState();
@@ -51,8 +61,10 @@ class _WorkspaceThreadHeaderState extends State<WorkspaceThreadHeader> {
       w.replies.length,
       summary is Map ? (summary['replyCount'] as num?)?.toInt() ?? 0 : 0,
     );
+    final inWindow = widget.inWindow;
     void openParent() {
       if (channelId == null || parentId == null) return;
+      if (inWindow != null) return inWindow.onViewInChannel();
       final replace = RaftAdaptiveWorkspace.compactOf(context);
       w.closeThread(navigate: false);
       w.jumpToMessage(channelId, parentId, replaceEntry: replace);
@@ -97,6 +109,7 @@ class _WorkspaceThreadHeaderState extends State<WorkspaceThreadHeader> {
                     onFollowers: fold && showFollowers
                         ? () => setState(() => followersRequest++)
                         : null,
+                    onOpenInNewWindow: widget.onOpenInNewWindow,
                   )
                 : null;
             return RaftThreadHeader(
@@ -129,7 +142,10 @@ class _WorkspaceThreadHeaderState extends State<WorkspaceThreadHeader> {
               onJumpToStart: unresolved
                   ? null
                   : widget.viewport.jumpToBeginning,
-              allowFocusMode: true,
+              allowFocusMode: inWindow == null,
+              parentShown: inWindow == null,
+              showBackOverride: inWindow == null ? null : false,
+              showCloseOverride: inWindow == null ? null : false,
               actions: [
                 if (RaftTokens.of(context).desktop &&
                     followers != null &&
@@ -147,6 +163,14 @@ class _WorkspaceThreadHeaderState extends State<WorkspaceThreadHeader> {
                   ?followers,
                   ?overflow,
                 ],
+                if (inWindow != null)
+                  RaftPanelAction(
+                    key: const Key('thread-window-open-in-main'),
+                    glyph: RaftGlyph.panelsTopLeft,
+                    tooltip: raftText(context, 'Open in main window'),
+                    desktopBar: RaftThreadHeader.usesDesktopBar(context),
+                    onPressed: inWindow.onOpenInMain,
+                  ),
               ],
             );
           },
@@ -159,3 +183,13 @@ class _WorkspaceThreadHeaderState extends State<WorkspaceThreadHeader> {
 String threadChannelLabel(RaftChannel channel) => channel.type == 'dm'
     ? '@${channel.string('peerDisplayName', channel.string('peerName', channel.name))}'
     : '#${channel.name}';
+
+/// Web ThreadWindowChrome: what a thread window's header sends to the main
+/// window.
+class ThreadWindowChrome {
+  const ThreadWindowChrome({
+    required this.onOpenInMain,
+    required this.onViewInChannel,
+  });
+  final VoidCallback onOpenInMain, onViewInChannel;
+}

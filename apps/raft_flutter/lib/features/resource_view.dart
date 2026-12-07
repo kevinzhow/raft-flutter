@@ -88,6 +88,7 @@ import 'task_surface_controller.dart';
 import 'resource_filters.dart';
 import 'resource_authority_cache.dart';
 import 'activity_context_menu.dart';
+import 'thread_object_window.dart' show activityRowNewWindow;
 import 'page_layout.dart';
 import 'resource_cards.dart';
 import 'search_filter_bar.dart';
@@ -4412,6 +4413,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     Offset at,
   ) async {
     final unread = activityRowShowsUnread(w, row);
+    final newWindow = activityRowNewWindow(
+      context,
+      w,
+      row,
+      opener: FocusManager.instance.primaryFocus,
+    );
     await scopedMenu<void>(scope, at, (context) {
       void close() => closeOwnedDialog(context, scope);
       return buildActivityContextMenu(
@@ -4419,12 +4426,15 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         row,
         unread: unread,
         muteChannel: activityMuteChannel(row),
+        newWindow: newWindow != null,
         onDismiss: close,
         onAction: (action) {
           if (!accepts(scope)) return;
           close();
           final channel = activityMuteChannel(row);
-          if (action == ActivityContextAction.toggleRead) {
+          if (action == ActivityContextAction.openInNewWindow) {
+            newWindow?.call();
+          } else if (action == ActivityContextAction.toggleRead) {
             unawaited(toggleActivityRead(row, scope, unread));
           } else if (action == ActivityContextAction.mute ||
               action == ActivityContextAction.unmute) {
@@ -4571,6 +4581,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       canonical: widget.onActivityCanonical != null,
       open: () => openConversation(row, scope),
       onOpenObject: (r) => openActivityObject(r, scope),
+      openInNewWindow: activityRowNewWindow(
+        context,
+        w,
+        row,
+        fallback: () => unawaited(openConversation(row, scope)),
+      ),
       activate: (detail, height, {bool pointer = false}) =>
           activateActivity(row, scope, detail, height, pointer: pointer),
       menu: (at) => activityMenu(row, scope, at),

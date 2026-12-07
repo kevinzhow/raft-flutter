@@ -24,6 +24,7 @@ class ThreadActions extends StatefulWidget {
     this.onViewChannel,
     this.onOutlineJump,
     this.onFollowers,
+    this.onOpenInNewWindow,
   });
   final WorkspaceController controller;
 
@@ -32,6 +33,10 @@ class ThreadActions extends StatefulWidget {
   final String parentMessageId;
   final bool menuMode;
   final VoidCallback? onSearch, onViewChannel, onFollowers;
+
+  /// Web ThreadOverflowMenu "Open in new window": the thread in a thread
+  /// window (thread_object_window.dart); null where it can't pop out.
+  final VoidCallback? onOpenInNewWindow;
   final ValueChanged<String>? onOutlineJump;
 
   @override
@@ -275,6 +280,17 @@ class _ThreadActionsState extends State<ThreadActions> {
                             toggle();
                           },
                   ),
+                  if (widget.onOpenInNewWindow != null)
+                    RaftMenuItem(
+                      kind: RaftMenuKind.dropdownMenu,
+                      key: const Key('thread-open-in-new-window'),
+                      label: raftText(context, 'Open in new window'),
+                      glyph: RaftGlyph.externalLink,
+                      onPressed: () {
+                        closeMenu();
+                        if (current) widget.onOpenInNewWindow!();
+                      },
+                    ),
                   if (error != null || loadError != null)
                     RaftMenuItem(
                       kind: RaftMenuKind.dropdownMenu,

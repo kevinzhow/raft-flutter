@@ -26,9 +26,13 @@ class RaftMessageContextMenuItem {
     this.onPressed,
     this.key,
     this.focusNode,
+    this.hint,
   });
   final String label;
   final Widget icon;
+
+  /// Trailing `ContextMenuShortcut`: how else to do this ("⌘ Click").
+  final String? hint;
   final VoidCallback? onPressed;
   final Key? key;
   final FocusNode? focusNode;
@@ -111,6 +115,13 @@ class RaftMessageContextMenu extends StatelessWidget {
               dimension: 16,
               child: item.icon,
             ),
+            trailing: item.hint == null
+                ? null
+                : RaftRecipeBox(
+                    style: s.shortcut,
+                    tokens: resolver,
+                    child: Text(item.hint!),
+                  ),
             onPressed: item.onPressed,
           ),
       ],

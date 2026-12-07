@@ -27,6 +27,7 @@ import 'thread_outline_viewport.dart';
 import 'thread_outline_scope.dart';
 import '../data/thread_start_jump.dart';
 import 'thread_viewport_handle.dart';
+import 'thread_object_window.dart' show openThreadReplies;
 import '../data/message_history_memory.dart';
 import 'row_extents.dart';
 
@@ -1689,7 +1690,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       replyCountLabel: replyCountText(context, replies),
       unreadCount: unread,
       hasDraft: hasDraft,
-      onPressed: () => _messages.threads.openThread(m),
+      onPressed: () => openThreadReplies(context, w, m),
     );
   }
 
@@ -1756,13 +1757,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           !w.can('viewChannel', resource: w.channel)) {
         return;
       }
-      // All previews are one parent-thread action. Focus an authoritative unread
-      // target only; clicking a preview does not create a different route.
-      final live = _messages.threadSummaries[parent.id];
-      final unread = live is Map && live['firstUnreadMessageId'] is String
-          ? live['firstUnreadMessageId'] as String
-          : null;
-      _messages.threads.openThread(parent, focusedMessageId: unread);
+      openThreadReplies(context, w, parent, focusUnread: true);
     }
 
     final unread = int.tryParse('${summary['unreadCount']}') ?? 0;

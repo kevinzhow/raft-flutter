@@ -41,6 +41,8 @@ extension _WorkspacePanelDismissal on _WorkspaceViewState {
       return;
     }
     if (threadSelection.dismiss() || mainSelection.dismiss()) return;
+    // A thread window is its thread: Escape and Back leave it as it is.
+    if (threadWindow != null) return;
     if (scaffold.currentState?.isDrawerOpen == true) {
       scaffold.currentState?.closeDrawer();
       return;
@@ -75,13 +77,17 @@ extension _WorkspacePanelDismissal on _WorkspaceViewState {
       }
       if (fromEscape) return;
     }
-    // A chat window steps back only within its conversation (a thread or
-    // channel page back to the conversation); it never walks out of it.
-    if (chatWindow case final window?) {
+    // An object window steps back only within what it shows (a chat window's
+    // thread or channel page back to its conversation); it never walks out.
+    if (objectWindow case final window?) {
       final pages = mobilePageStack(w.navigation);
+      final shows = switch (window.object.kind) {
+        ObjectWindowKind.chat => chatObjectWindowShows,
+        ObjectWindowKind.thread => threadObjectWindowShows,
+      };
       if (wide ||
           pages.length < 2 ||
-          !chatObjectWindowShows(window.object, pages[pages.length - 2])) {
+          !shows(window.object, pages[pages.length - 2])) {
         return;
       }
     }

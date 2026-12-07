@@ -7019,11 +7019,47 @@
         "owner": "W45-09-10",
         "reason": "Reads the engine's DesktopWindows to tell a chat object window from the main window; draws nothing."
       },
+      "apps/raft_flutter/lib/features/chat_object_window.dart#function:objectWindowOf": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-11",
+        "reason": "Reads the engine's DesktopWindows to tell an object window (chat or thread) from the main window; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/chat_object_window.dart#function:openObjectWindow": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-11",
+        "reason": "Opens a chat or thread object window (Web openObjectWindowDetailed); past the limit an info showRaftToast (Web warnIfObjectWindowLimitReached)."
+      },
+      "apps/raft_flutter/lib/features/chat_object_window.dart#function:openObjectWindowInMain": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-11",
+        "reason": "An object window's Open in main window (Web openObjectWindowInMain); a failure is an error showRaftToast."
+      },
+      "apps/raft_flutter/lib/features/thread_object_window.dart#function:activityRowNewWindow": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-11",
+        "reason": "Activity's Open in new window for a row (Web tryActivateInNewWindow, InboxContextMenu); null where object windows are off or the row cannot open in one. Draws nothing."
+      },
+      "apps/raft_flutter/lib/features/thread_object_window.dart#function:openThreadReplies": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-11",
+        "reason": "A message's replies (badge or inline preview) open its thread here or, Cmd/Ctrl-clicked, in a thread object window (Web MessageItem handleOpenThreadReplies). Draws nothing."
+      },
+      "apps/raft_flutter/lib/features/workspace_view.dart#method:_WorkspaceViewState.threadPopOutAvailable": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-11",
+        "reason": "Whether the side thread's menu offers Open in new window (a message thread, object windows on); draws nothing."
+      },
       "apps/raft_flutter/lib/features/chat_object_window.dart#function:openChatObjectWindow": {
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "W45-09-10",
-        "reason": "Opens a conversation in a chat object window (Web tryOpenChatInWindow); past the limit an info showRaftToast."
+        "reason": "Opens a conversation in a chat object window (Web tryOpenChatInWindow) through openObjectWindow, which shows the limit toast."
       },
       "apps/raft_flutter/lib/features/sidebar_workspace_groups.dart#method:_SidebarWorkspaceGroups.sidebarMenus": {
         "role": "entry_composition",
@@ -58248,6 +58284,24 @@
         "reason": "In a chat object window's channel and DM headers; test/chat_object_window_test.dart mounts the window and the real app root and presses it.",
         "declarationRefs": [
           "apps/raft_flutter/lib/features/chat_object_window.dart#function:chatObjectWindowHeaderActions"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/chat_object_window.dart#function:openObjectWindow": {
+        "owner": "W45-09-11",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "From openChatObjectWindow and openThreadObjectWindow; test/chat_object_window_test.dart and test/thread_object_window_test.dart check the limit toast.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/chat_object_window.dart#function:openObjectWindow"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/chat_object_window.dart#function:openObjectWindowInMain": {
+        "owner": "W45-09-11",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "The Open in main window header action of a chat window and a thread window; test/chat_object_window_test.dart and test/thread_object_window_test.dart press it.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/chat_object_window.dart#function:openObjectWindowInMain"
         ]
       },
       "surface:apps/raft_flutter/lib/features/chat_object_window.dart#function:openChatObjectWindow": {
