@@ -1107,6 +1107,19 @@ class WorkspaceController extends ChangeNotifier
   @override
   void closeProfile() => _presentation.closeProfile();
 
+  /// The open agent profile's tab, written in place of the entry (Web
+  /// `AgentDetailPanel` `setActiveTab`); null for the default tab.
+  void replaceAgentTab(String? tab) {
+    if (presentationSource != null ||
+        location.profile?.kind != RaftProfileKind.agent) {
+      return;
+    }
+    final next = location.withQuery({'agentTab': tab});
+    if (next.uri == location.uri) return;
+    navigation.navigateProfile(next, kind: RaftNavigationKind.replace);
+    notifyListeners();
+  }
+
   /// A remembered profile reopening beside its conversation, in place of the
   /// entry so Back is unchanged (Web `useBesideMemory`;
   /// features/beside_memory_sync.dart). Not in a projected window.

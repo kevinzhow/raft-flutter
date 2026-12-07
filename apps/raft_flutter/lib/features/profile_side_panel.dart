@@ -68,10 +68,9 @@ class ProfileSidePanel extends StatelessWidget {
             (w.agentTabCache.peek(threadFollowerProfileKey(profile.id))
                 as Map<String, dynamic>?) ??
             {'id': profile.id},
-        initialTab: AgentDetailTab.values.firstWhere(
-          (tab) => tab.name == agentTab,
-          orElse: () => AgentDetailTab.profile,
-        ),
+        initialTab: agentDetailTabNamed(agentTab) ?? AgentDetailTab.profile,
+        // Web AgentDetailPanel: the tab is the address's, written in place.
+        onAgentTabChanged: profiles.replaceAgentTab,
         onClose: onBack ?? onClose,
         closeAction: true,
         // Closing the profile replaces its history entry (like the member

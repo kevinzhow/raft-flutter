@@ -130,6 +130,19 @@ enum AgentDetailTab {
   mcp,
 }
 
+/// The `?agentTab=` value of [tab] (Web `AgentTab`: Apps is `integrations`).
+String agentTabQuery(AgentDetailTab tab) => switch (tab) {
+  AgentDetailTab.apps || AgentDetailTab.mcp => 'integrations',
+  _ => tab.name,
+};
+
+/// The tab an `?agentTab=` value names (the retired `mcp` and Web's
+/// `integrations` are Apps); null for none.
+AgentDetailTab? agentDetailTabNamed(String? value) => switch (value) {
+  'integrations' || 'mcp' => AgentDetailTab.apps,
+  _ => AgentDetailTab.values.asNameMap()[value],
+};
+
 /// Lifecycle and edit commands owned by FleetDetail.
 class AgentDetailActions {
   const AgentDetailActions({
@@ -241,9 +254,14 @@ class AgentDetailPanel extends StatefulWidget {
     this.error,
     this.onDismissError,
     this.clock,
+    this.onTabChanged,
   });
   final WorkspaceController controller;
   final Map<String, dynamic> agent;
+
+  /// The reader moved to another tab: its `?agentTab=` value, null for the
+  /// default tab (Web `setActiveTab` writes the address in place).
+  final ValueChanged<String?>? onTabChanged;
 
   /// null while GET /servers/:id/machines is in flight.
   final List<Map<String, dynamic>>? machines;
@@ -310,6 +328,18 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
       : widget.initialTab;
 
   Map<String, dynamic> get a => widget.agent;
+
+  /// Shows [next] and tells the host, which keeps it in the address.
+  void _selectTab(AgentDetailTab next) {
+    setState(() => tab = next);
+    final changed = widget.onTabChanged;
+    if (changed == null) return;
+    final visible = tabs;
+    final fallback = visible.contains(AgentDetailTab.profile)
+        ? AgentDetailTab.profile
+        : visible.firstOrNull;
+    changed(next == fallback ? null : agentTabQuery(next));
+  }
   String get displayName => agentRowName(a);
   bool get external => a['external'] == true || a['runtime'] == 'external';
 
@@ -743,7 +773,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           RaftPanelTabBar<AgentDetailTab>(
             tabs: [for (final id in visible) _tabSpec(context, id)],
             value: current,
-            onChanged: (v) => setState(() => tab = v),
+            onChanged: _selectTab,
             // Web `SortableTabsList`: the new order of the visible tabs is the
             // server's `agentPanelTabOrder`.
             onReorder: (order) {
@@ -772,7 +802,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
               )),
               sections: visible,
               value: current,
-              onChanged: (value) => setState(() => tab = value),
+              onChanged: _selectTab,
               swipeEnabled: RaftInteraction.of(context).touch,
               builder: _content,
             ),
@@ -1165,7 +1195,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
       onCopy: _copyErrorInfo,
       onViewLogs: current == AgentDetailTab.activity
           ? null
-          : () => setState(() => tab = AgentDetailTab.activity),
+          : () => _selectTab(AgentDetailTab.activity),
       onOpenModelSettings: widget.actions.onEditRuntime,
     );
   }
@@ -1458,7 +1488,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             activity: _display.activity,
             activityText: _statusText(context),
             status: statusRow,
-            onOpenActivity: () => setState(() => tab = AgentDetailTab.activity),
+            onOpenActivity: () => _selectTab(AgentDetailTab.activity),
             clock: widget.clock,
           ),
         // Onboarding identity adoption (the server's onboarding agent only).

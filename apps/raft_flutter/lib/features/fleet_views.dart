@@ -638,8 +638,12 @@ class FleetDetail extends StatefulWidget {
     this.onOpenAgent,
     this.onOpenCreator,
     this.feedbackExportUrl,
+    this.onAgentTabChanged,
   });
   final List<Map<String, dynamic>> initialTrajectoryLog;
+
+  /// The agent's tab changed ([AgentDetailPanel.onTabChanged]).
+  final ValueChanged<String?>? onAgentTabChanged;
 
   /// Feedback export worker of Report Issue; null = the build's
   /// `RAFT_FEEDBACK_EXPORT_URL` (Web `VITE_FEEDBACK_EXPORT_URL`).
@@ -1522,6 +1526,7 @@ class _FleetDetailState extends State<FleetDetail> {
       agent: row,
       machines: machines,
       initialTab: widget.initialTab,
+      onTabChanged: widget.onAgentTabChanged,
       clock: widget.clock,
       initialTrajectoryLog: widget.initialTrajectoryLog,
       busy: busy,
