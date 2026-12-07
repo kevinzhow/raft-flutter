@@ -268,6 +268,44 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// 90 characters: an account label is the server's data, not a fixture, and
+/// a confirmation that names it must hold any length.
+const _longLabel =
+    'ada.lovelace+notion-production-worker'
+    '@an-exceedingly-long-corporate-subdomains.example.com';
+
+/// A button of the open confirmation, by its label.
+Finder _confirmButton(String label) => find.descendant(
+  of: find.byType(RaftFormDialog),
+  matching: find.widgetWithText(RaftButton, label),
+);
+
+/// Both of a confirmation's buttons stay on the screen and take a tap, at
+/// every text size: a member who cannot reach Disconnect cannot disconnect.
+void _confirmationFits(WidgetTester tester, String submit, Size window) {
+  expect(tester.takeException(), isNull, reason: 'nothing overflows');
+  for (final label in ['Cancel', submit]) {
+    final button = _confirmButton(label);
+    expect(button, findsOneWidget, reason: '$label is built');
+    final rect = tester.getRect(button);
+    expect(
+      rect.top >= 0 &&
+          rect.left >= 0 &&
+          rect.bottom <= window.height &&
+          rect.right <= window.width,
+      isTrue,
+      reason:
+          '$label at $rect is outside the ${window.width}x'
+          '${window.height} window',
+    );
+    expect(
+      button.hitTestable(),
+      findsOneWidget,
+      reason: '$label is not hit-testable',
+    );
+  }
+}
+
 void main() {
   testWidgets("a member reads a connected service's details", (tester) async {
     await _mount(tester);
@@ -743,4 +781,92 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'nothing overflows');
     });
   }
+
+  for (final scale in [1.0, 3.1]) {
+    testWidgets('the Disconnect confirmation fits a 360px phone at ${scale}x', (
+      tester,
+    ) async {
+      final (client, _) = await _mount(
+        tester,
+        size: const Size(360, 800),
+        textScale: scale,
+        view: () => _view(
+          connections: [
+            _mine('c-mine', agents: ['agent-ada']),
+          ],
+        ),
+      );
+      await _open(tester);
+      await _tap(tester, _key('mcp-account-actions-c-mine'));
+      await _tap(tester, find.text('Disconnect').last);
+
+      expect(find.text('Disconnect your Notion account'), findsOneWidget);
+      _confirmationFits(tester, 'Disconnect', const Size(360, 800));
+      // The member can actually finish: the confirm takes a real tap.
+      await tester.tap(_confirmButton('Disconnect'));
+      await tester.pumpAndSettle();
+      expect(client.writes, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  // The label is the account's, which the server sends: any length fits.
+  for (final scale in [1.0, 2.0, 3.1]) {
+    testWidgets(
+      'the Sign out confirmation fits a 360px phone with a long account '
+      'label at ${scale}x',
+      (tester) async {
+        final (client, _) = await _mount(
+          tester,
+          size: const Size(360, 800),
+          textScale: scale,
+          view: () => _view(
+            connections: [
+              _mine('c-mine', label: _longLabel, agents: ['agent-ada']),
+            ],
+          ),
+        );
+        await _open(tester);
+        await _tap(tester, _key('mcp-account-actions-c-mine'));
+        await _tap(tester, find.text('Sign out').last);
+
+        _confirmationFits(tester, 'Sign out', const Size(360, 800));
+        await tester.tap(_confirmButton('Sign out'));
+        await tester.pumpAndSettle();
+        expect(client.writes, hasLength(1));
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  // 280px wide is covered where the card itself lives, in raft_ui's
+  // text_scale_dialogs_test: the Apps list never builds this card that far
+  // below the fold of a 280px test viewport.
+
+  testWidgets('Enter never fires the Disconnect confirmation at 3.1x', (
+    tester,
+  ) async {
+    final (client, _) = await _mount(
+      tester,
+      size: const Size(360, 800),
+      textScale: 3.1,
+      view: () => _view(
+        connections: [
+          _mine('c-mine', agents: ['agent-ada']),
+        ],
+      ),
+    );
+    await _open(tester);
+    await _tap(tester, _key('mcp-account-actions-c-mine'));
+    await _tap(tester, find.text('Disconnect').last);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(
+      client.writes,
+      isEmpty,
+      reason: 'the destructive action needs a tap',
+    );
+    expect(find.text('Disconnect your Notion account'), findsOneWidget);
+  });
 }

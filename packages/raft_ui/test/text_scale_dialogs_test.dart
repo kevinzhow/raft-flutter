@@ -223,6 +223,86 @@ void main() {
       await t.pumpAndSettle();
       expect(submitted, isTrue);
     });
+
+    // A confirmation names the thing it acts on, so its title is as long as
+    // the server's data: it has to scroll instead of taking the whole card
+    // and pushing the actions off the screen.
+    for (final width in [280.0, 360.0]) {
+      for (final scale in [1.0, 2.0, 3.1]) {
+        testWidgets(
+          'a long-titled confirmation keeps Cancel and the confirm on a '
+          '${width.toInt()}px screen at ${scale}x',
+          (t) async {
+            var confirmed = false;
+            await _pump(
+              t,
+              scale,
+              Scaffold(
+                body: Builder(
+                  builder: (context) => RaftButton(
+                    label: 'Open',
+                    onPressed: () => showRaftDialog<void>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (context) => RaftFormDialog(
+                        title:
+                            'Sign out of ada.lovelace+notion-production-worker'
+                            '@an-exceedingly-long-corporate-subdomains'
+                            '.example.com?',
+                        description:
+                            "The account stays, but its sign-in is removed. "
+                            "Its agents can't use this App until its owner "
+                            "signs in again.",
+                        fields: const [],
+                        submitLabel: 'Sign out',
+                        destructive: true,
+                        onSubmit: (_) async {
+                          confirmed = true;
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              view: Size(width, 800),
+            );
+            await t.tap(find.text('Open'));
+            await t.pumpAndSettle();
+            expect(t.takeException(), isNull, reason: 'nothing overflows');
+            final card = t.getRect(find.byType(RaftDialogSurface));
+            expect(card.top, greaterThanOrEqualTo(0));
+            expect(card.bottom, lessThanOrEqualTo(800));
+            // At the default size Web's whole card scrolls (the scrollport
+            // is outside the surface); above it the card is capped and its
+            // content scrolls, in one scrollport, never two.
+            expect(
+              find.descendant(
+                of: find.byType(RaftDialogSurface),
+                matching: find.byType(SingleChildScrollView),
+              ),
+              scale == 1.0 ? findsNothing : findsOneWidget,
+            );
+            for (final label in ['Cancel', 'Sign out']) {
+              final button = find.widgetWithText(RaftButton, label);
+              final rect = t.getRect(button);
+              expect(rect.top, greaterThanOrEqualTo(card.top), reason: label);
+              expect(
+                rect.bottom,
+                lessThanOrEqualTo(card.bottom),
+                reason: label,
+              );
+              expect(button.hitTestable(), findsOneWidget, reason: label);
+            }
+            // The close button stays usable, title or no title on screen.
+            expect(find.byType(RaftDialogClose).hitTestable(), findsOneWidget);
+            await t.tap(find.widgetWithText(RaftButton, 'Sign out'));
+            await t.pumpAndSettle();
+            expect(confirmed, isTrue);
+            expect(t.takeException(), isNull);
+          },
+        );
+      }
+    }
   });
 
   group('RaftAttachmentCard', () {
