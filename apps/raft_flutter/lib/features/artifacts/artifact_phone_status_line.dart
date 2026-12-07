@@ -28,8 +28,9 @@ class ArtifactPhoneStatusBar extends StatefulWidget {
   final ArtifactReviewStore? review;
   final ArtifactViewerData data;
 
-  /// Show the thread of this comment in the list.
-  final ValueChanged<String> onShowComment;
+  /// Open the comments, on the thread of this comment where there is one
+  /// (Web `setActiveThreadId` then `setPanelOpen(true)`).
+  final ValueChanged<String?> onShowComment;
 
   /// Web `onOpenVersions`: the versions, for a version with no reply to open.
   final VoidCallback? onOpenVersions;
@@ -58,8 +59,11 @@ class _ArtifactPhoneStatusBarState extends State<ArtifactPhoneStatusBar> {
     if (oldWidget.store != widget.store || oldWidget.review != widget.review) {
       _changes = _listen();
     }
+    // The watch is on the client that reads this Artifact: another one (a
+    // new sign-in) watches again.
     if (oldWidget.data.card.id != widget.data.card.id ||
-        oldWidget.data.card.author.type != widget.data.card.author.type) {
+        oldWidget.data.card.author.type != widget.data.card.author.type ||
+        oldWidget.store.workspace.client != widget.store.workspace.client) {
       _working?.dispose();
       _watch();
     }
@@ -104,7 +108,12 @@ class _ArtifactPhoneStatusBarState extends State<ArtifactPhoneStatusBar> {
     return resolveArtifactPhoneStatus(
       authorIsAgent: data.card.author.type == 'agent',
       draftsFailed: review?.failed ?? false,
-      draftsSendFailed: review?.problem.message != null,
+      // Web ArtifactPhoneTalkBar.tsx:200-203: with no drafts left there is
+      // nothing to send again, so no Try again to offer.
+      draftsSendFailed:
+          review != null &&
+          review.problem.message != null &&
+          review.drafts.isNotEmpty,
       agentWorking: _working?.active ?? false,
       agentPublished: published,
       agentReplied: published == null && reply != store.dismissedReply
@@ -133,12 +142,29 @@ class _ArtifactPhoneStatusBarState extends State<ArtifactPhoneStatusBar> {
       case ArtifactPhoneStatusKind.agentReplied:
         setState(() => store.dismissedReply = comment);
         if (comment != null) widget.onShowComment(comment);
+      // Web ArtifactPhoneTalkBar.tsx:329-333: the comments open even with no
+      // comment of this opening to land on.
       case ArtifactPhoneStatusKind.agentWorking || ArtifactPhoneStatusKind.sent:
-        if (comment != null) widget.onShowComment(comment);
+        widget.onShowComment(comment);
       case ArtifactPhoneStatusKind.draftsLoadFailed ||
           ArtifactPhoneStatusKind.draftsSendFailed ||
           ArtifactPhoneStatusKind.drafts:
         break;
+    }
+  }
+
+  /// Web `sendDrafts`: the batch goes; drafts already gone are said once,
+  /// and a refusal opens the comments, where the drafts can be fixed or
+  /// deleted (Web ArtifactReviewContext.tsx:361-386 `openReview()`).
+  Future<void> _send() async {
+    final review = widget.review;
+    if (review == null) return;
+    final sent = await review.submit(widget.data.card.version);
+    if (!mounted || !identical(review, widget.review)) return;
+    if (sent.info case final info?) {
+      showRaftToast(context, info, tone: RaftToastRecipeTone.info);
+    } else if (sent == ArtifactReviewSubmitted.refused) {
+      widget.onShowComment(null);
     }
   }
 
@@ -153,7 +179,6 @@ class _ArtifactPhoneStatusBarState extends State<ArtifactPhoneStatusBar> {
     if (line == null) return const SizedBox.shrink();
     final t = RaftTokens.of(context);
     final review = widget.review;
-    final version = widget.data.card.version;
     final footnote = t.scale(RaftTypeScale.footnote);
     Widget frame(Widget child) => DecoratedBox(
       key: const ValueKey('artifact-phone-status-line'),
@@ -223,7 +248,7 @@ class _ArtifactPhoneStatusBarState extends State<ArtifactPhoneStatusBar> {
                       ? () => review?.load()
                       : busy
                       ? null
-                      : () => review?.submit(version),
+                      : _send,
                   tone: RaftButtonRecipeVariant.ghost,
                 ),
               ],
@@ -251,7 +276,7 @@ class _ArtifactPhoneStatusBarState extends State<ArtifactPhoneStatusBar> {
                 ),
                 action(
                   'Send',
-                  busy ? null : () => review?.submit(version),
+                  busy ? null : _send,
                   tone: RaftButtonRecipeVariant.outline,
                 ),
               ],

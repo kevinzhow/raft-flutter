@@ -73,14 +73,22 @@ class _ArtifactReviewBatchBarState extends State<ArtifactReviewBatchBar> {
     final review = widget.review;
     _submitNotice?.dismiss();
     _submitNotice = null;
-    await review.submit(widget.version);
+    final sent = await review.submit(widget.version);
     if (!mounted || !identical(review, widget.review)) return;
     final problem = review.problem.message;
-    if (problem != null) {
+    if (sent.info case final info?) {
+      // Sent or discarded elsewhere: said, nothing to show as sent (Web
+      // `toast.info`).
+      _submitNotice = showRaftToastHandle(
+        context,
+        info,
+        tone: RaftToastRecipeTone.info,
+      );
+    } else if (problem != null) {
       if (!widget.commentsOpen) {
         _submitNotice = showRaftToastHandle(context, problem);
       }
-    } else if (review.drafts.isEmpty) {
+    } else if (sent == ArtifactReviewSubmitted.sent) {
       widget.onSent();
     }
   }

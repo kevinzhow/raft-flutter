@@ -452,9 +452,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     if (!_commentsInSheet) _focusCommentsEntry();
   }
 
-  /// The phone status line opens a comment (Web `openStatusTarget`): the
-  /// comments open on its thread.
-  void _showStatusComment(String id) {
+  /// The phone status line opens the comments (Web `openStatusTarget`): on
+  /// the thread of [id] where there is one.
+  void _showStatusComment(String? id) {
     if (!current || discussion?.current != true) return;
     _statusComment = id;
     _openComments(fromMore: false);
@@ -2625,6 +2625,15 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             current
         ? review
         : null;
+    // Web `talkBar` (ArtifactSurface.tsx:644, artifactPhoneStatusModel.ts:
+    // 68-71): the phone page's foot is the status line, which sends the
+    // drafts, so no drafts bar floats over the page.
+    final phoneLine =
+        draftReview != null &&
+        widget.page &&
+        !data.card.fromAnotherServer &&
+        _canComment(data) &&
+        RaftAdaptiveWorkspace.compactOf(context);
     final main = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2653,7 +2662,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
               fit: StackFit.expand,
               children: [
                 content,
-                if (draftReview != null)
+                if (draftReview != null && !phoneLine)
                   Positioned(
                     left: RaftSpace.x3,
                     right: RaftSpace.x3,
@@ -2675,12 +2684,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         ),
         // Web ArtifactSurface: the phone page's foot (`talkBar`), where Web's
         // talk bar is; this app has none, so the line stands alone there.
-        if (draftReview != null &&
-            widget.page &&
-            !switching &&
-            !data.card.fromAnotherServer &&
-            _canComment(data) &&
-            RaftAdaptiveWorkspace.compactOf(context))
+        if (phoneLine && !switching)
           ArtifactPhoneStatusBar(
             store: discussion!,
             review: draftReview,

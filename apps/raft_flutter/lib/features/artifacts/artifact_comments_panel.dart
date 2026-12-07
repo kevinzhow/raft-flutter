@@ -825,9 +825,25 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
                 }),
                 onPressed: review.busy || _editDraft != null
                     ? null
-                    : () => review.submit(widget.data.card.version),
+                    : () => unawaited(_submit(review)),
               ),
             ],
+          )
+        // The phone's sheet: the page has no drafts bar under the status
+        // line (Web ArtifactSurface.tsx:644 `hidden={talkBar}`), so all of
+        // them can be discarded here.
+        else if (_regularSheet)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: RaftSpace.x2),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: RaftButton(
+                key: const ValueKey('artifact-comments-drafts-discard-all'),
+                label: raftText(context, 'Discard all'),
+                tone: RaftButtonRecipeVariant.ghost,
+                onPressed: review.busy ? null : () => _discard(review, null),
+              ),
+            ),
           )
         else
           const SizedBox(height: RaftSpace.x4),
@@ -851,6 +867,16 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
       return chars.length > 40 ? '${chars.take(40)}…' : text;
     }
     return draft.place.path ?? raftText(context, 'Whole Artifact');
+  }
+
+  /// Sends the batch; drafts already gone are said once (Web `toast.info`),
+  /// a refusal is said above the drafts.
+  Future<void> _submit(ArtifactReviewStore review) async {
+    final sent = await review.submit(widget.data.card.version);
+    if (!mounted) return;
+    if (sent.info case final info?) {
+      showRaftToast(context, info, tone: RaftToastRecipeTone.info);
+    }
   }
 
   Future<void> _discard(ArtifactReviewStore review, String? id) async {
