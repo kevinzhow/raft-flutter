@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/recipes.dart'
     show
@@ -17,7 +18,10 @@ import 'artifact_dashboard_filter.dart';
 import 'artifact_dashboard_rows.dart';
 import 'artifact_home_groups.dart';
 import 'artifact_home_heads.dart';
+import 'artifact_home_memory.dart';
+import 'artifact_home_menu.dart';
 import 'artifact_models.dart';
+import 'artifact_settled.dart' show artifactSettleRefusal;
 import 'artifact_session.dart';
 import 'artifact_viewer_page.dart';
 
@@ -58,8 +62,17 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
   ArtifactHomeStatus status = ArtifactHomeStatus.unsettled;
 
   /// The last rows read on this server said Settled: the filter stays when a
-  /// filter leaves no rows (Web `settled-seen`).
+  /// filter leaves no rows (Web `settled-seen`, kept across launches).
   bool settledSeen = false;
+
+  /// The reader's own settles and follows from the rows' menu.
+  final answers = ArtifactHomeAnswers();
+
+  /// Load more added rows: a settle reads nothing again (Web `extended`).
+  bool extended = false;
+
+  /// Each Artifact's open "Unfollowed" toast with its Undo.
+  final unfollowToasts = <String, RaftToastHandle>{};
   bool forYouOpen = true;
   bool loading = true;
   bool failed = false;
@@ -75,6 +88,38 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
   String get authority =>
       '${channelSearchPageAuthority(widget.workspace)}:${session.generation}';
 
+  String get origin => widget.workspace.client.origin;
+  String? get readerId => widget.workspace.client.user?.id;
+  String? get serverId => widget.workspace.server?.id;
+
+  ArtifactDashboardQuery get query => ArtifactDashboardQuery(
+    home: place?.home == true ? place?.id : null,
+    conversation: place?.home == false ? place?.id : null,
+    author: author?.id,
+    search: search.text.trim(),
+    sort: sort,
+    relevant: relevant,
+  );
+
+  /// This server's filters as kept on the device (Web `useDashboardFilters`).
+  void restoreFilters() {
+    final kept = ArtifactHomeFilters.read(origin, readerId, serverId);
+    place = kept.place;
+    author = kept.author;
+    status = kept.status;
+    relevant = kept.relevant;
+    search.text = kept.search;
+    settledSeen = ArtifactSettledSeen.read(origin, readerId, serverId);
+  }
+
+  void rememberFilters() => ArtifactHomeFilters(
+    place: place,
+    author: author,
+    status: status,
+    search: search.text,
+    relevant: relevant,
+  ).write(origin, readerId, serverId);
+
   @override
   void initState() {
     super.initState();
@@ -82,12 +127,16 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
     sort = preferences.sort;
     scope = authority;
     enabled = session.enabled;
+    restoreFilters();
     final cached = _cache[widget.workspace];
     if (enabled &&
+        !query.narrowed &&
         cached?.scope == scope &&
         cached?.deletionRevision == session.deletedArtifacts.value) {
       page = cached!.page;
-      settledSeen = artifactHomeSettledSupported(page!.rows);
+      if (page!.rows.isNotEmpty) {
+        settledSeen = artifactHomeSettledSupported(page!.rows);
+      }
     }
     session.addListener(sessionChanged);
     session.deletedArtifacts.addListener(refreshAfterDeletion);
@@ -116,14 +165,10 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
     setState(() {
       if (scope != authority) {
         scope = authority;
-        author = null;
-        place = null;
-        relevant = false;
-        status = ArtifactHomeStatus.unsettled;
-        settledSeen = false;
+        restoreFilters();
         forYouOpen = true;
-        search.clear();
       }
+      answers.clear();
       enabled = session.enabled;
       page = null;
       openCard = null;
@@ -140,17 +185,14 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
   Future<void> read({bool keep = false}) async {
     if (!enabled) return;
     debounce?.cancel();
-    final query = ArtifactDashboardQuery(
-      home: place?.home == true ? place?.id : null,
-      conversation: place?.home == false ? place?.id : null,
-      author: author?.id,
-      search: search.text.trim(),
-      sort: sort,
-      relevant: relevant,
-    );
+    final query = this.query;
+    rememberFilters();
     final current = ++request;
     setState(() {
-      if (!keep) page = null;
+      if (!keep) {
+        page = null;
+        answers.clear();
+      }
       loading = true;
       failed = off = paging = moreFailed = false;
     });
@@ -168,8 +210,15 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
         page = next;
         answered = query;
         loading = false;
+        extended = false;
         if (next.rows.isNotEmpty) {
           settledSeen = artifactHomeSettledSupported(next.rows);
+          ArtifactSettledSeen.observe(
+            origin,
+            readerId,
+            serverId,
+            detected: settledSeen,
+          );
         }
       });
     } catch (error) {
@@ -212,6 +261,7 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
           older.counts,
         );
         paging = false;
+        extended = true;
       });
     } catch (_) {
       if (!mounted || current != request || scope != authority) return;
@@ -263,7 +313,122 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
   };
 
   void showStatus(ArtifactHomeStatus next) {
-    if (status != next) setState(() => status = next);
+    if (status == next) return;
+    setState(() => status = next);
+    rememberFilters();
+  }
+
+  /// A row's menu (Web ArtifactHomeMenu): where it was asked for.
+  Future<void> menu(ArtifactCard card, Offset at) async {
+    if (!mounted || openCard != null) return;
+    final settledOn = settledEnabled;
+    await showRaftMessageContextMenu<void>(
+      context: context,
+      anchor: at,
+      builder: (menuContext) {
+        void then(VoidCallback act) {
+          Navigator.of(menuContext).pop();
+          act();
+        }
+
+        return artifactHomeMenuContent(
+          menuContext,
+          card: card,
+          settledEnabled: settledOn,
+          onOpen: () => then(() => open(card)),
+          onCopyLink: () => then(() => unawaited(copyLink(card))),
+          onFollow: answers.following.contains(card.id)
+              ? null
+              : () => then(
+                  () => unawaited(setFollowing(card, card.following != true)),
+                ),
+          onSettle: answers.settling.contains(card.id)
+              ? null
+              : () => then(
+                  () => unawaited(
+                    setSettled(card, card.settlement?.settled == null),
+                  ),
+                ),
+          onDismiss: () => Navigator.of(menuContext).pop(),
+        );
+      },
+    );
+  }
+
+  /// Web `useCopyArtifactLink`: the latest version's address.
+  Future<void> copyLink(ArtifactCard card) async {
+    final web =
+        session.deployment?.webOrigin ??
+        ArtifactDeployment.resolve(origin, null).webOrigin;
+    await Clipboard.setData(
+      ClipboardData(text: artifactUrl(web, card.id).toString()),
+    );
+    if (mounted) {
+      showRaftToast(context, 'Link copied.', tone: RaftToastRecipeTone.success);
+    }
+  }
+
+  /// Web `useArtifactHomeGroups` `setSettled`: the row moves at once on the
+  /// answer, then the rows are read again (unless Load more added some); a
+  /// refusal says why.
+  Future<void> setSettled(ArtifactCard card, bool settled) async {
+    final id = card.id;
+    final asked = scope;
+    if (!answers.settling.add(id)) return;
+    try {
+      final answer = await session.api.setSettled(id, settled);
+      if (!mounted || scope != asked) return;
+      setState(() => answers.settled(id, answer.settled));
+      if (!extended) unawaited(read(keep: true));
+    } catch (error) {
+      if (mounted && scope == asked) {
+        showRaftToast(context, artifactSettleRefusal(artifactErrorCode(error)));
+      }
+    } finally {
+      answers.settling.remove(id);
+    }
+  }
+
+  /// Web `useArtifactHomeGroups` `setFollowing`: the row says the answer at
+  /// once; an unfollow says so with an Undo; a failure says so.
+  Future<void> setFollowing(ArtifactCard card, bool following) async {
+    final id = card.id;
+    final asked = scope;
+    if (following) unfollowToasts.remove(id)?.dismiss();
+    if (!answers.following.add(id)) return;
+    bool? answer;
+    try {
+      answer = await session.api.setFollowing(id, following);
+    } catch (_) {
+      if (mounted && scope == asked) {
+        showRaftToast(
+          context,
+          "Couldn't change whether you follow this Artifact. Try again.",
+        );
+      }
+    } finally {
+      answers.following.remove(id);
+    }
+    if (answer == null || !mounted || scope != asked) return;
+    final shown = page?.rows ?? const <ArtifactDashboardRow>[];
+    setState(
+      () => answers.followed(
+        id,
+        answer!,
+        answers.apply(shown, relevant: relevant),
+      ),
+    );
+    if (answer) return;
+    unfollowToasts.remove(id)?.dismiss();
+    final handle = showRaftToastHandle(
+      context,
+      'Unfollowed',
+      tone: RaftToastRecipeTone.info,
+      actionLabel: 'Undo',
+      onAction: () => unawaited(setFollowing(card, true)),
+      onClose: (_) => unfollowToasts.remove(id),
+    );
+    if (handle != null) unfollowToasts[id] = handle;
   }
 
   void open(ArtifactCard card) {
@@ -651,7 +816,7 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
     if (available && rows != null && rows.isNotEmpty) {
       final settled = settledEnabled;
       final groups = buildArtifactHomeGroups(
-        rows,
+        answers.apply(rows, relevant: relevant),
         grid: preferences.grid,
         status: status,
         searching: answered?.search.isNotEmpty == true,
@@ -703,6 +868,7 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
         onColumnResizeEnd: () => preferences.remember(),
         opened: opened,
         onOpen: open,
+        onMenu: menu,
         footer: page?.nextCursor == null
             ? null
             : RaftButton(

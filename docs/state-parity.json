@@ -6712,6 +6712,58 @@
           "packages/raft_ui/lib/src/composer_quote_chip.dart#class:RaftComposerQuoteChip"
         ]
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_home_menu.dart#class:ArtifactHomeMenuTrigger": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "A home tile or row as its menu's trigger (Web ArtifactHomeMenu ContextMenuTrigger): right click, long press, Shift+F10 or the context menu key; draws nothing of its own."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_home_menu.dart#method:ArtifactHomeMenuTrigger.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "A home tile or row as its menu's trigger (Web ArtifactHomeMenu ContextMenuTrigger): right click, long press, Shift+F10 or the context menu key; draws nothing of its own."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_home_menu.dart#function:artifactHomeMenuContent": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu"
+        ],
+        "owner": "W45-11-13",
+        "reason": "The Artifacts home's row menu (Web ArtifactHomeMenu `ArtifactMenuContent`): RaftContextMenuContent with Open, Copy link, Follow or Unfollow, then Settle or Unsettle where the server has Settled."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.menu": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu"
+        ],
+        "owner": "W45-11-13",
+        "reason": "Opens the row menu at the pointer (showRaftMessageContextMenu with artifactHomeMenuContent)."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.copyLink": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "Copy link from the row menu: the latest version's address, then the 'Link copied.' success toast (Web useCopyArtifactLink)."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.setSettled": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "Settle / Unsettle from the row menu (Web useArtifactHomeGroups setSettled): a refusal says why in an error toast."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.setFollowing": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-13",
+        "reason": "Follow / Unfollow from the row menu (Web useArtifactHomeGroups setFollowing): the 'Unfollowed' toast with Undo, or a failure toast."
+      },
+      "packages/raft_ui/lib/src/message_reference_chip.dart#function:_chipLabel": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-08",
+        "reason": "The reference chip's one-line label (RaftReferenceChip), the comment search's marked runs drawn with raftSearchMatchSpan where given (Web ArtifactMention's ArtifactSearchMarks)."
+      },
       "apps/raft_flutter/lib/features/rail_place_drag.dart#method:_RailPlaceDragLayerState.didUpdateWidget": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -58219,6 +58271,42 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "The joined channel quote action reports an unavailable source through the existing toast host."
+      },
+      "surface:apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.menu": {
+        "owner": "Artifacts home",
+        "kind": "menu",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.menu"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "W45-11-13 entry of the Artifacts home's row menu; artifact_home_memory_test.dart drives it, no real-entry capture acceptance is inferred."
+      },
+      "surface:apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.copyLink": {
+        "owner": "Artifacts home",
+        "kind": "toast",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.copyLink"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "W45-11-13 entry of the Artifacts home's row menu; artifact_home_memory_test.dart drives it, no real-entry capture acceptance is inferred."
+      },
+      "surface:apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.setSettled": {
+        "owner": "Artifacts home",
+        "kind": "toast",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.setSettled"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "W45-11-13 entry of the Artifacts home's row menu; artifact_home_memory_test.dart drives it, no real-entry capture acceptance is inferred."
+      },
+      "surface:apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.setFollowing": {
+        "owner": "Artifacts home",
+        "kind": "toast",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_dashboard.dart#method:_ArtifactDashboardState.setFollowing"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "W45-11-13 entry of the Artifacts home's row menu; artifact_home_memory_test.dart drives it, no real-entry capture acceptance is inferred."
       },
       "screen:shell.rail-places": {
         "owner": "W45-09-03",

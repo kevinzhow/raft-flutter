@@ -300,6 +300,7 @@ class ArtifactCard {
     this.fromAnotherServer = false,
     this.unseen,
     this.settlement,
+    this.following,
   });
 
   static ArtifactCard? fromJson(Object? json) {
@@ -331,6 +332,10 @@ class ArtifactCard {
               reopened: ArtifactReopened.fromJson(map['reopened']),
             )
           : null,
+      following: switch (map['following']) {
+        final bool following => following,
+        _ => null,
+      },
     );
   }
 
@@ -351,6 +356,10 @@ class ArtifactCard {
   /// What the card says of Settled, or null where it says nothing of it.
   final ArtifactSettlement? settlement;
 
+  /// Whether the reader follows it; null where the card says nothing of it
+  /// (another server's reader, older Servers).
+  final bool? following;
+
   /// Web `withSettled`: the card as this reader's own settle or unsettle left
   /// it. Only for a card that says Settled at all. Either act ends "Working
   /// again since vN" (the server clears `reopened` on both).
@@ -361,6 +370,7 @@ class ArtifactCard {
     String? title,
     ArtifactHome? home,
     ArtifactSettlement? settlement,
+    bool? following,
   }) => ArtifactCard(
     id: id,
     url: url,
@@ -380,6 +390,7 @@ class ArtifactCard {
     fromAnotherServer: fromAnotherServer,
     unseen: unseen,
     settlement: settlement ?? this.settlement,
+    following: following ?? this.following,
   );
 }
 
