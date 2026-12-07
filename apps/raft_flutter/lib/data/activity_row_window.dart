@@ -13,6 +13,13 @@ abstract class IndexedActivityRows extends ListBase<Map<String, dynamic>> {
   ResourceRowKeys get rowKeys;
 }
 
+typedef ActivityRowAdvance = ({
+  ActivityRowWindow window,
+  Map<String, dynamic> row,
+  String? key,
+  int delta,
+});
+
 /// Accepted Activity rows, indexed by conversation and kept newest-first.
 ///
 /// Both indexes are immutable balanced trees. A live preview replaces one row
@@ -75,13 +82,7 @@ class ActivityRowWindow extends IndexedActivityRows {
   ///
   /// A [live] message also moves the row's unread in place (Web #244); `delta`
   /// is what it added to the unread total.
-  ({
-    ActivityRowWindow window,
-    Map<String, dynamic> row,
-    String? key,
-    int delta,
-  })?
-  advance(
+  ActivityRowAdvance? advance(
     Map message, {
     required bool Function(Map<String, dynamic>) muted,
     required bool newestFirst,
@@ -107,6 +108,49 @@ class ActivityRowWindow extends IndexedActivityRows {
       );
     }
     return null;
+  }
+
+  /// A read copy held by Unread comes back only on a newer counting message.
+  ActivityRowAdvance? revive(
+    Map message,
+    Map<String, dynamic>? kept, {
+    required LiveUnread? live,
+    required bool Function(Map<String, dynamic>) allowed,
+  }) {
+    if (kept == null ||
+        live?.counts != true ||
+        quietLineLeavesActivityRow(message, live?.viewer) ||
+        activityFrontier(kept) == null ||
+        !allowed(kept)) {
+      return null;
+    }
+    final advanced = advanceActivityRow(kept, message);
+    if (advanced == null) return null;
+    final unread = liveUnreadFields(kept, message, live);
+    final count = unread['unreadCount'];
+    if (count != 1) return null;
+    final row = {...advanced, ...unread};
+    final entry = _Row(row);
+    if (_get(_lookup, _identity(entry.key)) != null) return null;
+    final rank = _front - 1;
+    var lookup = _lookup;
+    for (final key in entry.lookups) {
+      lookup = _put(lookup, key, [rank, ...?_get(lookup, key)]);
+    }
+    return (
+      window: ActivityRowWindow._(
+        _put(_order, rank, entry),
+        lookup,
+        rank,
+        _ActivityKeys(
+          _put((rowKeys as _ActivityKeys)._order, rank, entry.key),
+          lookup,
+        ),
+      ),
+      row: row,
+      key: entry.key,
+      delta: 1,
+    );
   }
 
   /// The accepted server window keeps its order while its live preview changes.

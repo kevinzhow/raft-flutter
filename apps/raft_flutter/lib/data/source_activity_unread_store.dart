@@ -102,6 +102,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   final _readScopes = Expando<({String scope, int authority})>();
   Timer? _boot;
   final _settling = <String, Timer>{};
+  final _rowRereads = <String, InboxWant>{};
+  Timer? _rowRereadTimer;
+  int _rowRereadEpoch = 0;
+  bool _rowRereadRunning = false;
   final _inPlace = InboxInPlaceUnread();
   final _live = <String, LiveUnread>{};
   late final _background = InboxBackgroundRefresh(
@@ -145,6 +149,11 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   static int _serials = 0;
 
   static const _firstPageLimit = 30;
+  static const _rowRereadDelay = Duration(milliseconds: 1500);
+  static final _rowIdPattern = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    caseSensitive: false,
+  );
   static final _readPathPattern = RegExp(r'^/channels/([^/]+)/read(?:-all)?$');
 
   /// Request shape of [windowSince], in the same form as the Activity page's
@@ -152,6 +161,11 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   static final defaultInboxView = jsonEncode([
     '/channels/inbox',
     {'sort': 'desc', 'filter': 'all'},
+  ]);
+
+  static final unreadInboxView = jsonEncode([
+    '/channels/inbox',
+    {'sort': 'desc', 'filter': 'unread'},
   ]);
 
   /// Only facts a mounted Activity page consumes. Extra page events never
@@ -350,6 +364,11 @@ class SourceActivityUnreadStore extends ChangeNotifier {
             affected.contains(scope),
       );
     }
+    if (changesAuthority(event.name) &&
+        (_rowRereadRunning || _rowRereads.isNotEmpty)) {
+      _cancelRowRereads();
+      _background.request();
+    }
     _handleEvent(event);
     if (!_disposed && _pageEvent(event)) _pageEvents.add(event);
   }
@@ -408,6 +427,21 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     }
     _readThrough(event);
     if (!_refreshes(event)) return;
+    final message = _eventMessage(event);
+    final id =
+        message?['channelId'] ??
+        (event.name == 'dm:new' && payload is Map
+            ? payload['channelId'] ?? payload['id']
+            : null);
+    if (id is String && _canReadOnlyRow(id)) {
+      if (message != null &&
+          !quietLineLeavesActivityRow(message, workspace.client.user?.id)) {
+        _patchInPlace(event);
+        _requestRowReread(id, message);
+      }
+      // A listed DM's message:new already handles its companion dm:new.
+      if (message != null || event.name == 'dm:new') return;
+    }
     if (hasListeners) _expect(event.name, payload);
     _patchInPlace(event);
     _background.request();
@@ -415,6 +449,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
   void _resetBackground() {
     _background.cancel();
+    _cancelRowRereads();
     _inPlace.reset();
     _live.clear();
     for (final timer in _settling.values) {
@@ -471,18 +506,21 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     return _live[id] = judge(message);
   }
 
+  static Map? _eventMessage(RaftEvent event) {
+    final payload = event.payload;
+    if (payload is! Map) return null;
+    return switch (event.name) {
+      'message:new' => payload,
+      'thread:updated' when payload['latestReply'] is Map =>
+        payload['latestReply'] as Map,
+      _ => null,
+    };
+  }
+
   /// Web #244: a live message patches its listed row's unread at once, in the
   /// window the badge counts and in the page's first-window seed.
   void _patchInPlace(RaftEvent event) {
-    final payload = event.payload;
-    final message = switch (event.name) {
-      'message:new' => payload is Map ? payload : null,
-      'thread:updated' =>
-        payload is Map && payload['latestReply'] is Map
-            ? payload['latestReply'] as Map
-            : null,
-      _ => null,
-    };
+    final message = _eventMessage(event);
     final live = message == null ? null : liveUnreadOf(message);
     final scope = message?['channelId'];
     final server = workspace.client.serverId, user = workspace.client.user?.id;
@@ -547,7 +585,9 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
   /// `inbox_read_inplace_v1` for this server, as the rollout flags last
   /// evaluated it (default off).
-  bool get _readInplaceOn {
+  bool get _readInplaceOn => _rolloutOn(inboxReadInplaceFlagKey);
+
+  bool _rolloutOn(String key) {
     final client = workspace.client, server = workspace.server;
     final user = client.user?.id;
     if (server == null || user == null) return false;
@@ -556,8 +596,176 @@ class SourceActivityUnreadStore extends ChangeNotifier {
           user,
           server.id,
           server.string('role'),
-        ], inboxReadInplaceFlagKey) ??
+        ], key) ??
         false;
+  }
+
+  bool _canReadOnlyRow(Object? id) {
+    if (id is! String ||
+        !_rowIdPattern.hasMatch(id) ||
+        !hasAcceptedWindow ||
+        !hasListeners ||
+        _inFlight != null ||
+        _background.pending ||
+        _background.owed ||
+        !_rolloutOn(inboxRowPositionFlagKey)) {
+      return false;
+    }
+    final items = _window?['items'];
+    if (items is! List || !_rows.any((row) => activityScopeId(row) == id)) {
+      return false;
+    }
+    final row = items
+        .whereType<Map>()
+        .where((r) => activityScopeId(r) == id)
+        .firstOrNull;
+    return row != null &&
+        row['channelType'] != 'joint' &&
+        row['parentChannelType'] != 'joint';
+  }
+
+  /// Web's row read waits for the server read model, batching scopes asked
+  /// for during the delay. The window stays live until the answer arrives.
+  void _requestRowReread(String id, Map message) {
+    final seq = InboxConvergence.seqOf(message['seq']);
+    final prior = _rowRereads[id];
+    final waitingSeq = _rowRereads[id]?.seq;
+    if (waitingSeq == null || seq != null && seq > waitingSeq) {
+      _rowRereads[id] = InboxWant(
+        channelId: id,
+        seq: seq,
+        messageId: message['id'] is String ? message['id'] as String : null,
+      );
+    }
+    if (_rowRereads.length > 50) {
+      _cancelRowRereads();
+      _background.request();
+    } else {
+      _scheduleRowReread();
+    }
+  }
+
+  void _scheduleRowReread() {
+    if (_rowRereadTimer != null || _rowRereadRunning || _rowRereads.isEmpty) {
+      return;
+    }
+    _rowRereadTimer = Timer(_rowRereadDelay, () {
+      _rowRereadTimer = null;
+      unawaited(_readRows());
+    });
+  }
+
+  void _cancelRowRereads() {
+    _rowRereadTimer?.cancel();
+    _rowRereadTimer = null;
+    _rowRereads.clear();
+    _rowRereadRunning = false;
+    _rowRereadEpoch++;
+  }
+
+  Future<void> _readRows() async {
+    final wants = Map.of(_rowRereads);
+    _rowRereads.clear();
+    if (wants.isEmpty || !hasListeners || _background.deferWhileHidden()) {
+      return;
+    }
+    if (!wants.keys.every(_canReadOnlyRow)) {
+      _rereadWindowFor(wants.values);
+      return;
+    }
+    final authority = _scope, epoch = _rowRereadEpoch;
+    final revision = _revision, request = _request;
+    final readGeneration = workspace.readState.generation;
+    bool accepts() =>
+        !_disposed && authority == scope && epoch == _rowRereadEpoch;
+    _rowRereadRunning = true;
+    try {
+      final value = await RaftClient.runRevalidating(
+        () => workspace.client.request(
+          'GET',
+          '/channels/inbox',
+          query: {'ids': wants.keys.join(',')},
+          headers: {'X-Raft-Fetch-Reason': 'position_reread'},
+        ),
+      );
+      if (!accepts()) return;
+      if (revision != _revision ||
+          request != _request ||
+          readGeneration != workspace.readState.generation ||
+          !_rolloutOn(inboxRowPositionFlagKey) ||
+          !_acceptTargetedRows(value, wants)) {
+        _rereadWindowFor(wants.values);
+      }
+    } catch (_) {
+      if (accepts()) _rereadWindowFor(wants.values);
+    } finally {
+      if (accepts()) {
+        _rowRereadRunning = false;
+        _scheduleRowReread();
+      }
+    }
+  }
+
+  void _rereadWindowFor(Iterable<InboxWant> wants) {
+    for (final want in wants) {
+      _convergence.expect(
+        want.channelId,
+        seq: want.seq?.toString(),
+        messageId: want.messageId,
+      );
+    }
+    _background.request();
+  }
+
+  /// A row answer never supplies page metadata. Keep the loaded window and
+  /// apply only a matching row at or beyond the already presented frontier.
+  bool _acceptTargetedRows(Object? value, Map<String, InboxWant> wants) {
+    final window = _window;
+    if (window == null || value is! Map || value['items'] is! List) {
+      return false;
+    }
+    final items = (window['items'] as List).whereType<Map<String, dynamic>>();
+    final originals = {
+      for (final row in _rows)
+        if (wants.containsKey(activityScopeId(row))) activityScopeId(row)!: row,
+    };
+    final served = <String, Map<String, dynamic>>{};
+    for (final raw in (value['items'] as List).whereType<Map>()) {
+      final row = normalizeTaskConversationRow(Map<String, dynamic>.from(raw));
+      final id = activityScopeId(row);
+      final prior = originals[id];
+      if (id == null || prior == null) continue;
+      final frontier = activityFrontier(row), current = activityFrontier(prior);
+      if (served.containsKey(id) ||
+          activityItemKey(row) != activityItemKey(prior) ||
+          _validCount(row['unreadCount']) == null ||
+          frontier == null ||
+          current != null && frontier < current ||
+          !wants[id]!.satisfiedBy([row])) {
+        return false;
+      }
+      served[id] = row;
+    }
+    if (served.length != wants.length) return false;
+    final updates = <String, Map<String, dynamic>>{};
+    var delta = 0;
+    for (final MapEntry(key: id, value: row) in served.entries) {
+      final prior = originals[id]!;
+      final projected = _projectWindowRow(row, retained: prior);
+      updates[id] = projected;
+      delta += _count(projected['unreadCount']) - _count(prior['unreadCount']);
+    }
+    _inPlace.counted.noteServed(served.values, reset: false);
+    _served = [for (final row in _served) served[activityScopeId(row)] ?? row];
+    List<Map<String, dynamic>> replace(Iterable<Map<String, dynamic>> source) =>
+        [for (final row in source) updates[activityScopeId(row)] ?? row];
+    _rows = replace(_rows);
+    _total = (_total! + delta).clamp(0, 1 << 53);
+    _window = {...window, 'items': replace(items), 'totalUnreadCount': _total};
+    _windowSerial = ++_serials;
+    _convergence.observe(served.values);
+    notifyListeners();
+    return true;
   }
 
   /// Web applyReadStateUpdate / clearActivityRowReadThrough: an accepted
@@ -808,6 +1016,12 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     final timestamp = row['lastActivityAt'] ?? row['lastMessageAt'];
     return timestamp is String ? DateTime.tryParse(timestamp) : null;
   }
+
+  /// A retained Unread copy still belongs to the accepted conversation scope.
+  bool canReviveUnreadRow(Map<String, dynamic> row) =>
+      hasAcceptedWindow &&
+      raftCanReadAdmittedConversation(workspace.server?.string('role')) &&
+      _canHoldOmitted(row, unread: false);
 
   bool _canHoldOmitted(Map<String, dynamic> row, {required bool unread}) {
     final thread = row['kind'] == 'thread';
