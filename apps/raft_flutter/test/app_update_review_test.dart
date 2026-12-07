@@ -782,4 +782,82 @@ void main() {
     expect(_address(_new), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('a read that takes the review away while an approval is in '
+      'flight lets no second approval out', (tester) async {
+    final gate = Completer<void>();
+    var approved = false;
+    final client = await _mount(tester, () => _state(approved: approved));
+    await _openReview(tester);
+    client.hold = gate.future;
+    await tester.tap(_approve);
+    await tester.pump();
+    expect(client.approvals, hasLength(1));
+    // The card buttons' change reads the installation again: one read says
+    // nothing waits, so the review goes, and a later one says an update does.
+    approved = true;
+    client.reload.value++;
+    await tester.pumpAndSettle();
+    expect(_dialog, findsNothing);
+    approved = false;
+    client.reload.value++;
+    await tester.pumpAndSettle();
+    // Opened by hand: the approval still out spins in the review, so the
+    // frames never settle.
+    await tester.tap(_reviewButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_dialog, findsOneWidget);
+    expect(
+      find.text('Approving...'),
+      findsOneWidget,
+      reason: 'the approval it started is still out',
+    );
+    expect(tester.widget<RaftButton>(_approve).onPressed, isNull);
+    await tester.tap(_approve, warnIfMissed: false);
+    await tester.pump();
+    expect(client.approvals, hasLength(1));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(client.approvals, hasLength(1));
+    expect(
+      _dialog,
+      findsOneWidget,
+      reason: 'this review\'s update was never approved, so it stays',
+    );
+    expect(tester.widget<RaftButton>(_approve).onPressed, isNotNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a refusal that lands after a read took its review away does '
+      'not show in the next review', (tester) async {
+    final gate = Completer<void>();
+    var approved = false;
+    final client = await _mount(tester, () => _state(approved: approved));
+    await _openReview(tester);
+    client.hold = gate.future.then((_) => throw _addressChangedAgain);
+    await tester.tap(_approve);
+    await tester.pump();
+    // Someone else approved it; this page's next read takes the review away.
+    approved = true;
+    client.reload.value++;
+    await tester.pumpAndSettle();
+    expect(_dialog, findsNothing);
+    // Only now does the server refuse the approval that review asked for.
+    gate.complete();
+    await tester.pumpAndSettle();
+    // A later, different update arrives and the admin opens its review.
+    approved = false;
+    client.reload.value++;
+    await tester.pumpAndSettle();
+    await _openReview(tester);
+    expect(
+      find.text(_addressChangedText),
+      findsNothing,
+      reason: 'the refusal belongs to the review that asked for it',
+    );
+    expect(find.text('Approving...'), findsNothing, reason: 'no stuck label');
+    expect(tester.widget<RaftButton>(_approve).onPressed, isNotNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

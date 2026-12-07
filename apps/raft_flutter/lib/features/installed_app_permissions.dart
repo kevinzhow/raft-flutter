@@ -78,8 +78,31 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   AppUpdateReview? review;
 
   /// Where Approve update is. The review is a route of its own, so a change
-  /// here has to repaint it; it goes back to idle when the review closes.
+  /// here has to repaint it. It belongs to the attempt that started it, not
+  /// to whatever review is on screen, and so outlives the review's route: a
+  /// read that takes the review away mid-flight must not let a second
+  /// approval out (#820).
   AppUpdateApproval approval = const AppUpdateIdle();
+
+  /// How many times the review has been opened, and which of those opens
+  /// started [approval]. A read can take the review away and a later read
+  /// bring it back while an approval is still out, so the two are told apart
+  /// by the open they belong to.
+  int _reviewOpens = 0, _approvalOpen = 0;
+
+  /// [approval] was started by the review on screen now, so its answer shows
+  /// there and a true answer takes it away.
+  bool get _approvalOwnsReview => _approvalOpen == _reviewOpens;
+
+  /// What the open review shows: its own attempt's answer, and an approval
+  /// still in flight wherever it started, because Approve update stays shut
+  /// until it returns (#820). A refusal belongs to the open that asked for it
+  /// (Web takes it away with the dialog, `onDismissError`), so one left
+  /// behind by an open that has closed says nothing in the next.
+  AppUpdateApproval get _shownApproval =>
+      _approvalOwnsReview || approval is AppUpdateApproving
+      ? approval
+      : const AppUpdateIdle();
 
   /// The open review's route and the call that repaints its content, both
   /// null while it is closed.
@@ -182,6 +205,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   Future<void> _openReview() async {
     if (_reviewRoute != null || review == null) return;
     final identity = pageIdentity(widget.controller);
+    _reviewOpens++;
     final route = appUpdateReviewRoute(
       context,
       builder: (_) => StatefulBuilder(
@@ -196,7 +220,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
                   appName: widget.appName,
                   developer: widget.developer,
                   groupLabel: widget.groupLabel,
-                  approval: approval,
+                  approval: _shownApproval,
                   onApprove: () => unawaited(_approve()),
                   onClose: _closeReview,
                 );
@@ -217,8 +241,6 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
         _reviewRoute = null;
         _repaintReview = null;
       }
-      // The refusal goes with the review (Web `onDismissError`).
-      if (mounted) setState(() => approval = const AppUpdateIdle());
     }
   }
 
@@ -262,11 +284,14 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   }
 
   /// Approves exactly what the open review shows. A refusal stays in the
-  /// review, which stays open (Web AppNotificationsControls `save`).
+  /// review, which stays open (Web AppNotificationsControls `save`). The
+  /// attempt belongs to the open it was started from: a reply that lands
+  /// after a read took that review away answers nobody (#820).
   Future<void> _approve() async {
     final reviewed = review?.approval;
     if (reviewed == null || approval is AppUpdateApproving) return;
     final identity = pageIdentity(widget.controller);
+    _approvalOpen = _reviewOpens;
     _setApproval(const AppUpdateApproving());
     try {
       // Approving the app's update: "Verify it's you" first (Web
@@ -286,7 +311,9 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
       await widget.onUpdated(actionEndpoint: reviewed.actionEndpoint != null);
       if (!_samePage(identity)) return;
       // Approved: the review goes, as Web closes the dialog on a true answer.
-      _closeReview();
+      // Only this attempt's own review: a read may have put another in its
+      // place, showing an update nobody has approved yet.
+      if (_approvalOwnsReview) _closeReview();
     } on _PageMoved {
       // The page moved while "Verify it's you" was open: nothing was sent.
       return;
@@ -326,8 +353,11 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
         ),
       );
       return;
+    } finally {
+      // This attempt is over, however it ended: the next Approve update may
+      // go out. A refusal it just set stays where it is.
+      if (approval is AppUpdateApproving) _setApproval(const AppUpdateIdle());
     }
-    if (approval is AppUpdateApproving) _setApproval(const AppUpdateIdle());
   }
 
   @override
