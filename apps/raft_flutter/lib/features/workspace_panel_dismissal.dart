@@ -75,8 +75,16 @@ extension _WorkspacePanelDismissal on _WorkspaceViewState {
       }
       if (fromEscape) return;
     }
-    // A chat window's conversation is all it shows: nothing to go back to.
-    if (chatWindow != null) return;
+    // A chat window steps back only within its conversation (a thread or
+    // channel page back to the conversation); it never walks out of it.
+    if (chatWindow case final window?) {
+      final pages = mobilePageStack(w.navigation);
+      if (wide ||
+          pages.length < 2 ||
+          !chatObjectWindowShows(window.object, pages[pages.length - 2])) {
+        return;
+      }
+    }
     final previous = w.location;
     wide ? w.navigation.back() : backMobilePage(w.navigation);
     pendingDesktopSelection = false;

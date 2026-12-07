@@ -255,6 +255,31 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
 
+  for (final sub in ['thread=c1:m1', 'channelPage=settings:c1']) {
+    testWidgets(
+      'R2-B1: in a narrow chat window, Escape from ?$sub returns to the conversation, not the main window',
+      (t) async {
+        final (w, window) = await _window(t, size: const Size(600, 800));
+        w.navigation.navigate(
+          RaftLocation.fromUri(Uri.parse('/s/demo/channel/c1?$sub')),
+        );
+        await settle(t);
+        expectPlace(w.location.uri, '/s/demo/channel/c1?$sub');
+        await t.sendKeyEvent(LogicalKeyboardKey.escape);
+        await settle(t);
+        expectPlace(w.location.uri, '/s/demo/channel/c1');
+        expect(window.main, isEmpty, reason: 'the main window stays put');
+        // At the conversation itself there is nothing further back here.
+        await t.sendKeyEvent(LogicalKeyboardKey.escape);
+        await settle(t);
+        expectPlace(w.location.uri, '/s/demo/channel/c1');
+        expect(window.main, isEmpty);
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+  }
+
   testWidgets(
     "B6: a Lounge's chat window is titled \"<Agent>'s Lounge · <server>\"",
     (t) async {
