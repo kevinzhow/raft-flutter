@@ -146,9 +146,18 @@ void main() {
       find.byKey(const Key('connected-app-installed-detail')),
       findsOneWidget,
     );
-    await tap(find.text('Approve update'));
+    // The update is reviewed in its own window (Web AppUpdateReviewDialog).
+    await tap(find.byKey(const ValueKey('app-update-pending-review')));
+    await tap(find.byKey(const ValueKey('app-update-review-approve')));
     expect(pending, isFalse);
-    expect(find.text('Approve update'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('app-update-review-dialog')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('app-update-pending-review')),
+      findsNothing,
+    );
     expect(
       fixture.adapter.calls
           .where((request) => request.path == '$permissionPath/grant')
