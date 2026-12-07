@@ -15,8 +15,7 @@ class ComposerSendAttempt {
   bool inFlight = false;
 }
 
-/// Bindings captured by the editor that submits a draft. Selection matters
-/// before dispatch. A dispatched request belongs to the session thereafter.
+/// Editor bindings for a send. Selection gates dispatch only.
 class ComposerSendVisit {
   const ComposerSendVisit({
     required this.scope,
@@ -154,6 +153,7 @@ class WorkspaceSends {
     List<String>? attachments,
     List<Map<String, dynamic>> mentions = const [],
     String? randomId,
+    void Function(String)? beforeDispatch,
     bool asTask = false,
     required String Function(int) attachmentsOnlyBody,
   }) async {
@@ -337,6 +337,7 @@ class WorkspaceSends {
         visit,
         id,
         body,
+        beforeDispatch: beforeDispatch,
         attachments: ids,
         mentions: sentMentions.isEmpty ? null : sentMentions,
         randomId: attempt.randomId,

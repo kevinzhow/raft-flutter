@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/read_write_queue.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/sidebar_read_all.dart';
 
 /// Source messageStore read write path: the queued read cursor (retry,
 /// coalescing), the 30 s local-read floor, the manual-unread skip and the
@@ -85,6 +86,24 @@ class _Client extends RaftClient {
   }
 
   @override
+  Future<dynamic> request(
+    String method,
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? query,
+    bool authorized = true,
+    bool retried = false,
+    UploadCancellation? cancellation,
+    void Function(int, int)? onSendProgress,
+    Map<String, dynamic>? headers,
+    bool acceptServerExit = false,
+    Duration? receiveTimeout,
+  }) async {
+    if (method == 'POST') return post(path, data: data);
+    return get(path, query: query);
+  }
+
+  @override
   Future<dynamic> post(String path, {dynamic data}) async {
     calls.add('POST:$path');
     if (path.endsWith('/read')) {
@@ -98,6 +117,21 @@ class _Client extends RaftClient {
       return {'maxReadSeq': int.parse('${data['seq']}'), 'readStateVersion': 3};
     }
     if (path.endsWith('/unread')) return unreadAnswer;
+    if (path.endsWith('/conversation-read-all')) {
+      unreadSnapshot = {
+        'channels': {'c': 0},
+      };
+      return {
+        'scopes': [
+          {'scopeId': 'c', 'maxReadSeq': 2, 'readStateVersion': 6},
+        ],
+      };
+    }
+    if (path == '/v2/messages') {
+      return {
+        'message': {...message('sent', 3), 'senderId': 'alice'},
+      };
+    }
     if (path == '/feature-flags/evaluate') return {'evaluations': []};
     return {};
   }
@@ -263,30 +297,71 @@ void main() {
     expect(q.isSuppressed('c'), isFalse);
   });
 
-  test('[BP-READ-005] a conversation marked unread while open is not read again by the open that follows, once', () async {
+  test('[BP-READ-005] marking the open conversation unread holds live, scroll and reload reads until leaving', () async {
     final c = _Client();
     final w = await _open(c);
-    await w.selectChannel(w.channels.single);
+    final channel = w.channels.single;
+    await w.selectChannel(channel);
     expect(c.reads, 1);
-    c.unreadSnapshot = {
-      'channels': {'c': 1},
-    };
-    await w.conversationReads.markUnread('c');
-    expect(w.conversationReads.unread['c'], 1);
-    expect(w.conversationReads.queue.skipsInitialAutoRead('c'), isTrue);
-    w.setSection('home');
-    await w.selectChannel(w.channels.single);
+    await SidebarReadToggle(w, 'c', channel: true).run();
+
+    final arriving = _Client.message('new', 3);
+    c.pageRows = [...c.pageRows, arriving];
+    c.stream.add(RaftEvent('message:new', arriving));
     await _settle();
-    expect(c.reads, 1, reason: 'the skip spared the second open');
-    expect(w.conversationReads.unread['c'], 1);
-    expect(w.conversationReads.queue.skipsInitialAutoRead('c'), isFalse);
-    // Consumed once: the next open reads as usual.
+    expect(c.reads, 1, reason: 'a live arrival does not clear Mark as unread');
+    expect(w.conversationReads.unread['c'], 2);
+    await w.markRead('c');
+    expect(
+      c.reads,
+      1,
+      reason: 'scrolling to the tail leaves the mark in place',
+    );
+
+    await w.selectChannel(channel);
+    await w.selectChannel(channel);
+    expect(
+      c.reads,
+      1,
+      reason: 'reloading the same conversation keeps the hold',
+    );
+
     w.setSection('home');
-    await w.selectChannel(w.channels.single);
-    await _settle();
-    expect(c.reads, 2);
+    await w.selectChannel(channel);
+    expect(c.readBodies, ['2', '3']);
     expect(w.conversationReads.unread['c'], 0);
   });
+
+  test(
+    '[BP-READ-005] explicit read and sending each release a held conversation',
+    () async {
+      final c = _Client();
+      final w = await _open(c);
+      await w.selectChannel(w.channels.single);
+      final toggle = SidebarReadToggle(w, 'c', channel: true);
+      await toggle.run();
+      expect(w.conversationReads.queue.holdsManualUnread('c'), isTrue);
+      await toggle.run();
+      expect(w.conversationReads.queue.holdsManualUnread('c'), isFalse);
+      expect(w.conversationReads.unread['c'], 0);
+
+      c.unreadAnswer = {
+        'unreadCount': 1,
+        'readStateVersion': 7,
+        'maxReadSeq': 0,
+      };
+      await toggle.run();
+      expect(w.conversationReads.queue.holdsManualUnread('c'), isTrue);
+      expect(await w.send('A reply in the held conversation'), isTrue);
+      expect(c.calls, contains('POST:/v2/messages'));
+      expect(w.conversationReads.queue.holdsManualUnread('c'), isFalse);
+
+      final arriving = _Client.message('new', 4);
+      c.stream.add(RaftEvent('message:new', arriving));
+      await _settle();
+      expect(c.readBodies.last, '4', reason: 'auto-read resumed after sending');
+    },
+  );
 
   test('[BP-READ-005] opening another conversation drops the skip', () async {
     final c = _Client();
@@ -295,9 +370,9 @@ void main() {
     await w.refreshChannels();
     await w.selectChannel(w.channels.first);
     await w.conversationReads.markUnread('c');
-    expect(w.conversationReads.queue.skipsInitialAutoRead('c'), isTrue);
+    expect(w.conversationReads.queue.holdsManualUnread('c'), isTrue);
     await w.selectChannel(w.channels.last);
-    expect(w.conversationReads.queue.skipsInitialAutoRead('c'), isFalse);
+    expect(w.conversationReads.queue.holdsManualUnread('c'), isFalse);
   });
 
   test('[BP-READ-033] mark as unread shows the server count, not an invented badge, and holds it until a snapshot catches up', () async {

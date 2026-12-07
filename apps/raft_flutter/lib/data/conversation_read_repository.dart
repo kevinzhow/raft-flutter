@@ -26,6 +26,7 @@ class ConversationReadRepository {
     required this._threadChannelId,
     required this._mobileNavigation,
     required this._mayMarkRead,
+    required this._showsMainConversation,
     required this._markRead,
     required this._channelRows,
     required this._messages,
@@ -51,7 +52,7 @@ class ConversationReadRepository {
   final Set<String> Function() _revokedChannels;
   final String? Function() _channelId, _threadChannelId;
   final bool Function() _mobileNavigation, _hasNewer;
-  final bool Function(String) _mayMarkRead, _isContext;
+  final bool Function(String) _mayMarkRead, _showsMainConversation, _isContext;
   final Future<void> Function(String) _markRead;
   final List<RaftChannel> Function() _channelRows;
   final List<Map<String, dynamic>> Function(String) _messages;
@@ -95,6 +96,7 @@ class ConversationReadRepository {
     }
     // Source markRead: the read-all going out reads the mark.
     if (holdsOpenThreadUnread(id)) releaseOpenThreadUnread();
+    queue.forgetManualUnread(id);
     if (marks.clearForRead(id)) _changed();
     final receipt = await SourceReadAllTransport.of(client)
         .readAll(id, identity: captured);
@@ -116,8 +118,8 @@ class ConversationReadRepository {
   /// Source markUnread: the pending read and the 30 s floor go first, a read
   /// already in flight settles before the write, and no badge is invented
   /// before the server names an eligible message: the count is the answer's.
-  /// The open conversation is remembered so its next open does not read it
-  /// again. The injected refresh preserves source dispatch and overrides.
+  /// A shown conversation stays unread while the person remains in it. The
+  /// injected refresh preserves source dispatch and overrides.
   Future<void> markUnread(String id) async {
     await markUnreadWithProjection(id);
   }
@@ -125,6 +127,12 @@ class ConversationReadRepository {
   String? _openThreadUnread;
 
   bool holdsOpenThreadUnread(String id) => _openThreadUnread == id;
+
+  bool _holdsAutoRead(String id) =>
+      holdsOpenThreadUnread(id) || queue.holdsManualUnread(id);
+
+  void releaseManualUnreadWhenLeft() =>
+      queue.retainManualUnreadWhere(_showsMainConversation);
 
   void releaseOpenThreadUnread() => _openThreadUnread = null;
 
@@ -193,17 +201,17 @@ class ConversationReadRepository {
     queue
       ..forgetPending(id)
       ..forgetSuppression(id);
-    if (id == _channelId()) {
-      queue.rememberManualUnread(id);
-    } else {
-      queue.forgetManualUnread(id);
-    }
+    final hold = _showsMainConversation(id)
+        ? queue.rememberManualUnread(id)
+        : null;
+    if (hold == null) queue.forgetManualUnread(id);
     try {
       if (inFlight != null) await inFlight.catchError((_) {});
       if (!current()) return false;
       final answer = await client.post('/channels/$id/unread');
       if (!current()) return false;
       if (resolveMarkUnreadOutcome(answer) == MarkUnreadOutcome.nothing) {
+        if (hold != null) queue.forgetManualUnread(id, ifCurrent: hold);
         onNothingUnread?.call();
       }
       return _holdUnreadAnswer(id, answer, identity);
@@ -262,11 +270,6 @@ class ConversationReadRepository {
       projected = true;
     } else {
       queue.dropReceipt(id);
-    }
-    if (id == _channelId() && outcome != MarkUnreadOutcome.nothing) {
-      queue.rememberManualUnread(id);
-    } else {
-      queue.forgetManualUnread(id);
     }
     unread = {...unread, id: count.toInt()};
     persistReadState();
@@ -461,7 +464,7 @@ class ConversationReadRepository {
     queue.forgetSuppressionIfNewer(id, seq);
     if ((id == _channelId() || id == _threadChannelId()) &&
         _mayMarkRead(id) &&
-        !holdsOpenThreadUnread(id) &&
+        !_holdsAutoRead(id) &&
         scrolledAway.readsLiveArrival(id, _mobileNavigation())) {
       unawaited(_markRead(id));
       return;
@@ -521,7 +524,7 @@ class ConversationReadRepository {
         !(message['senderType'] == 'user' && message['senderId'] == me) &&
         !((id == _channelId() || id == _threadChannelId()) &&
             _mayMarkRead(id) &&
-            !holdsOpenThreadUnread(id) &&
+            !_holdsAutoRead(id) &&
             scrolledAway.readsLiveArrival(id, _mobileNavigation())) &&
         !(seq != null &&
             cursor != null &&
@@ -749,7 +752,7 @@ class ConversationReadRepository {
   /// and a failure clears it locally anyway and keeps the cursor for the next
   /// refresh or reconnect (the local clear does not depend on the POST).
   Future<void> markRead(String id) async {
-    if (_isDiskOnly(id) || !_mayMarkRead(id) || holdsOpenThreadUnread(id)) {
+    if (_isDiskOnly(id) || !_mayMarkRead(id) || _holdsAutoRead(id)) {
       return;
     }
     final rows = _messages(id)

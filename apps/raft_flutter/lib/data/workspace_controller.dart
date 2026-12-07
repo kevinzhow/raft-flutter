@@ -135,6 +135,9 @@ class WorkspaceController extends ChangeNotifier
       threadChannelId: () => threadChannelId,
       mobileNavigation: () => this.mobileNavigation,
       mayMarkRead: (id) => _channels.mayMarkRead(id),
+      showsMainConversation: (id) =>
+          !_presentation.navigation.objectWindow &&
+          bindings.showsMainConversation(id),
       markRead: (id) => markRead(id),
       channelRows: () => [...channels, ...dms],
       messages: (id) => _messages.ledger.messages(id),
@@ -584,6 +587,7 @@ class WorkspaceController extends ChangeNotifier
     if (!_disposed) {
       _editor.synchronizeVisits();
       _session.ensureSyncIdentity();
+      conversationReads.releaseManualUnreadWhenLeft();
       if (presentationSource == null) attachmentMedia.synchronize();
       super.notifyListeners();
     }
@@ -1058,6 +1062,7 @@ class WorkspaceController extends ChangeNotifier
       randomId: randomId,
       asTask: asTask,
       attachmentsOnlyBody: attachmentsOnlyBody,
+      beforeDispatch: conversationReads.queue.forgetManualUnread,
       onWindowRefreshed: onWindowRefreshed,
     );
   }

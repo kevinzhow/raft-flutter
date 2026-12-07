@@ -14,6 +14,7 @@ extension ComposerMessageRequest on RaftClient {
     List<Map<String, dynamic>>? mentions,
     String? randomId,
     bool asTask = false,
+    void Function(String)? beforeDispatch,
   }) async {
     final generation = this.generation;
     // Web sends the sender's zone on every composer send, thread replies included.
@@ -28,6 +29,7 @@ extension ComposerMessageRequest on RaftClient {
         'The send destination is no longer current.',
       );
     }
+    beforeDispatch?.call(channelId);
     return sendWithReceipt(
       channelId,
       content,
