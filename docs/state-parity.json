@@ -32327,6 +32327,14 @@
         "owner": "design-system alignment",
         "reason": "The drag offset wraps the shared sheet frame. The presentation remains owned by the shared form route."
       },
+      "packages/raft_ui/lib/src/presentation.dart#method:_ContentSheetDragState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-01-02",
+        "reason": "The shared form sheet clears its drag offset when pointer dismissal is disabled."
+      },
       "packages/raft_ui/lib/src/presentation.dart#method:_DetentSheet.createState": {
         "role": "unresolved",
         "familyRefs": [],
@@ -53958,7 +53966,7 @@
         "owner": "WP-SIDEBAR",
         "reason": "The mounted channel form composes shared form, member picker and confirmation controls."
       },
-      "apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState._submitFromForm": {
+      "apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState._revealProblem": {
         "role": "entry_composition",
         "familyRefs": [
           "dialog"
