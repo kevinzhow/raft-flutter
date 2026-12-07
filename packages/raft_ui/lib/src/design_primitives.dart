@@ -354,9 +354,9 @@ class RaftAttachmentRecipe {
     color: tokens.colors[hovered || focused ? 'line-muted' : 'line-hairline']!,
   );
   BorderRadius get radius => RaftShapes.attachment(tokens);
-  TextStyle get title =>
-      RaftTypography.attachmentTitle(tokens)
-          .copyWith(fontWeight: FontWeight.w700);
+  TextStyle get title => RaftTypography.attachmentTitle(
+    tokens,
+  ).copyWith(fontWeight: FontWeight.w700);
   TextStyle get metadata => RaftTypography.attachmentMeta(tokens);
 }
 
@@ -1933,6 +1933,7 @@ class RaftMenuEntry {
     this.submenuSide = RaftDropdownSide.right,
     this.openSubmenuOnHover = false,
     this.description,
+    this.wrap,
   }) : isHeading = false;
   const RaftMenuEntry.separator() : this._nonAction(null);
   const RaftMenuEntry.heading(String label)
@@ -1946,7 +1947,8 @@ class RaftMenuEntry {
       submenu = const [],
       submenuSide = RaftDropdownSide.right,
       openSubmenuOnHover = false,
-      description = null;
+      description = null,
+      wrap = null;
   final String? label;
   final bool isHeading;
   final RaftGlyph? glyph;
@@ -1956,6 +1958,10 @@ class RaftMenuEntry {
   final RaftDropdownSide submenuSide;
   final bool openSubmenuOnHover;
   final String? description;
+
+  /// Wraps the drawn row of an action entry without a submenu (a host that
+  /// drags the row out of the menu listens to its pointer and dims it).
+  final Widget Function(Widget row)? wrap;
 
   /// `DropdownMenuRadioItem`: non-null makes the entry a radio item of a
   /// `RaftMenuKind.dropdownMenu` menu, [checked] being the chosen one (a check
@@ -1983,11 +1989,12 @@ enum RaftDropdownSide { bottom, top, right, left }
 enum RaftDropdownAlign { start, end }
 
 /// The popup retains ownership of its trigger focus and dismissal callbacks.
-typedef RaftDropdownTriggerBuilder = Widget Function(
-  BuildContext context,
-  FocusNode focusNode,
-  VoidCallback? onPressed,
-);
+typedef RaftDropdownTriggerBuilder =
+    Widget Function(
+      BuildContext context,
+      FocusNode focusNode,
+      VoidCallback? onPressed,
+    );
 
 class RaftDropdownMenuLabel extends StatelessWidget {
   const RaftDropdownMenuLabel({super.key, required this.label});
@@ -2038,6 +2045,7 @@ class RaftDropdownMenu extends StatefulWidget {
     this.triggerFocus,
     this.header,
     this.surfaceKey,
+    this.panelKey,
     this.panelInset,
     this.snapShadowToDevicePixels = false,
     this.openOnHover = false,
@@ -2060,6 +2068,10 @@ class RaftDropdownMenu extends StatefulWidget {
 
   /// Identifies the rendered popup surface without changing trigger identity.
   final Key? surfaceKey;
+
+  /// Holds the open popup's panel, so a host can find where it stands (a
+  /// drop target for a drag).
+  final GlobalKey? panelKey;
   final EdgeInsetsGeometry? panelInset;
   final bool snapShadowToDevicePixels;
   final bool openOnHover;
@@ -2360,7 +2372,7 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
     }
     if (entry.isHeading) return RaftDropdownMenuLabel(label: label);
     if (entry.submenu.isEmpty) {
-      return RaftMenuItem(
+      final row = RaftMenuItem(
         kind: widget.kind,
         label: label,
         glyph: entry.glyph,
@@ -2372,6 +2384,7 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
         onMove: move,
         onPressed: entry.onPressed == null ? null : () => activateEntry(index),
       );
+      return entry.wrap?.call(row) ?? row;
     }
     return RaftDropdownMenu(
       label: label,
@@ -2514,23 +2527,26 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
                               },
                               child: Focus(
                                 focusNode: menuFocus,
-                                child: RaftMenuPanel(
-                                  key: widget.surfaceKey,
-                                  kind: widget.kind,
-                                  width: widget.width,
-                                  padding: widget.panelInset,
-                                  snapShadowToDevicePixels:
-                                      widget.snapShadowToDevicePixels,
-                                  onDismiss: () => close(),
-                                  children: [
-                                    if (widget.header != null) widget.header!,
-                                    for (
-                                      var i = 0;
-                                      i < widget.entries.length;
-                                      i++
-                                    )
-                                      menuItem(i),
-                                  ],
+                                child: KeyedSubtree(
+                                  key: widget.panelKey,
+                                  child: RaftMenuPanel(
+                                    key: widget.surfaceKey,
+                                    kind: widget.kind,
+                                    width: widget.width,
+                                    padding: widget.panelInset,
+                                    snapShadowToDevicePixels:
+                                        widget.snapShadowToDevicePixels,
+                                    onDismiss: () => close(),
+                                    children: [
+                                      if (widget.header != null) widget.header!,
+                                      for (
+                                        var i = 0;
+                                        i < widget.entries.length;
+                                        i++
+                                      )
+                                        menuItem(i),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

@@ -6677,6 +6677,14 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "packages/raft_ui/lib/src/adaptive_workspace.dart#method:RaftWorkspaceRail._wrap": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "workspace-shell"
+        ],
+        "owner": "W45-09-04",
+        "reason": "A rail item wrapped by its host (the place drag: pointer, keys, the held place dimmed)."
+      },
       "apps/raft_flutter/lib/features/drag_visuals.dart#class:DragRefusalHint": {
         "role": "unresolved",
         "familyRefs": [],
