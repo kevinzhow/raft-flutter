@@ -55,6 +55,29 @@ abstract interface class WorkspacePresentationReadPort {
   String? get sourceNavigationAuthority;
 }
 
+extension WorkspaceMainConversation on WorkspacePresentationReadPort {
+  /// A selected conversation can outlive its page. Only a shown chat keeps a
+  /// manual-unread hold, even when loading or temporarily away from the tail.
+  bool showsMainConversation(String id) {
+    final current = location;
+    final content = current.content;
+    if (id != channel?.id ||
+        !mainPresented ||
+        !chatTabPresented ||
+        mobileNavigation && current.thread != null) {
+      return false;
+    }
+    return ((current.route == RaftRoute.channel ||
+                current.route == RaftRoute.dm) &&
+            current.entityId == id) ||
+        ((current.route == RaftRoute.search ||
+                current.route == RaftRoute.activity) &&
+            (content?.kind == RaftContentKind.channel ||
+                content?.kind == RaftContentKind.dm) &&
+            content?.id == id);
+  }
+}
+
 /// D3 writes initiated by an already admitted coordinator. Each operation has
 /// only the old assignment's side effects; notification stays at its old site.
 abstract interface class WorkspacePresentationWritePort {

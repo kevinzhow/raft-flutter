@@ -190,7 +190,7 @@ void main() {
     expect(w.conversationReads.unread['c'], 0);
     expect(w.conversationReads.marks.contains('c'), isTrue);
     // Source markUnread: `outcome !== "nothing"` keeps the manual-unread skip.
-    expect(w.conversationReads.queue.skipsInitialAutoRead('c'), isTrue);
+    expect(w.conversationReads.queue.holdsManualUnread('c'), isTrue);
   });
 
   test('[BP-READ-005] an older server (no outcome, no mark) leaves the conversation read and unmarked', () async {
@@ -201,7 +201,7 @@ void main() {
     c.unreadSnapshot = _snapshot(4);
     await w.conversationReads.markUnread('c');
     expect(w.conversationReads.marks.contains('c'), isFalse);
-    expect(w.conversationReads.queue.skipsInitialAutoRead('c'), isFalse);
+    expect(w.conversationReads.queue.holdsManualUnread('c'), isFalse);
   });
 
   test('[BP-READ-029] snapshots order the mark by version: the same version only adds it, a newer one replaces it, absent clears it', () async {

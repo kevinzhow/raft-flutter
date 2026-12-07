@@ -188,29 +188,21 @@ class WorkspaceChannels
   /// One policy body for ordinary, mobile, preview and task-discussion reads.
   bool mayMarkRead(String id) {
     if (!presentation.foreground ||
-        id == presentation.channel?.id &&
-            (!presentation.mainPresented ||
-                !presentation.chatTabPresented ||
-                windows.hasNewer ||
-                windows.channelLoading) ||
-        id == windows.threadChannelId && !presentation.threadPresented ||
-        id != presentation.channel?.id && id != windows.threadChannelId) {
+        id == windows.threadChannelId && !presentation.threadPresented) {
       return false;
     }
-    final current = presentation.location, content = current.content;
+    if (id == presentation.channel?.id) {
+      return !windows.hasNewer &&
+          !windows.channelLoading &&
+          presentation.showsMainConversation(id);
+    }
+    if (id != windows.threadChannelId) {
+      return false;
+    }
+    final current = presentation.location;
     final previewMounted =
         current.route == RaftRoute.search ||
         current.route == RaftRoute.activity;
-    if (id == presentation.channel?.id) {
-      if (presentation.mobileNavigation && current.thread != null) return false;
-      return (current.route == RaftRoute.channel ||
-                  current.route == RaftRoute.dm) &&
-              current.entityId == presentation.channel?.id ||
-          previewMounted &&
-              (content?.kind == RaftContentKind.channel ||
-                  content?.kind == RaftContentKind.dm) &&
-              content?.id == presentation.channel?.id;
-    }
     return isTaskDiscussion(context.receiverKey) ||
         current.thread != null &&
             current.thread?.channelId == windows.threadParentChannelId &&
@@ -236,10 +228,8 @@ class WorkspaceChannels
     principalId: principalId,
   );
 
-  /// Source loadMessages: false when the member marked this conversation
-  /// unread while it was open; that open does not read it.
-  bool readsOnOpen(String next) =>
-      !reads.queue.opening(presentation.channel?.id, next);
+  /// A same-conversation reload keeps the reader's manual-unread hold.
+  bool readsOnOpen(String next) => !reads.queue.opening(next);
 
   void persistReadState() => reads.persistReadState();
   void receiveUnread(Map<String, dynamic> row) => reads.receiveUnread(row);

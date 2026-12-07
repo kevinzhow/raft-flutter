@@ -15,6 +15,7 @@ Future<void> markConversationRead(
   String channelId,
 ) async {
   final identity = SourceReadAllIdentity.capture(w.client);
+  w.conversationReads.queue.forgetManualUnread(channelId);
   try {
     final receipt = await w.command(
       'POST',

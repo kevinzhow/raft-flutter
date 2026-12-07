@@ -446,6 +446,7 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
     String? randomId,
     bool asTask = false,
     String Function(int count)? attachmentsOnlyBody,
+    void Function(String)? beforeDispatch,
     void Function(int window)? onWindowRefreshed,
   }) async {
     if (client.restoredOffline) return false;
@@ -485,6 +486,7 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
       mentions: selectedMentions,
       randomId: randomId,
       asTask: asTask,
+      beforeDispatch: beforeDispatch,
       attachmentsOnlyBody:
           attachmentsOnlyBody ??
           (count) => count == 1 ? '[1 attachment]' : '[$count attachments]',

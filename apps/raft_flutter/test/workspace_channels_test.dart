@@ -70,6 +70,7 @@ class _Fixture extends Fake
       threadChannelId: () => threadChannelId,
       mobileNavigation: () => mobileNavigation,
       mayMarkRead: (id) => owner.mayMarkRead(id),
+      showsMainConversation: showsMainConversation,
       markRead: (id) => owner.markRead(id),
       channelRows: () => [...owner.channels, ...owner.dms],
       messages: (_) => [],

@@ -19,7 +19,7 @@ class ReadWriteQueue {
   final Map<String, PendingRead> _pending = {};
   final Map<String, Future<void>> _inFlight = {};
   final Map<String, _Suppression> _suppressed = {};
-  final Set<String> _manualUnread = {};
+  final _manualUnread = <String, Object>{};
   final Map<String, PendingUnreadReceipt> _receipts = {};
   int _epoch = 0;
 
@@ -125,21 +125,23 @@ class ReadWriteQueue {
 
   // Manual unread -----------------------------------------------------------
 
-  void rememberManualUnread(String id) => _manualUnread.add(id);
-  void forgetManualUnread(String id) => _manualUnread.remove(id);
+  Object rememberManualUnread(String id) => _manualUnread[id] = Object();
 
-  /// True once for a conversation the member marked unread while it was open:
-  /// the open that follows must not read it again.
-  bool consumeManualUnread(String id) => _manualUnread.remove(id);
+  void forgetManualUnread(String id, {Object? ifCurrent}) {
+    if (ifCurrent == null || identical(_manualUnread[id], ifCurrent)) {
+      _manualUnread.remove(id);
+    }
+  }
 
-  bool skipsInitialAutoRead(String id) => _manualUnread.contains(id);
+  bool holdsManualUnread(String id) => _manualUnread.containsKey(id);
 
-  /// Source loadMessages: opening [next] after [left] drops the skip of the
-  /// conversation left, and consumes the one of [next]. True: this open must
-  /// not read [next].
-  bool opening(String? left, String next) {
-    if (left != null && left != next) _manualUnread.remove(left);
-    return _manualUnread.remove(next);
+  /// A reload keeps the mark. A different destination drops it.
+  void retainManualUnreadWhere(bool Function(String) stillShown) =>
+      _manualUnread.removeWhere((id, _) => !stillShown(id));
+
+  bool opening(String next) {
+    retainManualUnreadWhere((id) => id == next);
+    return holdsManualUnread(next);
   }
 
   // Unread receipts ---------------------------------------------------------
