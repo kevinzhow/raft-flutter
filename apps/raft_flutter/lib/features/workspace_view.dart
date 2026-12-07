@@ -1884,7 +1884,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                             // being usable here covers it (W45-09-07).
                             content: RailPlaceUnavailableHost(
                               w: w,
-                              on: railPlacesOn,
+                              wide: wide,
                               onGoToApps: () => select('apps'),
                               child: ChannelSideArea(
                                 key: ChannelSideArea.workspaceKey(this),

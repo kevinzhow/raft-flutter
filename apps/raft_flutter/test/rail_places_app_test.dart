@@ -147,6 +147,35 @@ void main() {
     });
   }
 
+  testWidgets('R2-B1: with rail_places_v0 turning on after start, an App no '
+      'longer usable still shows its empty state', (t) async {
+    final launched = await launches(t);
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', notes, 'tasks'],
+      flag: false,
+    );
+    // A read that still lists Notes but no longer as usable here, then the
+    // flag's answer: nothing but the rail hears it.
+    final next = answer(['chat', 'activity', notes, 'tasks']);
+    next['placeableApps'] = [
+      for (final a in next['placeableApps']! as List)
+        if ((a as Map)['name'] != 'Notes') a,
+    ];
+    server.current = next;
+    await t.runAsync(w.loadSidebar);
+    await settle(t);
+    RailPlacesFlag.of(w).debugSetEnabled(true);
+    await settle(t);
+    expect(find.byKey(const ValueKey('rail-$notes')), findsOne);
+    expect(RailPlacesStore.of(w).fresh, isTrue);
+    await t.tap(find.byKey(const ValueKey('rail-$notes')));
+    await settle(t);
+    expect(launched, isEmpty);
+    expect(RailPlacesStore.of(w).unavailable, isNotNull);
+    expect(find.byKey(const ValueKey('rail-place-unavailable')), findsOne);
+  });
+
   group('review #823', () {
     Future<WorkspaceController> unavailableShown(
       WidgetTester t, {

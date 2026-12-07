@@ -63,7 +63,11 @@ class RailPlacesLedger {
 
   /// The version a write made now on what is shown goes out at, when
   /// nothing is out; null while writes are out (it follows them).
-  int? get base => _queue.isEmpty ? _confirmed?.version : null;
+  /// Writes of a broken chain still queued don't count: they won't be sent
+  /// (review #823 R2-B3).
+  int? get base => _queue.any((write) => write._chain == _chain)
+      ? null
+      : _confirmed?.version;
 
   /// A sidebar-order answer: taken unless the list shown is newer.
   bool read(RailPlacesSnapshot answer) {
