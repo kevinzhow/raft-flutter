@@ -127,8 +127,10 @@ void main() {
           // The profile's Recent activity card (Web AgentRecentActivity) reads
           // the newest turns. The model-label catalog also hydrates
           // independently, and so does the server's runtime catalog (Web
-          // AgentProfileInfo.tsx:111 useRuntimeDeprecatedHere); none of these
-          // held requests gates the first frame.
+          // AgentProfileInfo.tsx:111 useRuntimeDeprecatedHere). An online
+          // Computer reads its agents' `raft proc` jobs (Web
+          // useMachineProcJobs.ts); none of these held requests gates the
+          // first frame.
           expect(w.pending.keys, switch (kind) {
             'agent' => unorderedEquals([
               '/agents/a',
@@ -137,7 +139,7 @@ void main() {
               '/servers/s/runtimes',
               '/servers/s/model-label-catalog',
             ]),
-            'computer' => isEmpty,
+            'computer' => ['/servers/s/machines/c/proc-jobs'],
             _ => ['/servers/s/members/u/profile'],
           });
           expect(t.takeException(), isNull);
