@@ -1102,10 +1102,18 @@ class RaftRailDestination {
 /// [fixedCount] that don't fit the rail's height go into it, in order.
 @immutable
 class RaftRailOverflow {
-  const RaftRailOverflow({required this.fixedCount, required this.more});
+  const RaftRailOverflow({
+    required this.fixedCount,
+    required this.more,
+    this.onPlaceSlots,
+  });
 
   /// The leading destinations that always show (Search).
   final int fixedCount;
+
+  /// Told, each layout, how many places the rail has room for after the
+  /// fixed ones and before More (a drag asks whether a place would fit).
+  final ValueChanged<int>? onPlaceSlots;
 
   /// More, given the destinations that didn't fit (none when all do).
   final Widget Function(List<RaftRailDestination> hidden) more;
@@ -1140,7 +1148,17 @@ class RaftWorkspaceRail extends StatelessWidget {
     this.itemAreaKey,
     this.overflow,
     this.onDestinationMenu,
+    this.wrapDestination,
+    this.tooltips = true,
   });
+
+  /// Wraps each destination's item (a host that drags it listens to its
+  /// pointer and keys, and dims the one held).
+  final Widget Function(RaftRailDestination destination, Widget item)?
+  wrapDestination;
+
+  /// The items' tooltips; off while a place is dragged (Web railDrag).
+  final bool tooltips;
 
   /// Fit the destinations to the rail's height, the rest in More.
   final RaftRailOverflow? overflow;
@@ -1179,9 +1197,11 @@ class RaftWorkspaceRail extends StatelessWidget {
     final overflow = this.overflow;
     if (overflow == null) return (shown: destinations, more: null);
     final fixed = math.min(overflow.fixedCount, destinations.length);
+    final slots = RaftRailOverflow.slots(available, extent, gap);
+    overflow.onPlaceSlots?.call(math.max(0, slots - fixed - 1));
     final count = RaftRailOverflow.visiblePlaces(
       destinations.length - fixed,
-      RaftRailOverflow.slots(available, extent, gap),
+      slots,
       fixed,
     );
     return (
@@ -1207,6 +1227,9 @@ class RaftWorkspaceRail extends StatelessWidget {
       child: child,
     );
   }
+
+  Widget _wrap(RaftRailDestination destination, Widget item) =>
+      wrapDestination?.call(destination, item) ?? item;
 
   Widget railGlyph(RaftRailDestination destination, double size) =>
       destination.iconWidget ??
@@ -1328,42 +1351,54 @@ class RaftWorkspaceRail extends StatelessWidget {
                           spacing: gap,
                           children: [
                             for (final d in fitted.shown)
-                              _menuTarget(
-                                context,
-                                d,
-                                RaftMouseDoubleClick(
-                                  onDoubleClick: d.onDoubleClick,
-                                  child: RaftWorkspaceRailAction(
-                                    key: ValueKey('rail-${d.id}'),
-                                    label: d.label,
-                                    semanticLabel: d.unread > 0
-                                        ? raftFormat(
-                                            context,
-                                            '{label}, {count} unread',
-                                            {
-                                              'label': d.label,
-                                              'count': '${d.unread}',
-                                            },
-                                          )
-                                        : d.label,
-                                    glyph: d.glyph,
-                                    icon: railGlyph(d, recipe.glyphSize),
-                                    navigation: true,
-                                    selected: selected == d.id,
-                                    badge: d.unread > 0
-                                        ? RaftRailUnreadCount(count: d.unread)
-                                        : null,
-                                    attention:
-                                        d.attention &&
-                                        (!d.attentionInactiveOnly ||
-                                            selected != d.id),
-                                    onPressed: () {
-                                      if (d.onDoubleClick != null &&
-                                          RaftMouseDoubleClick.secondClick) {
-                                        return;
-                                      }
-                                      onSelected(d.id);
-                                    },
+                              KeyedSubtree(
+                                // Keyed by place, so a moved item keeps its
+                                // state (focus) wherever it goes.
+                                key: ValueKey('rail-slot-${d.id}'),
+                                child: _wrap(
+                                  d,
+                                  _menuTarget(
+                                    context,
+                                    d,
+                                    RaftMouseDoubleClick(
+                                      onDoubleClick: d.onDoubleClick,
+                                      child: RaftWorkspaceRailAction(
+                                        key: ValueKey('rail-${d.id}'),
+                                        label: d.label,
+                                        semanticLabel: d.unread > 0
+                                            ? raftFormat(
+                                                context,
+                                                '{label}, {count} unread',
+                                                {
+                                                  'label': d.label,
+                                                  'count': '${d.unread}',
+                                                },
+                                              )
+                                            : d.label,
+                                        glyph: d.glyph,
+                                        icon: railGlyph(d, recipe.glyphSize),
+                                        navigation: true,
+                                        showTooltip: tooltips,
+                                        selected: selected == d.id,
+                                        badge: d.unread > 0
+                                            ? RaftRailUnreadCount(
+                                                count: d.unread,
+                                              )
+                                            : null,
+                                        attention:
+                                            d.attention &&
+                                            (!d.attentionInactiveOnly ||
+                                                selected != d.id),
+                                        onPressed: () {
+                                          if (d.onDoubleClick != null &&
+                                              RaftMouseDoubleClick
+                                                  .secondClick) {
+                                            return;
+                                          }
+                                          onSelected(d.id);
+                                        },
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
