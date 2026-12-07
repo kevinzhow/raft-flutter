@@ -5865,6 +5865,98 @@
       ]
     },
     {
+      "id": "shell.rail-places",
+      "title": "Rail: the person's places and More",
+      "webEntry": "packages/web/src/components/layout/RailPlacesNav.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/workspace_rail_places.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "no",
+          "flutter": "missing",
+          "parityCase": [],
+          "status": "na",
+          "justification": "Until GET /servers/:id/sidebar-order answers, Web and Flutter draw Chat, Activity and the account's rail order (railPlacesFromAccountOrder); the menu's write actions stay disabled until the list is read (test/rail_places_rail_test.dart)."
+        },
+        {
+          "state": "empty",
+          "web": "no",
+          "flutter": "missing",
+          "parityCase": [],
+          "status": "na",
+          "justification": "The list always holds Chat and Activity (withRailKeptPlaces); More always holds Edit navigation bar."
+        },
+        {
+          "state": "error",
+          "variant": "a write failed or met a newer list",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "A failed write puts the list back with \"Couldn't save your navigation bar. Try again.\"; a 409 shows the server's list with the conflict toast (railPlaceActions.ts; test/rail_places_store_test.dart). No parity case shows the toast."
+        },
+        {
+          "state": "partial",
+          "variant": "places that don't fit the window",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "The places that don't fit move into More, in order (railSlots; RaftRailOverflow; test/rail_places_rail_test.dart at height 480). No parity case renders a short window."
+        }
+      ]
+    },
+    {
+      "id": "shell.edit-navigation-bar",
+      "title": "Edit navigation bar",
+      "webEntry": "packages/web/src/components/layout/EditNavigationBarDialog.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart",
+      "states": [
+        {
+          "state": "loading",
+          "variant": "saving",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "Save shows its spinner and every control and close is disabled until PATCH /servers/:id/sidebar-order answers (EditNavigationBarDialog.tsx handleOpenChange; PopScope canPop). No parity case opens the dialog."
+        },
+        {
+          "state": "empty",
+          "web": "no",
+          "flutter": "missing",
+          "parityCase": [],
+          "status": "na",
+          "justification": "The list always holds Chat and Activity; the Add section is left out when nothing is addable on both."
+        },
+        {
+          "state": "error",
+          "variant": "the list changed on another device / the save failed",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "A 409 replaces the draft with the server's list and shows the conflict banner; any other failure keeps the draft and shows the save-failed toast (test/rail_places_rail_test.dart). No parity case opens the dialog."
+        },
+        {
+          "state": "partial",
+          "web": "no",
+          "flutter": "missing",
+          "parityCase": [],
+          "status": "na",
+          "justification": "The dialog edits one list read whole from the server."
+        }
+      ]
+    },
+    {
       "id": "chat.channel-access",
       "title": "Unavailable conversation",
       "webEntry": "packages/web/src/features/channel/ChannelAccessLost.tsx",
@@ -6574,6 +6666,161 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#class:EditNavigationBarDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-09-06",
+        "reason": "Edit navigation bar (Web 1.45 layout/EditNavigationBarDialog.tsx): RaftDialog.shell with list rows, icon buttons, a banner and footer buttons."
+      },
+      "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#class:_EditNavigationBarDialogState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-09-06",
+        "reason": "Edit navigation bar (Web 1.45 layout/EditNavigationBarDialog.tsx): RaftDialog.shell with list rows, icon buttons, a banner and footer buttons."
+      },
+      "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#function:showEditNavigationBarDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-09-06",
+        "reason": "Opens Edit navigation bar through showRaftDialog."
+      },
+      "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#local-function:CLASS:_EditNavigationBarDialogState/METHOD:build/FUNCTION:<anonymous>/FUNCTION:action": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-09-06",
+        "reason": "A place row's Move up / Move down / Remove: RaftButton.iconAction with a tooltip."
+      },
+      "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#local-function:CLASS:_EditNavigationBarDialogState/METHOD:build/FUNCTION:<anonymous>/FUNCTION:heading": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-09-06",
+        "reason": "A section heading in the dialog body (Web text-subhead font-semibold)."
+      },
+      "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#local-function:CLASS:_EditNavigationBarDialogState/METHOD:build/FUNCTION:<anonymous>/FUNCTION:mark": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-09-06",
+        "reason": "A place row's mark in a 20px box (Web size-5)."
+      },
+      "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#method:EditNavigationBarDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-09-06",
+        "reason": "Edit navigation bar (Web 1.45 layout/EditNavigationBarDialog.tsx): RaftDialog.shell with list rows, icon buttons, a banner and footer buttons."
+      },
+      "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#method:_EditNavigationBarDialogState._look": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "W45-09-06",
+        "reason": "A place's label and mark for its row."
+      },
+      "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#method:_EditNavigationBarDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "list_row",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-09-06",
+        "reason": "Edit navigation bar (Web 1.45 layout/EditNavigationBarDialog.tsx): RaftDialog.shell with list rows, icon buttons, a banner and footer buttons."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#class:RailMore": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu",
+          "workspace-shell"
+        ],
+        "owner": "W45-09-05",
+        "reason": "More, the rail's last item (Web layout/RailMore.tsx): RaftDropdownMenu with a RaftWorkspaceRailAction trigger."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#function:railAppDestination": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "workspace-shell"
+        ],
+        "owner": "W45-09-07",
+        "reason": "An installed App's rail destination (Web RailAppPlace)."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#function:railAppMark": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "workspace-shell"
+        ],
+        "owner": "W45-09-07",
+        "reason": "An installed App's mark: RaftAvatar kind app."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#function:reportRailPlacesSave": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-03",
+        "reason": "The conflict and save-failed toasts (Web railPlaceActions.ts) through RaftToastHost."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#function:showRailPlaceMenu": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu"
+        ],
+        "owner": "W45-09-05",
+        "reason": "A rail place's menu (Web layout/RailPlaceMenu.tsx) on the message context menu."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#local-function:CLASS:RailMore/METHOD:build/FUNCTION:entry": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu"
+        ],
+        "owner": "W45-09-05",
+        "reason": "One place in More as a RaftMenuEntry."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#method:RailMore.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "menu",
+          "workspace-shell"
+        ],
+        "owner": "W45-09-05",
+        "reason": "More, the rail's last item (Web layout/RailMore.tsx)."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places_host.dart#local-function:EXTENSION:_WorkspaceRailPlaces/METHOD:openEditNavigationBar/FUNCTION:look": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "workspace-shell"
+        ],
+        "owner": "W45-09-06",
+        "reason": "A rail destination's label and mark for Edit navigation bar."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places_host.dart#method:_WorkspaceRailPlaces.railPlacesOverflow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "workspace-shell"
+        ],
+        "owner": "W45-09-05",
+        "reason": "The rail's overflow: the places that don't fit go into More."
+      },
+      "packages/raft_ui/lib/src/adaptive_workspace.dart#method:RaftWorkspaceRail._menuTarget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "workspace-shell"
+        ],
+        "owner": "W45-09-05",
+        "reason": "A rail item's right click (a touch long press) opens its place menu."
+      },
       "apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:procJobStopDialogRoute": {
         "role": "entry_composition",
         "familyRefs": [
@@ -57688,6 +57935,54 @@
       }
     },
     "entries": {
+      "screen:shell.rail-places": {
+        "owner": "W45-09-03",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "shell.rail-places",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/workspace_rail_places.dart#class:RailMore",
+          "apps/raft_flutter/lib/features/workspace_rail_places.dart#function:showRailPlaceMenu"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "The desktop rail draws the person's places with rail_places_v0 on; test/rail_places_rail_test.dart mounts the workspace and checks order, More and the place menu."
+      },
+      "screen:shell.edit-navigation-bar": {
+        "owner": "W45-09-06",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "shell.edit-navigation-bar",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#function:showEditNavigationBarDialog"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Opened from More and a place's menu; test/rail_places_rail_test.dart edits, saves, meets a 409 and checks 360x800 at text scale 1.0 and 3.1."
+      },
+      "surface:apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#function:showEditNavigationBarDialog": {
+        "owner": "W45-09-06",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Opened from More, a place's menu and the rail; test/rail_places_rail_test.dart and close_rail_places_test.dart mount it.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/edit_navigation_bar_dialog.dart#function:showEditNavigationBarDialog"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/workspace_rail_places.dart#function:showRailPlaceMenu": {
+        "owner": "W45-09-05",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Opened by a right click or long press on a rail place; test/rail_places_rail_test.dart and close_rail_places_test.dart mount it.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/workspace_rail_places.dart#function:showRailPlaceMenu"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/workspace_rail_places.dart#function:reportRailPlacesSave": {
+        "owner": "W45-09-03",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Shows the save-failed and conflict toasts; test/rail_places_rail_test.dart.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/workspace_rail_places.dart#function:reportRailPlacesSave"
+        ]
+      },
       "surface:apps/raft_flutter/lib/features/computer_proc_jobs.dart#method:ComputerProcJobs.confirmStop": {
         "owner": "W45-07-04",
         "kind": "surface_factory",

@@ -22,6 +22,7 @@ import 'close_registry_panels.dart';
 import 'close_registry_popups.dart';
 import 'close_registry_rack_popovers.dart';
 import 'close_registry_raftbench.dart';
+import 'close_registry_rail_places.dart';
 import 'close_registry_server_tab.dart';
 import 'close_registry_sidebar_v124.dart';
 import 'close_registry_side_cards.dart';
@@ -52,6 +53,7 @@ List<CloseSurface> get allCloseSurfaces => [
   ...mobileNavServerSurfaces,
   ...orphanedJointSurfaces,
   ...popupSurfaces,
+  ...railPlacesSurfaces,
   ...rackPopoverSurfaces,
   ...raftbenchSurfaces,
   ...serverTabSurfaces,
