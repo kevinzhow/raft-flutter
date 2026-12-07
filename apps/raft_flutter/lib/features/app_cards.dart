@@ -92,12 +92,15 @@ String appsOriginLabel(BuildContext context, AppOrigin? origin) =>
 
 /// One App under Yours. [onOpen] is what its card opens for this viewer
 /// (null: nothing); [onAction] the state's step, for App managers;
-/// [selected] while its details are open beside the list.
+/// [selected] while its details are open beside the list. [creatorName]: who
+/// made an App built here, for its source line (Web `makerName`); null names
+/// no one.
 RaftAppCard yoursAppCard(
   BuildContext context,
   YoursApp entry, {
   required VoidCallback? onOpen,
   required VoidCallback? onAction,
+  String? creatorName,
   bool selected = false,
 }) {
   final view = entry.view;
@@ -109,7 +112,11 @@ RaftAppCard yoursAppCard(
     logoUrl: view.logoUrl,
     description: view.description,
     official: view.official,
-    source: appCardSourceParts(context, view).join(' · '),
+    source: appCardSourceParts(
+      context,
+      view,
+      creatorName: creatorName,
+    ).join(' · '),
     status: attention?.status,
     actionLabel: attention?.action,
     onAction: onOpen == null ? null : onAction,

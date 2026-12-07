@@ -14,6 +14,7 @@ import '../data/raft_navigation_history.dart';
 import '../data/user_error.dart';
 import '../data/web_error.dart';
 import '../data/workspace_controller.dart';
+import '../data/workspace_entity_directory.dart' show WorkspaceEntityDirectory;
 import 'management_support.dart';
 import 'app_notifications_catalog.dart';
 import 'app_permission_request_summary.dart';
@@ -229,13 +230,40 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   bool mcpAccounts = false;
   Future<bool>? mcpAccountsFlag;
 
+  /// The directory a card's maker name is read from, while this page listens
+  /// to it. Entity changes are not forwarded to the workspace notifier, so a
+  /// surface that names people listens here itself.
+  WorkspaceEntityDirectory? makers;
+
   @override
   void initState() {
     super.initState();
     createdSecret.addListener(refreshPage);
     serviceAdds.addListener(refreshPage);
     detailSlot?.addListener(refreshPage);
+    _watchMakers();
     startManagement();
+  }
+
+  /// Follows the Server's people, so a card that waits for its maker's name
+  /// shows it as soon as the directory has it (a late refresh included).
+  void _watchMakers() {
+    final next = w.entityDirectory;
+    if (identical(makers, next)) return;
+    makers?.removeListener(refreshPage);
+    makers = next..addListener(refreshPage);
+  }
+
+  /// Who made an App built here (Web `appMakerNames`): the name they go by,
+  /// from the Server's people the page already has (no request of its own).
+  /// Someone who left isn't there, and their App's card says "Built in-house"
+  /// alone.
+  String? _makerName(String? userId) {
+    if (userId == null) return null;
+    final member = makers?.member(userId);
+    final display = member?['displayName'], name = member?['name'];
+    if (display is String && display.isNotEmpty) return display;
+    return name is String && name.isNotEmpty ? name : null;
   }
 
   void refreshPage() {
@@ -246,6 +274,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   void didUpdateWidget(covariant IntegrationsView oldWidget) {
     super.didUpdateWidget(oldWidget);
     rebindManagementController();
+    _watchMakers();
     if (hasAcceptedData) _openLocationTarget();
   }
 
@@ -253,6 +282,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
   @override
   void dispose() {
+    makers?.removeListener(refreshPage);
     secretReset?.cancel();
     listingSearch?.cancel();
     search.dispose();
@@ -1622,6 +1652,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       entry,
       onOpen: open,
       onAction: canManage ? open : null,
+      creatorName: _makerName(entry.view.createdByUserId),
       selected: detailSlot?.showsYours(entry) ?? false,
     );
   }
