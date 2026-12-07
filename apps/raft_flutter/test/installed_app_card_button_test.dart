@@ -230,6 +230,11 @@ void main() {
       await tester.pump();
       expect(panelMark, findsNothing, reason: 'the flag has not resolved');
       expect(leavingMark, findsOneWidget);
+      expect(
+        api.calls.where((call) => call.path == '/integrations/app-origins'),
+        isEmpty,
+        reason: 'a card on its first frame asks the server nothing',
+      );
 
       // /feature-flags/evaluate answers after the card was drawn.
       final flags = ChannelSideFlags.of(workspace);
@@ -259,6 +264,11 @@ void main() {
       await tester.pump();
       expect(desktopBrowserAvailable(workspace), isTrue);
       expect(panelMark, findsNothing, reason: 'this Server has no Apps yet');
+      expect(
+        api.calls.where((call) => call.path == '/integrations/app-origins'),
+        isNotEmpty,
+        reason: 'the flag the read waited for has resolved',
+      );
 
       InstalledApps.of(workspace).value = InstalledAppOrigins.parse({
         'origins': [_appOrigin],
