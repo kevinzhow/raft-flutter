@@ -281,9 +281,13 @@ Listenable? desktopBrowserLinkChanges(
   WorkspaceController w,
   String conversationId,
 ) {
+  // What this system supports, not what is available right now: VoiceOver
+  // turns the desktop browser off and on under a message that is already on
+  // screen, and a message that subscribed by the live answer would keep the
+  // links it drew the first time (#805 B3).
   if (ChannelSideFlags.existingOf(w) == null ||
       webPreviewConversationHost(w, conversationId) == null ||
-      !WebPreviewStore.of(w).platform.hasDesktopBrowser) {
+      !WebPreviewStore.of(w).platform.hasDesktopBrowserSupport) {
     return null;
   }
   // Web WebLinkRouter: where a link can open in the desktop browser, the Apps

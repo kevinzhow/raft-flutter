@@ -628,6 +628,54 @@ void main() {
       );
     });
   });
+
+  // A message draws its plain web links by what the desktop browser can do
+  // now, and subscribes so a later answer reaches it. VoiceOver turns that
+  // off and on while the message is on screen, so a message drawn under it
+  // must still be listening when it goes off (#805 B3 r2).
+  testWidgets(
+    'on macOS a message drawn under VoiceOver still follows the desktop '
+    'browser when VoiceOver goes off',
+    (t) async {
+      final voiceOver = ValueNotifier(true);
+      addTearDown(voiceOver.dispose);
+      await t.runAsync(() async {
+        final (w, api) = await webPreviewFixture(
+          flag: false,
+          os: 'macos',
+          desktopBrowser: true,
+          voiceOver: voiceOver,
+        );
+        addTearDown(w.dispose);
+        expect(
+          desktopBrowserLinksEnabled(w),
+          isFalse,
+          reason: 'VoiceOver has the windows',
+        );
+        final changes = desktopBrowserLinkChanges(w, 'c1');
+        expect(
+          changes,
+          isNotNull,
+          reason: 'a message drawn now must hear the flip',
+        );
+        expect(
+          api.calls.where((call) => call.path == '/integrations/app-origins'),
+          isEmpty,
+          reason: 'and subscribing asks the server nothing',
+        );
+
+        var told = 0;
+        void listener() => told++;
+        changes!.addListener(listener);
+        addTearDown(() => changes.removeListener(listener));
+        voiceOver.value = false;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(told, greaterThan(0), reason: 'the message is told');
+        expect(desktopBrowserLinksEnabled(w), isTrue);
+      });
+    },
+    variant: TargetPlatformVariant({TargetPlatform.macOS}),
+  );
 }
 
 const _news = 'https://news.example.com/story';
