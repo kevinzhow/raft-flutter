@@ -208,11 +208,8 @@ const artifactDiscussionSurfaces = <CloseSurface>[
     kind: SurfaceKind.popup,
     web: 'ArtifactReviewParts.tsx anchors the batch confirmation to Discard all. Cancel, Escape, and an outside press close it.',
     webOutside: WebOutside.closes,
-    phone: {
-      Affordance.back,
-      Affordance.esc,
-      Affordance.scrim,
-      Affordance.systemBack,
+    none: {
+      'phone': "The phone page has no drafts bar (Web ArtifactSurface.tsx:644 `hidden={talkBar}`): the status line sends the drafts and the comments sheet's Discard all confirms in a dialog.",
     },
     fold: {
       Affordance.back,

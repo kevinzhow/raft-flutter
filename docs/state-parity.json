@@ -53067,6 +53067,12 @@
         "familyRefs": [],
         "owner": "Artifact discussion"
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_comments_panel.dart#method:_ArtifactCommentsPanelState._submit": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Send N of the drafts in the review and report lists: drafts already sent or discarded say so in an info toast (Web ArtifactReviewContext `submit` toast.info)."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_comments_panel.dart#method:_ArtifactCommentsPanelState._drafts": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -55022,6 +55028,12 @@
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#method:_ArtifactPhoneStatusBarState._send": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-11-10",
+        "reason": "The phone status line's Send and Try again (Web ArtifactPhoneTalkBar `sendDrafts`): drafts already sent or discarded say so in an info toast (Web toast.info), a refusal opens the comments where the drafts are fixed (Web `openReview()`)."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_review_batch_bar.dart#method:_ArtifactReviewBatchBarState.build": {
         "role": "entry_composition",
@@ -62409,6 +62421,15 @@
         ],
         "mountStatus": "source_reviewed"
       },
+      "surface:apps/raft_flutter/lib/features/artifacts/artifact_comments_panel.dart#method:_ArtifactCommentsPanelState._submit": {
+        "owner": "Artifact discussion",
+        "kind": "toast",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_comments_panel.dart#method:_ArtifactCommentsPanelState._submit"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "Info toast of a review batch already sent or discarded; the store's refusal handling is driven by artifact_phone_status_test.dart, no real-entry capture acceptance is inferred."
+      },
       "surface:action-card:_grant": {
         "owner": "WP-ACTION",
         "kind": "route_or_panel_candidate",
@@ -62776,6 +62797,15 @@
           "apps/raft_flutter/lib/features/artifacts/artifact_review_batch_bar.dart#method:_ArtifactReviewBatchBarState._send"
         ],
         "mountStatus": "source_reviewed"
+      },
+      "surface:apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#method:_ArtifactPhoneStatusBarState._send": {
+        "owner": "Artifact discussion",
+        "kind": "toast",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/artifacts/artifact_phone_status_line.dart#method:_ArtifactPhoneStatusBarState._send"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "W45-11-10 phone status line send; artifact_phone_status_test.dart drives it, no real-entry capture acceptance is inferred."
       },
       "surface:apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._presentRegularComments": {
         "owner": "Artifact discussion",

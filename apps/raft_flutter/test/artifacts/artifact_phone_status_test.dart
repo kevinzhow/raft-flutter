@@ -271,6 +271,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: raftTheme().copyWith(platform: TargetPlatform.android),
+          builder: (context, child) => RaftToastHost(child: child!),
           home: Scaffold(
             body: ArtifactWorkspaceViewer(
               session: ArtifactSession.of(workspace),
@@ -413,6 +414,153 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       expect(emitted('object:unwatch'), [watched]);
+    });
+
+    final panel = find.byKey(const Key('artifact-comments-panel'));
+
+    testWidgets(
+      'working with no comment of this opening still opens the comments',
+      (tester) async {
+        // Web ArtifactPhoneTalkBar.tsx:329-333: the comments open whether
+        // or not a comment of this opening is there to land on.
+        presence = (_) => {
+          'viewing': [],
+          'readCurrentVersion': [],
+          'agentWorking': {
+            'since': DateTime.now().toUtc().toIso8601String(),
+            'expiresAt': DateTime.now()
+                .toUtc()
+                .add(const Duration(minutes: 10))
+                .toIso8601String(),
+          },
+        };
+        await open(tester);
+        expect(says('Builder is working on it'), findsOneWidget);
+        expect(panel, findsNothing);
+        await tester.tap(line);
+        await tester.pumpAndSettle();
+        expect(panel.hitTestable(), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      },
+    );
+
+    for (final (code, said) in [
+      ('NO_DRAFTS', 'No drafts to send: they were sent or discarded.'),
+      ('CLIENT_KEY_REUSED', 'These drafts were already sent.'),
+    ]) {
+      testWidgets('$code: the drafts are gone, said once, no stuck retry', (
+        tester,
+      ) async {
+        var drafts = <Map<String, Object?>>[
+          {..._comment('d1', 'First'), 'id': 'd1'},
+        ];
+        client.answers['GET $_drafts'] = (_) => {'drafts': drafts};
+        client.answers['POST /artifacts/$artifactId/review/submit'] = (_) {
+          // Sent or discarded elsewhere meanwhile.
+          drafts = [];
+          return RaftApiException.response(
+            'Gone',
+            status: 409,
+            body: {'error': 'Gone', 'code': code},
+          );
+        };
+        await open(tester);
+        await tester.tap(
+          find.descendant(of: line, matching: find.text('Send')),
+        );
+        await tester.pumpAndSettle();
+        // Web ArtifactReviewContext.tsx:367-374: no problem stays, an info
+        // toast says what happened, and the line has nothing left to say.
+        expect(
+          find.descendant(
+            of: line,
+            matching: find.text("Couldn't send drafts"),
+          ),
+          findsNothing,
+        );
+        expect(line, findsNothing);
+        expect(find.text(said), findsOneWidget);
+        expect(panel, findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('a refusal that left no drafts offers no Try again', (
+      tester,
+    ) async {
+      var drafts = <Map<String, Object?>>[
+        {..._comment('d1', 'First'), 'id': 'd1'},
+      ];
+      client.answers['GET $_drafts'] = (_) => {'drafts': drafts};
+      client.answers['POST /artifacts/$artifactId/review/submit'] = (_) {
+        // Deleted elsewhere while this was sent.
+        drafts = [];
+        return RaftApiException.response(
+          'Changed',
+          status: 409,
+          body: {'error': 'Changed', 'code': 'DRAFTS_CHANGED'},
+        );
+      };
+      await open(tester);
+      await tester.tap(find.descendant(of: line, matching: find.text('Send')));
+      await tester.pumpAndSettle();
+      // Web ArtifactPhoneTalkBar.tsx:200-203: no drafts, nothing to send
+      // again. The refusal itself is said with the drafts (Web
+      // `openReview()`).
+      expect(line, findsNothing);
+      expect(panel.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: panel,
+          matching: find.textContaining('Your drafts changed'),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a refused batch opens the comments to fix the draft', (
+      tester,
+    ) async {
+      client.answers['GET $_drafts'] = (_) => {
+        'drafts': [
+          {..._comment('d1', 'Hi @someone'), 'id': 'd1'},
+        ],
+      };
+      var submits = 0;
+      client.answers['POST /artifacts/$artifactId/review/submit'] = (_) {
+        submits++;
+        return RaftApiException.response(
+          'Not visible',
+          status: 422,
+          body: {'error': 'Not visible', 'code': 'MENTION_NOT_VISIBLE'},
+        );
+      };
+      await open(tester);
+      await tester.tap(find.descendant(of: line, matching: find.text('Send')));
+      await tester.pumpAndSettle();
+      expect(submits, 1);
+      // Web ArtifactReviewContext.tsx:375-383 `openReview()`: the drafts and
+      // why it was refused, where the draft can be edited or deleted.
+      expect(panel.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: panel,
+          matching: find.text(
+            "Someone this draft mentions can't see this Artifact. Remove the mention or delete the draft.",
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: panel, matching: find.text('Hi @someone')),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
     });
   });
 }

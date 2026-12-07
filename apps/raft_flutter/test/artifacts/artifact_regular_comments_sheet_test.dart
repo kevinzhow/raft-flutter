@@ -1087,6 +1087,14 @@ void main() {
     await mount(tester);
     await openPhoneComments(tester, count: 3);
 
+    final list = find.descendant(of: panel, matching: find.byType(ListView));
+    final draftHeading = tester.getRect(find.text('Your drafts'));
+    final draft = tester.getRect(find.byKey(const ValueKey('private-draft')));
+    expect(draftHeading.top - tester.getTopLeft(list).dy, closeTo(12, .01));
+    expect(draftHeading.left - draft.left, 4);
+    expect(draftHeading.height, 18);
+    expect(draft.top - draftHeading.bottom, closeTo(8, .01));
+
     final root = find.byKey(const ValueKey('root'));
     final entries = find.descendant(
       of: root,
@@ -1097,14 +1105,6 @@ void main() {
     expect(tester.widget<RaftCommentCard>(root).active, isTrue);
     expect(tester.getSize(entries.first).height, 22);
     expect(tester.getSize(entries.last).height, 22);
-
-    final list = find.descendant(of: panel, matching: find.byType(ListView));
-    final draftHeading = tester.getRect(find.text('Your drafts'));
-    final draft = tester.getRect(find.byKey(const ValueKey('private-draft')));
-    expect(draftHeading.top - tester.getTopLeft(list).dy, closeTo(12, .01));
-    expect(draftHeading.left - draft.left, 4);
-    expect(draftHeading.height, 18);
-    expect(draft.top - draftHeading.bottom, closeTo(8, .01));
 
     final disclosure = find.ancestor(
       of: find.text('Resolved (1)'),
@@ -1205,7 +1205,13 @@ void main() {
           ],
         };
       };
-      await mount(tester);
+      // Off the phone page: there the status line sends the drafts and no
+      // drafts bar floats (Web ArtifactSurface.tsx:644).
+      await mount(
+        tester,
+        size: const Size(1280, 900),
+        platform: TargetPlatform.linux,
+      );
 
       final bar = find.byKey(const ValueKey('artifact-review-batch-bar'));
       final discard = find.byKey(const ValueKey('artifact-review-discard-all'));
@@ -1217,15 +1223,10 @@ void main() {
         const ValueKey('artifact-review-discard-cancel'),
       );
       expect(bar.hitTestable(), findsOneWidget);
-      // The page's foot is the phone status line (W45-11-10): the bar
-      // floats 16px above it.
-      final statusLine = find.byKey(
-        const ValueKey('artifact-phone-status-line'),
+      expect(
+        find.byKey(const ValueKey('artifact-phone-status-line')),
+        findsNothing,
       );
-      expect(tester.getRect(statusLine).bottom, phone.height);
-      expect(tester.getRect(bar).bottom, tester.getRect(statusLine).top - 16);
-      expect(tester.getCenter(bar).dx, phone.width / 2);
-      expect(tester.getSize(bar).height, 40);
       expect(
         find.descendant(of: sendBatch, matching: find.text('Send 1')),
         findsOneWidget,
@@ -1238,13 +1239,6 @@ void main() {
         tester.widget<RaftButton>(sendBatch).tone,
         RaftButtonRecipeVariant.primary,
       );
-
-      await openPhoneComments(tester);
-      expect(discard.hitTestable(), findsNothing);
-      expect(find.text('My private draft').hitTestable(), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expectPhoneClosed(tester);
 
       await tester.tap(discard.hitTestable());
       await tester.pumpAndSettle();
@@ -1273,8 +1267,10 @@ void main() {
         find.text("Couldn't send. Your drafts are kept; try again."),
         findsOneWidget,
       );
-      expect(sendBatch.hitTestable(), findsOneWidget);
       expect(panel, findsNothing);
+      // A wide page's toast does not rise over a floating bar; let it go.
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
       await tester.tap(sendBatch.hitTestable());
       await tester.pumpAndSettle();
       expect(submissions, hasLength(2));
@@ -1287,48 +1283,76 @@ void main() {
       );
       expect(find.text('Your drafts'), findsNothing);
       expect(find.text('My private draft').hitTestable(), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expectPhoneClosed(tester);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },
   );
 
-  testWidgets('private draft batch clears on confirmed discard', (
-    tester,
-  ) async {
-    drafts = [
-      {
-        'id': 'discarded-draft',
-        'version': 1,
-        'target': {'scope': 'artifact'},
-        'body': [
-          {'type': 'text', 'text': 'Private draft to discard'},
-        ],
-      },
-    ];
-    client.answers['DELETE $_drafts'] = (_) {
-      drafts = [];
-      return {};
-    };
-    await mount(tester);
-    final discard = find.byKey(const ValueKey('artifact-review-discard-all'));
-    await tester.tap(discard.hitTestable());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Discard drafts').hitTestable());
-    await tester.pumpAndSettle();
-    expect(
-      client.requests.where((path) => path == 'DELETE $_drafts'),
-      hasLength(1),
-    );
-    expect(discard, findsNothing);
-    expectPhoneClosed(tester);
-    await openPhoneComments(tester);
-    expect(find.text('Private draft to discard'), findsNothing);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-  });
+  testWidgets(
+    'phone: no drafts bar over the page, Discard all in the sheet instead',
+    (tester) async {
+      drafts = [
+        {
+          'id': 'discarded-draft',
+          'version': 1,
+          'target': {'scope': 'artifact'},
+          'body': [
+            {'type': 'text', 'text': 'Private draft to discard'},
+          ],
+        },
+      ];
+      client.answers['DELETE $_drafts'] = (_) {
+        drafts = [];
+        return {};
+      };
+      await mount(tester);
+      final statusLine = find.byKey(
+        const ValueKey('artifact-phone-status-line'),
+      );
+      // Web ArtifactSurface.tsx:644 `hidden={talkBar}`: the status line at
+      // the page's foot sends the drafts; nothing floats above it.
+      expect(
+        find.byKey(const ValueKey('artifact-review-batch-bar')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: statusLine, matching: find.text('1 unsent draft')),
+        findsOneWidget,
+      );
+      expect(tester.getRect(statusLine).bottom, phone.height);
+
+      await openPhoneComments(tester);
+      final discardAll = find.byKey(
+        const ValueKey('artifact-comments-drafts-discard-all'),
+      );
+      await tester.ensureVisible(discardAll);
+      await tester.pumpAndSettle();
+      // Under the drafts, at the end of their section.
+      expect(
+        tester.getTopLeft(discardAll).dy,
+        greaterThan(
+          tester
+              .getBottomLeft(find.byKey(const ValueKey('discarded-draft')))
+              .dy,
+        ),
+      );
+      await tester.tap(discardAll.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Discard 1 draft?'), findsOneWidget);
+      expect(client.requests, isNot(contains('DELETE $_drafts')));
+      await tester.tap(find.text('Discard drafts').hitTestable());
+      await tester.pumpAndSettle();
+      expect(
+        client.requests.where((path) => path == 'DELETE $_drafts'),
+        hasLength(1),
+      );
+      expect(find.text('Private draft to discard'), findsNothing);
+      expect(discardAll, findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(statusLine, findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
 }

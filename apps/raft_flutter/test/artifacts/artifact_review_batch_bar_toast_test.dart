@@ -114,4 +114,85 @@ void main() {
     toasts.clear();
     await t.pumpAndSettle();
   });
+
+  testWidgets('drafts already gone are said as news, not shown as sent', (
+    t,
+  ) async {
+    final client = ArtifactFakeClient();
+    final workspace = WorkspaceController(client)
+      ..server = RaftRecord({'id': 's1', 'role': 'owner'});
+    var drafts = <Map<String, Object?>>[
+      {
+        'id': 'draft-one',
+        'version': 1,
+        'target': {'scope': 'artifact'},
+        'body': [
+          {'type': 'text', 'text': 'My private draft'},
+        ],
+      },
+    ];
+    client.answers.addAll({
+      'GET $_artifact/comments': (_) => {'comments': []},
+      'GET $_drafts': (_) => {'drafts': drafts},
+      'POST $_artifact/review/submit': (_) {
+        drafts = [];
+        return RaftApiException.response(
+          'No drafts',
+          status: 409,
+          body: {'error': 'No drafts', 'code': 'NO_DRAFTS'},
+        );
+      },
+    });
+    final discussion = ArtifactCommentStore(workspace, artifactId);
+    final review = ArtifactReviewStore(discussion);
+    final composer = ValueNotifier<ArtifactReviewComposerState>((
+      engaged: false,
+      editingDraft: false,
+    ));
+    addTearDown(() async {
+      composer.dispose();
+      review.dispose();
+      discussion.dispose();
+      workspace.dispose();
+      await client.dispose();
+    });
+    var sent = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: RaftToastHost(
+          child: Scaffold(
+            body: Column(
+              children: [
+                const Spacer(),
+                ArtifactReviewBatchBar(
+                  review: review,
+                  version: 1,
+                  onSent: () => sent++,
+                  onDiscarded: () {},
+                  commentsOpen: false,
+                  composerState: composer,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.runAsync(() => Future<void>.delayed(Duration.zero));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('artifact-review-submit')));
+    await t.pumpAndSettle();
+    // Web ArtifactReviewContext.tsx:367-374: no problem, an info toast, and
+    // nothing was posted, so nothing opens as sent.
+    expect(
+      find.text('No drafts to send: they were sent or discarded.'),
+      findsOneWidget,
+    );
+    expect(review.problem.message, isNull);
+    expect(sent, 0);
+    expect(_bar, findsNothing);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpAndSettle();
+  });
 }

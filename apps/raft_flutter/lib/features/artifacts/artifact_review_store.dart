@@ -223,8 +223,14 @@ final class ArtifactReviewStore extends ChangeNotifier {
         'The comment this draft replies to was deleted. Delete the draft.',
   };
 
-  Future<void> submit(int version) async {
-    if (!_current || busy || _drafts.isEmpty || _reading) return;
+  /// Sends the whole batch (Web `submit`). What came of it is for the
+  /// surface that pressed Send: a refusal is said in [problem] and the
+  /// drafts are where to fix it; drafts already gone leave no problem, only
+  /// [ArtifactReviewSubmitted.info] to say once.
+  Future<ArtifactReviewSubmitted> submit(int version) async {
+    if (!_current || busy || _drafts.isEmpty || _reading) {
+      return ArtifactReviewSubmitted.skipped;
+    }
     if (_attempt?.$1 != version) {
       final random = Random.secure();
       _attempt = (
@@ -247,68 +253,85 @@ final class ArtifactReviewStore extends ChangeNotifier {
           data: {'version': version, 'summary': null, 'clientKey': key},
         ),
       );
-      if (!_current) return;
+      if (!_current) return ArtifactReviewSubmitted.skipped;
+      _attempt = null;
+      // Web `result.status === "rejected"`: nothing was posted, the drafts
+      // need looking at.
       if (response['status'] != 'ok') {
-        problem.raise("Couldn't send. Your drafts are kept; try again.");
-        return;
+        problem.raise("Nothing was sent: the review can't be posted as it is.");
+        return ArtifactReviewSubmitted.refused;
       }
       discussion.accept(
         commentRows(response['comments']).map(ArtifactComment.fromJson),
       );
       _drafts.clear();
-      _attempt = null;
+      return ArtifactReviewSubmitted.sent;
     } on RaftApiException catch (error) {
-      if (!_current) return;
-      switch (error.code) {
-        case 'NO_DRAFTS':
-          _attempt = null;
-          await load();
-          if (_current) {
-            problem.raise('No drafts to send: they were sent or discarded.');
-            unawaited(discussion.refresh());
-          }
-        case 'CLIENT_KEY_REUSED':
-          _attempt = null;
-          await load();
-          if (_current) {
-            problem.raise('These drafts were already sent.');
-            unawaited(discussion.refresh());
-          }
-        case 'DRAFTS_CHANGED':
-          _attempt = null;
-          await load();
-          if (_current) {
-            problem.raise(
-              "Your drafts changed while this was being sent, so nothing was sent. They're up to date now: check them and send again.",
-            );
-          }
-        case 'COMMENT_NOT_FOUND':
-          problem.raise(
-            'The comment this draft replies to was deleted. Delete the draft.',
-          );
-        case 'MENTION_NOT_VISIBLE':
-          problem.raise(
-            "Someone this draft mentions can't see this Artifact. Remove the mention or delete the draft.",
-          );
-        case 'FILE_NOT_FOUND':
-          problem.raise(
-            "The file this draft is on isn't in the Artifact any more. Delete the draft.",
-          );
-        case 'VERSION_NOT_FOUND':
-          problem.raise(
-            "Nothing was sent: this version can't be reviewed any more. Open the current version and send again.",
-          );
-        default:
-          problem.raise("Couldn't send. Your drafts are kept; try again.");
-      }
+      if (!_current) return ArtifactReviewSubmitted.skipped;
+      return _submitRefused(error);
     } catch (_) {
-      if (_current) {
-        problem.raise("Couldn't send. Your drafts are kept; try again.");
-      }
+      if (_current) problem.raise(_sendFailed);
+      return ArtifactReviewSubmitted.failed;
     } finally {
       busy = false;
       if (_current) notifyListeners();
     }
+  }
+
+  /// Web `submit`'s refusals (ArtifactReviewContext.tsx:361-386).
+  Future<ArtifactReviewSubmitted> _submitRefused(RaftApiException error) async {
+    final status = error.status;
+    // Web `isTransient`: the same batch, under the same key, can go again.
+    if (status == null || status >= 500 || status == 408 || status == 429) {
+      problem.raise(_sendFailed);
+      return ArtifactReviewSubmitted.failed;
+    }
+    _attempt = null;
+    switch (error.code) {
+      // Sent or discarded elsewhere: nothing is wrong, the drafts are read
+      // again and the comments too (Web `setProblem(null)`, `toast.info`).
+      case 'NO_DRAFTS' || 'CLIENT_KEY_REUSED':
+        _drafts.clear();
+        unawaited(load());
+        unawaited(discussion.refresh());
+        return error.code == 'NO_DRAFTS'
+            ? ArtifactReviewSubmitted.noDrafts
+            : ArtifactReviewSubmitted.alreadySent;
+      case 'DRAFTS_CHANGED':
+        await load();
+        if (_current) {
+          problem.raise(
+            "Your drafts changed while this was being sent, so nothing was sent. They're up to date now: check them and send again.",
+          );
+        }
+      case 'COMMENT_NOT_FOUND':
+        problem.raise(
+          'The comment this draft replies to was deleted. Delete the draft.',
+        );
+      case 'MENTION_NOT_VISIBLE':
+        problem.raise(
+          "Someone this draft mentions can't see this Artifact. Remove the mention or delete the draft.",
+        );
+      case 'FILE_NOT_FOUND':
+        problem.raise(
+          "The file this draft is on isn't in the Artifact any more. Delete the draft.",
+        );
+      case 'VERSION_NOT_FOUND':
+        problem.raise(
+          "Nothing was sent: this version can't be reviewed any more. Open the current version and send again.",
+        );
+      case 'NOT_VISIBLE':
+        problem.raise(
+          "Nothing was sent: you can't see this Artifact any more.",
+        );
+      case 'FORBIDDEN':
+        problem.raise(
+          "Nothing was sent: you can't comment on this Artifact any more.",
+        );
+      default:
+        problem.raise("Nothing was sent: the review can't be posted as it is.");
+    }
+    return ArtifactReviewSubmitted.refused;
   }
 
   @override
@@ -316,4 +339,33 @@ final class ArtifactReviewStore extends ChangeNotifier {
     _disposed = true;
     super.dispose();
   }
+}
+
+/// What one [ArtifactReviewStore.submit] came to.
+enum ArtifactReviewSubmitted {
+  /// Posted: the drafts are comments now.
+  sent,
+
+  /// Not posted, and worth trying again as it is (Web `isTransient`).
+  failed,
+
+  /// Refused as it is: the drafts need fixing or deleting (Web
+  /// `openReview()`), and [ArtifactReviewStore.problem] says why.
+  refused,
+
+  /// There were none left to send (Web `NO_DRAFTS`).
+  noDrafts,
+
+  /// This very batch was sent already (Web `CLIENT_KEY_REUSED`).
+  alreadySent,
+
+  /// Nothing was asked: busy, reading, or no drafts.
+  skipped;
+
+  /// The sentence of an answer that is no problem (Web `toast.info`).
+  String? get info => switch (this) {
+    noDrafts => 'No drafts to send: they were sent or discarded.',
+    alreadySent => 'These drafts were already sent.',
+    _ => null,
+  };
 }
