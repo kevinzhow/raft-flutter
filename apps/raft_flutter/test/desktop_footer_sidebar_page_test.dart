@@ -101,7 +101,7 @@ void main() {
     );
 
     testWidgets(
-      '[K08d] ${dark ? 'dark' : 'light'} actual Pinned and Joint groups reserve measured Source empty drag areas',
+      '[K08d] ${dark ? 'dark' : 'light'} empty Pinned group reserves the measured drag area and External stays hidden',
       (t) async {
         final (w, api) = await pageFixture(t, section: 'chat');
         api.routes['GET /agents'] = (_) => [];
@@ -113,7 +113,9 @@ void main() {
         final pinned = find.byKey(
           const ValueKey('sidebar-group-system:pinned'),
         );
-        final joint = find.byKey(const ValueKey('sidebar-group-system:joint'));
+        final external = find.byKey(
+          const ValueKey('sidebar-section-system:joint'),
+        );
         Rect groupRect(Finder group) {
           final sliver = t.renderObject<RenderSliver>(group);
           final header = find.descendant(
@@ -130,20 +132,18 @@ void main() {
         }
 
         expect(groupRect(pinned).height, 92);
-        expect(groupRect(joint).height, 74);
-        expect(groupRect(joint).top, groupRect(pinned).bottom);
+        expect(external, findsNothing);
         expect(find.text('Drag channels or DMs here to pin'), findsOneWidget);
-        expect(find.text('No joint channels yet'), findsOneWidget);
         await t.tap(
           find.byKey(const ValueKey('sidebar-disclosure-system:pinned')),
         );
         await t.pumpAndSettle();
         expect(groupRect(pinned).height, 40);
         expect(find.text('Drag channels or DMs here to pin'), findsNothing);
-        expect(find.text('No joint channels yet'), findsOneWidget);
+        expect(external, findsNothing);
         presentation.update(presentation.key, hideEmptySections: true);
         await t.pumpAndSettle();
-        expect(find.text('No joint channels yet'), findsOneWidget);
+        expect(external, findsNothing);
         expect(presentation.value.hideEmptySections, true);
         await retire(t);
       },

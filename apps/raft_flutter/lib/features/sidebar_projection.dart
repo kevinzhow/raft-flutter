@@ -36,7 +36,6 @@ List<SidebarGroup> projectSidebar({
   Map<String, DateTime> activity = const {},
   Map<String, int> unread = const {},
   Set<String> mentions = const {},
-  bool externalEnabled = false,
   bool loungesEnabled = false,
   String Function(RaftChannel channel)? loungeLabel,
 }) {
@@ -252,13 +251,7 @@ List<SidebarGroup> projectSidebar({
   sort(joint, preferences['jointChannelSortMode']);
   sort(normal, preferences['channelSortMode']);
   sort(direct, preferences['dmSortMode']);
-  groups['system:joint'] = SidebarGroup(
-    'system:joint',
-    externalEnabled || visibleChannels.any(sidebarExternalOnlyChannel)
-        ? 'External'
-        : 'Joint channels',
-    joint,
-  );
+  groups['system:joint'] = SidebarGroup('system:joint', 'External', joint);
   groups['system:channels'] = SidebarGroup(
     'system:channels',
     'Channels',

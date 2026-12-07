@@ -47,8 +47,6 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
     );
   }
 
-  bool get sidebarExternalEnabled => SidebarGroupFacts.of(w).externalEnabled;
-
   bool get sidebarCanCreateExternal =>
       const {'owner', 'admin'}.contains(w.server?.string('role'));
 
@@ -140,7 +138,7 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
   ) {
     final joinedOnly = sidebarDisclosure.joinedChannelsOnly;
     final entries = sidebarShownEntries(group, joinedOnly);
-    final externalGroup = group.id == 'system:joint' && sidebarExternalEnabled;
+    final externalGroup = group.id == 'system:joint';
     return sidebarSystemGroupSliver(
       group: group,
       entries: entries,
@@ -153,19 +151,12 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
         _ => RaftChatSidebarGroupKind.channels,
       },
       expanded: sidebarDisclosure.collapsed[group.id] != true,
-      hideEmpty:
-          externalGroup ||
-          (presentation.value.hideEmptySections &&
-              !(group.id == 'system:joint' && sidebarCanCreateJoint)),
+      hideEmpty: externalGroup || presentation.value.hideEmptySections,
       revealEmptyDropTarget: !externalGroup,
       loading: w.loading,
       emptyLabel: switch (group.id) {
         'system:pinned' => tr('Drag channels or DMs here to pin'),
-        'system:joint' => tr(
-          group.label == 'External'
-              ? 'No external channels yet'
-              : 'No joint channels yet',
-        ),
+        'system:joint' => tr('No external channels yet'),
         'system:channels' => tr(
           joinedOnly ? 'No joined channels' : 'No channels yet',
         ),

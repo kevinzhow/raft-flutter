@@ -161,6 +161,37 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
+  testWidgets('a legacy joint channel belongs in External with the flag off', (
+    tester,
+  ) async {
+    final (workspace, api) = await pageFixture(tester);
+    workspace.channels = [
+      RaftChannel({
+        'id': 'legacy-joint',
+        'name': 'legacy-partner',
+        'type': 'joint',
+        'joined': true,
+      }),
+    ];
+    try {
+      await mountPage(tester, workspace, false);
+      expect(find.text('External'), findsOneWidget);
+      expect(find.text('Joint channels'), findsNothing);
+      expect(_key('sidebar-section-system:joint'), findsOneWidget);
+      expect(_key('sidebar-channel-legacy-joint'), findsOneWidget);
+      expect(
+        api.calls.where(
+          (call) =>
+              call.path == '/feature-flags/evaluate' &&
+              (call.data['keys'] as List).contains('external_channels_v1'),
+        ),
+        isEmpty,
+      );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets('the External section hides when empty with the flag on', (
     tester,
   ) async {
