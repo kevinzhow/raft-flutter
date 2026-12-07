@@ -255,8 +255,14 @@ class RailPlacesStore extends ChangeNotifier {
           ledger.dropped(write);
           return RailPlacesSaveResult.skipped;
         }
-        ledger.saved(write, RailPlacesSnapshot.parse(id, list, data));
-        if (data is Map) _keepAnswer(data);
+        final answer = RailPlacesSnapshot.parse(id, list, data);
+        ledger.saved(write, answer);
+        // Kept as the sidebar order only when nothing newer arrived meanwhile.
+        if (data is Map &&
+            answer != null &&
+            answer.version == ledger.confirmed?.version) {
+          _keepAnswer(data);
+        }
         _notify();
         return RailPlacesSaveResult.saved;
       } catch (error) {

@@ -189,6 +189,9 @@ class _EditNavigationBarDialogState extends State<EditNavigationBarDialog> {
   }
 
   Future<void> _save() async {
+    // A second Save before the first's frame (a double click, a click and
+    // Enter) waits for the first (review #823 R2-B2).
+    if (draft.saving) return;
     final result = await draft.save();
     if (!mounted) return;
     if (result == RailPlacesSaveResult.saved ||

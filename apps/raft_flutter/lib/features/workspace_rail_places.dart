@@ -408,34 +408,36 @@ class RailPlaceUnavailable extends StatelessWidget {
   }
 }
 
-/// The main area with the person's places on: [child], and over it, while an
-/// App's place is unavailable, [RailPlaceUnavailable]. What it covers takes
-/// no focus, no pointer and reads nothing out (Web `inert`), and stays in the
-/// tree. With the places off it is [child] alone.
+/// The main area on the desktop rail's window ([wide]): [child], and over
+/// it, while an App's place is unavailable, [RailPlaceUnavailable]. What it
+/// covers takes no focus, no pointer and reads nothing out (Web `inert`),
+/// and stays in the tree. With the places off it is [child] alone; it
+/// listens to the store itself, so rail_places_v0 turning on after start
+/// counts (review #823 R2-B1).
 class RailPlaceUnavailableHost extends StatelessWidget {
   const RailPlaceUnavailableHost({
     super.key,
     required this.w,
-    required this.on,
+    required this.wide,
     required this.onGoToApps,
     required this.child,
   });
 
   final WorkspaceController w;
-  final bool on;
+  final bool wide;
   final VoidCallback onGoToApps;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    if (!on) return child;
+    if (!wide) return child;
     final store = RailPlacesStore.of(w);
     return ListenableBuilder(
       listenable: store,
       child: child,
       builder: (context, child) {
-        final covering =
-            store.on && store.unavailable != null && w.server != null;
+        if (!store.on) return child!;
+        final covering = store.unavailable != null && w.server != null;
         return Stack(
           fit: StackFit.passthrough,
           children: [

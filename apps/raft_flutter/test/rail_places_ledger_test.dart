@@ -245,4 +245,18 @@ void main() {
       expect(sent, race.sent);
     });
   }
+
+  test('R2-B3: right after a 409, with writes from the broken chain still '
+      'queued, an edit is based on the 409\'s version', () {
+    final ledger = RailPlacesLedger()..read(list('chat activity tasks', 1));
+    final first = ledger.write(ks('chat activity'))!;
+    ledger.write(ks('activity chat'));
+    ledger.send(first);
+    ledger.conflicted(first, list('members chat activity', 5));
+    expect(ledger.base, 5);
+    // A push before that edit's turn: it still goes at 5 and meets a 409.
+    final edit = ledger.write(ks('chat activity'), at: ledger.base)!;
+    ledger.pushed(list('computers chat activity', 6).places, 6);
+    expect(ledger.send(edit).version, 5);
+  });
 }

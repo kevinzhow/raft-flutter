@@ -438,6 +438,35 @@ void main() {
     );
   });
 
+  testWidgets('R2-B2: a second Save in the same frame does not close the '
+      'dialog while the first is out', (t) async {
+    final (_, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks'],
+    );
+    final answer = Completer<Object?>();
+    server.api.routes['PATCH /servers/s1/sidebar-order'] = (_) => answer.future;
+    await t.tap(find.byKey(const ValueKey('rail-more-button')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Edit navigation bar'));
+    await t.pumpAndSettle();
+    final save = find.byKey(const ValueKey('edit-navigation-bar-save'));
+    await t.tap(save);
+    await t.tap(save, warnIfMissed: false);
+    await t.pump();
+    await t.pump();
+    expect(
+      find.byKey(const ValueKey('edit-navigation-bar-dialog')),
+      findsOneWidget,
+    );
+    answer.complete(answer2(['chat', 'activity', 'tasks'], 2));
+    await settle(t);
+    expect(
+      find.byKey(const ValueKey('edit-navigation-bar-dialog')),
+      findsNothing,
+    );
+  });
+
   testWidgets('B2: the dialog closed by another server while its save is out '
       'takes the late answer quietly', (t) async {
     final (w, server) = await mountRail(
