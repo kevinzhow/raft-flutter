@@ -172,6 +172,7 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
     RouteSettings? settings,
     bool dismissible = true,
     bool dragDismissible = true,
+    bool? initialContentSheetPointerDismissal,
     double dialogMaxWidth = 560,
     double? dialogMaxHeight,
     bool dialogFillsHeight = false,
@@ -193,6 +194,8 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
          settings: settings,
          dismissible: dismissible,
          dragDismissible: dragDismissible,
+         initialContentSheetPointerDismissal:
+             initialContentSheetPointerDismissal,
          dialogMaxWidth: dialogMaxWidth,
          dialogMaxHeight: dialogMaxHeight,
          dialogFillsHeight: dialogFillsHeight,
@@ -216,6 +219,7 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
     super.settings,
     required bool dismissible,
     required this.dragDismissible,
+    required bool? initialContentSheetPointerDismissal,
     required this.dialogMaxWidth,
     required this.dialogMaxHeight,
     required this.dialogFillsHeight,
@@ -228,6 +232,14 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
     required this.sideWidth,
     required bool reduceMotion,
   }) : assert(drawerMaxSize == null || drawerMaxSize > sheetInitialSize),
+       assert(
+         initialContentSheetPointerDismissal == null ||
+             policy.fitSheetToContent,
+       ),
+       _contentSheetPointerDismissal =
+           initialContentSheetPointerDismissal == null
+           ? null
+           : ValueNotifier(initialContentSheetPointerDismissal),
        super(
          builder: _sheetBuilder.call,
          capturedThemes: capturedThemes,
@@ -253,6 +265,7 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
          ),
        ) {
     _sheetBuilder.target = _buildSheet;
+    _contentSheetPointerDismissal?.addListener(changedInternalState);
   }
 
   // The sheet is the raft-ui Drawer (own surface, 240/180ms `ease-slide`) and
@@ -303,6 +316,18 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
   /// pointer may close (Web `disablePointerDismissal` on content shown once,
   /// such as new backup codes): the sheet then only moves between its detents.
   final bool dragDismissible;
+
+  final ValueNotifier<bool>? _contentSheetPointerDismissal;
+
+  /// Updates scrim and content-sized sheet drag dismissal for opted-in forms.
+  void setContentSheetPointerDismissal(bool enabled) {
+    _contentSheetPointerDismissal?.value = enabled;
+  }
+
+  @override
+  bool get barrierDismissible =>
+      super.barrierDismissible &&
+      (_contentSheetPointerDismissal?.value ?? true);
 
   /// The dialog takes all the height there is (up to [dialogMaxHeight]).
   final bool dialogFillsHeight;
@@ -378,7 +403,15 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
                       child: sheet,
                     ),
             );
-            return dragDismissible ? _ContentSheetDrag(child: panel) : panel;
+            if (!dragDismissible) return panel;
+            final dismissal = _contentSheetPointerDismissal;
+            if (dismissal == null) return _ContentSheetDrag(child: panel);
+            return ValueListenableBuilder<bool>(
+              valueListenable: dismissal,
+              child: panel,
+              builder: (_, enabled, child) =>
+                  _ContentSheetDrag(enabled: enabled, child: child!),
+            );
           },
         ),
       );
@@ -480,6 +513,7 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
   @override
   void dispose() {
     if (drawerMaxSize != null) _drawerExtent.dispose();
+    _contentSheetPointerDismissal?.dispose();
     super.dispose();
   }
 
@@ -510,7 +544,8 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
 
 /// A content-sized sheet slides under the pointer and asks the route to close.
 class _ContentSheetDrag extends StatefulWidget {
-  const _ContentSheetDrag({required this.child});
+  const _ContentSheetDrag({this.enabled = true, required this.child});
+  final bool enabled;
   final Widget child;
 
   @override
@@ -540,9 +575,15 @@ class _ContentSheetDragState extends State<_ContentSheetDrag>
         details.velocity.pixelsPerSecond.dy > 700 ||
         _offset.value > context.size!.height / 2;
     _reset();
-    if (close && ModalRoute.of(context)?.isCurrent == true) {
+    if (widget.enabled && close && ModalRoute.of(context)?.isCurrent == true) {
       unawaited(Navigator.of(context).maybePop());
     }
+  }
+
+  @override
+  void didUpdateWidget(_ContentSheetDrag oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enabled && !widget.enabled) _offset.value = 0;
   }
 
   @override
@@ -553,11 +594,13 @@ class _ContentSheetDragState extends State<_ContentSheetDrag>
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-    onVerticalDragUpdate: (details) {
-      _offset.value = math.max(0.0, _offset.value + details.delta.dy);
-    },
-    onVerticalDragEnd: _finish,
-    onVerticalDragCancel: _reset,
+    onVerticalDragUpdate: widget.enabled
+        ? (details) {
+            _offset.value = math.max(0.0, _offset.value + details.delta.dy);
+          }
+        : null,
+    onVerticalDragEnd: widget.enabled ? _finish : null,
+    onVerticalDragCancel: widget.enabled ? _reset : null,
     child: AnimatedBuilder(
       animation: _offset,
       child: widget.child,
@@ -774,6 +817,7 @@ RaftPresentedRoute<T> raftPresentedRoute<T>(
   RouteSettings? routeSettings,
   bool dismissible = true,
   bool dragDismissible = true,
+  bool? initialContentSheetPointerDismissal,
   double dialogMaxWidth = 560,
   double? dialogMaxHeight,
   bool dialogFillsHeight = false,
@@ -798,6 +842,7 @@ RaftPresentedRoute<T> raftPresentedRoute<T>(
     settings: routeSettings,
     dismissible: dismissible,
     dragDismissible: dragDismissible,
+    initialContentSheetPointerDismissal: initialContentSheetPointerDismissal,
     dialogMaxWidth: dialogMaxWidth,
     dialogMaxHeight: dialogMaxHeight,
     dialogFillsHeight: dialogFillsHeight,
