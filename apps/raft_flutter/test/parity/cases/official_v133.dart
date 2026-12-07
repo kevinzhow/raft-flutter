@@ -20,27 +20,10 @@ const _casesByArea = <String, List<String>>{
     'components.channel.conversion-strip.running',
     'components.channel.conversion-strip.running.dark',
   ],
-  'components.runtime-form.create.': [
-    'components.runtime-form.create.builtin',
-    'components.runtime-form.create.claude',
-    'components.runtime-form.create.codex',
-    'components.runtime-form.create.grok',
-    'components.runtime-form.create.kimi-sdk',
-    'components.runtime-form.create.pi',
-  ],
-  'components.agent.runtime-picker.': [
-    'components.agent.runtime-picker.hints',
-    'components.agent.runtime-picker.hints-end',
-    'components.agent.runtime-picker.hints-selected',
-  ],
   'components.agent.voice-call.': [
     'components.agent.voice-call.over-composer',
     'components.agent.voice-call.phone',
     'components.agent.voice-call.states',
-  ],
-  'components.runtime-form.kitchen-sink.': [
-    'components.runtime-form.kitchen-sink.choices',
-    'components.runtime-form.kitchen-sink.inputs',
   ],
   'components.file-viewer.': ['components.file-viewer.header'],
   'components.members.agent-now-card.': [
