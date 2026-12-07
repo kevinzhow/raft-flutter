@@ -1140,6 +1140,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   int revealTicket = 0;
   String? revealing;
   int? revealingWindow;
+  int get timelineGeneration =>
+      widget.thread ? _messages.threadGeneration : _messages.channelGeneration;
 
   void sync() {
     if (!mounted ||
@@ -1171,9 +1173,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         }
       }
       final projected = [for (final m in presented) project(m)];
-      final window = widget.thread
-          ? _messages.threadGeneration
-          : _messages.channelGeneration;
+      final window = timelineGeneration;
       final loading = widget.thread
           ? _messages.state.threadLoading
           : _messages.state.channelLoading;
@@ -1336,10 +1336,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         revision == presentationRevision &&
         identical(owner, adapter) &&
         identical(scroll, viewport) &&
-        window ==
-            (widget.thread
-                ? _messages.threadGeneration
-                : _messages.channelGeneration);
+        window == timelineGeneration;
     var attempts = 0;
     void check(Duration _) {
       if (!current()) {
@@ -1381,10 +1378,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
               binding == bindingRevision &&
               scope == ownedScope &&
               authority == workspaceAuthority(w) &&
-              window ==
-                  (widget.thread
-                      ? _messages.threadGeneration
-                      : _messages.channelGeneration)) {
+              window == timelineGeneration) {
             _messages.clearHighlightedMessage(
               target,
               expectedNavigationRevision: navigationWindow,

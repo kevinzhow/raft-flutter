@@ -201,8 +201,9 @@ Map<int, ReceivedMessageQuote> receivedQuotes(
 Future<ReceivedQuoteJump> jumpToReceivedQuote(
   WorkspaceMessages m,
   RaftMessage carrier,
-  ReceivedMessageQuote quote,
-) async {
+  ReceivedMessageQuote quote, {
+  void Function()? onLocalFocus,
+}) async {
   final id = carrier.channelId;
   final windows = m.messageWindows;
   final scope = receivedQuoteAuthority(m, id);
@@ -215,11 +216,16 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
       identical(receivedQuotes(m, carrier)[quote.blockIndex], quote);
   if (!visible() || !verified()) return ReceivedQuoteJump.stale;
   final target = quote.messageId;
+  final initial = m.ledger.message(id, target);
+  bool targetRemoved() {
+    final held = m.ledger.message(id, target);
+    return held == null ? initial != null : held['deletedAt'] != null;
+  }
+
   if (m.presentsMessage(target)) {
-    if (m.ledger.message(id, target)?['deletedAt'] != null) {
-      return ReceivedQuoteJump.unavailable;
-    }
+    if (targetRemoved()) return ReceivedQuoteJump.unavailable;
     m.state.highlightedMessageId = target;
+    onLocalFocus?.call();
     m.context.changed();
     return ReceivedQuoteJump.opened;
   }
@@ -227,7 +233,13 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
   final request = m.windowRequest(id, checkNavigation: true, allowed: visible);
   bool current() =>
       request.current &&
-      identical(windows.activeContextVisit?.request, request);
+      identical(windows.activeContextVisit?.request, request) &&
+      m.device.writable &&
+      verified();
+  bool hasTarget(Map<String, dynamic> page) => acceptedWindowRows(
+    page['messages'],
+    id,
+  ).any((row) => row['id'] == target && row['deletedAt'] == null);
   windows.beginContextVisit((
     channelId: id,
     request: request,
@@ -241,9 +253,8 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
       target,
       receivedQuote: true,
     );
-    if (!current() || !verified()) return ReceivedQuoteJump.stale;
+    if (!current()) return ReceivedQuoteJump.stale;
     final wire = page is MessageHistoryPage ? page.remotePage ?? page : page;
-    final rows = acceptedWindowRows(wire['messages'], id);
     final canonical = wire['canonicalTarget'];
     if (wire['channelId'] != id ||
         wire['targetMessageId'] != target ||
@@ -252,16 +263,24 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
             (canonical['kind'] != 'channel' ||
                 canonical['channelId'] != id ||
                 canonical['messageId'] != target)) ||
-        !rows.any((row) => row['id'] == target && row['deletedAt'] == null)) {
+        !hasTarget(wire) ||
+        !hasTarget(page) ||
+        targetRemoved()) {
       return ReceivedQuoteJump.unavailable;
     }
-    m.acceptContextPage(request, id, page);
-    await MessageHistoryPages.record(m, request, page);
+    final prepared = await MessageHistoryPages.recordQuoteContext(
+      m,
+      page,
+      current: current,
+    );
     if (!current()) return ReceivedQuoteJump.stale;
-    if (!m.presentsMessage(target) ||
-        m.ledger.message(id, target)?['deletedAt'] != null) {
-      m.context.changed();
+    if (prepared == null) return ReceivedQuoteJump.failed;
+    if (!hasTarget(prepared) || targetRemoved()) {
       return ReceivedQuoteJump.unavailable;
+    }
+    final accepted = m.acceptContextPage(request, id, prepared);
+    if (page is MessageHistoryPage) {
+      m.state.messageSync.replaceBodies(id, accepted);
     }
     m.state.highlightedMessageId = target;
     windows.finishContextVisit(request);
@@ -269,7 +288,7 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
     await m.entries.markRead(id);
     return ReceivedQuoteJump.opened;
   } catch (error) {
-    if (!current() || !verified()) return ReceivedQuoteJump.stale;
+    if (!current()) return ReceivedQuoteJump.stale;
     return error is RaftApiException &&
             (error.status == 403 || error.status == 404)
         ? ReceivedQuoteJump.unavailable

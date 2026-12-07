@@ -198,9 +198,10 @@ class MessagePresentation extends StatelessWidget {
     this.unavailablePermalink,
     this.onOpenTask,
     this.navigation,
-    bool allowReceivedQuotes = false,
-  }) : allowReceivedQuotes =
-           allowReceivedQuotes && content == null && !exportMode,
+    VoidCallback? onReceivedQuoteFocus,
+  }) : onReceivedQuoteFocus = content == null && !exportMode
+           ? onReceivedQuoteFocus
+           : null,
        text = inlineQuoteFallbackMarkdown(content ?? message.content);
 
   /// Web `onOpenTaskRef`: an in-body `#N` / `task #N` reference opens the task
@@ -234,7 +235,8 @@ class MessagePresentation extends StatelessWidget {
   final RaftMessage message;
   final ValueChanged<String> onExternalLink;
   final double fontSize;
-  final bool exportMode, allowReceivedQuotes;
+  final bool exportMode;
+  final VoidCallback? onReceivedQuoteFocus;
   final Widget Function(Map<String, dynamic>)? exportAttachmentBuilder;
   final List<RaftTextReference> directoryReferences;
   bool get localAuthority =>
@@ -860,12 +862,13 @@ class MessagePresentation extends StatelessWidget {
         ],
       );
     }
-    if (allowReceivedQuotes) {
+    if (onReceivedQuoteFocus case final onFocus?) {
       final quoted = receivedQuoteProse(
         context,
         workspace: controller,
         carrier: message,
         prose: (content) => body(context, content: content),
+        onFocus: onFocus,
       );
       if (quoted != null) return quoted;
     }
