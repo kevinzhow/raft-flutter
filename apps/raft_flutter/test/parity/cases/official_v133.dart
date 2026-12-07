@@ -54,13 +54,6 @@ const _casesByArea = <String, List<String>>{
     'components.runtime-form.create.kimi-sdk',
     'components.runtime-form.create.pi',
   ],
-  'screens.wide.': [
-    'screens.wide.activity-task',
-    'screens.wide.channel',
-    'screens.wide.channel-thread',
-    'screens.wide.settings',
-    'screens.wide.tasks-task',
-  ],
   'components.apps.app-card.': [
     'components.apps.app-card.narrow',
     'components.apps.app-card.narrow.dark',

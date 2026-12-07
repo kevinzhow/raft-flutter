@@ -392,112 +392,7 @@ final ParityCase _homeChannelList = ParityCase(
       'Mounted phone Home with the shared homeChannelList fixture. '
       'The Web fullLength crop includes all rows and the bottom tab bar.',
   build: (ctx) => ScreenWorkspaceHost(
-    create: () {
-      final fixture = ctx.fixtureData['homeChannelList'] as Map;
-      final channels = (fixture['channels'] as List).cast<Map>();
-      final dms = (fixture['directMessages'] as List).cast<Map>();
-      final wire = ScreenWire(ctx.fixtureData);
-      final server = RaftRecord({
-        ...wire.server(),
-        'name': fixture['serverName'],
-      });
-      final order = <String, dynamic>{
-        'pinned': [
-          for (final id in fixture['pinnedChannelIds'] as List)
-            {'kind': 'channel', 'id': id},
-        ],
-      };
-      final agentDms = dms.where((dm) => dm['peerType'] == 'agent');
-      final agents = [
-        for (final dm in agentDms)
-          {
-            'id': dm['peerId'],
-            'name': dm['name'],
-            'displayName': dm['name'],
-            'runtime': dm['runtime'],
-            'status': 'active',
-            'sessionId': 'session-${dm['peerId']}',
-            'activity': dm['activity'],
-          },
-      ];
-      Map<String, dynamic> channelRow(Map row) => {
-        'id': row['id'],
-        'name': row['name'],
-        'type': row['type'],
-        'serverId': server.id,
-        'joined': true,
-        'activityMuted': row['muted'],
-      };
-      Map<String, dynamic> dmRow(Map row) => {
-        ...channelRow(row),
-        'type': 'dm',
-        'peerType': row['peerType'],
-        'peerId': row['peerId'],
-        'peerName': row['name'],
-        'peerDisplayName': row['name'],
-      };
-      final unread = <String, int>{
-        for (final row in [...channels, ...dms])
-          if ((row['unread'] as int) > 0)
-            row['id'] as String: row['unread'] as int,
-      };
-      final mentions = <String>{
-        for (final row in channels)
-          if (row['mention'] == true) row['id'] as String,
-      };
-      final client = ScreenFixtureClient(
-        (method, path, query) => switch (path) {
-          '/channels' => channels.map(channelRow).toList(),
-          '/channels/dm' => dms.map(dmRow).toList(),
-          '/agents' => agents,
-          '/servers/$_serverId/machines' => const <Object>[],
-          '/channels/saved' => {'saved': [], 'total': fixture['savedTotal']},
-          '/servers/$_serverId/sidebar-order' => order,
-          '/channels/threads/followed' => {
-            'threads': [
-              for (final row in channels)
-                for (
-                  var index = 0;
-                  index < (row['followedThreadsWithNewReplies'] as int);
-                  index++
-                )
-                  {
-                    'threadChannelId': '${row['id']}-thread-$index',
-                    'parentMessageId': '${row['id']}-parent-$index',
-                    'parentChannelId': row['id'],
-                    'unreadCount': 1,
-                  },
-            ],
-          },
-          _ => wire.common(method, path, query),
-        },
-        user: wire.me(),
-        server: server.id,
-      );
-      SharedPreferences.setMockInitialValues({
-        'raft:presentation:${jsonEncode([client.origin, client.user!.id])}':
-            '{"liveActivity":false}',
-      });
-      final workspace = WorkspaceController(client, mobileNavigation: true)
-        ..servers = [server]
-        ..server = server
-        ..channels = channels
-            .map((row) => RaftChannel(channelRow(row)))
-            .toList()
-        ..dms = dms.map((row) => RaftChannel(dmRow(row))).toList()
-        ..sidebarOrder = order
-        ..loading = false;
-      workspace.messageDomain.ledger.switchServer(server.id);
-      workspace.conversationReads
-        ..unread = unread
-        ..mentions = mentions;
-      workspace.drafts.addEntries([
-        for (final row in channels)
-          if (row['draft'] == true)
-            MapEntry(row['id'] as String, 'Draft for the roadmap review'),
-      ]);
-      return workspace;
-    },
+    create: () => homeChannelListWorkspace(ctx),
     builder: (context, w) => _workspaceView(ctx, w),
   ),
   interact: (tester, ctx) async {
@@ -616,3 +511,124 @@ final ParityCase _profileSetup = ParityCase(
     await t.pump(const Duration(milliseconds: 50));
   },
 );
+
+/// The shell of the shared `homeChannelList` fixture (server, sidebar rows,
+/// unread, mentions, drafts, followed threads), like React
+/// primeHomeChannelListStores plus its playwright stubs. The wide cases
+/// (official_wide_shell.dart) reuse it: [pinnedChannelIds] replaces the
+/// fixture's pins, [readChannelIds] are open (no unread), [routes] answers
+/// first (a null answer falls through) and [liveActivity] is the personal
+/// presentation setting.
+WorkspaceController homeChannelListWorkspace(
+  ParityContext ctx, {
+  List<String>? pinnedChannelIds,
+  Set<String> readChannelIds = const {},
+  ScreenRoute? routes,
+  bool mobileNavigation = true,
+  bool liveActivity = false,
+}) {
+  final fixture = ctx.fixtureData['homeChannelList'] as Map;
+  final channels = (fixture['channels'] as List).cast<Map>();
+  final dms = (fixture['directMessages'] as List).cast<Map>();
+  final wire = ScreenWire(ctx.fixtureData);
+  final server = RaftRecord({...wire.server(), 'name': fixture['serverName']});
+  final order = <String, dynamic>{
+    'pinned': [
+      for (final id in pinnedChannelIds ?? fixture['pinnedChannelIds'] as List)
+        {'kind': 'channel', 'id': id},
+    ],
+  };
+  final agentDms = dms.where((dm) => dm['peerType'] == 'agent');
+  final agents = [
+    for (final dm in agentDms)
+      {
+        'id': dm['peerId'],
+        'name': dm['name'],
+        'displayName': dm['name'],
+        'runtime': dm['runtime'],
+        'status': 'active',
+        'sessionId': 'session-${dm['peerId']}',
+        'activity': dm['activity'],
+      },
+  ];
+  Map<String, dynamic> channelRow(Map row) => {
+    'id': row['id'],
+    'name': row['name'],
+    'type': row['type'],
+    'serverId': server.id,
+    'joined': true,
+    'activityMuted': row['muted'],
+  };
+  Map<String, dynamic> dmRow(Map row) => {
+    ...channelRow(row),
+    'type': 'dm',
+    'peerType': row['peerType'],
+    'peerId': row['peerId'],
+    'peerName': row['name'],
+    'peerDisplayName': row['name'],
+  };
+  final unread = <String, int>{
+    for (final row in [...channels, ...dms])
+      if ((row['unread'] as int) > 0 && !readChannelIds.contains(row['id']))
+        row['id'] as String: row['unread'] as int,
+  };
+  final mentions = <String>{
+    for (final row in channels)
+      if (row['mention'] == true) row['id'] as String,
+  };
+  final client = ScreenFixtureClient(
+    (method, path, query) =>
+        routes?.call(method, path, query) ??
+        switch (path) {
+          '/channels' => channels.map(channelRow).toList(),
+          '/channels/dm' => dms.map(dmRow).toList(),
+          '/agents' => agents,
+          '/servers/$_serverId/machines' => const <Object>[],
+          '/channels/saved' => {'saved': [], 'total': fixture['savedTotal']},
+          '/servers/$_serverId/sidebar-order' => order,
+          '/channels/threads/followed' => {
+            'threads': [
+              for (final row in channels)
+                for (
+                  var index = 0;
+                  index < (row['followedThreadsWithNewReplies'] as int);
+                  index++
+                )
+                  {
+                    'threadChannelId': '${row['id']}-thread-$index',
+                    'parentMessageId': '${row['id']}-parent-$index',
+                    'parentChannelId': row['id'],
+                    'unreadCount': 1,
+                  },
+            ],
+          },
+          _ => wire.common(method, path, query),
+        },
+    user: wire.me(),
+    server: server.id,
+  );
+  SharedPreferences.setMockInitialValues({
+    'raft:presentation:${jsonEncode([client.origin, client.user!.id])}':
+        '{"liveActivity":$liveActivity}',
+  });
+  final workspace =
+      WorkspaceController(client, mobileNavigation: mobileNavigation)
+        ..servers = [server]
+        ..server = server
+        ..channels = channels
+            .map((row) => RaftChannel(channelRow(row)))
+            .toList()
+        ..dms = dms.map((row) => RaftChannel(dmRow(row))).toList()
+        ..sidebarOrder = order
+        ..loading = false;
+  workspace.messageDomain.ledger.switchServer(server.id);
+  workspace.conversationReads
+    ..unread = unread
+    ..mentions = mentions;
+  workspace.drafts.addEntries([
+    for (final row in channels)
+      if (row['draft'] == true)
+        MapEntry(row['id'] as String, 'Draft for the roadmap review'),
+  ]);
+  return workspace;
+}
