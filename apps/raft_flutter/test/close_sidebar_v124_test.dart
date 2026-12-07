@@ -4,7 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
-import 'package:raft_flutter/features/external_invite_channel_dialog.dart';
+import 'package:raft_flutter/features/create_channel_dialog.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'close_dialogs_test.dart' show anyX, openFromButton;
@@ -81,6 +81,7 @@ void main() {
         final add = surface.id == 'sidebar-section-add-conversations';
         final (workspace, api) = (await tester.runAsync(fixture))!;
         addTearDown(workspace.dispose);
+        api.routes['GET /channels/external-availability'] = (_) => {};
         api.routes['GET /channels/external-connect-servers'] = (_) => {
           'servers': [],
         };
@@ -96,18 +97,38 @@ void main() {
             );
           } else {
             unawaited(
-              showNewExternalChannelInvites(
+              CreateChannelDialog.show(
                 context,
-                workspace,
-                () async =>
+                controller: workspace,
+                prefilledVisibility: 'external',
+                onCreated: (_) async =>
                     throw StateError('Dismissal must not create a channel'),
               ),
             );
           }
         });
+        final discard = find.text('Discard Changes');
+        if (!add) {
+          await tester.enterText(
+            find.byKey(const ValueKey('create-channel-name')),
+            'partner-review',
+          );
+          await tester.tap(find.text('Next'));
+          await tester.pumpAndSettle();
+        }
         final dialog = find.byKey(ValueKey(surface.id));
         return SurfaceProbe(
-          isOpen: () => dialog.evaluate().isNotEmpty,
+          isOpen: () {
+            if (!add) expect(discard, findsNothing);
+            return dialog.evaluate().isNotEmpty;
+          },
+          confirmClose: add
+              ? null
+              : (tester) async {
+                  expect(discard, findsOneWidget);
+                  await tester.tap(discard);
+                  await tester.pumpAndSettle();
+                },
           x: anyX,
           scrim: const Offset(6, 6),
           dragHandle: find.byKey(const ValueKey('raft-sheet-handle')),

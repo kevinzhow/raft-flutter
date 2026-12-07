@@ -19,27 +19,7 @@ Future<ExternalJson?> showExternalInviteDialog(
   dismissible: false,
   dragDismissible: false,
   guardUnsaved: false,
-  builder: (_) => _ExternalInviteDialog(workspace, channel),
-);
-
-Future<ExternalJson?> showNewExternalChannelInvites(
-  BuildContext context,
-  WorkspaceController workspace,
-  Future<RaftChannel> Function() createChannel, {
-  String? channelName,
-  Widget? members,
-}) => showRaftForm<ExternalJson>(
-  context,
-  dismissible: false,
-  dragDismissible: false,
-  guardUnsaved: false,
-  builder: (_) => _ExternalInviteDialog(
-    workspace,
-    null,
-    createChannel: createChannel,
-    channelName: channelName,
-    members: members,
-  ),
+  builder: (_) => ExternalInviteForm._(workspace, channel),
 );
 
 String externalChannelFailure(BuildContext context, Object error) {
@@ -70,26 +50,41 @@ String externalChannelFailure(BuildContext context, Object error) {
   return raftFormat(context, copy, {'max': 20});
 }
 
-class _ExternalInviteDialog extends StatefulWidget {
-  const _ExternalInviteDialog(
-    this.workspace,
-    this.channel, {
-    this.createChannel,
-    this.channelName,
-    this.members,
-  });
+class ExternalInviteForm extends StatefulWidget {
+  const ExternalInviteForm._(this.workspace, this.channel)
+    : createChannel = null,
+      channelName = null,
+      members = null,
+      details = null,
+      onBackToDetails = null,
+      onCompleted = null,
+      onBusyChanged = null;
+
+  const ExternalInviteForm.forCreate({
+    required this.workspace,
+    required this.createChannel,
+    required this.channelName,
+    required this.members,
+    required this.details,
+    required this.onBackToDetails,
+    required this.onCompleted,
+    required this.onBusyChanged,
+  }) : channel = null;
 
   final WorkspaceController workspace;
   final RaftChannel? channel;
   final Future<RaftChannel> Function()? createChannel;
   final String? channelName;
-  final Widget? members;
+  final Widget? members, details;
+  final VoidCallback? onBackToDetails;
+  final ValueChanged<ExternalJson>? onCompleted;
+  final ValueChanged<bool>? onBusyChanged;
 
   @override
-  State<_ExternalInviteDialog> createState() => _ExternalInviteDialogState();
+  State<ExternalInviteForm> createState() => _ExternalInviteFormState();
 }
 
-class _ExternalInviteDialogState extends State<_ExternalInviteDialog> {
+class _ExternalInviteFormState extends State<ExternalInviteForm> {
   late final _api = ExternalInviteApi(widget.workspace.command);
   late final _serverName = widget.workspace.server?.name ?? '';
   late final String _scope;
@@ -100,7 +95,8 @@ class _ExternalInviteDialogState extends State<_ExternalInviteDialog> {
   List<ExternalJson> _servers = const [];
   bool _busy = false;
   ExternalJson? _preview;
-  String _serverSearch = '';
+  final _serverSearch = TextEditingController();
+  RaftUnsavedGuardState? _guard;
   Object? _error;
 
   List<String> get _entries => _emails.text
@@ -113,14 +109,22 @@ class _ExternalInviteDialogState extends State<_ExternalInviteDialog> {
   void initState() {
     super.initState();
     _scope = pageIdentity(widget.workspace);
+    _guard = RaftUnsavedGuard.maybeOf(context)?..watch(_draftChanged);
     unawaited(_readServers());
   }
 
   @override
   void dispose() {
+    _guard?.unwatch(_draftChanged);
     _emails.dispose();
+    _serverSearch.dispose();
     super.dispose();
   }
+
+  bool _draftChanged() =>
+      !_busy &&
+      _channel == null &&
+      (_emails.text.isNotEmpty || _selectedServers.isNotEmpty);
 
   Future<void> _readServers() async {
     try {
@@ -147,6 +151,8 @@ class _ExternalInviteDialogState extends State<_ExternalInviteDialog> {
       _busy = true;
       _error = null;
     });
+    widget.onBusyChanged?.call(true);
+    _guard?.recheck();
     try {
       if (_scope != pageIdentity(widget.workspace)) {
         throw const RaftUserError('Server access changed. Reopen this form.');
@@ -155,7 +161,11 @@ class _ExternalInviteDialogState extends State<_ExternalInviteDialog> {
     } catch (error) {
       if (mounted) setState(() => _error = error);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        widget.onBusyChanged?.call(false);
+        _guard?.recheck();
+      }
     }
   }
 
@@ -201,11 +211,22 @@ class _ExternalInviteDialogState extends State<_ExternalInviteDialog> {
         result['serversFailed'] = true;
       }
     }
-    if (mounted) Navigator.of(context).pop(result);
+    if (mounted) _complete(result);
   });
+
+  void _complete(ExternalJson result) {
+    final onCompleted = widget.onCompleted;
+    if (onCompleted == null) {
+      Navigator.of(context).pop(result);
+    } else {
+      onCompleted(result);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final details = widget.details;
+    if (details != null) return details;
     String tr(String copy) => raftText(context, copy);
     String fmt(String copy, Map<String, Object> values) =>
         raftFormat(context, copy, values);
@@ -226,7 +247,8 @@ class _ExternalInviteDialogState extends State<_ExternalInviteDialog> {
             ? !overSlots && hasActions
             : count <= 20 && (count > 0 || _selectedServers.isNotEmpty));
     final error = _error;
-    final creating = widget.createChannel != null && _channel == null;
+    final newChannelFlow = widget.createChannel != null;
+    final creating = newChannelFlow && _channel == null;
     const statuses = {
       'valid': 'Will be invited',
       'alreadyPending': 'Already invited · no new invite',
@@ -235,200 +257,204 @@ class _ExternalInviteDialogState extends State<_ExternalInviteDialog> {
       'duplicates': 'Listed more than once · one invite',
       'invalid': 'Not a valid email · no invite',
     };
-    return PopScope(
-      canPop: !_busy,
-      child: RaftDialog.card(
-        key: ValueKey(
-          widget.createChannel == null
-              ? 'add-external-member-dialog'
-              : 'create-external-channel-invites',
-        ),
-        title: !review && widget.channelName != null
-            ? fmt('Add people to #{name}', {'name': widget.channelName!})
-            : fmt('Invite people outside {server}', {'server': _serverName}),
-        onClose: () {
-          if (!_busy) Navigator.of(context).maybePop();
-        },
-        actions: Wrap(
-          alignment: WrapAlignment.end,
-          spacing: RaftSpace.x2,
-          runSpacing: RaftSpace.x2,
-          children: [
+    final card = RaftDialog.card(
+      key: ValueKey(
+        !newChannelFlow
+            ? 'add-external-member-dialog'
+            : 'create-external-channel-invites',
+      ),
+      title: !review && widget.channelName != null
+          ? fmt('Add people to #{name}', {'name': widget.channelName!})
+          : fmt('Invite people outside {server}', {'server': _serverName}),
+      onClose: () {
+        if (!_busy) Navigator.of(context).maybePop();
+      },
+      closeEnabled: !_busy,
+      actions: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: RaftSpace.x2,
+        runSpacing: RaftSpace.x2,
+        children: [
+          RaftButton(
+            label: tr(review || creating ? 'Back' : 'Cancel'),
+            onPressed: _busy
+                ? null
+                : () {
+                    if (review) {
+                      setState(() {
+                        _preview = null;
+                        _error = null;
+                      });
+                    } else if (creating) {
+                      setState(() => _error = null);
+                      widget.onBackToDetails!();
+                    } else if (newChannelFlow) {
+                      _complete({});
+                    } else {
+                      Navigator.of(context).pop();
+                    }
+                  },
+            tone: RaftButtonRecipeVariant.ghost,
+          ),
+          if (newChannelFlow && !creating && review)
             RaftButton(
-              label: tr(
-                review || widget.createChannel != null ? 'Back' : 'Cancel',
-              ),
-              onPressed: _busy
-                  ? null
-                  : () {
-                      if (!review) {
-                        Navigator.of(context).pop(
-                          creating ? <String, dynamic>{'back': true} : null,
-                        );
-                      } else {
-                        setState(() {
-                          _preview = null;
-                          _error = null;
-                        });
-                      }
-                    },
+              label: tr('Skip'),
+              onPressed: _busy ? null : () => _complete({}),
               tone: RaftButtonRecipeVariant.ghost,
             ),
-            if (widget.createChannel != null && review)
-              RaftButton(
-                label: tr('Skip'),
-                onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                tone: RaftButtonRecipeVariant.ghost,
-              ),
-            RaftButton(
-              label: tr(
-                review
-                    ? (_busy
-                          ? 'Sending…'
-                          : creating
-                          ? 'Create and invite'
-                          : 'Invite')
-                    : (_busy
-                          ? 'Checking…'
-                          : creating
-                          ? 'Create and invite'
-                          : 'Next'),
-              ),
-              tone: RaftButtonRecipeVariant.accent,
-              onPressed: enabled ? (review ? _send : _review) : null,
+          RaftButton(
+            label: tr(
+              review
+                  ? (_busy
+                        ? 'Sending…'
+                        : creating
+                        ? 'Create and invite'
+                        : 'Invite')
+                  : (_busy
+                        ? 'Checking…'
+                        : creating
+                        ? 'Create and invite'
+                        : 'Next'),
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_makePrivate)
-              RaftAuthNote(
-                tr(
-                  'Inviting people from outside makes this channel private. Only its members will see it.',
-                ),
+            tone: RaftButtonRecipeVariant.accent,
+            onPressed: enabled ? (review ? _send : _review) : null,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_makePrivate)
+            RaftAuthNote(
+              tr(
+                'Inviting people from outside makes this channel private. Only its members will see it.',
               ),
-            if (widget.createChannel != null && _channel != null)
+            ),
+          if (newChannelFlow && !creating)
+            RaftAuthNote(
+              fmt(
+                "#{name} was created, but the invites weren't sent. Try again, or skip and invite people later.",
+                {'name': _channel!.name},
+              ),
+            ),
+          if (!review) ...[
+            RaftAuthField(
+              label: tr('Invite by email'),
+              helper: fmt(
+                'Separate emails with commas, spaces or new lines. Up to {max}.',
+                {'max': 20},
+              ),
+              error: count <= 20
+                  ? null
+                  : fmt('Up to {max} emails at a time. Remove {count}.', {
+                      'max': 20,
+                      'count': count - 20,
+                    }),
+              child: RaftTextarea(
+                rows: 4,
+                fieldKey: const ValueKey('external-invite-emails'),
+                controller: _emails,
+                hintText: tr("alex@example.com, sam@example.org, …"),
+                enabled: !_busy,
+                onChanged: (_) {
+                  setState(() => _error = null);
+                  _guard?.recheck();
+                },
+              ),
+            ),
+            if (_servers.isNotEmpty) ...[
+              RaftAuthNote(tr('Connect your servers')),
+              RaftTextInput(
+                hintText: tr('Search servers'),
+                leadingGlyph: RaftGlyph.search,
+                enabled: !_busy,
+                controller: _serverSearch,
+                onChanged: (_) => setState(() {}),
+              ),
+              for (final row in _servers)
+                if (externalString(row['name'])
+                    .toLowerCase()
+                    .contains(_serverSearch.text.trim().toLowerCase()))
+                  RaftCheckboxRow(
+                    title: externalString(row['name']),
+                    description: row['atLimit'] == true
+                        ? tr('At external channel limit')
+                        : null,
+                    value: _selectedServers.contains(row['id']),
+                    onChanged: row['atLimit'] == true || _busy
+                        ? null
+                        : (selected) => setState(() {
+                            final id = row['id'] as String;
+                            if (selected) {
+                              _selectedServers.add(id);
+                            } else {
+                              _selectedServers.remove(id);
+                            }
+                            _guard?.recheck();
+                          }),
+                  ),
+            ],
+            if (creating && widget.members != null)
+              IgnorePointer(ignoring: _busy, child: widget.members),
+          ] else ...[
+            if (inviteCount > 0)
               RaftAuthNote(
                 fmt(
-                  "#{name} was created, but the invites weren't sent. Try again, or skip and invite people later.",
-                  {'name': _channel!.name},
+                  'The invite link works for {days} days. People can join as a guest, or connect their server to bring in their agents and teammates.',
+                  {'days': 14},
                 ),
               ),
-            if (!review) ...[
-              RaftAuthField(
-                label: tr('Invite by email'),
-                helper: fmt(
-                  'Separate emails with commas, spaces or new lines. Up to {max}.',
-                  {'max': 20},
-                ),
-                error: count <= 20
-                    ? null
-                    : fmt('Up to {max} emails at a time. Remove {count}.', {
-                        'max': 20,
-                        'count': count - 20,
-                      }),
-                child: RaftTextarea(
-                  rows: 4,
-                  fieldKey: const ValueKey('external-invite-emails'),
-                  controller: _emails,
-                  hintText: tr("alex@example.com, sam@example.org, …"),
-                  enabled: !_busy,
-                  onChanged: (_) => setState(() => _error = null),
-                ),
-              ),
-              if (_servers.isNotEmpty) ...[
-                RaftAuthNote(tr('Connect your servers')),
-                RaftTextInput(
-                  hintText: tr('Search servers'),
-                  leadingGlyph: RaftGlyph.search,
-                  enabled: !_busy,
-                  onChanged: (value) => setState(
-                    () => _serverSearch = value.trim().toLowerCase(),
-                  ),
-                ),
-                for (final row in _servers)
-                  if (externalString(row['name'])
-                      .toLowerCase()
-                      .contains(_serverSearch))
-                    RaftCheckboxRow(
-                      title: externalString(row['name']),
-                      description: row['atLimit'] == true
-                          ? tr('At external channel limit')
-                          : null,
-                      value: _selectedServers.contains(row['id']),
-                      onChanged: row['atLimit'] == true || _busy
-                          ? null
-                          : (selected) => setState(() {
-                              final id = row['id'] as String;
-                              if (selected) {
-                                _selectedServers.add(id);
-                              } else {
-                                _selectedServers.remove(id);
-                              }
-                            }),
-                    ),
-              ],
-              if (creating && widget.members != null)
-                IgnorePointer(ignoring: _busy, child: widget.members),
-            ] else ...[
-              if (inviteCount > 0)
-                RaftAuthNote(
-                  fmt(
-                    'The invite link works for {days} days. People can join as a guest, or connect their server to bring in their agents and teammates.',
-                    {'days': 14},
-                  ),
-                ),
-              for (final row in statuses.entries)
-                for (final address in _addresses(row.key))
-                  _ExternalReviewRow(
-                    address,
-                    fmt(row.value, {'server': _serverName}),
-                  ),
-              for (final row in externalRows(_preview?['guestsElsewhere']))
+            for (final row in statuses.entries)
+              for (final address in _addresses(row.key))
                 _ExternalReviewRow(
-                  externalString(row['email']),
-                  row['channelName'] is String
-                      ? fmt("Guest in {channel} · can't be invited", {
-                          'channel': '#${row['channelName']}',
-                        })
-                      : tr("Guest in another channel · can't be invited"),
+                  address,
+                  fmt(row.value, {'server': _serverName}),
                 ),
-              for (final row in _servers)
-                if (_selectedServers.contains(row['id']))
-                  RaftAuthNote(
-                    fmt('{server} connects now · no invite needed', {
-                      'server': externalString(row['name']),
-                    }),
-                  ),
-              if (overSlots)
-                RaftErrorBanner(
-                  tr(
-                    'This channel is full. Withdraw an open invite or remove a guest to make room.',
-                  ),
-                ),
-              if (!hasActions)
+            for (final row in externalRows(_preview?['guestsElsewhere']))
+              _ExternalReviewRow(
+                externalString(row['email']),
+                row['channelName'] is String
+                    ? fmt("Guest in {channel} · can't be invited", {
+                        'channel': '#${row['channelName']}',
+                      })
+                    : tr("Guest in another channel · can't be invited"),
+              ),
+            for (final row in _servers)
+              if (_selectedServers.contains(row['id']))
                 RaftAuthNote(
-                  tr(
-                    'No one on this list can be invited. Go back to change it.',
-                  ),
+                  fmt('{server} connects now · no invite needed', {
+                    'server': externalString(row['name']),
+                  }),
                 ),
-            ],
-            if (error != null) ...[
-              RaftErrorBanner(externalChannelFailure(context, error)),
-              if (externalErrorCode(error) == 'free_external_limit')
-                RaftButton(
-                  label: tr('Upgrade'),
-                  onPressed: () => openWebBillingOrToast(
-                    context,
-                    widget.workspace,
-                    gate: WebBillingGate.externalChannelFreeLimit,
-                  ),
+            if (overSlots)
+              RaftErrorBanner(
+                tr(
+                  'This channel is full. Withdraw an open invite or remove a guest to make room.',
                 ),
-            ],
+              ),
+            if (!hasActions)
+              RaftAuthNote(
+                tr('No one on this list can be invited. Go back to change it.'),
+              ),
           ],
-        ),
+          if (error != null) ...[
+            RaftErrorBanner(externalChannelFailure(context, error)),
+            if (externalErrorCode(error) == 'free_external_limit')
+              RaftButton(
+                label: tr('Upgrade'),
+                onPressed: () => openWebBillingOrToast(
+                  context,
+                  widget.workspace,
+                  gate: WebBillingGate.externalChannelFreeLimit,
+                ),
+              ),
+          ],
+        ],
       ),
+    );
+    return PopScope(
+      canPop: !_busy,
+      child: newChannelFlow ? RaftUnsavedGuardIgnore(child: card) : card,
     );
   }
 }

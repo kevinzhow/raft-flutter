@@ -30,6 +30,7 @@ Future<void> expectPointerKeepsOpen(
       await t.tap(probe.x!.hitTestable().first);
     }
     await frames(t, 20);
+    await probe.confirmClose?.call(t);
   }
 
   // Every harness expects a fresh tree (no page state left by the last open).

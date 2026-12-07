@@ -1,4 +1,3 @@
-// Web components/channel/CreateChannelDialog.tsx ordinary channel adapter.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show setEquals;
@@ -15,7 +14,7 @@ import 'slack_channel_pairing.dart';
 import 'search_ranking.dart';
 import '../data/workspace_entity_directory.dart';
 import 'channel_form_fields.dart';
-import 'external_invite_channel_dialog.dart' show showNewExternalChannelInvites;
+import 'external_invite_channel_dialog.dart' show ExternalInviteForm;
 import 'external_invite_channel_members.dart' show showExternalChannelLimit;
 import 'management_support.dart' show managementMap, pageIdentity;
 
@@ -337,6 +336,8 @@ class CreateChannelDialog extends StatefulWidget {
   }) => showRaftForm<void>(
     context,
     policy: presentation,
+    dismissible: prefilledVisibility != 'external',
+    dragDismissible: prefilledVisibility != 'external',
     builder: (_) => CreateChannelDialog(
       controller: controller,
       onCreated: onCreated,
@@ -347,6 +348,8 @@ class CreateChannelDialog extends StatefulWidget {
   @override
   State<CreateChannelDialog> createState() => _CreateChannelDialogState();
 }
+
+enum _CreateChannelStep { details, people, externalPeople }
 
 class _CreateChannelDialogState extends State<CreateChannelDialog> {
   WorkspaceController get w => widget.controller;
@@ -370,11 +373,13 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   // The details and members fields mount on different steps. Keep their
   // original values for as long as the form is open.
   bool _draftChanged() =>
-      name.text != _initialDraft.name ||
-      description.text != _initialDraft.description ||
-      visibility != _initialDraft.visibility ||
-      !setEquals(agentIds, _initialDraft.agents) ||
-      !setEquals(humanIds, _initialDraft.humans);
+      !_externalBusy &&
+      _createdExternal == null &&
+      (name.text != _initialDraft.name ||
+          description.text != _initialDraft.description ||
+          visibility != _initialDraft.visibility ||
+          !setEquals(agentIds, _initialDraft.agents) ||
+          !setEquals(humanIds, _initialDraft.humans));
 
   /// Web `canCreatePublic` / `canCreatePrivate` (CreateChannelDialog.tsx:172).
   bool get canCreatePublic => w.can('createPublicChannels');
@@ -405,7 +410,9 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   List<String> get chosenHumanIds =>
       channelCreateHumanIds(humanIds, candidates);
   bool? externalAtLimit;
-  bool people = false;
+  var _step = _CreateChannelStep.details;
+  bool _externalVisited = false, _externalBusy = false;
+  RaftChannel? _createdExternal;
   late final Set<String> agentIds = {..._initialDraft.agents};
   late final Set<String> humanIds = {..._initialDraft.humans};
   late final ChannelCandidateFeed _feed = ChannelCandidateFeed(w);
@@ -552,19 +559,21 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
           whileTrue: () => channelNameError(context, name.text.trim()) != null,
         );
         archivedCollision = null;
-        people = false;
+        _step = _CreateChannelStep.details;
       });
       return;
     }
-    if (!people) {
+    if (_step == _CreateChannelStep.details) {
       final external = chosenVisibility == 'external';
       setState(() {
         error = null;
         nameInvalid.clear();
         archivedCollision = null;
-        people = !external;
+        _step = external
+            ? _CreateChannelStep.externalPeople
+            : _CreateChannelStep.people;
+        _externalVisited |= external;
       });
-      if (external) await _submitExternal(trimmed);
       return;
     }
     setState(() {
@@ -623,7 +632,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
         setState(() {
           if (collision != null) {
             archivedCollision = collision;
-            people = false;
+            _step = _CreateChannelStep.details;
           } else {
             error = raftText(
               context,
@@ -654,62 +663,47 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
     });
   }
 
-  Future<void> _submitExternal(String channelName) async {
-    RaftChannel? created;
-    setState(() => submitting = true);
-    try {
-      final result = await showNewExternalChannelInvites(
-        context,
-        w,
-        () async {
-          if (pageIdentity(w) != authority ||
-              !const {'owner', 'admin'}.contains(w.server?.string('role')) ||
-              !canCreatePrivate) {
-            throw const RaftUserError(
-              'Server access changed. Reopen this form.',
-            );
-          }
-          final result = await w.command(
-            'POST',
-            '/channels',
-            data: {
-              'name': channelName,
-              if (description.text.trim().isNotEmpty)
-                'description': description.text.trim(),
-              'visibility': 'private',
-              'type': 'channel',
-              'agentIds': [...agentIds],
-              'userIds': chosenHumanIds,
-            },
-          );
-          final channel = RaftChannel(managementMap(result));
-          created = channel;
-          if (pageIdentity(w) == authority) w.putSharedChannelRow(channel);
-          if (pageIdentity(w) != authority) {
-            throw const RaftUserError(
-              'Server access changed. Reopen this form.',
-            );
-          }
-          return channel;
-        },
-        channelName: channelName,
-        members: _externalMembers(),
-      );
-      if (!mounted || pageIdentity(w) != authority || result?['back'] == true) {
-        return;
-      }
-      if (result?['serversFailed'] == true) {
-        showRaftToast(
-          context,
-          "The invites were sent, but your servers weren't connected. Try connecting them again.",
-        );
-      }
-      Navigator.of(context).pop();
-      if (created != null) await widget.onCreated?.call(created!);
-    } finally {
-      if (mounted) setState(() => submitting = false);
+  Future<RaftChannel> _createExternal() async {
+    if (pageIdentity(w) != authority || !externalAvailable) {
+      throw const RaftUserError('Server access changed. Reopen this form.');
     }
+    final result = await w.command(
+      'POST',
+      '/channels',
+      data: {
+        'name': name.text.trim(),
+        if (description.text.trim().isNotEmpty)
+          'description': description.text.trim(),
+        'visibility': 'private',
+        'type': 'channel',
+        'agentIds': [...agentIds],
+        'userIds': chosenHumanIds,
+      },
+    );
+    final channel = RaftChannel(managementMap(result));
+    if (pageIdentity(w) != authority) {
+      throw const RaftUserError('Server access changed. Reopen this form.');
+    }
+    _createdExternal = channel;
+    w.putSharedChannelRow(channel);
+    return channel;
   }
+
+  void _completeExternal(ExternalJson result) {
+    if (!mounted || pageIdentity(w) != authority) return;
+    if (result['serversFailed'] == true) {
+      showRaftToast(
+        context,
+        "The invites were sent, but your servers weren't connected. Try connecting them again.",
+      );
+    }
+    Navigator.of(context).pop();
+  }
+
+  void _backToDetails() => setState(() {
+    _step = _CreateChannelStep.details;
+    error = null;
+  });
 
   RaftPickerItem _memberItem(BuildContext context, ChannelMemberCandidate c) =>
       RaftPickerItem(
@@ -735,43 +729,38 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
     _guard?.recheck();
   }
 
-  Widget _externalMembers() => StatefulBuilder(
-    builder: (context, update) => ListenableBuilder(
-      listenable: Listenable.merge([_feed, search]),
-      builder: (context, _) => RaftProductFormField(
-        label: raftFormat(context, '{server} members', {
-          'server': w.server?.name ?? '',
-        }),
-        optional: true,
-        child: RaftMemberPickerContent(
-          search: search,
-          agents: [
-            for (final candidate in candidates)
-              if (candidate.kind == 'agent') _memberItem(context, candidate),
-          ],
-          humans: [
-            for (final candidate in candidates)
-              if (candidate.kind == 'human') _memberItem(context, candidate),
-          ],
-          matchedKeys: [
-            for (final candidate in searchChannelMemberCandidates(
-              search.text,
-              candidates,
-            ))
-              '${candidate.kind}:${candidate.id}',
-          ],
-          hasCandidates: candidates.isNotEmpty,
-          isSelected: _memberSelected,
-          onToggle: (key) => update(() => _toggleMember(key)),
-        ),
-      ),
+  Widget _externalMembers(BuildContext context) => RaftProductFormField(
+    label: raftFormat(context, '{server} members', {
+      'server': w.server?.name ?? '',
+    }),
+    optional: true,
+    child: RaftMemberPickerContent(
+      search: search,
+      agents: [
+        for (final candidate in candidates)
+          if (candidate.kind == 'agent') _memberItem(context, candidate),
+      ],
+      humans: [
+        for (final candidate in candidates)
+          if (candidate.kind == 'human') _memberItem(context, candidate),
+      ],
+      matchedKeys: [
+        for (final candidate in searchChannelMemberCandidates(
+          search.text,
+          candidates,
+        ))
+          '${candidate.kind}:${candidate.id}',
+      ],
+      hasCandidates: candidates.isNotEmpty,
+      isSelected: _memberSelected,
+      onToggle: (key) => setState(() => _toggleMember(key)),
     ),
   );
 
   @override
   Widget build(BuildContext context) {
     final matching = searchChannelMemberCandidates(search.text, candidates);
-    return RaftCreateChannelDialogView(
+    final view = RaftCreateChannelDialogView(
       name: name,
       description: description,
       search: search,
@@ -780,15 +769,10 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       privateAvailable: canCreatePrivate,
       externalAvailable: externalAvailable,
       twoStep: true,
-      people: people,
+      people: _step == _CreateChannelStep.people,
       externalReady: externalAtLimit != null,
       canContinue: canContinue,
-      onBack: createdForBridge == null
-          ? () => setState(() {
-              people = false;
-              error = null;
-            })
-          : null,
+      onBack: createdForBridge == null ? _backToDetails : null,
       visibilityHint: switch ((chosenVisibility, externalAtLimit)) {
         ('external', true) => raftFormat(
           context,
@@ -852,6 +836,33 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
               }),
             ),
       submitting: submitting,
+    );
+    if (!_externalVisited) return view;
+    final external = _step == _CreateChannelStep.externalPeople;
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        final created = _createdExternal;
+        final onCreated = widget.onCreated;
+        if (didPop &&
+            created != null &&
+            onCreated != null &&
+            pageIdentity(w) == authority) {
+          unawaited(Future.microtask(() => onCreated(created)));
+        }
+      },
+      child: ExternalInviteForm.forCreate(
+        workspace: w,
+        details: external ? null : view,
+        createChannel: _createExternal,
+        channelName: name.text.trim(),
+        members: external ? _externalMembers(context) : null,
+        onBackToDetails: _backToDetails,
+        onCompleted: _completeExternal,
+        onBusyChanged: (busy) {
+          _externalBusy = busy;
+          _guard?.recheck();
+        },
+      ),
     );
   }
 }
