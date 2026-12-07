@@ -5,6 +5,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/external_invite_api.dart';
+import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'external_invite_page_frame.dart';
 import 'management_support.dart' show pageIdentity;
@@ -23,6 +24,7 @@ Future<ExternalJson?> showExternalInviteDialog(
 );
 
 String externalChannelFailure(BuildContext context, Object error) {
+  if (error is RaftUserError) return raftText(context, userErrorText(error));
   final copy = switch (externalErrorCode(error)) {
     'daily_cap' => 'This server has sent as many external invites as it can today. Try again tomorrow.',
     'free_external_limit' => 'On the Free plan, a server can share one channel with people outside it. Upgrade to Pro to invite people to more.',
@@ -53,6 +55,7 @@ String externalChannelFailure(BuildContext context, Object error) {
 class ExternalInviteForm extends StatefulWidget {
   const ExternalInviteForm._(this.workspace, this.channel)
     : createChannel = null,
+      onCreateFailure = null,
       channelName = null,
       members = null,
       details = null,
@@ -64,6 +67,7 @@ class ExternalInviteForm extends StatefulWidget {
     super.key,
     required this.workspace,
     required this.createChannel,
+    required this.onCreateFailure,
     required this.channelName,
     required this.members,
     required this.details,
@@ -75,6 +79,7 @@ class ExternalInviteForm extends StatefulWidget {
   final WorkspaceController workspace;
   final RaftChannel? channel;
   final Future<RaftChannel> Function()? createChannel;
+  final String? Function(Object)? onCreateFailure;
   final String? channelName;
   final Widget? members, details;
   final VoidCallback? onBackToDetails;
@@ -155,9 +160,7 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
     widget.onBusyChanged?.call(true);
     _guard?.recheck();
     try {
-      if (_scope != pageIdentity(widget.workspace)) {
-        throw const RaftUserError('Server access changed. Reopen this form.');
-      }
+      _checkScope();
       await action();
     } catch (error) {
       if (mounted) setState(() => _error = error);
@@ -167,6 +170,12 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
         widget.onBusyChanged?.call(false);
         _guard?.recheck();
       }
+    }
+  }
+
+  void _checkScope() {
+    if (_scope != pageIdentity(widget.workspace)) {
+      throw const RaftUserError('Server access changed. Reopen this form.');
     }
   }
 
@@ -188,7 +197,22 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
 
   Future<void> _send() => _perform(() async {
     final addresses = [..._addresses('valid'), ..._addresses('alreadyMembers')];
-    _channel ??= await widget.createChannel!();
+    if (_channel == null) {
+      try {
+        _channel = await widget.createChannel!();
+      } catch (failure) {
+        if (mounted) {
+          final message = widget.onCreateFailure!(failure);
+          setState(() {
+            _preview = null;
+            _error = message == null ? null : RaftUserError(message);
+          });
+        }
+        return;
+      }
+      if (!mounted) return;
+      _checkScope();
+    }
     final channelId = _channel!.id;
     final result = addresses.isEmpty
         ? <String, dynamic>{}
@@ -197,9 +221,7 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
             addresses,
             makePrivate: _makePrivate,
           );
-    if (_scope != pageIdentity(widget.workspace)) {
-      throw const RaftUserError('Server access changed. Reopen this form.');
-    }
+    _checkScope();
     if (_selectedServers.isNotEmpty) {
       try {
         final connected = await _api.connectOwn(
@@ -212,7 +234,23 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
         result['serversFailed'] = true;
       }
     }
-    if (mounted) _complete(result);
+    if (!mounted) return;
+    if (widget.createChannel != null) {
+      _checkScope();
+      final sentInvite = externalRows(result['sent']).isNotEmpty;
+      final connectedServer = externalRows(result['servers']).any(
+        (server) => switch (server['state']) {
+          'connected' || 'connecting' => true,
+          _ => false,
+        },
+      );
+      if (sentInvite || connectedServer) {
+        await widget.workspace.refreshChannel(channelId);
+        if (!mounted) return;
+        _checkScope();
+      }
+    }
+    _complete(result);
   });
 
   void _complete(ExternalJson result) {

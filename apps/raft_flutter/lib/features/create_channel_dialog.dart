@@ -333,15 +333,16 @@ class CreateChannelDialog extends StatefulWidget {
     required WorkspaceController controller,
     Future<void> Function(RaftChannel channel)? onCreated,
     String prefilledVisibility = 'public',
-  }) => showRaftForm<void>(
-    context,
-    policy: presentation,
-    dismissible: prefilledVisibility != 'external',
-    dragDismissible: prefilledVisibility != 'external',
-    builder: (_) => CreateChannelDialog(
-      controller: controller,
-      onCreated: onCreated,
-      prefilledVisibility: prefilledVisibility,
+  }) => Navigator.of(context, rootNavigator: true).push(
+    raftFormRoute<void>(
+      context,
+      policy: presentation,
+      initialContentSheetPointerDismissal: prefilledVisibility != 'external',
+      builder: (_) => CreateChannelDialog(
+        controller: controller,
+        onCreated: onCreated,
+        prefilledVisibility: prefilledVisibility,
+      ),
     ),
   );
 
@@ -624,26 +625,8 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       Navigator.of(context).pop();
       await widget.onCreated?.call(created);
     } catch (e) {
-      if (mounted) {
-        final collision = parseArchivedChannelNameCollision(
-          e,
-          types: const {'channel', 'private'},
-        );
-        setState(() {
-          if (collision != null) {
-            archivedCollision = collision;
-            _step = _CreateChannelStep.details;
-          } else {
-            error = raftText(
-              context,
-              userErrorText(
-                e,
-                fallback: 'Failed to create channel',
-                where: 'create channel',
-              ),
-            );
-          }
-        });
+      if (mounted && !_showArchivedCollision(e)) {
+        setState(() => error = raftText(context, _createFailureText(e)));
       }
     } finally {
       if (mounted) setState(() => submitting = false);
@@ -652,6 +635,10 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
 
   Future<void> _submitFromForm() async {
     await submit();
+    _revealProblem();
+  }
+
+  void _revealProblem() {
     if (!mounted || !RaftFormFrame.sheetOf(context)) return;
     // The header action stays visible after the fields scroll. Bring a new
     // validation error or archived-name notice back into view under it.
@@ -661,6 +648,36 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
         unawaited(Scrollable.ensureVisible(target, alignment: .25));
       }
     });
+  }
+
+  bool _showArchivedCollision(Object failure) {
+    final collision = parseArchivedChannelNameCollision(
+      failure,
+      types: const {'channel', 'private'},
+    );
+    if (collision == null) return false;
+    setState(() {
+      archivedCollision = collision;
+      _step = _CreateChannelStep.details;
+    });
+    return true;
+  }
+
+  String _createFailureText(Object failure) => userErrorText(
+    failure,
+    fallback: 'Failed to create channel',
+    where: 'create channel',
+  );
+
+  String? _externalCreateFailure(Object failure) {
+    if (pageIdentity(w) != authority) {
+      return 'Server access changed. Reopen this form.';
+    }
+    if (_showArchivedCollision(failure)) {
+      _revealProblem();
+      return null;
+    }
+    return _createFailureText(failure);
   }
 
   Future<RaftChannel> _createExternal() async {
@@ -795,6 +812,10 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
           : null,
       onVisibilityChanged: (v) {
         setState(() => visibility = v);
+        final route = ModalRoute.of(context);
+        if (route is RaftPresentedRoute<void>) {
+          route.setContentSheetPointerDismissal(v != 'external');
+        }
         _guard?.recheck();
       },
       agents: [
@@ -858,6 +879,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
         workspace: w,
         details: external ? null : view,
         createChannel: _createExternal,
+        onCreateFailure: _externalCreateFailure,
         channelName: name.text.trim(),
         members: external ? _externalMembers(context) : null,
         onBackToDetails: _backToDetails,
