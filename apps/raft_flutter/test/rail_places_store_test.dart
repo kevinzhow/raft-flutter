@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/rail_places.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/edit_navigation_bar_dialog.dart';
 import 'package:raft_flutter/features/rail_places_store.dart';
 
 // The person's places on the server on screen (Web 1.45 railPlacesStore.ts):
@@ -59,6 +60,7 @@ class _Client extends RaftClient {
   final gets = <String>[];
   Object? Function(String path) answer = (_) => {};
   final patches = <Map<String, dynamic>>[];
+  final paths = <String>[];
   final patchQueue = <Completer<dynamic>>[];
 
   @override
@@ -89,7 +91,8 @@ class _Client extends RaftClient {
     bool acceptServerExit = false,
     Duration? receiveTimeout,
   }) {
-    expect('$method $path', 'PATCH /servers/s1/sidebar-order');
+    expect(method, 'PATCH');
+    paths.add(path);
     patches.add(Map<String, dynamic>.from(data as Map));
     final pending = Completer<dynamic>();
     patchQueue.add(pending);
@@ -334,7 +337,8 @@ void main() {
   });
 
   test('an App installed or removed here reads the places again', () async {
-    final (_, client, store) = await loaded(order(['chat', 'activity']));
+    final (w, client, store) = await loaded(order(['chat', 'activity']));
+    RailPlacesFlag.of(w).debugSetEnabled(true);
     client.answer = (_) => order(['chat', 'activity', 'apps'], version: 2);
     final before = client.gets.length;
     client.ingress.add(
@@ -359,5 +363,256 @@ void main() {
     client.answer = (_) => order(['chat', 'activity', 'tasks']);
     await w.loadSidebar();
     expect(shown(store), ['activity', 'chat']);
+  });
+
+  group('review #823 races', () {
+    RaftApiException conflict(List<String> desktop, int version) =>
+        RaftApiException.response(
+          'Your places changed on another client',
+          status: 409,
+          body: {
+            'error': 'Your places changed on another client',
+            'code': 'RAIL_PLACES_VERSION_CONFLICT',
+            'placesVersion': version,
+            'places': [
+              for (final k in desktop)
+                if (k != 'chat' && k != 'activity') b(k),
+            ],
+            'desktopPlaces': [for (final k in desktop) b(k)],
+          },
+        );
+    final serverError = RaftApiException.response(
+      'nope',
+      status: 500,
+      body: {'error': 'nope'},
+    );
+    void push(_Client client, List<String> desktop, int version) =>
+        client.ingress.add(
+          RaftEvent('rail_places:updated', {
+            'serverId': 's1',
+            'desktopPlaces': [for (final k in desktop) b(k)],
+            'placesVersion': version,
+          }),
+        );
+
+    test('B3: a write queued behind one that met a 409 is not sent over the '
+        'list the 409 carried', () async {
+      final (_, client, store) = await loaded(
+        order(['chat', 'activity', 'tasks']),
+      );
+      final first = store.save(RailPlacesList.desktop, [
+        k('chat'),
+        k('activity'),
+      ]);
+      final second = store.save(RailPlacesList.desktop, [
+        k('activity'),
+        k('chat'),
+      ]);
+      await pumpEventQueue();
+      client.patchQueue.single.completeError(
+        conflict(['chat', 'activity', 'computers', 'apps'], 5),
+      );
+      expect(await first, RailPlacesSaveResult.conflict);
+      expect(await second, RailPlacesSaveResult.conflict);
+      expect(client.patches, hasLength(1));
+      expect(shown(store), ['chat', 'activity', 'computers', 'apps']);
+      expect(store.snapshot(RailPlacesList.desktop)!.version, 5);
+    });
+
+    test('B3: a failed write puts back the newest list the server sent, not '
+        'the one shown when it started', () async {
+      final (_, client, store) = await loaded(
+        order(['chat', 'activity', 'tasks']),
+      );
+      final saving = store.save(RailPlacesList.desktop, [
+        k('tasks'),
+        k('chat'),
+        k('activity'),
+      ]);
+      await pumpEventQueue();
+      push(client, ['chat', 'activity', 'members'], 2);
+      client.patchQueue.single.completeError(serverError);
+      expect(await saving, RailPlacesSaveResult.failed);
+      expect(shown(store), ['chat', 'activity', 'members']);
+      expect(store.snapshot(RailPlacesList.desktop)!.version, 2);
+    });
+
+    test('B3: two writes that fail put back the server\'s list, and the '
+        'second is not sent over a refused first', () async {
+      final (_, client, store) = await loaded(
+        order(['chat', 'activity', 'tasks', 'members']),
+      );
+      final first = store.save(RailPlacesList.desktop, [
+        k('chat'),
+        k('activity'),
+        k('tasks'),
+      ]);
+      final second = store.save(RailPlacesList.desktop, [
+        k('chat'),
+        k('activity'),
+      ]);
+      await pumpEventQueue();
+      client.patchQueue.single.completeError(serverError);
+      expect(await first, RailPlacesSaveResult.failed);
+      expect(await second, RailPlacesSaveResult.failed);
+      expect(client.patches, hasLength(1));
+      expect(shown(store), ['chat', 'activity', 'tasks', 'members']);
+    });
+
+    test('B3: the first write\'s answer does not take back a newer write '
+        'still out', () async {
+      final (_, client, store) = await loaded(
+        order(['chat', 'activity', 'tasks']),
+      );
+      unawaited(store.save(RailPlacesList.desktop, [k('chat'), k('activity')]));
+      final second = store.save(RailPlacesList.desktop, [
+        k('activity'),
+        k('chat'),
+      ]);
+      await pumpEventQueue();
+      client.patchQueue[0].complete(order(['chat', 'activity'], version: 2));
+      await pumpEventQueue();
+      expect(shown(store), ['activity', 'chat']);
+      expect(client.patches[1]['placesVersion'], 2);
+      client.patchQueue[1].complete(order(['activity', 'chat'], version: 3));
+      expect(await second, RailPlacesSaveResult.saved);
+      expect(shown(store), ['activity', 'chat']);
+    });
+
+    test('B3: a 409 older than a list pushed meanwhile does not take the '
+        'version back', () async {
+      final (_, client, store) = await loaded(
+        order(['chat', 'activity', 'tasks']),
+      );
+      final saving = store.save(RailPlacesList.desktop, [
+        k('chat'),
+        k('activity'),
+      ]);
+      await pumpEventQueue();
+      push(client, ['members', 'chat', 'activity'], 6);
+      client.patchQueue.single.completeError(
+        conflict(['computers', 'chat', 'activity'], 5),
+      );
+      expect(await saving, RailPlacesSaveResult.conflict);
+      expect(store.snapshot(RailPlacesList.desktop)!.version, 6);
+      expect(shown(store), ['members', 'chat', 'activity']);
+    });
+
+    test('B3: a push at the version shown does not take back a write still '
+        'out', () async {
+      final (_, client, store) = await loaded(
+        order(['chat', 'activity', 'tasks']),
+      );
+      unawaited(
+        store.save(RailPlacesList.desktop, [
+          k('tasks'),
+          k('chat'),
+          k('activity'),
+        ]),
+      );
+      await pumpEventQueue();
+      push(client, ['chat', 'activity', 'tasks'], 1);
+      expect(shown(store), ['tasks', 'chat', 'activity']);
+    });
+
+    test('B1: Edit navigation bar saves at the version it was opened at, so a '
+        'list changed meanwhile meets a 409', () async {
+      final (w, client, store) = await loaded(
+        order(['chat', 'activity', 'tasks']),
+      );
+      final draft = EditNavigationBarDraft(
+        w,
+        RailPlacesList.desktop,
+        canSee: (_) => true,
+      );
+      addTearDown(draft.dispose);
+      push(client, ['members', 'chat', 'activity'], 2);
+      draft.move(k('tasks'), -1);
+      final saving = draft.save();
+      await pumpEventQueue();
+      expect(client.patches.single['placesVersion'], 1);
+      client.patchQueue.single.completeError(
+        conflict(['members', 'chat', 'activity'], 2),
+      );
+      expect(await saving, RailPlacesSaveResult.conflict);
+      expect(draft.conflict, isTrue);
+      expect(
+        [for (final k in draft.keys) k.wire],
+        ['members', 'chat', 'activity'],
+      );
+      // Saved again, it is at the version the 409 showed.
+      unawaited(draft.save());
+      await pumpEventQueue();
+      expect(client.patches[1]['placesVersion'], 2);
+      expect(store.snapshot(RailPlacesList.desktop)!.version, 2);
+    });
+
+    test('B2: a draft closed while its save is out takes the answer '
+        'quietly', () async {
+      final (w, client, _) = await loaded(order(['chat', 'activity', 'tasks']));
+      final draft = EditNavigationBarDraft(
+        w,
+        RailPlacesList.desktop,
+        canSee: (_) => true,
+      );
+      final saving = draft.save();
+      await pumpEventQueue();
+      draft.dispose();
+      client.patchQueue.single.complete(
+        order(['chat', 'activity', 'tasks'], version: 2),
+      );
+      await saving;
+    });
+
+    test('B4: with rail_places_v0 off an App change reads nothing', () async {
+      final (_, client, store) = await loaded(order(['chat', 'activity']));
+      expect(store.on, isFalse);
+      final before = client.gets.length;
+      client.ingress.add(
+        RaftEvent('permission-updates:changed', {'serverId': 's1'}),
+      );
+      await pumpEventQueue();
+      expect(client.gets.skip(before), isEmpty);
+    });
+
+    test(
+      'M2: a saved list is the workspace\'s sidebar order too, and a '
+      'write left hanging on one server does not hold up another\'s',
+      () async {
+        final (w, client, store) = await loaded(
+          order(['chat', 'activity', 'tasks']),
+        );
+        final saving = store.save(RailPlacesList.desktop, [
+          k('tasks'),
+          k('chat'),
+          k('activity'),
+        ]);
+        await pumpEventQueue();
+        client.patchQueue.single.complete(
+          order(['tasks', 'chat', 'activity'], version: 2),
+        );
+        await saving;
+        expect(w.sidebarOrder['placesVersion'], 2);
+        expect(
+          [for (final p in w.sidebarOrder['desktopPlaces'] as List) p['key']],
+          ['tasks', 'chat', 'activity'],
+        );
+        // s1 left hanging; s2's write goes out.
+        unawaited(
+          store.save(RailPlacesList.desktop, [k('chat'), k('activity')]),
+        );
+        await pumpEventQueue();
+        expect(client.paths, hasLength(2));
+        client.answer = (_) => order(['chat', 'activity', 'members']);
+        w.server = RaftRecord({'id': 's2', 'role': 'member'});
+        client.selectServer('s2');
+        await w.loadSidebar();
+        unawaited(
+          store.save(RailPlacesList.desktop, [k('activity'), k('chat')]),
+        );
+        await pumpEventQueue();
+        expect(client.paths.last, '/servers/s2/sidebar-order');
+      },
+    );
   });
 }

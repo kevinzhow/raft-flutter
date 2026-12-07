@@ -25,7 +25,8 @@ typedef RailPlaceLook = ({String label, Widget icon});
 class EditNavigationBarDraft extends ChangeNotifier {
   EditNavigationBarDraft(this.w, this.list, {required this.canSee})
     : serverId = w.server?.id,
-      _keys = RailPlacesStore.of(w).snapshot(list)?.keys ?? const [];
+      _keys = RailPlacesStore.of(w).snapshot(list)?.keys ?? const [],
+      _base = RailPlacesStore.of(w).base(list);
 
   final WorkspaceController w;
   final RailPlacesList list;
@@ -36,7 +37,12 @@ class EditNavigationBarDraft extends ChangeNotifier {
   final bool Function(RailBuiltIn) canSee;
 
   List<RailPlaceKey> _keys;
-  bool _saving = false, _conflict = false;
+
+  /// The version the draft was made on: Save writes at it, so a list
+  /// changed meanwhile meets a 409 (review #823 B1). Null when this client's
+  /// own writes were out at open; Save then follows them.
+  int? _base;
+  bool _saving = false, _conflict = false, _disposed = false;
 
   List<RailPlaceKey> get keys => _keys;
   bool get saving => _saving;
@@ -84,22 +90,33 @@ class EditNavigationBarDraft extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Saves the draft. True when the dialog should close; on a 409 it shows
+  /// Saves the draft. Saved or skipped closes the dialog; on a 409 it shows
   /// the list the server has now and stays open.
-  Future<bool> save() async {
-    if (_saving) return false;
-    if (serverId == null || w.server?.id != serverId) return true;
+  Future<RailPlacesSaveResult> save() async {
+    if (_saving) return RailPlacesSaveResult.skipped;
+    if (serverId == null || w.server?.id != serverId) {
+      return RailPlacesSaveResult.skipped;
+    }
     _saving = true;
     notifyListeners();
-    final result = await RailPlacesStore.of(w).save(list, _keys);
+    final store = RailPlacesStore.of(w);
+    final result = await store.save(list, _keys, at: _base);
+    // Closed meanwhile (another server on screen): nothing to show.
+    if (_disposed) return result;
     _saving = false;
     if (result == RailPlacesSaveResult.conflict) {
       _keys = _snapshot?.keys ?? _keys;
+      _base = store.base(list);
       _conflict = true;
     }
     notifyListeners();
-    return result == RailPlacesSaveResult.saved ||
-        result == RailPlacesSaveResult.skipped;
+    return result;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 
@@ -172,12 +189,14 @@ class _EditNavigationBarDialogState extends State<EditNavigationBarDialog> {
   }
 
   Future<void> _save() async {
-    final close = await draft.save();
+    final result = await draft.save();
     if (!mounted) return;
-    if (close) {
+    if (result == RailPlacesSaveResult.saved ||
+        result == RailPlacesSaveResult.skipped) {
       _close();
-    } else if (!draft.conflict) {
-      reportRailPlacesSave(context, RailPlacesSaveResult.failed);
+    } else if (result == RailPlacesSaveResult.failed) {
+      // Also after a 409's note: this save failed (review #823 B5).
+      reportRailPlacesSave(context, result);
     }
   }
 
