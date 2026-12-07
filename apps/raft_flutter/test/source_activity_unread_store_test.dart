@@ -586,6 +586,44 @@ void main() {
   );
 
   testWidgets(
+    'an older retained Activity page preserves a newer manual unread mark',
+    (tester) async {
+      final (w, _, _) = (await tester.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      final store = w.activityUnread;
+      final row = {'kind': 'channel', 'channelId': 'c1', 'unreadCount': 0};
+      store.acceptWindow(
+        {
+          'totalUnreadCount': 0,
+          'items': [
+            {
+              ...row,
+              'readState': {'kind': 'absent'},
+            },
+          ],
+        },
+        scope: store.scope,
+        firstPage: true,
+      );
+      store.acceptWindow({
+        'totalUnreadCount': 0,
+        'items': [
+          {
+            ...row,
+            'readState': {
+              'kind': 'present',
+              'maxReadSeq': '5',
+              'readStateVersion': 2,
+              'markedUnread': true,
+            },
+          },
+        ],
+      }, scope: store.scope);
+      expect(w.conversationReads.marks.contains('c1'), isTrue);
+    },
+  );
+
+  testWidgets(
     'a late old-scope persisted read cannot reconcile the new principal',
     (tester) async {
       final (w, api, client) = (await tester.runAsync(_fixture))!;
