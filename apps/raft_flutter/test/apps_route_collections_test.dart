@@ -302,6 +302,122 @@ void main() {
     );
   });
 
+  // Clear all appears once the search alone narrows Yours: the toolbar fits
+  // again with it, so it sits after the Source filter instead of over it
+  // (the filter shrank to its first width before, Clear all painted on it).
+  for (final (viewport, source) in [
+    (const Size(1280, 800), false),
+    (const Size(1280, 800), true),
+    (const Size(390, 844), false),
+  ]) {
+    testWidgets('Clear all after a search keeps Source whole at $viewport'
+        '${source ? ' with a Source' : ''}', (tester) async {
+      final client = ScreenFixtureClient(
+        (method, path, _) => switch (path) {
+          '/mcp/apps' => {'apps': <Object?>[]},
+          '/integrations/marketplace' => [_installed('Garden Journal')],
+          '/integrations/marketplace/listings' => {'items': [], 'total': 0},
+          _ => const <Object?>[],
+        },
+        user: const {'id': 'member'},
+        server: 'workspace',
+      );
+      final workspace = WorkspaceController(client)
+        ..server = RaftRecord({
+          'id': 'workspace',
+          'slug': 'garden',
+          'name': 'Garden',
+          'role': 'owner',
+        });
+      addTearDown(workspace.dispose);
+      addTearDown(client.dispose);
+      tester.view.physicalSize = viewport;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+          home: Scaffold(body: AppsRoute(workspace: workspace)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      const searchKey = ValueKey('connected-apps-search');
+      const filterKey = ValueKey('apps-filter-origin');
+      const clearKey = ValueKey('apps-filter-clear-all');
+      final searchBefore = tester.getRect(find.byKey(searchKey));
+      final filterBefore = tester.getRect(find.byKey(filterKey));
+      if (source) {
+        await tester.tap(find.byKey(filterKey));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Shared').hitTestable().last);
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(searchKey),
+          matching: find.byType(EditableText),
+        ),
+        'zzz',
+      );
+      await tester.pumpAndSettle();
+
+      final toolbar = tester.getRect(find.byType(RaftFitToolbar));
+      final search = tester.getRect(find.byKey(searchKey));
+      final filter = tester.getRect(find.byKey(filterKey));
+      final clear = tester.getRect(find.byKey(clearKey));
+      final viewportRect = tester.getRect(
+        find.ancestor(
+          of: find.byKey(filterKey),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      final rects =
+          'search $search, filter $filter, Clear all $clear, '
+          'filter viewport $viewportRect';
+      // Clear all starts at least a gap after the filter, both inside the
+      // toolbar.
+      expect(clear.left - filter.right, greaterThanOrEqualTo(8), reason: rects);
+      expect(clear.right, lessThanOrEqualTo(toolbar.right), reason: rects);
+      // The filter is whole in its scroller, not clipped under Clear all.
+      expect(
+        filter.left,
+        greaterThanOrEqualTo(viewportRect.left),
+        reason: rects,
+      );
+      expect(
+        filter.right,
+        lessThanOrEqualTo(viewportRect.right),
+        reason: rects,
+      );
+      // Each is hit at its own two ends.
+      for (final (key, rect) in [(filterKey, filter), (clearKey, clear)]) {
+        for (final x in [rect.left + 2, rect.right - 2]) {
+          final hit = tester.hitTestOnBinding(Offset(x, rect.center.dy));
+          final target = tester.renderObject(find.byKey(key));
+          expect(
+            hit.path.any((e) => e.target == target),
+            isTrue,
+            reason: '$key at $x: $rects',
+          );
+        }
+      }
+      if (viewport.width >= 768) {
+        // One line: the search gave Clear all and its gap their room.
+        expect(search.top, filter.top, reason: rects);
+        expect(clear.left - filter.right, 8, reason: rects);
+        if (!source) {
+          expect(filter.size, filterBefore.size, reason: rects);
+          expect(search.width, searchBefore.width - clear.width - 8);
+        }
+      } else {
+        // A phone: the filters' own line below, the search unchanged.
+        expect(filter.top, greaterThan(search.bottom), reason: rects);
+        expect(search, searchBefore, reason: rects);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets('cold Apps waits one second before showing its placeholders', (
     tester,
   ) async {

@@ -639,7 +639,13 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
     final probes = <Widget>[];
     void probe(String key, Widget child) {
       probes.add(
+        // Keyed by its form: a form that appears (Clear all once a filter
+        // applies) gets a probe of its own, measured before the live layout
+        // reads it. Unkeyed, the probes after it would shift onto the
+        // neighbours' probes, measured only after that layout used the old
+        // widths, and a first width does not ask for a refit.
         Offstage(
+          key: ValueKey(key),
           child: ExcludeFocus(
             child: ExcludeSemantics(
               child: TickerMode(
