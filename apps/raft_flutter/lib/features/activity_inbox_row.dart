@@ -2,6 +2,8 @@
 // `RaftInboxItem`: the leading tile or face with its corner badge, the title
 // rules, the excerpt, the marks, Mark as Done, and the row's accessible name.
 // The page lends the data and the gestures through [ActivityRowHost].
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
@@ -65,18 +67,28 @@ class _ActivityRowActivationState extends State<ActivityRowActivation> {
   Offset? _pendingPosition, _lastPosition;
   int _clicks = 0;
 
+  /// The pending press is a mouse's: only a mouse click opens the row in a
+  /// new window (Web useThreadsInboxOpen: a click event, never a key).
+  bool _pendingMouse = false;
+
+  void _clearPending() {
+    _pendingTime = _pendingPosition = null;
+    _pendingMouse = false;
+  }
+
   void _open() {
     final host = widget.host;
     final newWindow = host.openInNewWindow;
     if (newWindow != null &&
+        _pendingMouse &&
         _pendingPosition != null &&
         isChatNewWindowClick()) {
-      _pendingTime = _pendingPosition = null;
+      _clearPending();
       newWindow();
       return;
     }
     if (!host.canonical) {
-      _pendingPosition = null;
+      _clearPending();
       host.open();
       return;
     }
@@ -95,8 +107,7 @@ class _ActivityRowActivationState extends State<ActivityRowActivation> {
     _clicks = repeat ? _clicks + 1 : 1;
     _lastTime = time;
     _lastPosition = position;
-    _pendingTime = null;
-    _pendingPosition = null;
+    _clearPending();
     host.activate(_clicks, cardHeight(context), pointer: pointer);
   }
 
@@ -110,8 +121,14 @@ class _ActivityRowActivationState extends State<ActivityRowActivation> {
       }
       _pendingTime = event.timeStamp;
       _pendingPosition = event.position;
+      _pendingMouse = event.kind == PointerDeviceKind.mouse;
     },
-    onPointerCancel: (_) => _pendingPosition = null,
+    // The row's tap, if this press was one, runs in this pointer-up's
+    // dispatch, after this listener; a press that opened nothing (dragged off
+    // the row, or Mark as Done's) is gone before any later key activates it.
+    // ignore: raft_lints/avoid_unreviewed_idle_work -- One microtask per pointer-up that only clears fields; it never re-arms.
+    onPointerUp: (_) => scheduleMicrotask(_clearPending),
+    onPointerCancel: (_) => _clearPending(),
     child: widget.builder(context, _open),
   );
 }

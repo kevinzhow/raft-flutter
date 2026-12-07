@@ -11,11 +11,13 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 
 import '../data/raft_location.dart';
+import '../data/raft_navigation_history.dart' show RaftNavigationKind;
 import '../data/workspace_controller.dart';
 import '../platform/app_services.dart';
 import '../platform/desktop_object_windows.dart';
 import 'chat_object_window.dart';
 import 'chat_object_window_flag.dart';
+import 'desktop_navigation_policy.dart' show desktopContentLocation;
 
 /// Web threadWindowKey.
 String threadObjectWindowKey(String parentChannelId, String parentMessageId) =>
@@ -87,16 +89,30 @@ Future<ObjectWindowOpenResult> openThreadObjectWindow(
   return result;
 }
 
+/// Web closeMatchingInAppThread: the thread beside a conversation closes
+/// (useThreadStore), and so does Activity's or Search's detail when it is
+/// that thread (useSearchContentStore slot kind thread), back to the list.
 void _closeMatchingSideThread(
   WorkspaceController w,
   String parentChannelId,
   String parentMessageId,
 ) {
-  final open = w.location.thread;
-  if (open?.channelId == parentChannelId &&
-      open?.itemId == parentMessageId &&
-      (w.location.route == RaftRoute.channel ||
-          w.location.route == RaftRoute.dm)) {
+  final here = w.location, open = here.thread;
+  if (open?.channelId != parentChannelId || open?.itemId != parentMessageId) {
+    return;
+  }
+  final list =
+      here.route == RaftRoute.activity || here.route == RaftRoute.search;
+  if (list && here.content?.kind == RaftContentKind.thread) {
+    w.navigation.navigate(
+      desktopContentLocation(here),
+      kind: RaftNavigationKind.replace,
+    );
+    w.closeThread(navigate: false);
+    w.notifyListeners();
+  } else if (list ||
+      here.route == RaftRoute.channel ||
+      here.route == RaftRoute.dm) {
     w.closeThread();
   }
 }
@@ -118,8 +134,8 @@ RaftAnchor? threadObjectOf(ObjectWindowRoute object) =>
 
 /// A thread window shows its own thread (a reply in it) and nothing else:
 /// not its conversation, another thread, a task (Web useOpenTask always opens
-/// tasks in the main window), an Artifact or other content slot, a profile or
-/// any other page.
+/// tasks in the main window), an Artifact or other content slot, a channel
+/// page, a profile or any other page.
 bool threadObjectWindowShows(ObjectWindowRoute object, RaftLocation next) {
   final thread = threadObjectOf(object);
   return thread != null &&
@@ -131,6 +147,7 @@ bool threadObjectWindowShows(ObjectWindowRoute object, RaftLocation next) {
       next.legacyTask == null &&
       next.query('artifact') == null &&
       next.content == null &&
+      next.channelPage == null &&
       next.profile == null;
 }
 
@@ -167,14 +184,13 @@ void bindThreadObjectWindowNavigation(
   WorkspaceController w,
   DesktopObjectWindow window,
 ) {
-  w.navigation.redirect ??= (next) {
-    if (threadObjectWindowShows(window.object, next)) return false;
-    navigateObjectWindowMain(
+  w.navigation.bindObjectWindow(
+    shows: (next) => threadObjectWindowShows(window.object, next),
+    showInMain: (next) => navigateObjectWindowMain(
       window,
       threadObjectWindowMainTarget(w, window.object, next),
-    );
-    return true;
-  };
+    ),
+  );
 }
 
 /// Web ThreadObjectWindows openInMain: the parent conversation with the
@@ -212,15 +228,17 @@ Uri threadObjectWindowParentLocation(
 
 /// Web canOpenActivityItemInNewWindow: a channel, DM or (not a task's)
 /// thread row.
-bool canOpenActivityRowInNewWindow(Map<String, dynamic> row) =>
-    switch (row['kind']) {
-      'channel' || 'dm' => row['channelId'] is String,
-      'thread' =>
-        row['conversationKind'] != 'task' &&
-            row['parentChannelId'] is String &&
-            row['parentMessageId'] is String,
-      _ => false,
-    };
+bool canOpenActivityRowInNewWindow(Map<String, dynamic> row) {
+  bool id(String key) => row[key] is String && (row[key] as String).isNotEmpty;
+  return switch (row['kind']) {
+    'channel' || 'dm' => id('channelId'),
+    'thread' =>
+      row['conversationKind'] != 'task' &&
+          id('parentChannelId') &&
+          id('parentMessageId'),
+    _ => false,
+  };
+}
 
 /// Web tryOpenActivityItemInWindow: a thread row in a thread window, focused
 /// on its first mention or first unread reply; a channel or DM row in a chat

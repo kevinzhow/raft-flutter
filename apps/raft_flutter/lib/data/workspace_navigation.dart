@@ -80,16 +80,37 @@ class WorkspaceNavigation {
 
   int reserve() => ++_revision;
 
-  /// A window that shows one object (desktop_object_windows.dart): given a
-  /// location this workspace was about to show, true when that location went
-  /// to the main window instead and this workspace stays where it is.
-  bool Function(RaftLocation next)? redirect;
+  bool Function(RaftLocation next)? _shows;
+  void Function(RaftLocation next)? _showInMain;
 
-  bool redirects(RaftLocation next) => redirect?.call(next) ?? false;
+  /// Makes this workspace a window that shows one object
+  /// (desktop_object_windows.dart): it shows the places [shows] accepts, and
+  /// every other place it was about to show goes to the main window
+  /// ([showInMain]) while this workspace stays where it is. Bound once.
+  void bindObjectWindow({
+    required bool Function(RaftLocation next) shows,
+    required void Function(RaftLocation next) showInMain,
+  }) {
+    if (_shows != null) return;
+    _shows = shows;
+    _showInMain = showInMain;
+  }
 
-  /// This workspace is an object window's ([redirect]): it keeps nothing of
-  /// the main window's beside its object (no beside memory, no web page).
-  bool get objectWindow => redirect != null;
+  /// [next] is a place this workspace shows: any place in the main window,
+  /// only its object's in an object window.
+  bool showsHere(RaftLocation next) => _shows?.call(next) ?? true;
+
+  /// True when [next] went to the main window instead ([bindObjectWindow]).
+  bool redirects(RaftLocation next) {
+    if (showsHere(next)) return false;
+    _showInMain?.call(next);
+    return true;
+  }
+
+  /// This workspace is an object window's ([bindObjectWindow]): it keeps
+  /// nothing of the main window's beside its object (no beside memory, no
+  /// web page).
+  bool get objectWindow => _shows != null;
 
   /// [redirects] for opening the conversation [channelId] (at [messageId],
   /// or its [thread] focused on [messageId]), asked before anything of it is
@@ -100,7 +121,7 @@ class WorkspaceNavigation {
     String? messageId,
     String? thread,
   }) =>
-      redirect != null &&
+      objectWindow &&
       redirects(switch (locationForSection(
         location.serverSlug,
         'chat',
@@ -372,8 +393,18 @@ class WorkspaceNavigation {
 
   bool forward() => visit(_index + 1);
 
+  /// Back or Forward may move to [index]: an entry other than the current
+  /// one, and a place this workspace shows ([showsHere]). An object window's
+  /// history keeps what came before its object (the server its start
+  /// selected); it never walks back out to it.
+  bool canVisit(int index) =>
+      index >= 0 &&
+      index < _entries.length &&
+      index != _index &&
+      showsHere(_entries[index]);
+
   bool visit(int index) {
-    if (index < 0 || index >= _entries.length || index == _index) return false;
+    if (!canVisit(index)) return false;
     final previous = _location;
     _index = index;
     _location = _entries[index];

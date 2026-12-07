@@ -4418,6 +4418,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       w,
       row,
       opener: FocusManager.instance.primaryFocus,
+      fallback: () => unawaited(openConversation(row, scope)),
     );
     await scopedMenu<void>(scope, at, (context) {
       void close() => closeOwnedDialog(context, scope);

@@ -9,6 +9,37 @@ void main() {
     return WorkspaceNavigation()..bind('alice/server/owner', current);
   }
 
+  test('Back and Forward reach every entry of the main window; an object window only the places it shows (review #834 B1)', () {
+    final main = navigation('/s/demo');
+    main.navigate(RaftLocation.parse('/s/demo/channel/c1'));
+    expect(main.objectWindow, isFalse);
+    expect(main.canVisit(0), isTrue);
+    expect(main.visit(0), isTrue);
+    expect(main.location.toString(), '/s/demo');
+    expect(main.forward(), isTrue);
+    expect(main.redirects(RaftLocation.parse('/s/demo/search')), isFalse);
+
+    final sent = <String>[];
+    final window = navigation('/s/demo');
+    window.navigate(RaftLocation.parse('/s/demo/channel/c1'));
+    window.bindObjectWindow(
+      shows: (next) => next.entityId == 'c1',
+      showInMain: (next) => sent.add('$next'),
+    );
+    expect(window.objectWindow, isTrue);
+    window.navigate(RaftLocation.parse('/s/demo/channel/c1?thread=c1:m1'));
+    expect(window.index, 2);
+    expect(window.canVisit(1), isTrue);
+    expect(window.canVisit(0), isFalse, reason: 'its start, not its place');
+    expect(window.visit(1), isTrue);
+    expect(window.visit(0), isFalse);
+    expect(window.location.toString(), '/s/demo/channel/c1');
+    expect(window.index, 1);
+    window.navigate(RaftLocation.parse('/s/demo/search'));
+    expect(sent, ['/s/demo/search']);
+    expect(window.location.toString(), '/s/demo/channel/c1');
+  });
+
   test('Activity preview is one URI; selected data never changes master', () {
     final n = navigation('/s/demo/activity');
     n.navigate(
