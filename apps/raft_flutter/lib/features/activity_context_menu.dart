@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'chat_object_window.dart' show chatNewWindowShortcutHint;
+
 /// Web inboxContextMenuPosition.ts places the popup using these dimensions
 /// before the recipe's minimum width and its action rows determine the size.
 const activityContextMenuPlacement = Size(184, 96);
@@ -17,6 +19,9 @@ enum ActivityContextAction {
   /// only the swipe's Mute has one).
   mute,
   unmute,
+
+  /// Open in new window: the row's chat or thread window.
+  openInNewWindow,
 }
 
 /// Web `canToggleActivityRowRead`: every row but an unfollowed thread's (it no
@@ -45,7 +50,9 @@ bool canToggleActivityMute(RaftChannel? channel) {
 /// Every row has Done. A channel, or a DM with an App bot, offers Mute
 /// Activity / Unmute Activity when [muteChannel] (the row's stored channel)
 /// can be muted. An unfollowed thread offers Follow without a read toggle; an
-/// object row only "Mark as read", and only while unread.
+/// object row only "Mark as read", and only while unread. With [newWindow]
+/// (object windows on, a row that opens in one) the last group is Open in new
+/// window.
 Widget buildActivityContextMenu(
   BuildContext context,
   Map<String, dynamic> row, {
@@ -53,6 +60,7 @@ Widget buildActivityContextMenu(
   required ValueChanged<ActivityContextAction> onAction,
   bool? unread,
   RaftChannel? muteChannel,
+  bool newWindow = false,
 }) {
   final thread = row['kind'] == 'thread';
   final following = row['isFollowing'] != false;
@@ -116,6 +124,17 @@ Widget buildActivityContextMenu(
             ),
           ),
       ],
+      // Web InboxContextMenu: its own group, last, with the click's hint.
+      if (newWindow)
+        [
+          RaftMessageContextMenuItem(
+            label: raftText(context, 'Open in new window'),
+            icon: raftMessageMenuIcon(RaftGlyph.externalLink),
+            key: const ValueKey('activity-menu-open-in-new-window'),
+            hint: chatNewWindowShortcutHint(context),
+            onPressed: () => onAction(ActivityContextAction.openInNewWindow),
+          ),
+        ],
     ],
   );
 }

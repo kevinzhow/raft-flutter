@@ -24,6 +24,7 @@ class ActivityRowHost {
     this.located = false,
     this.phoneTouch,
     this.onOpenObject,
+    this.openInNewWindow,
     this.onLongPress,
     this.onSecondaryTap,
     // The card layout is gone: these four stay for call sites that still pass
@@ -65,6 +66,11 @@ class ActivityRowHost {
   /// opens it like any row, through [open].
   final ValueChanged<Map<String, dynamic>>? onOpenObject;
   final void Function(int detail, double? height, {bool pointer}) activate;
+
+  /// Web tryActivateInNewWindow: a mouse Cmd/Ctrl-click opens the row in a
+  /// chat or thread window instead; null where it can't
+  /// (thread_object_window.dart).
+  final VoidCallback? openInNewWindow;
 
   /// The row menu at a global position: right click and press-and-hold.
   final ValueChanged<Offset> menu;

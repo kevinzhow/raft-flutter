@@ -52,13 +52,26 @@ String chatWindowTitle(String conversation, String serverName) {
   return server.isEmpty ? conversation : '$conversation · $server';
 }
 
+/// Fixed copy in a title: [source] with its `{name}` values, untranslated.
+String englishTitleText(
+  String source, [
+  Map<String, Object?> values = const {},
+]) => source.replaceAllMapped(
+  RegExp(r'\{([a-zA-Z0-9_]+)\}'),
+  (m) => values.containsKey(m[1]) ? '${values[m[1]] ?? ''}' : m[0]!,
+);
+
 /// The window title for the workspace's accepted location, as the Web
 /// ServerResolver computes it from the route, the open thread and the channel
 /// lists. [appWindowTitle] while no workspace is open. A chat window
-/// ([object]) is titled by its conversation once that is known.
+/// ([object]) is titled by its conversation once that is known, a thread
+/// window by its thread's place (Web ThreadObjectWindows: "Thread in
+/// {place}", "Thread" while the place is unknown). [text] localizes that copy.
 String workspaceWindowTitle(
   WorkspaceController? w, {
   ObjectWindowRoute? object,
+  String Function(String source, [Map<String, Object?> values]) text =
+      englishTitleText,
 }) {
   final server = w?.server;
   final slug = server?.string('slug') ?? '';
@@ -71,18 +84,34 @@ String workspaceWindowTitle(
     return windowTitleChannelLabel(channel);
   }
 
-  if (object?.kind == ObjectWindowKind.chat) {
+  // An object window's place (Web ChatObjectWindows, ThreadObjectWindows):
+  // a Lounge under its agent's name, else as the document title has it.
+  String? place(String? id) {
+    if (id == null) return null;
     final channel =
-        conversations.where((c) => c.id == object!.key).firstOrNull ??
-        (w.channel?.id == object!.key ? w.channel : null);
-    // A Lounge is named after its agent (Web useLoungeTitle), never by its
-    // `<agent>-lounge` channel name.
-    final conversation = isLoungeChannel(channel)
-        ? "${loungeAgentName(w, channel!)}'s Lounge"
-        : windowTitleChannelLabel(channel);
+        conversations.where((c) => c.id == id).firstOrNull ??
+        (w.channel?.id == id ? w.channel : null);
+    if (channel != null && isLoungeChannel(channel)) {
+      return text("{name}'s Lounge", {'name': loungeAgentName(w, channel)});
+    }
+    return windowTitleChannelLabel(channel);
+  }
+
+  if (object?.kind == ObjectWindowKind.chat) {
+    final conversation = place(object!.key);
     if (conversation != null) {
       return chatWindowTitle(conversation, server.string('name'));
     }
+  }
+
+  if (object?.kind == ObjectWindowKind.thread) {
+    final parent = place(RaftAnchor.parse(object!.key)?.channelId);
+    return chatWindowTitle(
+      parent == null
+          ? text('Thread')
+          : text('Thread in {place}', {'place': parent}),
+      server.string('name'),
+    );
   }
 
   final inConversation = {

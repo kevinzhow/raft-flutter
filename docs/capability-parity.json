@@ -10972,7 +10972,7 @@
    "gate": "",
    "flutterEntry": "",
    "flutterRefs": [],
-   "justification": "Standalone task/thread pop-out windows are not exposed. Native server windows retain their own navigation, while task open state within each window uses the existing route query.",
+   "justification": "Web 1.45 removed this route (components/window/ThreadWindowRoute.tsx is gone). Its desktop thread object windows (features/objectWindows/threadWindowOpening.ts canOpenActivityItemInNewWindow, isTaskConversationItem) do not open task threads, and neither do Flutter's (apps/raft_flutter/lib/features/thread_object_window.dart, W45-09-11). A task stays in the window that opened it, by the route query.",
    "impact": "",
    "size": ""
   },
@@ -16994,7 +16994,7 @@
    "webEntry": "packages/web/src/utils/openPanelInNewTab.ts buildThreadWindowUrl; packages/web/src/components/window/ThreadWindowRoute.tsx; route kept in packages/web/src/App.tsx ServerResolver but 'open in new tab' entry points were removed 2026-09-10 (no UI imports the builders)",
    "gate": "",
    "flutterEntry": "",
-   "justification": "Browser tab mechanics with no UI entry point on Web today; Flutter has no multi-window concept. Message permalinks are still copyable (messages area).",
+   "justification": "Browser tab mechanics: Web 1.45 removed utils/openPanelInNewTab.ts and the thread-window route. Its desktop app opens a thread in a thread object window instead (features/objectWindows/threadWindowOpening.ts); Flutter does the same on desktop with chat_object_window_v0 (apps/raft_flutter/lib/features/thread_object_window.dart, W45-09-11). Message permalinks are still copyable (messages area).",
    "impact": "",
    "size": "",
    "flutterRefs": []
@@ -17565,7 +17565,7 @@
    "webEntry": "packages/web/src/App.tsx ServerResolver thread-window branch + packages/web/src/components/window/ThreadWindowRoute.tsx (kept route, no UI entry since 2026-09-10)",
    "gate": "",
    "flutterEntry": "",
-   "justification": "Browser-window mechanic with no remaining Web UI entry; Flutter has no equivalent surface.",
+   "justification": "Web 1.45 removed this browser route (App.tsx has no thread-window branch, components/window/ is gone). The desktop thread window that replaced it (features/objectWindows/ThreadObjectWindows.tsx) has a Flutter equivalent: thread object windows (apps/raft_flutter/lib/features/thread_object_window.dart, W45-09-11), behind chat_object_window_v0.",
    "impact": "",
    "size": "",
    "flutterRefs": []

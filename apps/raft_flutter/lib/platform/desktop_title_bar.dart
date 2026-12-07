@@ -500,6 +500,8 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
             DesktopObjectWindow(:final object) => object,
             _ => null,
           },
+          text: (source, [values = const {}]) =>
+              raftFormat(context, source, values),
         ),
       ),
     );

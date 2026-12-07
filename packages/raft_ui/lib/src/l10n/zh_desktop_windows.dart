@@ -19,4 +19,6 @@ const Map<String, String> zhCatalogDesktopWindows = {
   'You can open up to {max} windows at once': '最多同时打开 {max} 个窗口',
   '⌘ Click': '⌘ 点击',
   'Ctrl+Click': 'Ctrl+点击',
+  // Web zh-cn objectWindow.thread.frameTitle (thread object windows).
+  'Thread in {place}': '{place} 里的消息列',
 };

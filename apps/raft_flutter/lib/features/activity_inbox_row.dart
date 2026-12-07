@@ -14,6 +14,7 @@ import 'activity_row_label.dart';
 import 'activity_row_time.dart';
 import 'agent_avatar_projection.dart';
 import 'agent_lounge.dart' show loungeAgentName;
+import 'chat_object_window.dart' show isChatNewWindowClick;
 import 'public_page_live.dart';
 import 'sender_avatar_projection.dart';
 import 'sidebar_projection.dart' show sidebarExternalSectionChannel;
@@ -66,6 +67,14 @@ class _ActivityRowActivationState extends State<ActivityRowActivation> {
 
   void _open() {
     final host = widget.host;
+    final newWindow = host.openInNewWindow;
+    if (newWindow != null &&
+        _pendingPosition != null &&
+        isChatNewWindowClick()) {
+      _pendingTime = _pendingPosition = null;
+      newWindow();
+      return;
+    }
     if (!host.canonical) {
       _pendingPosition = null;
       host.open();

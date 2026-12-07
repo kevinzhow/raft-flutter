@@ -121,8 +121,9 @@ import 'channel_side_cards.dart'
     show channelSideListener, channelSideToggles, ChannelSideCards;
 import 'workspace_dm_header.dart';
 import 'chat_object_window.dart';
+import 'thread_object_window.dart';
 import '../platform/desktop_object_windows.dart'
-    show DesktopObjectWindow, ObjectWindowOpenResult;
+    show DesktopObjectWindow, ObjectWindowKind, ObjectWindowOpenResult;
 import 'chat_object_window_flag.dart' show chatObjectWindowsAvailable;
 import 'workspace_view_sidebar_menus.dart';
 import 'management_support.dart' show managementLaunch;
@@ -414,11 +415,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
   ]);
   String? mobileRouteAuthority;
 
-  /// Beside memory works in the wide layout class of the main window; a
-  /// chat window neither restores nor writes it (Web useBesideMemory lives
-  /// in MainLayout only).
+  /// Beside memory works in the wide layout class of the main window; an
+  /// object window (chat or thread) neither restores nor writes it (Web
+  /// useBesideMemory lives in MainLayout only).
   bool get besideMemoryWide =>
-      chatWindow == null && raftLayoutClassOf(context) == RaftLayoutClass.wide;
+      objectWindow == null &&
+      raftLayoutClassOf(context) == RaftLayoutClass.wide;
 
   @override
   void didChangeDependencies() {
@@ -690,11 +692,18 @@ class _WorkspaceViewState extends State<WorkspaceView>
   bool get wide => !RaftAdaptiveWorkspace.compactOf(context);
 
   bool get showWorkspaceTopBar =>
-      chatWindow == null && WorkspaceHostScope.showsTopBar(context);
+      objectWindow == null && WorkspaceHostScope.showsTopBar(context);
 
-  /// This engine is a chat window (chat_object_window.dart): its one
-  /// conversation, with no sidebar, rail or top bar.
+  /// This engine is an object window: its one object, with no sidebar, rail
+  /// or top bar.
+  DesktopObjectWindow? get objectWindow => objectWindowOf(context);
+
+  /// A chat window (chat_object_window.dart): its one conversation.
   DesktopObjectWindow? get chatWindow => chatObjectWindowOf(context);
+
+  /// A thread window (thread_object_window.dart): its one thread, filling
+  /// the window.
+  DesktopObjectWindow? get threadWindow => threadObjectWindowOf(context);
 
   Widget workspaceTopBar() => WorkspaceBrowserHeader(
     searchKey: quickSwitcher.searchKey,
@@ -1359,6 +1368,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
       desktopNavigation.bind(desktopAuthority);
       if (chatWindow case final window?) {
         bindChatObjectWindowNavigation(w, window);
+      } else if (threadWindow case final window?) {
+        bindThreadObjectWindowNavigation(w, window);
       } else {
         // Asks for chat_object_window_v0 before a Cmd/Ctrl-click needs it.
         chatObjectWindowsAvailable(
@@ -1401,6 +1412,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
         target: desktopNavigation.target?.kind,
       );
       final thread = access == null && sidePanels.thread;
+      // A thread window shows its thread alone (thread_object_window.dart).
+      final threadOnly = thread && threadWindow != null;
       final rackProfile = wide && route == 'computers' && sidePanels.profile;
       final profile = sidePanels.profile && !rackProfile
           ? profileSidePanel(location.profile!, page: !wide)
@@ -1832,6 +1845,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
                         if (!railShown)
                           RaftMobileRootHeader(title: 'Computers'),
                       ] else if (!wide &&
+                          // A narrow thread window's header is its thread's,
+                          // without Back (Web ChatPanel inWindow).
+                          (threadWindow == null || thread) &&
                           location.route != RaftRoute.computer &&
                           location.profile == null &&
                           (thread ||
@@ -1858,13 +1874,15 @@ class _WorkspaceViewState extends State<WorkspaceView>
                           onDismiss: w.closeProfile,
                           child: RaftAdaptiveWorkspace(
                             key: ValueKey('adaptive-workspace-$authority'),
-                            sideRow: thread && plannedProfile
+                            sideRow: thread && plannedProfile && !threadOnly
                                 ? channelSideRow(w, profile: profile != null)
                                 : null,
+                            threadOnly: threadOnly,
                             // Focus mode may hide the channel only beside its own
                             // thread on a chat route (Web canToggleChannel).
                             focusScope:
                                 thread &&
+                                    !threadOnly &&
                                     profile == null &&
                                     (route == 'chat' || route == 'home') &&
                                     (w.messageDomain.threadParentChannelId ==
@@ -1898,16 +1916,16 @@ class _WorkspaceViewState extends State<WorkspaceView>
                             onProfileWidthChanged: profilePanelWidth.save,
                             profileResizeLabel: tr('Resize profile'),
                             sidebarVisible:
-                                chatWindow == null &&
+                                objectWindow == null &&
                                 DesktopNavigationPolicy.forSection(route)
                                     .usesConversationSidebar,
-                            railVisible: chatWindow == null,
+                            railVisible: objectWindow == null,
                             // Phones mount neither; only desktop widths consume them.
-                            sidebar: wide && chatWindow == null
+                            sidebar: wide && objectWindow == null
                                 ? sidebar()
                                 : const SizedBox.shrink(),
                             navigationOnRight: navigationOnRight,
-                            rail: wide && chatWindow == null
+                            rail: wide && objectWindow == null
                                 ? RailGestureExclusion(
                                     itemArea: railItemArea,
                                     // A rail on the right edge is kept clear of
@@ -1920,7 +1938,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                                 t.option('mobileNav.style', or: 'docked') ==
                                 'floatingCapsule',
                             mobileNavigationClearance: raftTabBarClearance(),
-                            mobileRail: railShown && chatWindow == null
+                            mobileRail: railShown && objectWindow == null
                                 ? RailGestureExclusion(
                                     itemArea: railItemArea,
                                     // Back swipes start at both window edges;
@@ -1934,7 +1952,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                             // A retained page can lay out during a push/pop;
                             // keep its selection on the captured page location.
                             mobileNavigation:
-                                railNavigation || chatWindow != null
+                                railNavigation || objectWindow != null
                                 ? null
                                 : rootTab == null || w.server == null
                                 ? null
@@ -2100,7 +2118,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
         // RightPanel handles content routes before its workspace guard.
         presented: true,
         leadingOnRight: navigationOnRight,
-        leadingExtent: wide && chatWindow == null
+        leadingExtent: wide && objectWindow == null
             ? RaftLayoutMetrics.railWidth(
                     t,
                     MediaQuery.sizeOf(context).height,
@@ -2177,17 +2195,79 @@ class _WorkspaceViewState extends State<WorkspaceView>
     takeFocus: takeFocus,
   );
 
-  Widget sourceThreadHeader({bool mobile = false, VoidCallback? onClose}) =>
-      WorkspaceThreadHeader(
-        controller: w,
-        viewport: threadViewport,
-        mobile: mobile,
-        selectionActive: threadSelection.active,
-        onClose: onClose ?? (mobile ? dismissPanel : closeThreadPanel),
+  Widget sourceThreadHeader({bool mobile = false, VoidCallback? onClose}) {
+    final close = onClose ?? (mobile ? dismissPanel : closeThreadPanel);
+    return WorkspaceThreadHeader(
+      controller: w,
+      viewport: threadViewport,
+      mobile: mobile,
+      selectionActive: threadSelection.active,
+      onClose: close,
+      inWindow: threadWindowChrome(),
+      onOpenInNewWindow: !mobile && wide && threadPopOutAvailable
+          ? () => unawaited(popOutThread(close))
+          : null,
+    );
+  }
+
+  /// Web canPopOutThread: object windows on, a message's thread beside its
+  /// list or conversation (not a task's, not on a phone).
+  bool get threadPopOutAvailable =>
+      w.threadIdentity?.taskId == null &&
+      w.threadIdentity != null &&
+      chatObjectWindowsAvailable(
+        AppServicesScope.maybeReadOf(context)?.desktopWindows,
+        w,
       );
+
+  /// Web handlePopOutThread: the open thread in a thread window; once it
+  /// shows there, [close] closes it here.
+  Future<void> popOutThread(VoidCallback close) async {
+    final identity = w.threadIdentity;
+    if (identity == null) return;
+    final result = await openThreadObjectWindow(
+      context,
+      w,
+      parentChannelId: identity.parentChannelId,
+      parentMessageId: identity.parentMessageId,
+      focusedMessageId: w.location.threadFocusedMessageId,
+      opener: FocusManager.instance.primaryFocus,
+    );
+    final still = w.threadIdentity;
+    if (mounted &&
+        (result == ObjectWindowOpenResult.opened ||
+            result == ObjectWindowOpenResult.raised) &&
+        still?.parentChannelId == identity.parentChannelId &&
+        still?.parentMessageId == identity.parentMessageId) {
+      close();
+    }
+  }
+
+  /// A thread window's header chrome: Open in main window and View in
+  /// channel both go to the main window. Null elsewhere.
+  ThreadWindowChrome? threadWindowChrome() {
+    final window = threadWindow;
+    if (window == null) return null;
+    return ThreadWindowChrome(
+      onOpenInMain: () => unawaited(
+        openObjectWindowInMain(
+          context,
+          window,
+          threadObjectWindowMainLocation(w, window.object),
+        ),
+      ),
+      onViewInChannel: () => navigateObjectWindowMain(
+        window,
+        threadObjectWindowParentLocation(w, window.object),
+      ),
+    );
+  }
 
   void closeThreadPanel() {
     if (threadSelection.dismiss()) return;
+    // A thread window is its thread: nothing closes it here (Web
+    // disableEscapeClose and no Close in a window).
+    if (threadWindow != null) return;
     // Source side-thread Close replaces its slot; it does not consume Back.
     // Activity/Search content slots supply their own explicit close callback.
     w.closeThread();
@@ -2490,7 +2570,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
 
   void openSearchShortcut() {
     if (!w.canVisitSection('search')) return;
-    // A chat window's Cmd/Ctrl+K acts on the main window (Web dispatcher
+    // An object window's Cmd/Ctrl+K acts on the main window (Web dispatcher
     // global commands).
     if (w.navigation.redirects(searchLocation())) return;
     // Source routeGlobalSearchShortcut: the Search page is already showing, so
@@ -3175,11 +3255,11 @@ class _WorkspaceViewState extends State<WorkspaceView>
     onInvite: () => unawaited(inviteFromServerMenu(scope)),
   );
 
-  /// A narrow conversation's Back. A chat window has none (Web ChatPanel
-  /// `onMobileBack={inWindow ? undefined : ...}`): its conversation is all
-  /// it shows. Only a selection there still has its Exit Selection.
+  /// A narrow conversation's Back. An object window has none (Web ChatPanel
+  /// `onMobileBack={inWindow ? undefined : ...}`): its place is all it
+  /// shows. Only a selection there still has its Exit Selection.
   VoidCallback? get mobileDetailBack =>
-      chatWindow == null || mainSelection.active ? dismissPanel : null;
+      objectWindow == null || mainSelection.active ? dismissPanel : null;
 
   Widget channelHeader({bool mobile = false}) => NativeChannelWorkingAgents(
     controller: w,

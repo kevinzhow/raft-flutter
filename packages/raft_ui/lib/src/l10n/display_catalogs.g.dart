@@ -5223,6 +5223,7 @@ const displayCatalog = <String, List<String?>>{
   "Thread in #{0}": ["Hilo en #{0}", "Thread em #{0}", "Ветка в канале #{0}", "#{0}의 스레드", "#{0} のスレッド", "#{0} 中的討論串"],
   "Thread in DM": ["Hilo en MD", "Thread em mensagem direta", "Ветка в личном чате", "DM의 스레드", "DM のスレッド", "私訊中的討論串"],
   "Thread in {conversation}": ["Hilo en {conversation}", "Thread em {conversation}", "Ветка в {conversation}", "{conversation}의 스레드", "{conversation} のスレッド", "{conversation} 中的討論串"],
+  "Thread in {place}": ["Hilo en {place}", "Thread em {place}", "Ветка в {place}", "{place}의 스레드", "{place} のスレッド", "{place} 中的討論串"],
   "Thread is no longer in Activity": ["El hilo ya no está en Actividad", "A thread não está mais em Atividade", "Этой ветки больше нет в разделе «Активность»", "이 스레드는 더 이상 활동에 없어요", "このスレッドはアクティビティに表示されなくなりました", "此討論串已不在動態中"],
   "Thread timeline": ["Cronología del hilo", "Linha do tempo da thread", "Хронология ветки", "스레드 타임라인", "スレッドのタイムライン", "討論串時間軸"],
   "Thread": ["Hilo", "Thread", "Ветка", "스레드", "スレッド", "討論串"],

@@ -45,13 +45,31 @@ Uri chatObjectLocation(WorkspaceController w, RaftChannel c) => RaftLocation.at(
 ).uri;
 
 /// Web tryOpenChatInWindow + warnIfObjectWindowLimitReached: opens [c] in a
-/// window of its own, or raises the one it has. Past [maxObjectWindows] a
-/// toast says so. [ObjectWindowOpenResult.disabled] without object windows
-/// here (a child window, the flag off, signed out).
+/// window of its own, or raises the one it has.
 Future<ObjectWindowOpenResult> openChatObjectWindow(
   BuildContext context,
   WorkspaceController w,
   RaftChannel c, {
+  FocusNode? opener,
+}) => openObjectWindow(
+  context,
+  w,
+  kind: ObjectWindowKind.chat,
+  key: c.id,
+  location: chatObjectLocation(w, c),
+  opener: opener,
+);
+
+/// Opens the object [kind]/[key] of [w]'s server at [location] in a window of
+/// its own, or raises the one it has. Past [maxObjectWindows] a toast says so
+/// (Web warnIfObjectWindowLimitReached). [ObjectWindowOpenResult.disabled]
+/// without object windows here (a child window, the flag off, signed out).
+Future<ObjectWindowOpenResult> openObjectWindow(
+  BuildContext context,
+  WorkspaceController w, {
+  required ObjectWindowKind kind,
+  required String key,
+  required Uri location,
   FocusNode? opener,
 }) async {
   final windows = AppServicesScope.maybeReadOf(context)?.desktopWindows;
@@ -70,9 +88,9 @@ Future<ObjectWindowOpenResult> openChatObjectWindow(
     ObjectWindowRequest(
       serverId: server.id,
       slug: server.string('slug'),
-      kind: ObjectWindowKind.chat,
-      key: c.id,
-      location: chatObjectLocation(w, c),
+      kind: kind,
+      key: key,
+      location: location,
       opener: opener,
     ),
   );
@@ -82,13 +100,19 @@ Future<ObjectWindowOpenResult> openChatObjectWindow(
   return result;
 }
 
+/// The object window this engine is; null in the main window or a server
+/// window.
+DesktopObjectWindow? objectWindowOf(BuildContext context) =>
+    switch (AppServicesScope.maybeReadOf(context)?.desktopWindows) {
+      final DesktopObjectWindow window => window,
+      _ => null,
+    };
+
 /// The chat window this engine is; null in the main window, a server window
 /// or another kind of object window.
 DesktopObjectWindow? chatObjectWindowOf(BuildContext context) =>
-    switch (AppServicesScope.maybeReadOf(context)?.desktopWindows) {
-      final DesktopObjectWindow window
-          when window.object.kind == ObjectWindowKind.chat =>
-        window,
+    switch (objectWindowOf(context)) {
+      final window? when window.object.kind == ObjectWindowKind.chat => window,
       _ => null,
     };
 
@@ -143,13 +167,7 @@ void bindChatObjectWindowNavigation(
 ) {
   w.navigation.redirect ??= (next) {
     if (chatObjectWindowShows(window.object, next)) return false;
-    unawaited(
-      window
-          .navigateMain(chatObjectWindowMainTarget(w, next))
-          .catchError(
-            (Object e) => logUserError(e, where: 'object window navigation'),
-          ),
-    );
+    navigateObjectWindowMain(window, chatObjectWindowMainTarget(w, next));
     return true;
   };
 }
@@ -189,6 +207,15 @@ Future<void> showObjectWindowLocation(
   }
 }
 
+/// The path of [object]'s place under the slug its server has now (a
+/// rename since the window opened).
+String objectWindowPath(WorkspaceController w, ObjectWindowRoute object) {
+  final path = [...object.location.pathSegments];
+  final slug = w.server?.string('slug') ?? '';
+  if (path.length > 1 && slug.isNotEmpty) path[1] = slug;
+  return Uri(pathSegments: ['', ...path]).path;
+}
+
 /// Web ChatObjectWindows openInMain: the conversation, with the thread open
 /// here (and the reply focused in it).
 Uri chatObjectWindowMainLocation(
@@ -197,11 +224,7 @@ Uri chatObjectWindowMainLocation(
 ) {
   final here = w.location;
   if (!chatObjectWindowShows(object, here)) {
-    // Under the slug its server has now (a rename since it opened).
-    final path = [...object.location.pathSegments];
-    final slug = w.server?.string('slug') ?? '';
-    if (path.length > 1 && slug.isNotEmpty) path[1] = slug;
-    return Uri(pathSegments: ['', ...path]);
+    return Uri(path: objectWindowPath(w, object));
   }
   final thread = here.thread, focused = here.threadFocusedMessageId;
   return Uri(
@@ -225,20 +248,41 @@ List<Widget> chatObjectWindowHeaderActions(
       key: const Key('chat-window-open-in-main'),
       glyph: RaftGlyph.panelsTopLeft,
       tooltip: raftText(context, 'Open in main window'),
-      onPressed: () async {
-        try {
-          await window.openInMain(
-            chatObjectWindowMainLocation(w, window.object),
-          );
-        } catch (e) {
-          if (context.mounted) {
-            showRaftToast(
-              context,
-              userErrorText(e, where: 'open object window in main'),
-            );
-          }
-        }
-      },
+      onPressed: () => openObjectWindowInMain(
+        context,
+        window,
+        chatObjectWindowMainLocation(w, window.object),
+      ),
     ),
   ];
 }
+
+/// Web openObjectWindowInMain: the main window shows [location] and this
+/// window closes; a failure says so here.
+Future<void> openObjectWindowInMain(
+  BuildContext context,
+  DesktopObjectWindow window,
+  Uri location,
+) async {
+  try {
+    await window.openInMain(location);
+  } catch (e) {
+    if (context.mounted) {
+      showRaftToast(
+        context,
+        userErrorText(e, where: 'open object window in main'),
+      );
+    }
+  }
+}
+
+/// Web ObjectWindowsHost navigation intent: a link in an object window shows
+/// [location] in the main window, which comes forward; this window stays.
+void navigateObjectWindowMain(DesktopObjectWindow window, Uri location) =>
+    unawaited(
+      window
+          .navigateMain(location)
+          .catchError(
+            (Object e) => logUserError(e, where: 'object window navigation'),
+          ),
+    );

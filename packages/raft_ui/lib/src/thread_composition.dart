@@ -127,6 +127,7 @@ class RaftThreadHeader extends StatelessWidget {
     this.closeKey,
     this.jumpKey,
     this.interactiveTitle = true,
+    this.parentShown = true,
   });
   final RaftThreadPresentation presentation;
   final String threadLabel, jumpLabel, backLabel, closeLabel;
@@ -150,6 +151,10 @@ class RaftThreadHeader extends StatelessWidget {
 
   /// Source pending channel resolution has a plain PanelHeader title.
   final bool interactiveTitle;
+
+  /// False in a thread window (Web ThreadPanelHeader `inWindow`): its frame
+  /// names the place, so the meta line is the reply count alone.
+  final bool parentShown;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +207,17 @@ class RaftThreadHeader extends StatelessWidget {
         : Semantics(header: true, child: Text(threadLabel, style: titleStyle));
     final count = replyCountLabel;
     final label = parentLabel;
-    final meta = label == null
+    final meta = !parentShown
+        ? count == null
+              ? null
+              : Text(
+                  count,
+                  key: const Key('thread-header-reply-count'),
+                  style: metaStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                )
+        : label == null
         ? null
         : LayoutBuilder(
             builder: (context, bounds) => Row(

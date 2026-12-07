@@ -62,6 +62,7 @@ class RaftAdaptiveWorkspace extends StatefulWidget {
     this.navigationOnRight = false,
     this.focusScope,
     this.sideRow,
+    this.threadOnly = false,
   });
   final Widget content, sidebar, rail;
 
@@ -89,6 +90,11 @@ class RaftAdaptiveWorkspace extends StatefulWidget {
   /// applying it). The hidden conversation stays mounted but is not presented,
   /// so nothing reads it meanwhile.
   final String? focusScope;
+
+  /// The thread is all there is to show (a desktop window of its own, Web
+  /// ThreadObjectWindows): it fills the row as in focus mode, for good, with
+  /// no choice offered. The conversation stays mounted, never presented.
+  final bool threadOnly;
 
   /// The desktop layout puts its navigation column (rail and sidebar, one
   /// unit) on the physical right edge, and the resizable sidebar's handle,
@@ -274,8 +280,7 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
   /// Focus mode is in effect: a side thread, no profile panel beside it.
   bool focusedThread(bool split) =>
       split &&
-      focusMode &&
-      widget.focusScope != null &&
+      (widget.threadOnly || focusMode && widget.focusScope != null) &&
       widget.thread != null &&
       widget.profile == null;
 
