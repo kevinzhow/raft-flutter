@@ -131,8 +131,9 @@ const closeScanExempt = <String, String>{
   'lib/features/rail_place_drag.dart':
       "the rail place drag's OverlayPortal only paints the lifted copy of the "
       'held place and its refusal chip while a pointer or the keyboard holds '
-      'a place; it takes no pointer, and letting go, Escape or another server '
-      'on screen ends it, so it is not a closable layer',
+      'a place; it takes no pointer, and letting go, Escape, Back, another '
+      'server on screen or the rail going away ends it, so it is not a '
+      'closable layer',
   '../../packages/raft_ui/lib/src/large_content_viewer.dart':
       'Large Content Viewer overlay only lives while a finger is held on a '
       'bounded chrome item and goes away when it lifts; it is not a closable '
