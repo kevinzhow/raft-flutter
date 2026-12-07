@@ -653,6 +653,56 @@ void main() {
   );
 
   testWidgets(
+    'an HTTP-only read receipt also clears the Activity seed used by live messages',
+    (tester) async {
+      final scene = await _mount(tester, kind: 'channel', initialUnread: 2);
+      try {
+        await scene.toggle(tester);
+        scene.readAck.complete(scene.readAnswer(0, 5, 2));
+        await tester.pumpAndSettle();
+        scene.expectCount(tester, 0);
+        expect(
+          scene.w.readState.state('s1', 'alice', scene.id)?['maxReadSeq'],
+          5,
+        );
+
+        scene.client.emit('message:new', {
+          'id': 'm6',
+          'serverId': 's1',
+          'channelId': scene.id,
+          'seq': 6,
+          'senderId': 'bob',
+          'senderType': 'user',
+          'senderName': 'Bob',
+          'content': 'A new message',
+          'createdAt': '2026-10-10T01:00:01Z',
+        });
+        await tester.pump();
+        final Map row = scene.page.rows.single;
+        expect(row['unreadCount'], 1);
+        expect(row['firstUnreadMessageId'], 'm6');
+
+        scene.served = {
+          ...scene.served,
+          'lastMessageId': 'm6',
+          'latestActivitySeq': '6',
+          'readState': {
+            'kind': 'present',
+            'maxReadSeq': '5',
+            'readStateVersion': 2,
+            'latestActivity': {'messageId': 'm6', 'seq': '6'},
+          },
+          'unreadCount': 1,
+        };
+        await scene.reload(tester);
+        scene.expectCount(tester, 1);
+      } finally {
+        await scene.close(tester);
+      }
+    },
+  );
+
+  testWidgets(
     'a newer canonical unread version and a later read intent outrank older ledger facts',
     (tester) async {
       final scene = await _mount(tester);
