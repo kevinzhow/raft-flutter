@@ -1167,13 +1167,14 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     }
     if (window == null || seed == null) return changed;
     // A local read can already be reflected in _rows while the retained first
-    // page still has the old unread count. Project that page independently.
+    // page still has the old unread count. Use the ledger for seed-only updates.
     var seedChanged = false;
     final seedRows = <Map<String, dynamic>>[];
     for (final row in seed) {
       final projected = _projectWindowRow(
         row,
         retained: retained[activityScopeId(row)],
+        projectInboxFrontier: changed,
       );
       seedChanged = seedChanged || !identical(projected, row);
       seedRows.add(projected);
@@ -1188,9 +1189,12 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   Map<String, dynamic> _projectWindowRow(
     Map<String, dynamic> row, {
     Map<String, dynamic>? retained,
+    bool projectInboxFrontier = true,
   }) {
     if (row['kind'] == 'mention_action') return row;
-    final projected = _projectReadState(row, retained: retained);
+    final projected = projectInboxFrontier
+        ? _projectReadState(row, retained: retained)
+        : row;
     final id = row['kind'] == 'thread'
         ? row['threadChannelId']
         : row['channelId'];
