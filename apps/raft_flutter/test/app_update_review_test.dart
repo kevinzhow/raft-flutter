@@ -189,6 +189,29 @@ Finder _address(String url) => find.byWidgetPredicate(
   (widget) => widget is RaftCopyableCode && widget.command == url,
 );
 
+/// An installation whose update changes only what the arguments name, so the
+/// banner's sentence names only those kinds.
+Map<String, Object?> _changes({
+  List<String> addedScopes = const [],
+  List<String> droppedScopes = const [],
+  List<String> addedGroups = const [],
+  bool text = false,
+  bool endpoint = false,
+}) => {
+  'approval_required': true,
+  'requested_scopes': ['openid', ...addedScopes],
+  'approved_scopes': ['openid', ...droppedScopes],
+  'requested_groups': ['server', ...addedGroups],
+  'approved_groups': const ['server'],
+  'prompt_text': _promptText(
+    before: {'name': 'Garden', 'when_to_use': 'Plants.'},
+    after: {'name': 'Garden', 'when_to_use': 'The greenhouse.'},
+  )..['confirmation_required'] = text,
+  'action_endpoint': endpoint
+      ? {'current': _new, 'allowed': _old, 'state': 'endpoint_changed'}
+      : {'current': _new, 'allowed': _new, 'state': 'allowed'},
+};
+
 /// A field near the 160-code-point limit where every other word changed, so
 /// the diff is many short runs: the widest a block can get.
 String _longText(String mark) => [
@@ -362,6 +385,70 @@ void main() {
       findsNothing,
     );
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  group('the banner names the kinds of change', () {
+    const tail =
+        'Until you approve, none of this takes effect and agents keep '
+        'using the current version.';
+    for (final (name, state, sentence) in [
+      (
+        'one more permission',
+        _changes(addedScopes: ['agent:read']),
+        'Garden asks for one more sign-in permission. $tail',
+      ),
+      (
+        'more permissions, counted',
+        _changes(addedScopes: ['agent:read', 'email']),
+        'Garden asks for 2 more sign-in permissions. $tail',
+      ),
+      (
+        'more server data',
+        _changes(addedGroups: ['computer']),
+        'Garden reads more server data. $tail',
+      ),
+      (
+        'new agent text',
+        _changes(text: true),
+        'Garden changed its text for agents. $tail',
+      ),
+      (
+        'a new card-button address',
+        _changes(endpoint: true),
+        'Garden changed where its card buttons send presses. $tail',
+      ),
+      (
+        'two kinds',
+        _changes(addedGroups: ['computer'], text: true),
+        'Garden reads more server data and changed its text for agents. $tail',
+      ),
+      (
+        'every kind, in Web\'s order',
+        _changes(
+          addedScopes: ['agent:read'],
+          addedGroups: ['computer'],
+          text: true,
+          endpoint: true,
+        ),
+        'Garden asks for one more sign-in permission, reads more server '
+            'data, changed its text for agents, and changed where its card '
+            'buttons send presses. $tail',
+      ),
+      (
+        // Dropping a permission takes effect without an approval, so the
+        // banner names no kind at all.
+        'nothing that waits for an approval',
+        _changes(droppedScopes: ['profile']),
+        'Garden has an update. Until you approve, agents keep using the '
+            'current version.',
+      ),
+    ]) {
+      testWidgets(name, (tester) async {
+        await _mount(tester, () => state);
+        expect(find.text(sentence), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
   });
 
   testWidgets('the agent text reads field by field, with only the changed '

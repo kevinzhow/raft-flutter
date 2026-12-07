@@ -2,6 +2,16 @@
 // appPermissionUpdate.actionEndpointChangedAgain), zh-cn as Web writes it.
 const Map<String, String> zhCatalogAppUpdateReview = <String, String>{
   "Update waiting for approval.": "更新待批准。",
+  // AppUpdatePending: the banner names the kinds of change in one sentence.
+  "{app} {changes}. Until you approve, none of this takes effect and agents keep using the current version.":
+      "{app} {changes}。批准前，这些都不生效，Agent 继续用当前版本。",
+  "{app} has an update. Until you approve, agents keep using the current version.":
+      "{app} 有一项更新。批准前，Agent 继续用当前版本。",
+  "{count, plural, one {asks for one more sign-in permission} other {asks for # more sign-in permissions}}":
+      "{count, plural, =1 {要多一项登录权限} other {要多 # 项登录权限}}",
+  "reads more server data": "要多读一些服务器数据",
+  "changed its text for agents": "改了给 Agent 的文字",
+  "changed where its card buttons send presses": "换了卡片按钮的接收地址",
   "Sign-in and agent permissions": "登录和与 Agent 互动的权限",
   "Server data it reads on its own": "不用有人登录，它自己读取的服务器数据",
   "Newly requested": "新增",

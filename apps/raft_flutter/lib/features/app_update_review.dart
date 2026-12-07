@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/app_install_expectation.dart';
+import '../data/source_list_format.dart';
 import '../data/word_diff.dart';
 import 'connected_app_consent.dart';
+import 'icu_message.dart';
 import 'management_support.dart';
 
 /// Web `APP_WHEN_TO_USE_MAX_CODE_POINTS`: how long an app's When to use may
@@ -184,6 +186,64 @@ class AppUpdateReview {
   final AppInstallExpectation approval;
 
   bool get removes => scopes.removed.isNotEmpty || groups.removed.isNotEmpty;
+}
+
+/// A kind of change the banner names, in the order it names them (Web
+/// appUpdateReview.ts `AppUpdateChangeKind`).
+enum AppUpdateChangeKind {
+  // One literal per catalog key, however long the line: a key split across
+  // adjacent literals matches no entry.
+  scopes(
+    '{count, plural, one {asks for one more sign-in permission} other {asks for # more sign-in permissions}}',
+  ),
+  groups('reads more server data'),
+  text('changed its text for agents'),
+  endpoint('changed where its card buttons send presses');
+
+  const AppUpdateChangeKind(this.phrase);
+
+  /// What the banner says this kind is, as a catalog key.
+  final String phrase;
+}
+
+/// What waits for approval, kind by kind. Removed scopes and groups are not
+/// among them: they take effect without an approval, so the banner, which
+/// says none of this takes effect before one, doesn't name them (Web
+/// `appUpdateChangeKinds`).
+List<AppUpdateChangeKind> appUpdateChangeKinds(AppUpdateReview review) => [
+  if (review.scopes.added.isNotEmpty) AppUpdateChangeKind.scopes,
+  if (review.groups.added.isNotEmpty) AppUpdateChangeKind.groups,
+  if (review.text != null) AppUpdateChangeKind.text,
+  if (review.actionEndpoint != null) AppUpdateChangeKind.endpoint,
+];
+
+/// The banner's one sentence: what [appName]'s update changes and that none
+/// of it takes effect before an approval (Web AppUpdatePending `body`). An
+/// update with nothing to approve only says it is there.
+String appUpdateChangeSentence(
+  BuildContext context,
+  AppUpdateReview review,
+  String appName,
+) {
+  final kinds = appUpdateChangeKinds(review);
+  if (kinds.isEmpty) {
+    return raftFormat(
+      context,
+      '{app} has an update. Until you approve, agents keep using the current version.',
+      {'app': appName},
+    );
+  }
+  return raftFormat(
+    context,
+    '{app} {changes}. Until you approve, none of this takes effect and agents keep using the current version.',
+    {
+      'app': appName,
+      'changes': joinConjunction([
+        for (final kind in kinds)
+          icuText(context, kind.phrase, {'count': review.scopes.added.length}),
+      ], chinese: Localizations.localeOf(context).languageCode == 'zh'),
+    },
+  );
 }
 
 /// The review of an installed app's update, a section per kind of change it

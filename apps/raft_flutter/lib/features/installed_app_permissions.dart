@@ -257,11 +257,21 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
             live: false,
             size: RaftBannerRecipeSize.sm,
             title: tr('Update waiting for approval.'),
-            descriptionBuilder: (style) => AppUpdateReviewSections(
-              review: review,
-              appName: widget.appName,
-              groupLabel: widget.groupLabel,
-              style: style,
+            descriptionBuilder: (style) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: RaftSpace.x4,
+              children: [
+                Text(
+                  appUpdateChangeSentence(context, review, widget.appName),
+                  style: style,
+                ),
+                AppUpdateReviewSections(
+                  review: review,
+                  appName: widget.appName,
+                  groupLabel: widget.groupLabel,
+                  style: style,
+                ),
+              ],
             ),
             action: RaftButton(
               key: const ValueKey('app-update-review-approve'),
