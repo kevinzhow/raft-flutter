@@ -12,6 +12,7 @@ import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/account_device_sign_out_dialog.dart';
 import 'package:raft_flutter/features/add_members_dialog.dart';
 import 'package:raft_flutter/features/agent_runtime_editor.dart';
+import 'package:raft_flutter/features/app_update_review.dart';
 import 'package:raft_flutter/features/agent_avatar_dialog.dart';
 import 'package:raft_flutter/features/channel_settings.dart';
 import 'package:raft_flutter/features/community_join.dart';
@@ -883,6 +884,42 @@ void registerCloseDialogTests(TestPart part) {
       RaftFormDialog,
       (context, w) => unawaited(WorkspaceActions.create(context, w)),
     ),
+    'app-update-review-dialog': (t, size) async {
+      // The review the host opens, read from the waiting update it shows.
+      final review = AppUpdateReview.read(const {
+        'approval_required': true,
+        'requested_scopes': ['openid', 'agent:read'],
+        'approved_scopes': ['openid'],
+        'requested_groups': ['server'],
+        'approved_groups': <String>[],
+      }, textConsent: false)!;
+      await openFromButton(t, size, (context) {
+        final navigator = Navigator.of(context, rootNavigator: true);
+        unawaited(
+          navigator.push(
+            appUpdateReviewRoute(
+              context,
+              builder: (_) => AppUpdateReviewDialog(
+                review: review,
+                appName: 'Garden',
+                developer: 'Labs',
+                groupLabel: (group) => group,
+                approval: const AppUpdateIdle(),
+                onApprove: () {},
+                onClose: () => unawaited(navigator.maybePop()),
+              ),
+            ),
+          ),
+        );
+      });
+      final dialog = find.byKey(const ValueKey('app-update-review-dialog'));
+      return SurfaceProbe(
+        isOpen: () => dialog.evaluate().isNotEmpty,
+        x: find.descendant(of: dialog, matching: anyX),
+        scrim: _corner,
+        dragHandle: find.byKey(const ValueKey('raft-form-sheet-head')),
+      );
+    },
     'invite-human': (t, size) => inWorkspace(
       t,
       size,

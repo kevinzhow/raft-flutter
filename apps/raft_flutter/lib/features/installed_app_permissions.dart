@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -19,6 +21,7 @@ class InstalledAppPermissions extends StatefulWidget {
     required this.controller,
     required this.clientId,
     required this.appName,
+    required this.developer,
     required this.service,
     required this.topInset,
     required this.groupLabel,
@@ -29,6 +32,10 @@ class InstalledAppPermissions extends StatefulWidget {
   });
   final WorkspaceController controller;
   final String clientId, appName;
+
+  /// Who the update is from, for the review's head; empty when the app names
+  /// nobody (Web `AppUpdateReviewApp.developer`).
+  final String developer;
   final String? service;
   final double topInset;
   final String Function(String group) groupLabel;
@@ -64,7 +71,20 @@ class InstalledAppPermissions extends StatefulWidget {
 class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   Map<String, dynamic>? state;
   bool textConsent = false;
-  bool loading = true, saving = false;
+  bool loading = true;
+
+  /// What waits for an admin in [state], read again with every read of the
+  /// installation; null when nothing does.
+  AppUpdateReview? review;
+
+  /// Where Approve update is. The review is a route of its own, so a change
+  /// here has to repaint it; it goes back to idle when the review closes.
+  AppUpdateApproval approval = const AppUpdateIdle();
+
+  /// The open review's route and the call that repaints its content, both
+  /// null while it is closed.
+  RaftPresentedRoute<void>? _reviewRoute;
+  VoidCallback? _repaintReview;
 
   /// Only the latest read lands (Web `readSeq`): one from before an approval
   /// must not bring its update back.
@@ -86,6 +106,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
         readPageSnapshot(widget.controller, _snapshotKey)?['textConsent'] ==
         true;
     loading = state == null;
+    review = _readReview();
     load();
   }
 
@@ -93,6 +114,112 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   void didUpdateWidget(InstalledAppPermissions oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.reloadToken != widget.reloadToken) load();
+  }
+
+  @override
+  void dispose() {
+    // This page is going away: its review goes with it and never writes.
+    _closeReview(deferred: true);
+    super.dispose();
+  }
+
+  /// The page still shows what [identity] was read under, so an answer may
+  /// land and a write may go out.
+  bool _samePage(String identity) =>
+      mounted && identity == pageIdentity(widget.controller);
+
+  AppUpdateReview? _readReview() {
+    final s = state;
+    return s == null
+        ? null
+        : AppUpdateReview.read(
+            s,
+            textConsent: textConsent,
+            service: widget.service,
+          );
+  }
+
+  /// Reads [state] again into [review], then tells an open review: it shows
+  /// what the last read said, and closes when nothing waits for an admin any
+  /// more (Web unmounts the dialog with the banner that owns it).
+  void _acceptReview() {
+    review = _readReview();
+    if (review == null) {
+      _closeReview();
+    } else {
+      _repaintReview?.call();
+    }
+  }
+
+  void _setApproval(AppUpdateApproval next) {
+    if (!mounted) return;
+    setState(() => approval = next);
+    _repaintReview?.call();
+  }
+
+  /// Takes the review away. [deferred] only while this page is being torn
+  /// down: a post-frame removal never runs if nothing else schedules a frame,
+  /// so every other caller removes the route at once (as
+  /// `agent_runtime_editor`'s authority listener does).
+  void _closeReview({bool deferred = false}) {
+    final route = _reviewRoute;
+    _reviewRoute = null;
+    _repaintReview = null;
+    if (route == null) return;
+    void remove() {
+      if (route.isActive) route.navigator?.removeRoute(route);
+    }
+
+    // The navigator cannot change while the tree is being torn down.
+    deferred
+        ? WidgetsBinding.instance.addPostFrameCallback((_) => remove())
+        : remove();
+  }
+
+  /// Opens the review (Web AppUpdatePending's Review update). The route is
+  /// kept so a server change, a read that settles the update and this page
+  /// going away all take it with them.
+  Future<void> _openReview() async {
+    if (_reviewRoute != null || review == null) return;
+    final identity = pageIdentity(widget.controller);
+    final route = appUpdateReviewRoute(
+      context,
+      builder: (_) => StatefulBuilder(
+        builder: (modal, repaint) {
+          // A route of its own: this page's setState does not reach it.
+          _repaintReview = () => repaint(() {});
+          final shown = review;
+          return shown == null
+              ? const SizedBox.shrink()
+              : AppUpdateReviewDialog(
+                  review: shown,
+                  appName: widget.appName,
+                  developer: widget.developer,
+                  groupLabel: widget.groupLabel,
+                  approval: approval,
+                  onApprove: () => unawaited(_approve()),
+                  onClose: _closeReview,
+                );
+        },
+      ),
+    );
+    _reviewRoute = route;
+    void moved() {
+      if (!_samePage(identity)) _closeReview();
+    }
+
+    widget.controller.addListener(moved);
+    try {
+      await Navigator.of(context, rootNavigator: true).push(route);
+    } finally {
+      widget.controller.removeListener(moved);
+      if (_reviewRoute == route) {
+        _reviewRoute = null;
+        _repaintReview = null;
+      }
+      // The refusal goes with the review (Web `onDismissError`).
+      if (mounted) setState(() => approval = const AppUpdateIdle());
+    }
   }
 
   Future<void> load() async {
@@ -113,6 +240,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
         state = data;
         textConsent = consent;
         loading = false;
+        _acceptReview();
       });
       widget.onError(null);
       widget.onRead?.call(data);
@@ -133,46 +261,56 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
     }
   }
 
-  Future<void> approve(AppInstallExpectation reviewed) async {
-    if (saving) return;
+  /// Approves exactly what the open review shows. A refusal stays in the
+  /// review, which stays open (Web AppNotificationsControls `save`).
+  Future<void> _approve() async {
+    final reviewed = review?.approval;
+    if (reviewed == null || approval is AppUpdateApproving) return;
     final identity = pageIdentity(widget.controller);
-    setState(() => saving = true);
-    widget.onError(null);
+    _setApproval(const AppUpdateApproving());
     try {
       // Approving the app's update: "Verify it's you" first (Web
-      // AppNotificationsControls, reason appAccess).
-      await withSecondFactorStepUp(
-        context,
-        widget.controller.client,
-        () => widget.controller.client.request(
+      // AppNotificationsControls, reason appAccess). The second step can take
+      // a while, so the write is checked again right before it goes out.
+      await withSecondFactorStepUp(context, widget.controller.client, () {
+        if (!_samePage(identity)) throw const _PageMoved();
+        return widget.controller.client.request(
           'PUT',
           '$path/grant',
           data: reviewed.body,
-        ),
-        reason: StepUpReason.appAccess,
-      );
-      if (!mounted || identity != pageIdentity(widget.controller)) return;
+        );
+      }, reason: StepUpReason.appAccess);
+      if (!_samePage(identity)) return;
       await load();
-      if (mounted && identity == pageIdentity(widget.controller)) {
-        await widget.onUpdated(actionEndpoint: reviewed.actionEndpoint != null);
-      }
+      if (!_samePage(identity)) return;
+      await widget.onUpdated(actionEndpoint: reviewed.actionEndpoint != null);
+      if (!_samePage(identity)) return;
+      // Approved: the review goes, as Web closes the dialog on a true answer.
+      _closeReview();
+    } on _PageMoved {
+      // The page moved while "Verify it's you" was open: nothing was sent.
+      return;
     } on SecondFactorStepUpCancelled {
       // Nothing changed.
     } catch (e) {
-      if (mounted && identity == pageIdentity(widget.controller)) {
-        if (isAppPermissionsChanged(e)) {
-          // Shown if the read fails (Web AppNotificationsControls `save`).
-          final endpoint = appActionEndpointChangedCurrent(
-            e,
-            reviewed.actionEndpoint,
-          );
-          if (endpoint != null) {
-            setState(() => state = {...?state, 'action_endpoint': endpoint});
-          }
-          await load();
+      if (!_samePage(identity)) return;
+      if (isAppPermissionsChanged(e)) {
+        // Shown if the read fails (Web AppNotificationsControls `save`).
+        final endpoint = appActionEndpointChangedCurrent(
+          e,
+          reviewed.actionEndpoint,
+        );
+        if (endpoint != null) {
+          setState(() {
+            state = {...?state, 'action_endpoint': endpoint};
+            _acceptReview();
+          });
         }
-        if (!mounted || identity != pageIdentity(widget.controller)) return;
-        widget.onError(
+        await load();
+      }
+      if (!_samePage(identity)) return;
+      _setApproval(
+        AppUpdateRefused(
           appInstallRefusal(
                 e,
                 sentTextRevisionId: reviewed.textRevisionId,
@@ -185,11 +323,11 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
                     'Failed to update installed App Notifications settings',
                 where: 'installed app notifications update',
               ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => saving = false);
+        ),
+      );
+      return;
     }
+    if (approval is AppUpdateApproving) _setApproval(const AppUpdateIdle());
   }
 
   @override
@@ -212,11 +350,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
         tr(appNotificationEventLabels[e] ?? e),
     ];
     final approved = managementStrings(s['approved_groups']);
-    final review = AppUpdateReview.read(
-      s,
-      textConsent: textConsent,
-      service: widget.service,
-    );
+    final review = this.review;
     final confirmed = textConsent
         ? ConnectedAppPromptText.read(
             managementMap(s['prompt_text'])['confirmed'],
@@ -257,28 +391,16 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
             live: false,
             size: RaftBannerRecipeSize.sm,
             title: tr('Update waiting for approval.'),
-            descriptionBuilder: (style) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: RaftSpace.x4,
-              children: [
-                Text(
-                  appUpdateChangeSentence(context, review, widget.appName),
-                  style: style,
-                ),
-                AppUpdateReviewSections(
-                  review: review,
-                  appName: widget.appName,
-                  groupLabel: widget.groupLabel,
-                  style: style,
-                ),
-              ],
+            descriptionBuilder: (style) => Text(
+              appUpdateChangeSentence(context, review, widget.appName),
+              style: style,
             ),
             action: RaftButton(
-              key: const ValueKey('app-update-review-approve'),
-              label: tr(saving ? 'Approving...' : 'Approve update'),
+              key: const ValueKey('app-update-pending-review'),
+              label: tr('Review update'),
               tone: RaftButtonRecipeVariant.outline,
-              size: RaftButtonRecipeSize.md,
-              onPressed: saving ? null : () => approve(review.approval),
+              size: RaftButtonRecipeSize.sm,
+              onPressed: () => unawaited(_openReview()),
             ),
           ),
         ] else if (confirmed != null) ...[
@@ -292,4 +414,10 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
     );
     return Padding(padding: inset, child: permissions);
   }
+}
+
+/// The page moved to another server while "Verify it's you" was open, so the
+/// approval never went out.
+class _PageMoved implements Exception {
+  const _PageMoved();
 }

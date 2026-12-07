@@ -3629,6 +3629,58 @@
       ]
     },
     {
+      "id": "apps.installed.update-review",
+      "title": "Apps \u203a an installed App's details \u203a Review update",
+      "webEntry": "packages/web/src/features/apps/AppUpdateReviewDialog.tsx#AppUpdateReviewDialog",
+      "flutterEntry": "apps/raft_flutter/lib/features/app_update_review.dart",
+      "states": [
+        {
+          "state": "loading",
+          "variant": "an approval in flight",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-10-01: Approve update shows Approving... and the close, Not now and Approve update all rest (Web approving); covered by app_update_review_test.dart, no parity case yet."
+        },
+        {
+          "state": "error",
+          "variant": "the approval was refused",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-10-01: the refusal shows in the review and the review stays open (Web app-update-review-error); covered by app_update_review_test.dart, no parity case yet."
+        },
+        {
+          "state": "partial",
+          "variant": "only some kinds of change",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "W45-10-01: a section only where that kind changed, so a permissions-only or text-only update shows only its own sections (Web PermissionSection / TextSection / EndpointSection); covered by app_update_review_test.dart, no parity case yet."
+        },
+        {
+          "state": "partial",
+          "variant": "the head and where Approve update sits",
+          "web": "yes",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "impl-diff",
+          "size": "S",
+          "justification": "W45-10-01: Web's head carries ConnectedAppLogo beside the title; the Flutter form head shows the title alone. Web's DialogCommit also puts Approve update in the sheet head, where Flutter keeps both buttons in the pinned footer, because the head cannot hold that label at a large text size (360x800 at 3.1x)."
+        }
+      ]
+    },
+    {
       "id": "settings.server",
       "title": "Settings: Server profile and public visibility",
       "webEntry": "packages/web/src/components/settings/SettingsPanel.tsx (ProfileSection, PublicVisibilitySection)",
@@ -7708,6 +7760,24 @@
         "owner": "W45-11-13",
         "reason": "Holds the home's RaftEmptyState pages (Artifacts off, nothing found, settledEmpty) under the toolbar: centred where they fit, scrolling where enlarged text outgrows the room."
       },
+      "apps/raft_flutter/lib/features/app_update_review.dart#class:AppUpdateReviewDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "button"
+        ],
+        "owner": "W45-10-01",
+        "reason": "Web 1.45 AppUpdateReviewDialog: the whole update review in a form of its own, opened by Review update on the waiting banner."
+      },
+      "apps/raft_flutter/lib/features/app_update_review.dart#method:AppUpdateReviewDialog.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "button"
+        ],
+        "owner": "W45-10-01",
+        "reason": "Titles the review with the App, says who the developer is, holds AppUpdateReviewSections with any refusal, and pins Not now and Approve update in the footer; the close and both buttons rest while an approval is in flight."
+      },
       "apps/raft_flutter/lib/features/app_update_review.dart#class:AppUpdateReviewSections": {
         "role": "entry_composition",
         "familyRefs": [
@@ -7818,6 +7888,14 @@
         ],
         "owner": "W45-10-01",
         "reason": "Composes RaftAppPermissionsSummary, then either the update Banner with AppUpdateReviewSections and the outline Approve update Button or the confirmed prompt text."
+      },
+      "apps/raft_flutter/lib/features/installed_app_permissions.dart#method:_InstalledAppPermissionsState._openReview": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "W45-10-01",
+        "reason": "Opens the update review as a form route (a sheet below 768, a centred dialog from 768; no pointer dismissal, as Web disablePointerDismissal) and keeps it, so a server change, a read that settles the update and this page going away all take it with them."
       },
       "apps/raft_flutter/lib/features/installed_app_permissions.dart#method:_InstalledAppPermissionsState._snapshotKey": {
         "role": "entry_composition",
@@ -57592,6 +57670,16 @@
           "apps/raft_flutter/lib/features/computer_runtime_install.dart#function:runtimeInstallDialogRoute"
         ]
       },
+      "surface:apps/raft_flutter/lib/features/installed_app_permissions.dart#method:_InstalledAppPermissionsState._openReview": {
+        "owner": "W45-10-01",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Review update on the waiting banner mounts the update review (AppUpdateReviewDialog); opened, closed and approved in app_update_review_test.dart.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/installed_app_permissions.dart#method:_InstalledAppPermissionsState._openReview",
+          "apps/raft_flutter/lib/features/app_update_review.dart#class:AppUpdateReviewDialog"
+        ]
+      },
       "surface:apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openAllow": {
         "owner": "W45-10-10",
         "kind": "surface_factory",
@@ -57609,6 +57697,16 @@
         "declarationRefs": [
           "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openRevoke"
         ]
+      },
+      "screen:apps.installed.update-review": {
+        "owner": "W45-10-01",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "apps.installed.update-review",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_update_review.dart#class:AppUpdateReviewDialog"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Opened by Review update on the waiting banner under an installed App's Permissions (InstalledAppPermissions._openReview). Widget evidence only (app_update_review_test.dart); no visual PASS is asserted."
       },
       "screen:apps.installed.privacy": {
         "owner": "W45-10-11",

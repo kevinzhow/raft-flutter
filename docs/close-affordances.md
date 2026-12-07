@@ -86,6 +86,7 @@ in `apps/raft_flutter`.
 | `channel-details` | panel | back esc sysback | back esc sysback | x esc | components/channel/ChannelDetailsSurface.tsx: desktop ChannelSideCard Close and Escape; phone page Back and system history | approved | fold: the pane covers the conversation and its head draws Back (screen classes, Kevin 2026-11-25) |
 | `connected-app-bot-remove-dialog` | dialog | x esc sysback | x esc sysback | x esc sysback | ConnectedAppBot.tsx uses ConfirmDialog for bot removal | ok |  |
 | `app-prompt-text-reject-dialog` | dialog | x esc sysback | x esc sysback | x esc sysback | AppPromptTextPanels.tsx uses ConfirmDialog for the required reason | ok |  |
+| `app-update-review-dialog` | dialog | x esc sysback | x esc sysback | x esc sysback | AppUpdateReviewDialog.tsx:226 Dialog disablePointerDismissal, NarrowDialogContent narrow="sheet": X + Esc, no outside press, every close gated on the in-flight approval | ok |  |
 | `link-preview-consents-dialog` | dialog | x esc scrim sysback | x esc scrim sysback | x esc scrim sysback | LinkPreviewConsents.tsx opens Manage in a dialog or touch sheet | ok |  |
 | `link-preview-consents-revoke-dialog` | dialog | esc sysback | esc sysback | esc sysback | LinkPreviewConsents.tsx uses AlertDialogCancel for Revoke | ok |  |
 | `history-lower-limit-confirm` | dialog | x esc sysback | x esc sysback | x esc sysback | Flutter-only history action; ConfirmDialog.tsx:138-165: X + Esc, no pointer dismissal | no-web |  |

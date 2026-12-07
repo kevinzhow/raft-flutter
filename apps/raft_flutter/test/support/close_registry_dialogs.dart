@@ -45,6 +45,23 @@ const dialogSurfaces = <CloseSurface>[
     status: 'ok',
   ),
   CloseSurface(
+    'app-update-review-dialog',
+    kind: SurfaceKind.dialog,
+    webOutside: WebOutside.stays,
+    web:
+        'AppUpdateReviewDialog.tsx:226 Dialog disablePointerDismissal, '
+        'NarrowDialogContent narrow="sheet": X + Esc, no outside press, every '
+        'close gated on the in-flight approval',
+    phone: {_x, _esc, _sys},
+    fold: {_x, _esc, _sys},
+    desktop: {_x, _esc, _sys},
+    files: [
+      'lib/features/app_update_review.dart',
+      'lib/features/installed_app_permissions.dart',
+    ],
+    status: 'ok',
+  ),
+  CloseSurface(
     'link-preview-consents-dialog',
     kind: SurfaceKind.dialog,
     webOutside: WebOutside.closes,

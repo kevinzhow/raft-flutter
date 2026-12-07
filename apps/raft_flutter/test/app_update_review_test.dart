@@ -52,6 +52,18 @@ class _Client extends ScreenFixtureClient {
   final approvals = <Object?>[];
   Object? refusal;
 
+  /// Holds the next grant until it completes, so a test can act while the
+  /// approval is in flight.
+  Future<void>? hold;
+
+  /// A new value makes the page read the installation again, as allowing the
+  /// card buttons does (Web `reloadToken`).
+  final reload = ValueNotifier(0);
+
+  /// The workspace the page is mounted on, so a test can move it to another
+  /// server.
+  late WorkspaceController workspace;
+
   @override
   Future<dynamic> request(
     String method,
@@ -72,6 +84,11 @@ class _Client extends ScreenFixtureClient {
       if (error != null) {
         refusal = null;
         return Future<dynamic>.error(error);
+      }
+      final waiting = hold;
+      if (waiting != null) {
+        hold = null;
+        return waiting.then((_) => const <String, Object?>{});
       }
     }
     return super.request(method, path, data: data, query: query);
@@ -126,6 +143,7 @@ Future<_Client> _mount(
   WidgetTester tester,
   Object? Function() state, {
   List<String?>? errors,
+  List<bool>? updated,
   Map<String, Object?>? shown,
   Size size = const Size(1000, 1600),
   double textScale = 1,
@@ -143,6 +161,7 @@ Future<_Client> _mount(
   });
   final workspace = WorkspaceController(client)
     ..server = RaftRecord({'id': 'server', 'role': 'owner'});
+  client.workspace = workspace;
   if (shown != null) {
     writePageSnapshot(
       workspace,
@@ -153,6 +172,7 @@ Future<_Client> _mount(
   }
   addTearDown(workspace.dispose);
   addTearDown(client.dispose);
+  addTearDown(client.reload.dispose);
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -166,15 +186,21 @@ Future<_Client> _mount(
       ),
       home: Scaffold(
         body: SingleChildScrollView(
-          child: InstalledAppPermissions(
-            controller: workspace,
-            clientId: 'app-1',
-            appName: 'Garden',
-            service: 'garden',
-            topInset: 0,
-            groupLabel: (group) => group,
-            onError: (message) => errors?.add(message),
-            onUpdated: ({required actionEndpoint}) async {},
+          child: ValueListenableBuilder<int>(
+            valueListenable: client.reload,
+            builder: (_, token, _) => InstalledAppPermissions(
+              controller: workspace,
+              clientId: 'app-1',
+              appName: 'Garden',
+              developer: 'Labs',
+              service: 'garden',
+              topInset: 0,
+              groupLabel: (group) => group,
+              reloadToken: token,
+              onError: (message) => errors?.add(message),
+              onUpdated: ({required actionEndpoint}) async =>
+                  updated?.add(actionEndpoint),
+            ),
           ),
         ),
       ),
@@ -218,6 +244,21 @@ String _longText(String mark) => [
   for (var index = 0; index < 20; index++)
     index.isEven ? 'topic$index' : '$mark$index',
 ].join(' ');
+
+final _reviewButton = find.byKey(const ValueKey('app-update-pending-review'));
+final _dialog = find.byKey(const ValueKey('app-update-review-dialog'));
+final _approve = find.byKey(const ValueKey('app-update-review-approve'));
+final _notNow = find.byKey(const ValueKey('app-update-review-not-now'));
+
+/// Presses Review update on the banner and waits for the dialog. The banner
+/// can be below the fold at a large text size, so the page scrolls to it.
+Future<void> _openReview(WidgetTester tester) async {
+  await tester.ensureVisible(_reviewButton);
+  await tester.pumpAndSettle();
+  await tester.tap(_reviewButton);
+  await tester.pumpAndSettle();
+  expect(_dialog, findsOneWidget, reason: 'Review update opens the review');
+}
 
 /// One field's word-by-word block as a reader sees it: each run of text with
 /// its mark, `+` added (on the soft success tint), `-` removed (struck on the
@@ -313,6 +354,13 @@ void main() {
     var approved = false;
     final client = await _mount(tester, () => _state(approved: approved));
 
+    // The banner itself is compact: the review is behind Review update.
+    expect(
+      find.byKey(const ValueKey('app-update-review-scopes')),
+      findsNothing,
+    );
+    await _openReview(tester);
+    expect(find.text('By Labs'), findsOneWidget);
     for (final section in ['scopes', 'groups', 'text', 'endpoint']) {
       expect(
         find.byKey(ValueKey('app-update-review-$section')),
@@ -367,9 +415,8 @@ void main() {
       findsOneWidget,
     );
 
-    final approve = find.byKey(const ValueKey('app-update-review-approve'));
     approved = true;
-    await tester.tap(approve);
+    await tester.tap(_approve);
     await tester.pumpAndSettle();
     expect(client.approvals, [
       {
@@ -379,11 +426,9 @@ void main() {
         'expected_action_endpoint': _new,
       },
     ]);
-    expect(approve, findsNothing);
-    expect(
-      find.byKey(const ValueKey('app-update-review-endpoint')),
-      findsNothing,
-    );
+    // Approved: the review closes with the banner it was opened from.
+    expect(_dialog, findsNothing);
+    expect(_reviewButton, findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -471,6 +516,7 @@ void main() {
         ),
       },
     );
+    await _openReview(tester);
     expect(find.text('Text for agents · word by word'), findsOneWidget);
     expect(_runs(tester, 'name'), [('', 'Garden'), ('+', ' Pro')]);
     expect(_runs(tester, 'description'), [('', 'Plant care.')]);
@@ -501,6 +547,7 @@ void main() {
         ),
       },
     );
+    await _openReview(tester);
     expect(_runs(tester, 'description'), [
       ('+', 'Plant care for the greenhouse.'),
     ]);
@@ -512,6 +559,7 @@ void main() {
 
   testWidgets('text agents never read is not compared', (tester) async {
     await _mount(tester, () => _state());
+    await _openReview(tester);
     expect(find.byKey(const ValueKey('app-update-text-name')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('app-update-text-description')),
@@ -521,32 +569,125 @@ void main() {
   });
 
   for (final scale in [1.0, 3.1]) {
-    testWidgets('the review fits a 360x800 phone at text scale $scale, with a '
-        'diff of many changed words', (tester) async {
-      await _mount(
-        tester,
-        () => {
-          ..._state(),
-          'prompt_text': _promptText(
-            before: {
-              'name': 'Garden',
-              'description': _longText('was'),
-              'when_to_use': _longText('old'),
+    for (final open in [false, true]) {
+      testWidgets(
+        'the ${open ? 'review' : 'banner'} fits a 360x800 phone at text scale '
+        '$scale, with a diff of many changed words',
+        (tester) async {
+          await _mount(
+            tester,
+            () => {
+              ..._state(),
+              'prompt_text': _promptText(
+                before: {
+                  'name': 'Garden',
+                  'description': _longText('was'),
+                  'when_to_use': _longText('old'),
+                },
+                after: {
+                  'name': 'Garden of the long and winding greenhouse paths',
+                  'description': _longText('now'),
+                  'when_to_use': _longText('new'),
+                },
+              ),
             },
-            after: {
-              'name': 'Garden of the long and winding greenhouse paths',
-              'description': _longText('now'),
-              'when_to_use': _longText('new'),
-            },
-          ),
+            size: const Size(360, 800),
+            textScale: scale,
+          );
+          if (open) await _openReview(tester);
+          expect(tester.takeException(), isNull, reason: 'nothing overflows');
+          await tester.pumpWidget(const SizedBox.shrink());
         },
-        size: const Size(360, 800),
-        textScale: scale,
       );
-      expect(tester.takeException(), isNull, reason: 'nothing overflows');
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
+    }
   }
+
+  testWidgets('Not now closes the review and leaves the update waiting', (
+    tester,
+  ) async {
+    final client = await _mount(tester, () => _state());
+    await _openReview(tester);
+    await tester.tap(_notNow);
+    await tester.pumpAndSettle();
+    expect(_dialog, findsNothing);
+    expect(_reviewButton, findsOneWidget, reason: 'it can be opened again');
+    expect(client.approvals, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a refusal goes with the review that showed it', (tester) async {
+    final client = await _mount(tester, () => _state());
+    await _openReview(tester);
+    client.refusal = _addressChangedAgain;
+    await tester.tap(_approve);
+    await tester.pumpAndSettle();
+    expect(find.text(_addressChangedText), findsOneWidget);
+    await tester.tap(_notNow);
+    await tester.pumpAndSettle();
+    await _openReview(tester);
+    expect(find.text(_addressChangedText), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a second Approve update while the first is in flight sends one '
+      'request', (tester) async {
+    final gate = Completer<void>();
+    var approved = false;
+    final client = await _mount(tester, () => _state(approved: approved));
+    client.hold = gate.future;
+    await _openReview(tester);
+    approved = true;
+    await tester.tap(_approve);
+    await tester.pump();
+    expect(find.text('Approving...'), findsOneWidget);
+    await tester.tap(_approve, warnIfMissed: false);
+    await tester.tap(_notNow, warnIfMissed: false);
+    await tester.pump();
+    expect(client.approvals, hasLength(1));
+    expect(_dialog, findsOneWidget, reason: 'a close in flight is ignored');
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(client.approvals, hasLength(1));
+    expect(_dialog, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('the review closes when nothing waits for an admin any more', (
+    tester,
+  ) async {
+    var approved = false;
+    final client = await _mount(tester, () => _state(approved: approved));
+    await _openReview(tester);
+    // Someone else approved it; this page reads the installation again.
+    approved = true;
+    client.reload.value++;
+    await tester.pumpAndSettle();
+    expect(_dialog, findsNothing);
+    expect(_reviewButton, findsNothing);
+    expect(client.approvals, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('an approval in flight when the page moves to another server '
+      'lands nothing', (tester) async {
+    final gate = Completer<void>();
+    final updated = <bool>[];
+    final client = await _mount(tester, () => _state(), updated: updated);
+    client.hold = gate.future;
+    await _openReview(tester);
+    await tester.tap(_approve);
+    await tester.pump();
+    client.workspace.server = RaftRecord({'id': 'other', 'role': 'owner'});
+    client.workspace.notifyListeners();
+    await tester.pump();
+    await tester.pump();
+    expect(_dialog, findsNothing, reason: 'the review is not this server\'s');
+    gate.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(updated, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('an address the app changed again after it was shown says so '
       'and the next approval sends the new one', (tester) async {
@@ -557,13 +698,21 @@ void main() {
       () => _state(endpoint: endpoint),
       errors: errors,
     );
+    await _openReview(tester);
     client.refusal = _addressChangedAgain;
     endpoint = _newer;
-    await tester.tap(find.byKey(const ValueKey('app-update-review-approve')));
+    await tester.tap(_approve);
     await tester.pumpAndSettle();
-    expect(errors.last, _addressChangedText);
+    // The refusal stays where Approve update was pressed, and so does the
+    // review: the page's own notice says nothing.
+    expect(_dialog, findsOneWidget);
+    expect(
+      find.descendant(of: _dialog, matching: find.text(_addressChangedText)),
+      findsOneWidget,
+    );
+    expect(errors, isNot(contains(_addressChangedText)));
     expect(_address(_newer), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('app-update-review-approve')));
+    await tester.tap(_approve);
     await tester.pumpAndSettle();
     expect(
       [
@@ -584,18 +733,22 @@ void main() {
       () => ++reads == 1 ? first.future : _state(approved: approved),
       shown: _state(),
     );
-    final approve = find.byKey(const ValueKey('app-update-review-approve'));
     final waiting = find.text('Update waiting for approval.');
-    expect(approve, findsOneWidget, reason: 'the revisit paints its snapshot');
+    expect(
+      _reviewButton,
+      findsOneWidget,
+      reason: 'the revisit paints its snapshot',
+    );
+    await _openReview(tester);
     approved = true;
-    await tester.tap(approve);
+    await tester.tap(_approve);
     await tester.pumpAndSettle();
     expect(waiting, findsNothing);
     // The first read, from before the approval, answers only now.
     first.complete(_state());
     await tester.pumpAndSettle();
     expect(waiting, findsNothing);
-    expect(approve, findsNothing);
+    expect(_dialog, findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -616,11 +769,15 @@ void main() {
           : _state(),
       errors: errors,
     );
+    await _openReview(tester);
     client.refusal = _addressChangedAgain;
     down = true;
-    await tester.tap(find.byKey(const ValueKey('app-update-review-approve')));
+    await tester.tap(_approve);
     await tester.pumpAndSettle();
-    expect(errors.last, _addressChangedText);
+    expect(
+      find.descendant(of: _dialog, matching: find.text(_addressChangedText)),
+      findsOneWidget,
+    );
     expect(_address(_newer), findsOneWidget);
     expect(_address(_new), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());

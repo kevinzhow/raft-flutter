@@ -246,9 +246,145 @@ String appUpdateChangeSentence(
   );
 }
 
+/// Where Approve update is, for the open review (Web AppUpdateReviewDialog
+/// `approving` and `error`).
+sealed class AppUpdateApproval {
+  const AppUpdateApproval();
+}
+
+/// Nothing sent yet.
+final class AppUpdateIdle extends AppUpdateApproval {
+  const AppUpdateIdle();
+}
+
+/// An approval is in flight: a second Approve update, Not now, the X, Escape
+/// and Back all do nothing until it answers.
+final class AppUpdateApproving extends AppUpdateApproval {
+  const AppUpdateApproving();
+}
+
+/// The server refused the approval. [message] stays in the review, which
+/// stays open, and goes with it when it closes.
+final class AppUpdateRefused extends AppUpdateApproval {
+  const AppUpdateRefused(this.message);
+
+  final String message;
+}
+
+/// "Review {app}'s update" (Web AppUpdateReviewDialog), opened by Review
+/// update on the installed detail's banner: a section per kind of change the
+/// update has, then Not now and Approve update, which approves exactly what
+/// is shown. A bottom sheet on a narrow window and the centred dialog from
+/// 768, as Web's `narrow="sheet"`; a stray press never closes it (Web
+/// `disablePointerDismissal`).
+/// The review's own window (Web wraps `AppUpdateReviewDialog` in a `Dialog`
+/// with `disablePointerDismissal`): a bottom sheet below 768, the same
+/// centered dialog from 768, and at both widths a scrim press and a drag down
+/// leave it open. The route is returned so its host can take it away when the
+/// page it belongs to moves on.
+RaftPresentedRoute<void> appUpdateReviewRoute(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => raftFormRoute<void>(
+  context,
+  guardUnsaved: false,
+  dismissible: false,
+  dragDismissible: false,
+  builder: builder,
+);
+
+class AppUpdateReviewDialog extends StatelessWidget {
+  const AppUpdateReviewDialog({
+    super.key,
+    required this.review,
+    required this.appName,
+    required this.developer,
+    required this.groupLabel,
+    required this.approval,
+    required this.onApprove,
+    required this.onClose,
+  });
+
+  final AppUpdateReview review;
+  final String appName;
+
+  /// Who the update is from; empty when the app names nobody.
+  final String developer;
+  final String Function(String group) groupLabel;
+  final AppUpdateApproval approval;
+  final VoidCallback onApprove, onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = RaftTokens.of(context);
+    String tr(String text) => raftText(context, text);
+    final approving = approval is AppUpdateApproving;
+    final approve = RaftButton(
+      key: const ValueKey('app-update-review-approve'),
+      label: tr(approving ? 'Approving...' : 'Approve update'),
+      busy: approving,
+      onPressed: approving ? null : onApprove,
+    );
+    // Web gates every close on the approval in flight: Escape, Back and the X.
+    return PopScope(
+      canPop: !approving,
+      child: RaftDialog.card(
+        title: raftFormat(context, 'Review {app}’s update', {'app': appName}),
+        onClose: onClose,
+        closeEnabled: !approving,
+        contentKey: const ValueKey('app-update-review-dialog'),
+        // Both buttons stay in the footer, which the sheet pins above the
+        // bottom: Web's commit in the sheet head (`DialogCommit` `inHead`)
+        // does not fit "Approve update" at a large text size.
+        footer: RaftButtonWrap(
+          children: [
+            RaftButton(
+              key: const ValueKey('app-update-review-not-now'),
+              label: tr('Not now'),
+              uiVariant: RaftButtonVariant.ghost,
+              onPressed: approving ? null : onClose,
+            ),
+            approve,
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(RaftSpace.x4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: RaftSpace.x4,
+            children: [
+              if (developer.isNotEmpty)
+                Text(
+                  raftFormat(context, 'By {developer}', {
+                    'developer': developer,
+                  }),
+                  style: tokens.scale(
+                    RaftTypeScale.callout,
+                    color: tokens.ui.foregroundMuted,
+                  ),
+                ),
+              AppUpdateReviewSections(
+                review: review,
+                appName: appName,
+                groupLabel: groupLabel,
+                style: tokens.scale(RaftTypeScale.callout),
+                refusal: switch (approval) {
+                  AppUpdateRefused(:final message) => message,
+                  _ => null,
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The review of an installed app's update, a section per kind of change it
 /// has (Web AppUpdateReviewDialog): login scopes, data groups, the agent
-/// text, the card buttons' endpoint; then what approving does.
+/// text, the card buttons' endpoint; then a refusal, then what approving
+/// does.
 class AppUpdateReviewSections extends StatelessWidget {
   const AppUpdateReviewSections({
     super.key,
@@ -256,14 +392,18 @@ class AppUpdateReviewSections extends StatelessWidget {
     required this.appName,
     required this.groupLabel,
     required this.style,
+    this.refusal,
   });
 
   final AppUpdateReview review;
   final String appName;
   final String Function(String group) groupLabel;
 
-  /// The surrounding banner's text style.
+  /// The surrounding surface's text style.
   final TextStyle style;
+
+  /// An approval the server refused, above the closing note as Web puts it.
+  final String? refusal;
 
   @override
   Widget build(BuildContext context) {
@@ -357,6 +497,12 @@ class AppUpdateReviewSections extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        if (refusal case final message?)
+          RaftBanner(
+            key: const ValueKey('app-update-review-error'),
+            size: RaftBannerRecipeSize.sm,
+            description: message,
           ),
         Text(
           tr(

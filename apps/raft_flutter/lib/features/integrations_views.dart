@@ -1296,6 +1296,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                   controller: w,
                   clientId: app.id,
                   appName: app.name,
+                  developer: app.developer,
                   service: app.source['clientId'] as String?,
                   topInset: awaitingApproval ? 0 : RaftSpace.x4,
                   groupLabel: (g) => _groupLabel(modal, g),

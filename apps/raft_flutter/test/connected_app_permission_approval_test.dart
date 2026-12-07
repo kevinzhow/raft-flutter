@@ -173,6 +173,21 @@ void main() {
 
       expect(listingReads, 1);
       expect(find.text('Update waiting for approval.'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('App permissions')).dy,
+        lessThan(tester.getTopLeft(find.text('Login with Raft access')).dy),
+      );
+      // The review is a window of its own (Web AppUpdateReviewDialog): the
+      // banner names the kinds of change and Review update opens it.
+      final open = find.byKey(const ValueKey('app-update-pending-review'));
+      final banner = tester.widget<RaftBanner>(
+        find.ancestor(of: open, matching: find.byType(RaftBanner)).first,
+      );
+      expect(banner.action, isA<RaftButton>());
+      await tester.ensureVisible(open);
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
       expect(find.text('Sign-in and agent permissions'), findsOneWidget);
       expect(find.text('Server data it reads on its own'), findsOneWidget);
       expect(find.text('Newly requested'), findsNWidgets(2));
@@ -186,19 +201,14 @@ void main() {
         RaftBadgeRecipeAppearance.soft,
         RaftBadgeRecipeAppearance.soft,
       ]);
+      // The agent text is word by word now, so the new words are spans of
+      // their own (app_update_review_test.dart reads the runs).
+      expect(find.text('Text for agents · word by word'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('App permissions')).dy,
-        lessThan(tester.getTopLeft(find.text('Login with Raft access')).dy),
-      );
-      expect(
-        find.textContaining('Answer questions about the greenhouse.'),
+        find.byKey(const ValueKey('app-update-text-whenToUse-words')),
         findsOneWidget,
       );
-      final approve = find.text('Approve update');
-      final banner = tester.widget<RaftBanner>(
-        find.ancestor(of: approve, matching: find.byType(RaftBanner)).first,
-      );
-      expect(banner.action, isA<RaftButton>());
+      final approve = find.byKey(const ValueKey('app-update-review-approve'));
       await tester.ensureVisible(approve);
       await tester.pumpAndSettle();
       await tester.tap(approve);

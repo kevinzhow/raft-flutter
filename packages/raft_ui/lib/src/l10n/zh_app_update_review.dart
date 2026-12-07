@@ -32,4 +32,8 @@ const Map<String, String> zhCatalogAppUpdateReview = <String, String>{
       "批准前，Agent 继续用当前版本。",
   "This app changed its card button address just now. Check the new address, then approve again.":
       "此应用刚刚又改了卡片按钮的地址。请先确认新地址，再批准。",
+  // The review itself (Web AppUpdateReviewDialog).
+  "Review update": "查看",
+  "Review {app}’s update": "查看 {app} 的更新",
+  "By {developer}": "由 {developer} 开发",
 };
