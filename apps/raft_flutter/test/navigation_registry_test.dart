@@ -536,7 +536,11 @@ void main() {
     late WorkspaceController w;
     late MessageAdapter api;
 
-    Future<void> setup(WidgetTester tester, {int feedbackUnread = 0}) async {
+    Future<void> setup(
+      WidgetTester tester, {
+      int feedbackUnread = 0,
+      bool withExternalChannel = false,
+    }) async {
       ignoreFontOverflow();
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(390, 844);
@@ -551,6 +555,13 @@ void main() {
       w.channels = [
         RaftChannel({'id': 'c1', 'name': 'general', 'joined': true}),
         RaftChannel({'id': 'c2', 'name': 'random', 'joined': true}),
+        if (withExternalChannel)
+          RaftChannel({
+            'id': 'external',
+            'name': 'partner',
+            'type': 'joint',
+            'joined': true,
+          }),
       ];
       w.dms = [
         RaftChannel({
@@ -696,7 +707,7 @@ void main() {
     }
 
     testWidgets('+ buttons open the Web dialog in place', (tester) async {
-      await setup(tester);
+      await setup(tester, withExternalChannel: true);
       final before = w.location.uri;
       await tester.tap(find.bySemanticsLabel('Create Channel'));
       await tester.pumpAndSettle();
@@ -715,8 +726,8 @@ void main() {
       expect(w.location.settingsPath, isEmpty);
     });
 
-    testWidgets('Channels and Joint section menus', (tester) async {
-      await setup(tester);
+    testWidgets('Channels, External and DMs section menus', (tester) async {
+      await setup(tester, withExternalChannel: true);
       await walkMenu(tester, () async {
         await tester.longPressAt(tester.getCenter(header('channels')));
         await tester.pumpAndSettle();
@@ -740,6 +751,7 @@ void main() {
     ]) {
       testWidgets('sidebar surface menu: $label', (tester) async {
         await setup(tester);
+        expect(header('joint'), findsNothing);
         final before = w.location.uri;
         final list = find.byKey(const Key('workspace-sidebar'));
         await tester.longPressAt(

@@ -169,9 +169,19 @@ void main() {
 
   double top(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
 
-  testWidgets('Joint channels + opens External creation in place, not a '
-      'settings page', (tester) async {
-    await setup(tester);
+  testWidgets('External + opens channel creation on Home', (tester) async {
+    await setup(
+      tester,
+      channels: [
+        RaftChannel({
+          'id': 'external',
+          'name': 'partner',
+          'type': 'channel',
+          'joined': true,
+          'hasExternalRelation': true,
+        }),
+      ],
+    );
     api.routes['GET /agents'] = (_) => {'agents': []};
     api.routes['GET /servers/s1/members'] = (_) => {'members': []};
     expect(w.can('federateChannels'), isTrue);
