@@ -14,7 +14,7 @@ McpAccountLine lineOf(Object? account, {String? viewer = 'ada'}) =>
     mcpAgentAccountLine(
       myAgents([
         {'agentId': 'agent-ada', 'account': account},
-      ]).single,
+      ]).single.account,
       viewerUserId: viewer,
     );
 
@@ -114,10 +114,11 @@ void main() {
   });
 
   test('the label falls back to the name, then to nothing', () {
-    String? label(Object? name, Object? value) =>
-        (lineOf({'kind': 'shared', 'name': name, 'label': value})
-                as McpAccountWhoLine)
-            .label;
+    String? label(Object? name, Object? value) => (lineOf({
+      'kind': 'shared',
+      'name': name,
+      'label': value,
+    }) as McpAccountWhoLine).label;
     expect(label('Team Notion', null), 'Team Notion');
     expect(label('Team Notion', '  '), 'Team Notion');
     expect(label(null, '  me@acme.com '), 'me@acme.com');
@@ -167,10 +168,7 @@ void main() {
     expect(row.who('bob'), McpAccountWho.otherPerson);
     expect(row.label, 'me@acme.com');
     expect(row.expired, isTrue, reason: 'needs_auth is a sign-in that ran out');
-    expect(row.agents.single, (
-      agentId: 'agent-ada',
-      inExternalChannels: true,
-    ));
+    expect(row.agents.single, (agentId: 'agent-ada', inExternalChannels: true));
   });
 
   test('an entry without an agent id is dropped, not guessed', () {

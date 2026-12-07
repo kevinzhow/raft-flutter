@@ -43,9 +43,11 @@ String mcpAccountSignInText(
 ) => switch (who) {
   McpAccountWho.team => raftText(context, 'Any admin can sign in again'),
   McpAccountWho.mine => raftText(context, 'You can sign in again'),
-  McpAccountWho.otherPerson => raftFormat(context, '{owner} can sign in again', {
-    'owner': mcpAccountOwnerText(context, owner),
-  }),
+  McpAccountWho.otherPerson => raftFormat(
+    context,
+    '{owner} can sign in again',
+    {'owner': mcpAccountOwnerText(context, owner)},
+  ),
 };
 
 /// The account an Agent uses now, as one line (`mcpAgentAccountLine`).

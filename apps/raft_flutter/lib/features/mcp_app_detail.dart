@@ -271,8 +271,7 @@ class _McpAppDetailState extends ManagementState<McpAppDetail> {
     final t = RaftTokens.of(context);
     // Personal accounts are OAuth only (G10), and only while the App lets
     // members connect their own.
-    final canConnect =
-        app.auth == McpAuthKind.oauth && app.membersCanConnect;
+    final canConnect = app.auth == McpAuthKind.oauth && app.membersCanConnect;
     return RaftConnectedAppDetailSection(
       key: const ValueKey('mcp-member-accounts'),
       title: 'Accounts',
@@ -342,10 +341,8 @@ class _McpAppDetailState extends ManagementState<McpAppDetail> {
         children: [
           Text(
             raftText(context, title),
-            style: RaftTokens.of(context).scale(
-              RaftTypeScale.subhead,
-              weight: FontWeight.w700,
-            ),
+            style: RaftTokens.of(context)
+                .scale(RaftTypeScale.subhead, weight: FontWeight.w700),
           ),
           ...children,
         ],
@@ -386,7 +383,7 @@ class _McpAppDetailState extends ManagementState<McpAppDetail> {
             RaftListRowDescription(
               mcpAccountLineText(
                 context,
-                mcpAgentAccountLine(agent, viewerUserId: _viewer),
+                mcpAgentAccountLine(agent.account, viewerUserId: _viewer),
               ),
               wrap: true,
             ),

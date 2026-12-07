@@ -141,8 +141,11 @@ class McpAgentAccount {
   /// manage.
   final String? connectionId;
 
-  McpAccountWho who(String? viewerUserId) =>
-      mcpAccountWho(kind: kind, ownerUserId: ownerUserId, viewerUserId: viewerUserId);
+  McpAccountWho who(String? viewerUserId) => mcpAccountWho(
+    kind: kind,
+    ownerUserId: ownerUserId,
+    viewerUserId: viewerUserId,
+  );
 }
 
 /// One of the viewer's own Agents and the account it uses for the App now
@@ -192,17 +195,15 @@ final class McpAccountWhoLine extends McpAccountLine {
   final String? label;
 }
 
-/// The account [agent] uses now, as one line's parts.
+/// The [account] an Agent uses now, as one line's parts; null is the Agent
+/// the server admits none.
 McpAccountLine mcpAgentAccountLine(
-  McpMyAgent agent, {
+  McpAgentAccount? account, {
   required String? viewerUserId,
-}) {
-  final account = agent.account;
-  return account == null
-      ? const McpNoAccountLine()
-      : McpAccountWhoLine(
-          who: account.who(viewerUserId),
-          owner: account.owner,
-          label: account.label,
-        );
-}
+}) => account == null
+    ? const McpNoAccountLine()
+    : McpAccountWhoLine(
+        who: account.who(viewerUserId),
+        owner: account.owner,
+        label: account.label,
+      );

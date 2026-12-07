@@ -8,6 +8,8 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/managed_mcp_apps.dart';
 import '../data/mcp_accounts.dart';
+import '../data/mcp_agent_accounts.dart';
+import 'mcp_account_words.dart';
 
 class McpAgentAccountChoices extends StatelessWidget {
   const McpAgentAccountChoices({
@@ -28,41 +30,21 @@ class McpAgentAccountChoices extends StatelessWidget {
   /// Null locks the choices (a save is under way).
   final ValueChanged<String?>? onChanged;
 
-  McpJson? get _account =>
-      model.view['account'] is Map ? mcpObject(model.view['account']) : null;
+  /// What the Agent uses now (`view.account`), in the shape every account
+  /// line reads; null when the server admits it none.
+  McpAgentAccount? get _account => McpAgentAccount.parse(model.view['account']);
 
   String _status(Object? status) =>
       McpConnection({'id': '', 'status': status}).statusLabel;
 
-  String _owner(BuildContext context, McpJson account) {
-    final name = (account['ownerDisplayName'] as String?)?.trim();
-    if (name != null && name.isNotEmpty) return name;
-    // null is a deleted owner; absent (an older server) or blank is not.
-    final left =
-        account.containsKey('ownerDisplayName') &&
-        account['ownerDisplayName'] == null;
-    return raftText(context, left ? 'Former member' : 'A member');
-  }
+  String _owner(BuildContext context, McpAgentAccount account) =>
+      mcpAccountOwnerText(context, account.owner);
 
   /// "Team account", "Your account" or "Bob's account" (`mcpAgentAccountWho`).
-  String _who(BuildContext context, McpJson account) {
-    if (account['kind'] == 'shared') return raftText(context, 'Team account');
-    if (viewerUserId != null && account['ownerUserId'] == viewerUserId) {
-      return raftText(context, 'Your account');
-    }
-    return raftFormat(context, "{owner}'s account", {
-      'owner': _owner(context, account),
-    });
-  }
+  String _who(BuildContext context, McpAgentAccount account) =>
+      mcpAccountWhoText(context, account.who(viewerUserId), account.owner);
 
-  String? _label(McpJson row) => switch ((
-    (row['label'] as String?)?.trim(),
-    (row['name'] as String?)?.trim(),
-  )) {
-    (final String label, _) when label.isNotEmpty => label,
-    (_, final String name) when name.isNotEmpty => name,
-    _ => null,
-  };
+  String? _label(McpJson row) => mcpAccountLabel(row['label'], row['name']);
 
   ({String title, String detail}) _text(
     BuildContext context,
@@ -95,8 +77,8 @@ class McpAgentAccountChoices extends StatelessWidget {
               }),
             if (allAgents) f('Default for all agents'),
             if (option['status'] != 'ready') f(_status(option['status'])),
-            if (account?['kind'] == 'shared' &&
-                account?['connectionId'] == option['connectionId'])
+            if (account?.kind == McpAccountKind.shared &&
+                account?.connectionId == option['connectionId'])
               usesIt,
           ].join(' · '),
         );
@@ -118,14 +100,14 @@ class McpAgentAccountChoices extends StatelessWidget {
               if (defaultCandidate['status'] != 'ready')
                 f(_status(defaultCandidate['status'])),
             ],
-            if (account?['kind'] == 'shared') usesIt,
+            if (account?.kind == McpAccountKind.shared) usesIt,
           ].join(' · '),
         );
       case McpAgentChoiceCurrent():
         return (
           title: account == null ? '' : _who(context, account),
           detail: [
-            ?(account == null ? null : _label(account)),
+            ?account?.label,
             if (account != null)
               f('{owner} gave it to {agent}', {
                 'owner': _owner(context, account),
@@ -139,8 +121,8 @@ class McpAgentAccountChoices extends StatelessWidget {
           detail: [
             _label(option) ?? unnamed,
             if (option['status'] != 'ready') f(_status(option['status'])),
-            if (account?['kind'] == 'personal' &&
-                account?['connectionId'] == option['connectionId'])
+            if (account?.kind == McpAccountKind.personal &&
+                account?.connectionId == option['connectionId'])
               usesIt,
           ].join(' · '),
         );
@@ -167,9 +149,12 @@ class McpAgentAccountChoices extends StatelessWidget {
   String? _reason(BuildContext context, McpAgentBlock? block) {
     String f(String text) => raftFormat(context, text, {'agent': agentName});
     final account = _account;
-    final owner = account == null
-        ? ''
-        : (account['ownerDisplayName'] as String?)?.trim() ?? '';
+    // Named only when the server sent the owner's name: "Former member" and
+    // "A member" have their own wording below.
+    final owner = switch (account?.owner) {
+      McpAccountOwnerNamed(:final name) => name,
+      _ => '',
+    };
     return switch (block) {
       null || McpAgentBlock.notReady => null,
       McpAgentBlock.ownerFirst =>
@@ -195,16 +180,12 @@ class McpAgentAccountChoices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final account = _account;
-    final label = account == null ? null : _label(account);
-    final now = account == null
-        ? raftText(context, 'No account it can use')
-        : label == null
-        ? _who(context, account)
-        : raftFormat(context, '{who} · {account}', {
-            'who': _who(context, account),
-            'account': label,
-          });
+    // The same line the member's own Accounts section shows, from the same
+    // parts (mcpAgentAccountLine).
+    final now = mcpAccountLineText(
+      context,
+      mcpAgentAccountLine(_account, viewerUserId: viewerUserId),
+    );
     final options = mcpObject(model.view['options']);
     final personal = mcpObject(options['personal']);
     // The panel's footnotes read the App's kind as sent (Web

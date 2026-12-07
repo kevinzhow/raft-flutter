@@ -219,12 +219,13 @@ Future<(_Member, WorkspaceController)> _mount(
     MaterialApp(
       theme: raftTheme().copyWith(platform: TargetPlatform.linux),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
-      home: RaftToastHost(child: Scaffold(body: AppsRoute(workspace: workspace))),
+      home: RaftToastHost(
+        child: Scaffold(body: AppsRoute(workspace: workspace)),
+      ),
     ),
   );
   await tester.pumpAndSettle();
