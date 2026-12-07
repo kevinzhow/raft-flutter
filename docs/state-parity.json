@@ -6677,6 +6677,18 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#class:RailPlaceUnavailableHost": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-07",
+        "reason": "The main area under an unavailable App's empty state: inert (ExcludeFocus, ExcludeSemantics, IgnorePointer, RaftCoveredPane) while covered; the child alone with the places off."
+      },
+      "apps/raft_flutter/lib/features/workspace_rail_places.dart#method:RailPlaceUnavailableHost.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-09-07",
+        "reason": "The main area under an unavailable App's empty state: inert (ExcludeFocus, ExcludeSemantics, IgnorePointer, RaftCoveredPane) while covered; the child alone with the places off."
+      },
       "apps/raft_flutter/lib/features/workspace_rail_places.dart#class:_ClosesOnServerChange": {
         "role": "entry_composition",
         "familyRefs": [

@@ -368,7 +368,9 @@ class RailPlaceUnavailable extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final shown = store.unavailable, server = w.server;
-        if (shown == null || server == null) return const SizedBox.shrink();
+        if (shown == null || server == null || !store.on) {
+          return const SizedBox.shrink();
+        }
         return ColoredBox(
           key: const ValueKey('rail-place-unavailable'),
           color: RaftTokens.of(context).colors['layer-canvas']!,
@@ -381,19 +383,78 @@ class RailPlaceUnavailable extends StatelessWidget {
                   'app': shown.name,
                   'server': server.name,
                 }),
-                action: RaftButton(
-                  key: const ValueKey('rail-place-unavailable-go-to-apps'),
-                  label: raftText(context, 'Go to Apps'),
-                  uiVariant: RaftButtonVariant.primary,
-                  uiSize: RaftButtonSize.md,
-                  onPressed: () {
-                    store.clearUnavailable();
-                    onGoToApps();
-                  },
-                ),
+                // Only for someone who may open Apps (review #823 M5; Web
+                // offers it to everyone, and it goes nowhere for a guest).
+                action: !w.canVisitSection('apps')
+                    ? null
+                    : RaftButton(
+                        key: const ValueKey(
+                          'rail-place-unavailable-go-to-apps',
+                        ),
+                        label: raftText(context, 'Go to Apps'),
+                        uiVariant: RaftButtonVariant.primary,
+                        uiSize: RaftButtonSize.md,
+                        onPressed: () {
+                          store.clearUnavailable();
+                          onGoToApps();
+                        },
+                      ),
               ),
             ),
           ),
+        );
+      },
+    );
+  }
+}
+
+/// The main area with the person's places on: [child], and over it, while an
+/// App's place is unavailable, [RailPlaceUnavailable]. What it covers takes
+/// no focus, no pointer and reads nothing out (Web `inert`), and stays in the
+/// tree. With the places off it is [child] alone.
+class RailPlaceUnavailableHost extends StatelessWidget {
+  const RailPlaceUnavailableHost({
+    super.key,
+    required this.w,
+    required this.on,
+    required this.onGoToApps,
+    required this.child,
+  });
+
+  final WorkspaceController w;
+  final bool on;
+  final VoidCallback onGoToApps;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!on) return child;
+    final store = RailPlacesStore.of(w);
+    return ListenableBuilder(
+      listenable: store,
+      child: child,
+      builder: (context, child) {
+        final covering =
+            store.on && store.unavailable != null && w.server != null;
+        return Stack(
+          fit: StackFit.passthrough,
+          children: [
+            RaftCoveredPane(
+              key: const ValueKey('rail-place-covered'),
+              covered: covering || RaftCoveredPane.of(context),
+              child: ExcludeFocus(
+                excluding: covering,
+                child: ExcludeSemantics(
+                  excluding: covering,
+                  child: IgnorePointer(ignoring: covering, child: child),
+                ),
+              ),
+            ),
+            if (covering)
+              Positioned.fill(
+                child: RailPlaceUnavailable(w: w, onGoToApps: onGoToApps),
+              ),
+          ],
         );
       },
     );

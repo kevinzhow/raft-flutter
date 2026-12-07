@@ -1880,125 +1880,116 @@ class _WorkspaceViewState extends State<WorkspaceView>
                                 : rootTab == null || w.server == null
                                 ? null
                                 : mobileNavigation(rootTab),
-                            content: Stack(
-                              fit: StackFit.passthrough,
-                              children: [
-                                ChannelSideArea(
-                                  key: ChannelSideArea.workspaceKey(this),
-                                  controller: w,
-                                  profile: plannedProfile ? profile : null,
-                                  onOpenTask: openTaskSurface,
-                                  child: Column(
-                                    children: [
-                                      // The Computers root header sits in the
-                                      // content region beside the rail.
-                                      if (railShown &&
-                                          rootTab == 'computers' &&
-                                          !thread)
-                                        RaftMobileRootHeader(
-                                          title: 'Computers',
-                                        ),
-                                      // Settings composes its own sidebar and
-                                      // content headers in the shared top row.
-                                      if (wide &&
-                                          !unresolvedChannelRoute &&
-                                          ![
-                                            'settings',
-                                            'home',
-                                            'tasks',
-                                            'saved',
-                                            draftsSection,
-                                            ...workspaceCatalogRoutes,
-                                            'activity',
-                                            'search',
-                                            'members',
-                                            'computers',
-                                          ].contains(route))
-                                        route == 'chat' &&
-                                                w.channel != null &&
-                                                [
-                                                  'channel',
-                                                  'private',
-                                                  'joint',
-                                                ].contains(w.channel!.type)
-                                            ? channelHeader()
-                                            : route == 'chat' &&
-                                                  w.channel?.type == 'dm'
-                                            ? dmHeader()
-                                            : RaftPageHeader(
-                                                title: route == 'home'
-                                                    ? (w.channel?.name ?? title)
-                                                    : title,
-                                                height: raftPageHeaderHeight(
-                                                  context,
-                                                ),
-                                                icon: RaftIcon(
-                                                  sectionGlyph(route),
-                                                ),
-                                                subtitle: route == 'chat'
-                                                    ? w.channel?.string(
-                                                        'description',
-                                                      )
-                                                    : null,
-                                                actions: [
-                                                  RaftTooltip(
-                                                    message: w.connected
-                                                        ? tr('Connected')
-                                                        : tr('Reconnecting'),
-                                                    child: DecoratedBox(
-                                                      decoration: BoxDecoration(
-                                                        color: w.connected
-                                                            ? t.colors['success']
-                                                            : t.muted,
-                                                        shape: BoxShape.circle,
-                                                      ),
-                                                      child:
-                                                          const SizedBox.square(
-                                                            dimension:
-                                                                RaftSpace.x2,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                  if (route == 'chat' &&
-                                                      w.channel != null)
-                                                    RaftIconButton(
-                                                      tooltip:
-                                                          'Channel Settings',
-                                                      onPressed: () =>
-                                                          channelSettings(),
-                                                      glyph: RaftGlyph
-                                                          .slidersHorizontal,
-                                                    ),
-                                                  RaftIconButton(
-                                                    tooltip: 'Refresh',
-                                                    onPressed: () =>
-                                                        w.channel == null
-                                                        ? w.bootstrap()
-                                                        : w.selectChannel(
-                                                            w.channel!,
-                                                          ),
-                                                    glyph: RaftGlyph.refreshCw,
-                                                  ),
-                                                ],
+                            // An App's place opened after the App stopped
+                            // being usable here covers it (W45-09-07).
+                            content: RailPlaceUnavailableHost(
+                              w: w,
+                              on: railPlacesOn,
+                              onGoToApps: () => select('apps'),
+                              child: ChannelSideArea(
+                                key: ChannelSideArea.workspaceKey(this),
+                                controller: w,
+                                profile: plannedProfile ? profile : null,
+                                onOpenTask: openTaskSurface,
+                                child: Column(
+                                  children: [
+                                    // The Computers root header sits in the
+                                    // content region beside the rail.
+                                    if (railShown &&
+                                        rootTab == 'computers' &&
+                                        !thread)
+                                      RaftMobileRootHeader(title: 'Computers'),
+                                    // Settings composes its own sidebar and
+                                    // content headers in the shared top row.
+                                    if (wide &&
+                                        !unresolvedChannelRoute &&
+                                        ![
+                                          'settings',
+                                          'home',
+                                          'tasks',
+                                          'saved',
+                                          draftsSection,
+                                          ...workspaceCatalogRoutes,
+                                          'activity',
+                                          'search',
+                                          'members',
+                                          'computers',
+                                        ].contains(route))
+                                      route == 'chat' &&
+                                              w.channel != null &&
+                                              [
+                                                'channel',
+                                                'private',
+                                                'joint',
+                                              ].contains(w.channel!.type)
+                                          ? channelHeader()
+                                          : route == 'chat' &&
+                                                w.channel?.type == 'dm'
+                                          ? dmHeader()
+                                          : RaftPageHeader(
+                                              title: route == 'home'
+                                                  ? (w.channel?.name ?? title)
+                                                  : title,
+                                              height: raftPageHeaderHeight(
+                                                context,
                                               ),
-                                      Expanded(
-                                        child: KeyedSubtree(
-                                          key: const ValueKey('classic-editor'),
-                                          child: content,
-                                        ),
+                                              icon: RaftIcon(
+                                                sectionGlyph(route),
+                                              ),
+                                              subtitle: route == 'chat'
+                                                  ? w.channel?.string(
+                                                      'description',
+                                                    )
+                                                  : null,
+                                              actions: [
+                                                RaftTooltip(
+                                                  message: w.connected
+                                                      ? tr('Connected')
+                                                      : tr('Reconnecting'),
+                                                  child: DecoratedBox(
+                                                    decoration: BoxDecoration(
+                                                      color: w.connected
+                                                          ? t.colors['success']
+                                                          : t.muted,
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child:
+                                                        const SizedBox.square(
+                                                          dimension:
+                                                              RaftSpace.x2,
+                                                        ),
+                                                  ),
+                                                ),
+                                                if (route == 'chat' &&
+                                                    w.channel != null)
+                                                  RaftIconButton(
+                                                    tooltip: 'Channel Settings',
+                                                    onPressed: () =>
+                                                        channelSettings(),
+                                                    glyph: RaftGlyph
+                                                        .slidersHorizontal,
+                                                  ),
+                                                RaftIconButton(
+                                                  tooltip: 'Refresh',
+                                                  onPressed: () =>
+                                                      w.channel == null
+                                                      ? w.bootstrap()
+                                                      : w.selectChannel(
+                                                          w.channel!,
+                                                        ),
+                                                  glyph: RaftGlyph.refreshCw,
+                                                ),
+                                              ],
+                                            ),
+                                    Expanded(
+                                      child: KeyedSubtree(
+                                        key: const ValueKey('classic-editor'),
+                                        child: content,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                                // An App's place opened after the App stopped
-                                // being usable here (W45-09-07).
-                                Positioned.fill(
-                                  child: RailPlaceUnavailable(
-                                    w: w,
-                                    onGoToApps: () => select('apps'),
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                             thread: thread
                                 ? workspaceSideThread(

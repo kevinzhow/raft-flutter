@@ -41,6 +41,9 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
   );
 
   void selectRailPlace(String id) {
+    // Any rail choice takes an App's empty state away, the place already on
+    // screen too (review #823 B6; Web: any navigation does).
+    RailPlacesStore.of(w).clearUnavailable();
     final key = RailPlaceKey.parse(id, RailPlacesList.desktop);
     final clientId = key?.appClientId;
     if (clientId != null) {
@@ -72,12 +75,22 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
       return;
     }
     final app = store.snapshot(RailPlacesList.desktop)?.usableApp(clientId);
-    final url = app == null ? null : Uri.tryParse(app.homepageUrl);
-    if (url == null) {
-      store.showUnavailable(clientId, app?.name ?? name ?? clientId);
+    if (app == null) {
+      store.showUnavailable(clientId, name ?? clientId);
       return;
     }
-    await launchUrl(url, mode: LaunchMode.externalApplication);
+    // Only a web page leaves Raft from here (review #823 B7).
+    final url = Uri.tryParse(app.homepageUrl);
+    if (url == null ||
+        !const {'https', 'http'}.contains(url.scheme) ||
+        url.host.isEmpty) {
+      return;
+    }
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // Nothing opened; the place stays as it was.
+    }
   }
 
   void openRailPlaceMenu(RaftRailDestination destination, Offset at) {
