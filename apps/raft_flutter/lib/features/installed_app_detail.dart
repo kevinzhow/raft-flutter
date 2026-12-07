@@ -175,9 +175,12 @@ List<Widget> installedAppSections(
           'server': serverName,
         }),
         child: RaftConnectedAppDangerRow(
-          description: tr(
-            'Agents can’t use it anymore. You can add it again later.',
-          ),
+          description: cardsRespond
+              ? tr(
+                  'Agents can’t use it anymore, and its cards stop '
+                  'responding. You can add it again later.',
+                )
+              : tr('Agents can’t use it anymore. You can add it again later.'),
           action: RaftConnectedAppButton(
             key: const ValueKey('connected-app-installed-uninstall'),
             label: removing

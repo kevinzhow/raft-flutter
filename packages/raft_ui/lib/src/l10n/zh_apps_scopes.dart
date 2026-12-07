@@ -59,4 +59,6 @@ const Map<String, String> zhCatalogAppsScopes = <String, String>{
   "Its team accounts are disconnected.": "它的团队账号会断开。",
   "The accounts members connected are disconnected.": "成员连的个人账号会断开。",
   "Nothing in {app} is deleted.": "{app} 里的内容不会被删除。",
+  "Agents can’t use it anymore, and its cards stop responding. You can add it again later.":
+      "Agent 马上不能再用它，它的卡片不再响应。以后可以重新添加。",
 };

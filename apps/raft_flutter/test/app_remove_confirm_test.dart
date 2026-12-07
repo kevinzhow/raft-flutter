@@ -156,6 +156,33 @@ int _deletes(IntegAdapter a) => a.calls
     .length;
 
 void main() {
+  testWidgets('the Remove section says what it does, and names the App', (
+    t,
+  ) async {
+    await _open(t, cardButtons: 'not_allowed');
+    expect(
+      find.text('Agents can’t use it anymore. You can add it again later.'),
+      findsOne,
+    );
+    expect(find.text('Remove GitHub Issues'), findsOne);
+  });
+
+  testWidgets('the Remove section says its cards stop too, while they answer '
+      'here now', (t) async {
+    await _open(t, cardButtons: 'allowed');
+    expect(
+      find.text(
+        'Agents can’t use it anymore, and its cards stop responding. You '
+        'can add it again later.',
+      ),
+      findsOne,
+    );
+    expect(
+      find.text('Agents can’t use it anymore. You can add it again later.'),
+      findsNothing,
+    );
+  });
+
   testWidgets('it says what removing the App does, line by line', (t) async {
     await _open(t);
     await _openConfirm(t);
