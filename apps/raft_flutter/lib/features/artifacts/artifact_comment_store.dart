@@ -18,6 +18,7 @@ class ArtifactCommentStore extends ChangeNotifier {
     this.reviewId,
     this.viewer,
     this.opener,
+    this.openedVersion,
   }) : api = ArtifactCommentApi(workspace.client, id),
        authority = channelSearchPageAuthority(workspace),
        serverId = workspace.server?.id {
@@ -49,6 +50,19 @@ class ArtifactCommentStore extends ChangeNotifier {
   /// Artifact's comments first come from the server (not one review's), moved
   /// past all of them each time the list closes ([looked]). Null until then.
   ArtifactCommentReadMark? readMark;
+
+  /// The phone status line's opening (W45-11-10, Web
+  /// `ArtifactPhoneTalkProvider` `baseline`): the version shown as the viewer
+  /// opened, the comments there were as the Artifact's comments first came
+  /// (what comes after is new in this opening), and what the reader already
+  /// opened from the line.
+  final int? openedVersion;
+  Set<String>? openingIds;
+  String? dismissedReply;
+  int? dismissedVersion;
+
+  /// Every comment loaded, in no order.
+  Iterable<ArtifactComment> get comments => _rows.values;
 
   final _rows = <String, ArtifactComment>{};
   final _writesInFlight = <String>{};
@@ -180,6 +194,7 @@ class ArtifactCommentStore extends ChangeNotifier {
           // for the whole list (Web reads it from all of them).
           if (filter == null) {
             readMark ??= artifactReadMarkAtLoad(_rows.values, viewer, opener);
+            openingIds ??= {..._rows.keys};
           }
           _save();
         } catch (_) {

@@ -1217,7 +1217,13 @@ void main() {
         const ValueKey('artifact-review-discard-cancel'),
       );
       expect(bar.hitTestable(), findsOneWidget);
-      expect(tester.getRect(bar).bottom, phone.height - 16);
+      // The page's foot is the phone status line (W45-11-10): the bar
+      // floats 16px above it.
+      final statusLine = find.byKey(
+        const ValueKey('artifact-phone-status-line'),
+      );
+      expect(tester.getRect(statusLine).bottom, phone.height);
+      expect(tester.getRect(bar).bottom, tester.getRect(statusLine).top - 16);
       expect(tester.getCenter(bar).dx, phone.width / 2);
       expect(tester.getSize(bar).height, 40);
       expect(

@@ -3,10 +3,9 @@
 // recent first, each with the time, and "Updated since" on whoever stopped
 // before the latest version.
 //
-// `presenceModel`'s rules are ported one for one. The one field this leaves
-// unparsed is `agentWorking`: nothing here shows it, and the phone status line
-// that wants it (W45-11-10) also wants the Artifact's `working` / `resync`
-// object watch, which this client has in no form at all. It was seen and left.
+// `presenceModel`'s rules are ported one for one. `agentWorking` is read for
+// the phone's comment status line (W45-11-10, artifact_phone_status.dart),
+// which re-reads it on the Artifact's `working` / `resync` object watch.
 //
 // Source: packages/web/src/apps/artifacts/{artifactPresenceModel.ts,
 // ArtifactPresence.tsx} and packages/shared/src/workspaceArtifacts.ts at
@@ -86,12 +85,17 @@ class ArtifactPresence {
     this.readCurrentVersion = const [],
     this.readOtherVersion = const [],
     this.ownReadVersion,
+    this.agentWorkingUntil,
   });
 
   static ArtifactPresence? fromJson(Object? json) {
     if (json is! Map) return null;
     final own = json['ownRead'];
+    final working = json['agentWorking'];
     return ArtifactPresence(
+      agentWorkingUntil: working is Map
+          ? DateTime.tryParse('${working['expiresAt']}')
+          : null,
       viewing: _viewing(json['viewing']),
       readCurrentVersion: _read(json['readCurrentVersion']),
       readOtherVersion: _read(json['readOtherVersion']),
@@ -113,6 +117,11 @@ class ArtifactPresence {
   /// `ownRead.version`: the reader's own read position, null where they have
   /// none and on Servers before it.
   final int? ownReadVersion;
+
+  /// `agentWorking.expiresAt`: the Artifact's author agent was woken by a
+  /// comment and works on it until then, unless it is done sooner (Web
+  /// `ArtifactAgentWorking`). Null: it is not working.
+  final DateTime? agentWorkingUntil;
 }
 
 ArtifactActor? _actor(Object? json) {
