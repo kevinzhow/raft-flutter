@@ -189,6 +189,11 @@ void main() {
       t,
     ) async {
       final (w, external) = await mount(t, channelId: 'c2');
+      expect(
+        panelIcon,
+        findsNothing,
+        reason: 'no conversation can take the page, so the button leaves Raft',
+      );
       await t.tap(find.text('Review'));
       await t.pump();
       expect(external, [_review]);
