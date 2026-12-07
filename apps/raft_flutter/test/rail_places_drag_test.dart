@@ -567,6 +567,52 @@ void main() {
     );
   });
 
+  for (final size in const [Size(856, 944), Size(944, 856)]) {
+    testWidgets('W45-09-04: on a foldable (${size.width.toInt()}x'
+        '${size.height.toInt()}, Android) a finger drags a place', (t) async {
+      final (_, server) = await mountRail(
+        t,
+        places: ['chat', 'activity', 'tasks', 'members'],
+        width: size.width,
+        height: size.height,
+      );
+      final g = await t.startGesture(t.getCenter(rail('members')));
+      await t.pump(const Duration(milliseconds: 600));
+      await g.moveTo(part(t, 'activity', lower: false));
+      await t.pump();
+      expect(lift, findsOneWidget);
+      await g.up();
+      await landed(t);
+      expect(server.patches.single['places'], [
+        'chat',
+        'members',
+        'activity',
+        'tasks',
+      ]);
+    });
+  }
+
+  testWidgets('W45-09-04: a narrow desktop window (390x844, Linux) has the '
+      'phone\'s bar, where nothing drags', (t) async {
+    final (w, server) = await mountRail(
+      t,
+      places: ['chat', 'activity', 'tasks', 'members'],
+      width: 390,
+      height: 844,
+      platform: TargetPlatform.linux,
+    );
+    expect(find.byKey(const ValueKey('rail-more-button')), findsNothing);
+    final tab = find.text('Activity').first;
+    final g = await mouseDown(t, t.getCenter(tab));
+    await g.moveBy(const Offset(40, 0));
+    await t.pump();
+    expect(lift, findsNothing);
+    expect(RailPlaceDrag.of(w).dragging, isFalse);
+    await g.up();
+    await landed(t);
+    expect(server.patches, isEmpty);
+  });
+
   test('railSlotAt: halves, gaps, edges and the held place', () {
     const places = [
       (key: 'a', top: 0.0, bottom: 40.0),
