@@ -1592,7 +1592,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       await w.flushCache();
       if (!current()) return;
       if (w.server?.id != selected.id) {
-        await selectDesktopServer(desktopWindows, selected, location);
+        await selectDesktopServer(desktopWindows, selected, location, w.server);
         if (!current()) return;
         // A server with an on-device workspace opens as soon as that cache
         // is painted; its fresh channels and page revalidate in place.

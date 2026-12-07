@@ -38,7 +38,9 @@ class HostFixture extends WindowsFixture implements DesktopObjectWindowHost {
   }
 
   @override
-  void bindNavigation(Future<void> Function(Uri location)? onNavigate) {}
+  void Function() bindNavigation(
+    Future<void> Function(Uri location)? onNavigate,
+  ) => () {};
 }
 
 /// A chat window's engine: records what it sends to the main window.
@@ -522,25 +524,44 @@ void main() {
       final window = ChatWindowFixture('cb', '/s/beta/channel/cb', server: 'b');
       final beta = RaftRecord({'id': 'b', 'slug': 'beta'});
       final alpha = RaftRecord({'id': 'a', 'slug': 'alpha'});
-      await selectDesktopServer(window, beta, null);
-      expect(window.selected, ['b']);
+      // Its startup selects its own server, and so does its server under a
+      // slug renamed since it opened.
+      await selectDesktopServer(window, beta, null, null);
+      window.resolved = true;
+      await selectDesktopServer(
+        window,
+        RaftRecord({'id': 'b', 'slug': 'new-beta'}),
+        null,
+        RaftRecord({'id': 'b', 'slug': 'beta'}),
+      );
+      expect(window.selected, ['b', 'b']);
       expect(window.main, isEmpty);
       await expectLater(
-        selectDesktopServer(window, alpha, Uri.parse('/s/alpha/channel/ca')),
+        selectDesktopServer(
+          window,
+          alpha,
+          Uri.parse('/s/alpha/channel/ca'),
+          beta,
+        ),
         throwsA(isA<ObjectWindowShownInMain>()),
       );
       await expectLater(
-        selectDesktopServer(window, alpha, Uri.parse('/s/beta/channel/cb')),
+        selectDesktopServer(
+          window,
+          alpha,
+          Uri.parse('/s/beta/channel/cb'),
+          beta,
+        ),
         throwsA(isA<ObjectWindowShownInMain>()),
       );
       expect(window.main, [
         Uri.parse('/s/alpha/channel/ca'),
         Uri(path: '/s/alpha'),
       ]);
-      expect(window.selected, ['b']);
+      expect(window.selected, ['b', 'b']);
       // Other windows switch as before.
       final server = WindowsFixture();
-      await selectDesktopServer(server, alpha, null);
+      await selectDesktopServer(server, alpha, null, beta);
     });
 
     testWidgets(
