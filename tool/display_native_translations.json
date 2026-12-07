@@ -30,5 +30,29 @@
     "ko": "컴퓨터를 다시 연결하려면 해당 컴퓨터에서 raft-computer setup --machine을 실행하고 소유자 또는 관리자 계정으로 로그인을 승인하세요. 컴퓨터 메뉴의 해당 페이지에서 정확한 명령어를 확인할 수 있으며, 에이전트도 함께 다시 연결돼요.",
     "ja": "コンピューターを再接続するには、そのコンピューターで raft-computer setup --machine を実行し、オーナーまたは管理者のアカウントでログインを承認してください。「コンピューター」の詳細ページに正確なコマンドが表示されます。エージェントも一緒に復帰します。",
     "zh-tw": "之後要讓電腦重新連線，在那台機器上執行 raft-computer setup --machine，並用擁有者或管理員的帳號核准登入：「電腦」裡它的頁面會給出完整指令，上面的 Agent 會一起恢復。"
+  },
+  "{count} more unchanged": {
+    "es": "{count} más sin cambios",
+    "pt-br": "Mais {count} sem alteração",
+    "ru": "Ещё {count} без изменений",
+    "ko": "변경 없는 항목 {count}개 더",
+    "ja": "ほか {count} 件は変更なし",
+    "zh-tw": "另有 {count} 項不變"
+  },
+  "Removed permissions take effect now, without approval. Until you approve, agents keep using the current version.": {
+    "es": "Los permisos eliminados se aplican ya, sin aprobación. Hasta que la apruebes, los agentes siguen usando la versión actual.",
+    "pt-br": "Permissões removidas valem na hora, sem aprovação. Até você aprovar, os agentes continuam usando a versão atual.",
+    "ru": "Удалённые разрешения действуют сразу, без одобрения. До одобрения агенты продолжают использовать текущую версию.",
+    "ko": "제거된 권한은 승인 없이 바로 적용돼요. 승인하기 전에는 에이전트가 현재 버전을 계속 사용해요.",
+    "ja": "削除された権限は承認なしですぐに有効になります。承認するまで、エージェントは現在のバージョンを使い続けます。",
+    "zh-tw": "移除的權限直接生效，不用核准。核准前，Agent 繼續使用目前版本。"
+  },
+  "Until you approve, agents keep using the current version.": {
+    "es": "Hasta que la apruebes, los agentes siguen usando la versión actual.",
+    "pt-br": "Até você aprovar, os agentes continuam usando a versão atual.",
+    "ru": "До одобрения агенты продолжают использовать текущую версию.",
+    "ko": "승인하기 전에는 에이전트가 현재 버전을 계속 사용해요.",
+    "ja": "承認するまで、エージェントは現在のバージョンを使い続けます。",
+    "zh-tw": "核准前，Agent 繼續使用目前版本。"
   }
 }
