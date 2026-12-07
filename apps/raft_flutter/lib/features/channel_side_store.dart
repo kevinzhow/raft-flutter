@@ -225,7 +225,21 @@ class ChannelSideStore extends ChangeNotifier {
     for (final section in open) {
       _openedAt.putIfAbsent(section, () => ++_tick);
     }
+    final raised = _raise;
+    _raise = null;
+    if (raised != null && open.contains(raised)) _openedAt[raised] = ++_tick;
     return Map.unmodifiable(_openedAt);
+  }
+
+  ChannelSideSection? _raise;
+
+  /// The panes opened together with [section] stack under it: on the next
+  /// [openOrder] it takes the newest tick if it is open then. A restore opens
+  /// its panes at once and brings the one that was in front back on top
+  /// (`beside_memory_sync.dart`).
+  void raiseOnOpen(ChannelSideSection section) {
+    _raise = section;
+    notifyListeners();
   }
 
   void setTaskFilter(ChannelTasksFilter filter) {

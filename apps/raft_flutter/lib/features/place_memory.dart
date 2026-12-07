@@ -12,9 +12,11 @@
 // had open come back through its own memory instead (`store/besideMemory.ts`),
 // which is why dropping them from the place loses nothing on Web.
 //
-// Flutter has no beside memory, so [ConversationPanes] below keeps the one
-// pane Flutter restores today (the open thread) under Web's key shape. Its
-// other slices (artifact, profile, front) are not ported; see docs/parity.md.
+// The Artifact and profile beside a conversation, and which is in front,
+// come back through the beside memory (data/beside_memory.dart,
+// features/beside_memory_sync.dart). The open thread comes back with the
+// conversation through the rail memory (features/rail_location_memory.dart);
+// see docs/parity.md.
 
 import 'dart:async';
 import 'dart:convert';

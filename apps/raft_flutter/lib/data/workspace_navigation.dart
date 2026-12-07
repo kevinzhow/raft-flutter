@@ -38,6 +38,11 @@ class WorkspaceNavigation {
   List<RaftLocation> get entries => List.unmodifiable(_entries);
   int get index => _index;
 
+  /// The location was reached by Back or Forward ([visit]), not by a
+  /// navigation: its entry already says what it showed.
+  bool get traversed => _traversed;
+  bool _traversed = false;
+
   /// A route reads its own location while sharing the accepted history owner.
   /// Updating presentation never creates a navigation intent.
   void projectHistory(WorkspaceNavigation source, RaftLocation location) {
@@ -66,6 +71,7 @@ class WorkspaceNavigation {
       ..clear()
       ..add(initial);
     _index = 0;
+    _traversed = false;
     _phoneFloor = 0;
     ++_revision;
     ++_taskRevision;
@@ -148,6 +154,7 @@ class WorkspaceNavigation {
     if (kind == RaftNavigationKind.pop) {
       throw ArgumentError('Use back/forward for observed history');
     }
+    _traversed = false;
     if (kind == RaftNavigationKind.replace && _index >= 0) {
       _entries[_index] = next;
     } else {
@@ -338,6 +345,7 @@ class WorkspaceNavigation {
     final previous = _location;
     _index = index;
     _location = _entries[index];
+    _traversed = true;
     if (!taskOnlyTransition(previous, _location) &&
         !profileOnlyTransition(previous, _location) &&
         !artifactOnlyTransition(previous, _location)) {

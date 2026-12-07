@@ -52,6 +52,7 @@ import 'workspace_entity_directory.dart';
 import 'followed_threads_store.dart';
 import 'read_receipts.dart';
 import 'raft_location.dart';
+import 'raft_navigation_history.dart' show RaftNavigationKind;
 import 'workspace_navigation.dart';
 import 'shared_draft_attachment.dart';
 import 'message_history_pages.dart';
@@ -1105,6 +1106,17 @@ class WorkspaceController extends ChangeNotifier
   );
   @override
   void closeProfile() => _presentation.closeProfile();
+
+  /// A remembered profile reopening beside its conversation, in place of the
+  /// entry so Back is unchanged (Web `useBesideMemory`;
+  /// features/beside_memory_sync.dart). Not in a projected window.
+  void restoreProfile(RaftProfileKind kind, String id, {String? agentTab}) {
+    if (presentationSource != null || id.trim().isEmpty) return;
+    final next = location.withProfile(kind, id, agentTab: agentTab);
+    if (next.uri == location.uri) return;
+    navigation.navigateProfile(next, kind: RaftNavigationKind.replace);
+    notifyListeners();
+  }
 
   void closeThread({bool navigate = true}) =>
       _messages.threads.closeThread(navigate: navigate);

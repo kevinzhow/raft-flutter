@@ -77,6 +77,7 @@ import 'workspace_offline_notice.dart';
 import 'section_glyph.dart';
 import 'channel_settings.dart';
 import 'channel_details_host.dart';
+import 'beside_memory_sync.dart';
 import 'channel_members.dart';
 import 'create_channel_dialog.dart';
 import 'workspace_settings.dart';
@@ -394,6 +395,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
   void didChangeDependencies() {
     super.didChangeDependencies();
     w.mobileNavigation = !wide;
+    BesideMemorySync.of(w).wide = wide;
     w.bindNavigation();
     ensureLayoutLocation();
   }
@@ -865,6 +867,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       _desktopNavigation = null;
       mobileRouteAuthority = null;
       w.mobileNavigation = !wide;
+      BesideMemorySync.of(w).wide = wide;
       oldWidget.controller.releaseConversationPresentation(this);
       oldWidget.controller.removeListener(syncChannelSearch);
       channelSearchSeed = channelSearchAuthority = null;
