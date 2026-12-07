@@ -5,7 +5,6 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/external_invite_api.dart';
-import '../data/feature_flag_client_facts.dart';
 import '../data/workspace_controller.dart';
 import 'external_invite_channel_dialog.dart';
 import 'management_support.dart';
@@ -34,30 +33,6 @@ bool externalSlotHeldBy(RaftChannel channel, String? serverId) =>
                   (row) =>
                       row['status'] == 'active' && row['serverId'] != serverId,
                 )));
-
-Future<bool> readExternalChannelFlag(WorkspaceController w) async {
-  final scope = pageIdentity(w), serverId = w.server?.id;
-  if (serverId == null) return false;
-  try {
-    final answer = await w.command(
-      'POST',
-      '/feature-flags/evaluate',
-      data: featureFlagEvaluateBody(
-        keys: [RaftFeatureFlags.externalChannels],
-        serverId: serverId,
-      ),
-    );
-    final enabled = externalRows(externalObject(answer)['evaluations']).any(
-      (row) =>
-          row['key'] == RaftFeatureFlags.externalChannels &&
-          row['enabled'] == true,
-    );
-    rememberServerFlag(w, RaftFeatureFlags.externalChannels, enabled, scope);
-    return enabled;
-  } on RaftApiException {
-    return cachedServerFlag(w, RaftFeatureFlags.externalChannels) ?? false;
-  }
-}
 
 /// One channel's open external invites on its members page (Web
 /// `useExternalInviteAccess`, `useChannelExternalInvites` and the

@@ -3261,7 +3261,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     activity: w.conversationReads.channelActivity,
     unread: w.conversationReads.unread,
     mentions: w.conversationReads.mentions,
-    externalEnabled: sidebarExternalEnabled,
     loungesEnabled: AgentLoungeFlag.of(w).enabled,
     loungeLabel: (channel) => loungeTitle(context, w, channel),
   );
@@ -3682,9 +3681,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
     final scope = mobileAuthority, id = group.id;
     final sortable = !group.custom;
     final anchor = sortable ? sortAnchors.putIfAbsent(id, GlobalKey.new) : null;
-    // SidebarSectionControl CSS computes an 18px glyph on Channels
-    // (createChannels) and Joint channels (federateChannels) only; Pinned and
-    // Direct messages carry just the sort menu.
+    // SidebarSectionControl CSS computes an 18px glyph on Channels and External.
     final VoidCallback? onAdd =
         id == 'system:channels' && w.can('createChannels')
         ? createChannel

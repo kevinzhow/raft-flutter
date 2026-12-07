@@ -261,7 +261,7 @@ class _SidebarPreferencesState extends ManagementState<SidebarPreferencesView> {
   Widget sectionOrderList() {
     final labels = {
       'system:pinned': raftText(context, 'Pinned'),
-      'system:joint': raftText(context, 'Joint channels'),
+      'system:joint': raftText(context, 'External'),
       'system:channels': raftText(context, 'Channels'),
       'system:dms': raftText(context, 'Direct messages'),
       for (final section in sections)
@@ -456,7 +456,7 @@ class _SidebarPreferencesState extends ManagementState<SidebarPreferencesView> {
               dms: true,
             ),
             const SizedBox(height: RaftSpace.x5),
-            sortPicker('Joint channel sort', 'jointChannelSortMode'),
+            sortPicker('External', 'jointChannelSortMode'),
             pinnedOrderList(),
             sectionOrderList(),
             const SizedBox(height: RaftSpace.x5),

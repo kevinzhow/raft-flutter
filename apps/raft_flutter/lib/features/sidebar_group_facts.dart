@@ -1,10 +1,7 @@
 import 'dart:async';
 
-import '../data/feature_flag_client_facts.dart' show RaftFeatureFlags;
 import '../data/workspace_controller.dart';
 import 'agent_lounge.dart' show AgentLoungeFlag;
-import 'external_invite_channel_members.dart' show readExternalChannelFlag;
-import 'management_support.dart' show cachedServerFlag, pageIdentity;
 
 class SidebarGroupFacts {
   SidebarGroupFacts._(this.workspace);
@@ -17,25 +14,11 @@ class SidebarGroupFacts {
   final _loungeReads = <String>{};
   String? _authority;
 
-  bool get externalEnabled =>
-      cachedServerFlag(workspace, RaftFeatureFlags.externalChannels) == true;
-
   void sync(String authority) {
     if (workspace.server == null) return;
     if (_authority != authority) {
       _authority = authority;
       _loungeReads.clear();
-      final scope = pageIdentity(workspace);
-      final before = externalEnabled;
-      unawaited(
-        readExternalChannelFlag(workspace).then((enabled) {
-          if (!workspace.services.isDisposed() &&
-              pageIdentity(workspace) == scope &&
-              enabled != before) {
-            workspace.notifyListeners();
-          }
-        }),
-      );
     }
     if (!AgentLoungeFlag.of(workspace).enabled) return;
     for (final dm in workspace.dms) {

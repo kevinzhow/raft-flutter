@@ -234,11 +234,14 @@ void main() {
         await mountShell(t, w, dark, presentation: presentation);
         expect(presentation.value.hideEmptySections, isFalse);
         expect(find.text('Drag channels or DMs here to pin'), findsOneWidget);
-        expect(find.text('No joint channels yet'), findsOneWidget);
+        final external = find.byKey(
+          const ValueKey('sidebar-section-system:joint'),
+        );
+        expect(external, findsNothing);
         presentation.update(presentation.key, hideEmptySections: true);
         await t.pumpAndSettle();
         expect(find.text('Drag channels or DMs here to pin'), findsNothing);
-        expect(find.text('No joint channels yet'), findsOneWidget);
+        expect(external, findsNothing);
         final key = presentation.key;
         presentation.update(key, hideEmptySections: false);
         await presentation.writes;
