@@ -259,4 +259,31 @@ void main() {
     expect(wires(drawn.map((p) => p.key)), ['chat', 'app:$boardId']);
     expect((drawn[1] as AppRailPlace).app.name, 'Board');
   });
+
+  test('W45-09-08: the phone bar\'s tabs follow the phone list\'s order; a tab '
+      'not on it keeps its place after them', () {
+    const bar = ['chat', 'activity', 'tasks', 'search'];
+    final mobile = [
+      k('search'),
+      k('members'),
+      k('tasks'),
+      k('app:$notesId'),
+      k('chat'),
+      k('activity'),
+    ];
+    expect(inMobilePlacesOrder(bar, mobile), [
+      'search',
+      'tasks',
+      'chat',
+      'activity',
+    ]);
+    // A partial list (an older phone app wrote it): what it lacks follows.
+    expect(inMobilePlacesOrder(bar, [k('tasks')]), [
+      'tasks',
+      'chat',
+      'activity',
+      'search',
+    ]);
+    expect(inMobilePlacesOrder([...bar, 'settings'], mobile).last, 'settings');
+  });
 }

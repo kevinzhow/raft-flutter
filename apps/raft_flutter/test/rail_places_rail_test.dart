@@ -37,7 +37,23 @@ Map<String, Object?> b(String key) => key.startsWith('app:')
     ? {'kind': 'app', 'key': key, 'app': app(key.substring(4))}
     : {'kind': 'built_in', 'key': key};
 
-Map<String, Object?> answer(List<String> keys, {int version = 1}) => {
+const defaultMobile = [
+  'chat',
+  'activity',
+  'tasks',
+  'search',
+  'artifacts',
+  'members',
+  'computers',
+  'apps',
+];
+
+Map<String, Object?> answer(
+  List<String> keys, {
+  int version = 1,
+  List<String> mobile = defaultMobile,
+  int mobileVersion = 0,
+}) => {
   'pinned': [],
   'customSections': [],
   'sectionPlacements': [],
@@ -48,32 +64,42 @@ Map<String, Object?> answer(List<String> keys, {int version = 1}) => {
   ],
   'placesVersion': version,
   'placeableApps': [for (final id in apps.keys) app(id)],
-  'mobilePlaces': [
-    for (final k in [
-      'chat',
-      'activity',
-      'tasks',
-      'search',
-      'artifacts',
-      'members',
-      'computers',
-      'apps',
-    ])
-      b(k),
-  ],
-  'mobilePlacesVersion': 0,
+  'mobilePlaces': [for (final k in mobile) b(k)],
+  'mobilePlacesVersion': mobileVersion,
 };
 
-class _Server {
-  _Server(this.api, List<String> keys) : current = answer(keys) {
+class RailServer {
+  RailServer(this.api, List<String> keys, {List<String> mobile = defaultMobile})
+    : current = answer(keys, mobile: mobile) {
     api.routes['GET /servers/s1/sidebar-order'] = (_) => current;
     api.routes['PATCH /servers/s1/sidebar-order'] = (o) {
       final body = Map<String, dynamic>.from(
         o.data is String ? jsonDecode(o.data as String) : o.data as Map,
       );
       patches.add(body);
-      final keys = [for (final k in body['places'] as List) k as String];
-      current = answer(keys, version: (body['placesVersion'] as int) + 1);
+      final desktop = body['places'] as List?;
+      final mobile = body['mobilePlaces'] as List?;
+      final was = current;
+      current = answer(
+        desktop == null
+            ? [
+                for (final p in was['desktopPlaces']! as List)
+                  (p as Map)['key'] as String,
+              ]
+            : [for (final k in desktop) k as String],
+        version: desktop == null
+            ? was['placesVersion']! as int
+            : (body['placesVersion'] as int) + 1,
+        mobile: mobile == null
+            ? [
+                for (final p in was['mobilePlaces']! as List)
+                  (p as Map)['key'] as String,
+              ]
+            : [for (final k in mobile) k as String],
+        mobileVersion: mobile == null
+            ? was['mobilePlacesVersion']! as int
+            : (body['mobilePlacesVersion'] as int) + 1,
+      );
       return current;
     };
   }
@@ -82,11 +108,14 @@ class _Server {
   final patches = <Map<String, dynamic>>[];
 }
 
-Future<(WorkspaceController, _Server)> mountRail(
+Future<(WorkspaceController, RailServer)> mountRail(
   WidgetTester t, {
   required List<String> places,
+  List<String> mobile = defaultMobile,
   bool flag = true,
+  double width = 1280,
   double height = 900,
+  TargetPlatform? platform,
 }) async {
   final (w, api) = await pageFixture(t);
   api.routes['POST /feature-flags/evaluate'] = (_) => {
@@ -94,15 +123,16 @@ Future<(WorkspaceController, _Server)> mountRail(
       {'key': 'rail_places_v0', 'enabled': flag},
     ],
   };
-  final server = _Server(api, places);
+  final server = RailServer(api, places, mobile: mobile);
   await t.runAsync(w.loadSidebar);
   RailPlacesFlag.of(w).debugSetEnabled(flag);
   await mountPage(
     t,
     w,
     false,
-    width: 1280,
+    width: width,
     height: height,
+    platform: platform,
     builder: (context, child) => RaftToastHost(child: child!),
   );
   return (w, server);
@@ -367,7 +397,7 @@ void main() {
     testWidgets('W45-09-06: the dialog fits a 360x800 phone at text scale '
         '$scale', (t) async {
       final (w, api) = await pageFixture(t);
-      _Server(api, ['chat', 'activity', 'tasks', 'members', 'computers']);
+      RailServer(api, ['chat', 'activity', 'tasks', 'members', 'computers']);
       await t.runAsync(w.loadSidebar);
       t.view
         ..physicalSize = const Size(360, 800)

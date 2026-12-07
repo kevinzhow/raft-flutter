@@ -3,10 +3,12 @@ import 'package:flutter/foundation.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/mobile_tabbar_preferences.dart';
+import '../data/rail_places.dart';
 import '../data/source_activity_unread_store.dart';
 import '../data/workspace_controller.dart';
 import '../data/raft_location.dart';
 import '../data/workspace_navigation.dart';
+import 'rail_places_store.dart';
 import 'system_notification_center.dart';
 
 /// Route-level mobile navigation, following MainLayout.tsx's root/detail cuts.
@@ -40,8 +42,9 @@ String mobileWorkspaceBackSection(String section) => switch (section) {
   _ => 'home',
 };
 
-/// MobileTabBar (Web v1.24 MainLayout.tsx): Home, Activity, Tasks and Search,
-/// then the server tab ([serverTab]), which opens the server list and the
+/// MobileTabBar (Web v1.24 MainLayout.tsx): Home, Activity, Tasks and Search
+/// (in the person's phone-and-tablet order with rail_places_v0 on), then the
+/// server tab ([serverTab]), which opens the server list and the
 /// server's pages (Members, Computers, Settings are pushed pages, not tabs).
 class WorkspaceMobileTabBar extends StatelessWidget {
   const WorkspaceMobileTabBar({
@@ -76,12 +79,29 @@ class WorkspaceMobileTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unread = activityUnread;
-    return unread == null
-        ? bar(context, false)
-        : ListenableBuilder(
-            listenable: unread,
-            builder: (context, _) => bar(context, unread.hasAttention),
-          );
+    // The person's phone order (W45-09-08) moves the tabs when it is read,
+    // written here or pushed from another device.
+    return ListenableBuilder(
+      listenable: RailPlacesStore.of(controller),
+      builder: (context, _) => unread == null
+          ? bar(context, false)
+          : ListenableBuilder(
+              listenable: unread,
+              builder: (context, _) => bar(context, unread.hasAttention),
+            ),
+    );
+  }
+
+  /// The tabs in the person's phone-and-tablet order (rail_places_v0 on and
+  /// the list read), else Raft's.
+  List<String> get tabs {
+    final store = RailPlacesStore.of(controller);
+    final mobile = store.on
+        ? store.snapshot(RailPlacesList.mobile)?.keys
+        : null;
+    return mobile == null
+        ? MobileTabs.bar
+        : inMobilePlacesOrder(MobileTabs.bar, mobile);
   }
 
   Widget bar(BuildContext context, bool activityAttention) {
@@ -127,7 +147,7 @@ class WorkspaceMobileTabBar extends StatelessWidget {
       onSelected: (id) => id == selectedId && onReselected != null
           ? onReselected!(id)
           : onSelected(id),
-      items: [for (final id in MobileTabs.bar) item(id)],
+      items: [for (final id in tabs) item(id)],
       trailing: serverTab,
     );
     navigation = Semantics(
