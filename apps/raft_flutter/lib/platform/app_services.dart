@@ -110,6 +110,7 @@ class _AppServicesHostState extends State<AppServicesHost>
   final _retired = <AppUpdateService>{};
   bool _closing = false;
   Future<bool>? _preparingClose;
+  void Function()? _unbindNavigation;
 
   @override
   void initState() {
@@ -128,6 +129,13 @@ class _AppServicesHostState extends State<AppServicesHost>
   @override
   void didUpdateWidget(AppServicesHost oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(
+      oldWidget.services.desktopWindows,
+      widget.services.desktopWindows,
+    )) {
+      _unbindNavigation?.call();
+      _unbindNavigation = null;
+    }
     _bindWindows();
     final previous = oldWidget.services.appUpdate;
     if (oldWidget.ownsAppUpdate &&
@@ -151,7 +159,7 @@ class _AppServicesHostState extends State<AppServicesHost>
       cancelClose: _cancelClose,
     );
     if (windows case final DesktopObjectWindowHost host) {
-      host.bindNavigation(widget.onNavigate);
+      _unbindNavigation = host.bindNavigation(widget.onNavigate);
     }
   }
 
@@ -218,6 +226,7 @@ class _AppServicesHostState extends State<AppServicesHost>
 
   @override
   void dispose() {
+    _unbindNavigation?.call();
     WidgetsBinding.instance.removeObserver(this);
     if (widget.ownsAppUpdate && widget.services.appUpdate != null) {
       _retired.add(widget.services.appUpdate!);

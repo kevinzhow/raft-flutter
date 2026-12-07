@@ -526,4 +526,41 @@ void main() {
     await expectLater(toPrimary('read'), throwsA(isA<PlatformException>()));
     await child.dispose();
   });
+
+  test(
+    'a closed object window does not save or ask the primary to open in main',
+    () async {
+      final child = debugDesktopChildWindows(
+        jsonEncode(
+          desktopWindowArguments(
+            'closed-binding',
+            'b',
+            'beta',
+            ObjectWindowRoute(
+              kind: ObjectWindowKind.chat,
+              key: 'c1',
+              location: Uri(path: '/s/beta/channel/c1'),
+            ),
+          ),
+        ),
+      );
+      var saves = 0;
+      child.bind(
+        null,
+        null,
+        prepareClose: () async {
+          saves++;
+          return true;
+        },
+      );
+      await child.dispose();
+      expect(
+        await (child as DesktopObjectWindow).openInMain(
+          Uri(path: '/s/beta/channel/c1'),
+        ),
+        isFalse,
+      );
+      expect(saves, 0);
+    },
+  );
 }

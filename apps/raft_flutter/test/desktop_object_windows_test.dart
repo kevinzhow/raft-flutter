@@ -148,6 +148,107 @@ void main() {
         variant: desktop,
       );
     }
+
+    // Review #829 B1: focus goes back only after the person (or the system)
+    // closed the window: never on dispose, sign-out or Open in main window.
+    for (final (how, pending) in [
+      ('dispose', false),
+      ('dispose', true),
+      ('sign-out', false),
+      ('sign-out', true),
+    ]) {
+      testWidgets(
+        '$how returns no focus, now or on resume (a closed window pending: $pending)',
+        (t) async {
+          await start(t);
+          await open(t, 'c1', opener);
+          await open(t, 'c2', opener);
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          await t.pump();
+          if (pending) await closeAllBut(t, {peers[1]});
+          if (how == 'dispose') {
+            await t.runAsync(broker.dispose);
+          } else {
+            broker.bind(null, null);
+          }
+          await t.pump();
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          await t.pump();
+          expect(opener.hasFocus, isFalse);
+          expect(FocusManager.instance.primaryFocus?.context, isNull);
+        },
+        variant: desktop,
+      );
+    }
+
+    for (final inactive in [true, false]) {
+      testWidgets(
+        'Open in main window does not hand focus back to the opener (inactive: $inactive)',
+        (t) async {
+          await start(t);
+          broker.bindNavigation((_) async {});
+          await open(t, 'c1', opener);
+          if (inactive) {
+            t.binding.handleAppLifecycleStateChanged(
+              AppLifecycleState.inactive,
+            );
+            await t.pump();
+          }
+          await t.runAsync(
+            () => broker.navigateMain(
+              peers.single.id,
+              Uri(path: '/s/alpha/channel/c9'),
+              close: true,
+            ),
+          );
+          await t.pump();
+          if (inactive) {
+            t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+            await t.pump();
+          }
+          expect(peers.single.closes, 1);
+          expect(opener.hasFocus, isFalse);
+        },
+        variant: desktop,
+      );
+    }
+
+    testWidgets(
+      'a close right after resume leaves the main window its own parked focus',
+      (t) async {
+        await start(t);
+        await open(t, 'c1', opener);
+        other.requestFocus();
+        await t.pump();
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        await t.pump();
+        // Synchronously after resume, before FocusManager applied its restore.
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        broker.removeClosed({});
+        await t.pump();
+        expect(other.hasPrimaryFocus, isTrue);
+        expect(opener.hasFocus, isFalse);
+      },
+      variant: desktop,
+    );
+
+    testWidgets(
+      'several windows closed while inactive: the last one closed gives focus back',
+      (t) async {
+        await start(t);
+        await open(t, 'c1', opener);
+        await open(t, 'c2', later);
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        await t.pump();
+        await closeAllBut(t, {peers[1]});
+        await closeAllBut(t, {});
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await t.pump();
+        expect(later.hasPrimaryFocus, isTrue);
+        expect(opener.hasFocus, isFalse);
+      },
+      variant: desktop,
+    );
   });
 
   testWidgets(
@@ -190,6 +291,48 @@ void main() {
       expect(navigated, hasLength(1));
       expect(peers.single.closes, 0);
       await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  // Review #829 B3: an unmounted host no longer receives navigation, and a
+  // host replaced in the same frame does not take its successor's hook away.
+  testWidgets(
+    'an unmounted AppServicesHost unbinds its onNavigate hook, not its successor\'s',
+    (t) async {
+      final (client, _) = (await t.runAsync(owner))!;
+      final peers = <Peer>[];
+      final broker = peerBroker(peers);
+      addTearDown(() async {
+        await t.runAsync(() async {
+          await broker.dispose();
+          await client.dispose();
+        });
+      });
+      final navigated = <String>[];
+      Widget host(String name) => AppServicesHost(
+        key: ValueKey(name),
+        services: AppServices.updatesDisabledForTestOrPreview(
+          desktopWindows: broker,
+        ),
+        session: (client, null),
+        cache: RootCache(),
+        onNavigate: (location) async => navigated.add('$name $location'),
+        child: const SizedBox(),
+      );
+      final target = Uri(path: '/s/alpha/channel/c2');
+      await t.pumpWidget(host('first'));
+      await t.runAsync(() => broker.openObject(chat('c1')));
+      await t.pumpWidget(host('second'));
+      await t.runAsync(() => broker.navigateMain(peers.single.id, target));
+      expect(navigated, ['second /s/alpha/channel/c2']);
+      await t.pumpWidget(const SizedBox());
+      await t.runAsync(
+        () => expectLater(
+          broker.navigateMain(peers.single.id, target),
+          throwsA(isA<StateError>()),
+        ),
+      );
+      expect(navigated, hasLength(1));
     },
   );
 
