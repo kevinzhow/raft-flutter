@@ -611,11 +611,16 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       if (!current || mine != ticket) return;
       setState(() {
         switching = false;
-        if (data == null) {
+        final shown = data;
+        if (shown == null) {
           unavailable = true;
         } else {
           failedLatest = version == null;
           failedVersion = version;
+          // [_pick] and [didUpdateWidget] set [pinned] before the read; the
+          // version still on screen is what stays pinned, so a later link to
+          // the version that failed still loads it.
+          pinned = shown.card.pinned ? shown.card.version : null;
         }
       });
     }

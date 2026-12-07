@@ -601,6 +601,51 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a version pick that fails keeps the shown version pinned, so a link to '
+    'the picked version still loads it',
+    (t) async {
+      FakeArtifactWebView.reset();
+      WebViewPlatform.instance = FakeArtifactWebView();
+      var latestFails = true;
+      final (w, api) = await _mount(
+        t,
+        seed: (w) => ArtifactSession.of(w).debugSetEnabled(true),
+        routes: (api) {
+          api.routes['GET /artifacts/$artifactId'] = (_) => latestFails
+              ? (500, {'error': 'boom'})
+              : artifactViewerJson(
+                  card: artifactCardJson(version: 2, latest: 2),
+                  versions: [1, 2],
+                );
+          api.routes['GET /artifacts/$artifactId?version=1'] = (_) =>
+              artifactViewerJson(
+                card: artifactCardJson(version: 1, latest: 2, pinned: true),
+                versions: [1, 2],
+              );
+        },
+      );
+      ChannelArtifactPlace.of(
+        w,
+      ).show('c1', const ArtifactLinkTarget(artifactId, 1), returnFocus: () {});
+      await frames(t);
+      int latestReads() => api.calls
+          .where((c) => c.method == 'GET' && c.path == '/artifacts/$artifactId')
+          .length;
+
+      await t.tap(find.byKey(const ValueKey('artifact-viewer-back-to-latest')));
+      await frames(t);
+      expect(latestReads(), 1);
+      expect(_artifactOf(w, 'c1'), const ArtifactLinkTarget(artifactId, 1));
+
+      latestFails = false;
+      ChannelArtifactPlace.of(w)
+          .show('c1', const ArtifactLinkTarget(artifactId), returnFocus: () {});
+      await frames(t);
+      expect(latestReads(), 2);
+    },
+  );
+
   testWidgets('Back and Forward neither restore nor forget; a new visit '
       'restores', (t) async {
     final (w, _) = await _mount(t);
