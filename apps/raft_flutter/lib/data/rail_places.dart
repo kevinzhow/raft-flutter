@@ -465,3 +465,18 @@ List<RailPlaceApp> appsNotOnList(
   for (final app in apps)
     if (!keys.contains(app.key)) app,
 ];
+
+/// [tabs] (the phone bar's, by built-in place id: `chat` is Home) in the
+/// order of the phone-and-tablet list [mobile]: the ones on it in its order,
+/// then any it lacks (a list an older phone app wrote; Settings) in theirs.
+List<String> inMobilePlacesOrder(List<String> tabs, List<RailPlaceKey> mobile) {
+  final listed = [
+    for (final key in mobile)
+      if (key.builtIn?.name case final id? when tabs.contains(id)) id,
+  ];
+  return [
+    ...listed,
+    for (final id in tabs)
+      if (!listed.contains(id)) id,
+  ];
+}

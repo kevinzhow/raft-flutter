@@ -10,7 +10,8 @@ abstract final class MobileTabs {
       settings = 'settings';
 
   /// The phone bar (Web v1.24 MainLayout.tsx MobileTabBar): Home, Activity,
-  /// Tasks, Search. The server tab always closes the bar. It is fixed: there
-  /// is no per-device choice.
+  /// Tasks, Search. The server tab always closes the bar. With
+  /// rail_places_v0 on, the four follow the order of the person's
+  /// phone-and-tablet list on this server (inMobilePlacesOrder, W45-09-08).
   static const bar = [home, activity, tasks, search];
 }
