@@ -725,4 +725,89 @@ void main() {
       },
     );
   });
+
+  // Web 1.45 ChatObjectWindows.tsx:208-210 and ChatWindowRightColumn.tsx:11-15:
+  // a chat window's Tasks and Files cards are its own state, starting closed,
+  // apart from the main window's side area (review #832 M3).
+  group("an object window's cards and layout are its own", () {
+    final stored = <String, Object>{
+      'raft.channelSide.openByConversation': jsonEncode({
+        'c1': {'tasks': true},
+      }),
+      'raft.channelSide.collapsed': jsonEncode({'tasks': true}),
+      'raft.channelSide.layout': jsonEncode(other.toJson()),
+      'raft.channelSide.conversationWidth': '640',
+      'raft.channelSide.splits': jsonEncode({
+        'tasks|files': [0.3, 0.7],
+      }),
+    };
+
+    test(
+      'it reads nothing remembered, and keeps or saves nothing it does',
+      () async {
+        await boot(stored);
+        w.navigation.bindObjectWindow(shows: (_) => true, showInMain: (_) {});
+        w.sidebarOrder = orderWith(saved);
+        final store = ChannelSideStore.of(w);
+        expect(
+          store.cardOpen(ChannelSideCard.tasks, conversationId: 'c1'),
+          isFalse,
+        );
+        expect(store.collapsed(ChannelSideCard.tasks), isFalse);
+        expect(store.layout, ChannelSideLayout.defaults);
+        expect(store.conversationWidth, isNull);
+        expect(store.splitShares([S.tasks, S.files]), [0.6, 0.4]);
+
+        store
+          ..setCardOpen(ChannelSideCard.files, true, conversationId: 'c1')
+          ..setCollapsed(ChannelSideCard.files, true)
+          ..saveSplit([S.tasks, S.files], [0.5, 0.5])
+          ..moveSection(S.files, const ChannelSideDropNewColumn(0))
+          ..resizeColumn(0, 360, true, conversationWidth: 700);
+        await _settle();
+        final moved = store.layout;
+        expect(shape(moved), startsWith('files | '));
+        expect(
+          store.cardOpen(ChannelSideCard.files, conversationId: 'c1'),
+          isTrue,
+        );
+        expect(store.collapsed(ChannelSideCard.files), isTrue);
+        expect(store.splitShares([S.tasks, S.files]), [0.5, 0.5]);
+        expect(store.conversationWidth, 700);
+        expect(client.patches, isEmpty, reason: "the server's layout stays");
+        final prefs = DevicePreferences.current!;
+        await prefs.reload();
+        for (final MapEntry(:key, :value) in stored.entries) {
+          expect(prefs.getString(key), value, reason: key);
+        }
+        // The main window saving its layout changes nothing here.
+        w.deliver(orderWith(other));
+        expect(store.layout, moved);
+      },
+    );
+
+    test('the main window still reads and keeps them', () async {
+      await boot(stored);
+      final store = ChannelSideStore.of(w);
+      expect(
+        store.cardOpen(ChannelSideCard.tasks, conversationId: 'c1'),
+        isTrue,
+      );
+      expect(store.collapsed(ChannelSideCard.tasks), isTrue);
+      expect(store.layout, other);
+      expect(store.splitShares([S.tasks, S.files]), [0.3, 0.7]);
+      store.setCardOpen(ChannelSideCard.files, true, conversationId: 'c1');
+      store.moveSection(S.files, const ChannelSideDropNewColumn(0));
+      await _settle();
+      expect(client.patches, hasLength(1));
+      final prefs = DevicePreferences.current!;
+      await prefs.reload();
+      expect(
+        jsonDecode(prefs.getString('raft.channelSide.openByConversation')!),
+        {
+          'c1': {'tasks': true, 'files': true},
+        },
+      );
+    });
+  });
 }
