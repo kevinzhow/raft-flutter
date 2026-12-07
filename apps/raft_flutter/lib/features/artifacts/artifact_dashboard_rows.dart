@@ -6,6 +6,7 @@ import 'package:raft_ui/recipes.dart' show RaftTableRecipe;
 
 import '../icu_message.dart';
 import 'artifact_dashboard_data.dart';
+import 'artifact_home_menu.dart';
 import 'artifact_models.dart';
 import 'artifact_settled.dart';
 import 'artifact_text.dart';
@@ -35,6 +36,7 @@ class ArtifactDashboardRows extends StatelessWidget {
     this.clock,
     this.serverName,
     this.readCover,
+    this.onMenu,
   });
 
   /// The home's sections in order (`buildArtifactHomeGroups`), each under
@@ -56,6 +58,9 @@ class ArtifactDashboardRows extends StatelessWidget {
   final DateTime Function()? clock;
   final String? serverName;
   final Future<Uint8List> Function(ArtifactCard)? readCover;
+
+  /// A row's menu asked for (ArtifactHomeMenuTrigger), and where it opens.
+  final void Function(ArtifactCard card, Offset at)? onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -157,8 +162,17 @@ class ArtifactDashboardRows extends StatelessWidget {
     int columns,
     double gap,
   ) {
-    Widget shown(ArtifactDashboardRow row, Widget child) =>
-        dimmed?.call(row) == true ? _Dimmed(child: child) : child;
+    Widget shown(ArtifactDashboardRow row, Widget child) {
+      final drawn = dimmed?.call(row) == true ? _Dimmed(child: child) : child;
+      final menu = onMenu;
+      return menu == null
+          ? drawn
+          : ArtifactHomeMenuTrigger(
+              onMenu: (at) => menu(row.card, at),
+              child: drawn,
+            );
+    }
+
     if (tiles) {
       return SliverList.builder(
         itemCount: (rows.length + columns - 1) ~/ columns,
