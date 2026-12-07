@@ -62,12 +62,6 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
     ];
   }
 
-  String? messageSemanticsContent(RaftMessage message) =>
-      switch (message.json['actionMetadata']) {
-        {'kind': 'action-card' || 'forwarded-bundle'} => '',
-        _ => null,
-      };
-
   List<Map<String, dynamic>> messageTileReactions(RaftMessage message) =>
       (message.json['reactions'] as List? ?? [])
           .whereType<Map>()

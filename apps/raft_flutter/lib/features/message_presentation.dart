@@ -33,6 +33,12 @@ import 'external_mentions.dart';
 import 'agent_read_badge.dart';
 import 'forwarded_source.dart';
 
+String? messageSemanticsContent(RaftMessage message) =>
+    switch (message.json['actionMetadata']) {
+      {'kind': 'action-card' || 'forwarded-bundle'} => '',
+      _ => null,
+    };
+
 /// Full MessageDTO uses `user`; legacy/native human rows use `human`.
 /// Presentation consumers use one identity kind without altering transport data.
 String? messageSenderIdentityKind(RaftMessage message) =>

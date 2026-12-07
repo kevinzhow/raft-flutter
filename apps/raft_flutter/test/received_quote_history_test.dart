@@ -37,15 +37,19 @@ class _History extends SqliteMessageHistory {
         automaticMaintenance: false,
       );
 
+  final _observedReads = _ObservedReads();
+
   @override
-  final _ObservedReads reads = _ObservedReads();
+  _ObservedReads get reads => _observedReads;
 }
 
 class _ObservedCache extends DriftWorkspaceCache {
   _ObservedCache() : super(NativeDatabase.memory());
 
+  late final _history = _History(this);
+
   @override
-  late final _History messageHistory = _History(this);
+  _History get messageHistory => _history;
 }
 
 void main() {
