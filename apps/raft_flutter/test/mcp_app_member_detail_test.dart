@@ -667,6 +667,39 @@ void main() {
     expect(_detail, findsNothing);
   });
 
+  testWidgets('a Disconnect the server accepts after the member moved to '
+      'another Server says nothing about the App they left', (tester) async {
+    final pending = Completer<Object?>();
+    final (client, workspace) = await _mount(
+      tester,
+      view: () => _view(
+        connections: [
+          _mine('c-mine', agents: ['agent-ada']),
+        ],
+      ),
+      writes: (method, path) => pending.future,
+    );
+    await _open(tester);
+    await _tap(tester, _key('mcp-account-actions-c-mine'));
+    await _tap(tester, find.text('Disconnect').last);
+    await tester.tap(find.widgetWithText(RaftButton, 'Disconnect').last);
+    await tester.pump();
+    expect(client.writes, hasLength(1), reason: 'the DELETE is in flight');
+
+    _switchServer(client, workspace, 'other');
+    // The server accepts it only now, for the Server the member has left.
+    pending.complete(null);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Your Notion account was disconnected.'),
+      findsNothing,
+      reason: 'it was not this Server\'s account',
+    );
+    expect(find.text('Disconnect your Notion account'), findsNothing);
+    expect(_detail, findsNothing);
+  });
+
   for (final scale in [1.0, 3.1]) {
     testWidgets('the accounts fit a 360px phone at ${scale}x', (tester) async {
       await _mount(
