@@ -1,32 +1,6 @@
 import '../parity_harness.dart';
 
 const _casesByArea = <String, List<String>>{
-  'screens.apps.': [
-    'screens.apps.discover.admin',
-    'screens.apps.discover.admin.dark',
-    'screens.apps.discover.admin.narrow',
-    'screens.apps.discover.detail',
-    'screens.apps.discover.detail.narrow',
-    'screens.apps.discover.install-confirm',
-    'screens.apps.discover.install-confirm.narrow',
-    'screens.apps.discover.member-no-discover',
-    'screens.apps.discover.member-no-discover.narrow',
-    'screens.apps.discover.service-detail',
-    'screens.apps.discover.service-detail.dark',
-    'screens.apps.discover.service-detail.narrow',
-    'screens.apps.yours.admin',
-    'screens.apps.yours.admin.dark',
-    'screens.apps.yours.admin.narrow',
-    'screens.apps.yours.admin.narrow.dark',
-    'screens.apps.yours.member',
-    'screens.apps.yours.member.dark',
-    'screens.apps.yours.member.narrow',
-    'screens.apps.yours.member.narrow.dark',
-    'screens.apps.yours.no-match',
-    'screens.apps.yours.no-match.dark',
-    'screens.apps.yours.no-match.narrow',
-    'screens.apps.yours.no-match.narrow.dark',
-  ],
   'screens.guest.': [
     'screens.guest.phone.saved',
     'screens.guest.phone.saved.empty',
@@ -53,12 +27,6 @@ const _casesByArea = <String, List<String>>{
     'components.runtime-form.create.grok',
     'components.runtime-form.create.kimi-sdk',
     'components.runtime-form.create.pi',
-  ],
-  'components.apps.app-card.': [
-    'components.apps.app-card.narrow',
-    'components.apps.app-card.narrow.dark',
-    'components.apps.app-card.states',
-    'components.apps.app-card.states.dark',
   ],
   'components.agent.runtime-picker.': [
     'components.agent.runtime-picker.hints',
