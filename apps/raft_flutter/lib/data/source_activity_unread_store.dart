@@ -619,9 +619,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         .whereType<Map>()
         .where((r) => activityScopeId(r) == id)
         .firstOrNull;
-    return row != null &&
-        row['channelType'] != 'joint' &&
-        row['parentChannelType'] != 'joint';
+    if (row == null) return false;
+    final type =
+        row[row['kind'] == 'thread' ? 'parentChannelType' : 'channelType'];
+    return type == 'channel' || type == 'private' || type == 'dm';
   }
 
   /// Web's row read waits for the server read model, batching scopes asked
