@@ -147,6 +147,14 @@ Future<void> _openConfirm(WidgetTester t) async {
 Finder _detailScroll(WidgetTester t) =>
     find.descendant(of: _detail, matching: find.byType(Scrollable)).first;
 
+/// How many times the Apps list was read.
+int _lists(IntegAdapter a) => a.calls
+    .where(
+      (call) =>
+          call.method == 'GET' && call.path == '/integrations/marketplace',
+    )
+    .length;
+
 int _deletes(IntegAdapter a) => a.calls
     .where(
       (call) =>
@@ -321,6 +329,36 @@ void main() {
     await t.pumpAndSettle();
     expect(_dialog, findsNothing);
     expect(_deletes(a), 0);
+  });
+
+  testWidgets('a removal the server accepts after the page moved leaves the '
+      'server it moved to alone', (t) async {
+    final held = Completer<Object?>();
+    addTearDown(() {
+      if (!held.isCompleted) held.complete(<String, Object?>{});
+    });
+    final (w, a) = await _open(t, delete: () => held.future);
+    await _openConfirm(t);
+    await t.tap(_confirm);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(_deletes(a), 1);
+    expect(find.text('Removing…'), findsOne);
+    final listed = _lists(a);
+
+    w.server = RaftRecord({'id': 's2', 'name': 'Other', 'role': 'owner'});
+    w.notifyListeners();
+    // The removal the page left behind is accepted only now.
+    held.complete(<String, Object?>{});
+    await t.idle();
+    await t.pumpAndSettle();
+
+    expect(_dialog, findsNothing);
+    expect(
+      _lists(a) - listed,
+      1,
+      reason: 'the server it moved to is read once, for itself',
+    );
   });
 
   for (final scale in [1.0, 3.1]) {
