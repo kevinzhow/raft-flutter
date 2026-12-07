@@ -12,11 +12,13 @@ import '../data/app_install_expectation.dart' show serverFlagOn;
 import '../data/feature_flag_client_facts.dart';
 import '../data/managed_mcp_apps.dart';
 import '../data/mcp_accounts.dart';
+import '../data/mcp_agent_accounts.dart' show mcpConnectionOwner;
 import '../data/workspace_controller.dart';
 import 'integrations_views.dart' show integrationInitials;
 import 'link_preview_consents.dart';
 import 'management_support.dart';
 import 'mcp_account_agents_dialog.dart';
+import 'mcp_account_words.dart';
 import 'mcp_web_sign_in.dart';
 
 /// The parts of the page: the viewer's own, the team's and other members'.
@@ -84,14 +86,8 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
 
   String _unnamed() => raftText(context, 'Unnamed connection');
 
-  String _owner(McpAccount row) {
-    final name = row.owner?.displayName?.trim();
-    if (name != null && name.isNotEmpty) return name;
-    return raftText(
-      context,
-      row.owner == null || row.owner!.departed ? 'Former member' : 'A member',
-    );
-  }
+  String _owner(McpAccount row) =>
+      mcpAccountOwnerText(context, mcpConnectionOwner(row.owner));
 
   Future<void> _editAgents(McpAccount row) => run(() async {
     final saved = await scopedRaftModal<bool>(
@@ -331,29 +327,15 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
           ],
   );
 
-  String _agentName(String id) {
-    final agent = w.services.entityDirectory.agent(id);
-    final name = agent?['displayName'] ?? agent?['name'];
-    return name is String && name.isNotEmpty
-        ? name
-        : id.substring(0, id.length < 8 ? id.length : 8);
-  }
-
   /// Who uses the account: "All agents" for a team default, else up to
   /// three names and "and N more".
   String _agentsLine(McpAccount row, {required bool someUseOwn}) {
     if (row.kind == McpAccountKind.shared && row.allAgents) {
       return '${raftText(context, 'All agents')} · ${raftText(context, someUseOwn ? 'Some use their own account' : 'New agents get it too')}';
     }
-    final names = [for (final agent in row.agents) _agentName(agent.agentId)];
-    if (names.isEmpty) return raftText(context, 'No agents');
-    if (names.length > 3) {
-      return raftFormat(context, '{names} and {count} more', {
-        'names': names.take(3).join(', '),
-        'count': names.length - 3,
-      });
-    }
-    return names.join(', ');
+    return mcpAccountAgentsText(context, [
+      for (final agent in row.agents) mcpAgentName(w, agent.agentId),
+    ]);
   }
 
   RaftListRow _row(
