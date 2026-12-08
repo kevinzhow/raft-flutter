@@ -10,13 +10,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/announcement_cta.dart';
+import 'package:raft_flutter/features/message_link_unavailable.dart';
 import 'package:raft_flutter/features/message_presentation.dart';
 import 'package:raft_flutter/features/web_link_open.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
+import 'package:raft_flutter/platform/content_coordinator.dart';
+import 'package:raft_flutter/platform/desktop_object_windows.dart';
+import 'package:raft_flutter/platform/desktop_windows.dart';
+import 'package:raft_flutter/platform/macos_dock_unread.dart';
+import 'package:raft_flutter/platform/native_notifications.dart';
 
+import 'app_global_server_selector_test.dart' show RootFixture;
 import 'chat_object_window_routing_test.dart' show expectPlace;
 import 'chat_object_window_test.dart'
     show ChatWindowFixture, mountWorkspace, settle, unmount;
+import 'desktop_window_broker_test.dart' show Peer;
 import 'message_presentation_test.dart' show MessageAdapter;
 import 'thread_object_window_test.dart'
     show ThreadWindowFixture, mountThreadPage, openSideThread, threadAt;
@@ -217,4 +225,198 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.linux),
     );
   });
+
+  group('a short message id (8 hex) in the main window (review #836 B2)', () {
+    // The server's canonical id for the short one (GET /messages/context
+    // answers `targetMessageId` and rows with full ids; Web threadLinkIds.ts).
+    const full = 'a1b2c3d4-0000-4000-8000-000000000001';
+
+    /// The real main window (RaftApp, its content coordinator) on server
+    /// "demo" at its first channel, in [windows]; c2 is [listed] in its
+    /// sidebar or only readable. Its close disposes the coordinator.
+    Future<(RootFixture, Future<void> Function())> mainWindow(
+      WidgetTester t, {
+      DesktopWindows? windows,
+      required bool listed,
+    }) async {
+      final notifications = _QuietNotifications();
+      final coordinator = NativeContentCoordinator(
+        ownsSystemIntegration: false,
+        notifications: notifications,
+        dockUnread: MacOSDockUnread(platform: TargetPlatform.android),
+      );
+      final f = RootFixture(contentOverride: coordinator);
+      f.servers.add({
+        'id': 's1',
+        'name': 'Demo',
+        'slug': 'demo',
+        'role': 'owner',
+      });
+      const c2 = {
+        'id': 'c2',
+        'serverId': 's1',
+        'name': 'second',
+        'type': 'channel',
+        'joined': true,
+        'latestSeq': '7',
+      };
+      Map<String, dynamic> row(String id, String channel) => {
+        'id': id,
+        'channelId': channel,
+        'seq': '7',
+        'senderId': 'bob',
+        'senderName': 'Bob',
+        'content': 'Linked message',
+        'createdAt': '2026-11-30T00:00:00Z',
+      };
+      final routes = f.overrides;
+      routes['GET /channels'] = (_) => [
+        {
+          'id': 'cs1',
+          'name': 'general-s1',
+          'type': 'channel',
+          'serverId': 's1',
+          'joined': true,
+          'latestSeq': '1',
+        },
+        if (listed) c2,
+      ];
+      routes['GET /servers/s1/members'] = (_) => [];
+      routes['GET /servers/s1/setup'] = (_) => {
+        'phase': 'ready',
+        'blocksChat': false,
+      };
+      for (final (id, top) in [('cs1', 'ms1'), ('c2', full)]) {
+        routes['GET /messages/channel/$id'] = (_) => {
+          'messages': [row(top, id)],
+          'hasMore': false,
+          'hasNewer': false,
+        };
+        routes['POST /channels/$id/read'] = (_) => {};
+      }
+      routes['GET /channels/c2'] = (_) => c2;
+      routes['GET /channels/c2/members'] = (_) => {
+        'humans': [],
+        'agents': [],
+        'externalMembers': [],
+      };
+      routes['GET /messages/context/$_msg'] = (_) => {
+        'channelId': 'c2',
+        'targetMessageId': full,
+        'hasOlder': false,
+        'hasNewer': false,
+        'messages': [row(full, 'c2')],
+      };
+      await f.mount(
+        t,
+        'light',
+        1280,
+        uri: Uri(path: '/s/demo/channel/cs1'),
+        desktopWindows: windows,
+      );
+      Future<void> close() async {
+        await f.close(t);
+        var closed = false;
+        final closing = Future.wait([
+          coordinator.dispose(),
+          coordinator.dockUnread.dispose(),
+          f.content.dispose(),
+        ]).whenComplete(() => closed = true);
+        for (var i = 0; i < 30 && !closed; i++) {
+          await f.flush(t);
+        }
+        await closing;
+        notifications.dispose();
+      }
+
+      return (f, close);
+    }
+
+    void expectOpened(RootFixture f, WidgetTester t) {
+      final w = f.workspace(t);
+      expect(find.byType(MessageLinkUnavailable), findsNothing);
+      expect(w.navigation.messageLinkFailure, isNull);
+      expect(w.location.entityId, 'c2');
+      expect(w.channel?.id, 'c2');
+      expect(w.messageDomain.messages.map((m) => m.id), contains(full));
+    }
+
+    for (final listed in [false, true]) {
+      final shown = listed ? 'listed' : 'not loaded';
+      testWidgets(
+        'sent from a chat window to a conversation $shown there opens it',
+        (t) async {
+          // The chat window sends the link whole.
+          final window = ChatWindowFixture('c1', '/s/demo/channel/c1');
+          final (w, _) = await mountWorkspace(t, window);
+          await _open(t, w, '$_app/s/demo/channel/c2?msg=$_msg');
+          final sent = window.main.single;
+          expectPlace(sent, '/s/demo/channel/c2?msg=$_msg');
+          await unmount(t);
+          // The real main window takes it from the broker.
+          final peers = <Peer>[];
+          late DesktopSessionBroker broker;
+          broker = DesktopSessionBroker(
+            createWindow: (binding, server, _) async {
+              final peer = Peer(broker, binding);
+              peers.add(peer);
+              return peer;
+            },
+            focusPrimary: () async {},
+          );
+          final (f, close) = await mainWindow(
+            t,
+            windows: broker,
+            listed: listed,
+          );
+          expect(f.workspace(t).server!.id, 's1');
+          final opened = await t.runAsync(
+            () => broker.openObject(
+              ObjectWindowRequest(
+                serverId: 's1',
+                slug: 'demo',
+                kind: ObjectWindowKind.chat,
+                key: 'c1',
+                location: Uri(path: '/s/demo/channel/c1'),
+              ),
+            ),
+          );
+          expect(opened, ObjectWindowOpenResult.opened);
+          final navigating = broker.navigateMain(peers.single.id, sent);
+          await f.flush(t);
+          await t.runAsync(() => navigating);
+          await f.flush(t);
+          expectOpened(f, t);
+          await close();
+          await t.runAsync(() async {
+            await broker.dispose();
+            for (final peer in peers) {
+              await peer.stream.close();
+            }
+          });
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      );
+
+      testWidgets(
+        'opened as an app link with no object window, to a conversation $shown, opens it',
+        (t) async {
+          final (f, close) = await mainWindow(t, listed: listed);
+          await f.pushUri(t, '/s/demo/channel/c2?msg=$_msg');
+          await f.flush(t);
+          expectOpened(f, t);
+          await close();
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      );
+    }
+  });
+}
+
+class _QuietNotifications extends NativeNotificationService {
+  @override
+  Future<void> bindAuthenticatedWorkspace(String? scope) async {}
+
+  @override
+  Future<void> detachWorkspace(String? account) async {}
 }

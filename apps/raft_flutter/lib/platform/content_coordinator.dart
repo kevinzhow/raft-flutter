@@ -767,7 +767,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
           !w.can('viewChannel', resource: channel)) {
         throw const RaftApiException('Unavailable channel.');
       }
-      opening ??= _open(w, target, channel, replaceEntry: replacedEntry);
+      opening ??= _open(w, resolved, channel, replaceEntry: replacedEntry);
       await opening;
     } catch (error) {
       if (!valid()) return;
@@ -997,17 +997,34 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       }
       final canonicalMessage = context['canonicalTarget'];
       final rows = context['messages'] as List;
+      final messageId = _canonicalMessageId(
+        target.messageId!,
+        context['targetMessageId'],
+      );
       final matched = rows.whereType<Map>().any(
         (row) =>
-            row['id'] == target.messageId &&
+            row['id'] == messageId &&
             (task == null || row['channelId'] == task.conversationId),
       );
-      if (!matched &&
-          (task != null ||
-              canonicalMessage is! Map ||
-              canonicalMessage['kind'] != 'thread' ||
-              canonicalMessage['messageId'] != target.messageId)) {
+      if (messageId == null ||
+          !matched &&
+              (task != null ||
+                  canonicalMessage is! Map ||
+                  canonicalMessage['kind'] != 'thread' ||
+                  canonicalMessage['messageId'] != messageId)) {
         throw const _UnavailableContentLink('Unavailable message.');
+      }
+      if (messageId != target.messageId) {
+        target = ContentTarget(
+          serverId: target.serverId,
+          serverSlug: target.serverSlug,
+          channelId: target.channelId,
+          messageId: messageId,
+          parentMessageId: target.parentMessageId,
+          threadId: target.threadId,
+          task: target.task,
+          kind: target.kind,
+        );
       }
       final canonical = context['canonicalTarget'];
       if (target.parentMessageId != null &&
@@ -1020,6 +1037,25 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       }
     }
     return (server, conversation, target);
+  }
+
+  static final _shortMessageId = RegExp(r'^[0-9a-fA-F]{8}$');
+  static final _fullMessageId = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    caseSensitive: false,
+  );
+
+  /// The message a link names, by its full id: a link may name it by an
+  /// 8-hex short id, which `GET /messages/context/:id` answers with the
+  /// full one it starts (Web 1.45 threadLinkIds.ts resolveMessageLinkIds,
+  /// useOpenRaftPermalink.ts). Null when a short id was not answered so.
+  static String? _canonicalMessageId(String requested, Object? answered) {
+    if (!_shortMessageId.hasMatch(requested)) return requested;
+    return answered is String &&
+            _fullMessageId.hasMatch(answered) &&
+            answered.toLowerCase().startsWith(requested.toLowerCase())
+        ? answered
+        : null;
   }
 
   void _bindDesktop(WorkspaceController? workspace) => desktop?.bind(
