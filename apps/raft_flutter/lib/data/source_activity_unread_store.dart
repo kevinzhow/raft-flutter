@@ -104,9 +104,9 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   Timer? _boot;
   final _settling = <String, Timer>{};
   final _rowRereads = <String, InboxWant>{};
+  Map<String, InboxWant> _activeRowRereads = const {};
   Timer? _rowRereadTimer;
   int _rowRereadEpoch = 0;
-  bool _rowRereadRunning = false;
   final _inPlace = InboxInPlaceUnread();
   final _live = <String, LiveUnread>{};
   late final _background = InboxBackgroundRefresh(
@@ -365,8 +365,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
             affected.contains(scope),
       );
     }
-    if (changesAuthority(event.name) &&
-        (_rowRereadRunning || _rowRereads.isNotEmpty)) {
+    if (changesAuthority(event.name) && _hasRowRereads) {
       _cancelRowRereads();
       _background.request();
     }
@@ -647,7 +646,9 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   }
 
   void _scheduleRowReread() {
-    if (_rowRereadTimer != null || _rowRereadRunning || _rowRereads.isEmpty) {
+    if (_rowRereadTimer != null ||
+        _activeRowRereads.isNotEmpty ||
+        _rowRereads.isEmpty) {
       return;
     }
     _rowRereadTimer = Timer(_rowRereadDelay, () {
@@ -660,16 +661,22 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _rowRereadTimer?.cancel();
     _rowRereadTimer = null;
     _rowRereads.clear();
-    _rowRereadRunning = false;
+    _activeRowRereads = const {};
     _rowRereadEpoch++;
   }
+
+  bool get _hasRowRereads =>
+      _rowRereads.isNotEmpty || _activeRowRereads.isNotEmpty;
 
   Future<void> _readRows() async {
     final wants = Map.of(_rowRereads);
     _rowRereads.clear();
-    if (wants.isEmpty || !hasListeners || _background.deferWhileHidden()) {
+    if (wants.isEmpty) return;
+    if (!hasListeners) {
+      _background.suspend(owesRead: true);
       return;
     }
+    if (_background.deferWhileHidden()) return;
     if (!wants.keys.every(_canReadOnlyRow)) {
       _rereadWindowFor(wants.values);
       return;
@@ -679,7 +686,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     final readGeneration = workspace.readState.generation;
     bool accepts() =>
         !_disposed && authority == scope && epoch == _rowRereadEpoch;
-    _rowRereadRunning = true;
+    _activeRowRereads = wants;
     try {
       final value = await RaftClient.runRevalidating(
         () => workspace.client.request(
@@ -701,7 +708,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       if (accepts()) _rereadWindowFor(wants.values);
     } finally {
       if (accepts()) {
-        _rowRereadRunning = false;
+        _activeRowRereads = const {};
         _scheduleRowReread();
       }
     }
@@ -885,7 +892,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       }
       return;
     }
-    _background.suspend();
+    _background.suspend(owesRead: _hasRowRereads);
+    if (_hasRowRereads) _cancelRowRereads();
     _convergence.reset();
     for (final timer in _settling.values) {
       timer.cancel();
@@ -983,7 +991,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     bool unread = false,
   }) {
     if (!hasAcceptedWindow ||
-        !_convergence.hasPending ||
+        !(_convergence.hasPending || _hasRowRereads) ||
         !raftCanReadAdmittedConversation(workspace.server?.string('role'))) {
       return false;
     }
@@ -999,10 +1007,12 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     for (final row in shown) {
       if (servedKeys.contains(activityItemKey(row))) continue;
       final scope = activityScopeId(row);
-      final seq = waiting[scope];
+      final seq = activityFrontier(row);
       final time = _rowTime(row);
       if (seq == null ||
-          seq != activityFrontier(row) ||
+          (seq != waiting[scope] &&
+              seq != _rowRereads[scope]?.seq &&
+              seq != _activeRowRereads[scope]?.seq) ||
           boundary != null && (time == null || time.isBefore(boundary)) ||
           !patchedHere(row) ||
           !_canHoldOmitted(row, unread: unread)) {

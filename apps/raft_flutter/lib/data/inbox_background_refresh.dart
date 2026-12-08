@@ -100,11 +100,10 @@ class InboxBackgroundRefresh {
   }
 
   /// The last surface left: drop the trailing timer, owing its read.
-  void suspend() {
-    if (_timer == null) return;
-    _timer!.cancel();
+  void suspend({bool owesRead = false}) {
+    _owed = _owed || owesRead || _timer != null;
+    _timer?.cancel();
     _timer = null;
-    _owed = true;
   }
 
   void cancel() {
