@@ -120,6 +120,18 @@ void main() {
     );
 
     testWidgets(
+      'sends a message link to a DM it has not loaded to the main window as a DM (review #836 M3)',
+      (t) async {
+        final (w, window, api) = await chatWindow(t);
+        await _open(t, w, '$_app/s/demo/dm/d9?msg=$_msg');
+        expectPlace(window.main.single, '/s/demo/dm/d9?msg=$_msg');
+        expect(api.calls.where((c) => c.path == '/channels/d9'), isEmpty);
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
+    testWidgets(
       "keeps its own conversation's thread link and sends another's to the main window",
       (t) async {
         final (w, window, _) = await chatWindow(t);
