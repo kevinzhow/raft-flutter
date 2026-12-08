@@ -1591,7 +1591,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
                 ? RaftChannelResolutionBody(
                     label: tr('Select a channel'),
                     backLabel: tr('Back'),
-                    onBack: dismissPanel,
+                    // No Back in an object window (Web ChatPanel inWindow).
+                    onBack: objectWindow == null ? dismissPanel : null,
                   )
                 : RaftChannelResolutionBody(label: tr('Loading channel'))
           : route == 'chat' || route == 'home'
