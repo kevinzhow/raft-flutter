@@ -601,6 +601,9 @@ class _ObjectChildWindows extends _ChildWindows implements DesktopObjectWindow {
   }
 
   @override
+  Future<void> close() => _revoke();
+
+  @override
   Future<bool> openInMain(Uri location) async {
     if (!isServerLocation(location)) throw const FormatException();
     if (_closed || !await prepareExit()) return false;

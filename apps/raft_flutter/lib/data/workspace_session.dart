@@ -438,18 +438,18 @@ class WorkspaceSession
       connected = false;
       mutated = true;
     }
-    if (event.name == 'server:membership-removed' &&
-        event.payload is Map &&
-        event.payload['serverId'] is String) {
-      entries.revokeServer(event.payload['serverId']);
+    if (event.payload case {'serverId': final String id}
+        when event.name == 'server:membership-removed' &&
+            !entries.closesObjectWindow(id)) {
+      entries.revokeServer(id);
       entries.recoverMembership(quietErrors: true);
       mutated = true;
     }
     if (event.name == 'connection:error' &&
         event.payload is Map &&
-        event.payload['notServerMember'] == true) {
-      final id = client.serverId;
-      if (id != null) entries.revokeServer(id);
+        event.payload['notServerMember'] == true &&
+        !entries.closesObjectWindow(client.serverId)) {
+      if (client.serverId case final id?) entries.revokeServer(id);
       entries.recoverMembership(quietErrors: true);
     }
     if (consumeWorkspaceMemberEvent(

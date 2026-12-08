@@ -175,6 +175,11 @@ abstract interface class DesktopObjectWindow {
   /// Saves this window, shows [location] in the main window, raises it and
   /// closes this window. False when this window's save was refused.
   Future<bool> openInMain(Uri location);
+
+  /// Closes this window by itself, as the main window closes it (no save,
+  /// nothing shown in the main window): its server is no longer this
+  /// account's.
+  Future<void> close();
 }
 
 /// Web restoreOpenerFocus (objectWindowFocusWiring.ts): the person (or the

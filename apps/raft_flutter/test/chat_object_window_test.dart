@@ -87,6 +87,11 @@ class ChatWindowFixture extends WindowsFixture implements DesktopObjectWindow {
     inMain.add(location);
     return true;
   }
+
+  /// Times this window closed itself.
+  int closes = 0;
+  @override
+  Future<void> close() async => closes++;
 }
 
 typedef Page = (WorkspaceController, MessageAdapter);

@@ -169,6 +169,7 @@ void bindChatObjectWindowNavigation(
     shows: (next) => chatObjectWindowShows(window.object, next),
     showInMain: (next) =>
         navigateObjectWindowMain(window, chatObjectWindowMainTarget(w, next)),
+    close: () => unawaited(window.close()),
   );
 }
 

@@ -1540,6 +1540,9 @@ class _WorkspaceSessionBindings
   @override
   void revokeServer(String id) => w.revokeServer(id);
   @override
+  bool closesObjectWindow(String? id) =>
+      id != null && id == w.client.serverId && w.navigation.closeObjectWindow();
+  @override
   Future<void> flushCache() => w.flushCache();
   @override
   List<RaftChannel> get channels => w.channels;
