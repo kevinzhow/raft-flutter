@@ -24,6 +24,7 @@ import '../data/task_conversation_row.dart';
 import '../data/activity_filter_choice.dart';
 import '../data/activity_object_rows.dart';
 import '../data/activity_unread_snapshot.dart';
+import '../data/inbox_in_place_unread.dart' show clearActivityUnreadFields;
 import '../data/raft_location.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
@@ -1873,6 +1874,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   ({List<Map<String, dynamic>> rows, int cleared, int removed}) applyKnownReads(
     List<Map<String, dynamic>> source, {
     Map<String, int> facts = const {},
+    bool admitInboxFrontier = false,
   }) {
     final server = w.client.serverId, user = w.client.user?.id;
     if (server == null || user == null) {
@@ -1924,6 +1926,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         w.conversationReads.projectActivityReadState(
           row,
           retained: retained[scope],
+          admitInboxFrontier: admitInboxFrontier,
         ),
         marker != null && (readSeq == null || marker > readSeq)
             ? marker
@@ -2490,6 +2493,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         if (activityWindow) {
           final known = applyKnownReads(
             value is List ? normalizeTaskConversationRows(accepted) : accepted,
+            admitInboxFrontier: seed == null,
           );
           accepted = known.rows;
           unreadDelta -= known.cleared;
@@ -4180,12 +4184,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         ),
       );
     }
-    Map<String, dynamic> read(Map<String, dynamic> item) => {
-      ...item,
-      'unreadCount': 0,
-      'firstUnreadMessageId': null,
-      'hasMention': false,
-    };
+    Map<String, dynamic> read(Map<String, dynamic> item) =>
+        clearActivityUnreadFields(item) ?? item;
     if (activityGestureRows != null) {
       activityGestureRows = [
         for (final item in activityGestureRows!)
