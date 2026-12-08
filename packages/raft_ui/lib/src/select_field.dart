@@ -17,13 +17,15 @@ import 'menu_popup_backend.dart';
 import 'panel_layout.dart' show RaftCssText;
 import 'picker_trigger_button.dart';
 import 'recipe_surface.dart';
-import 'recipes/badge.g.dart' show RaftBadgeRecipeVariant;
+import 'recipes/badge.g.dart'
+    show RaftBadgeRecipeAppearance, RaftBadgeRecipeVariant;
 import 'recipes/button_variants.g.dart';
 import 'recipes/recipe_runtime.dart';
 import 'recipes/select.g.dart';
 import 'agent_profile.dart' show RaftInlineBadge, RaftRecipeBadge;
 import 'form_controls.dart' show RaftField;
 import 'theme.dart';
+import 'raft/badge.dart' show RaftBadge;
 import 'raft/css_box.dart' show raftSnapBorder;
 
 /// `cn(a, b)` for two resolved slots: later declarations win (the class
@@ -62,6 +64,8 @@ class RaftSelectItem<T> {
     this.group,
     this.description,
     this.badge,
+    this.badgeKind = RaftSelectBadgeKind.experimental,
+    this.badgeInField = true,
     this.suffix,
     this.suffixInList = true,
     this.listTrailing,
@@ -83,6 +87,8 @@ class RaftSelectItem<T> {
        group = null,
        description = null,
        badge = null,
+       badgeKind = RaftSelectBadgeKind.experimental,
+       badgeInField = true,
        suffix = null,
        suffixInList = true,
        listTrailing = null,
@@ -113,8 +119,14 @@ class RaftSelectItem<T> {
   /// A second line under the label: what the row means, not its name again.
   final String? description;
 
-  /// Text of an inline badge after the label (Web `Badge.Experimental`), in the list and in the closed field.
+  /// Text of an inline badge after the label, drawn as [badgeKind]; in the list, and in the closed field unless
+  /// [badgeInField] is false.
   final String? badge;
+  final RaftSelectBadgeKind badgeKind;
+
+  /// False: the badge helps pick, so only the list shows it (Web RuntimeConfigFields `runtimeOptionLabel`:
+  /// Recommended / Limited are in the list only, the closed field has already been picked).
+  final bool badgeInField;
 
   /// What follows the label and badge (" · Update required"). Always in the closed field; in the list unless
   /// [suffixInList] is false (the group heading already says it).
@@ -126,10 +138,11 @@ class RaftSelectItem<T> {
   final VoidCallback? onAction;
   bool get isAction => onAction != null;
 
-  bool get _decorated => badge != null || suffix != null;
+  String? _badgeIn(bool inList) => inList || badgeInField ? badge : null;
 
   Widget _build(bool inList) {
-    if (!_decorated) {
+    final badge = _badgeIn(inList);
+    if (badge == null && suffix == null) {
       return cssText
           ? RaftCssText(label, key: labelKey)
           : Text(label, key: labelKey);
@@ -143,13 +156,26 @@ class RaftSelectItem<T> {
           if (badge != null) ...[
             const TextSpan(text: ' '),
             WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: RaftInlineBadge(
-                badge: RaftRecipeBadge(
-                  badge!,
-                  variant: RaftBadgeRecipeVariant.success,
+              // An inline-flex badge sits on the name's baseline (CSS); the
+              // Experimental inline box centres itself on the line.
+              alignment: badgeKind == RaftSelectBadgeKind.outline
+                  ? PlaceholderAlignment.baseline
+                  : PlaceholderAlignment.middle,
+              baseline: TextBaseline.alphabetic,
+              child: switch (badgeKind) {
+                RaftSelectBadgeKind.experimental => RaftInlineBadge(
+                  badge: RaftRecipeBadge(
+                    badge,
+                    variant: RaftBadgeRecipeVariant.success,
+                  ),
                 ),
-              ),
+                // Its own width, centred on the line (RaftInlineBadge fills
+                // the line and would push it onto the next one).
+                RaftSelectBadgeKind.outline => RaftBadge(
+                  label: badge,
+                  appearance: RaftBadgeRecipeAppearance.outline,
+                ),
+              },
             ),
           ],
           if (tail != null) TextSpan(text: tail),
@@ -175,9 +201,19 @@ class RaftSelectItem<T> {
           ],
         );
 
-  /// The label as announced: name, badge and suffix in the closed field.
+  /// The label as announced in the list: name, badge and suffix.
   String get semanticLabel =>
       '$label${badge == null ? '' : ' $badge'}${suffix ?? ''}';
+}
+
+/// How a [RaftSelectItem.badge] is drawn.
+enum RaftSelectBadgeKind {
+  /// `Badge.Experimental` (soft success).
+  experimental,
+
+  /// `Badge appearance="outline"`: a hairline label in the default colour (Web RuntimeConfigFields
+  /// RecommendedBadge / LimitedBadge).
+  outline,
 }
 
 /// A [RaftSelectField] under its label (`Field` + `FieldLabel` + `Select`): the canonical field and select.

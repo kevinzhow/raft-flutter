@@ -159,11 +159,11 @@ void main() {
           ],
           [
             '[heading] Ready on this computer',
-            'Codex CLI',
-            'Qoder Experimental',
+            'Codex CLI Recommended',
+            'Qoder',
             '[separator] ',
             '[heading] Needs a Raft Computer update',
-            'Claude Code',
+            'Claude Code Recommended',
             '[separator] ',
             'Show all supported',
           ],
@@ -194,6 +194,84 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'Recommended and Limited mark the list; the chosen runtime\'s hint sits '
+    'under the closed field',
+    (t) async {
+      const cursorHint =
+          "May be harder to correct in Raft: it can't take new instructions "
+          'mid-task or split work into parallel tasks.';
+      const qoderHint =
+          'May use more tokens in Raft than recommended runtimes for the same '
+          'work.';
+      w
+        ..machines = [
+          {
+            ..._machine('mbp', 'Studio Mac'),
+            'runtimes': ['codex', 'cursor', 'qoder'],
+          },
+        ]
+        ..options = [_option('codex'), _option('cursor'), _option('qoder')];
+      await open(t);
+      // Codex is chosen: Recommended runtimes carry no hint, and the closed
+      // field shows the name alone.
+      expect(find.text('Codex CLI'), findsOneWidget);
+      expect(find.text('Recommended'), findsNothing);
+      expect(find.text(cursorHint), findsNothing);
+      await openRuntimeList(t);
+      final items = [
+        for (final e in entries(t))
+          if (e.kind == RaftMenuPopupEntryKind.item) e.label,
+      ];
+      expect(items, ['Codex CLI Recommended', 'Cursor CLI Limited', 'Qoder']);
+      // The badges are drawn in the list; the hints never are.
+      expect(find.text('Recommended'), findsOneWidget);
+      expect(find.text('Limited'), findsOneWidget);
+      expect(find.text(cursorHint), findsNothing);
+
+      await t.tap(find.textContaining('Cursor CLI', findRichText: true).last);
+      await t.pumpAndSettle();
+      expect(find.byType(RaftMenuPopupBackend), findsNothing);
+      // Closed on Cursor: no badge, and its hint is the field's description.
+      expect(find.text('Limited'), findsNothing);
+      expect(find.text(cursorHint), findsOneWidget);
+
+      await openRuntimeList(t);
+      await t.tap(find.textContaining('Qoder', findRichText: true).last);
+      await t.pumpAndSettle();
+      // A runtime with steering but no reported compaction: a hint, no badge.
+      expect(find.text(cursorHint), findsNothing);
+      expect(find.text(qoderHint), findsOneWidget);
+    },
+  );
+
+  testWidgets('a capability the Computer reports wins over the bundled one', (
+    t,
+  ) async {
+    w
+      ..machines = [_machine('mbp', 'Studio Mac')]
+      ..options = [
+        {
+          ..._option('codex'),
+          'raftCapabilities': {
+            'midTurnSteering': true,
+            'subagents': false,
+            'compactionReported': true,
+            'source': 'machine',
+          },
+        },
+      ];
+    await open(t);
+    // Recommended, and still told what this Computer's Codex lacks.
+    expect(
+      find.text(
+        "May take longer on complex tasks in Raft, because it can't split "
+        'work into parallel tasks.',
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets(
     'keyboard reaches the action row, which toggles without selecting',
@@ -368,7 +446,7 @@ void main() {
         RaftMenuPopupEntryKind.item,
       });
       expect(entries(t).map((e) => e.label), [
-        'Codex CLI',
+        'Codex CLI Recommended',
         'Grok Build (not installed)',
       ]);
       expect(entries(t).map((e) => e.enabled), [true, false]);

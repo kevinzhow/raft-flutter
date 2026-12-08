@@ -119,6 +119,29 @@ void main() {
   });
 
   testWidgets(
+    'the list marks Recommended and Limited; the draft runtime\'s hint sits '
+    'under the field (runtimePickerGuidance)',
+    (t) async {
+      const openCodeHint =
+          'May be harder to correct and may use more tokens in Raft: it '
+          "can't take new instructions mid-task or work in parallel.";
+      await openRuntimeEditor(t, editorAgent());
+      // Codex (Recommended) has no hint; the closed field shows no badge.
+      expect(find.text('Recommended'), findsNothing);
+      expect(find.text(openCodeHint), findsNothing);
+      await t.tap(editorKey('runtime-editor-runtime'));
+      await t.pumpAndSettle();
+      expect(find.text('Recommended'), findsNWidgets(2));
+      expect(find.text('Limited'), findsOneWidget);
+      expect(optionText('OpenCode'), findsOneWidget);
+      await t.tap(optionText('OpenCode').last);
+      await t.pumpAndSettle();
+      expect(find.text('Limited'), findsNothing);
+      expect(find.text(openCodeHint), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'a runtime whose row has no v2 marker shows the unavailable notice',
     (t) async {
       final c = await openRuntimeEditor(t, editorAgent());

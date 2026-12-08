@@ -181,6 +181,54 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('an outline badge kept out of the field shows in the list only', (
+    tester,
+  ) async {
+    await _host(
+      tester,
+      false,
+      RaftAgentSelect<String>(
+        value: 'a',
+        options: const [
+          RaftAgentSelectOption(
+            'a',
+            'Alpha',
+            badge: 'Recommended',
+            badgeKind: RaftSelectBadgeKind.outline,
+            badgeInField: false,
+          ),
+          RaftAgentSelectOption('b', 'Beta'),
+        ],
+        onChanged: (_) {},
+      ),
+    );
+    // The closed field has already been picked: the name alone.
+    expect(find.text('Recommended'), findsNothing);
+    expect(find.text('Alpha'), findsOneWidget);
+    await tester.tap(find.byType(RaftSelectField<String>));
+    await tester.pumpAndSettle();
+    final entries = tester
+        .widget<RaftMenuPopupBackend>(find.byType(RaftMenuPopupBackend))
+        .entries;
+    expect(entries.map((e) => e.label), ['Alpha Recommended', 'Beta']);
+    final badge = tester.widget<RaftBadge>(
+      find.ancestor(
+        of: find.text('Recommended'),
+        matching: find.byType(RaftBadge),
+      ),
+    );
+    expect(badge.appearance, RaftBadgeRecipeAppearance.outline);
+    expect(badge.variant, RaftBadgeRecipeVariant.default_);
+    // On the name's line, not wrapped under it.
+    expect(
+      tester.getCenter(find.text('Recommended')).dy,
+      moreOrLessEquals(
+        tester.getCenter(find.textContaining('Alpha').last).dy,
+        epsilon: 2,
+      ),
+    );
+  });
+
   testWidgets('preview builds', (tester) async {
     await _host(tester, false, selectGroupPreview());
     expect(find.byType(RaftSelectField<String>), findsOneWidget);

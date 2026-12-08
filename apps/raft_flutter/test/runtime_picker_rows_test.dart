@@ -2,6 +2,10 @@
 // grouped by whether they can run on this computer right now.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/runtime_picker_rows.dart';
+import 'package:raft_flutter/features/server_setup_runtimes.dart';
+import 'package:raft_ui/raft_ui.dart' show RaftSelectBadgeKind;
+
+const _badges = (recommended: 'Recommended', limited: 'Limited');
 
 const _labels = RuntimePickerGroupLabels(
   current: 'Current runtime',
@@ -16,7 +20,9 @@ RuntimePickerRow _row(
   String status = 'available',
   bool selectable = true,
   bool current = false,
-  bool experimental = false,
+  bool recommended = false,
+  bool limited = false,
+  String? hint,
   String? suffix,
 }) => RuntimePickerRow(
   value: id,
@@ -25,7 +31,9 @@ RuntimePickerRow _row(
   capabilityStatus: status,
   selectable: selectable,
   current: current,
-  experimental: experimental,
+  recommended: recommended,
+  limited: limited,
+  hint: hint,
   availabilitySuffix: suffix,
 );
 
@@ -39,7 +47,7 @@ RuntimePickerRow _row(
     showAll: showAll,
     selectedValue: selected,
     labels: _labels,
-    experimentalLabel: 'Experimental',
+    badges: _badges,
   );
   return (
     ids: [for (final o in result.options) o.value],
@@ -103,7 +111,7 @@ void main() {
       showAll: false,
       selectedValue: 'codex',
       labels: _labels,
-      experimentalLabel: 'Experimental',
+      badges: _badges,
     );
     expect(result.options.map((o) => o.value), ['codex', 'claude']);
     expect(result.options.first.group, 'Current runtime');
@@ -125,7 +133,7 @@ void main() {
       showAll: false,
       selectedValue: '',
       labels: _labels,
-      experimentalLabel: 'Experimental',
+      badges: _badges,
     );
     final needs = result.options.firstWhere((o) => o.value == 'codex');
     expect(needs.suffix, ' · Update required');
@@ -137,15 +145,117 @@ void main() {
     );
   });
 
-  test('the Experimental badge rides on the row', () {
+  test('Recommended and Limited ride on the row, in the list only', () {
     final result = groupRuntimePickerRows(
-      [_row('qoder', experimental: true), _row('claude')],
+      [
+        _row('claude', recommended: true),
+        _row('cursor', limited: true, hint: 'lacks'),
+        _row('qoder'),
+      ],
       showAll: false,
       selectedValue: '',
       labels: _labels,
-      experimentalLabel: 'Experimental',
+      badges: _badges,
     );
-    expect(result.options.map((o) => o.badge), ['Experimental', null]);
+    expect(result.options.map((o) => o.badge), [
+      'Recommended',
+      'Limited',
+      null,
+    ]);
+    for (final o in result.options) {
+      expect(o.badgeKind, RaftSelectBadgeKind.outline);
+      expect(o.badgeInField, isFalse);
+    }
+  });
+
+  test('the chosen row\'s hint is the field\'s description', () {
+    final rows = [
+      _row('claude', recommended: true),
+      _row('cursor', limited: true, hint: 'lacks'),
+    ];
+    expect(runtimePickerHint(rows, 'cursor'), 'lacks');
+    expect(runtimePickerHint(rows, 'claude'), isNull);
+    expect(runtimePickerHint(rows, null), isNull);
+  });
+
+  group('runtimePickerGuidance (runtimeCapabilityHint.ts)', () {
+    const noSteeringNoSubagents =
+        "May be harder to correct in Raft: it can't take new instructions "
+        'mid-task or split work into parallel tasks.';
+
+    test('Claude Code and Codex are Recommended, with no hint', () {
+      for (final id in ['claude', 'codex']) {
+        final g = runtimePickerGuidance(id, deprecated: false);
+        expect((g.recommended, g.limited, g.hint), (true, false, null));
+      }
+    });
+
+    test('a runtime without mid-turn steering is Limited, with its hint', () {
+      final cursor = runtimePickerGuidance('cursor', deprecated: false);
+      expect(cursor.recommended, isFalse);
+      expect(cursor.limited, isTrue);
+      expect(cursor.hint, noSteeringNoSubagents);
+      for (final id in ['opencode', 'qwen']) {
+        expect(runtimePickerGuidance(id, deprecated: false).limited, isTrue);
+      }
+      // Steering but no reported compaction: a hint, not Limited.
+      final qoder = runtimePickerGuidance('qoder', deprecated: false);
+      expect(qoder.limited, isFalse);
+      expect(
+        qoder.hint,
+        'May use more tokens in Raft than recommended runtimes for the same '
+        'work.',
+      );
+      // Every capability: neither.
+      final kimi = runtimePickerGuidance('kimi-sdk', deprecated: false);
+      expect((kimi.recommended, kimi.limited, kimi.hint), (false, false, null));
+    });
+
+    test('a deprecated row keeps its deprecated label alone', () {
+      final g = runtimePickerGuidance('cursor', deprecated: true);
+      expect((g.recommended, g.limited, g.hint), (false, false, null));
+    });
+
+    test('reported capabilities win over the bundled table', () {
+      // A Computer that reports steering for Cursor: not Limited.
+      final steering = runtimePickerGuidance(
+        'cursor',
+        deprecated: false,
+        reported: {
+          'midTurnSteering': true,
+          'subagents': true,
+          'compactionReported': true,
+          'source': 'default',
+        },
+      );
+      expect((steering.limited, steering.hint), (false, null));
+      // A recommended runtime shows a hint only when a Computer reported it.
+      const missing = {
+        'midTurnSteering': false,
+        'subagents': false,
+        'compactionReported': true,
+      };
+      expect(
+        runtimePickerGuidance(
+          'codex',
+          deprecated: false,
+          reported: {...missing, 'source': 'default'},
+        ).hint,
+        isNull,
+      );
+      final machine = runtimePickerGuidance(
+        'codex',
+        deprecated: false,
+        reported: {...missing, 'source': 'machine'},
+      );
+      expect(machine.hint, noSteeringNoSubagents);
+      expect((machine.recommended, machine.limited), (true, false));
+    });
+
+    test('a runtime Raft does not know gets nothing', () {
+      final g = runtimePickerGuidance('mystery', deprecated: false);
+      expect((g.recommended, g.limited, g.hint), (false, false, null));
+    });
   });
 
   test('onboarding keeps one flat list with the suffixes', () {
@@ -157,7 +267,7 @@ void main() {
         selectable: false,
         suffix: ' (not installed)',
       ),
-    ], experimentalLabel: 'Experimental');
+    ], badges: _badges);
     expect(flat.map((o) => o.group), [null, null]);
     expect(flat.map((o) => o.suffix), [null, ' (not installed)']);
     expect(flat.map((o) => o.suffixInList), [true, true]);

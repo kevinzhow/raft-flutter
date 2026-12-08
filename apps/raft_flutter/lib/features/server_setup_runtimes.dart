@@ -206,13 +206,44 @@ String? runtimeCapabilityHint(String id, Object? reported) {
   return _capabilityHints[missing];
 }
 
-/// isLimitedRuntime: it can't take new messages while working.
-bool isLimitedRuntime(String id, Object? reported) =>
-    _capabilities(id, reported)?.steering == false;
+/// isLimitedRuntime (runtimeCapabilityHint.ts:58-63): it can't take new
+/// messages while working. Only an explicit `midTurnSteering: false` in a
+/// reported record counts; a runtime Raft doesn't know is not limited.
+bool isLimitedRuntime(String id, Object? reported) => reported is Map
+    ? reported['midTurnSteering'] == false
+    : setupRuntimeInfo(id)?.midTurnSteering == false;
 
 /// isMachineReportedCapabilities: a Computer explicitly reported them.
 bool isMachineReportedCapabilities(Object? reported) =>
     reported is Map && reported['source'] == 'machine';
+
+/// runtimePickerGuidance (runtimeCapabilityHint.ts:86-104): Recommended for
+/// Claude Code and Codex, Limited for any other runtime without mid-turn
+/// steering (each a badge after the name, in the list), and [hint], the
+/// English capability hint (the field's description once it is chosen): for
+/// any other runtime missing a capability, or for a recommended one only
+/// when a Computer reported what it misses. A runtime this server lists as
+/// [deprecated] keeps its deprecated label alone.
+({bool recommended, bool limited, String? hint}) runtimePickerGuidance(
+  String id, {
+  required bool deprecated,
+  Object? reported,
+}) {
+  if (deprecated) return (recommended: false, limited: false, hint: null);
+  final hint = runtimeCapabilityHint(id, reported);
+  if (recommendedRuntimeIds.contains(id)) {
+    return (
+      recommended: true,
+      limited: false,
+      hint: isMachineReportedCapabilities(reported) ? hint : null,
+    );
+  }
+  return (
+    recommended: false,
+    limited: isLimitedRuntime(id, reported),
+    hint: hint,
+  );
+}
 
 /// One row of the step: the server's setup option, named by the catalog.
 typedef SetupRuntimeEntry = ({
@@ -237,20 +268,18 @@ List<SetupRuntimeEntry> namedSetupRuntimes(
 }
 
 SetupRuntimeEntry _entry(SetupRuntimeInfo info, Map<String, dynamic> option) {
-  final recommended = recommendedRuntimeIds.contains(info.id);
-  final deprecated = option['admissionReason'] == 'deprecated';
-  final reported = option['raftCapabilities'];
+  final guidance = runtimePickerGuidance(
+    info.id,
+    deprecated: option['admissionReason'] == 'deprecated',
+    reported: option['raftCapabilities'],
+  );
   return (
     info: info,
     option: option,
     detected: option['capabilityStatus'] == 'available',
-    recommended: recommended,
-    // A recommended runtime shows one only when a Computer reported it.
-    capabilityHint:
-        deprecated || (recommended && !isMachineReportedCapabilities(reported))
-        ? null
-        : runtimeCapabilityHint(info.id, reported),
-    limited: !deprecated && !recommended && isLimitedRuntime(info.id, reported),
+    recommended: recommendedRuntimeIds.contains(info.id),
+    capabilityHint: guidance.hint,
+    limited: guidance.limited,
   );
 }
 

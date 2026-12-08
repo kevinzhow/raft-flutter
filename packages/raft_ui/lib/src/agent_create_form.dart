@@ -184,8 +184,9 @@ class RaftAgentCloseButton extends StatelessWidget {
   }
 }
 
-/// StableField: label (+ asterisk) / control / belowControl / reserved message row, the agent forms'
-/// [RaftField] with a held-open message row.
+/// StableField: label / control / belowControl / reserved message row, the agent forms' [RaftField] with a
+/// held-open message row. A [required] field's label carries no mark (Web v1.45 StableField.tsx:17-21, DS Forms:
+/// only optional fields are marked).
 class RaftStableField extends StatelessWidget {
   const RaftStableField({
     super.key,
@@ -203,6 +204,8 @@ class RaftStableField extends StatelessWidget {
   });
   final String label;
   final Widget child;
+
+  /// The field must be filled. Not drawn on the label (see the class doc).
   final bool required;
   final bool reserveMessage;
   final String? hint, error, counter;
@@ -218,7 +221,6 @@ class RaftStableField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RaftField(
     label: label,
-    required: required,
     hint: hint,
     error: error,
     counter: counter,
@@ -362,6 +364,8 @@ class RaftAgentSelectOption<T> {
     this.group,
     this.description,
     this.badge,
+    this.badgeKind = RaftSelectBadgeKind.experimental,
+    this.badgeInField = true,
     this.suffix,
     this.suffixInList = true,
     this.onAction,
@@ -378,6 +382,8 @@ class RaftAgentSelectOption<T> {
        group = null,
        description = null,
        badge = null,
+       badgeKind = RaftSelectBadgeKind.experimental,
+       badgeInField = true,
        suffix = null,
        suffixInList = true;
   final T value;
@@ -387,6 +393,11 @@ class RaftAgentSelectOption<T> {
   /// Group heading, second line, inline badge and trailing suffix; see
   /// [RaftSelectItem]. All opt-in: an option without them renders as before.
   final String? group, description, badge, suffix;
+
+  /// How [badge] is drawn, and whether the closed field shows it too; see
+  /// [RaftSelectItem.badgeKind] and [RaftSelectItem.badgeInField].
+  final RaftSelectBadgeKind badgeKind;
+  final bool badgeInField;
   final bool suffixInList;
   final VoidCallback? onAction;
 }
@@ -435,6 +446,8 @@ class RaftAgentSelect<T> extends StatelessWidget {
             group: option.group,
             description: option.description,
             badge: option.badge,
+            badgeKind: option.badgeKind,
+            badgeInField: option.badgeInField,
             suffix: option.suffix,
             suffixInList: option.suffixInList,
           ),

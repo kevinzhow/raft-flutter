@@ -42,9 +42,10 @@ String runtimeLabelWithStatus(
   return name;
 }
 
-/// `formatRuntimeLabelBesideBadge`: the name plus a deprecated suffix, without
-/// the "(experimental)" text the Experimental badge says instead. Pair with
-/// [runtimeShowsExperimentalBadge].
+/// The runtime pickers' label (Web v1.45 `formatRuntimeLabelWithStatus`):
+/// the name plus a deprecated suffix. The catalog's experimental flag is not
+/// shown there: the pickers say what a runtime lacks in Raft instead
+/// (runtimeAvailabilityLabel.ts:48-49).
 String runtimeLabelBesideBadge(
   BuildContext context,
   String runtime, {
@@ -53,12 +54,6 @@ String runtimeLabelBesideBadge(
   final name = runtimeDisplayNameOf(runtime);
   return deprecated ? '$name${raftText(context, ' (deprecated)')}' : name;
 }
-
-/// `runtimeShowsExperimentalBadge` (deprecated wins).
-bool runtimeShowsExperimentalBadge(
-  String runtime, {
-  required bool deprecated,
-}) => !deprecated && isRuntimeExperimental(runtime);
 
 /// `runtimeAvailabilitySuffix` + `formatRuntimeAvailabilitySuffix`: what a
 /// Computer lacks for a runtime, as text after the name. An in-process runtime

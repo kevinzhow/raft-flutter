@@ -27,6 +27,8 @@ import 'runtime_form_dialog.dart';
 import 'computer_runtime_sign_in_notice.dart';
 import 'runtime_usage_chip.dart' show canViewRuntimeUsage;
 import 'runtime_options_request.dart';
+import 'runtime_picker_field.dart';
+import 'server_setup_runtimes.dart' show runtimePickerGuidance;
 
 /// A confirmation the profile shows after the modal closes (Web
 /// `requestConfirm` closes the editor first).
@@ -423,8 +425,18 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     return label;
   }
 
+  /// Web `runtimePickerGuidance` for one of the server's rows.
+  ({bool recommended, bool limited, String? hint}) guidanceOf(
+    Map<String, dynamic> option,
+  ) => runtimePickerGuidance(
+    '${option['runtimeId']}',
+    deprecated: option['admissionReason'] == 'deprecated',
+    reported: option['raftCapabilities'],
+  );
+
   /// Web `runtimePickerRows`: the server's rows for runtimes this build
-  /// names, the agent's own runtime first.
+  /// names, the agent's own runtime first, Recommended or Limited after the
+  /// name in the list.
   List<RaftAgentSelectOption<String>> runtimeOptions(BuildContext context) {
     final rows = [
       for (final option in admissions ?? const <Map<String, dynamic>>[])
@@ -438,12 +450,30 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     });
     return [
       for (final option in rows)
-        RaftAgentSelectOption(
-          '${option['runtimeId']}',
-          runtimeLabel(context, option),
-          enabled: option['canSelectInThisContext'] == true,
-        ),
+        () {
+          final guidance = guidanceOf(option);
+          return RaftAgentSelectOption(
+            '${option['runtimeId']}',
+            runtimeLabel(context, option),
+            enabled: option['canSelectInThisContext'] == true,
+            badge: guidance.recommended
+                ? raftText(context, 'Recommended')
+                : guidance.limited
+                ? raftText(context, 'Limited')
+                : null,
+            badgeKind: RaftSelectBadgeKind.outline,
+            badgeInField: false,
+          );
+        }(),
     ];
+  }
+
+  /// RuntimeConfigFields `runtimeHint`: the draft runtime's capability hint.
+  String? get runtimeHint {
+    final row = admissions
+        ?.where((o) => o['runtimeId'] == draftRuntime)
+        .firstOrNull;
+    return row == null ? null : guidanceOf(row).hint;
   }
 
   @override
@@ -464,9 +494,12 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     if (admissions == null) {
       fields = const RaftAgentFieldNote('Loading runtime configuration…');
     } else {
-      final runtimeField = RaftStableField(
-        label: 'Runtime',
-        required: true,
+      final runtimeField = RuntimePickerField(
+        selectKey: const ValueKey('runtime-editor-runtime'),
+        value: draftRuntime,
+        unmatchedLabel: runtimeDisplayNameOf(draftRuntime),
+        options: runtimeOptions(context),
+        hint: runtimeHint,
         // Web `runtimeBelowDescription`: the agent's Computer, the draft
         // runtime; signed out is said, never enforced (Save stays as it is).
         belowDescription: RuntimeSignInNotice(
@@ -479,15 +512,7 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
           runtimeId: draftRuntime,
           enabled: canViewRuntimeUsage(w, widget.machine),
         ),
-        child: RaftAgentSelect<String>(
-          key: const ValueKey('runtime-editor-runtime'),
-          value: draftRuntime,
-          unmatchedLabel: runtimeDisplayNameOf(draftRuntime),
-          options: runtimeOptions(context),
-          placeholder: 'Select…',
-          semanticLabel: tr('Runtime'),
-          onChanged: saving ? null : changeRuntime,
-        ),
+        onChanged: saving ? null : changeRuntime,
       );
       if (f == null) {
         fields = runtimeField;
