@@ -31,10 +31,12 @@ class _Client extends RaftClient {
     'readStateVersion': 5,
     'maxReadSeq': 0,
   };
+  dynamic readAllAnswer = {'ok': true};
   List<Map<String, dynamic>> pageRows = [message('m', 1), message('n', 2)];
   final channelRows = [
     RaftChannel({'id': 'c', 'name': 'design', 'joined': true}),
   ];
+  final dmRows = <RaftChannel>[];
 
   static Map<String, dynamic> message(String id, int seq) => {
     'id': id,
@@ -59,7 +61,7 @@ class _Client extends RaftClient {
   ];
   @override
   Future<List<RaftChannel>> channels({bool dm = false}) async =>
-      dm ? [] : channelRows;
+      dm ? dmRows : channelRows;
   @override
   Future<Map<String, dynamic>> messagePage(
     String id, {
@@ -117,6 +119,7 @@ class _Client extends RaftClient {
       return {'maxReadSeq': int.parse('${data['seq']}'), 'readStateVersion': 3};
     }
     if (path.endsWith('/unread')) return unreadAnswer;
+    if (path.endsWith('/read-all')) return readAllAnswer;
     if (path.endsWith('/conversation-read-all')) {
       unreadSnapshot = {
         'channels': {'c': 0},
@@ -374,6 +377,114 @@ void main() {
     await w.selectChannel(w.channels.last);
     expect(w.conversationReads.queue.holdsManualUnread('c'), isFalse);
   });
+
+  for (final outcome in ['failed', 'malformed', 'stale']) {
+    test('an unread write that is $outcome releases its hold', () async {
+      final answer = Completer<dynamic>();
+      final c = _Client()
+        ..unreadAnswer = answer.future
+        ..unreadSnapshot = {
+          'channels': {'c': 0},
+        };
+      final w = await _open(c);
+      await w.selectChannel(w.channels.single);
+      final write = SidebarReadToggle(w, 'c', channel: true).run();
+      await _settle();
+      expect(w.conversationReads.queue.holdsManualUnread('c'), isTrue);
+      switch (outcome) {
+        case 'failed':
+          answer.completeError(const RaftApiException('Failed', status: 500));
+        case 'malformed':
+          answer.complete({'outcome': 'counted', 'unreadCount': 'invalid'});
+        case 'stale':
+          c.stream.add(
+            const RaftEvent('read_state:updated', {
+              'serverId': 's',
+              'scopeId': 'c',
+              'maxReadSeq': 2,
+              'readStateVersion': 8,
+            }),
+          );
+          answer.complete({
+            'unreadCount': 1,
+            'maxReadSeq': 1,
+            'readStateVersion': 5,
+          });
+      }
+      await write;
+      expect(w.conversationReads.queue.holdsManualUnread('c'), isFalse);
+      c.stream.add(RaftEvent('message:new', _Client.message('new', 3)));
+      await _settle();
+      expect(c.readBodies, ['2', '3']);
+    });
+  }
+
+  test('an accepted legacy unread count keeps the hold', () async {
+    final c = _Client()
+      ..unreadAnswer = {'unreadCount': 1}
+      ..unreadSnapshot = {
+        'channels': {'c': 1},
+      };
+    final w = await _open(c);
+    await w.selectChannel(w.channels.single);
+    await w.conversationReads.markUnread('c');
+    expect(w.conversationReads.queue.holdsManualUnread('c'), isTrue);
+    c.stream.add(RaftEvent('message:new', _Client.message('new', 3)));
+    await _settle();
+    expect(c.readBodies, ['2']);
+  });
+
+  for (final races in [false, true]) {
+    final response = races ? 'a stale response' : 'a residue-only response';
+    test(
+      'explicit read of an open DM clears its hold with $response',
+      () async {
+        final answer = Completer<dynamic>();
+        final c = _Client()
+          ..channelRows.clear()
+          ..dmRows.add(RaftChannel({'id': 'c', 'type': 'dm', 'joined': true}))
+          ..unreadAnswer = {
+            'outcome': 'marked',
+            'unreadCount': 0,
+            'readStateVersion': 5,
+            'maxReadSeq': 2,
+          }
+          ..unreadSnapshot = {
+            'channels': {'c': 0},
+          }
+          ..readAllAnswer = answer.future;
+        final w = await _open(c);
+        await w.selectChannel(w.dms.single);
+        final toggle = SidebarReadToggle(w, 'c', channel: false);
+        await toggle.run();
+        expect(w.conversationReads.marks.contains('c'), isTrue);
+        expect(w.conversationReads.queue.holdsManualUnread('c'), isTrue);
+
+        final read = toggle.run();
+        await _settle();
+        if (races) {
+          c.stream.add(
+            const RaftEvent('read_state:updated', {
+              'serverId': 's',
+              'scopeId': 'c',
+              'maxReadSeq': 2,
+              'readStateVersion': 8,
+            }),
+          );
+        }
+        answer.complete(
+          races ? {'maxReadSeq': 2, 'readStateVersion': 6} : {'ok': true},
+        );
+        await read;
+        expect(c.calls, contains('POST:/channels/c/read-all'));
+        expect(w.conversationReads.marks.contains('c'), isFalse);
+        expect(w.conversationReads.queue.holdsManualUnread('c'), isFalse);
+        if (races) {
+          expect(w.readState.state('s', 'alice', 'c')?['readStateVersion'], 8);
+        }
+      },
+    );
+  }
 
   test('[BP-READ-033] mark as unread shows the server count, not an invented badge, and holds it until a snapshot catches up', () async {
     final c = _Client();
