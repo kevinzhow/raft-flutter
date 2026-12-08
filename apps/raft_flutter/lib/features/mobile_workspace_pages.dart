@@ -31,6 +31,7 @@ String mobilePageIdentity(RaftLocation location) {
 List<RaftLocation> mobilePageStack(WorkspaceNavigation navigation) {
   final tabs = navigation.mobileTabs;
   final location = navigation.location;
+  final guestHome = navigation.guestHome;
   return phoneStackFor(
     location,
     tabs,
@@ -40,9 +41,11 @@ List<RaftLocation> mobilePageStack(WorkspaceNavigation navigation) {
       location,
       tabs,
       floor: navigation.phoneFloor,
+      guest: guestHome != null,
     ),
     sibling: channelPageSibling(navigation.entries, navigation.index, location),
     direct: openedDirectly(navigation.entries, navigation.index, location),
+    guestHome: guestHome,
   );
 }
 

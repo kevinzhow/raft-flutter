@@ -171,8 +171,10 @@ void main() {
             expect(w.location.content?.id, expected.content?.id, reason: path);
           }
 
+          // A Guest's Home is its channel: the server's root opens it.
+          final home = guest ? '/s/alpha/channel/ca' : '/s/alpha';
           final roots = {
-            '/s/alpha': 'chat',
+            home: 'chat',
             '/s/alpha/tasks': 'tasks',
             '/s/alpha/activity': 'activity',
             '/s/alpha/search': 'search',
@@ -192,7 +194,7 @@ void main() {
             expect(find.byKey(const Key('mobile-tab-settings')), findsNothing);
           }
           for (final path in [
-            '/s/alpha/channel/ca',
+            if (!guest) '/s/alpha/channel/ca',
             '/s/alpha/dm/dm-peer',
             '/s/alpha/search?q=needle&open=channel:ca&msg=ma',
             '/s/alpha/activity?open=channel:ca&msg=ma',
@@ -222,7 +224,7 @@ void main() {
             );
           }
           // Back on a root shows the bar again (it is not latched hidden).
-          await visit('/s/alpha');
+          await visit(home);
           expect(find.byKey(tabBar), findsOneWidget);
           await f.close(t);
         },

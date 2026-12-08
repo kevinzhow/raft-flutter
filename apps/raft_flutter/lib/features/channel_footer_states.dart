@@ -10,6 +10,7 @@
 import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
 import 'agent_lounge.dart' show isLoungeChannel;
+import 'guest_shell.dart' show isGuest;
 
 enum ChannelFooterKind {
   composer,
@@ -73,9 +74,6 @@ ChannelFooterKind? channelFooterKind(WorkspaceController w, DateTime now) {
   // (shared canGuestPostToChannel = canGuestReadChannel); it never joins one.
   return isGuest(w) ? ChannelFooterKind.none : ChannelFooterKind.join;
 }
-
-/// The viewer is a Guest of the current server.
-bool isGuest(WorkspaceController w) => w.server?.string('role') == 'guest';
 
 /// Formats [ends] for the grace banner copy.
 String channelGraceDeadlineLabel(SourceTimeFormatter formatter, String ends) =>

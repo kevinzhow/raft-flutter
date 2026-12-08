@@ -29,6 +29,38 @@ void main() {
     RaftLocation? source,
   }) => phoneStackFor(l, tabs, source: source);
 
+  group('a Guest\'s Home (Web isGuestHomePath)', () {
+    final home = at(RaftRoute.channel, id: 'bound');
+    List<RaftLocation> guest(RaftLocation l) =>
+        phoneStackFor(l, noTabs, guestHome: home);
+
+    test('its channel is the Home tab root, a member\'s is pushed', () {
+      expect(guest(home), [home]);
+      expect(WorkspaceNavigation.rootTabOf(home, noTabs, guest: true), 'chat');
+      expect(paths(stack(home)), ['', '/channel/bound']);
+      expect(WorkspaceNavigation.rootTabOf(home, noTabs), isNull);
+    });
+
+    test('its pushed pages stand on the channel, not the server root', () {
+      for (final page in [
+        at(RaftRoute.saved),
+        at(RaftRoute.settings),
+        at(RaftRoute.settings, settings: ['account']),
+      ]) {
+        expect(guest(page).first, home, reason: tail(page));
+        expect(stack(page).first, at(RaftRoute.home), reason: tail(page));
+      }
+    });
+
+    test('a thread in it is a page above the root channel', () {
+      final thread = home.withQuery({'thread': 'bound:m1'});
+      expect(paths(guest(thread)), [
+        '/channel/bound',
+        '/channel/bound?thread=bound%3Am1',
+      ]);
+    });
+  });
+
   group('phoneStackFor', () {
     test('tab roots are a single page', () {
       for (final route in [RaftRoute.home, RaftRoute.tasks]) {
