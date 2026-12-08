@@ -683,7 +683,7 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
           );
           return RuntimePickerRow(
             value: id,
-            label: runtimeLabelBesideBadge(context, id, deprecated: deprecated),
+            label: runtimeLabelWithStatus(context, id, deprecated: deprecated),
             availabilitySuffix: runtimeAvailabilitySuffixText(
               context,
               id,

@@ -27,7 +27,6 @@ const runtimeAuthRuntimes = [
   'pi',
   'grok',
   'opencode',
-  'codebuddy',
 ];
 
 /// RUNTIME_AUTH_V1_RUNTIMES: what a server that predates `runtimes` offers.
@@ -47,7 +46,6 @@ const runtimeAuthActions = <String, List<String>>{
   'pi': ['login', 'logout', 'connect_provider'],
   'grok': ['login', 'logout'],
   'opencode': ['login', 'logout', 'connect_provider'],
-  'codebuddy': ['login', 'logout'],
 };
 
 bool runtimeAuthSupports(String runtime, String action) =>
@@ -74,9 +72,11 @@ bool runtimeAuthChoosesOAuthMethod(String runtime) => runtime == 'opencode';
 bool runtimeAuthHasProviderKey(String runtime) => runtime == 'qwen';
 
 /// runtimeAuthRuntimeFor: the runtime-auth id of a Raft runtime id
-/// (`kimi-sdk` is Kimi's), or null when it has no sign-in from here.
+/// (`kimi-sdk` is Kimi's; the deprecated `pi-sdk` uses Pi's sign-ins), or
+/// null when it has no sign-in from here.
 String? runtimeAuthRuntimeFor(String raftRuntimeId) {
   if (raftRuntimeId == 'kimi-sdk') return 'kimi';
+  if (raftRuntimeId == 'pi-sdk') return 'pi';
   // The deprecated Kimi CLI (`kimi`) has none: its agents run on
   // `~/.kimi/config.toml`, which that sign-in does not touch.
   if (raftRuntimeId == 'kimi') return null;

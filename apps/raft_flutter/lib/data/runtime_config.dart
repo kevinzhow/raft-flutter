@@ -48,6 +48,7 @@ const _controlledEnvKeys = <String, Set<String>>{
     'ANTHROPIC_CUSTOM_MODEL_OPTION',
   },
   'pi': {'DEEPSEEK_API_KEY'},
+  'pi-sdk': {'DEEPSEEK_API_KEY'},
 };
 
 // ------------------------------------------------------- supported runtimes
@@ -260,8 +261,10 @@ String? _nonEmpty(Object? v) {
 
 bool _has(String? v) => v != null && v.trim().isNotEmpty;
 
-String _defaultModel(String runtime) =>
-    runtimeModelCatalog[runtime]?.firstOrNull?.id ?? 'sonnet';
+/// `getDefaultModel`: Antigravity keeps agy's own choice (`default`).
+String _defaultModel(String runtime) => runtime == 'antigravity'
+    ? 'default'
+    : runtimeModelCatalog[runtime]?.firstOrNull?.id ?? 'sonnet';
 
 bool _isPresetModel(String runtime, String model) =>
     (runtimeModelCatalog[runtime] ?? const []).any((m) => m.id == model);

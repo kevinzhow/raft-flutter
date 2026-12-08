@@ -216,20 +216,10 @@ class AgentDetailActions {
       onReportIssue;
 }
 
-/// Shared runtime catalog (packages/shared/src/runtimeCatalog.ts RUNTIMES).
-const sourceRuntimeDisplayNames = <String, String>{
-  'claude': 'Claude Code',
-  'codex': 'Codex CLI',
-  'grok': 'Grok Build',
-  'builtin': 'Built-in Pi',
-  'antigravity': 'Antigravity CLI',
-  'kimi-sdk': 'Kimi Code',
-  'kimi': 'Kimi CLI',
-  'copilot': 'Copilot CLI',
-  'cursor': 'Cursor CLI',
-  'gemini': 'Gemini CLI',
-  'opencode': 'OpenCode',
-  'pi': 'Pi',
+/// Shared runtime catalog (packages/shared/src/runtimeCatalog.ts RUNTIMES),
+/// from the generated catalog.
+final sourceRuntimeDisplayNames = <String, String>{
+  for (final r in runtimeInfos) r.id: r.name,
 };
 
 /// Web `reasoningEffortLabelId`: the ladder label, else Default.

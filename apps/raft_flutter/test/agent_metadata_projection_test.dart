@@ -379,10 +379,12 @@ void main() {
     expect(p.display('agent', now)!.activity, 'thinking');
   });
   test('static label exact source generated table, unknown stays raw and default ON', () {
-    expect(sourceRuntimeModelLabels.length, 13);
+    // Web v1.45 shared RUNTIME_MODELS (staticRuntimeModels.ts): 15 runtimes
+    // with pi-sdk and dsh, 1222 models (tool/gen_agent_metadata_catalog.mjs).
+    expect(sourceRuntimeModelLabels.length, 15);
     expect(
       sourceRuntimeModelLabels.values.fold<int>(0, (n, m) => n + m.length),
-      618,
+      1222,
     );
     expect(
       agentPresentationModelLabel(scope: scope, identity: agent),

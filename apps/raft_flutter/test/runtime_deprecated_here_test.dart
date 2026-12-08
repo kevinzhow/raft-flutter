@@ -1,10 +1,10 @@
-// Web v1.24 hooks/useServerRuntimeCatalog.ts `useRuntimeDeprecatedHere`:
-// whether a runtime is deprecated is this server's answer (GET
-// /servers/:id/runtimes), not the bundled catalog's. Antigravity is
-// deprecated in the bundle but offered again where the server's OAR flag is
-// on, so the agent profile (AgentProfileInfo.tsx:233, 832-836) shows neither
-// "(deprecated)" nor the deprecated-runtime banner there. A server too old to
-// answer falls back to the bundle.
+// Web hooks/useServerRuntimeCatalog.ts `useRuntimeDeprecatedHere`: whether a
+// runtime is deprecated is this server's answer (GET /servers/:id/runtimes),
+// not the bundled catalog's, so the agent profile shows "(deprecated)" and the
+// deprecated-runtime banner only where the server says so. A server too old
+// to answer falls back to the bundle: since Web v1.45 (shared
+// runtimeCatalog.ts:54) Antigravity is no longer deprecated there, Gemini CLI
+// (:68) still is.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -26,6 +26,7 @@ class _Client extends RaftClient {
 
   /// The server's runtime catalog; null answers 404 (a server too old).
   Map<String, dynamic>? catalog;
+  Map<String, dynamic> agent = _agent('antigravity');
   final reads = <String>[];
   final stream = StreamController<RaftEvent>.broadcast(sync: true);
   @override
@@ -47,8 +48,8 @@ class _Client extends RaftClient {
     Duration? receiveTimeout,
   }) async {
     reads.add(path);
-    if (path == '/agents') return [_agent];
-    if (path == '/agents/a1' && method == 'GET') return _agent;
+    if (path == '/agents') return [agent];
+    if (path == '/agents/a1' && method == 'GET') return agent;
     if (path == '/servers/s/runtimes') {
       return catalog ??
           (throw const RaftApiException('Not found', status: 404));
@@ -60,7 +61,7 @@ class _Client extends RaftClient {
             'id': 'm1',
             'name': 'Box',
             'status': 'online',
-            'runtimes': ['antigravity'],
+            'runtimes': [agent['runtime']],
           },
         ],
       };
@@ -70,13 +71,13 @@ class _Client extends RaftClient {
   }
 }
 
-const _agent = <String, dynamic>{
+Map<String, dynamic> _agent(String runtime) => {
   'id': 'a1',
   'name': 'alpha',
   'displayName': 'Alpha',
   'status': 'online',
   'activity': 'online',
-  'runtime': 'antigravity',
+  'runtime': runtime,
   'model': 'default',
   'machineId': 'm1',
   'creatorType': 'user',
@@ -86,13 +87,18 @@ const _agent = <String, dynamic>{
 const _warning =
     'This agent uses a deprecated runtime. It can keep running, but new agents cannot select this runtime.';
 
-Future<_Client> _show(WidgetTester t, Map<String, dynamic>? catalog) async {
+Future<_Client> _show(
+  WidgetTester t,
+  Map<String, dynamic>? catalog, {
+  String runtime = 'antigravity',
+}) async {
   SharedPreferences.setMockInitialValues({});
   t.view.physicalSize = const Size(900, 2400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final c = _Client()
     ..catalog = catalog
+    ..agent = _agent(runtime)
     ..selectServer('s');
   final w = WorkspaceController(c)
     ..server = RaftRecord({'id': 's', 'name': 'Fixture', 'role': 'owner'});
@@ -107,7 +113,7 @@ Future<_Client> _show(WidgetTester t, Map<String, dynamic>? catalog) async {
         body: FleetDetail(
           controller: w,
           computers: false,
-          initial: _agent,
+          initial: c.agent,
           onClose: () {},
         ),
       ),
@@ -136,9 +142,16 @@ void main() {
   testWidgets('a server too old to answer keeps the bundled deprecation', (
     t,
   ) async {
-    await _show(t, null);
-    expect(find.text('Antigravity CLI (deprecated)'), findsWidgets);
+    await _show(t, null, runtime: 'gemini');
+    expect(find.text('Gemini CLI (deprecated)'), findsWidgets);
     expect(find.text(_warning), findsOneWidget);
+  });
+
+  testWidgets('the bundle no longer deprecates Antigravity', (t) async {
+    await _show(t, null);
+    expect(find.text('Antigravity CLI'), findsWidgets);
+    expect(find.text('Antigravity CLI (deprecated)'), findsNothing);
+    expect(find.text(_warning), findsNothing);
   });
 
   testWidgets('a server that still deprecates it shows the banner', (t) async {

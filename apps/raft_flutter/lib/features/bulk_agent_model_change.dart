@@ -52,9 +52,10 @@ class BulkModelRow {
   final BulkModelSkip? skip;
 }
 
+/// `isBulkSelectableRuntime`: runtimes whose model list does not depend on
+/// per-agent provider state (Web bulkChangeModelPlan.ts BULK_UNSUPPORTED_RUNTIMES).
 bool bulkSelectableRuntime(String runtime) =>
-    !const {'builtin', 'pi', 'kimi-sdk'}.contains(runtime) &&
-    !runtimeIgnoresModel(runtime);
+    !const {'builtin', 'pi', 'pi-sdk', 'kimi-sdk'}.contains(runtime);
 
 bool bulkAgentRebuildable(BulkModelAgent agent) {
   if (agent.value['external'] == true ||

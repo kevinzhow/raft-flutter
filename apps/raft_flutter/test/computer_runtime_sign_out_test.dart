@@ -121,10 +121,10 @@ void main() {
   });
 
   testWidgets('no agent uses it: it says so', (t) async {
-    await open(t, runtimeId: 'codebuddy', runtime: 'codebuddy');
+    await open(t, runtimeId: 'grok', runtime: 'grok');
     expect(find.byKey(const ValueKey('runtime-sign-out-agents')), findsNothing);
     expect(
-      find.text('No agents on this Computer use CodeBuddy Code.'),
+      find.text('No agents on this Computer use Grok Build.'),
       findsOneWidget,
     );
   });

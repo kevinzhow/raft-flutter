@@ -1203,7 +1203,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
         for (final r in groups.updateComputer)
           RaftRuntimeUpdateComputerChip(
             key: ValueKey('machine-runtime-chip-${r.id}'),
-            label: '${computerRuntimeLabel(context, r)}$suffix',
+            label: '${r.name}$suffix',
             runtimeName: r.name,
             description: raftFormat(
               context,
@@ -1216,8 +1216,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
           ),
       ],
       notInstalled: groups.notInstalled,
-      notInstalledLabel: (r) =>
-          '${computerRuntimeLabel(context, r)}$notInstalled',
+      notInstalledLabel: (r) => '${r.name}$notInstalled',
     );
   }
 
@@ -1257,7 +1256,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
 
   Widget _detectedChip(ComputerRuntimeOption option) {
     final rid = option.id;
-    final label = computerRuntimeLabel(context, option);
+    final label = option.name;
     final provider = runtimeUsageProvider(rid);
     final versions = m['runtimeVersions'];
     return runtimeUsageGateChip(

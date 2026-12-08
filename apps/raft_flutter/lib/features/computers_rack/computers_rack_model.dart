@@ -6,6 +6,7 @@
 //
 // A machine is the server's row as the entity directory keeps it
 // (`Map<String, dynamic>`, GET /servers/:id/machines).
+import '../agent_runtime_catalog.dart' show runtimeInfos;
 import '../computer_detail_view.dart' show computerDiskLow;
 
 typedef RackMachine = Map<String, dynamic>;
@@ -48,23 +49,10 @@ const rackProviderNames = <String, String>{
   'antigravity': 'Antigravity',
 };
 
-/// shared runtimeCatalog.ts RUNTIMES, in catalog order (id, display name).
-const rackRuntimeCatalog = <(String, String)>[
-  ('claude', 'Claude Code'),
-  ('codex', 'Codex CLI'),
-  ('grok', 'Grok Build'),
-  ('builtin', 'Built-in Pi'),
-  ('antigravity', 'Antigravity CLI'),
-  ('kimi-sdk', 'Kimi Code'),
-  ('kimi', 'Kimi CLI'),
-  ('copilot', 'Copilot CLI'),
-  ('cursor', 'Cursor CLI'),
-  ('gemini', 'Gemini CLI'),
-  ('opencode', 'OpenCode'),
-  ('pi', 'Pi'),
-  ('qwen', 'Qwen Code'),
-  ('qoder', 'Qoder'),
-  ('codebuddy', 'CodeBuddy Code'),
+/// shared runtimeCatalog.ts RUNTIMES, in catalog order (id, display name),
+/// from the generated catalog.
+final rackRuntimeCatalog = <(String, String)>[
+  for (final r in runtimeInfos) (r.id, r.name),
 ];
 
 /// shared getRuntimeDisplayName.

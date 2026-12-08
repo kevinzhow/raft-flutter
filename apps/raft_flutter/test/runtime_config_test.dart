@@ -176,8 +176,15 @@ void main() {
         isTrue,
       );
       final c = RuntimeConfig.fromAgent({'runtime': 'codex', 'model': ' '});
-      expect(c.model, 'gpt-6.1-sol');
+      // Web v1.45 getDefaultModel: the first bundled Codex model.
+      expect(c.model, 'gpt-6.2-sol');
       expect(c.customModel, isFalse);
+      // Antigravity bundles no models; its default is agy's own choice
+      // (runtimeConfigEngine.ts:162-168), never `sonnet`.
+      expect(
+        RuntimeConfig.fromAgent({'runtime': 'antigravity', 'model': ''}).model,
+        'default',
+      );
     });
 
     test('no runtime at all is claude', () {
@@ -332,6 +339,7 @@ void main() {
         },
       );
 
+      // Web v1.45 shared runtimeConfigPrimitives.ts:108 REASONING_EFFORT_RUNTIMES.
       test('reasoning sets', () {
         for (final r in [
           'builtin',
@@ -341,8 +349,9 @@ void main() {
           'antigravity',
           'copilot',
           'pi',
+          'pi-sdk',
           'kimi-sdk',
-          'codebuddy',
+          'dsh',
         ]) {
           expect(runtimeSupportsReasoning(r), isTrue, reason: r);
         }
@@ -382,10 +391,15 @@ void main() {
           read('claude').keys,
           unorderedEquals(['OPENAI_API_KEY', 'DEEPSEEK_API_KEY', 'TEAM']),
         );
-        expect(
-          read('pi').keys,
-          unorderedEquals(['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'TEAM']),
-        );
+        // Web v1.45 runtimeConfigEngine.ts:201-202: Pi and its deprecated SDK
+        // runtime own the Pi provider keys.
+        for (final pi in ['pi', 'pi-sdk']) {
+          expect(
+            read(pi).keys,
+            unorderedEquals(['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'TEAM']),
+            reason: pi,
+          );
+        }
         expect(read('builtin'), {'TEAM': 't'});
       });
     },

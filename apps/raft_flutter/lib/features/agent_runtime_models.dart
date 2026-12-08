@@ -8,12 +8,14 @@
 import '../data/runtime_error.dart' show runtimeModelLookupReasons;
 import 'agent_runtime_catalog.dart';
 
-/// Antigravity owns model selection internally (`runtimeIgnoresModel`).
-bool runtimeIgnoresModel(String runtime) => runtime == 'antigravity';
+/// `ANTIGRAVITY_AGY_CHOOSES_MODEL`: the model id an Antigravity agent stored
+/// before a model was required; agy chooses (Web 1.45 runtimeConfigEngine.ts).
+const antigravityAgyChoosesModel = 'default';
 
-/// `getDefaultModel`.
-String defaultRuntimeModel(String runtime) =>
-    runtimeModelCatalog[runtime]?.firstOrNull?.id ?? 'sonnet';
+/// `getDefaultModel`: Antigravity keeps agy's own choice, never `sonnet`.
+String defaultRuntimeModel(String runtime) => runtime == 'antigravity'
+    ? antigravityAgyChoosesModel
+    : runtimeModelCatalog[runtime]?.firstOrNull?.id ?? 'sonnet';
 
 /// `getModelLabel`: the catalog label, else the raw id.
 String runtimeModelLabel(String runtime, String model) =>
@@ -298,6 +300,7 @@ List<RuntimeModelInfo> runtimeModelFallbackOptions(
 ) {
   if (runtime == 'builtin' ||
       runtime == 'pi' ||
+      runtime == 'pi-sdk' ||
       source is RuntimeModelLive ||
       source is RuntimeModelLoading ||
       source is RuntimeModelIdle) {
@@ -380,7 +383,7 @@ RuntimeModelInfo? _resolveModel(
 /// that declares its efforts offers those the runtime accepts (`off` and
 /// `minimal` are Pi levels only); one that declares none offers the runtime's
 /// default set, or none where the Computer lists the levels per model
-/// (Antigravity, CodeBuddy Code).
+/// (Antigravity, DeepSeek Harness).
 List<(String, String)> reasoningOptionsForModel(
   String runtime,
   String model,

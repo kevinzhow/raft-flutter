@@ -35,17 +35,18 @@ void main() {
           runtimeModelCatalog['claude']!.map((m) => m.id),
           contains('claude-haiku-5-5'),
         );
+        // Web v1.45 shared staticRuntimeModels.ts:76 puts GPT-6.2 Sol first.
         expect(runtimeModelCatalog['codex']!.take(4).map((m) => m.id), [
+          'gpt-6.2-sol',
+          'gpt-6.2-astra',
           'gpt-6.1-sol',
           'gpt-6-astra',
-          'gpt-6-sol',
-          'gpt-6-luna',
         ]);
       },
     );
 
-    test('the default Codex model is GPT-6.1 Sol', () {
-      expect(defaultRuntimeModel('codex'), 'gpt-6.1-sol');
+    test('the default Codex model is GPT-6.2 Sol', () {
+      expect(defaultRuntimeModel('codex'), 'gpt-6.2-sol');
     });
 
     test('the model label catalog knows the new ids', () {

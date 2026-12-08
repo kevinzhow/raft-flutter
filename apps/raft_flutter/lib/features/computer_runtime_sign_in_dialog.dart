@@ -1,5 +1,5 @@
 // Web v1.24 features/computer/RuntimeSignInDialog.tsx: sign a Computer's
-// runtime (Claude Code, Codex, Kimi, Qoder, Antigravity, Grok, CodeBuddy) in
+// runtime (Claude Code, Codex, Kimi, Qoder, Antigravity, Grok) in
 // from the app. The login runs on the Computer; this dialog shows its link
 // or device code and relays the pasted code or page address.
 //

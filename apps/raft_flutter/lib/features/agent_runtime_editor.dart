@@ -443,7 +443,7 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
           // suffix after the badge.
           return RaftAgentSelectOption(
             id,
-            runtimeLabelBesideBadge(
+            runtimeLabelWithStatus(
               context,
               id,
               deprecated: option['admissionReason'] == 'deprecated',

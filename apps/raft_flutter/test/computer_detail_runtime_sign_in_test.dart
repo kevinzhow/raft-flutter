@@ -117,9 +117,10 @@ void main() {
   testWidgets('a detected runtime with neither usage nor a sign-in stays a '
       'plain chip', (t) async {
     await mount(t);
-    expect(find.text('Cursor CLI'), findsOneWidget);
+    // Web v1.45 shared runtimeCatalog.ts:64 names it "Cursor".
+    expect(find.text('Cursor'), findsOneWidget);
     expect(chip('cursor'), findsNothing);
-    await hover(t, find.text('Cursor CLI'));
+    await hover(t, find.text('Cursor'));
     expect(find.byKey(const ValueKey('runtime-usage-card')), findsNothing);
   });
 
