@@ -130,10 +130,14 @@ void main() {
         runtimeModelFallbackOptions('codex', const RuntimeModelLoading()),
         isEmpty,
       );
-      expect(
-        runtimeModelFallbackOptions('builtin', const RuntimeModelError()),
-        isEmpty,
-      );
+      // Web v1.45 useRuntimeModels.ts:146: provider-scoped Pi forms own theirs.
+      for (final runtime in ['builtin', 'pi', 'pi-sdk']) {
+        expect(
+          runtimeModelFallbackOptions(runtime, const RuntimeModelError()),
+          isEmpty,
+          reason: runtime,
+        );
+      }
     });
 
     test('a static catalog stays visible while loading', () {
@@ -207,6 +211,11 @@ void main() {
       runtimeModelCatalog['codex']!.first.id,
     );
     expect(runtimeModelLabel('codex', 'not-a-model'), 'not-a-model');
+    // Web v1.45 runtimeConfigEngine.ts:168: Antigravity bundles no models and
+    // keeps agy's own choice; DeepSeek Harness starts on its configured one.
+    expect(runtimeModelCatalog['antigravity'], isEmpty);
+    expect(defaultRuntimeModel('antigravity'), 'default');
+    expect(defaultRuntimeModel('dsh'), 'default');
   });
 
   group('reasoning efforts follow Web 1.24', () {
@@ -246,8 +255,9 @@ void main() {
       expect(ids('claude', 'unknown'), ['low', 'medium', 'high', 'xhigh']);
     });
 
-    test('Antigravity and CodeBuddy list efforts per model only', () {
-      for (final runtime in ['antigravity', 'codebuddy']) {
+    // Web v1.45 shared runtimeConfigPrimitives.ts:91.
+    test('Antigravity and DeepSeek Harness list efforts per model only', () {
+      for (final runtime in ['antigravity', 'dsh']) {
         expect(runtimeOffersUndeclaredReasoningEfforts(runtime), isFalse);
         expect(ids(runtime, 'unknown'), isEmpty, reason: runtime);
         // The current value is dropped: the model offers no levels.
@@ -273,12 +283,13 @@ void main() {
     });
   });
 
-  group('runtime catalog v1.24', () {
+  group('runtime catalog v1.45', () {
+    // shared runtimeCatalog.ts:79-82 and OAR_ONLY_RUNTIME_IDS (:86).
     test('the three OAR-only runtimes are experimental and creatable', () {
       for (final (id, name) in [
         ('qwen', 'Qwen Code'),
         ('qoder', 'Qoder'),
-        ('codebuddy', 'CodeBuddy Code'),
+        ('dsh', 'DeepSeek Harness'),
       ]) {
         final info = runtimeInfos.firstWhere((r) => r.id == id);
         expect(info.name, name);
@@ -289,7 +300,7 @@ void main() {
       expect(runtimeInfos.where((r) => r.oarOnly).map((r) => r.id).toSet(), {
         'qwen',
         'qoder',
-        'codebuddy',
+        'dsh',
       });
       expect(
         runtimeInfos.firstWhere((r) => r.id == 'claude').experimental,

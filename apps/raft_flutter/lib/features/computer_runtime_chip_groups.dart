@@ -1,31 +1,22 @@
-// Web v1.24 shared runtimeCatalog getMachineRuntimeDisplayOptions() and
+// Web v1.45 shared runtimeCatalog getMachineRuntimeDisplayOptions() and
 // components/machine/MachineRuntimeChips.tsx machineRuntimeChipGroups(): which
 // runtimes the Computer page's Detected runtimes row lists and where each
 // stands on this Computer, from the generated agent_runtime_catalog.dart.
-import 'package:flutter/widgets.dart';
-import 'package:raft_ui/raft_ui.dart' show raftText;
-
 import 'agent_runtime_catalog.dart' show runtimeInfos;
 
 /// A runtime of the machine display options: supported and not deprecated, in
 /// catalog order. [inProcess] is `binary == ''` (nothing to install on the
 /// Computer: one it does not report predates the runtime).
-typedef ComputerRuntimeOption = ({
-  String id,
-  String name,
-  bool inProcess,
-  bool experimental,
-});
+///
+/// Chips label it by [name] alone: formatRuntimeLabelWithStatus for a listed
+/// (not deprecated) runtime, which since Web v1.45 shows no experimental status
+/// (MachineRuntimeChips.tsx:222-223).
+typedef ComputerRuntimeOption = ({String id, String name, bool inProcess});
 
 final List<ComputerRuntimeOption> computerRuntimeOptions = [
   for (final r in runtimeInfos)
     if (r.supported && !r.deprecated)
-      (
-        id: r.id,
-        name: r.name,
-        inProcess: r.binary.isEmpty,
-        experimental: r.experimental,
-      ),
+      (id: r.id, name: r.name, inProcess: r.binary.isEmpty),
 ];
 
 /// Where each display runtime stands on one Computer, from what it reports.
@@ -68,10 +59,3 @@ ComputerRuntimeChipGroups computerRuntimeChipGroups(
     notInstalled: missing,
   );
 }
-
-/// formatRuntimeLabelWithStatus for a listed (not deprecated) runtime: the
-/// name, plus " (experimental)" for a preview runtime.
-String computerRuntimeLabel(BuildContext context, ComputerRuntimeOption r) =>
-    r.experimental
-    ? '${r.name}${raftText(context, ' (experimental)')}'
-    : r.name;

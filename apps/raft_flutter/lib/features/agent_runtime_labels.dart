@@ -16,43 +16,25 @@ String runtimeDisplayNameOf(String id) =>
 bool isRuntimeDeprecated(String id) =>
     runtimeInfos.where((r) => r.id == id).firstOrNull?.deprecated ?? false;
 
-/// `isRuntimeExperimental(id)`.
-bool isRuntimeExperimental(String id) =>
-    runtimeInfos.where((r) => r.id == id).firstOrNull?.experimental ?? false;
-
 /// `formatRuntimeLabelWithStatus`: the product name plus the lifecycle status
-/// for identity display (subtitles, badges, pickers). Prose that interpolates
-/// a runtime into a sentence uses the bare [runtimeDisplayNameOf] instead.
+/// for identity display (subtitles, badges, pickers, the Computer's runtime
+/// chips). Prose that interpolates a runtime into a sentence uses the bare
+/// [runtimeDisplayNameOf] instead.
 ///
 /// [deprecated] is the server's answer (`deprecatedHere`, a runtime-options
 /// row, its catalog); it defaults to the bundled flag, which is what an old
-/// server decides by anyway.
+/// server decides by anyway. The catalog's `experimental` flag is not shown
+/// (Web v1.45 utils/runtimeAvailabilityLabel.ts:48, #triage:#524): the
+/// runtime pickers say what a runtime lacks in Raft instead.
 String runtimeLabelWithStatus(
   BuildContext context,
   String runtime, {
   bool? deprecated,
 }) {
   final name = runtimeDisplayNameOf(runtime);
-  if (deprecated ?? isRuntimeDeprecated(runtime)) {
-    return '$name${raftText(context, ' (deprecated)')}';
-  }
-  if (isRuntimeExperimental(runtime)) {
-    return '$name${raftText(context, ' (experimental)')}';
-  }
-  return name;
-}
-
-/// The runtime pickers' label (Web v1.45 `formatRuntimeLabelWithStatus`):
-/// the name plus a deprecated suffix. The catalog's experimental flag is not
-/// shown there: the pickers say what a runtime lacks in Raft instead
-/// (runtimeAvailabilityLabel.ts:48-49).
-String runtimeLabelBesideBadge(
-  BuildContext context,
-  String runtime, {
-  required bool deprecated,
-}) {
-  final name = runtimeDisplayNameOf(runtime);
-  return deprecated ? '$name${raftText(context, ' (deprecated)')}' : name;
+  return deprecated ?? isRuntimeDeprecated(runtime)
+      ? '$name${raftText(context, ' (deprecated)')}'
+      : name;
 }
 
 /// `runtimeAvailabilitySuffix` + `formatRuntimeAvailabilitySuffix`: what a

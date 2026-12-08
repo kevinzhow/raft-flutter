@@ -107,6 +107,16 @@ void main() {
     },
   );
 
+  test('runtime names and order follow the generated Web v1.45 catalog', () {
+    // shared runtimeCatalog.ts:49-83: Cursor is "Cursor", DeepSeek Harness is
+    // last, CodeBuddy Code is gone.
+    expect(rackRuntimeDisplayName('cursor'), 'Cursor');
+    expect(rackRuntimeDisplayName('dsh'), 'DeepSeek Harness');
+    expect(rackRuntimeDisplayName('codebuddy'), 'codebuddy');
+    expect(compareRuntimeCatalogOrder('qoder', 'dsh'), isNegative);
+    expect(compareRuntimeCatalogOrder('pi', 'pi-sdk'), isNegative);
+  });
+
   test('Runtime keeps a computer with any chosen runtime; Other has no usage provider', () {
     expect(ids(filter(fleet, runtimes: ['kimi'])), ['kimi-box-1']);
     expect(ids(filter(fleet, runtimes: ['other'])), ['mac-studio']);

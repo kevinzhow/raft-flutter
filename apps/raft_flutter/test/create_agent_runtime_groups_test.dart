@@ -160,6 +160,8 @@ void main() {
           [
             '[heading] Ready on this computer',
             'Codex CLI Recommended',
+            // Web v1.45 shows no Experimental badge on a runtime
+            // (runtimeAvailabilityLabel.ts:48, #triage:#524).
             'Qoder',
             '[separator] ',
             '[heading] Needs a Raft Computer update',
@@ -224,13 +226,13 @@ void main() {
         for (final e in entries(t))
           if (e.kind == RaftMenuPopupEntryKind.item) e.label,
       ];
-      expect(items, ['Codex CLI Recommended', 'Cursor CLI Limited', 'Qoder']);
+      expect(items, ['Codex CLI Recommended', 'Cursor Limited', 'Qoder']);
       // The badges are drawn in the list; the hints never are.
       expect(find.text('Recommended'), findsOneWidget);
       expect(find.text('Limited'), findsOneWidget);
       expect(find.text(cursorHint), findsNothing);
 
-      await t.tap(find.textContaining('Cursor CLI', findRichText: true).last);
+      await t.tap(find.text('Cursor', findRichText: true).last);
       await t.pumpAndSettle();
       expect(find.byType(RaftMenuPopupBackend), findsNothing);
       // Closed on Cursor: no badge, and its hint is the field's description.

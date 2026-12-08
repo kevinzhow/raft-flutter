@@ -177,6 +177,10 @@ void main() {
       expect(runtimeAuthRuntimeFor('kimi'), isNull);
       expect(runtimeAuthRuntimeFor('builtin'), isNull);
       expect(runtimeAuthRuntimeFor('pi'), 'pi');
+      // Web v1.45 shared runtimeAuth.ts:145-149: the deprecated Pi SDK runtime
+      // uses the Computer's own Pi sign-ins; CodeBuddy Code is gone (:28).
+      expect(runtimeAuthRuntimeFor('pi-sdk'), 'pi');
+      expect(runtimeAuthRuntimeFor('codebuddy'), isNull);
     });
   });
 

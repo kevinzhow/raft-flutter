@@ -7,7 +7,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'support/runtime_auth_fixture.dart';
 
-/// Web v1.24 MachineRuntimeChips: the detected runtimes (Qoder and Qwen
+/// Web v1.45 MachineRuntimeChips: the detected runtimes (Qoder and Qwen
 /// included) open their cards, an in-process runtime the Computer predates is
 /// an "(update required)" warning chip, and the not-installed ones stay behind
 /// "Show all supported".
@@ -32,20 +32,25 @@ Map<String, dynamic> machine() => {
 
 void main() {
   test(
-    'the display list follows Web v1.24 and sorts a Computer\'s runtimes',
+    'the display list follows Web v1.45 and sorts a Computer\'s runtimes',
     () {
+      // shared runtimeCatalog.ts getMachineRuntimeDisplayOptions (:798):
+      // RUNTIMES (:49) supported and not deprecated. 1.45 offers Antigravity
+      // again (experimental, :54), adds DeepSeek Harness (:82), drops
+      // CodeBuddy Code; Pi (Legacy SDK) (:74) is deprecated.
       expect(computerRuntimeOptions.map((r) => r.id), [
         'claude',
         'codex',
         'grok',
         'builtin',
+        'antigravity',
         'kimi-sdk',
         'cursor',
         'opencode',
         'pi',
         'qwen',
         'qoder',
-        'codebuddy',
+        'dsh',
       ]);
       final g = computerRuntimeChipGroups(['claude', 'qoder', 'pi']);
       expect(g.detected.map((r) => r.id), ['claude', 'pi', 'qoder']);
@@ -54,10 +59,11 @@ void main() {
       expect(g.notInstalled.map((r) => r.id), [
         'codex',
         'grok',
+        'antigravity',
         'cursor',
         'opencode',
         'qwen',
-        'codebuddy',
+        'dsh',
       ]);
     },
   );
@@ -126,10 +132,10 @@ void main() {
     await t.tap(toggle);
     await t.pump();
     expect(find.text('Grok Build (not installed)'), findsOneWidget);
-    expect(
-      find.text('CodeBuddy Code (experimental) (not installed)'),
-      findsOneWidget,
-    );
+    // Web v1.45 MachineRuntimeChips.tsx:222-223: no experimental status.
+    expect(find.text('DeepSeek Harness (not installed)'), findsOneWidget);
+    expect(find.text('Antigravity CLI (not installed)'), findsOneWidget);
+    expect(find.textContaining('(experimental)'), findsNothing);
     expect(find.text('Show installed only'), findsOneWidget);
     await t.tap(toggle);
     await t.pump();

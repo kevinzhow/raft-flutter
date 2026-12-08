@@ -15,17 +15,23 @@ Map<String, dynamic> row([Map<String, dynamic> extra = const {}]) => {
 const target = BulkModelTarget('codex', 'new', 'medium');
 
 void main() {
-  test(
-    'bulk selection excludes provider/schema and model-ignoring runtimes',
-    () {
-      for (final runtime in ['builtin', 'pi', 'kimi-sdk', 'antigravity']) {
-        expect(bulkSelectableRuntime(runtime), isFalse, reason: runtime);
-      }
-      for (final runtime in ['codex', 'claude', 'grok', 'cursor', 'copilot']) {
-        expect(bulkSelectableRuntime(runtime), isTrue, reason: runtime);
-      }
-    },
-  );
+  test('bulk selection excludes the runtimes with provider-scoped models', () {
+    // Web v1.45 bulkChangeModelPlan.ts:89 BULK_UNSUPPORTED_RUNTIMES.
+    for (final runtime in ['builtin', 'pi', 'pi-sdk', 'kimi-sdk']) {
+      expect(bulkSelectableRuntime(runtime), isFalse, reason: runtime);
+    }
+    // Antigravity takes a model from its Computer's list since Web 1.24.
+    for (final runtime in [
+      'codex',
+      'claude',
+      'grok',
+      'cursor',
+      'copilot',
+      'antigravity',
+    ]) {
+      expect(bulkSelectableRuntime(runtime), isTrue, reason: runtime);
+    }
+  });
 
   test(
     'custom settings and external agents never receive a rewritten config',

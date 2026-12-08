@@ -22,7 +22,7 @@ class _Workspace extends WorkspaceController {
   Object? answer = {
     'catalogVersion': 1,
     'runtimes': [
-      {'id': 'antigravity', 'deprecated': false, 'experimental': false},
+      {'id': 'antigravity', 'deprecated': true, 'experimental': false},
       {'id': 'qoder', 'deprecated': false, 'experimental': true},
     ],
   };
@@ -98,14 +98,15 @@ void main() {
   });
 
   test('deprecated is the server answer, else the bundled flag', () async {
-    // Bundled: antigravity is deprecated; the server says it is not here.
-    expect(isRuntimeDeprecatedOnServer('antigravity', null), isTrue);
+    // Bundled (Web v1.45 shared runtimeCatalog.ts:54): antigravity is not
+    // deprecated; this server still says it is.
+    expect(isRuntimeDeprecatedOnServer('antigravity', null), isFalse);
     final catalog = await reads.read('s');
-    expect(isRuntimeDeprecatedOnServer('antigravity', catalog), isFalse);
+    expect(isRuntimeDeprecatedOnServer('antigravity', catalog), isTrue);
     // A runtime the catalog does not list falls back to the bundle.
     expect(isRuntimeDeprecatedOnServer('copilot', catalog), isTrue);
     expect(isRuntimeDeprecatedOnServer('claude', catalog), isFalse);
-    expect(reads.deprecatedHere()('antigravity'), isFalse);
+    expect(reads.deprecatedHere()('antigravity'), isTrue);
   });
 
   test('listeners hear when a read settles', () async {
