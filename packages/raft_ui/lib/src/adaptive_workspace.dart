@@ -1117,10 +1117,15 @@ class RaftRailOverflow {
     required this.fixedCount,
     required this.more,
     this.onPlaceSlots,
+    this.trailingCount = 0,
   });
 
   /// The leading destinations that always show (Search).
   final int fixedCount;
+
+  /// The last destinations, after the places and before More, that always
+  /// show (a Guest's Saved; Web RailPlacesNav `trailingCount`).
+  final int trailingCount;
 
   /// Told, each layout, how many places the rail has room for after the
   /// fixed ones and before More (a drag asks whether a place would fit).
@@ -1208,16 +1213,20 @@ class RaftWorkspaceRail extends StatelessWidget {
     final overflow = this.overflow;
     if (overflow == null) return (shown: destinations, more: null);
     final fixed = math.min(overflow.fixedCount, destinations.length);
-    final slots = RaftRailOverflow.slots(available, extent, gap);
-    overflow.onPlaceSlots?.call(math.max(0, slots - fixed - 1));
-    final count = RaftRailOverflow.visiblePlaces(
+    final trailing = math.min(
+      overflow.trailingCount,
       destinations.length - fixed,
-      slots,
-      fixed,
     );
+    final end = destinations.length - trailing;
+    final slots = RaftRailOverflow.slots(available, extent, gap) - trailing;
+    overflow.onPlaceSlots?.call(math.max(0, slots - fixed - 1));
+    final count = RaftRailOverflow.visiblePlaces(end - fixed, slots, fixed);
     return (
-      shown: destinations.sublist(0, fixed + count),
-      more: overflow.more(destinations.sublist(fixed + count)),
+      shown: [
+        ...destinations.sublist(0, fixed + count),
+        ...destinations.sublist(end),
+      ],
+      more: overflow.more(destinations.sublist(fixed + count, end)),
     );
   }
 
