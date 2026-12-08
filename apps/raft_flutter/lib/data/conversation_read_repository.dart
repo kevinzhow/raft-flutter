@@ -217,8 +217,9 @@ class ConversationReadRepository {
       keepHold = result.applied && outcome != MarkUnreadOutcome.nothing;
       return result.projected;
     } finally {
-      if (!keepHold && hold != null)
+      if (!keepHold && hold != null) {
         queue.forgetManualUnread(id, ifCurrent: hold);
+      }
       if (current()) await reconcileUnread();
     }
   }
