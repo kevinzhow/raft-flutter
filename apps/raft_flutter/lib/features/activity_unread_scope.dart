@@ -1,8 +1,20 @@
 import '../data/activity_row_window.dart';
 import '../data/activity_unread_snapshot.dart';
 import '../data/inbox_in_place_unread.dart';
+import '../data/resource_row_reconcile.dart' show activityFrontier;
 import '../data/source_activity_unread_store.dart';
 import '../data/workspace_controller.dart';
+import 'resource_authority_cache.dart';
+
+bool isActivityMuted(
+  Map<String, dynamic> row,
+  WorkspaceController workspace,
+  ResourceAuthorityCache authority,
+) => authority.activityMuted(
+  row,
+  channels: workspace.channels,
+  dms: workspace.dms,
+);
 
 /// The Unread snapshot and the Activity visit of one workspace (Web keeps them
 /// as module state): the list remounts when the preview opens or closes, so
@@ -16,9 +28,46 @@ class ActivityUnreadScope {
   final snapshots = ActivityUnreadSnapshotStore();
   final visit = ActivityVisit();
 
+  /// Advances a visible row or restores its retained read copy.
+  ({ActivityRowAdvance update, bool revived})? advance(
+    List<Map<String, dynamic>> rows,
+    Map message, {
+    required WorkspaceController workspace,
+    required SourceActivityUnreadStore? inbox,
+    required ResourceAuthorityCache authority,
+    required bool newestFirst,
+    required String? view,
+    required Map<String, BigInt> frontiers,
+  }) {
+    final window = ActivityRowWindow.from(rows);
+    final live = inbox?.liveUnreadOf(message);
+    final listed = window.advance(
+      message,
+      muted: (row) => isActivityMuted(row, workspace, authority),
+      newestFirst: newestFirst,
+      live: live,
+    );
+    final next =
+        listed ??
+        _revive(
+          window,
+          message,
+          inbox,
+          live: live,
+          view: view,
+          serverId: workspace.server?.id,
+        );
+    if (next == null) return null;
+    final key = next.key, frontier = activityFrontier(next.row);
+    if (key != null && frontier != null) frontiers[key] = frontier;
+    final revived = listed == null;
+    if (revived) snapshots.forgetUnreadAgain([next.row]);
+    return (update: next, revived: revived);
+  }
+
   /// An unfiltered newest-first Unread list can revive a read copy it kept
   /// during this visit. The session still checks conversation admission.
-  ActivityRowAdvance? revive(
+  ActivityRowAdvance? _revive(
     ActivityRowWindow window,
     Map message,
     SourceActivityUnreadStore? inbox, {
