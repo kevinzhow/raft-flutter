@@ -25,15 +25,19 @@ final _threadShown = Expando<bool>('thread window shown');
 
 /// Never blank (W45-09-12): a thread window whose thread was closed under it
 /// after it showed it (its channel removed, access denied: the thread's
-/// replies are gone from this workspace) reads as a conversation that is
-/// not available, the channel access page, instead of an empty thread.
-/// Null otherwise, and before its thread first opens.
+/// replies are gone from this workspace), or whose channel went before its
+/// thread first opened, reads as a conversation that is not available, the
+/// channel access page, instead of an empty thread. Null otherwise.
 WorkspaceChannelAccess? threadObjectWindowAccess(
   WorkspaceController w,
   DesktopObjectWindow? window,
 ) {
   final own = window == null ? null : threadObjectOf(window.object);
   if (own == null) return null;
+  if (w.missingConversationChannelId == own.channelId ||
+      w.sessionScope.revokedChannels.contains(own.channelId)) {
+    return WorkspaceChannelAccess.unavailable;
+  }
   // The thread this workspace holds, current or not: a navigation since it
   // opened retires its visit (threadIdentity), closing it forgets it.
   final open = w.messageDomain.state.threadIdentity;

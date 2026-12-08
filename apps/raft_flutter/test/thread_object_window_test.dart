@@ -4,6 +4,8 @@
 // thread's menu, a message's replies and Activity, the window's shell, its
 // navigation rule and its title.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -113,8 +115,9 @@ Future<Page> mountThreadPage(
   Uri? at,
   Size size = const Size(1280, 800),
   void Function(WorkspaceController w)? seed,
+  StreamController<RaftEvent>? live,
 }) async {
-  final (w, api) = await pageFixture(t, section: section);
+  final (w, api) = await pageFixture(t, section: section, live: live);
   seed?.call(w);
   final c2 = RaftChannel({'id': 'c2', 'name': 'second', 'joined': true});
   w.channels = [w.channel!, c2];

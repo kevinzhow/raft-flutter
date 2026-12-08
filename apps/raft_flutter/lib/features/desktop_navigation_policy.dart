@@ -299,34 +299,23 @@ class DesktopNavigationState {
   bool accepts(String scope, int revision) =>
       _scope == scope && revision == navigation.revision;
   void closeTarget() {
-    if (navigation.location.route == RaftRoute.computer) {
-      // The computer beside the rack closes back to the Computers page (Web
-      // ProfilePanel `closeProfile` keeps /computers); its tab's home is
-      // Settings, which would leave the page.
-      navigation.navigate(
-        RaftLocation.at(
-          serverSlug: navigation.location.serverSlug,
-          route: RaftRoute.computers,
-        ),
-        kind: RaftNavigationKind.replace,
-      );
-      return;
-    }
-    if ({
-      RaftRoute.agent,
-      RaftRoute.human,
-      RaftRoute.computer,
-    }.contains(navigation.location.route)) {
-      navigation.navigate(
-        navigation.location.tabHome(),
-        kind: RaftNavigationKind.replace,
-      );
-    } else {
-      navigation.navigate(
-        desktopContentLocation(navigation.location, clearProfile: true),
-        kind: RaftNavigationKind.replace,
-      );
-    }
+    final here = navigation.location;
+    final next = here.route == RaftRoute.computer
+        // The computer beside the rack closes back to the Computers page (Web
+        // ProfilePanel `closeProfile` keeps /computers); its tab's home is
+        // Settings, which would leave the page.
+        ? RaftLocation.at(
+            serverSlug: here.serverSlug,
+            route: RaftRoute.computers,
+          )
+        : {RaftRoute.agent, RaftRoute.human}.contains(here.route)
+        ? here.tabHome()
+        : desktopContentLocation(here, clearProfile: true);
+    // Closing what an object window shows never moves the main window: a
+    // place it does not show stays put here (Web objectWindowLinkRouting:
+    // a replace of the page itself raises nothing).
+    if (!navigation.showsHere(next)) return;
+    navigation.navigate(next, kind: RaftNavigationKind.replace);
   }
 
   void clear() => closeTarget();
