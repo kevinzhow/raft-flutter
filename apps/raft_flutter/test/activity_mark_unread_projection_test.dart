@@ -703,6 +703,46 @@ void main() {
   );
 
   testWidgets(
+    'a live Activity message counts from zero before the local read ACK',
+    (tester) async {
+      final scene = await _mount(tester, kind: 'channel', initialUnread: 2);
+      try {
+        final initialWindow = scene.w.activityUnread.refresh();
+        await tester.pumpAndSettle();
+        await initialWindow;
+        await scene.toggle(tester);
+        scene.expectCount(tester, 0);
+        expect(scene.readAck.isCompleted, isFalse);
+        expect(
+          scene.api.calls.where(
+            (call) => call.path == '/channels/${scene.id}/read-all',
+          ),
+          hasLength(1),
+        );
+
+        scene.client.emit('message:new', {
+          'id': 'm6',
+          'serverId': 's1',
+          'channelId': scene.id,
+          'seq': 6,
+          'senderId': 'bob',
+          'senderType': 'user',
+          'senderName': 'Bob',
+          'content': 'Arrived before the read acknowledgement',
+          'createdAt': '2026-10-10T01:00:01Z',
+        });
+        await tester.pump();
+        final Map row = scene.page.rows.single;
+        expect(row['unreadCount'], 1);
+        expect(row['firstUnreadMessageId'], 'm6');
+        scene.expectCount(tester, 1);
+      } finally {
+        await scene.close(tester);
+      }
+    },
+  );
+
+  testWidgets(
     'a newer canonical unread version and a later read intent outrank older ledger facts',
     (tester) async {
       final scene = await _mount(tester);

@@ -92,6 +92,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   final ActivityUnreadAuthority workspace;
   final Map<String, dynamic> Function(
     Map<String, dynamic>, {
+    required bool admitInboxFrontier,
     Map<String, dynamic>? retained,
   })
   _projectReadState;
@@ -1045,7 +1046,14 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     }
     final capabilities = channel?.json['channelCapabilities'];
     return !(capabilities is Map && capabilities['viewChannel'] == false) &&
-        (!unread || _count(_projectWindowRow(row)['unreadCount']) > 0);
+        (!unread ||
+            _count(
+                  _projectWindowRow(
+                    row,
+                    admitInboxFrontier: false,
+                  )['unreadCount'],
+                ) >
+                0);
   }
 
   /// Accept the actual Activity DTO, including its server-wide total when the
@@ -1117,7 +1125,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     if (!local) _served = served;
     _total = count;
     _objectUnread = ActivityObjectCounts.fromWindow(window).objectUnreadCount;
-    _projectReadStateRows(retainedRows: retained);
+    _projectReadStateRows(retainedRows: retained, admitInboxFrontier: !local);
     if (firstPage) {
       _window = RaftApiGateway.copyDecoded({
         ...window,
@@ -1141,7 +1149,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   // A present authority frontier, not a thread's display/parent sequence, can
   // prove a row fully read. A complete unread ACK supplies its exact count.
   // Every consumer, including the retained first page, sees that projection.
-  bool _projectReadStateRows({List<Map<String, dynamic>>? retainedRows}) {
+  bool _projectReadStateRows({
+    List<Map<String, dynamic>>? retainedRows,
+    bool admitInboxFrontier = false,
+  }) {
     if (!hasAcceptedWindow) return false;
     final window = _window;
     final seed = (window?['items'] as List?)?.whereType<Map<String, dynamic>>();
@@ -1155,6 +1166,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       final projected = _projectWindowRow(
         row,
         retained: retained[activityScopeId(row)],
+        admitInboxFrontier: admitInboxFrontier,
       );
       next.add(projected);
       if (identical(projected, row)) continue;
@@ -1167,14 +1179,22 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     }
     if (window == null || seed == null) return changed;
     // A local read can already be reflected in _rows while the retained first
-    // page still has the old unread count. Use the ledger for seed-only updates.
+    // page still has the old count. A filtered page can update unread fields
+    // without replacing the retained first page or its pagination metadata.
+    final locallyRead = !admitInboxFrontier && retainedRows != null
+        ? _locallyReadRows(retainedRows)
+        : const <String, Map<String, dynamic>>{};
     var seedChanged = false;
     final seedRows = <Map<String, dynamic>>[];
     for (final row in seed) {
-      final projected = _projectWindowRow(
+      final local = _projectLocalSeedRead(
         row,
+        locallyRead[activityItemKey(row)],
+      );
+      final projected = _projectWindowRow(
+        local,
         retained: retained[activityScopeId(row)],
-        projectInboxFrontier: changed,
+        admitInboxFrontier: false,
       );
       seedChanged = seedChanged || !identical(projected, row);
       seedRows.add(projected);
@@ -1186,15 +1206,61 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     return changed || seedChanged;
   }
 
+  Map<String, Map<String, dynamic>> _locallyReadRows(
+    List<Map<String, dynamic>> before,
+  ) {
+    final previous = {
+      for (final row in before)
+        if (_count(row['unreadCount']) > 0 || row['hasMention'] == true)
+          ?activityItemKey(row): row,
+    };
+    final read = <String, Map<String, dynamic>>{};
+    for (final row in _rows) {
+      final key = activityItemKey(row);
+      final prior = previous[key];
+      if (key != null &&
+          prior != null &&
+          activityScopeId(row) != null &&
+          row['unreadCount'] == 0 &&
+          row['hasMention'] != true &&
+          activityFrontier(row) == activityFrontier(prior) &&
+          rowDeepEquals(row['readState'], prior['readState'])) {
+        read[key] = row;
+      }
+    }
+    return read;
+  }
+
+  Map<String, dynamic> _projectLocalSeedRead(
+    Map<String, dynamic> row,
+    Map<String, dynamic>? local,
+  ) {
+    if (local == null) return row;
+    final localSeq = activityFrontier(local), seedSeq = activityFrontier(row);
+    if (localSeq == null || seedSeq == null || seedSeq > localSeq) return row;
+    int? version(Map candidate) => switch (candidate['readState']) {
+      {'readStateVersion': final int version} => version,
+      _ => null,
+    };
+    final seedVersion = version(row), localVersion = version(local);
+    if (seedVersion != null &&
+        (localVersion == null || seedVersion > localVersion)) {
+      return row;
+    }
+    return clearActivityUnreadFields(row) ?? row;
+  }
+
   Map<String, dynamic> _projectWindowRow(
     Map<String, dynamic> row, {
     Map<String, dynamic>? retained,
-    bool projectInboxFrontier = true,
+    bool admitInboxFrontier = true,
   }) {
     if (row['kind'] == 'mention_action') return row;
-    final projected = projectInboxFrontier
-        ? _projectReadState(row, retained: retained)
-        : row;
+    final projected = _projectReadState(
+      row,
+      retained: retained,
+      admitInboxFrontier: admitInboxFrontier,
+    );
     final id = row['kind'] == 'thread'
         ? row['threadChannelId']
         : row['channelId'];
@@ -1223,9 +1289,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     if (latest != null &&
         read != null &&
         BigInt.from(read['maxReadSeq']) >= latest &&
-        (display == null || BigInt.from(read['maxReadSeq']) >= display) &&
-        _count(projected['unreadCount']) > 0) {
-      return {...projected, 'unreadCount': 0};
+        (display == null || BigInt.from(read['maxReadSeq']) >= display)) {
+      return clearActivityUnreadFields(projected) ?? projected;
     }
     return projected;
   }

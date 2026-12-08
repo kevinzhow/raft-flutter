@@ -284,6 +284,7 @@ class ConversationReadRepository {
   Map<String, dynamic> projectActivityReadState(
     Map<String, dynamic> row, {
     Map<String, dynamic>? retained,
+    bool admitInboxFrontier = true,
   }) {
     final id = activityScopeId(row);
     final serverId = client.serverId, principal = client.user?.id;
@@ -291,8 +292,9 @@ class ConversationReadRepository {
     final accepted = _readState().state(serverId, principal, id);
     final held = queue.receipt(id);
     final frontier = row['readState'];
-    // A served inbox row's union carries the marked-unread flag too.
-    marks.acceptFrontier(id, frontier);
+    // A fresh inbox row can carry a mark. A retained seed only presents
+    // current state and cannot make its older frontier authoritative again.
+    if (admitInboxFrontier) marks.acceptFrontier(id, frontier);
     final servedVersion = frontier is Map ? frontier['readStateVersion'] : null;
     var projected = row;
     if (held != null &&

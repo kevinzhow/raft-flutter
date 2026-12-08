@@ -624,6 +624,173 @@ void main() {
   );
 
   testWidgets(
+    'reading another conversation cannot clear a retained page manual mark',
+    (tester) async {
+      final (w, _, _) = (await tester.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      w.channels = [
+        ...w.channels,
+        RaftChannel({'id': 'c2', 'name': 'second chat', 'joined': true}),
+      ];
+      final store = w.activityUnread;
+      final other = {
+        'kind': 'channel',
+        'channelId': 'c2',
+        'unreadCount': 2,
+        'latestActivitySeq': '5',
+        'readState': {
+          'kind': 'present',
+          'maxReadSeq': '0',
+          'readStateVersion': 1,
+          'latestActivity': {'messageId': 'm5', 'seq': '5'},
+        },
+      };
+      store.acceptWindow(
+        {
+          'totalUnreadCount': 2,
+          'items': [
+            {
+              'kind': 'channel',
+              'channelId': 'c1',
+              'unreadCount': 0,
+              'readState': {'kind': 'absent'},
+            },
+            other,
+          ],
+        },
+        scope: store.scope,
+        firstPage: true,
+      );
+      // The filtered response updates _rows, while All keeps its first page.
+      store.acceptWindow({
+        'totalUnreadCount': 2,
+        'items': [other],
+      }, scope: store.scope);
+      w.conversationReads.acceptMark('c1', 2, true);
+      expect(w.conversationReads.marks.contains('c1'), isTrue);
+
+      expect(
+        w.conversationReads.acceptReadAllAck(
+          'c2',
+          {'maxReadSeq': 5, 'readStateVersion': 2},
+          serverId: 's1',
+          principalId: 'alice',
+        ),
+        isTrue,
+      );
+      expect(store.totalUnreadCount, 0);
+      expect(w.conversationReads.marks.contains('c1'), isTrue);
+    },
+  );
+
+  testWidgets('a local filtered read clears only its matching first-page row', (
+    tester,
+  ) async {
+    final (w, _, _) = (await tester.runAsync(_fixture))!;
+    addTearDown(w.dispose);
+    final store = w.activityUnread;
+    final target = {
+      'kind': 'channel',
+      'channelId': 'c1',
+      'latestActivitySeq': '5',
+      'unreadCount': 2,
+    };
+    final other = {
+      'kind': 'channel',
+      'channelId': 'c2',
+      'latestActivitySeq': '6',
+      'unreadCount': 3,
+    };
+    store.acceptWindow(
+      {
+        'totalCount': 31,
+        'totalUnreadCount': 5,
+        'hasMore': true,
+        'items': [target, other],
+      },
+      scope: store.scope,
+      firstPage: true,
+    );
+    store.acceptWindow({
+      'totalUnreadCount': 5,
+      'items': [target],
+    }, scope: store.scope);
+    store.acceptWindow(
+      {
+        'totalUnreadCount': 3,
+        'items': [
+          {...target, 'unreadCount': 0},
+        ],
+      },
+      scope: store.scope,
+      local: true,
+    );
+    final seed = store.windowSince(0)!;
+    expect(seed['hasMore'], isTrue);
+    expect(seed['totalCount'], 31);
+    expect(seed['totalUnreadCount'], 3);
+    final rows = seed['items'] as List;
+    expect(rows.map((row) => row['channelId']), ['c1', 'c2']);
+    expect(rows.map((row) => row['unreadCount']), [0, 3]);
+  });
+
+  testWidgets(
+    'a read-all receipt clears mentions on a row held only in the first page',
+    (tester) async {
+      final (w, api, _) = (await tester.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      final heldWindow = Completer<Map<String, dynamic>>();
+      api.routes['GET /channels/inbox'] = (_) => heldWindow.future;
+      api.routes['POST /channels/c1/read-all'] = (_) => {
+        'maxReadSeq': 5,
+        'readStateVersion': 2,
+      };
+      final store = w.activityUnread;
+      store.acceptWindow(
+        {
+          'totalUnreadCount': 2,
+          'items': [
+            {
+              'kind': 'channel',
+              'channelId': 'c1',
+              'unreadCount': 2,
+              'hasMention': true,
+              'firstUnreadMessageId': 'm4',
+              'firstMentionMessageId': 'm4',
+              'latestActivitySeq': '5',
+              'readState': {
+                'kind': 'present',
+                'maxReadSeq': '0',
+                'readStateVersion': 1,
+                'latestActivity': {'messageId': 'm5', 'seq': '5'},
+              },
+            },
+          ],
+        },
+        scope: store.scope,
+        firstPage: true,
+      );
+      store.acceptWindow(_window(2), scope: store.scope);
+
+      try {
+        final read = w.conversationReads.markAllRead('c1');
+        await _dispatch(tester);
+        await read;
+        expect(w.readState.state('s1', 'alice', 'c1')?['maxReadSeq'], 5);
+        expect(w.conversationReads.queue.receipt('c1'), isNull);
+        final seed = (store.windowSince(0)!['items'] as List).single as Map;
+        expect(seed['unreadCount'], 0);
+        expect(seed['hasMention'], isFalse);
+        expect(seed['firstUnreadMessageId'], isNull);
+        expect(seed['firstMentionMessageId'], isNull);
+      } finally {
+        heldWindow.complete(_window(0));
+        await _dispatch(tester);
+      }
+    },
+  );
+
+  testWidgets(
     'a late old-scope persisted read cannot reconcile the new principal',
     (tester) async {
       final (w, api, client) = (await tester.runAsync(_fixture))!;

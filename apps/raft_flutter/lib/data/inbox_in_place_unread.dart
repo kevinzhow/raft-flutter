@@ -163,6 +163,12 @@ Map<String, dynamic>? clearedByReadThrough(
   final display = canonicalUint64(row['latestActivitySeq']);
   if (latest == null || display == null) return null;
   if (latest > maxReadSeq || display > maxReadSeq) return null;
+  return clearActivityUnreadFields(row);
+}
+
+/// Clears a row's unread count and message markers once the caller knows
+/// its activity has been read. Unchanged rows retain their identity.
+Map<String, dynamic>? clearActivityUnreadFields(Map<String, dynamic> row) {
   if (_count(row['unreadCount']) == 0 &&
       row['hasMention'] != true &&
       row['firstUnreadMessageId'] == null &&
