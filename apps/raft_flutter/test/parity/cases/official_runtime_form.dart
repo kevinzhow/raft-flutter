@@ -17,8 +17,16 @@
 // type the case's query into it, like react-provider.spec.ts
 // openRuntimeFormPicker.
 //
-// components.agent.runtime-picker.{hints,hints-end,hints-selected} stay
-// unmapped: see [officialRuntimeFormUncovered].
+//
+// components.agent.runtime-picker.{hints,hints-end,hints-selected}: React
+// (packages/web/visual-testing/RuntimePickerHintCases.tsx) renders the
+// production runtime field (RuntimeConfigFields) over every runtime offered
+// for a new agent (getCreatableRuntimeOptions), all ready on this computer,
+// each with its runtimePickerGuidance, grouped by groupRuntimePickerRows, in
+// a 480px canvas box (`padding: 16`, 560 tall when the list opens). Flutter
+// mounts the production RuntimePickerField over the same rows, built by the
+// same runtime_picker_rows.dart / runtimePickerGuidance, and opens the list
+// by tapping the field like the case's capture interaction.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -26,6 +34,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/runtime_form_dialog.dart';
+import 'package:raft_flutter/features/runtime_picker_field.dart';
+import 'package:raft_flutter/features/runtime_picker_rows.dart';
+import 'package:raft_flutter/features/server_setup_runtimes.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../../support/runtime_form_wire.dart';
@@ -250,23 +261,143 @@ final Map<String, ParityCase> officialRuntimeFormCases = {
     'components.runtime-form.picker.builtin.provider-search',
   ])
     id: _runtimeForm,
+  for (final id in _runtimePickerHintsCases.keys) id: _runtimePickerHints,
 };
 
-final Map<String, ParityUncovered> officialRuntimeFormUncovered = {
-  for (final id in const [
-    'components.agent.runtime-picker.hints',
-    'components.agent.runtime-picker.hints-end',
-    'components.agent.runtime-picker.hints-selected',
-  ])
-    id: const ParityUncovered(
-      ParityGap.harnessTodo,
-      'Web 1.45 marks Claude Code and Codex Recommended and the runtimes '
-      'without mid-turn steering Limited in the runtime list, and shows the '
-      'chosen runtime’s capability hint under the closed field '
-      '(runtimePickerGuidance in runtimeCapabilityHint.ts, through '
-      'groupRuntimePickerRows). Flutter’s Create agent runtime field has '
-      'neither: RuntimePickerRow carries no recommended / limited / hint '
-      '(runtime_picker_rows.dart) and RaftAgentSelect has no description '
-      'under the field, so these states cannot be drawn.',
-    ),
+/// RuntimePickerHintCases.tsx RUNTIME_PICKER_HINTS_CASES: the chosen runtime
+/// and whether the capture opens the list.
+const _runtimePickerHintsCases = <String, ({String selected, bool listOpen})>{
+  'components.agent.runtime-picker.hints': (selected: 'claude', listOpen: true),
+  'components.agent.runtime-picker.hints-end': (
+    selected: 'qoder',
+    listOpen: true,
+  ),
+  'components.agent.runtime-picker.hints-selected': (
+    selected: 'cursor',
+    listOpen: false,
+  ),
 };
+
+/// shared runtimeCatalog.ts `getCreatableRuntimeOptions()` at the pin:
+/// RUNTIMES (server_setup_runtimes.dart [setupRuntimeCatalog], same order)
+/// without the deprecated kimi, copilot, gemini and pi-sdk.
+const _deprecatedAtPin = {'kimi', 'copilot', 'gemini', 'pi-sdk'};
+
+/// The fixture's rows: `{ value, label: displayName,
+/// ...runtimePickerGuidance(id, false), disabled: false, capabilityStatus:
+/// "available" }`, from the bundled capabilities (no reported ones).
+List<RuntimePickerRow> _hintRows() => [
+  for (final info in setupRuntimeCatalog)
+    if (!_deprecatedAtPin.contains(info.id))
+      () {
+        final guidance = runtimePickerGuidance(info.id, deprecated: false);
+        return RuntimePickerRow(
+          value: info.id,
+          label: info.displayName,
+          recommended: guidance.recommended,
+          limited: guidance.limited,
+          hint: guidance.hint,
+          disabled: false,
+          capabilityStatus: 'available',
+        );
+      }(),
+];
+
+class _RuntimePickerHintsCase extends StatelessWidget {
+  const _RuntimePickerHintsCase(this.ctx);
+  final ParityContext ctx;
+
+  @override
+  Widget build(BuildContext context) {
+    final setup = _runtimePickerHintsCases[ctx.id]!;
+    final rows = _hintRows();
+    final options = groupRuntimePickerRows(
+      rows,
+      showAll: true,
+      selectedValue: setup.selected,
+      labels: RuntimePickerGroupLabels(
+        current: raftText(context, 'Current runtime'),
+        ready: raftText(context, 'Ready on this computer'),
+        notAvailable: raftText(context, 'Not available on this server'),
+        needsUpdate: raftText(context, 'Needs a Raft Computer update'),
+        notInstalled: raftText(context, 'Not installed on this computer'),
+      ),
+      badges: (
+        recommended: raftText(context, 'Recommended'),
+        limited: raftText(context, 'Limited'),
+      ),
+    ).options;
+    ctx.captureEvidence['runtimePicker'] = {
+      'selected': setup.selected,
+      'listOpen': setup.listOpen,
+      'rows': [
+        for (final o in options)
+          {'value': o.value, 'label': o.label, 'badge': o.badge},
+      ],
+      'hint': runtimePickerHint(rows, setup.selected),
+    };
+    final canvas = RaftTokens.of(context).canvas;
+    // `<RuntimeConfigFields runtime onRuntimeChange={noop} runtimeOptions
+    // reserveRuntimeMessage={false} />`.
+    final field = RuntimePickerField(
+      key: const ValueKey('runtime-picker-hints'),
+      value: setup.selected,
+      options: options,
+      hint: runtimePickerHint(rows, setup.selected),
+      reserveMessage: false,
+      onChanged: (_) {},
+    );
+    // `<main className="min-h-screen bg-layer-canvas">` around the
+    // `data-visual-case` div: `{ width: 480, padding: 16, background:
+    // var(--layer-canvas) }`, 560 tall when the list opens. The open cases
+    // capture the viewport (`body`, modal-viewport), the closed one the div.
+    final frame = Container(
+      width: 480,
+      height: setup.listOpen ? 560 : null,
+      padding: const EdgeInsets.all(16),
+      color: canvas,
+      alignment: setup.listOpen ? Alignment.topLeft : null,
+      child: field,
+    );
+    return Material(
+      color: canvas,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: setup.listOpen ? frame : ctx.target(frame),
+      ),
+    );
+  }
+}
+
+final ParityCase _runtimePickerHints = ParityCase(
+  widgets: const [
+    'raft_flutter:RuntimePickerField',
+    'raft_ui:RaftStableField',
+    'raft_ui:RaftAgentSelect',
+    'raft_ui:RaftSelectField',
+    'raft_ui:RaftRecipeBadge',
+  ],
+  notes:
+      'RuntimePickerHintCases.tsx: the production runtime field over every '
+      'runtime offered for a new agent (getCreatableRuntimeOptions at the '
+      'pin), all ready, each with runtimePickerGuidance from the bundled '
+      'capabilities, grouped by groupRuntimePickerRows, in the 480px canvas '
+      'box. The open cases tap the field (the capture interaction) and wait '
+      '240ms; the list opens on the chosen runtime.',
+  build: (ctx) => _RuntimePickerHintsCase(ctx),
+  interact: (t, ctx) async {
+    await _settle(t);
+    if (!_runtimePickerHintsCases[ctx.id]!.listOpen) return;
+    // `click [data-testid='runtime-picker-hints'] [role='combobox']`.
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('runtime-picker-hints')),
+        matching: find.byType(RaftSelectField<String>),
+      ),
+    );
+    // `wait 240`.
+    await t.pump(const Duration(milliseconds: 240));
+    await t.pump(const Duration(milliseconds: 240));
+    expect(find.byType(RaftMenuPopupBackend), findsOneWidget);
+  },
+);
