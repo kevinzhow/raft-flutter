@@ -47,6 +47,11 @@ class WorkspaceServerDirectory {
   int _membershipRevision = 0, _membershipRequest = 0;
   int planRevision = 0;
 
+  /// The server whose channel lists were last read from it, not the device
+  /// cache (Web channelStore `loading` over): until then an empty list is
+  /// not yet known to be empty.
+  String? listedServerId;
+
   RaftClient get client => transport.client;
   List<RaftChannel> get channels => directory.channels;
   set channels(List<RaftChannel> value) => directory.assignChannels(value);
@@ -354,6 +359,7 @@ class WorkspaceServerDirectory {
       }
       if (generation == client.generation) {
         error = userErrorText(e, where: 'load channels');
+        listedServerId = next.id;
         loading = false;
         context.changed();
       }
@@ -366,6 +372,7 @@ class WorkspaceServerDirectory {
     }
     channels = values[0];
     dms = values[1];
+    listedServerId = next.id;
     // A cached selection adopts its fresh row. When the fresh row changes
     // the window authority, the cached rows are not shown under it: the
     // selection is revalidated below (or by the newer selection in flight).

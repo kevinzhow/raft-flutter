@@ -1592,6 +1592,13 @@ class _WorkspaceViewState extends State<WorkspaceView>
                       row['id'] as String,
                     ),
                   )
+          : route == 'home' && guest && (!wide || guestHomeOf(w) == null)
+          ? GuestRoot(
+              w: w,
+              onOpenSettings: () => wide
+                  ? select('settings')
+                  : selectMobileTab('settings', mobileAuthority),
+            )
           : route == 'home' && !wide
           ? Material(
               key: const Key('workspace-mobile-home'),
