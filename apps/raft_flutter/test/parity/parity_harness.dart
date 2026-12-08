@@ -49,6 +49,7 @@ class ParityCase {
     this.roundKeyedElementCrop = false,
     this.scrollContentCrop = false,
     this.emulatedDeviceScaleFactor = true,
+    this.referenceDensity,
   });
 
   /// Product widgets exercised (for coverage reports, e.g. `raft_ui:RaftButton`).
@@ -71,6 +72,13 @@ class ParityCase {
 
   /// False for reference images captured with Chromium's forced device scale.
   final bool emulatedDeviceScaleFactor;
+
+  /// The device pixel ratio the React provider actually drew the case at, when
+  /// it differs from the manifest's `viewport.density`. react-provider.spec.ts
+  /// `touchContextFor` applies the manifest density only to phone-width or
+  /// pointer-declaring cases; a wider case that declares no pointer keeps the
+  /// Playwright project's `deviceScaleFactor: 3`.
+  final double? referenceDensity;
 }
 
 /// Why a case has no Flutter capture.
@@ -105,9 +113,11 @@ class ParityContext {
     required this.caseJson,
     required this.fixtures,
     required this.dark,
+    this.referenceDensity,
   });
 
   final Map<String, dynamic> caseJson;
+  final double? referenceDensity;
 
   /// shared/*.json keyed by file stem, e.g. `fixtureData`, `tasksFixture`.
   final Map<String, dynamic> fixtures;
@@ -142,7 +152,8 @@ class ParityContext {
       Map<String, dynamic>.from(caseJson['viewport'] as Map);
   double get width => (viewport['width'] as num).toDouble();
   double get height => (viewport['height'] as num).toDouble();
-  double get density => (viewport['density'] as num? ?? 1).toDouble();
+  double get density =>
+      referenceDensity ?? (viewport['density'] as num? ?? 1).toDouble();
   String get themeId => dark ? 'elegant-dark' : 'elegant-light';
 
   Widget target(Widget child) {
@@ -416,6 +427,7 @@ Future<Map<String, dynamic>> captureParityCase(
     caseJson: visualCase,
     fixtures: fixtures,
     dark: dark,
+    referenceDensity: mapping.referenceDensity,
   );
   try {
     final locale = raftDisplayLanguages[ctx.props['displayLanguage']]?.$1;
