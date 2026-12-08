@@ -18101,6 +18101,22 @@
         "owner": "Choice9 design-system alignment",
         "reason": "Reviewed production choice composition/delegation, not a thin-wrapper/no-paint claim or a visual PASS."
       },
+      "apps/raft_flutter/lib/features/runtime_picker_field.dart#class:RuntimePickerField": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "select"
+        ],
+        "owner": "W45-15",
+        "reason": "Web v1.45 RuntimeConfigFields runtime field (W45-15-14): composes RaftStableField and RaftAgentSelect, the Recommended / Limited outline badges in the list and the chosen runtime's hint in the field's message row; no local styling."
+      },
+      "apps/raft_flutter/lib/features/runtime_picker_field.dart#method:RuntimePickerField.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "select"
+        ],
+        "owner": "W45-15",
+        "reason": "Web v1.45 RuntimeConfigFields runtime field (W45-15-14): composes RaftStableField and RaftAgentSelect, the Recommended / Limited outline badges in the list and the chosen runtime's hint in the field's message row; no local styling."
+      },
       "apps/raft_flutter/lib/features/runtime_usage_chip.dart#class:RuntimeUsageChip": {
         "role": "unresolved",
         "familyRefs": [],

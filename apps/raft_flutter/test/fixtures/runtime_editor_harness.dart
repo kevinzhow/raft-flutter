@@ -263,18 +263,9 @@ Future<void> chooseInEditor(
 ) async {
   await tester.tap(editorKey(key));
   await tester.pumpAndSettle();
-  await tester.tap(optionText(label).last);
+  await tester.tap(find.text(label).last);
   await tester.pumpAndSettle();
 }
-
-/// A select row's [label], alone or before its Recommended / Limited badge
-/// (a [WidgetSpan] after the name).
-Finder optionText(String label) => find.byWidgetPredicate(
-  (w) =>
-      w is Text &&
-      (w.data ?? w.textSpan?.toPlainText(includePlaceholders: false))?.trim() ==
-          label,
-);
 
 /// Types into the form's Command field (an edit that is a change by itself).
 Future<void> typeCommand(WidgetTester tester, String text) async {

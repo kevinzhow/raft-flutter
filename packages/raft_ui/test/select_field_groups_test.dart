@@ -223,7 +223,7 @@ void main() {
     expect(
       tester.getCenter(find.text('Recommended')).dy,
       moreOrLessEquals(
-        tester.getCenter(find.textContaining('Alpha').last).dy,
+        tester.getCenter(find.text('Alpha').last).dy,
         epsilon: 2,
       ),
     );

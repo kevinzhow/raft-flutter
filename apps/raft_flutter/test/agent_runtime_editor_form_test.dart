@@ -133,8 +133,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Recommended'), findsNWidgets(2));
       expect(find.text('Limited'), findsOneWidget);
-      expect(optionText('OpenCode'), findsOneWidget);
-      await t.tap(optionText('OpenCode').last);
+      expect(find.text('OpenCode'), findsOneWidget);
+      await t.tap(find.text('OpenCode').last);
       await t.pumpAndSettle();
       expect(find.text('Limited'), findsNothing);
       expect(find.text(openCodeHint), findsOneWidget);
