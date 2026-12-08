@@ -73,6 +73,9 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
 
   /// Each Artifact's open "Unfollowed" toast with its Undo.
   final unfollowToasts = <String, RaftToastHandle>{};
+
+  /// Stops hearing the reader's own answers made elsewhere (the viewer).
+  late final VoidCallback stopOwnAnswers;
   bool forYouOpen = true;
   bool loading = true;
   bool failed = false;
@@ -140,12 +143,23 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
     }
     session.addListener(sessionChanged);
     session.deletedArtifacts.addListener(refreshAfterDeletion);
+    stopOwnAnswers = session.ownAnswers.listen(ownAnswer);
     widget.workspace.addListener(sessionChanged);
     if (enabled) unawaited(read(keep: true));
   }
 
   @override
   void dispose() {
+    // After this frame: the toast host may be going too, and it must not
+    // rebuild while the tree is torn down.
+    final open = [...unfollowToasts.values];
+    unfollowToasts.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final toast in open) {
+        toast.dismiss();
+      }
+    });
+    stopOwnAnswers();
     session.removeListener(sessionChanged);
     session.deletedArtifacts.removeListener(refreshAfterDeletion);
     widget.workspace.removeListener(sessionChanged);
@@ -159,9 +173,41 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
     if (scope == authority) unawaited(read(keep: true));
   }
 
+  /// The Undo of each "Unfollowed" goes with the rows it was for (another
+  /// server, another account, the home closed).
+  void dismissUnfollowToasts() {
+    final open = [...unfollowToasts.values];
+    unfollowToasts.clear();
+    for (final toast in open) {
+      toast.dismiss();
+    }
+  }
+
+  /// The reader's own answer, from the rows' menu or the viewer over them
+  /// (Web `handleOwnFollow`, `handleOwnSettle`): kept over the rows until
+  /// they are read for other filters or another server, so a read that
+  /// keeps them has the latest answer, wherever it was made.
+  void ownAnswer(ArtifactOwnAnswer answer) {
+    final rows = page?.rows;
+    if (!mounted || rows == null) return;
+    setState(() {
+      switch (answer) {
+        case ArtifactOwnFollow(:final id, :final following):
+          answers.followed(
+            id,
+            following,
+            answers.apply(rows, relevant: relevant),
+          );
+        case ArtifactOwnSettle(:final id, :final settled):
+          answers.settled(id, settled);
+      }
+    });
+  }
+
   void sessionChanged() {
     if (!mounted || (scope == authority && enabled == session.enabled)) return;
     debounce?.cancel();
+    dismissUnfollowToasts();
     setState(() {
       if (scope != authority) {
         scope = authority;
@@ -378,7 +424,7 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
     try {
       final answer = await session.api.setSettled(id, settled);
       if (!mounted || scope != asked) return;
-      setState(() => answers.settled(id, answer.settled));
+      session.ownAnswers.report(ArtifactOwnSettle(id, settled: answer.settled));
       if (!extended) unawaited(read(keep: true));
     } catch (error) {
       if (mounted && scope == asked) {
@@ -410,14 +456,7 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
       answers.following.remove(id);
     }
     if (answer == null || !mounted || scope != asked) return;
-    final shown = page?.rows ?? const <ArtifactDashboardRow>[];
-    setState(
-      () => answers.followed(
-        id,
-        answer!,
-        answers.apply(shown, relevant: relevant),
-      ),
-    );
+    session.ownAnswers.report(ArtifactOwnFollow(id, following: answer));
     if (answer) return;
     unfollowToasts.remove(id)?.dismiss();
     final handle = showRaftToastHandle(
@@ -425,7 +464,10 @@ class _ArtifactDashboardState extends State<ArtifactDashboard> {
       'Unfollowed',
       tone: RaftToastRecipeTone.info,
       actionLabel: 'Undo',
-      onAction: () => unawaited(setFollowing(card, true)),
+      // Only on the rows it was for: never another server's.
+      onAction: () {
+        if (mounted && scope == asked) unawaited(setFollowing(card, true));
+      },
       onClose: (_) => unfollowToasts.remove(id),
     );
     if (handle != null) unfollowToasts[id] = handle;

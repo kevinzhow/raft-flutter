@@ -44,6 +44,9 @@ final _settled = {
   'version': 1,
 };
 
+/// The workspace of the last [_launch].
+late WorkspaceController _workspace;
+
 /// One launch of the home: a fresh workspace and dashboard over the same
 /// device preferences.
 Future<ArtifactFakeClient> _launch(
@@ -57,7 +60,7 @@ Future<ArtifactFakeClient> _launch(
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.view.resetPhysicalSize);
   final client = ArtifactFakeClient();
-  final workspace = WorkspaceController(client)
+  final workspace = _workspace = WorkspaceController(client)
     ..server = RaftRecord({'id': 's1', 'role': 'owner', 'name': 'Dev'});
   addTearDown(workspace.dispose);
   addTearDown(client.ingress.close);
@@ -192,5 +195,180 @@ void main() {
     await tester.pumpAndSettle();
     expect(_item('open'), findsNothing);
     expect(find.byKey(const ValueKey(_working)), findsOneWidget);
+  });
+
+  testWidgets('Relevant to me: Undo keeps the unfollowed row where it was', (
+    tester,
+  ) async {
+    var rows = [
+      _row(_working, 'Working', settled: null),
+      _row(_done, 'Other', settled: null),
+    ];
+    final client = await _launch(
+      tester,
+      rows,
+      more: {
+        _relevantRoute: (_) => {'rows': rows},
+        'DELETE /artifacts/$_working/subscription': (_) {
+          // The server leaves it out of Relevant to me from now on.
+          rows = [rows.last];
+          return {'following': false};
+        },
+        'PUT /artifacts/$_working/subscription': (_) => {'following': true},
+        'POST /artifacts/$_done/settle': (_) => {
+          'settled': _settled,
+          'changed': true,
+        },
+      },
+    );
+    tester
+        .widget<RaftPickerTriggerButton>(
+          find.ancestor(
+            of: find.text('Relevant to me'),
+            matching: find.byType(RaftPickerTriggerButton),
+          ),
+        )
+        .onPressed!();
+    await tester.pumpAndSettle();
+    expect(client.requests, contains(_relevantRoute));
+    await _rightClick(tester, 'Working');
+    await tester.tap(_item('follow'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unfollowed'), findsOneWidget);
+    // Settling the other reads the rows again; the server's have no Working
+    // now, the page keeps it in place.
+    await _rightClick(tester, 'Other');
+    await tester.tap(_item('settle'));
+    await tester.pumpAndSettle();
+    expect(
+      client.requests.where((r) => r == _relevantRoute).length,
+      greaterThan(1),
+    );
+    expect(find.text('Working'), findsOneWidget);
+    // Web useArtifactHomeGroups.ts:60-71: a row followed again stays too.
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(client.requests, contains('PUT /artifacts/$_working/subscription'));
+    expect(find.text('Working'), findsOneWidget);
+    await _rightClick(tester, 'Working');
+    expect(find.text('Unfollow'), findsOneWidget);
+  });
+
+  testWidgets("the viewer's follow is the row's after the viewer closes", (
+    tester,
+  ) async {
+    var following = true;
+    final client = await _launch(
+      tester,
+      const [],
+      more: {
+        _route: (_) => {
+          'rows': [_row(_working, 'Working', following: following)],
+        },
+        'DELETE /artifacts/$_working/subscription': (_) {
+          following = false;
+          return {'following': false};
+        },
+        'PUT /artifacts/$_working/subscription': (_) {
+          following = true;
+          return {'following': true};
+        },
+        'GET /artifacts/$_working': (_) => artifactViewerJson(
+          card: artifactCardJson(id: _working, title: 'Working', kind: 'text'),
+          frame: false,
+          following: following,
+          files: [
+            {'path': 'probe.txt', 'kind': 'text', 'entry': true},
+          ],
+        ),
+        'GET /artifacts/$_working/files/probe.txt?version=1': (_) => 'Text',
+      },
+    );
+    await _rightClick(tester, 'Working');
+    await tester.tap(_item('follow'));
+    await tester.pumpAndSettle();
+    expect(
+      client.requests,
+      contains('DELETE /artifacts/$_working/subscription'),
+    );
+
+    // Followed again in the viewer (Web reportOwnFollow), then closed: the
+    // rows are read again and the server says it is followed.
+    await tester.tap(find.text('Working'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('artifact-viewer-menu-trigger')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Follow'));
+    await tester.pumpAndSettle();
+    expect(client.requests, contains('PUT /artifacts/$_working/subscription'));
+    await tester.tap(find.byKey(const Key('artifact-viewer-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('artifact-workspace-viewer')), findsNothing);
+
+    await _rightClick(tester, 'Working');
+    expect(find.text('Unfollow'), findsOneWidget);
+    expect(find.text('Follow'), findsNothing);
+  });
+
+  testWidgets("another server's Undo is gone with the server", (tester) async {
+    final client = await _launch(
+      tester,
+      [_row(_working, 'Working', settled: null)],
+      more: {
+        'DELETE /artifacts/$_working/subscription': (_) => {'following': false},
+        'PUT /artifacts/$_working/subscription': (_) => {'following': true},
+      },
+    );
+    await _rightClick(tester, 'Working');
+    await tester.tap(_item('follow'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unfollowed'), findsOneWidget);
+
+    client.selectServer('s2');
+    _workspace
+      ..server = RaftRecord({'id': 's2', 'role': 'owner'})
+      ..notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Unfollowed'), findsNothing);
+    if (find.text('Undo').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+    }
+    expect(
+      client.requests,
+      isNot(contains('PUT /artifacts/$_working/subscription')),
+    );
+  });
+
+  testWidgets('a closed home takes its Undo with it', (tester) async {
+    final client = await _launch(
+      tester,
+      [_row(_working, 'Working', settled: null)],
+      more: {
+        'DELETE /artifacts/$_working/subscription': (_) => {'following': false},
+        'PUT /artifacts/$_working/subscription': (_) => {'following': true},
+      },
+    );
+    await _rightClick(tester, 'Working');
+    await tester.tap(_item('follow'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unfollowed'), findsOneWidget);
+
+    // The same app and toasts, the home gone.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        builder: (context, child) => RaftToastHost(child: child!),
+        home: const Scaffold(body: SizedBox()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Unfollowed'), findsNothing);
+    expect(
+      client.requests,
+      isNot(contains('PUT /artifacts/$_working/subscription')),
+    );
   });
 }

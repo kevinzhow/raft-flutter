@@ -186,6 +186,11 @@ class ArtifactSession extends ChangeNotifier {
   /// What the attachments on screen were saved as (and saves under way).
   late final attachments = AttachmentSaves(api: api);
 
+  /// The reader's own Follow and Settle answers, wherever made: the home
+  /// keeps them over the rows it shows (Web artifactOwnFollows.ts
+  /// `reportOwnFollow`, artifactOwnSettles.ts `reportOwnSettle`).
+  final ownAnswers = ArtifactOwnAnswers();
+
   late final summaries = ObjectSummaryLoader(
     post: (refs) => api.objectSummaries(refs),
     onChanged: notifyListeners,
@@ -429,3 +434,38 @@ AttachmentImageStoreKey artifactFileCacheKey(
   channelId: 'artifact',
   entry: jsonEncode([id, version, path]),
 );
+
+/// One of the reader's own answers on an Artifact.
+sealed class ArtifactOwnAnswer {
+  const ArtifactOwnAnswer(this.id);
+  final String id;
+}
+
+/// The reader follows [id] now, or not ([following]).
+final class ArtifactOwnFollow extends ArtifactOwnAnswer {
+  const ArtifactOwnFollow(super.id, {required this.following});
+  final bool following;
+}
+
+/// [id] is settled now ([settled]), or Working again (null).
+final class ArtifactOwnSettle extends ArtifactOwnAnswer {
+  const ArtifactOwnSettle(super.id, {required this.settled});
+  final ArtifactSettled? settled;
+}
+
+/// Who hears the reader's own answers (Web `onOwnFollow`, `onOwnSettle`).
+final class ArtifactOwnAnswers {
+  final _listeners = <ValueChanged<ArtifactOwnAnswer>>{};
+
+  void report(ArtifactOwnAnswer answer) {
+    for (final listener in [..._listeners]) {
+      listener(answer);
+    }
+  }
+
+  /// Returns what stops [listener] hearing them.
+  VoidCallback listen(ValueChanged<ArtifactOwnAnswer> listener) {
+    _listeners.add(listener);
+    return () => _listeners.remove(listener);
+  }
+}
