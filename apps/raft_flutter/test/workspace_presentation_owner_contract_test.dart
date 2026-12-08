@@ -87,6 +87,9 @@ class _Client extends RaftClient {
       receipts.add(path);
       return {'maxReadSeq': int.parse('${data['seq']}'), 'readStateVersion': 1};
     }
+    if (path.endsWith('/unread')) {
+      return {'unreadCount': 1, 'maxReadSeq': 4, 'readStateVersion': 2};
+    }
     return {};
   }
 
@@ -274,6 +277,42 @@ void main() {
     await w.markRead('c1');
     expect(f.client.receipts, ['/channels/c1/read']);
   });
+
+  for (final overlay in ['mobile thread', 'Focus Mode', 'Files or Tasks tab']) {
+    test('manual unread survives $overlay within the conversation', () async {
+      final f = _Fixture(mobile: overlay == 'mobile thread');
+      final w = f.root, owner = Object();
+      final threadLocation = w.location;
+      final conversation = threadLocation.withQuery({'thread': null});
+      w.navigation.navigate(conversation);
+      await w.conversationReads.markUnread('c1');
+      expect(w.conversationReads.queue.holdsManualUnread('c1'), isTrue);
+
+      switch (overlay) {
+        case 'mobile thread':
+          w.navigation.navigate(threadLocation);
+        case 'Focus Mode':
+          w.setConversationPresentation(owner, main: false, thread: true);
+        case 'Files or Tasks tab':
+          w.setChatTabPresentation(owner, false);
+      }
+      w.notifyListeners();
+      f.client.bus.add(RaftEvent('message:new', _row('c1', 6)));
+      await w.markRead('c1');
+      expect(f.client.receipts, isEmpty);
+
+      w.navigation.navigate(conversation);
+      w.releaseConversationPresentation(owner);
+      w.releaseChatTabPresentation(owner);
+      f.client.bus.add(RaftEvent('message:new', _row('c1', 7)));
+      await w.markRead('c1');
+      expect(f.client.receipts, isEmpty);
+      expect(w.conversationReads.unread['c1'], 3);
+
+      w.setSection('home');
+      expect(w.conversationReads.queue.holdsManualUnread('c1'), isFalse);
+    });
+  }
 
   for (final tab in [true, false]) {
     test(

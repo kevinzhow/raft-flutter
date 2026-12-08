@@ -56,17 +56,18 @@ abstract interface class WorkspacePresentationReadPort {
 }
 
 extension WorkspaceMainConversation on WorkspacePresentationReadPort {
-  /// A selected conversation can outlive its page. Only a shown chat keeps a
-  /// manual-unread hold, even when loading or temporarily away from the tail.
-  bool showsMainConversation(String id) {
+  /// Whether the main chat can contribute visible read receipts.
+  bool showsMainConversation(String id) =>
+      mainPresented &&
+      chatTabPresented &&
+      !(mobileNavigation && location.thread != null) &&
+      ownsMainConversation(id);
+
+  /// The route keeps its conversation through layout and tab changes.
+  bool ownsMainConversation(String id) {
+    if (id != channel?.id) return false;
     final current = location;
     final content = current.content;
-    if (id != channel?.id ||
-        !mainPresented ||
-        !chatTabPresented ||
-        mobileNavigation && current.thread != null) {
-      return false;
-    }
     return ((current.route == RaftRoute.channel ||
                 current.route == RaftRoute.dm) &&
             current.entityId == id) ||
