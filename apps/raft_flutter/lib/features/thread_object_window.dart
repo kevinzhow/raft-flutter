@@ -221,6 +221,7 @@ void bindThreadObjectWindowNavigation(
       window,
       threadObjectWindowMainTarget(w, window.object, next),
     ),
+    close: () => unawaited(window.close()),
   );
 }
 

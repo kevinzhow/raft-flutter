@@ -19,6 +19,7 @@ import 'package:raft_ui/raft_ui.dart';
 import 'chat_object_window_routing_test.dart' show expectPlace;
 import 'chat_object_window_test.dart'
     show ChatWindowFixture, mountWorkspace, settle, unmount;
+import 'desktop_server_windows_test.dart' show WindowsFixture;
 import 'message_presentation_test.dart' show MessageAdapter;
 import 'thread_object_window_test.dart'
     show ThreadWindowFixture, mountThreadPage, openSideThread, threadAt;
@@ -299,5 +300,73 @@ void main() {
       expect(_lost, findsOneWidget);
       await unmount(t);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  });
+
+  // An object window shows one server's object. When its own engine learns
+  // this account is no longer in that server (the removal, or the
+  // reconnect's "Not a member of this server" refusal on its own socket), it
+  // closes instead of running the main window's membership recovery, which
+  // would move it to another server or show onboarding (review #836 M4b).
+  group('no longer in its server (review #836 M4b)', () {
+    const signals = [
+      RaftEvent('server:membership-removed', {'serverId': 's1'}),
+      RaftEvent('connection:error', {'notServerMember': true}),
+    ];
+    bool readServers(MessageAdapter api) =>
+        api.calls.any((c) => c.method == 'GET' && c.path == '/servers');
+
+    for (final signal in signals) {
+      for (final thread in [false, true]) {
+        final kind = thread ? 'a thread window' : 'a chat window';
+        testWidgets(
+          '$kind closes itself on ${signal.name}, without recovering membership',
+          (t) async {
+            final live = _feed();
+            final window = thread
+                ? ThreadWindowFixture('c1:m1', threadAt)
+                : ChatWindowFixture('c1', '/s/demo/channel/c1');
+            final (w, api) = thread
+                ? await mountThreadPage(
+                    t,
+                    window,
+                    at: Uri.parse(threadAt),
+                    live: live,
+                  )
+                : await mountWorkspace(t, window, live: live);
+            api.routes['GET /servers'] = (_) => [
+              {'id': 's2', 'slug': 'other', 'name': 'Other', 'role': 'owner'},
+            ];
+            live.add(signal);
+            await settle(t);
+            expect(window.closes, 1);
+            expect(readServers(api), isFalse, reason: 'no membership recovery');
+            expect(w.server?.id, 's1', reason: 'it never moves to another');
+            expect(window.main, isEmpty);
+            await unmount(t);
+          },
+          variant: TargetPlatformVariant.only(TargetPlatform.linux),
+        );
+      }
+
+      testWidgets(
+        'the main window recovers its membership on ${signal.name}, as before',
+        (t) async {
+          final live = _feed();
+          final (_, api) = await mountWorkspace(
+            t,
+            WindowsFixture(),
+            live: live,
+          );
+          api.routes['GET /servers'] = (_) => [
+            {'id': 's2', 'slug': 'other', 'name': 'Other', 'role': 'owner'},
+          ];
+          live.add(signal);
+          await settle(t);
+          expect(readServers(api), isTrue);
+          await unmount(t);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      );
+    }
   });
 }

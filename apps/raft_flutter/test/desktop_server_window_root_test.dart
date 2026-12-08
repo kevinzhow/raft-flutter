@@ -68,6 +68,8 @@ class ObjectStartupWindow extends WindowsFixture
   Future<void> navigateMain(Uri location) async {}
   @override
   Future<bool> openInMain(Uri location) async => false;
+  @override
+  Future<void> close() async {}
 }
 
 void main() {

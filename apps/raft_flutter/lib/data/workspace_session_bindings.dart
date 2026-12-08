@@ -27,6 +27,11 @@ abstract interface class WorkspaceSessionEntries {
   void applyMembershipRole(dynamic payload);
   void revokeServer(String id);
   Future<void> flushCache();
+
+  /// An object window on the server [id], which this account is no longer
+  /// in, closes itself (true) instead of the membership recovery moving it
+  /// to another server or to onboarding. False in the main window.
+  bool closesObjectWindow(String? id);
 }
 
 /// Receiver-local directory/read projection assignments used only by D1's

@@ -82,18 +82,30 @@ class WorkspaceNavigation {
 
   bool Function(RaftLocation next)? _shows;
   void Function(RaftLocation next)? _showInMain;
+  void Function()? _closeWindow;
 
   /// Makes this workspace a window that shows one object
   /// (desktop_object_windows.dart): it shows the places [shows] accepts, and
   /// every other place it was about to show goes to the main window
-  /// ([showInMain]) while this workspace stays where it is. Bound once.
+  /// ([showInMain]) while this workspace stays where it is. [close] closes
+  /// the window ([closeObjectWindow]). Bound once.
   void bindObjectWindow({
     required bool Function(RaftLocation next) shows,
     required void Function(RaftLocation next) showInMain,
+    void Function()? close,
   }) {
     if (_shows != null) return;
     _shows = shows;
     _showInMain = showInMain;
+    _closeWindow = close;
+  }
+
+  /// Closes this object window ([bindObjectWindow]); false, doing nothing,
+  /// in the main window.
+  bool closeObjectWindow() {
+    final close = _closeWindow;
+    close?.call();
+    return close != null;
   }
 
   /// [next] is a place this workspace shows: any place in the main window,
