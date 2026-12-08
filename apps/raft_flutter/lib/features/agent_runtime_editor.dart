@@ -405,26 +405,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
 
   // ------------------------------------------------------------- build
 
-  /// `formatRuntimeLabelWithStatus` + `formatRuntimeAvailabilitySuffix`: the
-  /// "(deprecated)" status is this server's answer for the row.
-  String runtimeLabel(BuildContext context, Map<String, dynamic> option) {
-    final id = '${option['runtimeId']}';
-    var label = runtimeDisplayNameOf(id);
-    if (option['admissionReason'] == 'deprecated') {
-      label += raftText(context, ' (deprecated)');
-    }
-    final info = runtimeInfos.where((r) => r.id == id).firstOrNull;
-    if (info != null && !info.supported) {
-      label += raftText(context, ' (coming soon)');
-    } else if (info != null && !machineRuntimes.contains(id)) {
-      label += raftText(
-        context,
-        info.binary.isEmpty ? ' (update required)' : ' (not installed)',
-      );
-    }
-    return label;
-  }
-
   /// Web `runtimePickerGuidance` for one of the server's rows.
   ({bool recommended, bool limited, String? hint}) guidanceOf(
     Map<String, dynamic> option,
@@ -451,10 +431,24 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     return [
       for (final option in rows)
         () {
+          final id = '${option['runtimeId']}';
           final guidance = guidanceOf(option);
+          final suffix = runtimeAvailabilitySuffixText(
+            context,
+            id,
+            machineRuntimes,
+          );
+          // Web AgentRuntimeConfigEditor.tsx:149-156 + RuntimeConfigFields
+          // `runtimeOptionLabel`: `{label} {badge}{suffix}`, the availability
+          // suffix after the badge.
           return RaftAgentSelectOption(
-            '${option['runtimeId']}',
-            runtimeLabel(context, option),
+            id,
+            runtimeLabelBesideBadge(
+              context,
+              id,
+              deprecated: option['admissionReason'] == 'deprecated',
+            ),
+            suffix: suffix.isEmpty ? null : suffix,
             enabled: option['canSelectInThisContext'] == true,
             badge: guidance.recommended
                 ? raftText(context, 'Recommended')

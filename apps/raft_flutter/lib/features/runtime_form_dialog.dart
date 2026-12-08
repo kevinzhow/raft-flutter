@@ -732,7 +732,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         : null;
     return RaftStableField(
       label: f.label,
-      required: d.isRequired(f, c.values) && f.kind != 'boolean' && !secretKept,
       hint: hint,
       hintBuilder: linkedHint == null
           ? null
@@ -1079,7 +1078,6 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
                     if (!editing && form.definition != null) ...[
                       RaftStableField(
                         label: 'Name',
-                        required: true,
                         error: nameMissing
                             ? raftText(context, 'This field is required.')
                             : null,

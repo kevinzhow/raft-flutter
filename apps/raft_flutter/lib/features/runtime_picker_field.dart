@@ -46,7 +46,6 @@ class RuntimePickerField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RaftStableField(
     label: 'Runtime',
-    required: true,
     hint: hint,
     reserveMessage: reserveMessage,
     belowDescription: belowDescription,

@@ -10,7 +10,6 @@ Widget cindySetupScreenPreview({bool dark = false}) => MaterialApp(
       child: RaftCindySetupScreen(
         fields: const RaftStableField(
           label: 'Runtime',
-          required: true,
           hint: 'The runtime your agents run on.',
           child: Text('Select…'),
         ),
