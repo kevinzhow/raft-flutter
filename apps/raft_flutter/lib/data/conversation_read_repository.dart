@@ -205,51 +205,60 @@ class ConversationReadRepository {
         ? queue.rememberManualUnread(id)
         : null;
     if (hold == null) queue.forgetManualUnread(id);
+    var keepHold = false;
     try {
       if (inFlight != null) await inFlight.catchError((_) {});
       if (!current()) return false;
       final answer = await client.post('/channels/$id/unread');
       if (!current()) return false;
-      if (resolveMarkUnreadOutcome(answer) == MarkUnreadOutcome.nothing) {
-        if (hold != null) queue.forgetManualUnread(id, ifCurrent: hold);
-        onNothingUnread?.call();
-      }
-      return _holdUnreadAnswer(id, answer, identity);
+      final outcome = resolveMarkUnreadOutcome(answer);
+      if (outcome == MarkUnreadOutcome.nothing) onNothingUnread?.call();
+      final result = _holdUnreadAnswer(id, answer, identity, outcome);
+      keepHold = result.applied && outcome != MarkUnreadOutcome.nothing;
+      return result.projected;
     } finally {
+      if (!keepHold && hold != null)
+        queue.forgetManualUnread(id, ifCurrent: hold);
       if (current()) await reconcileUnread();
     }
   }
 
-  bool _holdUnreadAnswer(
+  ({bool applied, bool projected}) _holdUnreadAnswer(
     String id,
     dynamic answer,
     SourceReadAllIdentity identity,
+    MarkUnreadOutcome outcome,
   ) {
-    final count = answer is Map ? answer['unreadCount'] : null;
-    final version = answer is Map ? answer['readStateVersion'] : null;
-    final maxRead = answer is Map
-        ? canonicalWireSeq(answer['maxReadSeq'])
-        : null;
-    if (count is! num || count < 0) return false;
-    // Source markUnread: nothing countable marks the conversation unread with
-    // no count, through the same version order as its socket event, so an
-    // answer later than a newer read never brings the mark back.
-    final outcome = resolveMarkUnreadOutcome(answer);
-    if (outcome == MarkUnreadOutcome.marked && version is int && version > 0) {
-      marks.accept(id, version, true);
+    const rejected = (applied: false, projected: false);
+    if (answer is! Map) return rejected;
+    final count = answer['unreadCount'];
+    final version = answer['readStateVersion'];
+    final maxRead = canonicalWireSeq(answer['maxReadSeq']);
+    if (count is! num ||
+        !count.isFinite ||
+        count < 0 ||
+        count != count.truncate()) {
+      return rejected;
+    }
+    if ((version != null && (version is! int || version < 0)) ||
+        (answer['maxReadSeq'] != null && maxRead == null) ||
+        (outcome == MarkUnreadOutcome.counted && count == 0)) {
+      return rejected;
+    }
+    final accepted = _readState().state(
+      identity.serverId!,
+      identity.principalId!,
+      id,
+    );
+    if (version is int &&
+        version > 0 &&
+        accepted != null &&
+        accepted['readStateVersion'] > version) {
+      return rejected;
     }
     var projected = false;
     if (version is int && version > 0 && maxRead != null) {
-      final accepted = _readState().state(
-        identity.serverId!,
-        identity.principalId!,
-        id,
-      );
-      if (accepted != null && accepted['readStateVersion'] > version) {
-        return false;
-      }
-      queue.dropReceipt(id);
-      _readState().consumeUpdate(
+      final update = _readState().consumeUpdate(
         {
           'serverId': identity.serverId,
           'scopeId': id,
@@ -259,6 +268,7 @@ class ConversationReadRepository {
         serverId: identity.serverId!,
         principalId: identity.principalId!,
       );
+      if (update == 'corrupt') return rejected;
       queue.holdReceipt(
         id,
         PendingUnreadReceipt(
@@ -271,11 +281,14 @@ class ConversationReadRepository {
     } else {
       queue.dropReceipt(id);
     }
+    if (outcome == MarkUnreadOutcome.marked && version is int && version > 0) {
+      marks.accept(id, version, true);
+    }
     unread = {...unread, id: count.toInt()};
     persistReadState();
     persistUnread();
     _changed();
-    return projected;
+    return (applied: true, projected: projected);
   }
 
   /// Projects an accepted unread acknowledgement into an Activity row while

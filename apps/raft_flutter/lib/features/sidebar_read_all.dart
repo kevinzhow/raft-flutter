@@ -95,14 +95,10 @@ class SidebarReadToggle {
       if (!reading) return await w.conversationReads.markUnread(id);
       if (all) return await markConversationRead(w, id);
       final identity = SourceReadAllIdentity.capture(w.client);
-      final receipt = await w.command('POST', '/channels/$id/read-all');
-      if (w.services.isDisposed() || !identity.current(w.client)) return;
-      w.conversationReads.acceptReadAllAck(
-        id,
-        receipt,
-        serverId: identity.serverId!,
-        principalId: identity.principalId!,
-      );
+      await w.conversationReads.markAllRead(id, identity: identity);
+      if (!w.services.isDisposed() && identity.current(w.client)) {
+        await w.refreshUnread();
+      }
     } catch (_) {
       if (reading && !w.services.isDisposed()) unawaited(w.refreshUnread());
     }
