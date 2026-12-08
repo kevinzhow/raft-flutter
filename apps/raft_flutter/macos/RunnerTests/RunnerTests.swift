@@ -10,6 +10,90 @@ class RunnerTests: XCTestCase {
     // See https://developer.apple.com/documentation/xctest for more information about using XCTest.
   }
 
+  func testChildEngineLifetimeGuardExtendsEngineUntilDrainCompletes() {
+    weak var weakController: FlutterViewController?
+    weak var weakEngine: FlutterEngine?
+    var scheduledDelay: TimeInterval?
+    var scheduledRelease: (() -> Void)?
+
+    autoreleasepool {
+      let controller = FlutterViewController(project: FlutterDartProject())
+      weakController = controller
+      weakEngine = controller.engine
+      RaftChildEngineLifetimeGuard.attach(to: controller, drainDelay: 0.5) { delay, release in
+        scheduledDelay = delay
+        scheduledRelease = release
+      }
+    }
+
+    XCTAssertNil(weakController, "The guard must not retain the FlutterViewController")
+    XCTAssertNotNil(
+      weakEngine, "The FlutterEngine must outlive its controller until queued frame commits drain")
+    XCTAssertNil(
+      weakEngine?.viewController,
+      "The controller must detach from the engine before the delayed release runs")
+    XCTAssertEqual(scheduledDelay, 0.5)
+    XCTAssertNotNil(scheduledRelease)
+
+    autoreleasepool {
+      scheduledRelease?()
+      scheduledRelease = nil
+    }
+
+    XCTAssertNil(weakEngine, "The FlutterEngine must deallocate once the drain window ends")
+  }
+
+  func testChildEngineLifetimeGuardAttachIsIdempotent() {
+    weak var weakEngine: FlutterEngine?
+    var scheduleCount = 0
+    var pendingReleases: [() -> Void] = []
+
+    autoreleasepool {
+      let controller = FlutterViewController(project: FlutterDartProject())
+      weakEngine = controller.engine
+      let schedule: (TimeInterval, @escaping () -> Void) -> Void = { _, release in
+        scheduleCount += 1
+        pendingReleases.append(release)
+      }
+      RaftChildEngineLifetimeGuard.attach(to: controller, scheduleRelease: schedule)
+      RaftChildEngineLifetimeGuard.attach(to: controller, scheduleRelease: schedule)
+    }
+
+    XCTAssertEqual(scheduleCount, 1)
+    XCTAssertNotNil(weakEngine)
+
+    autoreleasepool {
+      pendingReleases.forEach { $0() }
+      pendingReleases.removeAll()
+    }
+
+    XCTAssertNil(weakEngine)
+  }
+
+  func testChildEngineLifetimeGuardDefaultSchedulerReleasesEngineOnMainRunLoop() {
+    weak var weakController: FlutterViewController?
+    weak var weakEngine: FlutterEngine?
+
+    autoreleasepool {
+      let controller = FlutterViewController(project: FlutterDartProject())
+      weakController = controller
+      weakEngine = controller.engine
+      RaftChildEngineLifetimeGuard.attach(to: controller, drainDelay: 0.05)
+    }
+
+    XCTAssertNil(weakController)
+    XCTAssertNotNil(weakEngine)
+
+    let released = expectation(description: "FlutterEngine released by the RunLoop.main timer")
+    Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { timer in
+      if weakEngine == nil {
+        timer.invalidate()
+        released.fulfill()
+      }
+    }
+    wait(for: [released], timeout: 1.0)
+  }
+
   func testBrowserSubframePolicy() {
     let blocked: Set<String> = ["raft.test"]
     for address in ["http://public.test/", "https://public.test/", "about:blank",

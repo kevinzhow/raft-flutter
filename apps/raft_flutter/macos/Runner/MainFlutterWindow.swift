@@ -457,6 +457,7 @@ class MainFlutterWindow: NSWindow, RaftPreferencesWindow, RaftPasteWindow, RaftC
       codec: FlutterJSONMethodCodec.sharedInstance())
     RaftChildWindow.installBrokerHost(controller: flutterViewController, window: self)
     FlutterMultiWindowPlugin.setOnWindowCreatedCallback { controller in
+      RaftChildEngineLifetimeGuard.attach(to: controller)
       RegisterRaftChildPlugins(registry: controller)
       RaftChildWindow.attach(controller)
     }
@@ -1100,6 +1101,81 @@ final class RaftVideoFrame {
   }
 }
 
+/// Keeps a child window's `FlutterEngine` alive for a short time after its
+/// `FlutterViewController` is deallocated, so frame-present callbacks that are
+/// already queued on the main `FlutterRunLoop`
+/// (`ResizeSynchronizer.performCommit` -> `FlutterCompositor::Present`) run
+/// before the engine destroys its compositor.
+///
+/// Workaround for a use-after-free in the Flutter macOS engine (3.47.x; not
+/// fixed on 3.50.2 or master): the async present block in
+/// `shell/platform/darwin/macos/framework/Source/FlutterCompositor.mm:115-129`
+/// captures a raw `this` (`FlutterCompositor*`), and
+/// `ResizeSynchronizer.shutDown()` does not cancel commits that are already
+/// queued. Closing a `desktop_multi_window` child frees its controller and
+/// engine, and a queued commit then crashes (SIGSEGV) in
+/// `FlutterCompositor::Present`. The primary window only hides on close, so
+/// only child controllers get this guard.
+///
+/// The release is a `Timer` on `RunLoop.main` in `.common` mode, not
+/// `DispatchQueue.main.asyncAfter`: the main dispatch queue is not ordered
+/// with the run loop's Source0 callbacks that `FlutterRunLoop` uses.
+final class RaftChildEngineLifetimeGuard {
+  static let defaultDrainDelay: TimeInterval = 0.5
+
+  private static var associationKey: UInt8 = 0
+
+  private static func defaultScheduleRelease(
+    _ delay: TimeInterval,
+    _ block: @escaping () -> Void
+  ) {
+    let addTimer = {
+      let timer = Timer(timeInterval: delay, repeats: false) { _ in block() }
+      RunLoop.main.add(timer, forMode: .common)
+    }
+    if Thread.isMainThread {
+      addTimer()
+    } else {
+      DispatchQueue.main.async(execute: addTimer)
+    }
+  }
+
+  private let engine: FlutterEngine
+  private let drainDelay: TimeInterval
+  private let scheduleRelease: (TimeInterval, @escaping () -> Void) -> Void
+
+  private init(
+    engine: FlutterEngine,
+    drainDelay: TimeInterval,
+    scheduleRelease: @escaping (TimeInterval, @escaping () -> Void) -> Void
+  ) {
+    self.engine = engine
+    self.drainDelay = drainDelay
+    self.scheduleRelease = scheduleRelease
+  }
+
+  /// Attaches the guard to `controller` as an associated object; a second
+  /// call for the same controller does nothing. The guard retains only the
+  /// engine, never the controller.
+  static func attach(
+    to controller: FlutterViewController,
+    drainDelay: TimeInterval = defaultDrainDelay,
+    scheduleRelease: @escaping (TimeInterval, @escaping () -> Void) -> Void = defaultScheduleRelease
+  ) {
+    guard objc_getAssociatedObject(controller, &associationKey) == nil else { return }
+    let guardObject = RaftChildEngineLifetimeGuard(
+      engine: controller.engine, drainDelay: drainDelay, scheduleRelease: scheduleRelease)
+    objc_setAssociatedObject(
+      controller, &associationKey, guardObject, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+  }
+
+  deinit {
+    let retainedEngine = engine
+    scheduleRelease(drainDelay) {
+      withExtendedLifetime(retainedEngine) {}
+    }
+  }
+}
 
 /// Native engine-local channels. Child close destroys only that window;
 /// notification, updater and credential ownership stay in the primary engine.
