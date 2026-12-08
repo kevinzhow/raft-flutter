@@ -1258,11 +1258,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
       mobileHost?.channelAuthorityRevision ?? channelAuthorityRevision,
     ]);
     if (lastAuthority != authority) {
-      if (lastAuthority != null && w.location.channelPage != null) {
-        w.navigation.navigate(
-          w.location.withQuery({'channelPage': null}),
-          kind: RaftNavigationKind.replace,
-        );
+      final pageless = w.location.withQuery({'channelPage': null});
+      // An object window's own cleanup never moves the main window.
+      if (lastAuthority != null &&
+          w.location.channelPage != null &&
+          w.navigation.showsHere(pageless)) {
+        w.navigation.navigate(pageless, kind: RaftNavigationKind.replace);
       }
       retainedSettingsContent = null;
       conversationInstance = null;

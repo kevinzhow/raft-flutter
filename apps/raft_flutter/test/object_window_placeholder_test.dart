@@ -5,6 +5,8 @@
 // channel" / "This conversation isn't available to you"), ChatPanel.tsx:1669
 // ChatPanelNoChannel ("Select a channel", no Back in a window).
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -21,6 +23,32 @@ import 'thread_object_window_test.dart'
     show ThreadWindowFixture, mountThreadPage, openSideThread, threadAt;
 
 final _lost = find.text("You're no longer in this channel");
+final _noReplies = find.text('No replies yet');
+
+/// A live socket feed for a mounted window ([mountThreadPage] `live`).
+StreamController<RaftEvent> _feed() {
+  final live = StreamController<RaftEvent>.broadcast(sync: true);
+  addTearDown(live.close);
+  return live;
+}
+
+/// The server's way of taking c1 away: its member list changed and c1 no
+/// longer reads (channel_repository refreshChannel; the server emits no
+/// `channel:removed`). Flutter also handles a `channel:removed` event.
+void _removeC1(
+  StreamController<RaftEvent> live,
+  MessageAdapter api, {
+  required bool event,
+}) {
+  api.routes['GET /channels/c1'] = (_) =>
+      (404, {'error': 'Channel not found or not visible'});
+  live.add(
+    event
+        ? const RaftEvent('channel:removed', {'channelId': 'c1'})
+        : const RaftEvent('channel:members-updated', {'channelId': 'c1'}),
+  );
+}
+
 final _unavailable = find.text("This conversation isn't available to you");
 
 void _loseAccess(WorkspaceController w, String channel) =>
@@ -100,6 +128,30 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.linux),
     );
 
+    for (final event in [true, false]) {
+      testWidgets(
+        'whose conversation is taken away live (${event ? 'channel:removed' : 'members-updated, then 404'}) with its thread open leaves the main window where it is',
+        (t) async {
+          final live = _feed();
+          final window = ChatWindowFixture('c1', '/s/demo/channel/c1');
+          final (w, api) = await mountWorkspace(t, window, live: live);
+          await t.runAsync(
+            () => w.openThreadIdentity(
+              parentChannelId: 'c1',
+              parentMessageId: 'm1',
+            ),
+          );
+          await settle(t);
+          _removeC1(live, api, event: event);
+          await settle(t);
+          expect(window.main, isEmpty, reason: 'the main window is not moved');
+          expect(w.location.uri.path, '/s/demo/channel/c1');
+          await unmount(t);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      );
+    }
+
     testWidgets('closing its own thread still closes it here', (t) async {
       final window = ChatWindowFixture('c1', '/s/demo/channel/c1');
       final (w, _) = await mountWorkspace(t, window);
@@ -118,6 +170,56 @@ void main() {
   });
 
   group('a thread window', () {
+    for (final event in [true, false]) {
+      final how = event ? 'channel:removed' : 'members-updated, then 404';
+      testWidgets(
+        'whose channel is taken away live ($how) says so and leaves the main window where it is',
+        (t) async {
+          final live = _feed();
+          final window = ThreadWindowFixture('c1:m1', threadAt);
+          final (w, api) = await mountThreadPage(
+            t,
+            window,
+            at: Uri.parse(threadAt),
+            live: live,
+          );
+          await openSideThread(t, w);
+          expect(_unavailable, findsNothing);
+          _removeC1(live, api, event: event);
+          await settle(t);
+          expect(window.main, isEmpty, reason: 'the main window is not moved');
+          expect(w.location.thread.toString(), 'c1:m1');
+          expect(_unavailable, findsOneWidget);
+          expect(_noReplies, findsNothing);
+          await unmount(t);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      );
+
+      testWidgets(
+        'whose channel is taken away live ($how) before its thread opens says so, not "No replies yet"',
+        (t) async {
+          final live = _feed();
+          final window = ThreadWindowFixture('c1:m1', threadAt);
+          final (w, api) = await mountThreadPage(
+            t,
+            window,
+            at: Uri.parse(threadAt),
+            live: live,
+          );
+          expect(w.threadIdentity, isNull, reason: 'its thread is not open');
+          _removeC1(live, api, event: event);
+          await settle(t);
+          expect(window.main, isEmpty, reason: 'the main window is not moved');
+          expect(w.location.thread.toString(), 'c1:m1');
+          expect(_unavailable, findsOneWidget);
+          expect(_noReplies, findsNothing);
+          await unmount(t);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      );
+    }
+
     testWidgets(
       'whose thread is closed under it (its channel removed, access denied) says so and leaves the main window where it is',
       (t) async {

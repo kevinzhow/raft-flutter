@@ -28,7 +28,7 @@ import 'support/app_services_fixture.dart';
 // its ResourceView/headers and local held transport. Model-only ports remain in
 // source_navigation_contract_test.dart. No native/browser-history claim follows.
 class LocalClient extends RaftClient {
-  LocalClient(MessageAdapter adapter)
+  LocalClient(MessageAdapter adapter, {this.live})
     : super(
         origin: 'https://example.invalid',
         sessionStore: MemorySessionStore(),
@@ -37,6 +37,11 @@ class LocalClient extends RaftClient {
   // This contract exercises real REST/navigation, not a live Socket transport.
   @override
   void connect() {}
+
+  /// Socket events a test delivers, when given.
+  final StreamController<RaftEvent>? live;
+  @override
+  Stream<RaftEvent> get events => live?.stream ?? super.events;
 }
 
 class LocalNotifications extends NativeNotificationService {
@@ -50,6 +55,7 @@ Future<(WorkspaceController, MessageAdapter)> pageFixture(
   WidgetTester tester, {
   String section = 'activity',
   String serverSlug = 'demo',
+  StreamController<RaftEvent>? live,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final api = MessageAdapter();
@@ -59,7 +65,7 @@ Future<(WorkspaceController, MessageAdapter)> pageFixture(
     'user': {'id': 'alice'},
   };
   final w = (await tester.runAsync(() async {
-    final client = LocalClient(api);
+    final client = LocalClient(api, live: live);
     await client.login('fixture', 'fixture');
     client.selectServer('s1');
     return WorkspaceController(client);

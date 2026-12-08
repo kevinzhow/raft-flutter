@@ -101,8 +101,9 @@ Future<Page> mountWorkspace(
   List<Map<String, dynamic>> agents = const [],
   Size size = const Size(1280, 800),
   FutureOr<void> Function(WorkspaceController w, MessageAdapter api)? seed,
+  StreamController<RaftEvent>? live,
 }) async {
-  final (w, api) = await pageFixture(t, section: 'chat');
+  final (w, api) = await pageFixture(t, section: 'chat', live: live);
   final c2 = RaftChannel({'id': 'c2', 'name': 'second', 'joined': true});
   final d1 = RaftChannel({
     'id': 'd1',
