@@ -7232,10 +7232,14 @@
    "status": "covered",
    "webEntry": "packages/web/src/features/agent/CreateAgentDialog.tsx | CreateAgentDialog > RuntimeConfigFields",
    "gate": "createAgents",
-   "flutterEntry": "create_agent_dialog.dart + runtime_form_dialog.dart v2 form fields",
+   "flutterEntry": "create_agent_dialog.dart (RuntimePickerField) + runtime_form_dialog.dart v2 form fields",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/create_agent_dialog.dart",
+     "needle": "RuntimePickerField("
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/runtime_picker_field.dart",
      "needle": "label: 'Runtime'"
     },
     {

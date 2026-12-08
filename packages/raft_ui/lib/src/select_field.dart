@@ -148,6 +148,25 @@ class RaftSelectItem<T> {
           : Text(label, key: labelKey);
     }
     final tail = inList && !suffixInList ? null : suffix;
+    if (badge != null && badgeKind == RaftSelectBadgeKind.outline) {
+      // Web `runtimeOptionLabel`: `{label}{" "}<Badge appearance="outline">{suffix}`, the badge an inline-flex box
+      // on the name's baseline. The name stays its own text.
+      return Row(
+        key: labelKey,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Flexible(child: cssText ? RaftCssText(label) : Text(label)),
+          const Text(' '),
+          RaftBadge(
+            label: badge,
+            appearance: RaftBadgeRecipeAppearance.outline,
+          ),
+          if (tail != null) Text(tail),
+        ],
+      );
+    }
     return Text.rich(
       key: labelKey,
       TextSpan(
@@ -156,26 +175,13 @@ class RaftSelectItem<T> {
           if (badge != null) ...[
             const TextSpan(text: ' '),
             WidgetSpan(
-              // An inline-flex badge sits on the name's baseline (CSS); the
-              // Experimental inline box centres itself on the line.
-              alignment: badgeKind == RaftSelectBadgeKind.outline
-                  ? PlaceholderAlignment.baseline
-                  : PlaceholderAlignment.middle,
-              baseline: TextBaseline.alphabetic,
-              child: switch (badgeKind) {
-                RaftSelectBadgeKind.experimental => RaftInlineBadge(
-                  badge: RaftRecipeBadge(
-                    badge,
-                    variant: RaftBadgeRecipeVariant.success,
-                  ),
+              alignment: PlaceholderAlignment.middle,
+              child: RaftInlineBadge(
+                badge: RaftRecipeBadge(
+                  badge,
+                  variant: RaftBadgeRecipeVariant.success,
                 ),
-                // Its own width, centred on the line (RaftInlineBadge fills
-                // the line and would push it onto the next one).
-                RaftSelectBadgeKind.outline => RaftBadge(
-                  label: badge,
-                  appearance: RaftBadgeRecipeAppearance.outline,
-                ),
-              },
+              ),
             ),
           ],
           if (tail != null) TextSpan(text: tail),
