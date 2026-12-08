@@ -34,20 +34,45 @@ StreamController<RaftEvent> _feed() {
   return live;
 }
 
+/// Turns the real event loop and then the fake one, once each, until [done].
+/// A live event is handled in this test's fake-async zone (the workspace's
+/// socket listener), but an HTTP read it starts finishes its Dio round trip
+/// on the real event loop. settle() gives the real loop one 30 ms window and
+/// then pumps fake time only while frames are scheduled, so a read still in
+/// flight after that window waited for the test's teardown, and the test saw
+/// the state from before it. The bound only turns a step that never comes
+/// into a failure naming it.
+Future<void> _until(WidgetTester t, bool Function() done, String what) async {
+  for (var turn = 0; turn < 100 && !done(); turn++) {
+    await t.runAsync(() => Future<void>.delayed(Duration.zero));
+    await t.pump(Duration.zero);
+  }
+  expect(done(), isTrue, reason: what);
+  await settle(t);
+}
+
 /// The server's way of taking c1 away: its member list changed and c1 no
 /// longer reads (channel_repository refreshChannel; the server emits no
 /// `channel:removed`). Flutter also handles a `channel:removed` event.
-void _removeC1(
+/// Returns once [w] has revoked c1.
+Future<void> _removeC1(
+  WidgetTester t,
+  WorkspaceController w,
   StreamController<RaftEvent> live,
   MessageAdapter api, {
   required bool event,
-}) {
+}) async {
   api.routes['GET /channels/c1'] = (_) =>
       (404, {'error': 'Channel not found or not visible'});
   live.add(
     event
         ? const RaftEvent('channel:removed', {'channelId': 'c1'})
         : const RaftEvent('channel:members-updated', {'channelId': 'c1'}),
+  );
+  await _until(
+    t,
+    () => w.sessionScope.revokedChannels.contains('c1'),
+    'c1 is revoked here',
   );
 }
 
@@ -160,8 +185,7 @@ void main() {
             ),
           );
           await settle(t);
-          _removeC1(live, api, event: event);
-          await settle(t);
+          await _removeC1(t, w, live, api, event: event);
           expect(window.main, isEmpty, reason: 'the main window is not moved');
           expect(w.location.uri.path, '/s/demo/channel/c1');
           await unmount(t);
@@ -203,8 +227,7 @@ void main() {
           );
           await openSideThread(t, w);
           expect(_unavailable, findsNothing);
-          _removeC1(live, api, event: event);
-          await settle(t);
+          await _removeC1(t, w, live, api, event: event);
           expect(window.main, isEmpty, reason: 'the main window is not moved');
           expect(w.location.thread.toString(), 'c1:m1');
           expect(_unavailable, findsOneWidget);
@@ -226,8 +249,7 @@ void main() {
             live: live,
           );
           expect(w.threadIdentity, isNull, reason: 'its thread is not open');
-          _removeC1(live, api, event: event);
-          await settle(t);
+          await _removeC1(t, w, live, api, event: event);
           expect(window.main, isEmpty, reason: 'the main window is not moved');
           expect(w.location.thread.toString(), 'c1:m1');
           expect(_unavailable, findsOneWidget);
@@ -339,6 +361,8 @@ void main() {
             live.add(signal);
             await settle(t);
             expect(window.closes, 1);
+            // The recovery revokes the server first, at once.
+            expect(w.sessionScope.revokedServers, isEmpty);
             expect(readServers(api), isFalse, reason: 'no membership recovery');
             expect(w.server?.id, 's1', reason: 'it never moves to another');
             expect(window.main, isEmpty);
@@ -361,8 +385,7 @@ void main() {
             {'id': 's2', 'slug': 'other', 'name': 'Other', 'role': 'owner'},
           ];
           live.add(signal);
-          await settle(t);
-          expect(readServers(api), isTrue);
+          await _until(t, () => readServers(api), 'the server list is read');
           await unmount(t);
         },
         variant: TargetPlatformVariant.only(TargetPlatform.linux),
