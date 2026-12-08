@@ -14,6 +14,7 @@ import 'package:raft_flutter/data/channel_access_loss.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/platform/desktop_windows.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 import 'chat_object_window_routing_test.dart' show expectPlace;
 import 'chat_object_window_test.dart'
@@ -68,8 +69,9 @@ Future<(WorkspaceController, MessageAdapter)> _openUnreadable(
   DesktopWindows windows, {
   required int status,
   required String error,
+  Size size = const Size(1280, 800),
 }) async {
-  final (w, api) = await mountWorkspace(t, windows);
+  final (w, api) = await mountWorkspace(t, windows, size: size);
   api.routes['GET /channels/c9'] = (_) => (status, {'error': error});
   w.navigation.navigate(RaftLocation.parse('/s/demo/channel/c9'));
   await t.runAsync(() => w.resolveConversationChannel('c9'));
@@ -115,18 +117,33 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.linux),
     );
 
-    testWidgets(
-      'that cannot load its conversation says "Select a channel", with no Back',
-      (t) async {
-        final window = ChatWindowFixture('c9', '/s/demo/channel/c9');
-        await _openUnreadable(t, window, status: 500, error: 'Server error');
-        expect(find.text('Select a channel'), findsOneWidget);
-        expect(find.text('Back'), findsNothing);
-        expect(window.main, isEmpty);
-        await unmount(t);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.linux),
-    );
+    for (final size in [const Size(1280, 800), const Size(600, 800)]) {
+      testWidgets(
+        'that cannot load its conversation says "Select a channel", with no Back (${size.width.toInt()} wide)',
+        (t) async {
+          final window = ChatWindowFixture('c9', '/s/demo/channel/c9');
+          await _openUnreadable(
+            t,
+            window,
+            status: 500,
+            error: 'Server error',
+            size: size,
+          );
+          expect(find.text('Select a channel'), findsOneWidget);
+          // The narrow page's Back is an arrow button (RaftChannelResolutionBody).
+          expect(find.byTooltip('Back'), findsNothing);
+          expect(
+            find.byWidgetPredicate(
+              (w) => w is RaftPanelIconButton && w.glyph == RaftGlyph.arrowLeft,
+            ),
+            findsNothing,
+          );
+          expect(window.main, isEmpty);
+          await unmount(t);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      );
+    }
 
     for (final event in [true, false]) {
       testWidgets(
