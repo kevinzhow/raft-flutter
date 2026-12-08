@@ -7,6 +7,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from .test_macos_multiwindow_lifecycle import native_plugin_sources
+except ImportError:  # Also support running this file directly.
+    from test_macos_multiwindow_lifecycle import native_plugin_sources
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -32,19 +37,27 @@ class MacOSTitlebarTests(unittest.TestCase):
                 'import FlutterMacOS\nimport desktop_drop\n'
                 'func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {\n'
                 '  DesktopDropPlugin.register(with: registry.registrar(forPlugin: "DesktopDropPlugin"))\n'
-                '}\n')
-            plugin_link = ['-I', str(directory), '-L', str(directory), '-ldesktop_drop']
+                '}\n'
+                'func RegisterRaftChildPlugins(registry: FlutterPluginRegistry) {}\n')
+            # Every plugin module the Runner sources import (AppDelegate: app_links;
+            # MainFlutterWindow: desktop_multi_window), as the lifecycle tests build them.
+            plugins = native_plugin_sources()
+            for name, sources in plugins.items():
+                self.assertTrue(sources, f'Run pub get to install {name}')
+            plugin_link = ['-I', str(directory), '-L', str(directory), *(f'-l{name}' for name in plugins)]
             binary = directory / 'titlebar-tests'
             commands = [
                 ['xcrun', 'swiftc', '-parse-as-library', '-emit-library', '-emit-module',
-                 '-module-name', 'desktop_drop',
-                 str(ROOT / 'packages/desktop_drop/macos/desktop_drop/Sources/desktop_drop/DesktopDropPlugin.swift'),
-                 '-emit-module-path', str(directory / 'desktop_drop.swiftmodule'),
-                 *common, '-o', str(directory / 'libdesktop_drop.dylib')],
+                 '-module-name', name, *map(str, sources),
+                 '-emit-module-path', str(directory / f'{name}.swiftmodule'),
+                 *common, '-o', str(directory / f'lib{name}.dylib')]
+                for name, sources in plugins.items()
+            ] + [
                 ['xcrun', 'swiftc', '-parse-as-library', '-emit-library', '-emit-module',
                  '-enable-testing', '-module-name', 'RaftMacTitleBar',
                  str(ROOT / 'apps/raft_flutter/macos/Runner/AppDelegate.swift'),
                  str(ROOT / 'apps/raft_flutter/macos/Runner/MainFlutterWindow.swift'),
+                 str(ROOT / 'apps/raft_flutter/macos/Runner/DesktopBrowserView.swift'),
                  str(ROOT / 'apps/raft_flutter/macos/Runner/AttachmentFilesChannel.swift'),
                  str(ROOT / 'apps/raft_flutter/macos/Runner/AttachmentFileWriter.swift'), str(registry),
                  '-emit-module-path', str(directory / 'RaftMacTitleBar.swiftmodule'),
