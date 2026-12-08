@@ -199,11 +199,26 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
         final payload = event.payload;
         final id = payload is Map ? payload['serverId'] : null;
         if (id is String) _drafts.revokeServer(client.origin, _principal!, id);
-        for (final entry in _windows.entries.toList()) {
-          if (entry.value.server == id) remove(entry.key);
-        }
+        _closeServer(id);
+      } else if (event.name == 'connection:error' &&
+          event.payload is Map &&
+          (event.payload as Map)['notServerMember'] == true) {
+        // The server takes socket access before it says the member was
+        // removed, so the reconnect's refusal is often the only word of it
+        // (Web 1.45 socketBridge.ts connectRejected), for the server the
+        // main window is on. Its windows close as on the removal itself;
+        // their drafts stay, as the refusal is not proof of the removal.
+        final id = client.serverId;
+        if (id != null) _closeServer(id);
       }
     });
+  }
+
+  /// Closes the windows bound to the server [id].
+  void _closeServer(Object? id) {
+    for (final entry in _windows.entries.toList()) {
+      if (entry.value.server == id) remove(entry.key);
+    }
   }
 
   Future<Map<String, String>> cacheLease(String binding) async {

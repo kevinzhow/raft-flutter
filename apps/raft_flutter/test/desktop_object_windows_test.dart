@@ -5,7 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_client/raft_client.dart' show RaftClient;
+import 'package:raft_client/raft_client.dart' show RaftClient, RaftEvent;
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/features/chat_object_window_flag.dart';
 import 'package:raft_flutter/platform/app_services.dart';
@@ -15,7 +15,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_global_server_selector_test.dart' show RootCache;
 import 'desktop_server_windows_test.dart' show WindowsFixture;
-import 'desktop_window_broker_test.dart' show Peer, chat, owner, peerBroker;
+import 'desktop_window_broker_test.dart'
+    show Peer, beta, chat, owner, peerBroker;
 import 'message_presentation_test.dart' show fixture;
 
 void main() {
@@ -381,5 +382,38 @@ void main() {
       ChatObjectWindowFlag.of(w).debugSetEnabled(false);
       expect(chatObjectWindowsAvailable(broker, w), isFalse);
     });
+  });
+
+  // The windows of a server this account was removed from close (their
+  // engines would otherwise move to another server or onboarding). The
+  // server takes socket access first, so the removal often arrives as the
+  // reconnect's refusal, not as `server:membership-removed` (Web 1.45
+  // socketBridge.ts connectRejected).
+  group('a server this account is no longer in (review #836 M4)', () {
+    for (final (name, payload, closes) in [
+      ('server:membership-removed', {'serverId': 'a'}, true),
+      ('connection:error', {'notServerMember': true}, true),
+      ('connection:error', {'notServerMember': false}, false),
+    ]) {
+      test('$name $payload ${closes ? 'closes' : 'keeps'} its object windows; '
+          "another server's stay", () async {
+        final live = StreamController<RaftEvent>.broadcast(sync: true);
+        final (client, _) = await owner(live: live);
+        client.selectServer('a');
+        final peers = <Peer>[];
+        final broker = peerBroker(peers);
+        broker.bind(client, 'a', cache: RootCache());
+        await broker.openObject(chat('c1'));
+        await broker.openObject(chat('cb', server: beta));
+        expect(peers, hasLength(2));
+        live.add(RaftEvent(name, payload));
+        await Future<void>.delayed(Duration.zero);
+        expect(peers.first.closes, closes ? 1 : 0);
+        expect(peers.last.closes, 0);
+        await broker.dispose();
+        await client.dispose();
+        await live.close();
+      });
+    }
   });
 }
