@@ -313,10 +313,11 @@ void main() {
       expect(shown('Canonical revived row').hitTestable(), findsOneWidget);
       expect(activityNewCount(1).hitTestable(), findsOneWidget);
     } finally {
-      if (!rowAnswer.isCompleted)
+      if (!rowAnswer.isCompleted) {
         rowAnswer.complete({
           'items': [canonical],
         });
+      }
       await f.close(t);
     }
   });
