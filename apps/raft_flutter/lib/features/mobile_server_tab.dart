@@ -253,7 +253,7 @@ class _ServerPopoverContentState extends State<_ServerPopoverContent> {
           id: ServerPage.saved,
           key: 'saved',
           glyph: RaftGlyph.bookmark,
-          label: 'Saved',
+          label: raftTextKeyed(context, 'Saved', 'layout.sidebar.saved'),
         ),
       if (!guest && w.can('viewMembers'))
         page(

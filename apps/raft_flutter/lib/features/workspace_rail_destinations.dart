@@ -75,10 +75,12 @@ const guestSavedRailId = 'saved';
 
 /// The rail's destinations: Search, then the person's places in their
 /// order when [places] is given (rail_places_v0 on), else Raft's own in
-/// their default order; a Guest's Saved last.
+/// their default order; a Guest's Saved last, labelled [savedLabel] (Web
+/// `layout.sidebar.saved`, through raftTextKeyed).
 List<RaftRailDestination> workspaceRailDestinations(
   WorkspaceController workspace, {
   required String Function(String) tr,
+  required String savedLabel,
   required bool desktopFrame,
   required bool chatAttention,
   required bool activityAttention,
@@ -103,7 +105,7 @@ List<RaftRailDestination> workspaceRailDestinations(
     if (workspace.server?.string('role') == 'guest')
       RaftRailDestination(
         id: guestSavedRailId,
-        label: tr('Saved'),
+        label: savedLabel,
         glyph: RaftGlyph.bookmark,
       ),
   ];
