@@ -49,7 +49,6 @@ class ParityCase {
     this.roundKeyedElementCrop = false,
     this.scrollContentCrop = false,
     this.emulatedDeviceScaleFactor = true,
-    this.referenceDensity,
   });
 
   /// Product widgets exercised (for coverage reports, e.g. `raft_ui:RaftButton`).
@@ -72,13 +71,50 @@ class ParityCase {
 
   /// False for reference images captured with Chromium's forced device scale.
   final bool emulatedDeviceScaleFactor;
+}
 
-  /// The device pixel ratio the React provider actually drew the case at, when
-  /// it differs from the manifest's `viewport.density`. react-provider.spec.ts
-  /// `touchContextFor` applies the manifest density only to phone-width or
-  /// pointer-declaring cases; a wider case that declares no pointer keeps the
-  /// Playwright project's `deviceScaleFactor: 3`.
-  final double? referenceDensity;
+/// Widest viewport the official React provider draws as a phone
+/// (react-provider.spec.ts `PHONE_MAX_WIDTH`).
+const parityPhoneMaxWidth = 743;
+
+/// `deviceScaleFactor` of the official Playwright project `visual`
+/// (packages/web/playwright.visual-testing.config.ts `use`).
+const officialProjectDeviceScaleFactor = 3.0;
+
+/// The device pixel ratio the React provider draws [viewport] at.
+///
+/// react-provider.spec.ts `touchContextFor` passes `viewport.density` to the
+/// browser context only for a phone-width case or one that declares
+/// `viewport.pointer`; any other case keeps its Playwright project's scale.
+/// The `visual-2x` project only takes cases that declare a pointer, so for
+/// the official cases that scale is [officialProjectDeviceScaleFactor].
+/// A null [projectDeviceScaleFactor] means the driver captures every case at
+/// its own density (tool/parity-ext/run sets the project scale per case).
+double parityReferenceDensity(
+  Map<String, dynamic> viewport, {
+  required double? projectDeviceScaleFactor,
+}) {
+  final declared = (viewport['density'] as num?)?.toDouble();
+  final pointer = viewport['pointer'];
+  final ownDensity =
+      (viewport['width'] as num) <= parityPhoneMaxWidth ||
+      (pointer is String && pointer.isNotEmpty);
+  final double density;
+  if (projectDeviceScaleFactor == null) {
+    density = declared ?? 1;
+  } else if (ownDensity && declared != null && declared != 0) {
+    density = declared;
+  } else {
+    density = projectDeviceScaleFactor;
+  }
+  if (!density.isFinite || density <= 0) {
+    throw ArgumentError.value(
+      density,
+      'density',
+      'a capture density must be finite and > 0 (viewport $viewport)',
+    );
+  }
+  return density;
 }
 
 /// Why a case has no Flutter capture.
@@ -113,11 +149,13 @@ class ParityContext {
     required this.caseJson,
     required this.fixtures,
     required this.dark,
-    this.referenceDensity,
+    this.projectDeviceScaleFactor,
   });
 
   final Map<String, dynamic> caseJson;
-  final double? referenceDensity;
+
+  /// The reference run's Playwright project scale; see [parityReferenceDensity].
+  final double? projectDeviceScaleFactor;
 
   /// shared/*.json keyed by file stem, e.g. `fixtureData`, `tasksFixture`.
   final Map<String, dynamic> fixtures;
@@ -152,8 +190,10 @@ class ParityContext {
       Map<String, dynamic>.from(caseJson['viewport'] as Map);
   double get width => (viewport['width'] as num).toDouble();
   double get height => (viewport['height'] as num).toDouble();
-  double get density =>
-      referenceDensity ?? (viewport['density'] as num? ?? 1).toDouble();
+  double get density => parityReferenceDensity(
+    viewport,
+    projectDeviceScaleFactor: projectDeviceScaleFactor,
+  );
   String get themeId => dark ? 'elegant-dark' : 'elegant-light';
 
   Widget target(Widget child) {
@@ -411,6 +451,7 @@ Future<Map<String, dynamic>> captureParityCase(
   required Map<String, dynamic> fixtures,
   required Directory outputDir,
   required Map<String, dynamic> runInfo,
+  double? projectDeviceScaleFactor,
 }) async {
   // Keep the reference's CSS paint policy local to the case.
   final previousBorderSnap = RaftBorderSnap.emulatedDeviceScaleFactor;
@@ -427,7 +468,7 @@ Future<Map<String, dynamic>> captureParityCase(
     caseJson: visualCase,
     fixtures: fixtures,
     dark: dark,
-    referenceDensity: mapping.referenceDensity,
+    projectDeviceScaleFactor: projectDeviceScaleFactor,
   );
   try {
     final locale = raftDisplayLanguages[ctx.props['displayLanguage']]?.$1;
@@ -658,6 +699,7 @@ Future<Map<String, dynamic>> captureParityCase(
         'widgets': mapping.widgets,
         if (mapping.notes.isNotEmpty) 'notes': mapping.notes,
         'targetPlatform': defaultTargetPlatform.name,
+        'devicePixelRatio': ctx.density,
         // A touch host is a platform property, not a pixel-density one: phone
         // cases can be density 1 and must still report touch.
         'density': switch (defaultTargetPlatform) {
