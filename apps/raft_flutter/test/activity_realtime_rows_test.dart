@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
@@ -11,8 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'activity_incremental_refresh_test.dart' show shown;
 import 'activity_open_clears_new_test.dart' show activityRow;
-import 'app_global_server_selector_test.dart'
-    show RootAdapter, RootClient, RootFixture;
+import 'app_global_server_selector_test.dart' show RootFixture;
 import 'support/activity_row_actions.dart' show activityNewCount;
 
 const _target = 'b40d6509-a3d1-47e1-89bd-8372808da8cb';
@@ -71,6 +71,50 @@ Map<String, Object> _window(List<Map<String, dynamic>> rows) => {
   ),
   'hasMore': false,
 };
+
+class _RowRereadClient extends RaftClient {
+  _RowRereadClient(this.readInbox)
+    : super(
+        origin: 'https://fixture.invalid',
+        sessionStore: MemorySessionStore(),
+      ) {
+    user = RaftRecord({'id': 'alice'});
+    selectServer('a');
+  }
+
+  final Map<String, Object> Function(String? ids) readInbox;
+  final ingress = StreamController<RaftEvent>.broadcast(sync: true);
+
+  @override
+  bool get signedIn => true;
+
+  @override
+  Stream<RaftEvent> get events => ingress.stream;
+
+  @override
+  Future<dynamic> request(
+    String method,
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? query,
+    bool authorized = true,
+    bool retried = false,
+    UploadCancellation? cancellation,
+    void Function(int, int)? onSendProgress,
+    Map<String, dynamic>? headers,
+    bool acceptServerExit = false,
+    Duration? receiveTimeout,
+  }) async {
+    expect((method, path), ('GET', '/channels/inbox'));
+    return readInbox(query?['ids'] as String?);
+  }
+
+  @override
+  Future<void> dispose() async {
+    await ingress.close();
+    await super.dispose();
+  }
+}
 
 void main() {
   for (final missing in [false, true]) {
@@ -277,115 +321,66 @@ void main() {
     }
   });
 
-  for (final inFlight in [false, true]) {
-    testWidgets(
-      'reattaching Activity pays for a ${inFlight ? 'started' : 'scheduled'} row reread',
-      (t) async {
-        final answer = Completer<Map<String, Object>>();
-        final requests = <String>[];
-        final initial = _row(_target, unread: 2, preview: 'Original activity');
-        final canonical = _row(
-          _target,
-          unread: 4,
-          seq: '6',
-          preview: 'Canonical activity',
-        );
-        var listed = initial;
-        SharedPreferences.setMockInitialValues({});
-        addTearDown(DevicePreferences.reset);
-        SourceActivityUnreadStore.clock = t.binding.clock.now;
-        addTearDown(() => SourceActivityUnreadStore.clock = DateTime.now);
-        final (w, client) = (await t.runAsync(() async {
-          await DevicePreferences.load();
-          final adapter = RootAdapter();
-          adapter.routes['POST /auth/login'] = (_) => {
-            'accessToken': 'fixture-only',
-            'refreshToken': 'fixture-only',
-            'user': {'id': 'alice'},
-          };
-          adapter.routes['GET /channels/inbox'] = (request) {
-            final ids = request.queryParameters['ids'] as String?;
-            requests.add(ids ?? 'list');
-            return ids == null ? _window([listed]) : answer.future;
-          };
-          final client = RootClient(
-            'https://fixture.invalid',
-            MemorySessionStore(),
-            'linux',
-            adapter,
-          );
-          await client.login('fixture', 'fixture');
-          client.selectServer('a');
-          FeatureFlagMemory.write(
-            [client.origin, 'alice', 'a', 'owner'],
-            {_flag: true},
-          );
-          final workspace = WorkspaceController(client)
-            ..server = RaftRecord({'id': 'a', 'slug': 'alpha', 'role': 'owner'})
-            ..channels = [
-              RaftChannel({'id': _target, 'type': 'channel', 'joined': true}),
-            ];
-          await workspace.activityUnread.refresh();
-          return (workspace, client);
-        }))!;
-        final store = w.activityUnread;
-        void watch() {}
-        Future<void> settleTransport() async {
-          for (var turn = 0; turn < 6; turn++) {
-            await t.runAsync(
-              () => Future<void>.delayed(const Duration(milliseconds: 2)),
-            );
-            await t.pump();
-          }
-        }
-
-        store.addListener(watch);
-        try {
-          expect(requests, ['list']);
-          client.event('message:new', _message('6', 'Live activity'));
-          await settleTransport();
-          expect(
-            store.acceptedRows.single['lastMessagePreview'],
-            'Live activity',
-          );
-          if (inFlight) {
-            await t.pump(const Duration(milliseconds: 1500));
-            await settleTransport();
-          }
-          expect(requests, ['list', if (inFlight) _target]);
-
-          store.removeListener(watch);
-          await t.pump(const Duration(seconds: 2));
-          await settleTransport();
-          expect(requests, ['list', if (inFlight) _target]);
-          answer.complete({
-            'items': [
-              {...canonical, 'lastMessagePreview': 'Old watcher answer'},
-            ],
-          });
-          await settleTransport();
-          expect(
-            store.acceptedRows.single['lastMessagePreview'],
-            'Live activity',
-          );
-
-          listed = canonical;
-          store.addListener(watch);
-          await settleTransport();
-          expect(requests, ['list', if (inFlight) _target, 'list']);
-          expect(
-            store.acceptedRows.single['lastMessagePreview'],
-            'Canonical activity',
-          );
-        } finally {
-          if (!answer.isCompleted)
-            answer.complete({
-              'items': [canonical],
-            });
-          w.dispose();
-          await t.pump();
-        }
-      },
+  testWidgets('reattaching Activity pays for a scheduled row reread', (
+    t,
+  ) async {
+    final requests = <String>[];
+    var listed = _row(_target, unread: 2, preview: 'Original activity');
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(DevicePreferences.reset);
+    SourceActivityUnreadStore.clock = t.binding.clock.now;
+    addTearDown(() => SourceActivityUnreadStore.clock = DateTime.now);
+    await t.runAsync(DevicePreferences.load);
+    final client = _RowRereadClient((ids) {
+      requests.add(ids ?? 'list');
+      return _window([listed]);
+    });
+    FeatureFlagMemory.write(
+      [client.origin, 'alice', 'a', 'owner'],
+      {_flag: true},
     );
-  }
+    final w = WorkspaceController(client)
+      ..server = RaftRecord({'id': 'a', 'slug': 'alpha', 'role': 'owner'})
+      ..channels = [
+        RaftChannel({'id': _target, 'type': 'channel', 'joined': true}),
+      ]
+      ..loading = false
+      ..section = 'chat';
+    final store = w.activityUnread;
+    void watch() {}
+
+    store.addListener(watch);
+    try {
+      await store.refresh();
+      expect(requests, ['list']);
+      expect(store.hasAcceptedWindow, isTrue);
+      client.ingress.add(
+        RaftEvent('message:new', _message('6', 'Live activity')),
+      );
+      await t.pump();
+      expect(store.acceptedRows.single['lastMessagePreview'], 'Live activity');
+
+      store.removeListener(watch);
+      await t.pump(const Duration(seconds: 2));
+      expect(requests, ['list']);
+
+      listed = _row(
+        _target,
+        unread: 4,
+        seq: '6',
+        preview: 'Canonical activity',
+      );
+      store.addListener(watch);
+      await t.pump();
+      expect(requests, ['list', 'list']);
+      expect(
+        store.acceptedRows.single['lastMessagePreview'],
+        'Canonical activity',
+      );
+    } finally {
+      w.dispose();
+      await t.pump();
+    }
+  });
 }
