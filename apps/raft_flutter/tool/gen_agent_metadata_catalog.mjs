@@ -6,9 +6,11 @@
 // agent-metadata-presence generator (generate_catalog.ts) that produced the
 // first version of the file; the output format is unchanged.
 //
-//   RAFT_SOURCE=<raft-source checkout> [DART=<dart>] node tool/gen_agent_metadata_catalog.mjs
+//   [RAFT_SOURCE=<raft-source checkout>] [DART=<dart>] node tool/gen_agent_metadata_catalog.mjs
 //
-// The source checkout is only read (esbuild bundles packages/shared/src/index.ts
+// Without RAFT_SOURCE it reads the checkout of the commit pinned in
+// docs/source-reference.json (tool/raft_source.mjs), whose commit is written
+// into the header. The source checkout is only read (esbuild bundles packages/shared/src/index.ts
 // into a temp file). The result is run through `dart format` (DART, default
 // `dart` on PATH; use the pinned SDK's dart) so the committed file is stable.
 import { execFileSync } from "node:child_process";
@@ -17,9 +19,10 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { raftSourceDir } from "../../../tool/raft_source.mjs";
 
-const root = process.env.RAFT_SOURCE;
-if (!root) throw new Error("set RAFT_SOURCE to the raft-source checkout");
+const root = process.env.RAFT_SOURCE || raftSourceDir({ needs: ["packages/shared/src/index.ts", "node_modules/.pnpm"] });
+const commit = execFileSync("git", ["-C", root, "rev-parse", "--short=12", "HEAD"], { encoding: "utf8" }).trim();
 const pnpm = join(root, "node_modules/.pnpm");
 const esbuildDir = readdirSync(pnpm).filter((d) => d.startsWith("esbuild@")).sort().at(-1);
 const esbuild = join(pnpm, esbuildDir, "node_modules/esbuild/bin/esbuild");
@@ -32,7 +35,7 @@ const models = Object.fromEntries(
 );
 const literal = (s) => "'" + s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\$/g, "\\$") + "'";
 
-let dart = "// Generated from pinned shared RUNTIME_MODELS. Regenerate with tool/gen_agent_metadata_catalog.mjs.\nconst sourceRuntimeModelLabels = <String, Map<String, String>>{\n";
+let dart = `// Generated from pinned shared RUNTIME_MODELS (raft-source ${commit}). Regenerate with tool/gen_agent_metadata_catalog.mjs.\nconst sourceRuntimeModelLabels = <String, Map<String, String>>{\n`;
 for (const [runtime, rows] of Object.entries(models)) {
   dart += `  ${literal(runtime)}: {\n`;
   for (const [id, label] of Object.entries(rows)) dart += `    ${literal(id)}: ${literal(label)},\n`;
