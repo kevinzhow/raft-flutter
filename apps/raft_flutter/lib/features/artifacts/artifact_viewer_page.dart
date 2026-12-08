@@ -911,6 +911,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         shown.card,
         settled: settlement.settled == null,
       );
+      if (answer != null) {
+        _reportOwn(ArtifactOwnSettle(shown.card.id, settled: answer.settled));
+      }
       // Kept on the data it was made on: a read that landed meanwhile has the
       // server's own word, which is the later one.
       if (answer == null || !current || !identical(data, shown)) return;
@@ -923,6 +926,11 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       // unfollowed it), and a failed read just leaves the label as it was.
       try {
         final fresh = await api.viewer(ArtifactLinkTarget(shown.card.id));
+        if (fresh != null) {
+          _reportOwn(
+            ArtifactOwnFollow(shown.card.id, following: fresh.following),
+          );
+        }
         if (fresh == null || !current || !identical(data, answered)) return;
         setState(() => data = answered.copyWith(following: fresh.following));
       } catch (_) {}
@@ -1319,10 +1327,22 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     if (identical(detailsSheet, route)) _removeDetailsSheet();
   }
 
+  /// The reader's own answer, for the home under the viewer (Web
+  /// `reportOwnFollow`, `reportOwnSettle`): told even when the viewer has
+  /// closed meanwhile, never once the server or account changed.
+  void _reportOwn(ArtifactOwnAnswer answer) {
+    if (viewerSession.isCurrent(sessionGeneration)) {
+      viewerSession.ownAnswers.report(answer);
+    }
+  }
+
   Future<void> _toggleFollow() async {
     final shown = data;
     if (shown == null) return;
     final answer = await actions.setFollowing(shown.card, !shown.following);
+    if (answer != null) {
+      _reportOwn(ArtifactOwnFollow(shown.card.id, following: answer));
+    }
     if (answer != null && current && data?.card.id == shown.card.id) {
       setState(() => data = data!.copyWith(following: answer));
     }

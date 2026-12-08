@@ -109,11 +109,20 @@ class ArtifactHomeFilters {
         )
         .ignore();
     final prefix = '$_filtersPrefix${_reader(origin, readerId)}:';
-    final kept = [
-      for (final other in preferences.getKeys())
-        if (other.startsWith(prefix))
-          (key: other, at: other == key ? now : _storedAt(other)),
-    ]..sort((a, b) => a.at.compareTo(b.at));
+    final kept =
+        [
+            for (final other in preferences.getKeys())
+              if (other.startsWith(prefix))
+                (key: other, at: other == key ? now : _storedAt(other)),
+          ]
+          // Web `pruneStoredServers`: oldest first; at the same time the one just
+          // written last, so it is never the one forgotten.
+          ..sort((a, b) {
+            final at = a.at.compareTo(b.at);
+            if (at != 0) return at;
+            final current = (a.key == key ? 1 : 0) - (b.key == key ? 1 : 0);
+            return current != 0 ? current : a.key.compareTo(b.key);
+          });
     for (final old in kept.take(max(0, kept.length - _mostServers))) {
       preferences.remove(old.key).ignore();
     }

@@ -46,7 +46,7 @@ class ArtifactHomeMenuTrigger extends StatelessWidget {
       child: Listener(
         // A right click opens it where it was pressed (Web `contextmenu`).
         onPointerDown: (event) {
-          if (event.buttons == kSecondaryButton) onMenu(event.position);
+          if ((event.buttons & kSecondaryButton) != 0) onMenu(event.position);
         },
         child: GestureDetector(
           onLongPressStart: (details) => onMenu(details.globalPosition),
@@ -153,8 +153,9 @@ class ArtifactHomeAnswers {
   }
 
   /// [rows] with these answers on them; under [relevant], the unfollowed
-  /// ones a read dropped are put back where they were, their news cleared
-  /// unless they mention the reader (Web `mergeRetainedUnfollowed`).
+  /// ones a read dropped are put back where they were, followed again or
+  /// not, their news cleared while unfollowed unless they mention the
+  /// reader (Web `mergeRetainedUnfollowed`, useArtifactHomeGroups.ts:60-71).
   List<ArtifactDashboardRow> apply(
     List<ArtifactDashboardRow> rows, {
     required bool relevant,
@@ -164,7 +165,8 @@ class ArtifactHomeAnswers {
     if (relevant) {
       final present = {for (final row in rows) row.card.id};
       for (final MapEntry(key: id, value: kept) in _retained.entries) {
-        if (present.contains(id) || _follows[id] != false) continue;
+        final following = _follows[id];
+        if (present.contains(id) || following == null) continue;
         final row = kept.row;
         final anchor = kept.after == null
             ? -1
@@ -172,7 +174,7 @@ class ArtifactHomeAnswers {
         merged.insert(anchor + 1, (
           card: row.card,
           openedAt: row.openedAt,
-          news: row.news.mentioned
+          news: following || row.news.mentioned
               ? row.news
               : (mentioned: false, updated: false, comments: 0),
         ));
