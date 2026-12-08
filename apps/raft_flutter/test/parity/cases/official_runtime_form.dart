@@ -375,7 +375,7 @@ final ParityCase _runtimePickerHints = ParityCase(
     'raft_ui:RaftStableField',
     'raft_ui:RaftAgentSelect',
     'raft_ui:RaftSelectField',
-    'raft_ui:RaftRecipeBadge',
+    'raft_ui:RaftBadge',
   ],
   notes:
       'RuntimePickerHintCases.tsx: the production runtime field over every '

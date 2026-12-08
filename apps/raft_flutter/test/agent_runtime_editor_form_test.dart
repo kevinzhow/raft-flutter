@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 import 'fixtures/runtime_editor_harness.dart';
 
@@ -138,6 +139,30 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Limited'), findsNothing);
       expect(find.text(openCodeHint), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a runtime the Computer lacks reads name, badge, then "(not installed)" '
+    '(AgentRuntimeConfigEditor.tsx:149-156)',
+    (t) async {
+      // Review #848 B2: the availability suffix follows the badge.
+      await openRuntimeEditor(
+        t,
+        editorAgent(),
+        setup: (c) => c.machineRuntimes = ['codex'],
+      );
+      await t.tap(editorKey('runtime-editor-runtime'));
+      await t.pumpAndSettle();
+      final labels = t
+          .widget<RaftMenuPopupBackend>(find.byType(RaftMenuPopupBackend))
+          .entries
+          .map((e) => e.label)
+          .toList();
+      expect(labels, contains('Claude Code Recommended (not installed)'));
+      expect(labels, contains('OpenCode Limited (not installed)'));
+      expect(find.text('Claude Code'), findsOneWidget);
+      expect(find.text(' (not installed)'), findsNWidgets(2));
     },
   );
 

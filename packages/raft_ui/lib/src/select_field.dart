@@ -142,12 +142,12 @@ class RaftSelectItem<T> {
 
   Widget _build(bool inList) {
     final badge = _badgeIn(inList);
-    if (badge == null && suffix == null) {
+    final tail = inList && !suffixInList ? null : suffix;
+    if (badge == null && tail == null) {
       return cssText
           ? RaftCssText(label, key: labelKey)
           : Text(label, key: labelKey);
     }
-    final tail = inList && !suffixInList ? null : suffix;
     if (badge != null && badgeKind == RaftSelectBadgeKind.outline) {
       // Web `runtimeOptionLabel`: `{label}{" "}<Badge appearance="outline">{suffix}`, the badge an inline-flex box
       // on the name's baseline. The name stays its own text.
@@ -163,7 +163,9 @@ class RaftSelectItem<T> {
             label: badge,
             appearance: RaftBadgeRecipeAppearance.outline,
           ),
-          if (tail != null) Text(tail),
+          // The suffix gives way like the name, so a narrow list or a long
+          // suffix ("(not installed)") never pushes the row past its box.
+          if (tail != null) Flexible(child: Text(tail)),
         ],
       );
     }

@@ -185,14 +185,13 @@ class RaftAgentCloseButton extends StatelessWidget {
 }
 
 /// StableField: label / control / belowControl / reserved message row, the agent forms' [RaftField] with a
-/// held-open message row. A [required] field's label carries no mark (Web v1.45 StableField.tsx:17-21, DS Forms:
-/// only optional fields are marked).
+/// held-open message row. A required field's label carries no mark (Web v1.45 StableField.tsx:17-21, DS Forms:
+/// only optional fields are marked), so the field takes no `required` flag.
 class RaftStableField extends StatelessWidget {
   const RaftStableField({
     super.key,
     required this.label,
     required this.child,
-    this.required = false,
     this.hint,
     this.error,
     this.counter,
@@ -205,8 +204,6 @@ class RaftStableField extends StatelessWidget {
   final String label;
   final Widget child;
 
-  /// The field must be filled. Not drawn on the label (see the class doc).
-  final bool required;
   final bool reserveMessage;
   final String? hint, error, counter;
   final Widget? labelAccessory;

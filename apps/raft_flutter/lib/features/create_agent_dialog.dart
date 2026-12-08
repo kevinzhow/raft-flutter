@@ -830,7 +830,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       if (!widget.onboarding)
         RaftStableField(
           label: 'Computer',
-          required: true,
           hint: switch (widget.minimumDaemonVersion) {
             final version? when !cloud => raftFormat(
               context,
@@ -863,7 +862,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       if (!widget.onboarding)
         RaftStableField(
           label: 'Name',
-          required: true,
           error: nameError,
           labelAccessory: RaftRecipeButton(
             key: const Key('create-agent-random-name'),

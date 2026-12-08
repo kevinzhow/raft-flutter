@@ -45,7 +45,6 @@ class _AgentSurfacePreviewState extends State<AgentSurfacePreview> {
         const SizedBox(height: 8),
         RaftStableField(
           label: 'Name',
-          required: true,
           child: RaftAgentTextInput(
             controller: name,
             semanticLabel: 'Agent name',

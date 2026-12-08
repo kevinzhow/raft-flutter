@@ -229,6 +229,34 @@ void main() {
     );
   });
 
+  testWidgets(
+    'an outline badge row with a long suffix gives way instead of overflowing',
+    (tester) async {
+      // Review #848 B1: the name, the badge and an availability suffix on one
+      // line in a narrow list (onboarding's flat picker shows the suffix).
+      const item = RaftSelectItem<String>(
+        value: 'a',
+        label: 'Claude Code',
+        badge: 'Recommended',
+        badgeKind: RaftSelectBadgeKind.outline,
+        badgeInField: false,
+        suffix: ' (not installed on this computer)',
+      );
+      for (final width in [320.0, 220.0, 160.0]) {
+        await _host(
+          tester,
+          false,
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(width: width, child: item.listChild),
+          ),
+        );
+        expect(tester.takeException(), isNull, reason: 'at ${width}px');
+        expect(find.text('Recommended'), findsOneWidget);
+      }
+    },
+  );
+
   testWidgets('preview builds', (tester) async {
     await _host(tester, false, selectGroupPreview());
     expect(find.byType(RaftSelectField<String>), findsOneWidget);
