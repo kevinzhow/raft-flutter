@@ -25,7 +25,9 @@ import 'runtime_options_request.dart';
 import 'runtime_form_dialog.dart';
 import 'computer_runtime_sign_in_notice.dart';
 import 'runtime_usage_chip.dart' show canViewRuntimeUsage;
+import 'runtime_picker_field.dart';
 import 'runtime_picker_rows.dart';
+import 'server_setup_runtimes.dart' show runtimePickerGuidance;
 
 /// shared MAX_AGENT_DESCRIPTION_LENGTH.
 const createAgentDescriptionLimit = 3000;
@@ -662,20 +664,23 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
   }
 
   /// The runtime field's rows (Web `runtimePickerRows`): one per admission row
-  /// this build knows. Onboarding keeps one flat list with suffixes; a create
-  /// groups them by whether they can run on this computer right now.
-  List<RaftAgentSelectOption<String>> runtimePickerOptions(
-    BuildContext context,
-  ) {
+  /// this build knows, with its Recommended / Limited / hint guidance
+  /// (`runtimePickerGuidance`, from the row's reported capabilities or the
+  /// bundled table).
+  List<RuntimePickerRow> runtimePickerRows(BuildContext context) {
     final installed = machine?['runtimes'] is List
         ? [for (final r in machine!['runtimes'] as List) '$r']
         : const <String>[];
-    final experimental = raftText(context, 'Experimental');
-    final rows = [
+    return [
       for (final o in runtimeOptions)
         () {
           final id = o['runtimeId'] as String;
           final deprecated = o['admissionReason'] == 'deprecated';
+          final guidance = runtimePickerGuidance(
+            id,
+            deprecated: deprecated,
+            reported: o['raftCapabilities'],
+          );
           return RuntimePickerRow(
             value: id,
             label: runtimeLabelBesideBadge(context, id, deprecated: deprecated),
@@ -684,18 +689,30 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
               id,
               installed,
             ),
-            experimental: runtimeShowsExperimentalBadge(
-              id,
-              deprecated: deprecated,
-            ),
+            recommended: guidance.recommended,
+            limited: guidance.limited,
+            hint: guidance.hint,
             disabled: o['canSelectInThisContext'] != true,
             capabilityStatus: '${o['capabilityStatus'] ?? 'available'}',
             selectable: o['canSelectInThisContext'] == true,
           );
         }(),
     ];
+  }
+
+  /// The runtime field's options. Onboarding keeps one flat list with
+  /// suffixes; a create groups them by whether they can run on this computer
+  /// right now.
+  List<RaftAgentSelectOption<String>> runtimePickerOptions(
+    BuildContext context,
+    List<RuntimePickerRow> rows,
+  ) {
+    final badges = (
+      recommended: raftText(context, 'Recommended'),
+      limited: raftText(context, 'Limited'),
+    );
     if (widget.onboarding) {
-      return flatRuntimePickerOptions(rows, experimentalLabel: experimental);
+      return flatRuntimePickerOptions(rows, badges: badges);
     }
     final showAll = showAllFor != null && showAllFor == machineId;
     final grouped = groupRuntimePickerRows(
@@ -709,7 +726,7 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
         needsUpdate: raftText(context, 'Needs a Raft Computer update'),
         notInstalled: raftText(context, 'Not installed on this computer'),
       ),
-      experimentalLabel: experimental,
+      badges: badges,
     );
     final action = runtimeShowAllAction(
       canToggle: grouped.canToggle,
@@ -750,6 +767,7 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
         : null;
     final f = form;
     final shownError = error ?? rescanError.message;
+    final runtimeRows = runtimePickerRows(context);
     final leading = <Widget>[
       if (widget.autoJoinChannelName case final channel?)
         RaftAgentContextLine(
@@ -883,9 +901,10 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
             onChanged: (_) => setState(() {}),
           ),
         ),
-      RaftStableField(
-        label: 'Runtime',
-        required: true,
+      RuntimePickerField(
+        value: runtime,
+        options: runtimePickerOptions(context, runtimeRows),
+        hint: runtimePickerHint(runtimeRows, runtime),
         reserveMessage: !widget.onboarding,
         // Web `runtimeBelowDescription`: signed out is said, never enforced.
         belowDescription: RuntimeSignInNotice(
@@ -908,15 +927,9 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
                 onPressed: busy || runtimesRescanning ? null : rescanRuntimes,
               )
             : null,
-        child: RaftAgentSelect<String>(
-          value: runtime,
-          placeholder: 'Select…',
-          semanticLabel: raftText(context, 'Runtime'),
-          options: runtimePickerOptions(context),
-          onChanged: busy
-              ? null
-              : (id) => id == runtime ? null : selectRuntime(id),
-        ),
+        onChanged: busy
+            ? null
+            : (id) => id == runtime ? null : selectRuntime(id),
       ),
     ];
     // A cloud agent has no runtime: that field is the last row.

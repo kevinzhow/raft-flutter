@@ -2,7 +2,8 @@
 // the runtime picker's rows, grouped by "can it run on this computer right
 // now", from the server's runtime-options rows alone. Pure: no widgets, no I/O.
 import 'package:flutter/foundation.dart';
-import 'package:raft_ui/raft_ui.dart' show RaftAgentSelectOption;
+import 'package:raft_ui/raft_ui.dart'
+    show RaftAgentSelectOption, RaftSelectBadgeKind;
 
 /// One runtime-options row, labelled and with today's selectability decided.
 @immutable
@@ -13,7 +14,9 @@ class RuntimePickerRow {
     required this.disabled,
     required this.capabilityStatus,
     this.availabilitySuffix,
-    this.experimental = false,
+    this.recommended = false,
+    this.limited = false,
+    this.hint,
     this.selectable,
     this.current = false,
   });
@@ -28,8 +31,16 @@ class RuntimePickerRow {
   /// not say it already.
   final String? availabilitySuffix;
 
-  /// Drawn with the Experimental badge after the name.
-  final bool experimental;
+  /// Claude Code and Codex: a Recommended badge after the name, in the list.
+  final bool recommended;
+
+  /// Can't take new messages while working (`isLimitedRuntime`): a Limited
+  /// badge after the name, in the list. Never with [recommended].
+  final bool limited;
+
+  /// What the runtime lacks in Raft (`runtimePickerGuidance`), the English
+  /// sentence: the field's description once it is chosen, never in the list.
+  final String? hint;
   final bool disabled;
 
   /// `available`, `not_installed` or `update_required` (`RuntimeCapabilityStatus`).
@@ -60,21 +71,35 @@ class RuntimePickerGroupLabels {
   final String current, ready, notAvailable, needsUpdate, notInstalled;
 }
 
+/// The Recommended and Limited badge words, already localized.
+typedef RuntimePickerBadgeLabels = ({String recommended, String limited});
+
 /// The id of the "Show all supported" row: it identifies the row and is never
 /// a value.
 const runtimePickerActionValue = '__runtime_picker_show_all__';
 
+/// An option's label (Web RuntimeConfigFields `runtimeOptionLabel`): the
+/// name, in the list the Recommended or Limited outline badge when it has
+/// one (the closed field has already been picked), then what this computer
+/// lacks for it. The catalog's Experimental flag is not shown: the picker
+/// says what a runtime lacks in Raft instead (runtimeAvailabilityLabel.ts).
 RaftAgentSelectOption<String> _option(
   RuntimePickerRow row, {
   required String? group,
-  required String? badge,
+  required RuntimePickerBadgeLabels badges,
   required bool suffixInList,
 }) => RaftAgentSelectOption<String>(
   row.value,
   row.label,
   enabled: !row.disabled,
   group: group,
-  badge: row.experimental ? badge : null,
+  badge: row.recommended
+      ? badges.recommended
+      : row.limited
+      ? badges.limited
+      : null,
+  badgeKind: RaftSelectBadgeKind.outline,
+  badgeInField: false,
   suffix: row.availabilitySuffix == null || row.availabilitySuffix!.isEmpty
       ? null
       : row.availabilitySuffix,
@@ -98,7 +123,7 @@ groupRuntimePickerRows(
   required bool showAll,
   required String selectedValue,
   required RuntimePickerGroupLabels labels,
-  required String experimentalLabel,
+  required RuntimePickerBadgeLabels badges,
 }) {
   // Over the rows the list can show: one this server doesn't offer is not
   // listed, so it doesn't count.
@@ -120,12 +145,7 @@ groupRuntimePickerRows(
   var notInstalledCount = 0;
   for (final row in rows) {
     RaftAgentSelectOption<String> inGroup(String group, bool suffixInList) =>
-        _option(
-          row,
-          group: group,
-          badge: experimentalLabel,
-          suffixInList: suffixInList,
-        );
+        _option(row, group: group, badges: badges, suffixInList: suffixInList);
     if (row.current) {
       current.add(inGroup(labels.current, true));
     } else if (row.capabilityStatus == 'available' && !row._selectable) {
@@ -162,11 +182,16 @@ groupRuntimePickerRows(
 /// this computer lacks for it (onboarding's list has no groups to say it).
 List<RaftAgentSelectOption<String>> flatRuntimePickerOptions(
   List<RuntimePickerRow> rows, {
-  required String experimentalLabel,
+  required RuntimePickerBadgeLabels badges,
 }) => [
   for (final row in rows)
-    _option(row, group: null, badge: experimentalLabel, suffixInList: true),
+    _option(row, group: null, badges: badges, suffixInList: true),
 ];
+
+/// RuntimeConfigFields `runtimeHint`: the chosen runtime's hint, the runtime
+/// field's description. Null when it has none or nothing is chosen.
+String? runtimePickerHint(List<RuntimePickerRow> rows, String? value) =>
+    rows.where((row) => row.value == value).firstOrNull?.hint;
 
 /// `useRuntimeShowAllAction`: the Show all supported / Show installed only
 /// row at the end of the list, when there are not-installed runtimes to show
