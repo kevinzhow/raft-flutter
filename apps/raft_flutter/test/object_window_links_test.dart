@@ -226,6 +226,74 @@ void main() {
     );
   });
 
+  group('a legacy task named with its channel (review #836 B4)', () {
+    // `#second #12` in a message: a pre-thread task of another channel.
+    const ref = 'raft-ref://task/c2/12';
+    const sent = '/s/demo/channel/c2?chatTab=tasks&legacyTask=c2:task-12';
+    void route(MessageAdapter api) =>
+        api.routes['GET /tasks/channel/c2/number/12'] = (_) => {
+          'task': {
+            'id': 'task-12',
+            'channelId': 'c2',
+            'taskNumber': 12,
+            'title': 'An old task',
+            'status': 'todo',
+            'isLegacy': true,
+          },
+        };
+
+    /// Opens [ref] as the timeline's own message presentation does (with its
+    /// task opener and navigation).
+    Future<void> openRef(WidgetTester t) async {
+      final shown = find.byType(MessagePresentation).first;
+      await t.runAsync(
+        () => t.widget<MessagePresentation>(shown).open(t.element(shown), ref),
+      );
+      await settle(t);
+    }
+
+    testWidgets(
+      'opens in the main window at its Tasks tab; a chat window keeps its conversation',
+      (t) async {
+        final window = ChatWindowFixture('c1', '/s/demo/channel/c1');
+        final (w, api) = await mountWorkspace(t, window);
+        route(api);
+        await t.runAsync(() => w.selectChannel(w.channel!, navigate: false));
+        await settle(t);
+        final here = w.location.uri;
+        await openRef(t);
+        expect(window.main, hasLength(1), reason: 'one place, sent whole');
+        expectPlace(window.main.single, sent);
+        expect(w.location.uri, here);
+        expect(w.channel?.id, 'c1', reason: 'no other channel is opened here');
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
+    testWidgets(
+      'opens in the main window at its Tasks tab; a thread window keeps its thread',
+      (t) async {
+        final window = ThreadWindowFixture('c1:m1', threadAt);
+        final (w, api) = await mountThreadPage(
+          t,
+          window,
+          at: Uri.parse(threadAt),
+        );
+        route(api);
+        await openSideThread(t, w);
+        await openRef(t);
+        expect(window.main, hasLength(1), reason: 'one place, sent whole');
+        expectPlace(window.main.single, sent);
+        expect(w.location.thread.toString(), 'c1:m1');
+        expect(w.threadIdentity?.parentMessageId, 'm1');
+        expect(w.channel?.id, 'c1', reason: 'no other channel is opened here');
+        await unmount(t);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+  });
+
   group('a short message id (8 hex) in the main window (review #836 B2)', () {
     // The server's canonical id for the short one (GET /messages/context
     // answers `targetMessageId` and rows with full ids; Web threadLinkIds.ts).

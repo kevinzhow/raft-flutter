@@ -6,6 +6,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/raft_location.dart';
 import '../data/workspace_controller.dart';
 import 'chat_navigation.dart';
+import 'task_v2_mode.dart' show taskSurfaceItemId;
 
 Iterable<RaftTextReference> qualifiedTaskLinks(
   WorkspaceController workspace,
@@ -97,15 +98,25 @@ void openQualifiedTaskSurface(
   final channel = host.channelById(channelId);
   final slug = host.location.serverSlug;
   if (channel == null || slug.isEmpty) return;
-  host.closeThread(navigate: false);
-  host.navigation.navigate(
-    RaftLocation.at(
-      serverSlug: slug,
-      route: channel.type == 'dm' ? RaftRoute.dm : RaftRoute.channel,
-      entityId: channel.id,
-      query: const {'chatTab': 'tasks'},
-    ),
+  final tasks = RaftLocation.at(
+    serverSlug: slug,
+    route: channel.type == 'dm' ? RaftRoute.dm : RaftRoute.channel,
+    entityId: channel.id,
+    query: const {'chatTab': 'tasks'},
   );
+  // An object window opens it in the main window, whole and once: the
+  // channel's Tasks tab with the task's panel; the window keeps its
+  // conversation and thread (Web openTaskByChannelNumber and useOpenTask in a
+  // window act on the main window's router and stores, which comes forward).
+  final itemId = taskSurfaceItemId(task);
+  if (itemId != null &&
+      host.navigation.redirects(
+        tasks.withQuery({'legacyTask': '$channelId:$itemId'}),
+      )) {
+    return;
+  }
+  host.closeThread(navigate: false);
+  host.navigation.navigate(tasks);
   openTask(task);
   if (host.channel?.id != channelId) {
     unawaited(host.resolveConversationChannel(channelId));
