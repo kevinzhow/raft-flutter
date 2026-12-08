@@ -7,15 +7,17 @@ import 'package:flutter/widgets.dart';
 import '../data/raft_location.dart';
 import '../data/raft_navigation_history.dart';
 import '../data/workspace_controller.dart';
+import 'channel_artifact_place.dart';
+import 'channel_side_cards.dart';
 import 'workspace_history_controls.dart' show restoreAcceptedConversation;
 
 /// The viewer is a Guest of the current server (Web `useIsGuest`).
 bool isGuest(WorkspaceController w) => w.server?.string('role') == 'guest';
 
-/// A Guest's Home on a phone: the channel its server's root opens (Web
+/// A Guest's Home: the channel its server's root opens on any width (Web
 /// DefaultRoute `rootLandingChannelId`: the first one not archived). Null for
 /// a member, and until the Guest's channel has loaded.
-RaftLocation? guestPhoneHome(WorkspaceController w) {
+RaftLocation? guestHomeOf(WorkspaceController w) {
   if (!isGuest(w)) return null;
   final channel = w.channels.where((c) => !c.archived).firstOrNull;
   return channel == null
@@ -27,13 +29,14 @@ RaftLocation? guestPhoneHome(WorkspaceController w) {
         );
 }
 
-/// Opens a Guest's Home ([WorkspaceNavigation.guestHome]) in place of the
-/// server's root; false when there is none.
+/// Opens a Guest's Home ([WorkspaceNavigation.guestHome] on a phone, or
+/// [home]) in place of the server's root; false when there is none.
 bool openGuestHome(
   WorkspaceController w, {
   RaftNavigationKind kind = RaftNavigationKind.push,
+  RaftLocation? home,
 }) {
-  final home = w.navigation.guestHome;
+  home ??= w.navigation.guestHome;
   if (home == null || home.serverSlug != w.location.serverSlug) return false;
   w.navigation.navigate(home, kind: kind);
   // The server's root only held the channel for its draft: open it.
@@ -58,3 +61,14 @@ void redirectGuestRoot(State host, WorkspaceController w) {
     }
   });
 }
+
+/// Something laid over a Guest's Home on a phone with its own Back: the Tasks
+/// or Files card (or an old `?chatTab=` link) or an Artifact opened in that
+/// channel (Web guestShell.ts useGuestHome `overlayOpen`). Pushed like a page,
+/// it covers the tab bar until Back closes it.
+bool guestHomeCovered(WorkspaceController w) =>
+    w.navigation.guestHome != null &&
+    w.location.route == RaftRoute.channel &&
+    (ChannelSideCards.open(w).isNotEmpty ||
+        ChannelArtifactPlace.of(w).forConversation(w.location.entityId) !=
+            null);

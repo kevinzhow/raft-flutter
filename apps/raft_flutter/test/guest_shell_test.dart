@@ -6,10 +6,16 @@
 // member's shell stays as it was.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/artifacts/artifact_models.dart';
+import 'package:raft_flutter/features/channel_artifact_place.dart';
+import 'package:raft_flutter/features/channel_side_cards.dart';
+import 'package:raft_flutter/features/channel_side_store.dart';
 import 'package:raft_flutter/platform/desktop_title_bar.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'app_global_server_selector_test.dart' show RootFixture;
+import 'flutter_test_config.dart' show leakDebt;
 import 'support/server_tab.dart';
 
 const _bar = Key('workspace-mobile-navigation');
@@ -44,6 +50,9 @@ String _railSelected(WidgetTester t) =>
     t.widget<RaftWorkspaceRail>(find.byType(RaftWorkspaceRail)).selected;
 
 void main() {
+  // The Files card's store outlives its test (the same debt as
+  // channel_side_toggles_test.dart).
+  leakDebt(const ['SourceChannelFilesStore']);
   tearDownAll(() => DesktopTitleBarController.platform.state.dispose());
 
   group('desktop', () {
@@ -68,6 +77,38 @@ void main() {
       expect(find.byKey(_sidebarSaved), findsNothing);
       await f.close(t);
     });
+
+    // Web surfaces.ts TAB_HOMES.chat alwaysHomeFor "guest": a Guest's Chat
+    // always lands on its Home (its channel), never on a remembered place.
+    for (final via in [
+      <String>[],
+      ['rail-tasks'],
+    ]) {
+      testWidgets(
+        'a guest\'s Chat after Saved${via.map((v) => ' → $v').join()} '
+        'goes back to its channel',
+        (t) async {
+          final f = await _mount(
+            t,
+            role: 'guest',
+            width: 1280,
+            uri: '/s/alpha/channel/ca',
+          );
+          await t.tap(find.byKey(_railSaved));
+          await _settle(t, f);
+          expect(_path(t, f), '/s/alpha/saved');
+          for (final key in via) {
+            await t.tap(find.byKey(ValueKey(key)));
+            await _settle(t, f);
+          }
+          await t.tap(find.byKey(const ValueKey('rail-chat')));
+          await _settle(t, f);
+          expect(_path(t, f), '/s/alpha/channel/ca');
+          expect(_railSelected(t), 'chat');
+          await f.close(t);
+        },
+      );
+    }
 
     testWidgets('a member keeps the sidebar Saved row and no Saved rail', (
       t,
@@ -134,6 +175,45 @@ void main() {
       expect(t.widget<RaftMobileNav>(find.byKey(_bar)).selectedId, 'chat');
       await f.close(t);
     });
+
+    // Web guestShell.ts useGuestHome `overlayOpen`: the Tasks / Files card or
+    // an Artifact over a Guest's Home is pushed, so it covers the tab bar.
+    final covers = <String, (void Function(WorkspaceController), Key)>{
+      'Tasks card': (
+        (w) => ChannelSideCards.toggle(w, ChannelSideCard.tasks),
+        const Key('channel-side-overlay'),
+      ),
+      'Files card': (
+        (w) => ChannelSideCards.toggle(w, ChannelSideCard.files),
+        const Key('channel-side-overlay'),
+      ),
+      'Artifact': (
+        (w) => ChannelArtifactPlace.of(
+          w,
+        ).show('ca', const ArtifactLinkTarget('fixture'), returnFocus: () {}),
+        const Key('channel-side-overlay'),
+      ),
+    };
+    for (final MapEntry(key: name, value: (open, layer)) in covers.entries) {
+      testWidgets('a guest\'s $name over its Home covers the tab bar', (
+        t,
+      ) async {
+        final f = await _mount(t, role: 'guest', width: 390);
+        expect(find.byKey(_bar), findsOneWidget);
+        open(f.workspace(t));
+        await _settle(t, f);
+        expect(find.byKey(layer), findsOneWidget);
+        expect(find.byKey(_bar), findsNothing);
+        // Back closes it: the Home page again, with the bar and no Back.
+        expect(await t.binding.handlePopRoute(), isTrue);
+        await _settle(t, f);
+        expect(find.byKey(layer), findsNothing);
+        expect(_path(t, f), '/s/alpha/channel/ca');
+        expect(find.byKey(_bar), findsOneWidget);
+        expect(find.byKey(_back), findsNothing);
+        await f.close(t);
+      });
+    }
 
     testWidgets('a member keeps the Home list and a pushed channel', (t) async {
       final f = await _mount(t, role: 'member', width: 390);
