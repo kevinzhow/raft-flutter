@@ -58,6 +58,15 @@ Future<void> openRaftPermalink(
     );
     return;
   }
+  // An object window sends another conversation to the main window whole,
+  // as the DM the link names when it names one it has not loaded.
+  if (w.navigation.redirectsConversation(
+    permalink.channelId,
+    dm: permalink.isDm || channel?.type == 'dm',
+    messageId: permalink.messageId,
+  )) {
+    return;
+  }
   await w.jumpToMessage(permalink.channelId, permalink.messageId);
 }
 
