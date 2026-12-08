@@ -69,9 +69,13 @@ Map<RailBuiltIn, RaftRailDestination> workspaceRailBuiltIns(
     ),
 };
 
+/// A Guest's Saved list, the rail entry it has in place of the sidebar's
+/// Saved row (Web LeftRail `guestSaved`): after the places, not one of them.
+const guestSavedRailId = 'saved';
+
 /// The rail's destinations: Search, then the person's places in their
 /// order when [places] is given (rail_places_v0 on), else Raft's own in
-/// their default order.
+/// their default order; a Guest's Saved last.
 List<RaftRailDestination> workspaceRailDestinations(
   WorkspaceController workspace, {
   required String Function(String) tr,
@@ -87,10 +91,20 @@ List<RaftRailDestination> workspaceRailDestinations(
     chatAttention: chatAttention,
     activityAttention: activityAttention,
   );
-  if (places == null) return builtIns.values.toList();
-  return railPlaceDestinations(
-    places,
-    fixed: [?builtIns[RailBuiltIn.search]],
-    builtIns: builtIns,
-  );
+  return [
+    if (places == null)
+      ...builtIns.values
+    else
+      ...railPlaceDestinations(
+        places,
+        fixed: [?builtIns[RailBuiltIn.search]],
+        builtIns: builtIns,
+      ),
+    if (workspace.server?.string('role') == 'guest')
+      RaftRailDestination(
+        id: guestSavedRailId,
+        label: tr('Saved'),
+        glyph: RaftGlyph.bookmark,
+      ),
+  ];
 }

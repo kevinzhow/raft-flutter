@@ -27,9 +27,13 @@ class DesktopNavigationPolicy {
       sidebarKind == DesktopSidebarKind.searchMaster ||
       sidebarKind == DesktopSidebarKind.activityMaster;
 
+  /// [guest]: the viewer is a Guest of the server. Bound to one channel, it
+  /// has no navigation sidebar (Web shellRouteLayout `guestHidesSidebar`);
+  /// the Settings list and Search's and Activity's own lists stay.
   factory DesktopNavigationPolicy.forSection(
-    String section,
-  ) => switch (section) {
+    String section, {
+    bool guest = false,
+  }) => switch (section) {
     'tasks' ||
     'artifacts' ||
     'apps' => DesktopNavigationPolicy._(section, DesktopSidebarKind.hidden),
@@ -54,9 +58,9 @@ class DesktopNavigationPolicy {
       DesktopSidebarKind.settings,
     ),
     // Saved belongs to the regular Chat rail; it is not a classic rail mode.
-    'home' || 'chat' || 'saved' || 'drafts' => const DesktopNavigationPolicy._(
+    'home' || 'chat' || 'saved' || 'drafts' => DesktopNavigationPolicy._(
       'chat',
-      DesktopSidebarKind.conversation,
+      guest ? DesktopSidebarKind.hidden : DesktopSidebarKind.conversation,
     ),
     _ => _unregistered(section),
   };

@@ -21,6 +21,7 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
 
   RaftRailOverflow railPlacesOverflow(String selected) => RaftRailOverflow(
     fixedCount: railHasSearch ? 1 : 0,
+    trailingCount: guest ? 1 : 0,
     onPlaceSlots: (count) => RailPlaceDrag.of(w).placeSlots = count,
     more: (hidden) {
       final view = RailPlacesView.of(w);
@@ -86,13 +87,17 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
     return RailPlaceDragLayer(drag: drag, child: rail);
   }
 
-  /// A rail item as the place drag sees it.
-  Widget wrapRailPlace(RaftRailDestination d, Widget item) => RailPlaceSlot(
-    drag: RailPlaceDrag.of(w),
-    id: d.id,
-    draggable: d.id != 'search' && RailPlacesView.of(w).ready,
-    child: item,
-  );
+  /// A rail item as the place drag sees it. A Guest's Saved is not a place:
+  /// it is neither dragged nor moved past.
+  Widget wrapRailPlace(RaftRailDestination d, Widget item) =>
+      d.id == guestSavedRailId
+      ? item
+      : RailPlaceSlot(
+          drag: RailPlaceDrag.of(w),
+          id: d.id,
+          draggable: d.id != 'search' && RailPlacesView.of(w).ready,
+          child: item,
+        );
 
   void selectRailPlace(String id) {
     // Letting go of a drag never clicks (Web useClickBlock).
@@ -150,6 +155,8 @@ extension _WorkspaceRailPlaces on _WorkspaceViewState {
   }
 
   void openRailPlaceMenu(RaftRailDestination destination, Offset at) {
+    // A Guest's Saved is not a place: it has no place menu.
+    if (destination.id == guestSavedRailId) return;
     // A finger's long press: the menu waits for the finger to lift, so the
     // same finger can still move on and drag the place.
     if (RailPlaceDrag.of(w)

@@ -12,8 +12,9 @@ import 'public_avatar_url.dart';
 import 'server_menu_model.dart';
 
 /// The server's own pages the phone's server tab opens (Web v1.24
-/// MobileServerTab). Each is a pushed page with Back, not a tab root.
-enum ServerPage { artifacts, members, computers, apps, settings }
+/// MobileServerTab). Each is a pushed page with Back, not a tab root. Saved
+/// is a Guest's only: a member's is the Home list's row.
+enum ServerPage { artifacts, saved, members, computers, apps, settings }
 
 /// [ServerPage] ids, as the bar's tab ids spell them.
 final serverPageNames = {for (final page in ServerPage.values) page.name};
@@ -244,6 +245,15 @@ class _ServerPopoverContentState extends State<_ServerPopoverContent> {
           key: 'artifacts',
           glyph: RaftGlyph.artifact,
           label: 'Artifacts',
+        ),
+      // A Guest has no Home list, where a member's Saved row is: its Saved
+      // list opens from here (Web MobileServerTab, #triage:#551).
+      if (guest)
+        page(
+          id: ServerPage.saved,
+          key: 'saved',
+          glyph: RaftGlyph.bookmark,
+          label: 'Saved',
         ),
       if (!guest && w.can('viewMembers'))
         page(

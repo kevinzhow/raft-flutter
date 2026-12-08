@@ -8,6 +8,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/workspace_controller.dart';
 import 'agent_lounge.dart' show isLoungeChannel;
 import 'channel_footer_states.dart';
+import 'guest_shell.dart' show isGuest;
 import 'lounge_channel_presentation.dart' show unarchiveLounge;
 import 'raftbench_service_notice.dart';
 import 'workspace_web_billing.dart';

@@ -175,13 +175,18 @@ RaftLocation? _withoutTopOverlay(RaftLocation location) {
 /// its thread and finally profile / task / channel page. Pure: it never reads
 /// history, so wide panel open/close can not leak into it. Back pops exactly
 /// one level of this chain.
+///
+/// [guestHome]: a Guest's Home ([WorkspaceNavigation.guestHome]), its channel,
+/// which is the root under its pushed pages in place of the server's root.
 List<RaftLocation> phoneStackFor(
   RaftLocation location,
   Set<String> tabs, {
   RaftLocation? source,
   RaftLocation? sibling,
   bool direct = false,
+  RaftLocation? guestHome,
 }) {
+  final guest = guestHome != null;
   final list = hasContentSlot(location) ? contentList(location) : null;
   final levels = <RaftLocation>[location];
   for (var up = _withoutTopOverlay(location); up != null;) {
@@ -190,7 +195,8 @@ List<RaftLocation> phoneStackFor(
   }
   final base = levels.last;
   final stack = <RaftLocation>[];
-  final isRoot = WorkspaceNavigation.rootTabOf(base, tabs) != null;
+  final isRoot =
+      WorkspaceNavigation.rootTabOf(base, tabs, guest: guest) != null;
   final candidate = isRoot || (list ?? source)?.uri == base.uri
       ? null
       : list ?? source;
@@ -204,12 +210,12 @@ List<RaftLocation> phoneStackFor(
   } else if (from != null) {
     // A root the reader came from is the only page under; any other page
     // brings the pages it stands on.
-    if (WorkspaceNavigation.rootTabOf(from, tabs) == null) {
-      stack.addAll(_pagesUnder(from, tabs));
+    if (WorkspaceNavigation.rootTabOf(from, tabs, guest: guest) == null) {
+      stack.addAll(_pagesUnder(from, tabs, guestHome));
     }
     stack.add(from);
   } else {
-    stack.addAll(_pagesUnder(base, tabs));
+    stack.addAll(_pagesUnder(base, tabs, guestHome));
   }
   // A thread opened straight from a list (Activity thread row) has no
   // conversation page under it: Back returns to the list.
@@ -246,16 +252,25 @@ bool _standsOn(RaftLocation page, RaftLocation base) {
 /// -> Members, settings page -> Settings), then the root tab. A pushed page
 /// (Members, Computers, Settings) and any other page with no parent stand on
 /// Home.
-List<RaftLocation> _pagesUnder(RaftLocation page, Set<String> tabs) {
+List<RaftLocation> _pagesUnder(
+  RaftLocation page,
+  Set<String> tabs,
+  RaftLocation? guestHome,
+) {
   final parent = WorkspaceNavigation.parentPageOf(page);
   if (parent != null) {
     return [
-      if (WorkspaceNavigation.rootTabOf(parent, tabs) == null)
-        ..._pagesUnder(parent, tabs),
+      if (WorkspaceNavigation.rootTabOf(
+            parent,
+            tabs,
+            guest: guestHome != null,
+          ) ==
+          null)
+        ..._pagesUnder(parent, tabs, guestHome),
       parent,
     ];
   }
-  return [WorkspaceNavigation.tabHomeOf(page, tabs)];
+  return [WorkspaceNavigation.tabHomeOf(page, tabs, guestHome: guestHome)];
 }
 
 /// The non-hierarchical Back destination: the page observed immediately before
@@ -270,6 +285,7 @@ RaftLocation? phoneReturnSource(
   RaftLocation current,
   Set<String> tabs, {
   int floor = 0,
+  bool guest = false,
 }) {
   String pageOf(RaftLocation value) {
     final page = _baseOf(locationForPhone(value));
@@ -284,7 +300,7 @@ RaftLocation? phoneReturnSource(
     if (pageOf(list) == here) continue;
     final base = _baseOf(locationForPhone(list));
     if (at >= floor ||
-        WorkspaceNavigation.rootTabOf(base, tabs) != null ||
+        WorkspaceNavigation.rootTabOf(base, tabs, guest: guest) != null ||
         const {
           RaftRoute.search,
           RaftRoute.activity,

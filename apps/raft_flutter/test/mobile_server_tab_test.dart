@@ -104,14 +104,17 @@ void main() {
     for (final page in ['members', 'computers', 'apps', 'settings']) {
       expect(find.byKey(serverPageKey(page)), findsOneWidget, reason: page);
     }
+    // A member's Saved is the Home list's row.
+    expect(find.byKey(serverPageKey('saved')), findsNothing);
     // This fixture leaves Artifacts disabled.
     expect(find.byKey(serverPageKey('artifacts')), findsNothing);
     await f.close(t);
   });
 
-  testWidgets('a guest has Settings only', (t) async {
+  testWidgets('a guest has Saved and Settings only', (t) async {
     final f = await _mount(t, role: 'guest');
     await openServerPopover(t, flush: f.flush);
+    expect(find.byKey(serverPageKey('saved')), findsOneWidget);
     expect(find.byKey(serverPageKey('settings')), findsOneWidget);
     expect(find.byKey(serverPageKey('members')), findsNothing);
     expect(find.byKey(serverPageKey('computers')), findsNothing);
@@ -308,7 +311,9 @@ void main() {
     );
     expect(find.byKey(const Key('apps-page')), findsNothing);
     await f.pushUri(t, '/s/alpha/apps');
-    expect(f.workspace(t).location.route, RaftRoute.home);
+    await _settle(t);
+    // The server's root, which for a Guest is its channel (its Home).
+    expect(f.workspace(t).location.uri.path, '/s/alpha/channel/ca');
     expect(find.byKey(const Key('apps-page')), findsNothing);
     await f.close(t);
   });

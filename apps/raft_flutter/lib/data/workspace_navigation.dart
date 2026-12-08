@@ -543,13 +543,18 @@ class WorkspaceNavigation {
   /// root; otherwise it is a pushed page with Back.
   Set<String> mobileTabs = const {};
 
+  /// A Guest's Home on a phone: the one channel it reads, which its server's
+  /// root opens, under the tab bar (Web shellRouteLayout `isGuestHomePath`).
+  /// Null for a member, and until the Guest's channel is known.
+  RaftLocation? guestHome;
+
   String? get mobileRootTab => mobileRootTabOf(location);
 
   /// The page a cold detail returns to: its parent page when it has one
   /// (agent -> Members, computer -> Computers, settings page -> Settings),
   /// otherwise Home or the route's usual tab.
   RaftLocation mobileTabHome(RaftLocation location) =>
-      tabHomeOf(location, mobileTabs);
+      tabHomeOf(location, mobileTabs, guestHome: guestHome);
 
   /// The page one level above [location] in its own family, or null.
   static RaftLocation? parentPageOf(RaftLocation location) {
@@ -580,9 +585,20 @@ class WorkspaceNavigation {
     };
   }
 
-  static RaftLocation tabHomeOf(RaftLocation location, Set<String> tabs) {
+  /// [guestHome]: a Guest's Home ([WorkspaceNavigation.guestHome]), which
+  /// stands in for the server's root.
+  static RaftLocation tabHomeOf(
+    RaftLocation location,
+    Set<String> tabs, {
+    RaftLocation? guestHome,
+  }) {
     final parent = parentPageOf(location);
     if (parent != null) return parent;
+    final home = _tabHomeOf(location);
+    return guestHome != null && home.route == RaftRoute.home ? guestHome : home;
+  }
+
+  static RaftLocation _tabHomeOf(RaftLocation location) {
     return switch (location.route) {
       // Members, Computers and Settings are pushed pages (Web v1.24 server
       // tab): without a page they were opened from, Back is Home.
@@ -600,9 +616,15 @@ class WorkspaceNavigation {
   }
 
   String? mobileRootTabOf(RaftLocation location) =>
-      rootTabOf(location, mobileTabs);
+      rootTabOf(location, mobileTabs, guest: guestHome != null);
 
-  static String? rootTabOf(RaftLocation location, Set<String> tabs) {
+  /// [guest]: a Guest reads one channel, so any channel page is its Home
+  /// tab's top-level page (Web `isGuestHomePath`: the URL alone decides).
+  static String? rootTabOf(
+    RaftLocation location,
+    Set<String> tabs, {
+    bool guest = false,
+  }) {
     if (location.hasOverlay ||
         location.route == RaftRoute.search && location.searchDeferred ||
         {RaftRoute.search, RaftRoute.activity}.contains(location.route) &&
@@ -611,6 +633,7 @@ class WorkspaceNavigation {
     }
     return switch (location.route) {
       RaftRoute.home => 'chat',
+      RaftRoute.channel when guest => 'chat',
       RaftRoute.tasks => 'tasks',
       RaftRoute.members when tabs.contains('members') => 'members',
       RaftRoute.computers when tabs.contains('computers') => 'computers',

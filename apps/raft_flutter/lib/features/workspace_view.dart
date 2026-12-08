@@ -50,6 +50,7 @@ import 'chat_agent_presentation.dart';
 import 'working_agents.dart';
 import 'apps_route.dart';
 import 'workspace_rail_destinations.dart';
+import 'guest_shell.dart';
 import 'workspace_rail_places.dart';
 import 'rail_place_drag.dart';
 import 'edit_navigation_bar_dialog.dart';
@@ -541,6 +542,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
     setState(() {
       mobileSettingsRevision++;
     });
+    if (tab == 'chat' && openGuestHome(w)) return;
     select(tab == 'chat' ? 'home' : tab);
   }
 
@@ -668,6 +670,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
       ? activityUnread.totalUnreadCount
       : serverUnread[serverId]?.activityUnreadCount;
   bool get hasChatAttention => SidebarRowReads.chatAttention(w);
+
+  /// A Guest has no navigation sidebar (guest_shell.dart).
+  bool get guest => isGuest(w);
 
   late DesktopActivityFlag activityFlag;
   void activityFlagChanged() {
@@ -1312,7 +1317,10 @@ class _WorkspaceViewState extends State<WorkspaceView>
             mobileStorageAuthority = desktopAuthority;
             mobilePageStorage = PageStorageBucket();
           }
-          w.navigation.mobileTabs = mobileTabIds.toSet();
+          w.navigation
+            ..mobileTabs = mobileTabIds.toSet()
+            ..guestHome = guestPhoneHome(w);
+          redirectGuestRoot(this, w);
           return MobileWorkspacePages(
             storageBucket: mobilePageStorage,
             key: ValueKey('mobile-pages-$desktopAuthority'),
@@ -1371,7 +1379,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
           : 0;
       ensureLayoutLocation();
       // Computers and Activity are tab roots only while the bar has them.
-      w.navigation.mobileTabs = mobileTabIds.toSet();
+      w.navigation
+        ..mobileTabs = mobileTabIds.toSet()
+        ..guestHome = wide ? null : guestPhoneHome(w);
       final attentionOwner = activityUnread;
       final attentionScope = attentionOwner.scope;
       final attentionEpoch = attentionOwner.authorityEpoch;
@@ -1932,8 +1942,10 @@ class _WorkspaceViewState extends State<WorkspaceView>
                             profileResizeLabel: tr('Resize profile'),
                             sidebarVisible:
                                 objectWindow == null &&
-                                DesktopNavigationPolicy.forSection(route)
-                                    .usesConversationSidebar,
+                                DesktopNavigationPolicy.forSection(
+                                  route,
+                                  guest: guest,
+                                ).usesConversationSidebar,
                             railVisible: objectWindow == null,
                             // Phones mount neither; only desktop widths consume them.
                             sidebar: wide && objectWindow == null
@@ -2138,8 +2150,10 @@ class _WorkspaceViewState extends State<WorkspaceView>
                     t,
                     MediaQuery.sizeOf(context).height,
                   ) +
-                  (DesktopNavigationPolicy.forSection(route)
-                          .usesConversationSidebar
+                  (DesktopNavigationPolicy.forSection(
+                        route,
+                        guest: guest,
+                      ).usesConversationSidebar
                       ? sidebarWidth
                       : 0)
             : 0,
@@ -2869,9 +2883,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
   Widget artifactAwareRail() {
     final mobileAppScope = mobileAppBadge.key;
     final placesOn = railPlacesOn;
-    final selected = DesktopNavigationPolicy.forSection(
-      w.location.route == RaftRoute.settings ? 'settings' : w.section,
-    ).railMode;
+    // A Guest's Saved selects its own entry in place of Chat (LeftRail).
+    final selected = guest && w.location.route == RaftRoute.saved
+        ? guestSavedRailId
+        : DesktopNavigationPolicy.forSection(
+            w.location.route == RaftRoute.settings ? 'settings' : w.section,
+          ).railMode;
     final rail = RaftWorkspaceRail(
       phone: !wide,
       itemAreaKey: railItemArea,
@@ -3272,9 +3289,13 @@ class _WorkspaceViewState extends State<WorkspaceView>
 
   /// A narrow conversation's Back. An object window has none (Web ChatPanel
   /// `onMobileBack={inWindow ? undefined : ...}`): its place is all it
-  /// shows. Only a selection there still has its Exit Selection.
+  /// shows, nor a Guest's Home channel, a tab root. Only a selection there
+  /// still has its Exit Selection.
   VoidCallback? get mobileDetailBack =>
-      objectWindow == null || mainSelection.active ? dismissPanel : null;
+      objectWindow == null && w.navigation.mobileRootTab == null ||
+          mainSelection.active
+      ? dismissPanel
+      : null;
 
   Widget channelHeader({bool mobile = false}) => NativeChannelWorkingAgents(
     controller: w,
