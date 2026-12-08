@@ -1827,44 +1827,26 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     });
   }
 
-  bool activityMuted(Map<String, dynamic> row) =>
-      _authorityCache.activityMuted(row, channels: w.channels, dms: w.dms);
-
   void advanceActivity(Map message) {
-    final window = ActivityRowWindow.from(rows), inbox = sharedInbox;
-    final live = inbox?.liveUnreadOf(message);
-    final listed = window.advance(
+    final result = ActivityUnreadScope.of(w).advance(
+      rows,
       message,
-      muted: activityMuted,
+      workspace: w,
+      inbox: sharedInbox,
+      authority: _authorityCache,
       newestFirst: advanced.direction != 'asc',
-      live: live,
+      view: rowsView == listView ? rowsView : null,
+      frontiers: activityLocalFrontiers,
     );
-    final next =
-        listed ??
-        ActivityUnreadScope.of(w).revive(
-          window,
-          message,
-          inbox,
-          live: live,
-          view: rowsView == listView ? rowsView : null,
-          serverId: w.server?.id,
-        );
-    if (next == null) return;
-    final key = next.key, frontier = activityFrontier(next.row);
-    if (key != null && frontier != null) {
-      activityLocalFrontiers[key] = frontier;
-    }
+    if (result == null) return;
+    final (:update, :revived) = result;
     setState(() {
-      if (listed == null) {
-        activityUnreadSnapshots.forgetUnreadAgain([next.row]);
-        if (totalCount != null) totalCount = totalCount! + 1;
-      }
-      totalUnreadCount = totalUnreadCount == null
-          ? null
-          : totalUnreadCount! + next.delta;
-      rows = next.window;
+      final count = totalCount, unread = totalUnreadCount;
+      if (revived && count != null) totalCount = count + 1;
+      if (unread != null) totalUnreadCount = unread + update.delta;
+      rows = update.window;
       acceptedActivityItems = ActivityRowWindow.from(acceptedActivityItems)
-          .replaceKey(key, next.row);
+          .replaceKey(update.key, update.row);
     });
   }
 
@@ -4608,7 +4590,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
               open: facets.open,
               undo: undo,
               muteChannel: activityMuteChannel,
-              muted: activityMuted,
+              muted: (row) => isActivityMuted(row, w, _authorityCache),
               toggleRead: (r, unread) =>
                   unawaited(toggleActivityRead(r, scope, unread)),
               key: rowKey,
