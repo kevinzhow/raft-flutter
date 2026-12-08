@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/source_time_formatter.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_flutter/platform/web_billing.dart';
@@ -315,5 +316,17 @@ void main() {
     gate.complete();
     await t.pumpAndSettle();
     expect(find.text('2 saved items'), findsOneWidget);
+  });
+
+  testWidgets('row times follow the app clock (sourceTimeNow)', (t) async {
+    // Rows saved 2026-10-28T01:00Z; the app clock three days earlier.
+    sourceTimeNow = () => DateTime.utc(2026, 10, 25, 1);
+    addTearDown(() => sourceTimeNow = DateTime.now);
+    w.saved = () => {
+      'saved': [_row('a')],
+      'total': 1,
+    };
+    await mount(t);
+    expect(find.text('in 3 days'), findsOneWidget);
   });
 }

@@ -4283,7 +4283,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   String relativeTime(dynamic value) => resourceRelativeTime(
     value is String ? value : null,
-    now: widget.clock?.call(),
+    now: widget.clock?.call() ?? sourceTimeNow(),
     locale: Localizations.localeOf(context).toLanguageTag(),
   );
 
