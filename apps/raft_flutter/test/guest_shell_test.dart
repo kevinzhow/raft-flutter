@@ -31,11 +31,18 @@ Future<RootFixture> _mount(
   required double width,
   String uri = '/s/alpha',
   void Function(RootFixture)? setup,
+  Map<String, Object> preferences = const {},
 }) async {
   final f = RootFixture();
   f.servers[0] = {...f.servers[0], 'role': role};
   setup?.call(f);
-  await f.mount(t, 'light', width, uri: Uri.parse(uri));
+  await f.mount(
+    t,
+    'light',
+    width,
+    uri: Uri.parse(uri),
+    preferences: preferences,
+  );
   await _settle(t, f);
   return f;
 }
@@ -128,6 +135,35 @@ void main() {
       expect(find.byKey(_sidebarSaved), findsOneWidget);
       await f.close(t);
     });
+  });
+
+  // Web layout.sidebar.saved: the sidebar collection's own word, which
+  // differs from the other "Saved" keys in es, pt-br, ru and ko.
+  testWidgets('a guest\'s Saved reads as the sidebar collection', (t) async {
+    const es = {'slock.displayLanguage': 'es'};
+    var f = await _mount(
+      t,
+      role: 'guest',
+      width: 1280,
+      uri: '/s/alpha/channel/ca',
+      preferences: es,
+    );
+    final rail = t.widget<RaftWorkspaceRail>(find.byType(RaftWorkspaceRail));
+    expect(
+      rail.destinations.singleWhere((d) => d.id == 'saved').label,
+      'Guardados',
+    );
+    await f.close(t);
+    f = await _mount(t, role: 'guest', width: 390, preferences: es);
+    await openServerPopover(t, flush: f.flush);
+    expect(
+      find.descendant(
+        of: find.byKey(serverPageKey('saved')),
+        matching: find.text('Guardados'),
+      ),
+      findsOneWidget,
+    );
+    await f.close(t);
   });
 
   // Web MainLayout DefaultRoute: a Guest has no channel list, so with no

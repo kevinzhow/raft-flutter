@@ -2888,6 +2888,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
   List<RaftRailDestination> get railDestinations => workspaceRailDestinations(
     w,
     tr: tr,
+    savedLabel: raftTextKeyed(context, 'Saved', 'layout.sidebar.saved'),
     desktopFrame: showWorkspaceTopBar && RaftTokens.of(context).desktop,
     chatAttention: hasChatAttention,
     activityAttention: hasActivityAttention,
