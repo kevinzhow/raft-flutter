@@ -25,9 +25,9 @@ Widget? channelFooterReplacement(
   final channel = w.channel;
   if (channel == null) return null;
   if (isRaftbenchServiceDm(w)) return const RaftbenchServiceDmNotice();
-  final guest = w.server?.string('role') == 'guest';
   return switch (channelFooterKind(w, now)) {
     null || ChannelFooterKind.composer => null,
+    ChannelFooterKind.none => const SizedBox.shrink(),
     ChannelFooterKind.loungeReadOnly => const RaftChannelReadOnlyComposer(),
     ChannelFooterKind.archived => RaftChannelArchivedFooter(
       message: 'This channel is archived.',
@@ -47,15 +47,9 @@ Widget? channelFooterReplacement(
       linkLabel: onViewBilling == null ? null : 'View billing',
       onLink: onViewBilling,
     ),
-    ChannelFooterKind.guestReadOnly => const RaftChannelBannerFooter(
-      message: 'Guest access is read-only. You can read and follow updates, but you cannot post or react.',
-    ),
     ChannelFooterKind.join => RaftChannelJoinFooter(
       channelName: channel.name,
       onJoin: onJoin,
-      explanation: guest
-          ? 'Joining adds this channel to your sidebar and follows its updates. It does not enable posting or reactions.'
-          : null,
     ),
   };
 }
@@ -84,15 +78,8 @@ Widget? threadFooterReplacement(
 }) {
   final parent = w.messageDomain.threadSourceChannel;
   if (parent == null) return null;
-  final guest = w.server?.string('role') == 'guest';
   final replies = threadParentTakesReplies(parent);
   final joined = replies == true;
-  final guestJoinable = parent.json['guestJoinable'] == true;
-  if (guest && !canBoundGuestPost(parent) && (joined || !guestJoinable)) {
-    return const RaftChannelBannerFooter(
-      message: 'Guest access is read-only. You can read and follow this thread, but you cannot reply or react.',
-    );
-  }
   if (selectionActive) return null;
   if (externalFreezeActive(parent.json, now)) {
     return _externalFrozenFooter(context, w);
@@ -106,13 +93,13 @@ Widget? threadFooterReplacement(
   }
   if (joined) return null;
   if (replies == null) return const RaftChannelReadOnlyComposer();
+  // A Guest replies in its own channel's threads like a member; it never
+  // joins a channel itself, so it gets no Join (Web ThreadPanelComposer).
+  if (isGuest(w)) return const SizedBox.shrink();
   return RaftChannelJoinFooter(
     channelName: parent.name,
-    label: guest ? 'Join channel' : 'Join channel to reply',
+    label: 'Join channel to reply',
     onJoin: onJoin,
-    explanation: guest
-        ? 'Joining follows the parent channel. Guest access remains read-only.'
-        : null,
   );
 }
 
