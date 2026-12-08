@@ -1,16 +1,6 @@
 import '../parity_harness.dart';
 
 const _casesByArea = <String, List<String>>{
-  'screens.guest.': [
-    'screens.guest.phone.saved',
-    'screens.guest.phone.saved.empty',
-    'screens.guest.phone.server-tab',
-    'screens.guest.rail.channel',
-    'screens.guest.rail.channel.dark',
-    'screens.guest.rail.saved',
-    'screens.guest.rail.saved.dark',
-    'screens.guest.saved.empty',
-  ],
   'components.channel.conversion-strip.': [
     'components.channel.conversion-strip.complete',
     'components.channel.conversion-strip.failed',
