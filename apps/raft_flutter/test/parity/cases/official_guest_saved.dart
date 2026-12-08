@@ -97,6 +97,9 @@ WorkspaceController _workspace(ParityContext ctx) {
               ? {...saved, 'saved': const <Object>[], 'hasMore': false}
               : savedAnswer,
         '/channels/saved/count' => {'count': savedAnswer['total']},
+        // The spec's catch-all answers the message load with no `messages`
+        // field; the React capture shows the empty channel ("No messages
+        // yet"), not a loading row, so it is an empty first page here too.
         '/messages/channel/$_boundChannelId' => {
           'messages': const <Object>[],
           'historyLimited': false,
@@ -122,14 +125,10 @@ WorkspaceController _workspace(ParityContext ctx) {
     w.conversationReads.unread = {_boundChannelId: 24};
   }
   w.bindNavigation();
-  // A phone Guest's Home on Web is its channel, under the tab bar
-  // (guestShell.ts isGuestHomePath); Flutter has no such Home and pushes the
-  // channel without the bar, so the server tab case opens from Flutter's
-  // Home, the server root.
+  // A phone Guest's Home is its channel, under the tab bar (guestShell.ts
+  // isGuestHomePath): the server tab case opens from there.
   final location = _onSaved(ctx)
       ? '/s/$slug/saved'
-      : ctx.id == 'screens.guest.phone.server-tab'
-      ? '/s/$slug'
       : '/s/$slug/channel/$_boundChannelId';
   w.navigation.navigate(
     RaftLocation.parse(location),
