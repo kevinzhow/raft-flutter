@@ -1289,7 +1289,7 @@ void main() {
   );
 
   testWidgets(
-    'phone: no drafts bar over the page, Discard all in the sheet instead',
+    'phone: no drafts bar over the page; the status line sends the drafts',
     (tester) async {
       drafts = [
         {
@@ -1321,36 +1321,6 @@ void main() {
       );
       expect(tester.getRect(statusLine).bottom, phone.height);
 
-      await openPhoneComments(tester);
-      final discardAll = find.byKey(
-        const ValueKey('artifact-comments-drafts-discard-all'),
-      );
-      await tester.ensureVisible(discardAll);
-      await tester.pumpAndSettle();
-      // Under the drafts, at the end of their section.
-      expect(
-        tester.getTopLeft(discardAll).dy,
-        greaterThan(
-          tester
-              .getBottomLeft(find.byKey(const ValueKey('discarded-draft')))
-              .dy,
-        ),
-      );
-      await tester.tap(discardAll.hitTestable());
-      await tester.pumpAndSettle();
-      expect(find.text('Discard 1 draft?'), findsOneWidget);
-      expect(client.requests, isNot(contains('DELETE $_drafts')));
-      await tester.tap(find.text('Discard drafts').hitTestable());
-      await tester.pumpAndSettle();
-      expect(
-        client.requests.where((path) => path == 'DELETE $_drafts'),
-        hasLength(1),
-      );
-      expect(find.text('Private draft to discard'), findsNothing);
-      expect(discardAll, findsNothing);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(statusLine, findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },

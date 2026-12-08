@@ -829,22 +829,6 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
               ),
             ],
           )
-        // The phone's sheet: the page has no drafts bar under the status
-        // line (Web ArtifactSurface.tsx:644 `hidden={talkBar}`), so all of
-        // them can be discarded here.
-        else if (_regularSheet)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: RaftSpace.x2),
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: RaftButton(
-                key: const ValueKey('artifact-comments-drafts-discard-all'),
-                label: raftText(context, 'Discard all'),
-                tone: RaftButtonRecipeVariant.ghost,
-                onPressed: review.busy ? null : () => _discard(review, null),
-              ),
-            ),
-          )
         else
           const SizedBox(height: RaftSpace.x4),
       ],
