@@ -1182,7 +1182,14 @@ class _WorkspaceViewState extends State<WorkspaceView>
       bridgeScope = null;
       syncBridgeFlag();
     }
-    if (fromRail && quickSwitcher.railMemory.enter(w, section)) return;
+    // A Guest's Chat always lands on its Home, never on the place remembered
+    // in it (Web surfaces.ts TAB_HOMES.chat alwaysHomeFor "guest").
+    if (fromRail &&
+        (guest && section == 'chat'
+            ? openGuestHome(w, home: guestHomeOf(w))
+            : quickSwitcher.railMemory.enter(w, section))) {
+      return;
+    }
     w.setSection(section);
     if (section == 'search' && searchChannelId != null) {
       w.navigation.navigate(
@@ -1319,7 +1326,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
           }
           w.navigation
             ..mobileTabs = mobileTabIds.toSet()
-            ..guestHome = guestPhoneHome(w);
+            ..guestHome = guestHomeOf(w);
           redirectGuestRoot(this, w);
           return MobileWorkspacePages(
             storageBucket: mobilePageStorage,
@@ -1381,7 +1388,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       // Computers and Activity are tab roots only while the bar has them.
       w.navigation
         ..mobileTabs = mobileTabIds.toSet()
-        ..guestHome = wide ? null : guestPhoneHome(w);
+        ..guestHome = wide ? null : guestHomeOf(w);
       final attentionOwner = activityUnread;
       final attentionScope = attentionOwner.scope;
       final attentionEpoch = attentionOwner.authorityEpoch;
@@ -1451,7 +1458,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
           widget.mobileRoutePage &&
           (location.route == RaftRoute.channel ||
               location.route == RaftRoute.dm);
-      final rootTab = w.navigation.mobileRootTabOf(location);
+      final rootTab = guestHomeCovered(w)
+          ? null
+          : w.navigation.mobileRootTabOf(location);
       // The left rail stands in for the bottom bar on the same tab roots.
       final railShown = railNavigation && rootTab != null && w.server != null;
       final railOnRight = RaftRailSideScope.onRight(
