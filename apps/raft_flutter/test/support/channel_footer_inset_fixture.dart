@@ -12,7 +12,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_services_fixture.dart';
 
-enum FooterState { join, guest, archived, jointLocked }
+enum FooterState {
+  join,
+
+  /// A Guest in the public channel it is bound to (joined).
+  guest,
+
+  /// A Guest looking at a channel it is not in.
+  guestOutside,
+  archived,
+  jointLocked,
+}
 
 class FooterInsetClient extends RaftClient {
   FooterInsetClient(this.state)
@@ -34,7 +44,8 @@ class FooterInsetClient extends RaftClient {
     'serverId': 's',
     'name': 'design',
     'type': state == FooterState.jointLocked ? 'joint' : 'channel',
-    'joined': state != FooterState.join || joined,
+    'joined':
+        !{FooterState.join, FooterState.guestOutside}.contains(state) || joined,
     if (state == FooterState.archived) 'archivedAt': '2026-10-01T00:00:00Z',
     if (state == FooterState.jointLocked) 'jointBillingLocked': true,
   });
@@ -152,7 +163,9 @@ class FooterInsetFixture {
       ..server = RaftRecord({
         'id': 's',
         'name': 'Fixture',
-        'role': state == FooterState.guest ? 'guest' : 'member',
+        'role': {FooterState.guest, FooterState.guestOutside}.contains(state)
+            ? 'guest'
+            : 'member',
       })
       ..channels = [client.row]
       ..channel = client.row

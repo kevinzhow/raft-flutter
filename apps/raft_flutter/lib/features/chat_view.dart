@@ -2750,7 +2750,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     return (footer, grace);
   }
 
-  /// Web ThreadPanel footer chain: guest read-only / joint locked banners and
+  /// Web ThreadPanel footer chain: the joint locked banners and
   /// the "Join channel to reply" CTA replace the composer (null = composer).
   Widget? threadFooterWidget() => threadFooterReplacement(
     context,

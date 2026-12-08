@@ -90,10 +90,6 @@ void main() {
     }
 
     for (final (state, message) in [
-      (
-        FooterState.guest,
-        'Guest access is read-only. You can read and follow updates, but you cannot post or react.',
-      ),
       (FooterState.archived, 'This channel is archived.'),
       (
         FooterState.jointLocked,

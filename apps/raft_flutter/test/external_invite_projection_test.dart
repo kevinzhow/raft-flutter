@@ -30,26 +30,29 @@ void main() {
   );
 
   test(
-    'a bound guest can post while an older public guest stays read-only',
+    'a guest posts in its joined channel of any type and never gets a Join',
     () async {
       final (workspace, _) = await fixture('guest');
       addTearDown(workspace.dispose);
       final now = DateTime(2026, 11, 18);
-      workspace.channel = RaftChannel({
-        'id': 'guest',
-        'type': 'private',
-        'joined': true,
-      });
-      expect(channelFooterKind(workspace, now), ChannelFooterKind.composer);
+      for (final type in ['channel', 'private', 'joint']) {
+        workspace.channel = RaftChannel({
+          'id': 'guest',
+          'type': type,
+          'joined': true,
+        });
+        expect(
+          channelFooterKind(workspace, now),
+          ChannelFooterKind.composer,
+          reason: type,
+        );
+      }
       workspace.channel = RaftChannel({
         'id': 'guest',
         'type': 'channel',
-        'joined': true,
+        'joined': false,
       });
-      expect(
-        channelFooterKind(workspace, now),
-        ChannelFooterKind.guestReadOnly,
-      );
+      expect(channelFooterKind(workspace, now), ChannelFooterKind.none);
     },
   );
 

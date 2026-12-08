@@ -1,12 +1,11 @@
 // Web ChatPanel footer states (components/message/ChatPanel.tsx, the
 // `ConversationPanelFooter` chain): which of composer / archived notice /
-// joint-locked banner / guest read-only banner / Join CTA the channel shows,
+// joint-locked banner / Join CTA the channel shows,
 // and the joint over-limit grace banner above it (the footer widgets live in
 // raft_ui: RaftChannel*Footer, RaftChannelGraceBanner).
 //
 // The read-only quota branch (`isReadOnlyByQuota`) is absent on purpose:
 // shared PLAN_CONFIG maxChannels is -1 for every plan, so Web never reaches it.
-import 'package:raft_client/raft_client.dart';
 
 import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
@@ -17,8 +16,11 @@ enum ChannelFooterKind {
   archived,
   jointLocked,
   externalFrozen,
-  guestReadOnly,
   join,
+
+  /// Nothing in the composer's place: a Guest outside the channel never
+  /// joins one itself, so it gets no Join (Web ChatPanel `!isGuest`).
+  none,
 
   /// An agent's Lounge the viewer may read but not post in (`canPost` false).
   loungeReadOnly,
@@ -63,20 +65,17 @@ ChannelFooterKind? channelFooterKind(WorkspaceController w, DateTime now) {
   if (channel.archived) return ChannelFooterKind.archived;
   if (externalFreezeActive(json, now)) return ChannelFooterKind.externalFrozen;
   if (jointChannelReadOnly(json, now)) return ChannelFooterKind.jointLocked;
-  final guest = w.server?.string('role') == 'guest';
   final implicitlyJoined =
       lounge || const ['dm', 'thread'].contains(channel.type);
   final joined = implicitlyJoined ? true : channel.joined;
-  final guestJoinable = json['guestJoinable'] == true;
-  if (guest && !canBoundGuestPost(channel) && (joined || !guestJoinable)) {
-    return ChannelFooterKind.guestReadOnly;
-  }
   if (joined) return ChannelFooterKind.composer;
-  return ChannelFooterKind.join;
+  // A Guest posts in the one channel it reads, of any type, like a member
+  // (shared canGuestPostToChannel = canGuestReadChannel); it never joins one.
+  return isGuest(w) ? ChannelFooterKind.none : ChannelFooterKind.join;
 }
 
-bool canBoundGuestPost(RaftChannel channel) =>
-    channel.joined && const {'private', 'joint'}.contains(channel.type);
+/// The viewer is a Guest of the current server.
+bool isGuest(WorkspaceController w) => w.server?.string('role') == 'guest';
 
 /// Formats [ends] for the grace banner copy.
 String channelGraceDeadlineLabel(SourceTimeFormatter formatter, String ends) =>

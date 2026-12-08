@@ -54,7 +54,7 @@ void main() {
     expect(w.replies.map((m) => m.id), ['r1']);
   });
 
-  testWidgets('a guest reads the timeline but gets the read-only footer', (
+  testWidgets('a guest reads the timeline and posts in its channel', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 900);
@@ -83,8 +83,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.text('Message m1'), findsOneWidget);
-    // No composer for a guest in a joined channel.
-    expect(find.byType(RaftComposer), findsNothing);
+    // A Guest posts in its joined channel like a member (Web v1.45 ChatPanel;
+    // shared canGuestPostToChannel).
+    expect(find.byType(RaftComposer), findsOneWidget);
+    expect(find.byType(RaftChannelBannerFooter), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });
