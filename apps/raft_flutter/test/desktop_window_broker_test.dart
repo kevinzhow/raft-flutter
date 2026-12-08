@@ -132,7 +132,23 @@ class CountingPeer extends Peer {
   }
 }
 
-Future<(RaftClient, MessageAdapter)> owner() async {
+/// A signed-in client whose socket events are [live]'s, when given.
+class _LiveClient extends RaftClient {
+  _LiveClient(MessageAdapter api, this.live)
+    : super(
+        origin: 'https://coordinator.invalid',
+        sessionStore: MemorySessionStore(),
+        transport: Dio()..httpClientAdapter = api,
+        recoveryBackoff: const [],
+      );
+  final StreamController<RaftEvent> live;
+  @override
+  Stream<RaftEvent> get events => live.stream;
+}
+
+Future<(RaftClient, MessageAdapter)> owner({
+  StreamController<RaftEvent>? live,
+}) async {
   final api = MessageAdapter();
   api.routes['POST /auth/login'] = (_) => {
     'accessToken': 'first',
@@ -142,12 +158,14 @@ Future<(RaftClient, MessageAdapter)> owner() async {
   api.routes['GET /auth/me'] = (_) => {'id': 'human'};
   api.routes['GET /servers'] = (_) => [alpha.json, beta.json];
   api.routes['POST /auth/logout'] = (_) => {'ok': true};
-  final client = RaftClient(
-    origin: 'https://coordinator.invalid',
-    sessionStore: MemorySessionStore(),
-    transport: Dio()..httpClientAdapter = api,
-    recoveryBackoff: const [],
-  );
+  final client = live != null
+      ? _LiveClient(api, live)
+      : RaftClient(
+          origin: 'https://coordinator.invalid',
+          sessionStore: MemorySessionStore(),
+          transport: Dio()..httpClientAdapter = api,
+          recoveryBackoff: const [],
+        );
   await client.login('fixture', 'fixture');
   return (client, api);
 }
