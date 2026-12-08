@@ -3,6 +3,7 @@
 // top-level page (Web guestShell.ts, shellRouteLayout.ts isGuestHomePath,
 // MainLayout DefaultRoute).
 import 'package:flutter/widgets.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 import '../data/raft_location.dart';
 import '../data/raft_navigation_history.dart';
@@ -72,3 +73,42 @@ bool guestHomeCovered(WorkspaceController w) =>
     (ChannelSideCards.open(w).isNotEmpty ||
         ChannelArtifactPlace.of(w).forConversation(w.location.entityId) !=
             null);
+
+/// A Guest's server root (Web MainLayout DefaultRoute): never the channel
+/// list. Blank while it goes on into its channel or before its channel lists
+/// have loaded; with no channel it can read, says so with the way to
+/// Settings (NoConversation.tsx GuestNoChannel, Raft DS EmptyState).
+class GuestRoot extends StatelessWidget {
+  const GuestRoot({super.key, required this.w, required this.onOpenSettings});
+
+  final WorkspaceController w;
+  final VoidCallback onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    if (guestHomeOf(w) != null || !w.channelListsLoaded) {
+      return const SizedBox.expand(key: Key('guest-root-pending'));
+    }
+    return Center(
+      key: const Key('guest-no-channel'),
+      child: SingleChildScrollView(
+        child: RaftEmptyState(
+          glyph: RaftGlyph.message,
+          titleHeading: true,
+          title: raftFormat(
+            context,
+            "You don't have access to any channel in {server}",
+            {'server': w.server?.string('name') ?? ''},
+          ),
+          action: RaftButton(
+            key: const Key('guest-no-channel-settings'),
+            label: raftText(context, 'Open Settings'),
+            uiVariant: RaftButtonVariant.primary,
+            uiSize: RaftButtonSize.md,
+            onPressed: onOpenSettings,
+          ),
+        ),
+      ),
+    );
+  }
+}

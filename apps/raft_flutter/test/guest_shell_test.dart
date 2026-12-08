@@ -22,15 +22,19 @@ const _bar = Key('workspace-mobile-navigation');
 const _back = Key('mobile-detail-back');
 const _sidebarSaved = Key('nav-saved');
 const _railSaved = ValueKey('rail-saved');
+const _noChannel = Key('guest-no-channel');
+const _mobileHome = Key('workspace-mobile-home');
 
 Future<RootFixture> _mount(
   WidgetTester t, {
   required String role,
   required double width,
   String uri = '/s/alpha',
+  void Function(RootFixture)? setup,
 }) async {
   final f = RootFixture();
   f.servers[0] = {...f.servers[0], 'role': role};
+  setup?.call(f);
   await f.mount(t, 'light', width, uri: Uri.parse(uri));
   await _settle(t, f);
   return f;
@@ -126,6 +130,35 @@ void main() {
     });
   });
 
+  // Web MainLayout DefaultRoute: a Guest has no channel list, so with no
+  // channel it can read its server's root says so, with the way to Settings
+  // (NoConversation.tsx GuestNoChannel); a phone keeps the tab bar.
+  for (final width in [1280.0, 390.0]) {
+    testWidgets('a guest with no channel is told so at ${width.toInt()}px', (
+      t,
+    ) async {
+      final f = await _mount(
+        t,
+        role: 'guest',
+        width: width,
+        setup: (f) => f.overrides['GET /channels'] = (_) => [],
+      );
+      expect(_path(t, f), '/s/alpha');
+      expect(find.byKey(_noChannel), findsOneWidget);
+      expect(
+        find.text("You don't have access to any channel in Alpha"),
+        findsOneWidget,
+      );
+      expect(find.byKey(_mobileHome), findsNothing);
+      expect(find.byKey(_sidebarSaved), findsNothing);
+      if (width < 768) expect(find.byKey(_bar), findsOneWidget);
+      await t.tap(find.byKey(const Key('guest-no-channel-settings')));
+      await _settle(t, f);
+      expect(_path(t, f), startsWith('/s/alpha/settings'));
+      await f.close(t);
+    });
+  }
+
   group('phone', () {
     testWidgets('a guest lands in its channel, the Home tab, without Back', (
       t,
@@ -136,6 +169,23 @@ void main() {
       expect(t.widget<RaftMobileNav>(find.byKey(_bar)).selectedId, 'chat');
       expect(find.byKey(_back), findsNothing);
       expect(find.byKey(_sidebarSaved), findsNothing);
+      await f.close(t);
+    });
+
+    // Web shellRouteLayout.ts: a Guest's phone has no channel list page,
+    // not even for the frame before its root goes on into its channel.
+    testWidgets('a guest\'s phone never draws the channel list', (t) async {
+      var listed = false;
+      final f = await _mount(
+        t,
+        role: 'guest',
+        width: 390,
+        setup: (f) =>
+            f.onFrame = () =>
+                listed |= find.byKey(_mobileHome).evaluate().isNotEmpty,
+      );
+      expect(_path(t, f), '/s/alpha/channel/ca');
+      expect(listed, isFalse);
       await f.close(t);
     });
 
