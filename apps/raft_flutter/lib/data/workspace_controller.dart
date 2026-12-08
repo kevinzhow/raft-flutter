@@ -137,7 +137,7 @@ class WorkspaceController extends ChangeNotifier
       mayMarkRead: (id) => _channels.mayMarkRead(id),
       showsMainConversation: (id) =>
           !_presentation.navigation.objectWindow &&
-          bindings.showsMainConversation(id),
+          bindings.ownsMainConversation(id),
       markRead: (id) => markRead(id),
       channelRows: () => [...channels, ...dms],
       messages: (id) => _messages.ledger.messages(id),
