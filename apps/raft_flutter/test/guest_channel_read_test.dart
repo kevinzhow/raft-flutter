@@ -54,7 +54,7 @@ void main() {
     expect(w.replies.map((m) => m.id), ['r1']);
   });
 
-  testWidgets('a guest reads the timeline and posts in its channel', (
+  testWidgets('a guest reads the timeline, posts and reacts in its channel', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 900);
@@ -87,6 +87,14 @@ void main() {
     // shared canGuestPostToChannel).
     expect(find.byType(RaftComposer), findsOneWidget);
     expect(find.byType(RaftChannelBannerFooter), findsNothing);
+    // And reacts there (Web channelDomain.ts canReactInChannel: a channel
+    // it joined, a Guest in its own channel too).
+    expect(
+      tester
+          .widget<RaftMessageTile>(find.byType(RaftMessageTile))
+          .onReactionAdd,
+      isNotNull,
+    );
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });

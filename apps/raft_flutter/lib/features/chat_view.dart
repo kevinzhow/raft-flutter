@@ -1621,13 +1621,14 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       presentationActive &&
       !w.client.restoredOffline &&
       w.client.user != null &&
-      w.server?.string('role') != 'guest' &&
       !w.conversationPaused &&
       w.channel?.archived != true &&
       w.channel?.json['readOnlyReason'] == null &&
       // A read-only task discussion (a historical joint task) takes no
       // reactions either (Web AuthenticatedThreadPanel `canReactToThread`).
       taskDiscussionComposer(widget.threadParentSlot) == null &&
+      // Web canReactInChannel: a DM, a thread, or a channel joined (a Guest
+      // in its own channel too).
       (w.channel?.joined == true ||
           ['dm', 'thread'].contains(w.channel?.type)) &&
       w.can('viewChannel', resource: w.channel);
