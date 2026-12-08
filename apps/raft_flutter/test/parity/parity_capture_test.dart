@@ -50,6 +50,11 @@ void main() {
     File(env['PARITY_MANIFEST'] ?? '$sharedDir/sharedCases.json')
         .readAsStringSync(),
   ) as Map<String, dynamic>;
+  // tool/parity captures the official cases in the Web Playwright projects;
+  // the other drivers set the project scale to each case's own density.
+  final projectDeviceScaleFactor = env['PARITY_MANIFEST'] == null
+      ? officialProjectDeviceScaleFactor
+      : null;
   final fixtures = <String, dynamic>{};
   for (final file in Directory(sharedDir).listSync().whereType<File>()) {
     final name = file.uri.pathSegments.last;
@@ -169,6 +174,7 @@ void main() {
           fixtures: fixtures,
           outputDir: outputDir,
           runInfo: runInfo,
+          projectDeviceScaleFactor: projectDeviceScaleFactor,
         );
         captured[id] = meta;
         // Extension desktop cases render with desktop (pointer) density, like

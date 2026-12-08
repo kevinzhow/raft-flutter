@@ -87,9 +87,6 @@ final _draft = [
 
 ParityCase _composerCase({required double width, required bool desktop}) =>
     ParityCase(
-      // The 1280 viewport declares no pointer, so the React provider keeps
-      // the Playwright project's 3x (its capture metadata: devicePixelRatio 3).
-      referenceDensity: desktop ? 3 : null,
       widgets: const [
         'raft_ui:RaftComposer',
         'raft_ui:RaftComposerQuoteChip',

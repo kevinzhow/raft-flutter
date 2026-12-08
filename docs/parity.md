@@ -465,7 +465,11 @@ provider `source`"). `diff --pairs react__android` and `site` work unmodified.
 
 * Each official case is pumped in a `flutter test` widget test at the case
   viewport (`physicalSize = width x height x density`, `devicePixelRatio =
-  density`, i.e. 390x844 @3x → 1170px wide like React).
+  density`, i.e. 390x844 @3x → 1170px wide like React). The density is the
+  one the React provider draws at (`parityReferenceDensity`, after
+  react-provider.spec.ts `touchContextFor`): `viewport.density` for a case up
+  to 743 wide or one that declares `viewport.pointer`, else the Playwright
+  project's 3x (a 1280-wide density-1 case is captured 3840px wide).
 * Theme follows the React render host: `.elegant` case ids → elegant light,
   everything else → brutal light, via `raftTheme(...)` / `RaftTokens`.
   No official case declares elegant-dark, so dark has 0 official units.
