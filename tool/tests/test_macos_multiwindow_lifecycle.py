@@ -103,7 +103,8 @@ class MacOSMultiwindowLifecycleTests(unittest.TestCase):
                                 'func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {}\n'
                                 'func RegisterRaftChildPlugins(registry: FlutterPluginRegistry) {}\n')
             sources = []
-            for name in ['AppDelegate.swift', 'MainFlutterWindow.swift', 'AttachmentFilesChannel.swift', 'AttachmentFileWriter.swift']:
+            for name in ['AppDelegate.swift', 'MainFlutterWindow.swift', 'DesktopBrowserView.swift',
+                         'AttachmentFilesChannel.swift', 'AttachmentFileWriter.swift']:
                 path = ROOT / 'apps/raft_flutter/macos/Runner' / name
                 if baseline:
                     original = subprocess.run(['git', 'show', f'{baseline}:{path.relative_to(ROOT)}'],
