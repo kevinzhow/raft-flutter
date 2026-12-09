@@ -209,7 +209,8 @@ Future<void> showJointConnectDialog(
     dismissible: false,
     dragDismissible: false,
     guardUnsaved: false,
-    builder: (_) => _JointConnectDialog(workspace, channel, rows, guestEntry),
+    builder: (_) =>
+        _JointConnectDialog(workspace, channel, rows, guestEntry: guestEntry),
   );
   if (result == null || pageIdentity(workspace) != authority) return;
   final created = externalObject(result['createdServer']);
@@ -222,18 +223,88 @@ Future<void> showJointConnectDialog(
   if (created.isNotEmpty) unawaited(workspace.loadServerDirectory());
 }
 
+bool _publicHostCanConnect(
+  WorkspaceController workspace,
+  RaftChannel channel,
+) =>
+    externalInvitable(workspace, channel) &&
+    (channel.type != 'channel' || channel.joined) &&
+    workspace.can('federateChannels', resource: channel) &&
+    !channelConversionUnsettled(
+      workspace.client,
+      workspace.server?.id,
+      channel,
+    );
+
+List<JointConnectRow> publicHostConnectRows(
+  WorkspaceController workspace,
+  RaftChannel channel,
+  List<ExternalJson> servers,
+) {
+  final ids = {
+    for (final row in servers)
+      if (row['canConnectDirectly'] == true && row['needsApproval'] != true)
+        externalString(row['id']),
+  };
+  final connected = {
+    for (final row in externalRows(channel.json['jointServers']))
+      if (row['status'] == 'active') row['serverId'],
+  };
+  return [
+    for (final server in workspace.servers)
+      if (server.id != workspace.server?.id &&
+          const {'owner', 'admin'}.contains(server.string('role')) &&
+          !const {
+            'community',
+            'community-zh',
+          }.contains(server.string('slug')) &&
+          ids.contains(server.id))
+        (
+          server: server,
+          connected: connected.contains(server.id),
+          eligible: !connected.contains(server.id),
+        ),
+  ];
+}
+
+Future<ExternalJson?> showPublicHostConnectDialog(
+  BuildContext context,
+  WorkspaceController workspace,
+  RaftChannel channel,
+  List<ExternalJson> servers,
+) {
+  final rows = publicHostConnectRows(workspace, channel, servers);
+  if (rows.isEmpty) return Future.value();
+  return showRaftForm<ExternalJson>(
+    context,
+    dismissible: false,
+    dragDismissible: false,
+    guardUnsaved: false,
+    builder: (_) => _JointConnectDialog(
+      workspace,
+      channel,
+      rows,
+      publicHostLimits: {
+        for (final row in servers) externalString(row['id']): row,
+      },
+    ),
+  );
+}
+
 class _JointConnectDialog extends StatefulWidget {
   const _JointConnectDialog(
     this.workspace,
     this.channel,
-    this.rows,
-    this.guestEntry,
-  );
+    this.rows, {
+    this.guestEntry = false,
+    this.publicHostLimits,
+  });
 
   final WorkspaceController workspace;
   final RaftChannel channel;
   final List<JointConnectRow> rows;
   final bool guestEntry;
+  final Map<String, ExternalJson>? publicHostLimits;
 
   @override
   State<_JointConnectDialog> createState() => _JointConnectDialogState();
@@ -247,19 +318,31 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
 
   bool get _currentScope =>
       mounted && _authority == pageIdentity(widget.workspace);
-  RaftChannel? get _guestChannel =>
+  RaftChannel? get _currentChannel =>
       _currentMemberConnectChannel(widget.workspace, widget.channel.id);
-  bool get _canConnect =>
-      _currentScope &&
-      (!widget.guestEntry ||
-          _guestChannel != null &&
-              guestMemberConnectAvailable(widget.workspace, _guestChannel!));
+  bool get _publicHost => widget.publicHostLimits != null;
+  bool get _canConnect {
+    if (!_currentScope) return false;
+    if (!widget.guestEntry && !_publicHost) return true;
+    final channel = _currentChannel;
+    if (channel == null) return false;
+    return _publicHost
+        ? _publicHostCanConnect(widget.workspace, channel)
+        : guestMemberConnectAvailable(widget.workspace, channel);
+  }
+
   List<JointConnectRow> get _rows {
-    if (!widget.guestEntry) return widget.rows;
-    final channel = _guestChannel;
-    return !_currentScope || channel == null
-        ? const []
-        : jointConnectRows(widget.workspace, channel);
+    if (!_publicHost && !widget.guestEntry) return widget.rows;
+    final channel = _currentChannel;
+    if (!_currentScope || channel == null) return const [];
+    if (_publicHost) {
+      return publicHostConnectRows(
+        widget.workspace,
+        channel,
+        _limits.values.toList(),
+      );
+    }
+    return jointConnectRows(widget.workspace, channel);
   }
 
   bool _selectable(JointConnectRow row) =>
@@ -287,7 +370,11 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
               .firstOrNull?['serverName'] ??
           widget.workspace.server?.name,
     );
-    unawaited(_loadLimits());
+    if (widget.publicHostLimits case final limits?) {
+      _limits = limits;
+    } else {
+      unawaited(_loadLimits());
+    }
   }
 
   Future<void> _loadLimits() async {
@@ -312,10 +399,10 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
       _lines = const [];
     });
     try {
-      final result = await _api.connectMemberServers(
-        widget.channel.id,
-        selected,
-      );
+      final id = widget.channel.id;
+      final result = _publicHost
+          ? await _api.connectOwn(id, selected, makePrivate: true)
+          : await _api.connectMemberServers(id, selected);
       if (!mounted || !_currentScope) return;
       final connected = externalRows(result['servers']);
       final refused = connected
@@ -334,27 +421,40 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
           _selected.removeAll(_done);
           _lines = [
             for (final row in refused)
-              raftFormat(
-                context,
-                switch (row['code']) {
-                  'already_connected' => '{target} is already connected.',
-                  'server_admin_required' => "You're no longer an owner or admin of {target}, so it wasn't connected.",
-                  'membership_changed' => 'Your membership in {channel} changed while this was open. Check the servers and connect again.',
-                  _ => "{server} wasn't connected",
-                },
-                {
+              if (row['error'] case final String reason
+                  when _publicHost && isDisplayableServerMessage(reason))
+                raftFormat(context, '{target}: {reason}', {
                   'target': _name(row['serverId']),
-                  'server': _name(row['serverId']),
-                  'channel': '#${widget.channel.name}',
-                },
-              ),
+                  'reason': raftText(context, reason),
+                })
+              else
+                raftFormat(
+                  context,
+                  switch (row['code']) {
+                    'already_connected' => '{target} is already connected.',
+                    'server_admin_required' => "You're no longer an owner or admin of {target}, so it wasn't connected.",
+                    'membership_changed' => 'Your membership in {channel} changed while this was open. Check the servers and connect again.',
+                    _ => "{server} wasn't connected",
+                  },
+                  {
+                    'target': _name(row['serverId']),
+                    'server': _name(row['serverId']),
+                    'channel': '#${widget.channel.name}',
+                  },
+                ),
           ];
         });
       }
     } on RaftApiException catch (error) {
       if (!_currentScope) return;
+      if (_publicHost && (error.status == 403 || error.status == 409)) {
+        unawaited(_refresh());
+      }
       setState(() {
-        _closed = error.status == 403 || error.status == 404;
+        _closed =
+            error.status == 403 ||
+            error.status == 404 ||
+            _publicHost && error.code == 'channel_archived';
         _lines = [
           if (error.code == 'guest_has_computer')
             raftFormat(
@@ -368,6 +468,8 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
               "You can't connect servers to {channel} anymore.",
               {'channel': '#${widget.channel.name}'},
             )
+          else if (_publicHost)
+            raftText(context, userErrorText(error))
           else if (widget.guestEntry)
             raftText(context, _guestRequestNotice(error))
           else
@@ -412,7 +514,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
   );
 
   @override
-  Widget build(BuildContext context) => widget.guestEntry
+  Widget build(BuildContext context) => _publicHost || widget.guestEntry
       ? ListenableBuilder(
           listenable: widget.workspace,
           builder: (context, _) => _buildDialog(context),
@@ -441,16 +543,40 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
         },
       );
     }
-    final description = widget.guestEntry
-        ? raftText(
-            context,
-            "You're a guest in this channel, so you can't add members directly. Connect your server to this channel, and the agents and teammates in your server can join.",
-          )
-        : _description(context);
-    final sheet = RaftFormFrame.sheetOf(context);
+    final channel = _currentChannel;
+    final public = channel?.type == 'channel';
+    final locked =
+        _publicHost &&
+        public &&
+        !widget.workspace.can('federateChannels', resource: channel);
     final rows = _rows;
     final selection = _eligibleSelection(rows);
-    final locked = widget.guestEntry && !_canConnect;
+    final description = switch (widget.guestEntry) {
+      true => raftText(
+        context,
+        "You're a guest in this channel, so you can't add members directly. Connect your server to this channel, and the agents and teammates in your server can join.",
+      ),
+      false when _publicHost && channel?.archived == true => raftText(
+        context,
+        'This channel is archived.',
+      ),
+      false when locked => raftFormat(
+        context,
+        '{channel} is public. Ask an owner or admin to make it private first.',
+        {'channel': '#${widget.channel.name}'},
+      ),
+      false when _publicHost && public && channel?.joined == false => raftText(
+        context,
+        'Join this channel first. Inviting people outside the server makes it private, and only its members can do that.',
+      ),
+      false when _publicHost && public && _done.isEmpty => raftFormat(
+        context,
+        '{channel} will become private once connected.',
+        {'channel': '#${widget.channel.name}'},
+      ),
+      _ => _description(context),
+    };
+    final sheet = RaftFormFrame.sheetOf(context);
     return RaftDialog.card(
       key: const ValueKey('member-connect-dialog'),
       title: raftText(context, 'Connect your servers'),
@@ -462,29 +588,39 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
         spacing: RaftSpace.x2,
         children: [
           RaftButton(
-            label: raftText(context, 'Cancel'),
+            label: raftText(
+              context,
+              _done.isNotEmpty
+                  ? 'Close'
+                  : _publicHost
+                  ? 'Back'
+                  : 'Cancel',
+            ),
             tone: RaftButtonRecipeVariant.ghost,
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
           ),
-          RaftButton(
-            label: _busy
-                ? raftText(context, 'Connecting…')
-                : selection.length < 2
-                ? raftText(context, 'Connect')
-                : raftFormat(context, 'Connect {count} servers', {
-                    'count': selection.length,
-                  }),
-            tone: RaftButtonRecipeVariant.accent,
-            onPressed: _canConnect && !_busy && !_closed && selection.isNotEmpty
-                ? _submit
-                : null,
-          ),
+          if (!locked)
+            RaftButton(
+              label: _busy
+                  ? raftText(context, 'Connecting…')
+                  : selection.length < 2
+                  ? raftText(context, 'Connect')
+                  : raftFormat(context, 'Connect {count} servers', {
+                      'count': selection.length,
+                    }),
+              tone: RaftButtonRecipeVariant.accent,
+              onPressed:
+                  _canConnect && !_busy && !_closed && selection.isNotEmpty
+                  ? _submit
+                  : null,
+            ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (sheet && widget.guestEntry) RaftAuthNote(description),
+          if (sheet && (widget.guestEntry || _publicHost))
+            RaftAuthNote(description),
           if (widget.guestEntry) RaftAuthNote(_description(context)),
           for (final line in _lines) RaftErrorBanner(line),
           for (final row in rows) ...[
@@ -505,7 +641,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
                     : "You're an admin",
               ),
               value: selection.contains(row.server.id),
-              onChanged: locked || _busy || _closed || !_selectable(row)
+              onChanged: !_canConnect || _busy || _closed || !_selectable(row)
                   ? null
                   : (value) => setState(() {
                       if (value) {
@@ -515,7 +651,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
                       }
                     }),
             ),
-            if (_limits[row.server.id]?['atLimit'] == true)
+            if (!locked && _limits[row.server.id]?['atLimit'] == true)
               _limits[row.server.id]?['canUpgrade'] == true &&
                       row.server.string('role') == 'owner'
                   ? externalInviteButton(
@@ -563,7 +699,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
                 },
               ),
             ),
-          if (widget.channel.type == 'private')
+          if (!locked && (widget.channel.type == 'private' || _publicHost))
             RaftAuthNote(
               raftFormat(
                 context,

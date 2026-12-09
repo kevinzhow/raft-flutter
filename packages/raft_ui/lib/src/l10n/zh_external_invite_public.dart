@@ -7,4 +7,5 @@ const Map<String, String> zhCatalogExternalInvitePublic = {
       '需要 {servers} 批准，而 {channel} 是公开频道。',
   '{channel} is public. Ask an owner or admin to make it private first.':
       '{channel} 是公开频道。请先让所有者或管理员把它设为私有。',
+  '{target}: {reason}': '{target}：{reason}',
 };

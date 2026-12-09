@@ -9,6 +9,8 @@ import '../data/external_invite_api.dart';
 import '../data/external_invite_review.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
+import 'channel_joint_section_actions.dart'
+    show publicHostConnectRows, showPublicHostConnectDialog;
 import 'external_invite_page_frame.dart';
 import 'icu_message.dart';
 import 'management_support.dart' show pageIdentity;
@@ -90,6 +92,8 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
   bool _busy = false;
   ExternalInviteReview? _preview;
   final _serverSearch = TextEditingController();
+  final _connectFocus = FocusNode();
+  bool _connectOpen = false;
   RaftUnsavedGuardState? _guard;
   Object? _error;
 
@@ -114,6 +118,7 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
     _guard?.unwatch(_draftChanged);
     _emails.dispose();
     _serverSearch.dispose();
+    _connectFocus.dispose();
     super.dispose();
   }
 
@@ -266,6 +271,31 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
     }
   }
 
+  Future<void> _openHostConnect() async {
+    if (_connectOpen || _busy || pageIdentity(widget.workspace) != _scope) {
+      return;
+    }
+    final channel = widget.channel;
+    if (channel == null) return;
+    _connectOpen = true;
+    try {
+      final result = await showPublicHostConnectDialog(
+        context,
+        widget.workspace,
+        channel,
+        _servers,
+      );
+      if (!mounted || pageIdentity(widget.workspace) != _scope) return;
+      if (result == null) {
+        _connectFocus.requestFocus();
+      } else {
+        _complete(result);
+      }
+    } finally {
+      _connectOpen = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final details = widget.details;
@@ -302,6 +332,12 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
     final error = _error;
     final newChannelFlow = widget.createChannel != null;
     final creating = newChannelFlow && _channel == null;
+    final channel = widget.channel;
+    final publicConnectLink =
+        _makePrivate &&
+        !review &&
+        channel != null &&
+        publicHostConnectRows(widget.workspace, channel, _servers).isNotEmpty;
     final card = RaftDialog.card(
       key: ValueKey(
         !newChannelFlow
@@ -320,6 +356,14 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
         spacing: RaftSpace.x2,
         runSpacing: RaftSpace.x2,
         children: [
+          if (publicConnectLink)
+            RaftButton(
+              key: const ValueKey('external-invite-connect-servers'),
+              label: tr('Connect your servers'),
+              focusNode: _connectFocus,
+              tone: RaftButtonRecipeVariant.ghost,
+              onPressed: _busy ? null : _openHostConnect,
+            ),
           RaftButton(
             label: tr(review || creating ? 'Back' : 'Cancel'),
             onPressed: _busy
@@ -409,7 +453,7 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
             ),
             if (typedHint != null)
               Semantics(liveRegion: true, child: RaftAuthNote(typedHint)),
-            if (_servers.isNotEmpty) ...[
+            if (!_makePrivate && _servers.isNotEmpty) ...[
               RaftAuthNote(tr('Connect your servers')),
               RaftTextInput(
                 hintText: tr('Search servers'),
