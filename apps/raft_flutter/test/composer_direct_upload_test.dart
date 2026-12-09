@@ -154,6 +154,83 @@ void main() {
     },
   );
 
+  test(
+    'a refused attachment is uploaded with a fresh session before sending',
+    () async {
+      const newUpload = '33333333-3333-4333-8333-333333333333';
+      const freshAttachment = 'replacement-attachment';
+      const validAttachment = 'unaffected-attachment';
+      const create = 'POST /attachments/upload-sessions';
+      const send = 'POST /v2/messages';
+      client
+        ..on(create, _created)
+        ..on(create, () => {..._created(), 'uploadId': newUpload})
+        ..on('POST $_session/complete', _completed)
+        ..on(
+          'POST /attachments/upload-sessions/$newUpload/complete',
+          () => {
+            ..._completed(),
+            'uploadId': newUpload,
+            'attachment': {
+              'id': freshAttachment,
+              'filename': 'big.txt',
+              'sizeBytes': 8,
+            },
+          },
+        )
+        ..on(
+          'POST /attachments/upload',
+          () => {
+            'attachments': [
+              {'id': validAttachment},
+            ],
+          },
+        )
+        ..on(
+          send,
+          () => throw RaftApiException.response(
+            'Attachment att expired',
+            status: 400,
+            body: {
+              'code': 'attachment_expired',
+              'error': 'Attachment att expired',
+            },
+          ),
+        )
+        ..on(
+          send,
+          () => {'id': 'sent', 'channelId': 'channel', 'content': 'draft'},
+        );
+
+      await w.attachUpload('big.txt', bytes());
+      await w.attachUpload('small.txt', bytes(2));
+      final draft = w.uploads().first;
+      final rejectedRequest = (client.bodies[create] as Map)['clientRequestId'];
+      expect(rejectedRequest, isA<String>());
+      expect(await w.send('draft'), isFalse);
+      expect(w.drafts['channel'], 'draft');
+      expect(draft.id, isNull);
+      expect(draft.error, 'This file needs to be uploaded again.');
+      expect(w.uploads().last.id, validAttachment);
+      expect(await w.send('draft'), isFalse);
+      expect(client.requests.where((request) => request == send), hasLength(1));
+
+      await w.retryUpload(draft);
+      expect(draft.id, freshAttachment);
+      expect(draft.error, isNull);
+      expect(
+        (client.bodies[create] as Map)['clientRequestId'],
+        isNot(rejectedRequest),
+      );
+      expect(puts, hasLength(2));
+      expect(await w.send('draft'), isTrue);
+      expect((client.bodies[send] as Map)['attachmentIds'], [
+        freshAttachment,
+        validAttachment,
+      ]);
+    },
+  );
+
   test('a file under the threshold keeps using the multipart route', () async {
     client.capabilities = {
       ...client.capabilities,
