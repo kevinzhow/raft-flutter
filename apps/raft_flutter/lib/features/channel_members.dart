@@ -180,10 +180,24 @@ class _ChannelMembersState extends State<ChannelMembers> {
   List<Map<String, dynamic>> humans = [], agents = [], externalMembers = [];
   late ChannelCandidateFeed _feed = ChannelCandidateFeed(w, includeSelf: true);
   late ChannelExternalInvites _invites;
-  List<ChannelMemberCandidate> get candidates => [
-    for (final c in _feed.value)
-      if (!_inChannel.contains('${c.kind}:${c.id}')) c,
-  ];
+  List<ChannelMemberCandidate> get candidates {
+    final current = channel;
+    final existing = _inChannel;
+    return [
+      for (final c in _feed.value)
+        if (c.canAddToChannel(current) &&
+            !existing.contains('${c.kind}:${c.id}'))
+          c,
+    ];
+  }
+
+  Set<String> get _blockedGuestKeys {
+    final current = channel;
+    return {
+      for (final c in _feed.value)
+        if (!c.canAddToChannel(current)) 'human:${c.id}',
+    };
+  }
 
   /// Agent rows (presence, profile seed) from the workspace directory.
   Map<String, Map<String, dynamic>> get agentRows => {
@@ -294,7 +308,12 @@ class _ChannelMembersState extends State<ChannelMembers> {
   }
 
   void _directoryChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      final blocked = _blockedGuestKeys;
+      selected.removeAll(blocked);
+      failedChoices.removeAll(blocked);
+    });
   }
 
   StreamSubscription<RaftEvent>? _events;
@@ -442,9 +461,10 @@ class _ChannelMembersState extends State<ChannelMembers> {
 
   Future<void> confirmAdd() async {
     if (adding || selected.isEmpty || !canAdd) return;
+    final choices = selected.difference(_blockedGuestKeys);
+    if (choices.isEmpty) return;
     final epoch = rosterEpoch;
     final id = channel.id;
-    final choices = Set<String>.of(selected);
     bool current() => mounted && rosterEpoch == epoch;
     setState(() {
       adding = true;

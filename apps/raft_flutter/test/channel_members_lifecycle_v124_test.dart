@@ -228,6 +228,66 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets(
+    'the existing-channel picker only offers guests bound to that private channel',
+    (t) async {
+      final (w, api) = (await t.runAsync(() => fixture()))!;
+      addTearDown(w.dispose);
+      addTearDown(w.client.dispose);
+      RaftChannel channel(String type) => RaftChannel({
+        'id': 'c1',
+        'name': 'work',
+        'type': type,
+        'channelCapabilities': {'addChannelMembers': true},
+      });
+      api.routes['GET /servers/s1/members'] = (_) => [
+        {'userId': 'bob', 'name': 'Bob', 'role': 'member'},
+        {
+          'userId': 'same',
+          'name': 'Same room guest',
+          'role': 'guest',
+          'guestChannel': {'id': 'c1'},
+        },
+        {
+          'userId': 'other',
+          'name': 'Other room guest',
+          'role': 'guest',
+          'guestChannel': {'id': 'c2'},
+        },
+        {'userId': 'unknown', 'name': 'Unbound guest', 'role': 'guest'},
+      ];
+      api.routes['GET /channels/c1/members'] = (_) => {
+        'humans': <Object>[],
+        'agents': <Object>[],
+      };
+      Future<void> show(String type) async {
+        final current = channel(type);
+        w.channels = [current];
+        await t.pumpWidget(
+          host(
+            ChannelMembers(controller: w, channel: current, startInAdd: true),
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+
+      try {
+        await show('private');
+        expect(find.text('Bob'), findsOneWidget);
+        expect(find.text('Same room guest'), findsOneWidget);
+        expect(find.text('Other room guest'), findsNothing);
+        expect(find.text('Unbound guest'), findsNothing);
+        await show('joint');
+        expect(find.text('Bob'), findsOneWidget);
+        expect(find.text('Same room guest'), findsNothing);
+        expect(find.text('Other room guest'), findsNothing);
+        expect(find.text('Unbound guest'), findsNothing);
+      } finally {
+        await t.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
+
   testWidgets('new agent names preserve an internal @ exactly as typed', (
     t,
   ) async {
