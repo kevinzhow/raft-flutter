@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/activity_filter_choice.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
@@ -23,14 +24,53 @@ Map<String, dynamic> doneThread({String authoritySeq = '12'}) => {
   },
 };
 
+Map<String, dynamic> _channelDone({
+  bool joint = false,
+  String shown = '13',
+  String frontier = '12',
+  String authority = '12',
+}) => {
+  ...doneThread(authoritySeq: authority),
+  'kind': 'channel',
+  'channelId': 'channel',
+  'channelType': joint ? 'joint' : 'private',
+  'latestActivitySeq': shown,
+  'doneFrontierSeq': frontier,
+};
+
+Map<String, dynamic> _window(Map<String, dynamic> row) => {
+  'items': [row],
+  'totalCount': 1,
+  'totalUnreadCount': row['unreadCount'],
+  'hasMore': false,
+};
+
+class _DoneWorkspace extends Workspace {
+  _DoneWorkspace(super.client);
+
+  Map<String?, Completer<dynamic>>? heldReads;
+
+  @override
+  Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
+    final held = heldReads;
+    if (held != null && path == '/channels/inbox') {
+      inboxRequests++;
+      final scope = query?['scope'] as String?;
+      expect(held.containsKey(scope), isFalse);
+      return (held[scope] = Completer<dynamic>()).future;
+    }
+    return super.query(path, query: query);
+  }
+}
+
 void main() {
   for (final dark in raftThemeMatrix([false, true])) {
     late Client client;
-    late Workspace workspace;
+    late _DoneWorkspace workspace;
     setUp(() {
       client = Client()..user = RaftRecord({'id': 'alice'});
       client.selectServer('s');
-      workspace = Workspace(client)
+      workspace = _DoneWorkspace(client)
         ..row = doneThread()
         ..server = RaftRecord({'id': 's', 'role': 'owner'})
         ..channels = [
@@ -41,10 +81,13 @@ void main() {
       workspace.dispose();
       await client.dispose();
     });
-    Future<dynamic> mount(WidgetTester tester) async {
+    Future<dynamic> mount(WidgetTester tester, {bool withToast = false}) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: raftTheme(dark: dark).copyWith(platform: TargetPlatform.linux),
+          builder: withToast
+              ? (context, child) => RaftToastHost(child: child!)
+              : null,
           home: Scaffold(
             body: ResourceView(
               controller: workspace,
@@ -57,6 +100,129 @@ void main() {
       await tester.pumpAndSettle();
       return tester.state(find.byType(ResourceView));
     }
+
+    for (final (name, joint, shown) in const [
+      ('ordinary', false, '13'),
+      ('unseen activity', false, '14'),
+      ('joint', true, '13'),
+    ]) {
+      testWidgets('Undo expiry handles an updated $name row (dark=$dark)', (
+        tester,
+      ) async {
+        workspace.row = _channelDone(joint: joint);
+        final dynamic state = await mount(tester, withToast: true);
+        await clickActivityDone(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('Marked as done'), findsOneWidget);
+        expect(find.byType(RaftInboxItem), findsNothing);
+        expect(client.posts, isEmpty);
+
+        workspace.row = _channelDone(
+          joint: joint,
+          shown: shown,
+          frontier: '13',
+          authority: shown,
+        );
+        await state.load(keep: true);
+        await tester.pumpAndSettle();
+        final admits = !joint && shown == '13';
+        expect(
+          find.byType(RaftInboxItem),
+          admits ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.text('Marked as done'),
+          admits ? findsOneWidget : findsNothing,
+        );
+        await tester.pump(const Duration(seconds: 8));
+        await tester.pumpAndSettle();
+        if (admits) {
+          expect(client.posts.single.path, '/channels/inbox/done');
+          expect(
+            client.posts.single.data,
+            containsPair('throughActivitySeq', '13'),
+          );
+          client.pending.single.complete({});
+          await tester.pumpAndSettle();
+          expect(client.posts, hasLength(1));
+          expect(find.byType(RaftInboxItem), findsNothing);
+        } else {
+          expect(client.posts, isEmpty);
+        }
+      });
+    }
+
+    testWidgets(
+      'Done holds shown frontier advance before its POST ACK (dark=$dark)',
+      (tester) async {
+        workspace.row = _channelDone();
+        final dynamic state = await mount(tester);
+        await clickActivityDone(tester);
+        await tester.pumpAndSettle();
+        expect(
+          client.posts.single.data,
+          containsPair('throughActivitySeq', '12'),
+        );
+
+        workspace.row = _channelDone(frontier: '13', authority: '13');
+        await state.load(keep: true);
+        await tester.pumpAndSettle();
+        expect(find.byType(RaftInboxItem), findsNothing);
+        expect(client.posts, hasLength(1));
+        workspace.row = _channelDone();
+        client.pending.single.complete({});
+        await tester.pumpAndSettle();
+        expect(client.posts, hasLength(2));
+        expect(
+          client.posts.last.data,
+          containsPair('throughActivitySeq', '13'),
+        );
+        client.pending.last.complete({});
+        await tester.pumpAndSettle();
+        expect(client.posts, hasLength(2));
+      },
+    );
+
+    testWidgets(
+      'Done keeps the caught-up frontier across a lagging sibling read (dark=$dark)',
+      (tester) async {
+        workspace.row = _channelDone();
+        final dynamic state = await mount(tester);
+        state.chooseActivityFilter(ActivityFilterChoice.pinned);
+        addTearDown(
+          () => ActivityFilterPreference.write('s', ActivityFilterChoice.all),
+        );
+        await tester.pumpAndSettle();
+        await clickActivityDone(tester);
+        await tester.pumpAndSettle();
+        expect(
+          client.posts.single.data,
+          containsPair('throughActivitySeq', '12'),
+        );
+
+        final responses = workspace.heldReads = {};
+        client.pending.single.complete({});
+        await tester.pump();
+        expect(responses.keys, unorderedEquals([null, 'pinned']));
+        responses[null]!.complete(
+          _window(_channelDone(frontier: '13', authority: '13')),
+        );
+        await tester.pump();
+        expect(client.posts, hasLength(1));
+        workspace.heldReads = null;
+        responses['pinned']!.complete(_window(_channelDone()));
+        await tester.pumpAndSettle();
+        expect(client.posts, hasLength(2));
+        expect(
+          client.posts.last.data,
+          containsPair('throughActivitySeq', '13'),
+        );
+        expect(find.byType(RaftInboxItem), findsNothing);
+        client.pending.last.complete({});
+        await tester.pumpAndSettle();
+        expect(client.posts, hasLength(2));
+      },
+    );
 
     testWidgets(
       '[Activity Done] ${dark ? 'dark' : 'light'} held pre-intent read cannot restore the row after newer ACK reconciliation',
@@ -261,9 +427,11 @@ void main() {
         workspace.row = {
           ...doneThread(authoritySeq: '13'),
           'doneFrontierSeq': '13',
+          'latestActivitySeq': '1000',
         };
         await state.load();
         await tester.pumpAndSettle();
+        expect(find.byType(RaftInboxItem), findsOneWidget);
         await clickActivityDone(tester);
         await tester.pumpAndSettle();
         final before = workspace.inboxRequests;

@@ -38,19 +38,39 @@ class ActivityDoneState {
     return latest['seq'] as String;
   }
 
+  static bool isJoint(Map row) =>
+      row[row['kind'] == 'thread' ? 'parentChannelType' : 'channelType'] ==
+      'joint';
+
+  static BigInt? caughtUpFrontier(
+    Map row, {
+    required BigInt shown,
+    required BigInt previous,
+  }) {
+    final frontier = canonicalUint64(row['doneFrontierSeq']);
+    final latest = canonicalUint64(row['latestActivitySeq']);
+    return !isJoint(row) &&
+            frontier != null &&
+            frontier > previous &&
+            frontier <= shown &&
+            latest != null &&
+            latest <= shown
+        ? frontier
+        : null;
+  }
+
   int begin(Map row, DateTime now) {
     final id = key(row)!;
     final ticket = _requests[id] = ++_sequence;
     final latest = marker(row);
     _markers.remove(id);
     if (latest != null) {
-      final joint =
-          row[row['kind'] == 'thread' ? 'parentChannelType' : 'channelType'] ==
-          'joint';
       final initialFrontier = canonicalUint64(row['doneFrontierSeq']);
       _markers[id] = _DoneHold(
         BigInt.parse(latest),
-        joint || initialFrontier == null || initialFrontier == BigInt.zero
+        isJoint(row) ||
+                initialFrontier == null ||
+                initialFrontier == BigInt.zero
             ? null
             : canonicalUint64(row['latestActivitySeq']),
         initialFrontier,
@@ -75,7 +95,6 @@ class ActivityDoneState {
   }) async {
     if (!accepts(key, ticket)) return;
     final hold = _markers[key];
-    if (hold != null) hold.catchingUp = true;
     await refresh();
     final frontier = hold?.repeatThrough;
     if (!current() ||
@@ -85,7 +104,7 @@ class ActivityDoneState {
       return;
     }
     hold!.catchingUp = false;
-    await repeat(frontier);
+    await repeat(frontier.toString());
     if (current() && accepts(key, ticket)) await refresh();
   }
 
@@ -317,35 +336,29 @@ class _DoneHold {
 
   BigInt marker;
   final BigInt? displayed, initialFrontier;
-  bool catchingUp = false;
-  String? repeatThrough;
+  bool catchingUp = true;
+  BigInt? repeatThrough;
 
   bool covers(Map row, String? rawMarker) {
     final next = canonicalUint64(rawMarker);
     if (next == null) return false;
-    if (next == marker) return true;
+    // Main and facets reads can finish in either order.
+    if (next <= marker) return true;
     final shown = displayed;
     final startedAt = initialFrontier;
-    final frontier = canonicalUint64(row['doneFrontierSeq']);
-    final latest = canonicalUint64(row['latestActivitySeq']);
-    final joint =
-        row[row['kind'] == 'thread' ? 'parentChannelType' : 'channelType'] ==
-        'joint';
-    if (!catchingUp ||
-        joint ||
-        shown == null ||
-        startedAt == null ||
-        frontier == null ||
-        latest == null ||
-        next < marker ||
-        next > shown ||
-        frontier <= startedAt ||
-        frontier > shown ||
-        latest > shown) {
+    if (!catchingUp || shown == null || startedAt == null || next > shown) {
       return false;
     }
+    final frontier = ActivityDoneState.caughtUpFrontier(
+      row,
+      shown: shown,
+      previous: startedAt,
+    );
+    if (frontier == null) return false;
     marker = next;
-    repeatThrough = frontier.toString();
+    if (repeatThrough == null || frontier > repeatThrough!) {
+      repeatThrough = frontier;
+    }
     return true;
   }
 }
