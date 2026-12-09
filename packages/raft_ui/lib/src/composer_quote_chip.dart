@@ -102,7 +102,7 @@ class RaftComposerQuoteChip extends StatelessWidget {
           : button;
     }
 
-    final chip = TextFieldTapRegion(
+    return TextFieldTapRegion(
       child: LayoutBuilder(
         builder: (context, constraints) {
           final maxWidth = math.min(
@@ -199,7 +199,7 @@ class RaftComposerQuoteChip extends StatelessWidget {
               ),
             ),
           );
-          return Align(
+          final chip = Align(
             alignment: AlignmentDirectional.centerStart,
             widthFactor: 1,
             heightFactor: 1,
@@ -225,40 +225,43 @@ class RaftComposerQuoteChip extends StatelessWidget {
                     builder: (_, state) => frame(state),
                   ),
           );
+          if (!armedForRemoval) return chip;
+
+          const warning = 'Press {key} again to remove';
+          return Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: RaftSpace.x2,
+            runSpacing: RaftSpace.x1,
+            children: [
+              chip,
+              Semantics(
+                container: true,
+                liveRegion: true,
+                excludeSemantics: true,
+                label: raftFormat(context, warning, {'key': 'Backspace'}),
+                child: Text.rich(
+                  TextSpan(
+                    children: raftRichText(
+                      context,
+                      'Press {key} again to remove',
+                      {
+                        'key': (_) =>
+                            const WidgetSpan(child: RaftKbd('Backspace')),
+                      },
+                      values: {'key': '<key>Backspace</key>'},
+                    ),
+                  ),
+                  style: t.scale(
+                    RaftTypeScale.caption,
+                    weight: FontWeight.w500,
+                    color: t.ui.dangerStrong,
+                  ),
+                ),
+              ),
+            ],
+          );
         },
       ),
-    );
-    if (!armedForRemoval) return chip;
-
-    const warning = 'Press {key} again to remove';
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: RaftSpace.x2,
-      runSpacing: RaftSpace.x1,
-      children: [
-        chip,
-        Semantics(
-          container: true,
-          liveRegion: true,
-          excludeSemantics: true,
-          label: raftFormat(context, warning, {'key': 'Backspace'}),
-          child: Text.rich(
-            TextSpan(
-              children: raftRichText(
-                context,
-                'Press {key} again to remove',
-                {'key': (_) => const WidgetSpan(child: RaftKbd('Backspace'))},
-                values: {'key': '<key>Backspace</key>'},
-              ),
-            ),
-            style: t.scale(
-              RaftTypeScale.caption,
-              weight: FontWeight.w500,
-              color: t.ui.dangerStrong,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
