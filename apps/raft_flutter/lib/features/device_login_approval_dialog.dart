@@ -278,6 +278,7 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
           RaftDialogDescription.literal(
             raftFormat(context, 'Signed in as {name}', {'name': name}),
           ),
+        if (done == null && status != null) secondFactorBanner(status),
         if (done == false)
           const RaftDialogDescription(
             'Nothing was given access to your account.',
@@ -288,7 +289,6 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
           )
         else if (done == null && request != null)
           ...reviewDetails(context, request),
-        if (done == null && status != null) secondFactorBanner(status),
         if (done == null && request == null)
           RaftField(
             label: codeLabel,
@@ -336,7 +336,7 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
         label: 'Code',
         labelAction: RaftInteraction.of(context).touch
             ? RaftTextLink(
-                label: 'Enter a different code',
+                label: raftText(context, 'Enter a different code'),
                 onPressed: busy ? null : reset,
               )
             : null,

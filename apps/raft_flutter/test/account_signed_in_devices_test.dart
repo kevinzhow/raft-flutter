@@ -359,7 +359,7 @@ void main() {
 
         await tap(tester, find.text('Pilot'));
         await tap(tester, approve);
-        expect(find.text(refusal), findsOneWidget);
+        expect(find.text(refusal).hitTestable(), findsOneWidget);
         expect(find.textContaining('reload this page'), findsNothing);
         expect(tester.widget<RaftButton>(approve).onPressed, isNull);
 
