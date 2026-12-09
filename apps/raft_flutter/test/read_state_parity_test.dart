@@ -6,6 +6,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/user_activity.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/chat_view.dart';
+import 'package:raft_sync/raft_sync.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,7 +28,10 @@ class _Client extends RaftClient {
   final calls = <String>[];
   Completer<dynamic>? pendingRead;
   bool failRead = false;
+  bool failGapRead = false;
   int serverUnread = 1;
+  Map<String, dynamic>? serverUnreadSummary;
+  Map<String, Object>? detailReadState;
   List<Map<String, dynamic>> pageRows = [message('m', 1)];
   List<Map<String, dynamic>> syncRows = [];
   final channelRows = [
@@ -74,12 +78,23 @@ class _Client extends RaftClient {
     calls.add('GET:$path');
     if (path == '/channels/unread') {
       return {
-        'channels': {'c': serverUnread},
+        'channels': {'c': serverUnreadSummary ?? serverUnread},
       };
     }
-    if (path == '/messages/sync') return syncRows;
+    if (path == '/messages/sync') {
+      if (failGapRead) {
+        throw const RaftApiException('Fixture gap failure', status: 500);
+      }
+      return syncRows;
+    }
     if (path == '/channels/c') {
-      return {'id': 'c', 'serverId': 's', 'name': 'design', 'joined': true};
+      return {
+        'id': 'c',
+        'serverId': 's',
+        'name': 'design',
+        'joined': true,
+        'readState': ?detailReadState,
+      };
     }
     if (path.endsWith('/sidebar-order')) {
       return {'pinned': [], 'customSections': [], 'sectionPlacements': []};
@@ -520,6 +535,145 @@ void main() {
       reason: 'the projection and the arrival answer to one rule',
     );
   });
+
+  for (final (name, hasActivity, liveAfterSummary, readSeq, expected) in [
+    ('keeps the missing served activity', false, false, 1, 2),
+    (
+      'keeps the missing served activity after a newer live row',
+      false,
+      true,
+      1,
+      2,
+    ),
+    ('uses an exact loaded match', true, true, 1, 1),
+    ('accepts a cursor through the missing activity', false, true, 5, 0),
+  ]) {
+    test('loaded read projection $name', () async {
+      final c = _Client();
+      final w = await _mobile(c);
+      addTearDown(() async {
+        w.dispose();
+        await c.stream.close();
+      });
+      await w.selectChannel(w.channels.single);
+      w.conversationReads.setTimelineAtBottom('c', false);
+      if (hasActivity) {
+        c.stream.add(RaftEvent('message:new', _Client.message('m5', 5)));
+      }
+      final own = RaftEvent('message:new', {
+        ..._Client.message('m8', 8),
+        'senderId': 'alice',
+      });
+      if (!liveAfterSummary) {
+        c.stream.add(own);
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      c.serverUnreadSummary = {
+        'unreadCount': 2,
+        'hasMention': true,
+        'readState': {
+          'kind': 'present',
+          'readStateVersion': 2,
+          'maxReadSeq': '1',
+          'latestActivity': {'messageId': 'm5', 'seq': '5'},
+        },
+      };
+      await w.refreshUnread();
+      if (liveAfterSummary) c.stream.add(own);
+      await Future<void>.delayed(Duration.zero);
+      expect(w.conversationReads.unread['c'], 2);
+      expect(w.conversationReads.mentions.contains('c'), isTrue);
+      final loadedIds = w.messageDomain.ledger
+          .messages('c')
+          .map((row) => row['id']);
+      expect(loadedIds, contains('m8'));
+      expect(loadedIds.contains('m5'), hasActivity);
+
+      c.stream.add(
+        RaftEvent('read_state:updated', {
+          'serverId': 's',
+          'scopeId': 'c',
+          'maxReadSeq': readSeq,
+          'readStateVersion': 3,
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(w.conversationReads.unread['c'], expected);
+      expect(w.conversationReads.mentions.contains('c'), expected == 2);
+    });
+  }
+
+  for (final missingProof in [
+    'unknown activity',
+    'legacy count',
+    'live gap',
+    'newer detail',
+  ]) {
+    test('loaded read retains unread across $missingProof', () async {
+      final c = _Client();
+      final w = await _mobile(c);
+      addTearDown(() async {
+        w.dispose();
+        await c.stream.close();
+      });
+      await w.selectChannel(w.channels.single);
+      w.conversationReads.setTimelineAtBottom('c', false);
+      final legacy = missingProof == 'legacy count';
+      final gap = missingProof == 'live gap';
+      final detail = missingProof == 'newer detail';
+      // Observe a server count after the open-time local hold has elapsed.
+      w.conversationReads.queue.forgetSuppression('c');
+      c.serverUnread = 3;
+      if (!legacy) {
+        c.serverUnreadSummary = {
+          'unreadCount': 3,
+          'hasMention': true,
+          'readState': {
+            'kind': 'present',
+            'readStateVersion': 2,
+            'maxReadSeq': '1',
+            if (missingProof != 'unknown activity')
+              'latestActivity': {'messageId': 'm5', 'seq': '5'},
+          },
+        };
+      }
+      await w.refreshUnread();
+      c.failGapRead = gap;
+      final tail = gap ? _Client.message('m5', 5) : _Client.message('m8', 8);
+      c.stream.add(
+        RaftEvent('message:new', {...tail, if (!gap) 'senderId': 'alice'}),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(LiveGapFill.of(w.messageDomain.ledger).owes('c'), gap);
+      expect(w.conversationReads.unread['c'], gap ? 4 : 3);
+      expect(w.conversationReads.mentions.contains('c'), !legacy);
+
+      if (detail) {
+        c.detailReadState = {
+          'kind': 'present',
+          'maxReadSeq': '5',
+          'readStateVersion': 3,
+          'latestActivity': {'messageId': 'm7', 'seq': '7'},
+        };
+        await w.refreshChannel('c');
+      } else {
+        c.stream.add(
+          const RaftEvent('read_state:updated', {
+            'serverId': 's',
+            'scopeId': 'c',
+            'maxReadSeq': 1,
+            'readStateVersion': 3,
+          }),
+        );
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(w.readState.state('s', 'alice', 'c')?['readStateVersion'], 3);
+      expect(w.conversationReads.unread['c'], gap ? 4 : 3);
+      expect(w.conversationReads.mentions.contains('c'), !legacy);
+    });
+  }
 
   test(
     'a read from another device keeps the @ of a notice it did not cover',
