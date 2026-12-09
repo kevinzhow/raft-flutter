@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -57,23 +59,18 @@ class DeviceLoginApprovalDialog extends StatefulWidget {
       _DeviceLoginApprovalDialogState();
 }
 
+enum _Submission { describe, approve, deny, verify }
+
 class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
   final input = TextEditingController();
-  late final Future<List<SecondFactorMethod>?> proof;
   final failure = CauseNotice();
   ManualDeviceLoginRequest? review;
   String? selected;
-  bool busy = false, verified = false;
+  _Submission? submitting;
   bool? approved;
 
+  bool get busy => submitting != null;
   bool get active => mounted && widget.accepts();
-
-  @override
-  void initState() {
-    super.initState();
-    // The status is advisory and does not send or approve a code.
-    proof = deviceLoginProofMethods(widget.client);
-  }
 
   @override
   void dispose() {
@@ -89,17 +86,26 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
       methods: methods,
       description: _proofNotice,
       centered: true,
+      onSignInAgain: () {
+        if (active) unawaited(widget.client.logout());
+      },
       onAnswer: (answer) async {
         if (!active) throw const RaftApiException.staleScope();
-        await widget.client.requestForAccount(
-          'POST',
-          '/auth/second-factor/step-up',
-          data: answer.body,
-          waitOut429: false,
-        );
+        try {
+          await widget.client.requestForAccount(
+            'POST',
+            '/auth/second-factor/step-up',
+            data: answer.body,
+            waitOut429: false,
+          );
+        } catch (error) {
+          if (SecondFactorFailure.of(error).code !=
+              'second_factor_not_enabled') {
+            rethrow;
+          }
+        }
       },
     );
-    if (complete && active) verified = true;
     return active && complete;
   }
 
@@ -107,18 +113,16 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
     final code = manualDeviceCode(input.text);
     if (busy || !active || code == null) return;
     setState(() {
-      busy = true;
+      submitting = _Submission.describe;
       failure.clear();
     });
     try {
-      final methods = verified ? null : await proof;
-      if (!active || (methods != null && !await verify(methods))) return;
       final request = await describeDeviceLogin(widget.client, code);
       if (active) setState(() => review = request);
     } catch (error) {
       if (active) showError(error, "This login couldn't be checked.");
     } finally {
-      if (active) setState(() => busy = false);
+      if (active) setState(() => submitting = null);
     }
   }
 
@@ -132,7 +136,7 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
       return;
     }
     setState(() {
-      busy = true;
+      submitting = approve ? _Submission.approve : _Submission.deny;
       failure.clear();
     });
     Future<void> send() => resolveDeviceLogin(
@@ -145,9 +149,12 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
       try {
         await send();
       } catch (error) {
+        if (!active) return;
         final methods = approve ? stepUpRequiredMethods(error) : null;
         if (methods == null) rethrow;
+        setState(() => submitting = _Submission.verify);
         if (!await verify(methods) || !active) return;
+        setState(() => submitting = _Submission.approve);
         await send();
       }
       if (active) setState(() => approved = approve);
@@ -158,7 +165,7 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
           reason == 'grant_selection_not_allowed') {
         setState(() => selected = null);
       } else {
-        reset();
+        reset(clearCode: false);
       }
       showError(
         error,
@@ -167,7 +174,7 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
             : 'Device login could not be denied.',
       );
     } finally {
-      if (active) setState(() => busy = false);
+      if (active) setState(() => submitting = null);
     }
   }
 
@@ -196,8 +203,8 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
     });
   });
 
-  void reset() => setState(() {
-    input.clear();
+  void reset({bool clearCode = true}) => setState(() {
+    if (clearCode) input.clear();
     selected = null;
     review = null;
     failure.clear();
@@ -209,6 +216,8 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
     final request = review;
     final grant = request?.grant;
     final done = approved;
+    final approving = submitting == _Submission.approve;
+    final denying = submitting == _Submission.deny;
     const codeLabel = 'Device code';
     final status = failure.message;
     return SecondFactorStepDialog(
@@ -245,18 +254,23 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
           secondFactorCommit(
             context,
             key: const ValueKey('device-approval-deny'),
-            label: 'Deny',
+            label: denying ? 'Denying…' : 'Deny',
             onPressed: busy ? null : () => commit(false),
+            busy: denying,
             variant: RaftButtonRecipeVariant.outline,
           ),
-          secondFactorCommit(
-            context,
-            key: const ValueKey('device-approval-confirm'),
-            label: approveLabel(grant),
-            onPressed: busy || (grant != null && selected == null)
-                ? null
-                : () => commit(true),
-          ),
+          if (grant == null || grant.choices.isNotEmpty)
+            secondFactorCommit(
+              context,
+              key: const ValueKey('device-approval-confirm'),
+              label: approving
+                  ? approvalProgressLabel(grant)
+                  : approveLabel(grant),
+              onPressed: busy || (grant != null && selected == null)
+                  ? null
+                  : () => commit(true),
+              busy: approving,
+            ),
         ],
       ],
       children: [
@@ -465,4 +479,10 @@ String approveLabel(DeviceLoginGrant? grant) => switch (grant?.kind) {
   DeviceLoginGrantKind.attach => 'Add to server',
   DeviceLoginGrantKind.migrate => 'Move it over',
   DeviceLoginGrantKind.handover => 'Take it over',
+};
+
+String approvalProgressLabel(DeviceLoginGrant? grant) => switch (grant?.kind) {
+  DeviceLoginGrantKind.agentKey => 'Giving key…',
+  DeviceLoginGrantKind.attach => 'Adding…',
+  _ => 'Approving…',
 };
