@@ -982,7 +982,7 @@ class ConversationReadRepository {
     readPosts[id] = (readPosts[id] ?? 0) + 1;
     final identity = SourceReadAllIdentity.capture(client);
     final seq = RaftMessage(rows.last).seq;
-    final send = (PendingRead read) => _sendRead(id, read);
+    Future<bool> send(PendingRead read) => _sendRead(id, read);
     queue.dropReceipt(id);
     if (marks.contains(id)) {
       // A failed attempt clears the displayed mark. It must still retry
