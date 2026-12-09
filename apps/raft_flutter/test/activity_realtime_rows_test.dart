@@ -8,6 +8,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/source_activity_unread_store.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/activity_card_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'activity_incremental_refresh_test.dart' show shown;
@@ -228,6 +229,110 @@ void main() {
       await f.close(t);
     }
   });
+
+  for (final parentMuted in [false, true]) {
+    testWidgets(
+      'Unread revives a followed topic with parent mute $parentMuted',
+      (t) async {
+        final f = _fixture();
+        SourceActivityUnreadStore.clock = t.binding.clock.now;
+        addTearDown(() => SourceActivityUnreadStore.clock = DateTime.now);
+        final initial = {
+          ...activityRow('thread'),
+          'threadChannelId': _target,
+          'parentChannelId': _other,
+          'parentChannelName': 'Topic parent',
+          'parentChannelType': 'channel',
+          'latestActivityPreview': 'Read this topic',
+        };
+        final requests = <String?>[];
+        var served = [initial];
+        f.overrides['GET /channels'] = (_) => [
+          {
+            'id': _other,
+            'name': 'Topic parent',
+            'type': 'channel',
+            'serverId': 'a',
+            'joined': true,
+            'activityMuted': parentMuted,
+          },
+        ];
+        f.overrides['GET /channels/inbox'] = (request) {
+          requests.add(request.queryParameters['filter'] as String?);
+          return _window(served);
+        };
+        await f.mount(
+          t,
+          'light',
+          1440,
+          uri: Uri.parse('/s/alpha/activity'),
+          preferences: {'raft.activity.filter.a': 'unread'},
+        );
+        void expectTopic(String preview, int unread) {
+          final text = shown(preview).hitTestable();
+          expect(text, findsOneWidget);
+          final card = find.ancestor(
+            of: text,
+            matching: find.byType(ActivityCardRow),
+          );
+          expect(t.widget<ActivityCardRow>(card).row['unreadCount'], unread);
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.byKey(const ValueKey('conversation-card-muted')),
+            ),
+            parentMuted ? findsOneWidget : findsNothing,
+          );
+        }
+
+        try {
+          f.client.event('rooms:joined', null);
+          await f.flush(t);
+          expectTopic('Read this topic', 2);
+
+          served = [];
+          f.client.event('read_state:updated', {
+            'serverId': 'a',
+            'scopeId': _target,
+            'maxReadSeq': 5,
+            'readStateVersion': 2,
+          });
+          await f.flush(t);
+          expectTopic('Read this topic', 0);
+
+          void reply(String seq, String preview) {
+            f.client.event('thread:updated', {
+              'threadChannelId': _target,
+              'parentMessageId': 'parent',
+              'replyCount': int.parse(seq) - 2,
+              'lastReplyAt': '2026-10-10T01:00:02Z',
+              'latestReply': {
+                ..._message(seq, preview),
+                'conversationContext': {
+                  'channelType': 'thread',
+                  'parentChannelId': _other,
+                  'parentMessageId': 'parent',
+                  'parentChannelType': 'channel',
+                },
+              },
+            });
+          }
+
+          requests.clear();
+          reply('6', 'First new topic reply');
+          await f.flush(t);
+          expect(requests, contains('unread'));
+          expectTopic('First new topic reply', 1);
+
+          reply('7', 'Second new topic reply');
+          await f.flush(t);
+          expectTopic('Second new topic reply', 2);
+        } finally {
+          await f.close(t);
+        }
+      },
+    );
+  }
 
   testWidgets('flagged Unread keeps a revived row through a targeted reread', (
     t,
