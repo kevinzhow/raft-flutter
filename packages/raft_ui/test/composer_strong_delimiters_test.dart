@@ -1,0 +1,235 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+const _draft = 'intro 🙂\nstart **粗🙂体** here\nsecond\nthird';
+
+EditableTextState _editor(WidgetTester tester) =>
+    tester.state<EditableTextState>(find.byType(EditableText));
+
+Iterable<TextSpan> _spans(InlineSpan span) sync* {
+  if (span is TextSpan) {
+    yield span;
+    for (final child in span.children ?? const <InlineSpan>[]) {
+      yield* _spans(child);
+    }
+  }
+}
+
+List<double?> _strongAlpha(EditableTextState editor) => [
+  for (final span in _spans(editor.renderEditable.text!))
+    if (span.text == '**') span.style?.color?.a,
+];
+
+Future<void> _expand(
+  WidgetTester tester, {
+  required TargetPlatform platform,
+  required Size size,
+  String draft = _draft,
+  Future<bool> Function()? paste,
+  Future<bool> Function(String)? send,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: raftTheme(platform: platform).copyWith(platform: platform),
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: RaftComposer(
+            initialDraft: draft,
+            onPasteAttachments: paste,
+            onSend: send ?? (_) async => true,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('composer-expand')));
+  await tester.pumpAndSettle();
+  expect(find.byType(EditableText), findsOneWidget);
+  expect(_editor(tester).widget.focusNode.hasFocus, isTrue);
+}
+
+Future<void> _close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets(
+    'expanded pointer editor reveals simple strong delimiters around its selection',
+    (tester) async {
+      final sent = <String>[];
+      var pasteRequests = 0;
+      const clipboard = ' plus **raw**';
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.getData') return {'text': clipboard};
+        if (call.method == 'Clipboard.hasStrings') return {'value': true};
+        return null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+      try {
+        await _expand(
+          tester,
+          platform: TargetPlatform.linux,
+          size: const Size(390, 844),
+          paste: () async {
+            pasteRequests++;
+            return false;
+          },
+          send: (text) async {
+            sent.add(text);
+            return true;
+          },
+        );
+        final editor = _editor(tester);
+        final controller = editor.widget.controller;
+        final first = _draft.indexOf('**');
+        final contentStart = _draft.indexOf('粗');
+        final last = _draft.lastIndexOf('**') + 2;
+
+        Future<void> edit(TextEditingValue value) async {
+          tester.testTextInput.updateEditingValue(value);
+          await tester.pumpAndSettle();
+          expect(controller.value, value);
+          expect(_editor(tester).widget.controller, same(controller));
+          expect(editor.renderEditable.text!.toPlainText(), value.text);
+        }
+
+        const outside = TextEditingValue(
+          text: _draft,
+          selection: TextSelection.collapsed(offset: 0),
+        );
+        await edit(outside);
+        expect(_strongAlpha(editor), [0, 0]);
+        final markerPosition = TextPosition(offset: first + 1);
+        final hiddenCaretRect = editor.renderEditable.getLocalRectForCaret(
+          markerPosition,
+        );
+        final bold = _spans(editor.renderEditable.text!)
+            .singleWhere((span) => span.text == '粗🙂体');
+        expect(bold.style?.fontWeight, FontWeight.w700);
+
+        final inside = outside.copyWith(
+          selection: TextSelection.collapsed(offset: contentStart + 1),
+        );
+        await edit(inside);
+        expect(_strongAlpha(editor), everyElement(greaterThan(0)));
+        expect(
+          editor.renderEditable.getLocalRectForCaret(markerPosition),
+          hiddenCaretRect,
+        );
+        final touching = outside.copyWith(
+          selection: TextSelection(baseOffset: last + 2, extentOffset: last),
+        );
+        await edit(touching);
+        expect(_strongAlpha(editor), everyElement(greaterThan(0)));
+
+        editor.widget.focusNode.unfocus();
+        await tester.pumpAndSettle();
+        expect(controller.value, touching);
+        expect(_strongAlpha(editor), [0, 0]);
+        editor.widget.focusNode.requestFocus();
+        await tester.pumpAndSettle();
+        expect(controller.value, touching);
+        expect(_strongAlpha(editor), everyElement(greaterThan(0)));
+
+        const markedText = 'ちゅう';
+        final marked = inside.copyWith(
+          text: _draft.replaceRange(contentStart, contentStart + 1, markedText),
+          selection: TextSelection.collapsed(
+            offset: contentStart + markedText.length,
+          ),
+          composing: TextRange(
+            start: contentStart,
+            end: contentStart + markedText.length,
+          ),
+        );
+        await edit(marked);
+        final markedSpan = _spans(editor.renderEditable.text!)
+            .singleWhere((span) => span.text == markedText);
+        expect(markedSpan.style?.decoration, TextDecoration.underline);
+        expect(_strongAlpha(editor), isEmpty);
+
+        await edit(marked.copyWith(composing: TextRange.empty));
+        expect(_strongAlpha(editor), everyElement(greaterThan(0)));
+        await edit(
+          marked.copyWith(
+            selection: TextSelection.collapsed(offset: marked.text.length),
+            composing: TextRange.empty,
+          ),
+        );
+        expect(_strongAlpha(editor), [0, 0]);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+        final expected = marked.text + clipboard;
+        expect(pasteRequests, 1);
+        expect(controller.text, expected);
+        expect(editor.renderEditable.text!.toPlainText(), expected);
+        await tester.tap(
+          find.byKey(const ValueKey('composer-submit')).hitTestable(),
+        );
+        await tester.pumpAndSettle();
+        expect(sent, [expected]);
+      } finally {
+        await _close(tester);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets('ambiguous strong delimiters keep their existing visible paint', (
+    tester,
+  ) async {
+    try {
+      await _expand(
+        tester,
+        platform: TargetPlatform.linux,
+        size: const Size(390, 844),
+        draft:
+            r'\**escape** ***nested*** **_nested_** ** spaced**'
+            '\n**plain**',
+      );
+      final editor = _editor(tester);
+      final controller = editor.widget.controller;
+      controller.selection = const TextSelection.collapsed(offset: 0);
+      await tester.pumpAndSettle();
+      final marks = _strongAlpha(editor);
+      expect(marks.length, greaterThan(2));
+      expect(marks.take(marks.length - 2), everyElement(greaterThan(0)));
+      expect(marks.skip(marks.length - 2), [0, 0]);
+    } finally {
+      await _close(tester);
+    }
+  });
+
+  for (final size in [const Size(856, 944), const Size(944, 856)]) {
+    testWidgets(
+      'expanded touch editor retains visible strong delimiters at $size',
+      (tester) async {
+        try {
+          await _expand(tester, platform: TargetPlatform.android, size: size);
+          final editor = _editor(tester);
+          editor.widget.controller.selection = const TextSelection.collapsed(
+            offset: 0,
+          );
+          await tester.pumpAndSettle();
+          expect(_strongAlpha(editor), hasLength(2));
+          expect(_strongAlpha(editor), everyElement(greaterThan(0)));
+        } finally {
+          await _close(tester);
+        }
+      },
+    );
+  }
+}

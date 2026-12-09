@@ -2969,6 +2969,7 @@ class _RaftComposerState extends State<RaftComposer> {
     widget.suggestionsChanged?.addListener(refreshSuggestions);
     plainController = RaftMarkdownEditingController(
       text: raftProgrammaticEditingText(widget.initialDraft),
+      caretSensitiveStrong: true,
     );
     if (widget.structuredQuotes) applyStructuredDraft(widget.initialDraft);
     plainController.addListener(changed);
