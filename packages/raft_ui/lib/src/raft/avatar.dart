@@ -105,14 +105,20 @@ String raftAvatarInitials(String name, {int max = 2}) {
 /// `AvatarFallback` text: `font-sans font-bold leading-none tracking-[-0.01em] text-sticker-ink`.
 class RaftAvatarInitials extends StatelessWidget {
   const RaftAvatarInitials(this.text, {super.key, required this.size})
-    : _server = false;
+    : _server = false,
+      fontSize = null;
 
   /// Server initials use the avatar's foreground against its ink fill.
-  const RaftAvatarInitials.server(this.text, {super.key, required this.size})
-    : _server = true;
+  const RaftAvatarInitials.server(
+    this.text, {
+    super.key,
+    required this.size,
+    this.fontSize,
+  }) : _server = true;
 
   final String text;
   final RaftAvatarSize size;
+  final double? fontSize;
   final bool _server;
 
   @override
@@ -139,7 +145,7 @@ class RaftAvatarInitials extends StatelessWidget {
                     : t.ui.stickerInk,
                 trackingEm: -0.01,
               )
-              .copyWith(fontSize: size.text, height: 1),
+              .copyWith(fontSize: fontSize ?? size.text, height: 1),
         ),
       ),
     );

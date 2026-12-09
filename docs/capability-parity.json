@@ -3864,6 +3864,34 @@
   },
   {
    "kind": "ui",
+   "id": "ui:channel-member-origin-badge",
+   "area": "members-roles",
+   "capability": "Show an external member's server logo or fallback on the avatar in the joint-channel roster and mention picker.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/member/MemberLabelParts.tsx AvatarOriginCorner | packages/web/src/utils/memberOrigin.ts",
+   "gate": "The admitted roster identifies the person as external and supplies or resolves a source server name.",
+   "flutterEntry": "member_origin.dart resolves authoritative origin labels and public logos. The roster and mention picker use the mounted avatar's shared corner alongside their existing presence indicator.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/channel_members.dart",
+     "needle": "serverOrigin: memberSource.badge"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/composer_directory.dart",
+     "needle": "serverOrigin: origin.badge"
+    },
+    {
+     "file": "packages/raft_ui/lib/src/mounted_avatar_recipe.dart",
+     "needle": "avatar-origin-corner"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "ui",
    "id": "ui:channels.settings-guest-access",
    "area": "members-roles",
    "capability": "Visible to visitors switch",

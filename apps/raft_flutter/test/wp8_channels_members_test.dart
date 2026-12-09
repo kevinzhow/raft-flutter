@@ -346,6 +346,7 @@ void main() {
           'name': 'pat',
           'displayName': 'Pat',
           'serverId': 's2',
+          'inViewerServer': true,
           'servers': [
             {'id': 's1', 'name': 'Home', 'slug': 'home'},
             {'id': 's2', 'name': 'Acme Partners', 'slug': 'acme'},
