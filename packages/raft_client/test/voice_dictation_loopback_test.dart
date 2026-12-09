@@ -1,0 +1,665 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_client/system_proxy.dart';
+import 'package:test/test.dart';
+
+import 'support/dictation_loopback_tls.dart';
+
+const _scope = 'ca637c27-17b7-4363-8b55-5129588e474c';
+const _permit = 'disposable fixture & receipt';
+const _accountHeader = 'Bearer disposable-session';
+
+class _Fixtures {
+  _Fixtures(this.api, this.peer);
+
+  final HttpServer api, peer;
+  final permitRequests = <Map<String, dynamic>>[];
+  final reports = <Map<String, dynamic>>[];
+  final controls = <Map<String, dynamic>>[];
+  final pcm = <Uint8List>[];
+  final opened = Completer<void>();
+  final requested = Completer<void>();
+  final beforeReady = Completer<void>();
+  final audioArrived = Completer<void>();
+  final stopArrived = Completer<void>();
+  final closedByClient = Completer<void>();
+  final errors = <Object>[];
+  final sockets = <WebSocket>[];
+  Future<void>? holdPermit;
+  Future<void>? holdReady;
+  var response = 201;
+  var allowInsecurePermit = false;
+  var completeAfterStop = true;
+
+  static Future<_Fixtures> start(SecurityContext tls) async {
+    final fixtures = _Fixtures(
+      await HttpServer.bindSecure(InternetAddress.loopbackIPv4, 0, tls),
+      await HttpServer.bindSecure(InternetAddress.loopbackIPv4, 0, tls),
+    );
+    fixtures.api.listen(fixtures._respond);
+    fixtures.peer.listen(fixtures._open);
+    return fixtures;
+  }
+
+  String get origin => 'https://127.0.0.1:${api.port}';
+
+  Future<void> _respond(HttpRequest request) async {
+    try {
+      expect(request.method, 'POST');
+      final body = jsonDecode(await utf8.decoder.bind(request).join());
+      final reply = request.response;
+      reply.headers.contentType = ContentType.json;
+      if (request.uri.path == '/api/auth/login') {
+        reply.write(
+          jsonEncode({
+            'accessToken': 'disposable-session',
+            'refreshToken': 'disposable-refresh',
+            'user': {'id': 'alice'},
+          }),
+        );
+      } else {
+        expect(request.headers.value('X-Server-Id'), 's1');
+        expect(request.headers.value('Authorization'), _accountHeader);
+        if (request.uri.path == '/api/voice/dictation/permits') {
+          permitRequests.add(Map<String, dynamic>.from(body as Map));
+          if (!requested.isCompleted) requested.complete();
+          await holdPermit;
+          reply.statusCode = response;
+          if (response == 429) {
+            reply.headers.set('Retry-After', '60');
+            reply.write(
+              jsonEncode({
+                'code': 'dictation_rate_limited',
+                'error': 'Retry later.',
+              }),
+            );
+          } else {
+            final scheme = allowInsecurePermit ? 'ws' : 'wss';
+            reply.write(
+              jsonEncode({
+                'permit': _permit,
+                'url':
+                    '$scheme://127.0.0.1:${peer.port}/proxy/stream?arg=a&arg=b',
+                'expiresAt': DateTime.now()
+                    .add(const Duration(minutes: 1))
+                    .toIso8601String(),
+                'sessionId': 'issued-session',
+                'maxDurationSeconds': 30,
+                'quota': {
+                  'usedSeconds': 1,
+                  'limitSeconds': 60,
+                  'remainingSeconds': 59,
+                  'resetsAt': '2026-12-11T00:00:00Z',
+                },
+              }),
+            );
+          }
+        } else {
+          expect(request.uri.path, '/api/voice/dictation/feedback');
+          reports.add(Map<String, dynamic>.from(body as Map));
+          reply.statusCode = 204;
+        }
+      }
+      await reply.close();
+    } catch (error) {
+      errors.add(error);
+      await request.response.close();
+    }
+  }
+
+  void sendText(String text, int stable, {bool refined = false}) {
+    sockets.single.add(
+      jsonEncode({
+        'deck': 'text',
+        'text': text,
+        'stable_len': stable,
+        'refined': refined,
+      }),
+    );
+  }
+
+  Future<void> _open(HttpRequest request) async {
+    try {
+      expect(request.uri.path, '/proxy/stream');
+      expect(request.uri.queryParameters['permit'], _permit);
+      expect(request.uri.queryParametersAll['arg'], ['a', 'b']);
+      expect(request.headers.value('Authorization'), isNull);
+      expect(request.headers.value('X-Server-Id'), isNull);
+      final socket = await WebSocketTransformer.upgrade(request);
+      sockets.add(socket);
+      opened.complete();
+      await for (final value in socket) {
+        if (value is List<int>) {
+          pcm.add(Uint8List.fromList(value));
+          if (!audioArrived.isCompleted) audioArrived.complete();
+          sendText('字🙂', 50);
+          continue;
+        }
+        final frame = Map<String, dynamic>.from(
+          jsonDecode(value as String) as Map,
+        );
+        controls.add(frame);
+        switch (frame['deck']) {
+          case 'start':
+            beforeReady.complete();
+            await holdReady;
+            socket.add('{"deck":"ready"}');
+          case 'stop':
+            stopArrived.complete();
+            if (completeAfterStop) {
+              sendText('字🙂尾', 3, refined: true);
+              socket.add('{"deck":"done"}');
+            }
+          default:
+            fail('unexpected control frame');
+        }
+      }
+    } catch (error) {
+      errors.add(error);
+    } finally {
+      if (!closedByClient.isCompleted) closedByClient.complete();
+    }
+  }
+
+  Future<void> close() async {
+    await Future.wait([
+      for (final socket in sockets) socket.close(),
+      api.close(force: true),
+      peer.close(force: true),
+    ]);
+    expect(errors, isEmpty);
+  }
+}
+
+class _TrustOnlyFixture extends HttpOverrides {
+  _TrustOnlyFixture(this.fixture);
+  final SecurityContext fixture;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(fixture);
+}
+
+void main() {
+  late SecurityContext tls, trust;
+
+  setUpAll(() {
+    final certificate = utf8.encode(dictationTestCertificate);
+    tls = SecurityContext()
+      ..useCertificateChainBytes(certificate)
+      ..usePrivateKeyBytes(utf8.encode(dictationTestKey));
+    trust = SecurityContext(withTrustedRoots: false)
+      ..setTrustedCertificatesBytes(certificate);
+  });
+
+  Future<void> run(Future<void> Function(_Fixtures, RaftClient) body) =>
+      HttpOverrides.runWithHttpOverrides(() async {
+        final fixtures = await _Fixtures.start(tls);
+        addTearDown(fixtures.close);
+        final previous = SystemProxy.instance;
+        final direct = SystemProxy(resolver: const NoSystemProxyResolver())
+          ..configure(const ProxySettings(mode: ProxyMode.direct));
+        SystemProxy.instance = direct;
+        addTearDown(() async {
+          SystemProxy.instance = previous;
+          await direct.dispose();
+        });
+
+        final client = RaftClient(
+          origin: fixtures.origin,
+          sessionStore: MemorySessionStore(),
+        );
+        addTearDown(client.dispose);
+        await client.login('fixture@localhost.invalid', 'test-only');
+        client.selectServer('s1');
+        await body(fixtures, client);
+      }, _TrustOnlyFixture(trust));
+
+  test(
+    'a scoped permit drives typed snapshots and a single drained stop',
+    () => run((wire, client) async {
+      final allowReady = Completer<void>();
+      wire.holdReady = allowReady.future;
+      final pcm = StreamController<Uint8List>();
+      final heard = Completer<void>();
+      var captures = 0;
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () {
+          captures++;
+          return pcm.stream;
+        },
+        mode: RaftDictationMode.hold,
+        channelId: _scope,
+        language: 'JA-jp',
+      );
+      final history = <RaftDictationEvent>[];
+      final complete = session.events.forEach((event) {
+        history.add(event);
+        if (event is RaftDictationSnapshot && !heard.isCompleted)
+          heard.complete();
+      });
+      await wire.beforeReady.future;
+      expect(captures, 1);
+      expect(wire.pcm, isEmpty);
+      expect(wire.permitRequests.single, {
+        'v': 2,
+        'channelId': _scope,
+        'language': 'ja',
+      });
+      allowReady.complete();
+      pcm.add(Uint8List.fromList([1, 0, 255, 255]));
+      await heard.future;
+      final ready = history.first as RaftDictationReady;
+      expect(ready.sessionId, 'issued-session');
+      expect(ready.quota.remainingSeconds, 59);
+      final draft = history[1] as RaftDictationSnapshot;
+      expect(
+        (draft.text, draft.stableLength, draft.refined),
+        ('字🙂', 3, false),
+      );
+      await Future.wait([session.finish(), session.finish(), complete]);
+      expect(await session.completionConfirmed, isTrue);
+      await wire.closedByClient.future;
+      await pcm.close();
+      expect(captures, 1);
+      expect(wire.pcm, [
+        [1, 0, 255, 255],
+      ]);
+      expect(wire.controls, [
+        {'deck': 'start', 'v': 2, 'sample_rate': 16000, 'mode': 'hold'},
+        {'deck': 'stop'},
+      ]);
+      final finalSnapshot = history.last as RaftDictationSnapshot;
+      expect(
+        (finalSnapshot.text, finalSnapshot.stableLength, finalSnapshot.refined),
+        ('字🙂尾', 3, true),
+      );
+    }),
+  );
+
+  test(
+    'capture before ready drains on release before stopping',
+    () => run((wire, client) async {
+      final allowReady = Completer<void>();
+      wire.holdReady = allowReady.future;
+      final pcm = StreamController<Uint8List>.broadcast();
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => pcm.stream,
+        mode: RaftDictationMode.hold,
+      );
+      final events = session.events.toList();
+      await wire.beforeReady.future;
+      final capturedBeforeReady = pcm.hasListener;
+      pcm
+        ..add(Uint8List.fromList([1, 0]))
+        ..add(Uint8List.fromList([2, 0]));
+      await Future<void>.delayed(Duration.zero);
+      expect(wire.pcm, isEmpty);
+
+      final finished = session.finish();
+      allowReady.complete();
+      final history = await events;
+      await finished;
+      await wire.closedByClient.future;
+      await pcm.close();
+
+      expect(wire.controls.map((frame) => frame['deck']), ['start', 'stop']);
+      expect(capturedBeforeReady, isTrue);
+      expect(wire.pcm.expand((chunk) => chunk), [1, 0, 2, 0]);
+      expect((history.last as RaftDictationSnapshot).text, '字🙂尾');
+    }),
+  );
+
+  test(
+    'a deferred gesture starts capture before the permit and settles once',
+    () => run((wire, client) async {
+      final allowReady = Completer<void>();
+      wire.holdReady = allowReady.future;
+      final captureReleased = Completer<void>();
+      final pcm = StreamController<Uint8List>(
+        onCancel: captureReleased.complete,
+      );
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        mode: null,
+        capture: () {
+          expect(wire.permitRequests, isEmpty);
+          return Future.value(pcm.stream);
+        },
+        flushCapture: () async => pcm.add(Uint8List.fromList([3, 0])),
+      );
+      final events = session.events.toList();
+      await wire.opened.future;
+      expect(pcm.hasListener, isTrue);
+      pcm.add(Uint8List.fromList([1, 0, 2, 0]));
+      await Future<void>.delayed(Duration.zero);
+      expect(wire.controls, isEmpty);
+      expect(wire.pcm, isEmpty);
+      session.settleMode(RaftDictationMode.hold);
+      session.settleMode(RaftDictationMode.tap);
+      await wire.beforeReady.future;
+      final finished = session.finish();
+      await captureReleased.future;
+      expect(wire.pcm, isEmpty);
+      allowReady.complete();
+      final history = await events;
+      await finished;
+      await wire.closedByClient.future;
+      await pcm.close();
+      expect(wire.controls, [
+        {'deck': 'start', 'v': 2, 'sample_rate': 16000, 'mode': 'hold'},
+        {'deck': 'stop'},
+      ]);
+      expect(wire.pcm.expand((chunk) => chunk), [1, 0, 2, 0, 3, 0]);
+      expect((history.last as RaftDictationSnapshot).text, '字🙂尾');
+    }),
+  );
+
+  test(
+    'release before the deferred mode resolves uses tap',
+    () => run((wire, client) async {
+      final pcm = StreamController<Uint8List>();
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        mode: null,
+        capture: () => pcm.stream,
+      );
+      final events = session.events.drain<void>();
+      pcm.add(Uint8List.fromList([1, 0]));
+      await wire.opened.future;
+      expect(wire.controls, isEmpty);
+      await Future.wait([session.finish(), events]);
+      await wire.closedByClient.future;
+      await pcm.close();
+      expect(wire.controls.first['mode'], 'tap');
+      expect(wire.controls.map((frame) => frame['deck']), ['start', 'stop']);
+      expect(wire.pcm.expand((chunk) => chunk), [1, 0]);
+    }),
+  );
+
+  for (final cancel in [false, true]) {
+    test(
+      'late capture is released after ${cancel ? 'cancel' : 'release'}',
+      () => run((wire, client) async {
+        final capture = Completer<Stream<Uint8List>>();
+        final stopped = Completer<void>();
+        final pcm = StreamController<Uint8List>(onCancel: stopped.complete);
+        final session = client.startVoiceDictation(
+          currentConversation: () => true,
+          capture: () => capture.future,
+        );
+        final output = session.events.toList();
+        await (cancel ? session.cancel() : session.finish());
+        capture.complete(pcm.stream);
+        await stopped.future;
+        await pcm.close();
+        expect(await output, isEmpty);
+        expect(wire.permitRequests, isEmpty);
+        expect(wire.sockets, isEmpty);
+      }),
+    );
+  }
+
+  test(
+    'cancelling while capture attaches releases its subscription',
+    () => run((wire, client) async {
+      final capture = Completer<Stream<Uint8List>>();
+      late RaftDictationSession session;
+      final pcm = StreamController<Uint8List>(
+        onListen: () => unawaited(session.cancel()),
+      );
+      session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => capture.future,
+      );
+      final output = session.events.toList();
+      capture.complete(pcm.stream);
+      await session.closed;
+      expect(await output, isEmpty);
+      expect(pcm.hasListener, isFalse);
+      await pcm.close();
+      expect(wire.permitRequests, isEmpty);
+    }),
+  );
+
+  test(
+    'early PCM exceeding ten seconds fails closed without a partial send',
+    () => run((wire, client) async {
+      final allowReady = Completer<void>();
+      wire.holdReady = allowReady.future;
+      final captureReleased = Completer<void>();
+      final pcm = StreamController<Uint8List>(
+        onCancel: captureReleased.complete,
+      );
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => pcm.stream,
+      );
+      final output = expectLater(
+        session.events,
+        emitsInOrder([emitsError(isA<RaftApiException>()), emitsDone]),
+      );
+      await wire.beforeReady.future;
+      pcm
+        ..add(Uint8List(320000))
+        ..add(Uint8List(2));
+      await captureReleased.future;
+      allowReady.complete();
+      await Future.wait([output, session.closed, wire.closedByClient.future]);
+      await pcm.close();
+      expect(wire.controls.map((frame) => frame['deck']), ['start']);
+      expect(wire.pcm, isEmpty);
+    }),
+  );
+
+  for (final cancel in [false, true]) {
+    test(
+      'pre-ready PCM is discarded on ${cancel ? 'cancel' : 'scope loss'}',
+      () => run((wire, client) async {
+        final allowReady = Completer<void>();
+        wire.holdReady = allowReady.future;
+        final pcm = StreamController<Uint8List>();
+        var current = true;
+        final session = client.startVoiceDictation(
+          currentConversation: () => current,
+          capture: () => pcm.stream,
+        );
+        final events = session.events.toList();
+        await wire.beforeReady.future;
+        pcm.add(Uint8List.fromList([1, 0]));
+        await Future<void>.delayed(Duration.zero);
+        if (cancel) {
+          unawaited(session.cancel());
+        } else {
+          current = false;
+        }
+        allowReady.complete();
+        expect(await events, isEmpty);
+        await Future.wait([session.closed, wire.closedByClient.future]);
+        await pcm.close();
+        expect(wire.controls.map((frame) => frame['deck']), ['start']);
+        expect(wire.pcm, isEmpty);
+      }),
+    );
+  }
+
+  test(
+    'permit refusal releases capture and reaches the caller once without WSS',
+    () => run((wire, client) async {
+      wire.response = 429;
+      final pcm = StreamController<Uint8List>();
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => pcm.stream,
+      );
+      await expectLater(
+        session.events,
+        emitsInOrder([
+          emitsError(
+            isA<RaftApiException>()
+                .having((e) => e.code, 'code', 'dictation_rate_limited')
+                .having((e) => e.status, 'status', 429),
+          ),
+          emitsDone,
+        ]),
+      );
+      await session.closed;
+      expect(pcm.hasListener, isFalse);
+      await pcm.close();
+      expect(wire.permitRequests, hasLength(1));
+      expect(wire.sockets, isEmpty);
+    }),
+  );
+
+  test(
+    'a stale workspace permit releases capture without dialing',
+    () => run((wire, client) async {
+      final reply = Completer<void>();
+      wire.holdPermit = reply.future;
+      final pcm = StreamController<Uint8List>();
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => pcm.stream,
+      );
+      final output = session.events.toList();
+      await wire.requested.future;
+      client.selectServer('another');
+      reply.complete();
+      expect(await output, isEmpty);
+      await session.closed;
+      expect(pcm.hasListener, isFalse);
+      await pcm.close();
+      expect(wire.sockets, isEmpty);
+    }),
+  );
+
+  test(
+    'after losing the composer, no further PCM or snapshots cross the scope',
+    () => run((wire, client) async {
+      var active = true;
+      final pcm = StreamController<Uint8List>();
+      final ready = Completer<void>();
+      final session = client.startVoiceDictation(
+        currentConversation: () => active,
+        capture: () => pcm.stream,
+      );
+      final complete = session.events.forEach((event) {
+        if (event is RaftDictationReady) {
+          ready.complete();
+        } else {
+          fail('the inactive composer received a snapshot');
+        }
+      });
+      await ready.future;
+      active = false;
+      pcm.add(Uint8List.fromList([1, 2]));
+      wire.sendText('late', 4);
+      await Future.wait([complete, session.closed, wire.closedByClient.future]);
+      await pcm.close();
+      expect(wire.pcm, isEmpty);
+      expect(wire.controls.map((frame) => frame['deck']), ['start']);
+    }),
+  );
+
+  test(
+    'permit URLs without TLS fail closed and release capture',
+    () => run((wire, client) async {
+      wire.allowInsecurePermit = true;
+      final pcm = StreamController<Uint8List>();
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => pcm.stream,
+      );
+      await expectLater(
+        session.events,
+        emitsInOrder([emitsError(isA<RaftApiException>()), emitsDone]),
+      );
+      await session.closed;
+      expect(pcm.hasListener, isFalse);
+      await pcm.close();
+      expect(wire.sockets, isEmpty);
+    }),
+  );
+
+  test(
+    'the issued session accepts transcripts only with explicit sample consent',
+    () => run((wire, client) async {
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => const Stream<Uint8List>.empty(),
+      );
+      await session.events.drain<void>();
+      await session.closed;
+      const sample = (raw: 'raw', refined: 'refined', sent: 'sent');
+      await session.submitBadCaseFeedback(
+        feedbackEnabled: false,
+        consent: true,
+        sample: sample,
+      );
+      await session.submitBadCaseFeedback(
+        feedbackEnabled: true,
+        sample: sample,
+        note: '  user-entered note  ',
+        tags: [RaftDictationFeedbackTag.badRefine],
+      );
+      await session.submitBadCaseFeedback(
+        feedbackEnabled: true,
+        consent: true,
+        sample: sample,
+      );
+      expect(wire.reports, [
+        {
+          'sessionId': 'issued-session',
+          'rating': 'bad',
+          'note': 'user-entered note',
+          'tags': ['bad_refine'],
+        },
+        {
+          'sessionId': 'issued-session',
+          'rating': 'bad',
+          'sample': {
+            'consent': true,
+            'raw': 'raw',
+            'refined': 'refined',
+            'sent': 'sent',
+          },
+        },
+      ]);
+      client.selectServer('another');
+      await expectLater(
+        session.submitBadCaseFeedback(
+          feedbackEnabled: true,
+          consent: true,
+          sample: sample,
+        ),
+        throwsA(
+          isA<RaftApiException>().having((e) => e.staleScope, 'stale', true),
+        ),
+      );
+      expect(wire.reports, hasLength(2));
+    }),
+  );
+
+  test(
+    'a peer that never acknowledges stop cannot retain the session',
+    () => run((wire, client) async {
+      wire.completeAfterStop = false;
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => const Stream<Uint8List>.empty(),
+      );
+      final complete = session.events.drain<void>();
+      await wire.stopArrived.future;
+      await Future.wait([complete, session.closed, wire.closedByClient.future])
+          .timeout(const Duration(seconds: 17));
+      expect(await session.completionConfirmed, isFalse);
+      expect(wire.controls.map((frame) => frame['deck']), ['start', 'stop']);
+    }),
+  );
+}
