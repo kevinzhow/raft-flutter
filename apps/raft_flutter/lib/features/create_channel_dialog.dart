@@ -64,11 +64,19 @@ class ChannelMemberCandidate {
     this.sourceServerLabel,
     this.managedByAppInstallId,
     this.managedByAppName,
+    this.isGuest = false,
+    this.guestChannelId,
   });
   final String kind; // 'agent' | 'human'
   final String id, name;
   final String? displayName, description, avatarUrl, sourceServerLabel;
   final String? managedByAppInstallId, managedByAppName;
+  final bool isGuest;
+  final String? guestChannelId;
+
+  bool canAddToChannel(RaftChannel channel) =>
+      !isGuest || (channel.type != 'joint' && guestChannelId == channel.id);
+
   String get label =>
       (displayName?.trim().isNotEmpty ?? false) ? displayName! : name;
   bool matches(String query) =>
@@ -136,7 +144,7 @@ String channelCreateVisibility(
 /// channelService.ts:493-496) and the create pickers leave guests out.
 ///
 /// Adding someone to a channel that already exists is a different rule
-/// ([channelMemberAddable]), so this one is applied by the create surfaces,
+/// ([ChannelMemberCandidate.canAddToChannel]), so this one is applied by the create surfaces,
 /// not by the shared candidate projection.
 List<ChannelMemberCandidate> channelCreateCandidates(
   List<ChannelMemberCandidate> candidates,
@@ -204,6 +212,11 @@ List<ChannelMemberCandidate> channelMemberCandidatesFrom(
           description: m['description'] as String?,
           sourceServerLabel: (m['serverName'] ?? m['serverSlug']) as String?,
           avatarUrl: m['avatarUrl'] as String?,
+          isGuest: m['role'] == 'guest',
+          guestChannelId: switch (m['guestChannel']) {
+            {'id': final String id} => id,
+            _ => null,
+          },
         ),
 ];
 
