@@ -27,12 +27,17 @@ class _Fixtures {
   final audioArrived = Completer<void>();
   final stopArrived = Completer<void>();
   final closedByClient = Completer<void>();
+  final pendingUpgrade = Completer<void>();
   final errors = <Object>[];
   final sockets = <WebSocket>[];
+  Socket? _parkedUpgrade;
   Future<void>? holdPermit;
   Future<void>? holdReady;
+  DateTime? permitExpiry;
   var response = 201;
   var allowInsecurePermit = false;
+  var parkHandshake = false;
+  var refuseHandshake = false;
   var completeAfterStop = true;
 
   static Future<_Fixtures> start(SecurityContext tls) async {
@@ -46,6 +51,14 @@ class _Fixtures {
   }
 
   String get origin => 'https://127.0.0.1:${api.port}';
+
+  Uri get peerUri => Uri.parse('wss://127.0.0.1:${peer.port}/proxy/stream')
+      .replace(
+        queryParameters: {
+          'arg': ['a', 'b'],
+          'permit': _permit,
+        },
+      );
 
   Future<void> _respond(HttpRequest request) async {
     try {
@@ -84,9 +97,10 @@ class _Fixtures {
                 'permit': _permit,
                 'url':
                     '$scheme://127.0.0.1:${peer.port}/proxy/stream?arg=a&arg=b',
-                'expiresAt': DateTime.now()
-                    .add(const Duration(minutes: 1))
-                    .toIso8601String(),
+                'expiresAt':
+                    (permitExpiry ??
+                            DateTime.now().add(const Duration(minutes: 1)))
+                        .toIso8601String(),
                 'sessionId': 'issued-session',
                 'maxDurationSeconds': 30,
                 'quota': {
@@ -129,6 +143,20 @@ class _Fixtures {
       expect(request.uri.queryParametersAll['arg'], ['a', 'b']);
       expect(request.headers.value('Authorization'), isNull);
       expect(request.headers.value('X-Server-Id'), isNull);
+      if (refuseHandshake) {
+        request.response.statusCode = HttpStatus.forbidden;
+        await request.response.close();
+        return;
+      }
+      if (parkHandshake) {
+        final pending = await request.response.detachSocket(
+          writeHeaders: false,
+        );
+        _parkedUpgrade = pending;
+        pendingUpgrade.complete();
+        await pending.drain<void>();
+        return;
+      }
       final socket = await WebSocketTransformer.upgrade(request);
       sockets.add(socket);
       opened.complete();
@@ -166,6 +194,7 @@ class _Fixtures {
   }
 
   Future<void> close() async {
+    _parkedUpgrade?.destroy();
     await Future.wait([
       for (final socket in sockets) socket.close(),
       api.close(force: true),
@@ -657,6 +686,59 @@ void main() {
         ),
       );
       expect(wire.reports, hasLength(2));
+    }),
+  );
+
+  test(
+    'a cancel closes the peer connection during an unfinished upgrade',
+    () => run((wire, client) async {
+      wire.parkHandshake = true;
+      final pcm = StreamController<Uint8List>();
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => pcm.stream,
+      );
+      final eventsClosed = session.events.drain<void>();
+      await wire.pendingUpgrade.future.timeout(const Duration(seconds: 3));
+      await session.cancel();
+      await eventsClosed;
+      await pcm.close();
+      await wire.closedByClient.future.timeout(const Duration(seconds: 2));
+      expect(await session.completionConfirmed, isFalse);
+      expect(wire.controls, isEmpty);
+    }),
+  );
+
+  test(
+    'an upgrade refusal reports a safe connector error',
+    () => run((wire, _) async {
+      wire.refuseHandshake = true;
+      await expectLater(
+        proxiedWebSocketConnector(wire.peerUri),
+        throwsA(
+          isA<Exception>().having(
+            (error) =>
+                error.toString().contains('WebSocket handshake failed.') &&
+                !error.toString().contains('permit='),
+            'safe diagnostic',
+            isTrue,
+          ),
+        ),
+      );
+    }),
+  );
+
+  test(
+    'the service can accept a permit despite a faster device clock',
+    () => run((wire, client) async {
+      wire.permitExpiry = DateTime.now().subtract(const Duration(seconds: 2));
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => const Stream<Uint8List>.empty(),
+      );
+      await session.events.drain<void>();
+      expect(await session.completionConfirmed, isTrue);
+      expect(wire.controls.map((frame) => frame['deck']), ['start', 'stop']);
     }),
   );
 
