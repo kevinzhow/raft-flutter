@@ -92,5 +92,8 @@ MemberOrigin memberOrigin(
   );
 }
 
-String? _nonempty(Iterable<Object?> values) =>
-    values.whereType<String>().where((value) => value.isNotEmpty).firstOrNull;
+String? _nonempty(Iterable<Object?> values) => values
+    .whereType<String>()
+    .map((value) => value.trim())
+    .where((value) => value.isNotEmpty)
+    .firstOrNull;

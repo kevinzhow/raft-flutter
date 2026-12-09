@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/channel_members.dart';
 import 'package:raft_flutter/features/composer_directory.dart';
+import 'package:raft_flutter/features/member_origin.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'support/joint_channel_fixture.dart' show fixture;
@@ -58,6 +59,87 @@ Widget _app(Widget body, TargetPlatform platform) => MaterialApp(
 );
 
 void main() {
+  test('a whitespace name falls back to the visible server slug', () {
+    final origin = memberOrigin(
+      {
+        ..._remote,
+        'servers': [
+          {'id': 's2', 'name': '  ', 'slug': 'acme-slug'},
+          {'id': 's3', 'name': '  '},
+        ],
+      },
+      's1',
+      channel: _channel(),
+      apiOrigin: 'https://example.invalid',
+      joinedServers: const [],
+    );
+
+    expect(origin.badge?.name, 'acme-slug');
+    expect(origin.servers, ['acme-slug', 'Beta']);
+  });
+
+  testWidgets('an open roster refreshes the joined server logo in place', (
+    tester,
+  ) async {
+    final (workspace, api) = (await tester.runAsync(fixture))!;
+    addTearDown(workspace.dispose);
+    final channel = _channel();
+    workspace.channels = [channel];
+    workspace.servers = [
+      workspace.server!,
+      RaftRecord({'id': 's4'}),
+    ];
+    api.routes[_rosterPath] = (_) => {
+      'humans': [
+        {
+          ..._remote,
+          'serverId': 's4',
+          'servers': [
+            {'id': 's4', 'name': 'Delta'},
+          ],
+        },
+      ],
+      'agents': [],
+    };
+
+    await tester.pumpWidget(
+      _app(
+        ChannelMembers(controller: workspace, channel: channel, page: true),
+        TargetPlatform.linux,
+      ),
+    );
+    try {
+      await tester.pumpAndSettle();
+      String? logo() => tester
+          .widget<RaftAvatarContent>(
+            find.descendant(
+              of: find.byKey(_originKey),
+              matching: find.byType(RaftAvatarContent),
+            ),
+          )
+          .uploadedUrl;
+      final reads = api.calls.where(
+        (call) => call.path == '/channels/c1/members',
+      );
+      expect(logo(), isNull);
+      final countBefore = reads.length;
+
+      workspace.applyServerAvatar('s4', _joinedLogo);
+      await tester.pumpAndSettle();
+      expect(logo(), 'https://example.invalid$_joinedLogo');
+      expect(reads, hasLength(countBefore));
+
+      workspace.applyServerAvatar('s4', null);
+      await tester.pumpAndSettle();
+      expect(logo(), isNull);
+      expect(find.text('Delta'), findsOneWidget);
+      expect(reads, hasLength(countBefore));
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    }
+  });
+
   for (final (size, platform) in [
     (const Size(856, 944), TargetPlatform.android),
     (const Size(944, 856), TargetPlatform.android),

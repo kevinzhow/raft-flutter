@@ -101,6 +101,7 @@ class _AvatarOriginCorner extends StatelessWidget {
     final logo = origin.avatarUrl;
     final extent = (faceExtent * .42).clamp(logo == null ? 7.0 : 10.0, 19.0);
     final dot = round && logo == null;
+    final initial = raftAvatarInitials(origin.name, max: 1);
     return ExcludeSemantics(
       child: RaftTooltip(
         key: const ValueKey('avatar-origin-corner'),
@@ -134,7 +135,7 @@ class _AvatarOriginCorner extends StatelessWidget {
                   kind: RaftAvatarContentKind.server,
                   uploadedUrl: logo,
                   fallback: RaftAvatarInitials.server(
-                    raftAvatarInitials(origin.name, max: 1),
+                    initial.isEmpty ? 'S' : initial,
                     size: RaftAvatarSize.nearest(extent),
                     fontSize: RaftMountedAvatarRecipe.originInitialSize(
                       faceExtent,

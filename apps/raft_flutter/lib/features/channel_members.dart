@@ -180,6 +180,7 @@ class _ChannelMembersState extends State<ChannelMembers> {
   List<Map<String, dynamic>> humans = [], agents = [], externalMembers = [];
   late ChannelCandidateFeed _feed = ChannelCandidateFeed(w, includeSelf: true);
   late ChannelExternalInvites _invites;
+  late List<RaftRecord> _originServers;
   List<ChannelMemberCandidate> get candidates => [
     for (final c in _feed.value)
       if (!_inChannel.contains('${c.kind}:${c.id}')) c,
@@ -237,6 +238,8 @@ class _ChannelMembersState extends State<ChannelMembers> {
     _invites = ChannelExternalInvites(w, widget.channel)
       ..addListener(_directoryChanged);
     w.services.entityDirectory.addListener(_directoryChanged);
+    _originServers = w.servers;
+    w.addListener(_originServersChanged);
     // Source useChannelMembers: a member change in this channel re-reads the
     // roster in place, so a newly joined agent appears while the view is open.
     _events = w.client.events.listen(_event);
@@ -248,6 +251,7 @@ class _ChannelMembersState extends State<ChannelMembers> {
   void didUpdateWidget(covariant ChannelMembers oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_originServersChanged);
       _feed.removeListener(_directoryChanged);
       _feed.dispose();
       oldWidget.controller.services.entityDirectory.removeListener(
@@ -259,6 +263,8 @@ class _ChannelMembersState extends State<ChannelMembers> {
       _feed = ChannelCandidateFeed(w, includeSelf: true)
         ..addListener(_directoryChanged);
       w.services.entityDirectory.addListener(_directoryChanged);
+      _originServers = w.servers;
+      w.addListener(_originServersChanged);
       ChannelRosterInvalidations.of(w.client).addListener(_rosterInvalidated);
       _events = w.client.events.listen(_event);
     }
@@ -297,6 +303,13 @@ class _ChannelMembersState extends State<ChannelMembers> {
     if (mounted) setState(() {});
   }
 
+  void _originServersChanged() {
+    final next = w.servers;
+    if (identical(_originServers, next)) return;
+    _originServers = next;
+    _directoryChanged();
+  }
+
   StreamSubscription<RaftEvent>? _events;
   Timer? _reload;
 
@@ -320,6 +333,7 @@ class _ChannelMembersState extends State<ChannelMembers> {
     _feed.dispose();
     _invites.dispose();
     w.services.entityDirectory.removeListener(_directoryChanged);
+    w.removeListener(_originServersChanged);
     search.dispose();
     super.dispose();
   }
@@ -676,10 +690,10 @@ class _ChannelMembersState extends State<ChannelMembers> {
       final memberSource = channel.type == 'joint'
           ? memberOrigin(
               m,
-              channel.json['serverId'] as String?,
+              channel.json['serverId'] as String? ?? w.server?.id,
               channel: channel,
               apiOrigin: w.client.origin,
-              joinedServers: w.servers,
+              joinedServers: _originServers,
             )
           : localMemberOrigin;
       if (kind == 'agent') {
