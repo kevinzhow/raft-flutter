@@ -298,6 +298,8 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
       for (final other in widget.methods)
         if (other != current) other,
     ];
+    final showsMethodLinks =
+        others.isNotEmpty || canVerifyInBrowser && browser == null;
     return RaftFormDialog(
       // Web `AnswerField key={method}` and `reset()` on a switch: the other
       // way starts empty, without the last failure.
@@ -327,11 +329,13 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
                 "This browser can't use passkeys. Use another way, or open Raft in a browser that has your passkey.",
               ),
             ),
-          if (browserFailure.message case final failure?)
+          if (browserFailure.message case final failure?) ...[
             RaftBanner(
               status: RaftBannerRecipeStatus.warning,
               description: failure,
             ),
+            if (showsMethodLinks) const SizedBox(height: RaftSpace.x3),
+          ],
           if (browser != null)
             RaftDialogDescription(
               raftText(
@@ -339,7 +343,7 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
                 'Finish verifying in your browser, then return to Raft.',
               ),
             ),
-          if (others.isNotEmpty || canVerifyInBrowser && browser == null)
+          if (showsMethodLinks)
             Wrap(
               // Web `flex flex-wrap gap-x-4 gap-y-1`.
               spacing: RaftSpace.x4,
