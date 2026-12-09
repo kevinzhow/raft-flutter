@@ -300,17 +300,26 @@ void main() {
       ) async {
         final f = await _mount(t, role: 'guest', width: 390);
         expect(find.byKey(_bar), findsOneWidget);
+        expect(find.byKey(_back), findsNothing);
         open(f.workspace(t));
         await _settle(t, f);
         expect(find.byKey(layer), findsOneWidget);
         expect(find.byKey(_bar), findsNothing);
-        // Closing the pane itself restores the bar without waiting on an
-        // unrelated workspace notification.
+        expect(find.byKey(_back), findsOneWidget);
+        await t.tap(find.byKey(_back));
+        await t.pump();
+        expect(find.byKey(layer), findsNothing);
+        expect(_path(t, f), '/s/alpha/channel/ca');
+        expect(find.byKey(_bar), findsOneWidget);
+        expect(find.byKey(_back), findsNothing);
+        open(f.workspace(t));
+        await t.pump();
+        expect(find.byKey(layer), findsOneWidget);
+        expect(find.byKey(_bar), findsNothing);
         close(f.workspace(t));
         await t.pump();
         expect(find.byKey(layer), findsNothing);
         expect(find.byKey(_bar), findsOneWidget);
-        // Opening again and closing via system Back also restores Home.
         open(f.workspace(t));
         await t.pump();
         expect(find.byKey(layer), findsOneWidget);

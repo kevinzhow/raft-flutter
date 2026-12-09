@@ -3307,10 +3307,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
 
   /// A narrow conversation's Back. An object window has none (Web ChatPanel
   /// `onMobileBack={inWindow ? undefined : ...}`): its place is all it
-  /// shows, nor a Guest's Home channel, a tab root. Only a selection there
-  /// still has its Exit Selection.
+  /// shows, nor a Guest's Home channel while uncovered (a tab root). A
+  /// covering Tasks/Files/Artifact pane over Guest Home, or active selection,
+  /// shows Back so phones have a visible exit.
   VoidCallback? get mobileDetailBack =>
-      objectWindow == null && w.navigation.mobileRootTab == null ||
+      objectWindow == null &&
+              (w.navigation.mobileRootTab == null || guestHomeCovered(w)) ||
           mainSelection.active
       ? dismissPanel
       : null;
