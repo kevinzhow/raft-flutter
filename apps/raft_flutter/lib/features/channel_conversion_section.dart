@@ -426,12 +426,22 @@ class _ConversionSectionState
     } catch (e) {
       if (!same(source) || store.pending?.token != observation.token) return;
       if (e is RaftApiException && e.details['conversionJob'] is Map) {
-        snapshot = ChannelConversionSnapshot.from({
+        final receipt = ChannelConversionSnapshot.from({
           'conversionJob': e.details['conversionJob'],
         });
-        await store.finish(observation);
-        if (!same(source)) return;
-        error = conversionError(e);
+        if (receipt.job['id'] != jobId) {
+          showWarning();
+        } else {
+          final row = currentChannel!;
+          revision++;
+          w.putSharedChannelRow(
+            RaftChannel({...row.json, 'conversionState': receipt.toJson()}),
+          );
+          await store.finish(observation);
+          if (!same(source)) return;
+          snapshot = receipt;
+          error = conversionError(e);
+        }
       } else if (e is RaftApiException &&
           [400, 401, 403, 404, 409].contains(e.status)) {
         await store.finish(observation);
