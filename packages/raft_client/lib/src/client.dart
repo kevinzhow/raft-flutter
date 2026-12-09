@@ -633,8 +633,12 @@ class RaftClient {
   RaftRecord? _user;
   RaftRecord? get user => _user;
   set user(RaftRecord? next) {
-    if (_user?.id != next?.id) _getCache.clear();
+    final principalChanged = _user?.id != next?.id;
     _user = next;
+    if (principalChanged) {
+      _getCache.clear();
+      _cancelDictationSessions();
+    }
   }
 
   /// Server v1.24 enterprise SSO enforcement: a Server that requires its
@@ -668,16 +672,34 @@ class RaftClient {
   String? _serverId;
   String? get serverId => _serverId;
   set serverId(String? next) {
-    if (next != _serverId) _getCache.clear();
+    if (next == _serverId) return;
     _serverId = next;
+    _getCache.clear();
+    _cancelDictationSessions();
   }
 
-  int _generation = 0;
+  int _workspaceEpoch = 0;
+  int get _generation => _workspaceEpoch;
+  set _generation(int next) {
+    _workspaceEpoch = next;
+    _cancelDictationSessions();
+  }
+
   int _authenticationEpoch = 0;
   int get _authenticationGeneration => _authenticationEpoch;
   set _authenticationGeneration(int next) {
     _getCache.clear();
     _authenticationEpoch = next;
+    _cancelDictationSessions();
+  }
+
+  final _dictationSessions = <RaftDictationSession>{};
+
+  void _cancelDictationSessions() {
+    if (_dictationSessions.isEmpty) return;
+    for (final session in _dictationSessions.toList()) {
+      unawaited(session.cancel());
+    }
   }
 
   int get generation => _generation;
@@ -3250,6 +3272,9 @@ class RaftClient {
 
   Future<void> _dispose() async {
     _closed = true;
+    final dictationClosed = _dictationSessions.isEmpty
+        ? null
+        : Future.wait(_dictationSessions.map((session) => session.closed));
     unawaited(_sharedSubscription?.cancel());
     _generation++;
     _authenticationGeneration++;
@@ -3262,5 +3287,6 @@ class RaftClient {
     http.close(force: true);
     if (_persisting > 0) await _persistence.catchError((Object _) {});
     await _events.close();
+    if (dictationClosed != null) await dictationClosed;
   }
 }
