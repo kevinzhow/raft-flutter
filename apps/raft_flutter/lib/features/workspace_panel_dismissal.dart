@@ -139,9 +139,9 @@ extension _WorkspacePanelDismissal on _WorkspaceViewState {
       switch (section) {
         case ChannelSideSection.tasks:
         case ChannelSideSection.files:
+        case ChannelSideSection.context:
           continue;
         case ChannelSideSection.profile:
-        case ChannelSideSection.context:
         case ChannelSideSection.thread:
         case ChannelSideSection.details:
         case ChannelSideSection.artifact:

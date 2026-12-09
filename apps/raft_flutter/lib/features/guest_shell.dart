@@ -10,6 +10,7 @@ import '../data/channel_access_loss.dart';
 import '../data/raft_location.dart';
 import '../data/raft_navigation_history.dart';
 import '../data/workspace_controller.dart';
+import 'agent_context_view_store.dart';
 import 'agent_lounge.dart' show isLoungeChannel;
 import 'channel_artifact_place.dart';
 import 'channel_side_cards.dart';
@@ -166,15 +167,18 @@ bool guestHomeCovered(WorkspaceController w) {
       w.location.route == RaftRoute.channel &&
       w.location.entityId == home.entityId &&
       (ChannelSideCards.open(w).isNotEmpty ||
-          ChannelArtifactPlace.of(w).forConversation(home.entityId) != null);
+          ChannelArtifactPlace.of(w).forConversation(home.entityId) != null ||
+          AgentContextViewStore.of(w).open != null);
 }
 
 class _GuestHomeCoverChanges extends ChangeNotifier {
   _GuestHomeCoverChanges._(this._w)
     : _side = ChannelSideStore.of(_w),
-      _artifacts = ChannelArtifactPlace.of(_w) {
+      _artifacts = ChannelArtifactPlace.of(_w),
+      _contextView = AgentContextViewStore.of(_w) {
     _side.addListener(_changed);
     _artifacts.addListener(_changed);
+    _contextView.addListener(_changed);
     _w.services.disposeWithSession(dispose);
   }
 
@@ -186,6 +190,7 @@ class _GuestHomeCoverChanges extends ChangeNotifier {
   final WorkspaceController _w;
   final ChannelSideStore _side;
   final ChannelArtifactPlace _artifacts;
+  final AgentContextViewStore _contextView;
 
   void _changed() {
     if (_w.navigation.guestHome != null) notifyListeners();
@@ -195,6 +200,7 @@ class _GuestHomeCoverChanges extends ChangeNotifier {
   void dispose() {
     _side.removeListener(_changed);
     _artifacts.removeListener(_changed);
+    _contextView.removeListener(_changed);
     super.dispose();
   }
 }

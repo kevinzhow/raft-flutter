@@ -89,7 +89,10 @@ class MessageMenuTargets {
     if (channel == null || channel.type != 'thread') return channel;
     final parentChannelId = channel.string('parentChannelId');
     if (parentChannelId.isEmpty) return channel;
-    return w.channels.where((c) => c.id == parentChannelId).firstOrNull ??
+    return [
+          ...w.channels,
+          ...w.dms,
+        ].where((c) => c.id == parentChannelId).firstOrNull ??
         channel;
   }
 

@@ -12,7 +12,10 @@ import 'package:raft_flutter/data/workspace_entity_directory.dart';
 import 'package:raft_flutter/features/agent_context_view_host.dart';
 import 'package:raft_flutter/features/agent_context_view_store.dart';
 import 'package:raft_flutter/features/channel_side_area.dart';
+import 'package:raft_flutter/features/channel_side_cards.dart';
 import 'package:raft_flutter/features/channel_side_flags.dart';
+import 'package:raft_flutter/features/channel_side_store.dart';
+import 'package:raft_flutter/features/guest_shell.dart';
 import 'package:raft_flutter/features/message_context_menu_sections.dart';
 import 'package:raft_flutter/features/message_menu_targets.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -20,6 +23,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'flutter_test_config.dart' show leakDebt;
 import 'message_presentation_test.dart' show MessageAdapter, fixture;
+import 'support/close_support.dart'
+    show closePlatform, frames, mountWorkspace, pressEscape, systemBack;
 
 Map<String, dynamic> _availableStatusJson({
   String runtime = 'claude',
@@ -514,8 +519,12 @@ void main() {
       await _settle(t);
       expect(attempts, 2);
 
-      // While retrying, the item remains mounted and disabled.
+      // While retrying, the item remains mounted, disabled, and shows a spinner.
       expect(retryFinder, findsOneWidget);
+      expect(
+        find.descendant(of: retryFinder, matching: find.byType(RaftSpinner)),
+        findsOneWidget,
+      );
       await t.tap(retryFinder);
       await _settle(t);
       expect(attempts, 2);
@@ -693,57 +702,125 @@ void main() {
       },
     );
 
-    testWidgets('Escape closes panel and restores focus to opener', (t) async {
-      final (w, transport) = await _setupWorkspace(
-        t,
-        size: const Size(1400, 900),
-      );
-      transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
-          _availableStatusJson();
-      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
-        _,
-      ) => _okContextJson();
+    testWidgets(
+      'desktop Escape leaves side column open; X closes and restores focus to opener',
+      (t) async {
+        final (w, transport) = await _setupWorkspace(
+          t,
+          size: const Size(1400, 900),
+        );
+        transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
+            _availableStatusJson();
+        transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+          _,
+        ) => _okContextJson();
 
-      final openerFocus = FocusNode(debugLabel: 'opener');
-      addTearDown(openerFocus.dispose);
+        final openerFocus = FocusNode(debugLabel: 'opener');
+        addTearDown(openerFocus.dispose);
 
-      await t.pumpWidget(
-        MaterialApp(
-          theme: raftTheme(),
-          home: Scaffold(
-            body: ChannelSideArea(
-              controller: w,
-              child: Focus(
-                focusNode: openerFocus,
-                child: const SizedBox.expand(),
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: Scaffold(
+              body: ChannelSideArea(
+                controller: w,
+                child: Focus(
+                  focusNode: openerFocus,
+                  child: const SizedBox.expand(),
+                ),
               ),
             ),
           ),
-        ),
-      );
-      openerFocus.requestFocus();
-      await t.pump();
-      expect(openerFocus.hasFocus, isTrue);
+        );
+        openerFocus.requestFocus();
+        await t.pump();
+        expect(openerFocus.hasFocus, isTrue);
 
-      final store = AgentContextViewStore.of(w);
-      unawaited(store.openFor(_sampleView()));
-      await _settle(t);
-      expect(
-        find.byKey(const ValueKey('agent-context-view-section')),
-        findsOneWidget,
-      );
+        final store = AgentContextViewStore.of(w);
+        unawaited(store.openFor(_sampleView()));
+        await _settle(t);
+        expect(
+          find.byKey(const ValueKey('agent-context-view-section')),
+          findsOneWidget,
+        );
 
-      await t.sendKeyEvent(LogicalKeyboardKey.escape);
-      await t.pump();
-      await t.pump();
+        await t.sendKeyEvent(LogicalKeyboardKey.escape);
+        await t.pump();
+        await t.pump();
 
-      expect(store.open, isNull);
-      expect(
-        find.byKey(const ValueKey('agent-context-view-section')),
-        findsNothing,
-      );
-      expect(openerFocus.hasFocus, isTrue);
-    });
+        expect(store.open, isNotNull);
+        expect(
+          find.byKey(const ValueKey('agent-context-view-section')),
+          findsOneWidget,
+        );
+
+        await t.tap(find.byKey(const ValueKey('agent-context-view-close')));
+        await t.pump();
+        await t.pump();
+
+        expect(store.open, isNull);
+        expect(
+          find.byKey(const ValueKey('agent-context-view-section')),
+          findsNothing,
+        );
+        expect(openerFocus.hasFocus, isTrue);
+      },
+    );
+
+    testWidgets(
+      'phone Escape closes compact overlay and restores focus to opener',
+      (t) async {
+        final (w, transport) = await _setupWorkspace(
+          t,
+          size: const Size(390, 844),
+        );
+        transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
+            _availableStatusJson();
+        transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+          _,
+        ) => _okContextJson();
+
+        final openerFocus = FocusNode(debugLabel: 'opener');
+        addTearDown(openerFocus.dispose);
+
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Focus(focusNode: openerFocus, child: const SizedBox.expand()),
+                  AgentContextViewPhoneOverlay(controller: w),
+                ],
+              ),
+            ),
+          ),
+        );
+        openerFocus.requestFocus();
+        await t.pump();
+        expect(openerFocus.hasFocus, isTrue);
+
+        final store = AgentContextViewStore.of(w);
+        unawaited(store.openFor(_sampleView()));
+        await _settle(t);
+        expect(
+          find.byKey(const ValueKey('agent-context-view-page')),
+          findsOneWidget,
+        );
+
+        await t.sendKeyEvent(LogicalKeyboardKey.escape);
+        await t.pump();
+        await t.pump();
+
+        expect(store.open, isNull);
+        expect(
+          find.byKey(const ValueKey('agent-context-view-page')),
+          findsNothing,
+        );
+        expect(openerFocus.hasFocus, isTrue);
+      },
+    );
 
     testWidgets('switching channel closes open context view panel', (t) async {
       final (w, transport) = await _setupWorkspace(
@@ -806,13 +883,19 @@ void main() {
           MaterialApp(
             theme: raftTheme(),
             home: Scaffold(
-              body: RaftAdaptiveWorkspace(
-                sidebar: const SizedBox.shrink(),
-                rail: const SizedBox.shrink(),
-                content: ChannelSideArea(
-                  controller: w,
-                  child: const SizedBox.expand(),
-                ),
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  RaftAdaptiveWorkspace(
+                    sidebar: const SizedBox.shrink(),
+                    rail: const SizedBox.shrink(),
+                    content: ChannelSideArea(
+                      controller: w,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                  AgentContextViewPhoneOverlay(controller: w),
+                ],
               ),
             ),
           ),
@@ -994,4 +1077,337 @@ void main() {
       );
     });
   });
+
+  group(
+    'Real WorkspaceView phone overlay, desktop Escape, Guest, and role changes',
+    () {
+      void wireContextRoutes(MessageAdapter api) {
+        api.routes['GET /agents/a1/context-view/status'] = (_) =>
+            _availableStatusJson();
+        api.routes['GET /agents/a1/messages/msg-1/context'] = (_) =>
+            _okContextJson();
+        api.routes['GET /agents/a1/context-views'] = (_) => {'views': []};
+      }
+
+      OpenAgentContextView workspaceViewSample({
+        String conversationId = 'c1',
+      }) => OpenAgentContextView(
+        agentId: 'a1',
+        messageId: 'msg-1',
+        agentName: 'Cindy',
+        agentAvatarUrl: null,
+        content: 'Started the rollout; screenshots next.',
+        createdAt: '2026-12-09T07:00:00Z',
+        conversationId: conversationId,
+        hostChannelId: 'c1',
+        channelLabel: 'general',
+      );
+
+      testWidgets(
+        'C-B1: opening Context View from a phone thread renders visibly above thread; Back and system Back keep thread open',
+        (t) async {
+          const size = Size(390, 844);
+          final (w, api) = await mountWorkspace(
+            t,
+            size,
+            platform: closePlatform(size),
+          );
+          wireContextRoutes(api);
+
+          await t.runAsync(
+            () => w.openThreadIdentity(
+              parentChannelId: 'c1',
+              parentMessageId: 'mt',
+              initialThreadChannelId: 't1',
+            ),
+          );
+          await frames(t, 25);
+          expect(w.location.thread, isNotNull);
+
+          final store = AgentContextViewStore.of(w);
+          unawaited(store.openFor(workspaceViewSample(conversationId: 't1')));
+          await frames(t, 25);
+
+          expect(
+            find.byKey(
+              const ValueKey('agent-context-view-page'),
+              skipOffstage: true,
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(
+              const ValueKey('agent-context-view-page'),
+              skipOffstage: false,
+            ),
+            findsOneWidget,
+          );
+
+          await t.tap(find.byKey(const ValueKey('agent-context-view-back')));
+          await frames(t, 20);
+          expect(store.open, isNull);
+          expect(
+            find.byKey(const ValueKey('agent-context-view-page')),
+            findsNothing,
+          );
+          expect(w.location.thread, isNotNull);
+
+          // Re-open and dismiss with system Back (handlePopRoute): thread stays open.
+          unawaited(store.openFor(workspaceViewSample(conversationId: 't1')));
+          await frames(t, 25);
+          expect(
+            find.byKey(const ValueKey('agent-context-view-page')),
+            findsOneWidget,
+          );
+          await systemBack(t);
+          expect(store.open, isNull);
+          expect(w.location.thread, isNotNull);
+        },
+      );
+
+      testWidgets(
+        'C-B2 (without Tasks): phone overlay covers mobile detail header; Back, system Back, and Escape stay in channel',
+        (t) async {
+          const size = Size(390, 844);
+          final (w, api) = await mountWorkspace(
+            t,
+            size,
+            platform: closePlatform(size),
+          );
+          wireContextRoutes(api);
+          expect(w.location.route, RaftRoute.channel);
+
+          final store = AgentContextViewStore.of(w);
+          unawaited(store.openFor(workspaceViewSample()));
+          await frames(t, 25);
+
+          final overlay = find.byKey(
+            const ValueKey('agent-context-view-phone-overlay'),
+          );
+          expect(overlay, findsOneWidget);
+          expect(t.getRect(overlay), const Rect.fromLTWH(0, 0, 390, 844));
+          expect(
+            find.byKey(const ValueKey('agent-context-view-page')),
+            findsOneWidget,
+          );
+          expect(
+            find
+                .byKey(const Key('workspace-mobile-detail-header'))
+                .hitTestable(),
+            findsNothing,
+          );
+
+          // Back button closes Context View and stays in channel.
+          await t.tap(find.byKey(const ValueKey('agent-context-view-back')));
+          await frames(t, 20);
+          expect(store.open, isNull);
+          expect(w.location.route, RaftRoute.channel);
+          expect(w.location.entityId, 'c1');
+
+          // System Back closes Context View and stays in channel.
+          unawaited(store.openFor(workspaceViewSample()));
+          await frames(t, 25);
+          await systemBack(t);
+          expect(store.open, isNull);
+          expect(w.location.route, RaftRoute.channel);
+          expect(w.location.entityId, 'c1');
+
+          // Escape closes Context View and stays in channel.
+          unawaited(store.openFor(workspaceViewSample()));
+          await frames(t, 25);
+          await pressEscape(t);
+          expect(store.open, isNull);
+          expect(w.location.route, RaftRoute.channel);
+          expect(w.location.entityId, 'c1');
+        },
+      );
+
+      testWidgets(
+        'C-B2 (with Tasks open): no channel-side-switch above Context View; Back preserves Tasks state',
+        (t) async {
+          const size = Size(390, 844);
+          final (w, api) = await mountWorkspace(
+            t,
+            size,
+            platform: closePlatform(size),
+          );
+          wireContextRoutes(api);
+
+          ChannelSideCards.toggle(w, ChannelSideCard.tasks);
+          await frames(t, 20);
+          expect(ChannelSideCards.open(w), contains(ChannelSideCard.tasks));
+
+          final store = AgentContextViewStore.of(w);
+          unawaited(store.openFor(workspaceViewSample()));
+          await frames(t, 25);
+
+          expect(find.byKey(const Key('channel-side-switch')), findsNothing);
+          expect(
+            find.byKey(const ValueKey('agent-context-view-page')),
+            findsOneWidget,
+          );
+
+          await t.tap(find.byKey(const ValueKey('agent-context-view-back')));
+          await frames(t, 20);
+          expect(store.open, isNull);
+          expect(ChannelSideCards.open(w), contains(ChannelSideCard.tasks));
+        },
+      );
+
+      testWidgets(
+        'C-B2 (Guest): guestHomeCovered returns true and notifies when Context View opens',
+        (t) async {
+          final (w, transport) = await _setupWorkspace(
+            t,
+            role: 'guest',
+            size: const Size(390, 844),
+          );
+          transport.routes['GET /agents/agent-kirby/context-view/status'] = (
+            _,
+          ) => _availableStatusJson();
+          transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+            _,
+          ) => _okContextJson();
+          w.navigation.guestHome = RaftLocation.at(
+            serverSlug: 's1',
+            route: RaftRoute.channel,
+            entityId: 'c1',
+          );
+          var notifications = 0;
+          final changes = guestHomeCoverChanges(w);
+          void onCoverChange() => notifications++;
+          changes.addListener(onCoverChange);
+          addTearDown(() => changes.removeListener(onCoverChange));
+
+          expect(guestHomeCovered(w), isFalse);
+          final store = AgentContextViewStore.of(w);
+          unawaited(store.openFor(_sampleView()));
+          await _settle(t);
+
+          expect(guestHomeCovered(w), isTrue);
+          expect(notifications, greaterThan(0));
+
+          store.close();
+          expect(guestHomeCovered(w), isFalse);
+        },
+      );
+
+      testWidgets(
+        'Important 3: applyMembershipRole (admin -> guest) invalidates status cache and closes open view',
+        (t) async {
+          const size = Size(1280, 800);
+          final (w, api) = await mountWorkspace(
+            t,
+            size,
+            platform: closePlatform(size),
+          );
+          wireContextRoutes(api);
+
+          final store = AgentContextViewStore.of(w);
+          unawaited(store.openFor(workspaceViewSample()));
+          await frames(t, 25);
+
+          expect(store.open, isNotNull);
+          expect(
+            store.statusEntryFor('a1'),
+            isA<AgentContextViewStatusEntryLoaded>(),
+          );
+
+          w.applyMembershipRole({
+            'userId': w.client.user!.id,
+            'serverId': w.server!.id,
+            'role': 'guest',
+          });
+          await frames(t, 10);
+
+          expect(store.open, isNull);
+          expect(store.statusEntryFor('a1'), isNull);
+          expect(
+            find.byKey(const ValueKey('agent-context-view-section')),
+            findsNothing,
+          );
+        },
+      );
+
+      testWidgets(
+        'Important 2: desktop WorkspaceView Escape leaves Context View open while X closes it',
+        (t) async {
+          const size = Size(1280, 800);
+          final (w, api) = await mountWorkspace(
+            t,
+            size,
+            platform: closePlatform(size),
+          );
+          wireContextRoutes(api);
+
+          final store = AgentContextViewStore.of(w);
+          unawaited(store.openFor(workspaceViewSample()));
+          await frames(t, 25);
+
+          expect(
+            find.byKey(const ValueKey('agent-context-view-section')),
+            findsOneWidget,
+          );
+
+          await pressEscape(t);
+          expect(store.open, isNotNull);
+          expect(
+            find.byKey(const ValueKey('agent-context-view-section')),
+            findsOneWidget,
+          );
+
+          await t.tap(find.byKey(const ValueKey('agent-context-view-close')));
+          await frames(t, 20);
+          expect(store.open, isNull);
+          expect(
+            find.byKey(const ValueKey('agent-context-view-section')),
+            findsNothing,
+          );
+        },
+      );
+
+      testWidgets(
+        'Minor 3: MessageMenuTargets resolves host DM for a thread attached to a DM',
+        (t) async {
+          final (w, _) = await _setupWorkspace(t);
+          final dm = RaftChannel({'id': 'dm-1', 'type': 'dm', 'name': ''});
+          final threadChannel = RaftChannel({
+            'id': 't-dm-1',
+            'type': 'thread',
+            'parentChannelId': 'dm-1',
+            'name': '',
+          });
+          w.dms = [dm];
+          w.channel = threadChannel;
+          w.messageDomain.state.threadChannelId = 't-dm-1';
+
+          OpenAgentContextView? target;
+          await t.pumpWidget(
+            MaterialApp(
+              theme: raftTheme(),
+              home: Builder(
+                builder: (context) {
+                  target = MessageMenuTargets.of(
+                    context,
+                    w,
+                    _agentMessage(channelId: 't-dm-1'),
+                    threadPanel: true,
+                    parentTile: false,
+                    summary: null,
+                    active: true,
+                  ).viewContext;
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          );
+
+          expect(target, isNotNull);
+          expect(target!.hostChannelId, 'dm-1');
+          expect(target!.conversationId, 't-dm-1');
+          expect(target!.channelLabel, isNull);
+        },
+      );
+    },
+  );
 }

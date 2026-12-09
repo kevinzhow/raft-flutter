@@ -126,6 +126,7 @@ class _FakeWorkspaceClient extends RaftClient {
   final ingress = StreamController<RaftEvent>.broadcast(sync: true);
   final streamRequests = <String>[];
   UploadCancellation? lastCancellation;
+  Duration? lastReceiveTimeout;
   Future<ResponseBody> Function(String path, UploadCancellation? cancellation)?
   onGetStream;
 
@@ -141,6 +142,7 @@ class _FakeWorkspaceClient extends RaftClient {
   }) {
     streamRequests.add(path);
     lastCancellation = cancellation;
+    lastReceiveTimeout = receiveTimeout;
     final handler = onGetStream;
     if (handler != null) {
       return handler(path, cancellation);
@@ -450,6 +452,7 @@ void main() {
       expect(ok, isA<AgentContextViewAnswerOk>());
       expect(client.streamRequests, ['/agents/agent-1/messages/msg-1/context']);
       expect(client.lastCancellation, same(cancel));
+      expect(client.lastReceiveTimeout, const Duration(seconds: 65));
 
       final gone = await api.fetchContext('agent-1', 'msg-404');
       expect(gone, const AgentContextViewAnswerGone());
@@ -1039,7 +1042,7 @@ void main() {
       },
     );
 
-    test('does not overwrite already-settled newest self record or older cancelled record behind it', () async {
+    test('unconditionally patches newest human self record while leaving older self records untouched', () async {
       final api = AgentContextViewApi(
         query: (path, {query}) async {
           if (path.endsWith('/context-view/status')) {
@@ -1069,7 +1072,7 @@ void main() {
       addTearDown(store.dispose);
 
       await store.openFor(_view());
-      expect(store.viewedBy![0].outcome, AgentContextViewOutcome.notFound);
+      expect(store.viewedBy![0].outcome, AgentContextViewOutcome.ok);
       expect(store.viewedBy![1].outcome, AgentContextViewOutcome.cancelled);
     });
 
@@ -1176,7 +1179,18 @@ void main() {
       // Switching server closes open view AND clears status cache.
       await store.openFor(_view(hostChannelId: 'ch-2'));
       expect(store.open, isNotNull);
-      workspace.serverOverride = RaftRecord({'id': 'srv-2', 'role': 'member'});
+      workspace.serverOverride = RaftRecord({'id': 'srv-2', 'role': 'admin'});
+      expect(store.open, isNull);
+      expect(store.statusEntryFor('agent-1'), isNull);
+
+      // Role change on the same server closes open view AND clears status cache.
+      await store.openFor(_view(hostChannelId: 'ch-2'));
+      expect(store.open, isNotNull);
+      expect(
+        store.statusEntryFor('agent-1'),
+        isA<AgentContextViewStatusEntryLoaded>(),
+      );
+      workspace.serverOverride = RaftRecord({'id': 'srv-2', 'role': 'guest'});
       expect(store.open, isNull);
       expect(store.statusEntryFor('agent-1'), isNull);
 

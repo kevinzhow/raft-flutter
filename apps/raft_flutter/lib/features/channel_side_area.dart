@@ -199,6 +199,7 @@ bool _hostsChannelSideSection(
   AgentContextViewStore contextView, {
   required bool profile,
   bool detailPane = false,
+  bool allowContext = true,
 }) {
   final hosts = _hostsChannelSideSection(w, detailPane: detailPane);
   final channel = hosts ? ChannelSideCards.conversation(w) : null;
@@ -214,7 +215,8 @@ bool _hostsChannelSideSection(
       if (page != null || (here && ChannelSideCards.hasDesktopPlace(w)))
         ChannelSideSection.artifact,
       if (profile) ChannelSideSection.profile,
-      if (hosts && contextView.open != null) ChannelSideSection.context,
+      if (allowContext && hosts && contextView.open != null)
+        ChannelSideSection.context,
       if (hosts && details.channel != null) ChannelSideSection.details,
     },
     page,
@@ -580,6 +582,7 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
         route == null ||
         (route.route == w.location.route &&
             route.entityId == w.location.entityId);
+    final compact = RaftAdaptiveWorkspace.compactOf(context);
     final hosts =
         (!covered || layered) &&
         _hostsChannelSideSection(w, detailPane: widget.detailPane);
@@ -591,6 +594,7 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
             contextView,
             profile: widget.profile != null && !covered,
             detailPane: widget.detailPane,
+            allowContext: !compact,
           )
         : (<ChannelSideSection>{}, null);
     final ownsBrowser = hosts && !covered;
@@ -601,7 +605,6 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
     final foldedThread = RaftAdaptiveWorkspace.foldedThreadOf(context);
     final dockedThread = RaftAdaptiveWorkspace.dockedThreadOf(context);
     if (dockedThread != null) open.add(ChannelSideSection.thread);
-    final compact = RaftAdaptiveWorkspace.compactOf(context);
     final visible = _visibleSideColumns(
       store,
       open,
@@ -845,19 +848,9 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
                 } else if (!compact && topColumn != null) {
                   closeChannelSideSection(w, stack.topSectionOf(topColumn));
                 } else {
-                  final top = topColumn != null
-                      ? stack.topSectionOf(topColumn)
-                      : null;
-                  if (top == ChannelSideSection.context) {
-                    contextView.close();
-                  } else if (top == ChannelSideSection.profile) {
+                  if (!ChannelSideCards.closeCovering(w) &&
+                      open.contains(ChannelSideSection.profile)) {
                     w.closeProfile();
-                  } else if (!ChannelSideCards.closeCovering(w)) {
-                    if (open.contains(ChannelSideSection.context)) {
-                      contextView.close();
-                    } else if (open.contains(ChannelSideSection.profile)) {
-                      w.closeProfile();
-                    }
                   }
                 }
               },
@@ -1149,14 +1142,8 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
           child: AgentContextViewHost(
             key: const ValueKey('agent-context-view-host'),
             controller: w,
-            compact: compact,
-            headerWrapper: compact
-                ? null
-                : (context, header) => (widget.headWrapper ?? _wrapHead)(
-                    context,
-                    section,
-                    header,
-                  ),
+            headerWrapper: (context, header) =>
+                (widget.headWrapper ?? _wrapHead)(context, section, header),
           ),
         );
       case ChannelSideSection.details:
