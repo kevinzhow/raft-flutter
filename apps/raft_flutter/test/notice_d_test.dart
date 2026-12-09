@@ -320,7 +320,7 @@ void main() {
               .onPressed,
           isNull,
         );
-        await tester.tap(find.byType(RaftSwitch));
+        await tester.tap(find.byType(RaftAgentOptionCard));
         await tester.pump();
         expect(
           tester
