@@ -73,6 +73,7 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
   final selectedHumans = <String>{}, selectedAgents = <String>{};
   bool seeded = false, submitting = false;
   StreamSubscription<RaftEvent>? _events;
+  String? _targetType;
 
   /// Which lists are known (a local copy or a response). Until all three are,
   /// the list stays empty rather than claiming there is nothing to add.
@@ -94,6 +95,8 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
     adoptRoster(cachedChannelRoster(w, widget.channelId));
     adoptDirectory();
     seed();
+    _targetType = channel?.type;
+    w.addListener(targetChanged);
     w.services.entityDirectory.addListener(directoryChanged);
     ChannelRosterInvalidations.of(w.client).addListener(rosterInvalidated);
     _events = w.client.events.listen(rosterEvent);
@@ -102,6 +105,7 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
 
   @override
   void dispose() {
+    w.removeListener(targetChanged);
     w.services.entityDirectory.removeListener(directoryChanged);
     ChannelRosterInvalidations.of(w.client).removeListener(rosterInvalidated);
     unawaited(_events?.cancel());
@@ -157,6 +161,13 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
       adoptDirectory();
       seed();
     });
+  }
+
+  void targetChanged() {
+    final type = channel?.type;
+    if (type == _targetType) return;
+    _targetType = type;
+    setState(seed);
   }
 
   /// Seed once: every candidate starts selected. Later changes (a revalidated
@@ -216,12 +227,23 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
   }
 
   /// Prefilled IDs that are not members yet and resolve to a known entry.
-  List<Map<String, dynamic>> get candidateHumans => [
-    if (rosterKnown && peopleKnown)
-      for (final id in widget.prefilledHumanIds)
-        if (!existingHumans.contains(id))
-          ...members.where((m) => '${m['userId'] ?? m['id']}' == id).take(1),
-  ];
+  List<Map<String, dynamic>> get candidateHumans {
+    final target = channel;
+    return [
+      if (rosterKnown && peopleKnown)
+        for (final id in widget.prefilledHumanIds)
+          if (!existingHumans.contains(id))
+            ...members
+                .where(
+                  (member) =>
+                      '${member['userId'] ?? member['id']}' == id &&
+                      ChannelMemberCandidate.human(member)
+                          .canAddToChannel(target),
+                )
+                .take(1),
+    ];
+  }
+
   List<Map<String, dynamic>> get candidateAgents => [
     if (rosterKnown && agentsKnown)
       for (final id in widget.prefilledAgentIds)
@@ -242,8 +264,19 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
       error = null;
     });
     final userIds = [...selectedHumans], agentIds = [...selectedAgents];
+    final generation = w.client.generation;
     try {
       await widget.onSubmitStart?.call();
+      final eligibleHumanIds = {
+        for (final member in candidateHumans)
+          '${member['userId'] ?? member['id']}',
+      };
+      if (!mounted ||
+          w.client.generation != generation ||
+          channel?.id != target.id ||
+          !eligibleHumanIds.containsAll(userIds)) {
+        throw StateError('Channel member choices changed before submission.');
+      }
       await w.command(
         'POST',
         '/channels/${widget.channelId}/members/batch',

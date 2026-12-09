@@ -327,6 +327,28 @@ void main() {
     }
   });
 
+  testWidgets('the Korean conjunction matches the web list', (t) async {
+    await t.pumpWidget(
+      Localizations(
+        locale: const Locale('ko'),
+        delegates: const [DefaultWidgetsLocalizations.delegate],
+        child: Builder(
+          builder: (context) {
+            expect(
+              agentContextViewFormatList(context, ['North', 'West']),
+              'North 및 West',
+            );
+            expect(
+              agentContextViewFormatList(context, ['North', 'West', 'East']),
+              'North, West 및 East',
+            );
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+  });
+
   testWidgets('loading state shows PanelNotice spinner and skeletons', (
     tester,
   ) async {

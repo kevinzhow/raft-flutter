@@ -298,6 +298,8 @@ class _ChannelMembersState extends State<ChannelMembers> {
       externalMembers = cachedChannelRosterExternals(w, widget.channel.id);
       rosterKnown = roster != null;
       unawaited(load());
+    } else if (oldWidget.channel.type != widget.channel.type) {
+      _pruneBlockedGuestChoices();
     }
   }
 
@@ -307,13 +309,15 @@ class _ChannelMembersState extends State<ChannelMembers> {
     }
   }
 
+  void _pruneBlockedGuestChoices() {
+    final blocked = _blockedGuestKeys;
+    selected.removeAll(blocked);
+    failedChoices.removeAll(blocked);
+  }
+
   void _directoryChanged() {
     if (!mounted) return;
-    setState(() {
-      final blocked = _blockedGuestKeys;
-      selected.removeAll(blocked);
-      failedChoices.removeAll(blocked);
-    });
+    setState(_pruneBlockedGuestChoices);
   }
 
   StreamSubscription<RaftEvent>? _events;

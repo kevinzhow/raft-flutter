@@ -67,6 +67,23 @@ class ChannelMemberCandidate {
     this.isGuest = false,
     this.guestChannelId,
   });
+  factory ChannelMemberCandidate.human(Map<String, dynamic> member) =>
+      ChannelMemberCandidate(
+        kind: 'human',
+        id: '${member['userId'] ?? member['id']}',
+        name: '${member['name'] ?? ''}',
+        displayName: member['displayName'] as String?,
+        description: member['description'] as String?,
+        sourceServerLabel:
+            (member['serverName'] ?? member['serverSlug']) as String?,
+        avatarUrl: member['avatarUrl'] as String?,
+        isGuest: member['role'] == 'guest',
+        guestChannelId: switch (member['guestChannel']) {
+          {'id': final String id} => id,
+          _ => null,
+        },
+      );
+
   final String kind; // 'agent' | 'human'
   final String id, name;
   final String? displayName, description, avatarUrl, sourceServerLabel;
@@ -74,8 +91,11 @@ class ChannelMemberCandidate {
   final bool isGuest;
   final String? guestChannelId;
 
-  bool canAddToChannel(RaftChannel channel) =>
-      !isGuest || (channel.type != 'joint' && guestChannelId == channel.id);
+  bool canAddToChannel(RaftChannel? channel) =>
+      !isGuest ||
+      channel != null &&
+          channel.type != 'joint' &&
+          guestChannelId == channel.id;
 
   String get label =>
       (displayName?.trim().isNotEmpty ?? false) ? displayName! : name;
@@ -203,21 +223,7 @@ List<ChannelMemberCandidate> channelMemberCandidatesFrom(
       ),
   if (members != null)
     for (final m in members)
-      if ((m['userId'] ?? m['id']) != me)
-        ChannelMemberCandidate(
-          kind: 'human',
-          id: '${m['userId'] ?? m['id']}',
-          name: '${m['name'] ?? ''}',
-          displayName: m['displayName'] as String?,
-          description: m['description'] as String?,
-          sourceServerLabel: (m['serverName'] ?? m['serverSlug']) as String?,
-          avatarUrl: m['avatarUrl'] as String?,
-          isGuest: m['role'] == 'guest',
-          guestChannelId: switch (m['guestChannel']) {
-            {'id': final String id} => id,
-            _ => null,
-          },
-        ),
+      if ((m['userId'] ?? m['id']) != me) ChannelMemberCandidate.human(m),
 ];
 
 /// Agents and server members from the same endpoints the Web stores load
