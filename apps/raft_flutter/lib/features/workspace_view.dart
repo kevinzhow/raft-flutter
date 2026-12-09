@@ -1597,8 +1597,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                       row['id'] as String,
                     ),
                   )
-          : route == 'home' && guest && (!wide || guestHomeOf(w) == null) ||
-                guestUnreadable
+          : guestShowsRoot(w, route, wide)
           ? GuestRoot(
               w: w,
               onOpenSettings: () => wide
@@ -1785,7 +1784,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
                 detail: desktopContentDetail(),
               );
       }
-      if (DesktopNavigationPolicy.forSection(route).contentMasterDetail) {
+      if (!guestUnreadable &&
+          DesktopNavigationPolicy.forSection(route).contentMasterDetail) {
         final detail = desktopContentDetail();
         content = widget.mobileRoutePage && detail != null
             ? detail

@@ -77,10 +77,12 @@ bool openGuestHome(
   return true;
 }
 
-/// Whether [location] points at a conversation (channel, DM, or channel-scoped
-/// search) that a Guest cannot read once its channel lists have loaded (Web
-/// guestShell.ts `useGuestUnreadableRedirect`, NoConversation.tsx). A channel
-/// the Guest was removed from while open (`isLost`) stays on its lost page.
+/// Whether [location] points at a conversation (channel, DM, channel-scoped
+/// search, or Search/Activity conversation content slot) that a Guest cannot
+/// read once its channel lists have loaded (Web guestShell.ts
+/// `useGuestUnreadableRedirect`, NoConversation.tsx, MainLayout.tsx:899-901).
+/// A channel the Guest was removed from while open (`isLost`) stays on its
+/// lost page.
 bool guestUnreadableLocation(WorkspaceController w, RaftLocation location) {
   if (!isGuest(w) || !w.channelListsLoaded) return false;
   final owner = w.presentationSource ?? w;
@@ -90,15 +92,37 @@ bool guestUnreadableLocation(WorkspaceController w, RaftLocation location) {
       failure.revision == owner.navigationRevision) {
     return false;
   }
-  final id = switch (location.route) {
-    RaftRoute.channel || RaftRoute.dm => location.entityId,
-    RaftRoute.search => location.query('channelId'),
-    _ => null,
+  bool unreadable(String? id) =>
+      id != null &&
+      id.isNotEmpty &&
+      !ChannelAccessLoss.of(w.client).isLost(id) &&
+      !w.channels.any((c) => c.id == id) &&
+      !w.dms.any((c) => c.id == id);
+  final content = location.content;
+  final slotId =
+      content != null &&
+          (content.kind == RaftContentKind.channel ||
+              content.kind == RaftContentKind.dm)
+      ? content.id
+      : null;
+  return switch (location.route) {
+    RaftRoute.channel || RaftRoute.dm => unreadable(location.entityId),
+    RaftRoute.search =>
+      unreadable(location.query('channelId')) || unreadable(slotId),
+    RaftRoute.activity => unreadable(slotId),
+    _ => false,
   };
-  if (id == null || id.isEmpty) return false;
-  if (ChannelAccessLoss.of(w.client).isLost(id)) return false;
-  return !w.channels.any((c) => c.id == id) && !w.dms.any((c) => c.id == id);
 }
+
+/// Whether the main area shows [GuestRoot] (server root with no channel, or a
+/// pending redirect from an unreadable conversation or search).
+bool guestShowsRoot(WorkspaceController w, String route, bool wide) =>
+    (route == 'home' && isGuest(w) && (!wide || guestHomeOf(w) == null)) ||
+    guestUnreadableLocation(w, w.location);
+
+/// What `_MobileNavigationSelection` watches for a Guest's redirects.
+Object guestNavigationKey(WorkspaceController w) =>
+    (guestHomeOf(w)?.uri, guestUnreadableLocation(w, w.location));
 
 /// Replaces a Guest's server root (on a phone) or an unreadable conversation
 /// or channel-scoped search (at any width) with its bound channel, or the

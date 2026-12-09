@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/channel_access_loss.dart';
+import 'package:raft_flutter/data/message_link_landing.dart';
+import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/channel_artifact_place.dart';
@@ -464,6 +466,152 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Open Settings'), findsOneWidget);
+        await f.close(t);
+      },
+    );
+
+    // B1 (review #857): phone host must reconcile when guestUnreadableLocation
+    // flips false -> true without changing guestHomeOf or navigation revision.
+    testWidgets(
+      'on a phone, revoking an archived-only channel during its search '
+      'redirects to GuestNoChannel',
+      (t) async {
+        final f = await _mount(
+          t,
+          role: 'guest',
+          width: 390,
+          uri: '/s/alpha/search?channelId=c_arch',
+          setup: (f) {
+            f.overrides['GET /channels'] = (_) => [
+              {
+                'id': 'c_arch',
+                'name': 'old-channel',
+                'type': 'channel',
+                'serverId': 'a',
+                'joined': true,
+                'archived': true,
+                'latestSeq': '1',
+              },
+            ];
+          },
+        );
+        expect(_path(t, f), '/s/alpha/search');
+        final w = f.workspace(t);
+        w.channel = null;
+        w.notifyListeners();
+        await _settle(t, f);
+        w.channels = [];
+        w.notifyListeners();
+        await _settle(t, f);
+        expect(_path(t, f), '/s/alpha');
+        expect(find.byKey(_noChannel), findsOneWidget);
+        expect(find.byKey(const Key('guest-root-pending')), findsNothing);
+        await f.close(t);
+      },
+    );
+
+    testWidgets(
+      'on a phone, clearing messageLinkFailure on an unreadable channel '
+      'redirects to the bound channel',
+      (t) async {
+        final f = await _mount(
+          t,
+          role: 'guest',
+          width: 390,
+          uri: '/s/alpha/channel/ca',
+          setup: (f) {
+            f.overrides['GET /channels/other'] = (_) => {
+              'error': 'Access denied',
+            };
+            f.adapter.statuses['GET /channels/other'] = 403;
+          },
+        );
+        final w = f.workspace(t);
+        w.navigation.navigate(
+          RaftLocation.at(
+            serverSlug: 'alpha',
+            route: RaftRoute.channel,
+            entityId: 'other',
+            query: const {'msg': 'm99'},
+          ),
+        );
+        w.navigation.messageLinkFailure = MessageLinkLanding(
+          authority: w.navigationAuthority,
+          revision: w.navigationRevision,
+          onBack: () {
+            w.navigation.messageLinkFailure = null;
+            w.notifyListeners();
+          },
+        );
+        w.notifyListeners();
+        await _settle(t, f);
+        expect(
+          find.byKey(const ValueKey('message-link-unavailable')),
+          findsOneWidget,
+        );
+        w.navigation.messageLinkFailure!.onBack();
+        await _settle(t, f);
+        expect(_path(t, f), '/s/alpha/channel/ca');
+        expect(
+          find.byKey(const ValueKey('message-link-unavailable')),
+          findsNothing,
+        );
+        await f.close(t);
+      },
+    );
+
+    // B2 (review #857): desktop Search and Activity content slots
+    // (`?open=channel:` and `?open=dm:`) route through ChannelById / DmById ->
+    // NoConversation on Web (`MainLayout.tsx:899-901`), so Guests redirect.
+    for (final uri in [
+      '/s/alpha/search?open=channel:other',
+      '/s/alpha/search?open=dm:d1',
+      '/s/alpha/activity?open=channel:other',
+      '/s/alpha/search?channelId=ca&open=channel:other',
+    ]) {
+      testWidgets(
+        'desktop guest on unreadable content slot $uri redirects to its '
+        'bound channel',
+        (t) async {
+          final f = await _mount(
+            t,
+            role: 'guest',
+            width: 1280,
+            uri: uri,
+            setup: (f) {
+              f.overrides['GET /channels/other'] = (_) => {
+                'error': 'Access denied',
+              };
+              f.adapter.statuses['GET /channels/other'] = 403;
+              f.overrides['GET /channels/d1'] = (_) => {
+                'error': 'Access denied',
+              };
+              f.adapter.statuses['GET /channels/d1'] = 403;
+            },
+          );
+          expect(_path(t, f), '/s/alpha/channel/ca');
+          expect(
+            find.byKey(const ValueKey('conversation-unavailable')),
+            findsNothing,
+          );
+          await f.close(t);
+        },
+      );
+    }
+
+    testWidgets(
+      'desktop guest on its own channel in a Search content slot stays put',
+      (t) async {
+        final f = await _mount(
+          t,
+          role: 'guest',
+          width: 1280,
+          uri: '/s/alpha/search?open=channel:ca',
+        );
+        expect(
+          f.router(t).currentConfiguration.toString(),
+          '/s/alpha/search?open=channel%3Aca',
+        );
         await f.close(t);
       },
     );

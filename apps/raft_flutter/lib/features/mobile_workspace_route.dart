@@ -20,7 +20,7 @@ class _MobileNavigationSelection extends ChangeNotifier {
       source.navigation.taskRevision,
       source.navigation.index,
       host.mobileTabIds.join(','),
-      guestHomeOf(host.w)?.uri,
+      guestNavigationKey(source),
     );
   }
 
