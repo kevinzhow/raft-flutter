@@ -39,8 +39,8 @@ class RaftSelectionShortcutScope extends InheritedWidget {
     required super.child,
   });
 
-  /// Receives the selected plain text.
-  final ValueChanged<String> onQuote;
+  /// Receives the selected plain text when the surface offers Quote.
+  final ValueChanged<String>? onQuote;
 
   static RaftSelectionShortcutScope? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<RaftSelectionShortcutScope>();
@@ -55,7 +55,7 @@ class RaftSelectionShortcutScope extends InheritedWidget {
 /// touch selection keeps the platform toolbar.
 class RaftSelectionShortcut {
   RaftSelectionShortcut({required this.onQuote});
-  final ValueChanged<String> onQuote;
+  final ValueChanged<String>? onQuote;
 
   /// The selection the shortcut is for, set while it is shown.
   String text = '';
@@ -72,7 +72,8 @@ class RaftSelectionShortcutBar extends StatelessWidget {
     required this.onCopy,
   });
   final TextSelectionToolbarAnchors anchors;
-  final VoidCallback onQuote, onCopy;
+  final VoidCallback? onQuote;
+  final VoidCallback onCopy;
 
   static const _gap = 8.0;
 
@@ -168,21 +169,23 @@ extension on RaftSelectionShortcutBar {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    item(
-                      const Key('selection-shortcut-quote'),
-                      raftText(context, 'Quote'),
-                      RaftGlyph.textQuote,
-                      onQuote,
-                    ),
-                    SizedBox(width: rest.toolbar.columnGap ?? 4),
-                    RaftRecipeBox(
-                      key: const Key('selection-shortcut-separator'),
-                      style: rest.separator,
-                      tokens: rt,
-                      width: rest.separator.width ?? 1,
-                      height: rest.separator.height ?? 20,
-                    ),
-                    SizedBox(width: rest.toolbar.columnGap ?? 4),
+                    if (onQuote case final quote?) ...[
+                      item(
+                        const Key('selection-shortcut-quote'),
+                        raftText(context, 'Quote'),
+                        RaftGlyph.textQuote,
+                        quote,
+                      ),
+                      SizedBox(width: rest.toolbar.columnGap ?? 4),
+                      RaftRecipeBox(
+                        key: const Key('selection-shortcut-separator'),
+                        style: rest.separator,
+                        tokens: rt,
+                        width: rest.separator.width ?? 1,
+                        height: rest.separator.height ?? 20,
+                      ),
+                      SizedBox(width: rest.toolbar.columnGap ?? 4),
+                    ],
                     item(
                       const Key('selection-shortcut-copy'),
                       raftText(context, 'Copy'),

@@ -2518,20 +2518,25 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       quoteActionActive &&
       canQuoteSource(w, message, thread: widget.thread);
 
-  bool get plainSelectionQuotes =>
-      !usesStructuredQuotes && canAuthorPlainSelection(w, widget.thread);
+  bool canQuoteSelection(RaftMessage message) =>
+      quoteActionActive &&
+      canQuoteSelectedText(w, message, widget.thread, usesStructuredQuotes);
 
   ValueChanged<String> quoteSelectedText(RaftMessage message) {
     Object scope() =>
         quoteScope(w, bindingRevision, timelineGeneration, widget.thread);
     final owner = scope();
     return (selected) {
-      if (!mounted || !quoteActionActive || scope() != owner) return;
-      if (plainSelectionQuotes) {
-        composerHandle.quoteSelection(selected);
-      } else if (canQuoteMessage(message) &&
-          (!widget.thread || currentThreadQuoteSource(w, rows, message))) {
+      if (!mounted ||
+          scope() != owner ||
+          !canQuoteSelection(message) ||
+          (widget.thread && !currentThreadQuoteSource(w, rows, message))) {
+        return;
+      }
+      if (canQuoteMessage(message)) {
         composerHandle.quoteMessage(RaftQuoteReference(message.id, selected));
+      } else {
+        composerHandle.quoteSelection(selected);
       }
     };
   }
@@ -2602,9 +2607,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       content: inlineQuoteFallbackMarkdown(
         translation.translatedContent ?? m.content,
       ),
-      body: canQuoteMessage(m) || quoteActionActive && plainSelectionQuotes
+      body: quoteActionActive
           ? RaftSelectionShortcutScope(
-              onQuote: quoteSelectedText(m),
+              onQuote: canQuoteSelection(m) ? quoteSelectedText(m) : null,
               child: body,
             )
           : body,
@@ -2781,7 +2786,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     selection.active,
     quoteActionActive,
     usesStructuredQuotes,
-    plainSelectionQuotes,
+    canAuthorPlainSelection(w, widget.thread),
     widget.thread ? w.threadChannelId : null,
   );
 
