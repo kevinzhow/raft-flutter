@@ -6548,6 +6548,7 @@ const displayCatalog = <String, List<String?>>{
   "{percent} used": ["{percent} usado", "{percent} usado", "Использовано {percent}", "{percent} 사용", "{percent} 使用", "已用 {percent}"],
   "{percent}% used · resets {reset}": ["{percent} % usado · se restablece {reset}", "{percent}% usado · redefinição {reset}", "Использовано {percent}% · сброс {reset}", "{percent}% 사용 · {reset} 초기화", "使用済み {percent}% · リセット：{reset}", "已用 {percent}% · {reset}重設"],
   "{percent}% used": ["{percent}% usado", "{percent}% usado", "Использовано {percent}%", "{percent}% 사용", "{percent}%使用", "已用 {percent}%"],
+  "{person} closed this question.": ["{person} cerró esta pregunta.", "{person} fechou esta pergunta.", "Вопрос закрыт: {person}.", "{person} 님이 질문을 닫았어요.", "{person} が質問をクローズしました。", "{person} 關閉了問題。"],
   "{plan} · Used up · resets {reset}": ["{plan} · Agotado · se restablece {reset}", "{plan} · Esgotado · redefinição {reset}", "{plan} · Исчерпано · сброс {reset}", "{plan} · 모두 사용 · {reset} 초기화", "{plan} · 上限到達 · リセット：{reset}", "{plan} · 已用完 · {reset}重設"],
   "{plan} · Used up": ["{plan} · Agotado", "{plan} · Esgotado", "{plan} · Исчерпано", "{plan} · 모두 사용", "{plan} · 上限到達", "{plan} · 已用完"],
   "{plan} · Using credits": ["{plan} · Usando créditos", "{plan} · Usando créditos", "{plan} · Расходуются кредиты", "{plan} · 크레딧 사용 중", "{plan} · クレジット使用中", "{plan} · 正在使用 credits"],

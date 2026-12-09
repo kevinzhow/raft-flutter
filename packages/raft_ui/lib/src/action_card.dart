@@ -35,10 +35,12 @@ class RaftSpecActionCard extends StatelessWidget {
     this.statusVariant = RaftStatusVariant.muted,
     this.expanded = true,
     this.onToggle,
+    this.headerTrailing,
   });
 
   final String title;
   final Widget body;
+  final Widget? headerTrailing;
   final RaftGlyph? icon;
   final String? description, status;
   final InlineSpan? descriptionSpan;
@@ -93,97 +95,106 @@ class RaftSpecActionCard extends StatelessWidget {
           children: [
             Padding(
               padding: headerPadding,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: recipe.header.columnGap ?? RaftSpace.x2,
-                children: [
-                  if (glyph != null)
-                    Container(
-                      width: tile,
-                      height: recipe.headerIcon.height ?? tile,
-                      decoration: recipe.headerIcon.decoration(
-                        tokens.recipeTokens,
-                      ),
-                      alignment: Alignment.center,
-                      child: RaftIcon(
-                        glyph,
-                        size: 14,
-                        color: recipe.headerIcon.color?.resolve(
+              child: LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: recipe.header.columnGap ?? RaftSpace.x2,
+                  children: [
+                    if (glyph != null)
+                      Container(
+                        width: tile,
+                        height: recipe.headerIcon.height ?? tile,
+                        decoration: recipe.headerIcon.decoration(
                           tokens.recipeTokens,
                         ),
-                      ),
-                    ),
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: centerFirstLine(titleStyle),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: recipe.headerDescription.margin.top,
-                        children: [
-                          RaftCssText(
-                            title,
-                            style: titleStyle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                        alignment: Alignment.center,
+                        child: RaftIcon(
+                          glyph,
+                          size: 14,
+                          color: recipe.headerIcon.color?.resolve(
+                            tokens.recipeTokens,
                           ),
-                          if (descriptionContent != null)
-                            RaftCssText.rich(
-                              TextSpan(
-                                children: [
-                                  if (completed)
-                                    WidgetSpan(
-                                      alignment: PlaceholderAlignment.middle,
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          right: RaftSpace.x1_5,
-                                        ),
-                                        child: RaftIcon(
-                                          RaftGlyph.check,
-                                          size: 16,
-                                          color: tokens.ui.foreground,
+                        ),
+                      ),
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          top: centerFirstLine(titleStyle),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: recipe.headerDescription.margin.top,
+                          children: [
+                            RaftCssText(
+                              title,
+                              style: titleStyle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (descriptionContent != null)
+                              RaftCssText.rich(
+                                TextSpan(
+                                  children: [
+                                    if (completed)
+                                      WidgetSpan(
+                                        alignment: PlaceholderAlignment.middle,
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(
+                                            right: RaftSpace.x1_5,
+                                          ),
+                                          child: RaftIcon(
+                                            RaftGlyph.check,
+                                            size: 16,
+                                            color: tokens.ui.foreground,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  descriptionContent,
-                                ],
+                                    descriptionContent,
+                                  ],
+                                ),
+                                style: descriptionStyle,
                               ),
-                              style: descriptionStyle,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (statusText != null)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        top: centerFirstLine(statusStyle),
-                      ),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 100),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: recipe.status.columnGap ?? RaftSpace.x1_5,
-                          children: [
-                            RaftStatus(variant: statusVariant),
-                            Flexible(
-                              child: RaftCssText(
-                                statusText,
-                                style: statusStyle,
-                              ),
-                            ),
                           ],
                         ),
                       ),
                     ),
-                  if (onToggle != null)
-                    _SpecActionCardDisclosure(
-                      expanded: expanded,
-                      onToggle: onToggle!,
-                    ),
-                ],
+                    if (statusText != null)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: centerFirstLine(statusStyle),
+                        ),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 100),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: recipe.status.columnGap ?? RaftSpace.x1_5,
+                            children: [
+                              RaftStatus(variant: statusVariant),
+                              Flexible(
+                                child: RaftCssText(
+                                  statusText,
+                                  style: statusStyle,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (onToggle != null)
+                      _SpecActionCardDisclosure(
+                        expanded: expanded,
+                        onToggle: onToggle!,
+                      ),
+                    if (headerTrailing case final control?)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth / 2,
+                        ),
+                        child: control,
+                      ),
+                  ],
+                ),
               ),
             ),
             if (expanded) Padding(padding: inset.copyWith(top: 0), child: body),

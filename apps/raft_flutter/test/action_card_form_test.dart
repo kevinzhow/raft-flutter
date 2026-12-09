@@ -30,6 +30,156 @@ Map<String, Object> form(Map<String, Object> fields) => spec(
 );
 
 void main() {
+  testWidgets(
+    'a question closes without answering only after its Undo window',
+    (tester) async {
+      final (workspace, transport) = (await tester.runAsync(
+        () => fixture('owner'),
+      ))!;
+      addTearDown(workspace.dispose);
+      final card = form({
+        'placement': 'inline',
+        'fields': [
+          field('Choice', 'options', 'Choose a plan', {
+            'options': [option('one', 'Plan one'), option('two', 'Plan two')],
+          }),
+        ],
+      });
+      final open = metadata(card, type: 'question:ask');
+      final eligible = {...open, 'answererCanClose': true};
+      final close = find.byKey(const ValueKey('action-card-question-close'));
+      Future<void> mount(Map<String, Object> value) => tester.pumpWidget(
+        host(MessageActionCard(controller: workspace, message: message(value))),
+      );
+      final requests = transport.calls.where((r) => r.path.endsWith('/close'));
+      transport.routes['POST /actions/m1/close'] = (_) => {
+        'messageId': 'm1',
+        'metadata': {
+          ...eligible,
+          'state': 'expired',
+          'closedBy': {'userId': 'alice', 'handle': 'Morgan'},
+        },
+      };
+
+      await mount(open);
+      expect(close, findsNothing);
+      await mount({
+        ...eligible,
+        'action': {
+          'type': 'question:ask',
+          'addressee': {'kind': 'user', 'userId': 'other'},
+        },
+      });
+      expect(close, findsNothing);
+      await mount(eligible);
+      await tester.tap(close);
+      await tester.pump();
+      expect(find.text('Closed'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pump(const Duration(seconds: 2));
+      expect(requests, isEmpty);
+      expect(close, findsOneWidget);
+
+      await tester.tap(close);
+      await tester.pump(const Duration(milliseconds: 1499));
+      expect(requests, isEmpty);
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+      expect(requests, hasLength(1));
+      expect(requests.single.data, isNull);
+      expect(
+        transport.calls.where((r) => r.path.endsWith('/execute')),
+        isEmpty,
+      );
+      expect(find.text('Closed'), findsOneWidget);
+      expect(find.text('Morgan closed this question.'), findsOneWidget);
+      expect(find.text('Expired'), findsNothing);
+      expect(close, findsNothing);
+    },
+  );
+
+  testWidgets('leaving the conversation sends the pending close only once', (
+    tester,
+  ) async {
+    final (workspace, transport) = (await tester.runAsync(
+      () => fixture('owner'),
+    ))!;
+    addTearDown(workspace.dispose);
+    final card = form({
+      'fields': [field('TextInput', 'reason', 'Your reason')],
+    });
+    final open = {
+      ...metadata(card, type: 'question:ask'),
+      'answererCanClose': true,
+    };
+    transport.routes['POST /actions/m1/close'] = (_) => {
+      'messageId': 'm1',
+      'metadata': {...open, 'state': 'closed'},
+    };
+    await tester.pumpWidget(
+      host(MessageActionCard(controller: workspace, message: message(open))),
+    );
+    await tester.tap(find.byKey(const ValueKey('action-card-question-close')));
+    workspace.channel = null;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+    expect(
+      transport.calls.where((r) => r.path.endsWith('/close')),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('hiding sends the close and an answered receipt wins the race', (
+    tester,
+  ) async {
+    final (workspace, transport) = (await tester.runAsync(
+      () => fixture('owner'),
+    ))!;
+    addTearDown(workspace.dispose);
+    final card = form({
+      'fields': [field('TextInput', 'reason', 'Your reason')],
+    });
+    final open = {
+      ...metadata(card, type: 'question:ask'),
+      'answererCanClose': true,
+    };
+    transport.routes['POST /actions/m1/close'] = (request) {
+      throw DioException.badResponse(
+        statusCode: 409,
+        requestOptions: request,
+        response: Response(
+          requestOptions: request,
+          statusCode: 409,
+          data: {
+            'error': 'This question was already answered.',
+            'errorCode': 'ALREADY_EXECUTED',
+            'metadata': {
+              ...open,
+              'state': 'executed',
+              'executedByUserName': 'Morgan',
+            },
+          },
+        ),
+      );
+    };
+    await tester.pumpWidget(
+      host(MessageActionCard(controller: workspace, message: message(open))),
+    );
+    await tester.tap(find.byKey(const ValueKey('action-card-question-close')));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    try {
+      await tester.pumpAndSettle();
+      expect(
+        transport.calls.where((r) => r.path.endsWith('/close')),
+        hasLength(1),
+      );
+      expect(find.text('Done'), findsOneWidget);
+      expect(find.text('Closed'), findsNothing);
+    } finally {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    }
+  });
+
   testWidgets('a server field issue can be edited and resubmitted', (
     tester,
   ) async {
