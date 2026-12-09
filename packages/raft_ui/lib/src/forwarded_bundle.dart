@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../quote_content.dart' show inlineQuoteFallbackMarkdown;
+
 import 'attachment_card.dart';
 import 'collapsible.dart';
 import 'design_primitives.dart' show RaftInteractive;
@@ -126,7 +128,7 @@ List<RaftForwardedItem> raftForwardedItems(Map<String, dynamic> metadata) {
         : null;
     result.add(
       RaftForwardedItem(
-        content: item['contentSnapshot'] as String,
+        content: inlineQuoteFallbackMarkdown(item['contentSnapshot'] as String),
         author: name,
         index: item['index'] is int ? item['index'] as int : position,
         createdAt: item['sourceCreatedAt'] is String
