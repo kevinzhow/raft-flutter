@@ -11500,6 +11500,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/add_computer_dialog.dart#method:_AddComputerDialogState._buildPairingReview": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "button"],
+        "owner": "computer setup",
+        "reason": "Composes the linked Computer facts, warning and approval actions inside Add Computer."
+      },
       "apps/raft_flutter/lib/features/add_computer_dialog.dart#method:_AddComputerDialogState.build": {
         "role": "unresolved",
         "familyRefs": [],

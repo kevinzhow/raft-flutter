@@ -6689,7 +6689,7 @@
     }
    ],
    "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
-   "impact": "",
+   "impact": "A pasted command needs a pairing from the actual install channel to open approval in this window.",
    "size": "L"
   },
   {
@@ -6709,7 +6709,7 @@
     }
    ],
    "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
-   "impact": "",
+   "impact": "The requester and approval ticket must arrive in the issuing window through real coordinator events or status recovery.",
    "size": "L"
   },
   {
@@ -6729,7 +6729,7 @@
     }
    ],
    "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
-   "impact": "",
+   "impact": "Long-open windows need a live pairing until the user runs the setup command.",
    "size": "L"
   },
   {
@@ -6749,7 +6749,7 @@
     }
    ],
    "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
-   "impact": "",
+   "impact": "Closing the window must retire its unused pairing on the deployed coordinator.",
    "size": "L"
   },
   {
@@ -6769,7 +6769,7 @@
     }
    ],
    "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
-   "impact": "",
+   "impact": "Approval and grant redemption still need a run from an installed Computer.",
    "size": "L"
   },
   {
@@ -6789,7 +6789,7 @@
     }
    ],
    "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
-   "impact": "",
+   "impact": "Direct approval from a pasted command still needs acceptance with an installed Computer and deployed coordinator.",
    "size": "L"
   },
   {
