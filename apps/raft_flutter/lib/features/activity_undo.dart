@@ -6,8 +6,10 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart' show RaftChannel;
+import 'package:raft_sync/raft_sync.dart' show canonicalUint64;
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/activity_done_state.dart';
 import '../data/activity_object_rows.dart';
 import '../data/object_activity_api.dart';
 import '../data/source_read_all_transport.dart';
@@ -17,7 +19,8 @@ import 'resource_filters.dart' show activityMutation;
 /// Web `swipeDoneCommitItem`: the row to write a waiting Done for, or null to
 /// write nothing. The person acted on what they saw: a row that has moved on
 /// since (newer activity) is not written and comes back with its news. A row
-/// the list no longer holds is still written, as it was swiped.
+/// the list no longer holds is still written, as it was swiped. A newer
+/// ordinary storage frontier can cover activity already shown on that row.
 Map<String, dynamic>? swipeDoneCommitItem(
   Map<String, dynamic> swiped,
   Map<String, dynamic>? current,
@@ -34,10 +37,16 @@ Map<String, dynamic>? swipeDoneCommitItem(
         ? current
         : null;
   }
-  final moved =
-      current['latestActivitySeq'] != swiped['latestActivitySeq'] ||
-      current['doneFrontierSeq'] != swiped['doneFrontierSeq'];
-  return moved ? null : current;
+  if (current['latestActivitySeq'] != swiped['latestActivitySeq']) return null;
+  if (current['doneFrontierSeq'] == swiped['doneFrontierSeq']) return current;
+  final shown = canonicalUint64(swiped['latestActivitySeq']);
+  if (shown == null || ActivityDoneState.isJoint(swiped)) return null;
+  final caughtUp = ActivityDoneState.caughtUpFrontier(
+    current,
+    shown: shown,
+    previous: canonicalUint64(swiped['doneFrontierSeq']) ?? BigInt.zero,
+  );
+  return caughtUp == null ? null : current;
 }
 
 /// What the controller needs from the Activity page.
