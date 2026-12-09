@@ -3035,9 +3035,11 @@ class _RaftComposerState extends State<RaftComposer> {
 
   /// Releases the live field's insertion handle (the inline field, or the
   /// expanded one while it is open; the other is not mounted).
-  void hideEditorToolbar() => activeFocus.context
-      ?.findAncestorStateOfType<EditableTextState>()
-      ?.hideToolbar();
+  void hideEditorToolbar() {
+    final field = activeFocus.context;
+    if (field == null || !field.mounted) return;
+    field.findAncestorStateOfType<EditableTextState>()?.hideToolbar();
+  }
 
   /// A tap on the composer's blank space: focus the editor with the caret
   /// at the end, or, when it already has focus but the soft keyboard was
@@ -3091,14 +3093,15 @@ class _RaftComposerState extends State<RaftComposer> {
       final succeeded = submit == null
           ? await widget.onSend(text)
           : await submit(text, selected);
-      if (succeeded && mounted) closeExpanded();
-      if (succeeded && mounted && draftText == draft) {
-        mentions.clear();
-        clearDraft();
-        // Programmatic clearing does not invoke TextField.onChanged. Release
-        // the old draft's insertion handle so its overlay cannot cover the
-        // toolbar while the empty editor stays focused for the next draft.
-        hideEditorToolbar();
+      if (succeeded && mounted) {
+        final sentDraftIsCurrent = draftText == draft;
+        // Release the insertion handle before either step replaces its editor.
+        if (sentDraftIsCurrent) hideEditorToolbar();
+        closeExpanded();
+        if (sentDraftIsCurrent) {
+          mentions.clear();
+          clearDraft();
+        }
       }
     } finally {
       if (mounted) {
@@ -3119,10 +3122,10 @@ class _RaftComposerState extends State<RaftComposer> {
         ? widget.onForceTaskSendWithMentions ?? widget.onSendWithMentions
         : widget.onSendWithMentions;
     mentions.clear();
+    // Release the insertion handle while the sent draft's editor is mounted.
+    hideEditorToolbar();
     clearDraft();
     closeExpanded();
-    // Release the sent draft's insertion handle (see [send]).
-    hideEditorToolbar();
     final succeeded = submit == null
         ? await widget.onSend(text)
         : await submit(text, selected);

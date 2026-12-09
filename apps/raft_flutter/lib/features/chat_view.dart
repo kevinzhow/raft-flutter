@@ -2510,7 +2510,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       supportsQuoteAuthoring(w, thread: widget.thread);
 
   bool canQuoteMessage(RaftMessage message) =>
-      usesStructuredQuotes && presentationActive && canQuoteSource(w, message);
+      usesStructuredQuotes &&
+      presentationActive &&
+      !selection.active &&
+      canQuoteSource(w, message);
 
   ValueChanged<String> quoteSelectedText(RaftMessage message) {
     final owner = (workspaceAuthority(w), bindingRevision, w.channel?.id);
@@ -2518,7 +2521,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         owner == (workspaceAuthority(w), bindingRevision, w.channel?.id);
     return (selected) {
       if (!mounted || !presentationActive || !current()) return;
-      if (!usesStructuredQuotes || raftQuoteShortId(message.id) == null) {
+      if (selection.active) return;
+      final structured = usesStructuredQuotes;
+      if (!structured && !widget.thread && w.channel?.type == 'dm') return;
+      if (!structured || raftQuoteShortId(message.id) == null) {
         composerHandle.quoteSelection(selected);
         return;
       }
