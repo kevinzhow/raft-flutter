@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:raft_client/raft_client.dart';
 
 import 'attachment_direct_upload.dart';
+import 'attachment_photo_resize.dart';
 import 'upload_mime.dart';
 import 'upload_failure.dart';
 import 'workspace_uploads.dart';
@@ -22,21 +23,29 @@ Future<List<Map<String, dynamic>>> uploadDraft(
   void Function(int, int) progress, {
   AttachmentUploadApi? api,
   Duration idleTimeout = legacyUploadIdleTimeout,
-}) {
+}) async {
   final mimeType = composerMimeType(draft.filename);
   final local = draft.local;
+  final cancellation = draft.cancel;
+  final preparing = prepareAttachmentPhoto(draft, mimeType);
+  final prepared = preparing == null ? null : await preparing;
+  final length = prepared?.length ?? draft.sizeBytes;
+  final bytes = prepared ?? draft.bytes;
+  final openRead = prepared == null && local != null
+      ? local.openRead
+      : () => chunkedBytes(bytes);
   Future<List<Map<String, dynamic>>> multipart() =>
-      withIdleDeadline(draft.cancel, idleTimeout, (cancellation, onProgress) {
+      withIdleDeadline(cancellation, idleTimeout, (cancellation, onProgress) {
         void report(int sent, int total) {
           onProgress(sent, total);
           progress(sent, total);
         }
 
-        return local != null
+        return prepared == null && local != null
             ? client.uploadStream(
                 channelId,
-                local.openRead,
-                draft.sizeBytes,
+                openRead,
+                length,
                 draft.filename,
                 cancellation: cancellation,
                 onProgress: report,
@@ -44,7 +53,7 @@ Future<List<Map<String, dynamic>>> uploadDraft(
               )
             : client.upload(
                 channelId,
-                draft.bytes,
+                bytes,
                 draft.filename,
                 cancellation: cancellation,
                 onProgress: report,
@@ -63,11 +72,11 @@ Future<List<Map<String, dynamic>>> uploadDraft(
         channelId: channelId,
         filename: draft.filename,
         mimeType: mimeType,
-        sizeBytes: draft.sizeBytes,
-        openRead: local?.openRead ?? () => chunkedBytes(draft.bytes),
+        sizeBytes: length,
+        openRead: openRead,
         clientRequestId: requestId,
         previousSessionId: directUploadOf(draft).uploadId,
-        cancellation: draft.cancel,
+        cancellation: cancellation,
         legacyUpload: multipart,
         onProgress: progress,
         onSession: (uploadId) {
