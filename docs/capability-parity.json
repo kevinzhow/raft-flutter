@@ -15982,6 +15982,30 @@
   },
   {
    "kind": "endpoint",
+   "id": "POST /channels/:id/connect-new-server",
+   "area": "joint-channels",
+   "capability": "Create a new server and connect it from the guest member entry.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/ConnectNewServerForm.tsx and memberConnect.ts | packages/server/src/routes/channels.ts POST /:id/connect-new-server",
+   "gate": "A guest bound to the private or completed External host channel. The server checks membership, connected computers and destination limits.",
+   "flutterEntry": "channel_members.dart opens Connect your servers from the guest member entry. channel_member_connect_new_server.dart creates and connects or keeps an already-created server when the connection is refused.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/external_invite_api.dart",
+     "needle": "${_channel(id)}/connect-new-server"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/channel_joint_section_actions.dart",
+     "needle": "_api.createMemberServer(widget.channel.id, name, slug)"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
    "id": "POST /channels/:id/joint-servers/:id/disconnect",
    "area": "joint-channels",
    "capability": "Remove an active participant server from an External channel as its host.",
