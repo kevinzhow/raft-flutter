@@ -225,6 +225,7 @@ void main() {
                 final next = {
                   ...doneThread(authoritySeq: '13'),
                   'doneFrontierSeq': '13',
+                  'latestActivitySeq': '1000',
                 };
                 page.api.routes['GET /channels/inbox'] = (_) => {
                   'items': [next],
@@ -238,6 +239,12 @@ void main() {
                 page.api.routes['POST /channels/threads/done'] = (_) =>
                     newer.future;
                 await page.click(tester);
+                expect(
+                  page.api.calls.where(
+                    (r) => r.path == '/channels/threads/done',
+                  ),
+                  hasLength(2),
+                );
             }
             page.workspace.notifyListeners();
             await _dispatch(tester);
