@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
@@ -47,6 +48,8 @@ class _Transport implements HttpClientAdapter {
   final revokes = <RequestOptions>[];
   final proofSequence = <RequestOptions>[];
   final approvalCalls = <RequestOptions>[];
+  String approvalServerName = 'Studio';
+  String? approvalRefusal;
   bool legacyApproval = false;
   var failNextList = false;
   var previewAvailable = true;
@@ -161,7 +164,7 @@ class _Transport implements HttpClientAdapter {
                 {
                   'id': 'approved-agent',
                   'name': 'Pilot',
-                  'serverName': 'Studio',
+                  'serverName': approvalServerName,
                 },
               ],
             },
@@ -169,6 +172,12 @@ class _Transport implements HttpClientAdapter {
       case ('POST', '/auth/device/approve'):
         approvalCalls.add(options);
         final approved = (options.data as Map)['approve'] == true;
+        if (approvalRefusal case final code? when approved) {
+          return json({
+            'code': code,
+            'message': 'Choose where this is for: reload this page and type the code again.',
+          }, 409);
+        }
         if (approved && requireProof && !secondFactorVerified) {
           return json({
             'code': 'second_factor_step_up_required',
@@ -204,6 +213,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     required RaftInteraction interaction,
+    Locale locale = const Locale('en'),
     bool failNextList = false,
     bool previewAvailable = true,
     bool requireProof = false,
@@ -236,6 +246,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: locale,
+        supportedLocales: [locale],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: raftTheme(),
         builder: (context, child) => RaftInteractionScope(
           interaction: interaction,
@@ -257,6 +270,69 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(finder);
     await tester.pumpAndSettle();
+  }
+
+  for (final (locale, account, origin, refusal, approved) in const [
+    (
+      Locale('zh'),
+      '当前登录身份：',
+      '来自',
+      '你不能给这个 Agent 密钥。请选择其他 Agent。',
+      '返回你发起此请求的设备或程序。',
+    ),
+    (
+      Locale('ja'),
+      'ログイン中のアカウント：',
+      '接続元',
+      'そのエージェントにはキーを発行できません。別のエージェントを選んでください。',
+      'このリクエストを開始したデバイスやプログラムに戻ってください。',
+    ),
+  ]) {
+    testWidgets(
+      'device review keeps names literal and localizes approval (${locale.languageCode})',
+      (tester) async {
+        final transport = await mount(
+          tester,
+          size: const Size(390, 844),
+          interaction: RaftInteraction.touchMode,
+          locale: locale,
+        );
+        transport
+          ..approvalServerName = 'Home'
+          ..approvalRefusal = 'grant_selection_not_allowed';
+        await tap(
+          tester,
+          find.byKey(const ValueKey('signed-in-devices-approve')),
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('device-approval-code')),
+          'ABCD-EFGH',
+        );
+        await tester.pumpAndSettle();
+        await tap(tester, find.byKey(const ValueKey('device-approval-check')));
+
+        expect(find.text('${account}fixture@example.invalid'), findsOneWidget);
+        expect(find.text(origin), findsOneWidget);
+        expect(find.text('Home'), findsOneWidget);
+        final deny = find.byKey(const ValueKey('device-approval-deny'));
+        final approve = find.byKey(const ValueKey('device-approval-confirm'));
+        expect(
+          tester.getRect(deny).center.dy,
+          tester.getRect(approve).center.dy,
+        );
+
+        await tap(tester, find.text('Pilot'));
+        await tap(tester, approve);
+        expect(find.text(refusal), findsOneWidget);
+        expect(find.textContaining('reload this page'), findsNothing);
+        expect(tester.widget<RaftButton>(approve).onPressed, isNull);
+
+        transport.approvalRefusal = null;
+        await tap(tester, find.text('Pilot'));
+        await tap(tester, approve);
+        expect(find.text(approved), findsOneWidget);
+      },
+    );
   }
 
   testWidgets(
@@ -564,6 +640,10 @@ void main() {
       failNextList: true,
     );
     final section = find.byKey(_section);
+    expect(
+      find.byKey(const ValueKey('signed-in-devices-approve')),
+      findsOneWidget,
+    );
     expect(
       find.descendant(of: section, matching: find.text(_loadFailed)),
       findsOneWidget,

@@ -12,6 +12,10 @@ import 'second_factor_step_up.dart';
 const deviceApprovalTitle = 'Approve device login';
 const _proofNotice =
     "Two-step verification is on for this account. Verify it's you before approving a device login.";
+const _unsupportedGrant =
+    "This kind of device login isn't supported here. Update the program you started it from, then start the login again.";
+const _registrantMoves =
+    "This machine also becomes registered to you: you can then delete this Computer, you hold adoption rights on it, its old machine key, if it had one, is retired and stays refused, it appears in your legacy machines list, and you are the person named to ask when someone can't view an agent's context on it.";
 
 Future<bool?> showDeviceLoginApproval(
   BuildContext context, {
@@ -169,15 +173,24 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
 
   void showError(Object error, String fallback) => setState(() {
     failure.raise(switch (error) {
-      DeviceLoginReviewError.unsupportedGrant => "This kind of device login isn't supported here. Update the program you started it from, then start the login again.",
+      DeviceLoginReviewError.unsupportedGrant => _unsupportedGrant,
       DeviceLoginReviewError.unreadable => fallback,
       _ => userErrorText(
         error,
         fallback: fallback,
-        codeText: const {
+        codeText: {
           'user_code_invalid': 'That code is invalid. Check the code shown where you started this login and try again.',
           'expired': 'That code has expired. Start the login again.',
           'already_resolved': 'That login request was already approved or denied. Start the login again if needed.',
+          'grant_selection_required':
+              review?.grant?.kind == DeviceLoginGrantKind.agentKey
+              ? 'Choose an agent first.'
+              : 'Choose a server first.',
+          'grant_selection_not_allowed':
+              review?.grant?.kind == DeviceLoginGrantKind.agentKey
+              ? "You can't give that agent a key. Choose another one."
+              : "You can't add computers to that server. Choose another one.",
+          'grant_kind_unsupported': _unsupportedGrant,
         },
       ),
     });
@@ -222,12 +235,13 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
             busy: busy,
           ),
         ] else ...[
-          secondFactorCommit(
-            context,
-            label: 'Enter a different code',
-            onPressed: busy ? null : reset,
-            variant: RaftButtonRecipeVariant.ghost,
-          ),
+          if (!RaftInteraction.of(context).touch)
+            secondFactorCommit(
+              context,
+              label: 'Enter a different code',
+              onPressed: busy ? null : reset,
+              variant: RaftButtonRecipeVariant.ghost,
+            ),
           secondFactorCommit(
             context,
             key: const ValueKey('device-approval-deny'),
@@ -247,7 +261,7 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
       ],
       children: [
         if (done == null && name.isNotEmpty)
-          RaftDialogDescription(
+          RaftDialogDescription.literal(
             raftFormat(context, 'Signed in as {name}', {'name': name}),
           ),
         if (done == false)
@@ -295,14 +309,25 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
     return [
       RaftBanner(
         description: warning(grant),
+        descriptionBuilder: grant?.registrantMoves == true
+            ? (style) => Text(
+                '${raftText(context, warning(grant))}\n\n${raftText(context, _registrantMoves)}',
+                style: style,
+              )
+            : null,
         glyph: RaftGlyph.triangleAlert,
         live: false,
       ),
-      if (grant?.registrantMoves == true)
-        const RaftDialogDescription(
-          'This machine also becomes registered to you: you can then delete this Computer, you hold adoption rights on it, its old machine key, if it had one, is retired and stays refused, it appears in your legacy machines list, and you are the person named to ask when someone can\'t view an agent\'s context on it.',
-        ),
-      RaftField(label: 'Code', child: Text(request.code)),
+      RaftField(
+        label: 'Code',
+        labelAction: RaftInteraction.of(context).touch
+            ? RaftTextLink(
+                label: 'Enter a different code',
+                onPressed: busy ? null : reset,
+              )
+            : null,
+        child: Text(request.code, style: RaftTokens.of(context).monoFace),
+      ),
       RaftField(
         label: factLabel,
         hint: grant == null
@@ -325,7 +350,7 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
         ),
       ),
       RaftField(
-        label: raftTextZh(context, 'From', '来自'),
+        label: 'Connection origin',
         child: Text(request.from ?? raftText(context, "Can't be determined")),
       ),
       if (grant != null) ...grantChoices(grant),
@@ -367,7 +392,12 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(choice.name),
-                    RaftDialogDescription(choice.detail),
+                    RaftDialogDescription.literal(
+                      choice.detail,
+                      mono:
+                          grant.kind == DeviceLoginGrantKind.attach ||
+                          grant.kind == DeviceLoginGrantKind.migrate,
+                    ),
                   ],
                 ),
               ),

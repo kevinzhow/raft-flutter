@@ -648,15 +648,27 @@ class RaftDialogTitle extends StatelessWidget {
 
 /// `DialogDescription`.
 class RaftDialogDescription extends StatelessWidget {
-  const RaftDialogDescription(this.text, {super.key});
+  const RaftDialogDescription(this.text, {super.key})
+    : _translate = true,
+      mono = false;
+
+  /// Displays an object name or already localized string verbatim.
+  const RaftDialogDescription.literal(this.text, {super.key, this.mono = false})
+    : _translate = false;
+
   final String text;
+  final bool _translate, mono;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final s = _slots(context).description;
+    final style = s.text(
+      t.recipeTokens,
+      base: DefaultTextStyle.of(context).style,
+    );
     return Text(
-      raftText(context, text),
-      style: s.text(t.recipeTokens, base: DefaultTextStyle.of(context).style),
+      _translate ? raftText(context, text) : text,
+      style: mono ? style.merge(t.monoFace) : style,
     );
   }
 }

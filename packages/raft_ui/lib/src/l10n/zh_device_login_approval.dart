@@ -11,9 +11,13 @@ const Map<String, String> zhCatalogDeviceLoginApproval = {
   "Approve only if you started this yourself on that computer in the last few minutes. If someone sent you this code or a link to this page, or asked you to approve it, deny it: approving adds their computer to the server you pick.": "只有你本人在几分钟内在那台计算机上发起了这次请求，才批准。如果是别人发给你这个代码或这个页面的链接，或者请你帮忙批准，请拒绝：批准后对方的计算机会被添加到你选的服务器。",
   "Approve only if you started this yourself on that computer in the last few minutes. If someone sent you this code or a link to this page, or asked you to approve it, deny it: approving lets their computer take over an old Raft connection on the server you pick, yours or another member's.": "只有你本人在几分钟内在那台计算机上发起了这次请求，才批准。如果是别人发给你这个代码或这个页面的链接，或者请你帮忙批准，请拒绝：批准后对方的计算机可以接管所选服务器上的一个旧 Raft 连接，可以是你的，也可以是其他成员的。",
   "Can't be determined": "无法确定",
+  "Choose an agent first.": "请先选择一个 Agent。",
+  "Choose a server first.": "请先选择一个服务器。",
+  "Connection origin": "来自",
 
   "Computer approved": "计算机已批准",
 
+  "Denying…": "正在拒绝…",
   "Device login could not be denied.": "无法拒绝这次设备登录。",
   "Device login denied": "设备登录已拒绝",
   "Enter a different code": "输入其他代码",
@@ -21,6 +25,7 @@ const Map<String, String> zhCatalogDeviceLoginApproval = {
   "Give key": "发放密钥",
   "Give this program a key for an agent": "为这个程序发放 Agent 密钥",
   "Give “{name}” a key for an agent": "为“{name}”发放 Agent 密钥",
+  "Giving key…": "正在发放密钥…",
   "Hand over {computer} on {server} to you": "把 {server} 上的 {computer} 交给你",
   "Handover approved": "已批准交接",
   "Is this login yours?": "这是你发起的登录吗？",
@@ -38,6 +43,7 @@ const Map<String, String> zhCatalogDeviceLoginApproval = {
   "Return to the device or program where you started this request.":
       "返回你发起此请求的设备或程序。",
 
+  "Signed in as {name}": "当前登录身份：{name}",
   "Started at": "发起时间",
   "Take it over": "接手",
 
@@ -56,5 +62,9 @@ const Map<String, String> zhCatalogDeviceLoginApproval = {
 
   "You can't add computers to any of your servers. Ask a server owner or admin for permission to add computers, then start this login again. You can still deny it.":
       "你在所有服务器上都没有添加计算机的权限。请向服务器所有者或管理员申请添加计算机的权限，然后重新发起这次登录。你仍然可以拒绝它。",
+  "You can't add computers to that server. Choose another one.":
+      "你不能向这个服务器添加计算机。请选择其他服务器。",
+  "You can't give that agent a key. Choose another one.":
+      "你不能给这个 Agent 密钥。请选择其他 Agent。",
   "“{name}”": "“{name}”",
 };
