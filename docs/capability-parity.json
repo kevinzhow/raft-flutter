@@ -2102,7 +2102,7 @@
    "background": false,
    "status": "partial",
    "webEntry": "packages/web/src/components/message/QuoteReplyPreview.tsx",
-   "gate": "Joined public, private or joint channel with a quote verified by the viewer’s fresh tail or live message response",
+   "gate": "Joined public, private or joint channel or direct message with a quote verified by the viewer’s fresh tail or live message response",
    "flutterEntry": "received_quote_prose.dart renders a chip and received_message_quote.dart reveals the original with its canonical ID",
    "flutterRefs": [
     {
@@ -2122,8 +2122,8 @@
      "needle": "String _quotePassageQuery"
     }
    ],
-   "justification": "The current channel window renders whole-message and passage quotes verified by the server. Passage chips start with an ellipsis. Both reveal the original message in the current viewer’s channel, including the local projection of a joint channel. A passage in unambiguous plain prose flashes inline for 2.2 seconds. Unavailable targets stay in place. New messages in the visible joined channel fetch verification once under the current viewer and keep plain blockquotes when verification fails.",
-   "impact": "Rich or ambiguous excerpts, DM, thread and task hosts, older rows, live edits, and trace IDs need separate alignment. Avatars require a source message already known to the window.",
+   "justification": "The current conversation renders whole-message and passage quotes verified by the server. Passage chips start with an ellipsis. Both reveal the original message in the current viewer’s conversation, including direct messages and the local projection of a joint channel. A passage in unambiguous plain prose flashes inline for 2.2 seconds. Unavailable targets stay in place. New messages in the visible joined channel or direct message fetch verification once under the current viewer and keep plain blockquotes when verification fails.",
+   "impact": "Rich or ambiguous excerpts, thread and task hosts, older rows, live edits, and trace IDs need separate alignment. Avatars require a source message already known to the window.",
    "size": "M"
   },
   {

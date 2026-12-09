@@ -216,7 +216,7 @@ class ReceivedQuoteTail {
 bool supportsReceivedQuoteTail(RaftChannel? channel) =>
     channel != null &&
     channel.joined &&
-    const {'channel', 'private', 'joint'}.contains(channel.type);
+    const {'channel', 'private', 'joint', 'dm'}.contains(channel.type);
 
 /// A send reply carries viewer metadata separately from the room broadcast.
 void acceptSentMessage(WorkspaceMessages m, RaftMessage message) {

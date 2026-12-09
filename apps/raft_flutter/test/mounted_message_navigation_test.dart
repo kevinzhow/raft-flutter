@@ -243,6 +243,7 @@ void main() {
     'partial',
     'private passage',
     'joint passage',
+    'dm passage',
     'joint revoked',
     'loaded',
     'loaded passage',
@@ -260,6 +261,7 @@ void main() {
     final type = switch (initialStatus) {
       'private passage' => 'private',
       'joint passage' || 'joint revoked' => 'joint',
+      'dm passage' => 'dm',
       _ => 'channel',
     };
     final loaded = initialStatus.startsWith('loaded');
@@ -274,6 +276,7 @@ void main() {
       'partial',
       'private passage',
       'joint passage',
+      'dm passage',
       'ambiguous passage',
       'edited passage',
       'wide thread',
@@ -287,6 +290,7 @@ void main() {
           'verified private channel passage opens its original',
         'joint passage' =>
           'verified joint channel passage opens its local original',
+        'dm passage' => 'verified DM passage opens its original message',
         'joint revoked' =>
           'revoking the joint channel drops the current quote proof',
         'wide thread' => 'channel quote preserves the mounted wide thread',
@@ -294,10 +298,18 @@ void main() {
       },
       (t) async {
         final (w, api) = await pageFixture(t);
+        var conversation = w.channels.first;
         if (type != 'channel') {
-          final channel = RaftChannel({...w.channels.first.json, 'type': type});
-          w.channels = [channel];
-          w.channel = channel;
+          final fields = {...conversation.json, 'type': type};
+          if (type == 'dm') fields.remove('joined');
+          conversation = RaftChannel(fields);
+          if (type == 'dm') {
+            w.channels = [];
+            w.dms = [conversation];
+          } else {
+            w.channels = [conversation];
+            w.channel = conversation;
+          }
         }
         const quoted = '0b0b0b0b-0000-4000-8000-000000000002';
         const carrier = 'aaaaaaaa-0000-4000-8000-000000000003';
@@ -361,7 +373,7 @@ void main() {
             'messages': [
               {...row(quoted, 'c1', 2), 'content': originalBody},
             ],
-            if (type != 'joint')
+            if (type != 'joint' && type != 'dm')
               'canonicalTarget': {
                 'kind': status == 'thread' ? 'thread' : 'channel',
                 'channelId': status == 'foreign' ? 'c2' : 'c1',
@@ -372,7 +384,7 @@ void main() {
 
         final semantics = t.ensureSemantics();
         try {
-          await t.runAsync(() => w.selectChannel(w.channels.first));
+          await t.runAsync(() => w.selectChannel(conversation));
           await mountPage(
             t,
             w,
@@ -393,6 +405,7 @@ void main() {
             expect(paintedMessage(t, 'reply'), isNotNull);
           }
           expect(paintedMessage(t, carrier), isNotNull);
+          if (type == 'dm') expect(w.location.uri.path, endsWith('/dm/c1'));
           expect(
             find.text('Ship today.', findRichText: true),
             findsNWidgets(status == 'wide thread' ? 2 : 1),
@@ -559,6 +572,7 @@ void main() {
             'partial',
             'private passage',
             'joint passage',
+            'dm passage',
           }.contains(initialStatus);
           expect(quotePassageMarks(t, quoted), [if (marks) excerpt]);
           if (marks) {

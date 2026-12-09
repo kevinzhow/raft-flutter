@@ -55,16 +55,21 @@ class _Client extends RaftClient {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  for (final outcome in [
-    'verified',
-    'edited',
-    'revoked',
-    'denied',
-    'rejected',
+  for (final (type, outcome) in [
+    ('channel', 'verified'),
+    ('channel', 'edited'),
+    ('channel', 'revoked'),
+    ('channel', 'denied'),
+    ('channel', 'rejected'),
+    ('dm', 'verified'),
+    ('dm', 'edited'),
+    ('dm', 'revoked'),
+    ('dm', 'redacted'),
   ]) {
-    testWidgets('live quote from a mounted channel, $outcome', (tester) async {
-      final fixture = _Fixture();
+    testWidgets('live quote from a mounted $type, $outcome', (tester) async {
+      final fixture = _Fixture(type: type);
       final workspace = (await tester.runAsync(fixture.open))!;
+      final channelId = fixture.channelId;
       final semantics = tester.ensureSemantics();
       try {
         if (outcome == 'rejected') {
@@ -77,6 +82,9 @@ void main() {
         final action = fixture.action;
         final api = fixture.api;
         await mountPage(tester, workspace, false);
+        if (type == 'dm') {
+          expect(workspace.location.uri.path, endsWith('/dm/$channelId'));
+        }
         expect(paintedMessage(tester, _target), isNotNull);
         expect(fixture.requests, isEmpty);
         await fixture.emit(tester, 'message:new', candidate);
@@ -106,9 +114,14 @@ void main() {
             'updatedAt': '2026-11-20T10:45:00.000Z',
           });
         } else if (outcome == 'revoked') {
-          api.routes['GET /channels/c1'] = (_) => (403, {'error': 'Denied'});
-          await tester.runAsync(() => workspace.refreshChannel('c1'));
+          api.routes['GET /channels/$channelId'] = (_) =>
+              (403, {'error': 'Denied'});
+          await tester.runAsync(() => workspace.refreshChannel(channelId));
           await tester.pumpAndSettle();
+          expect(
+            workspace.messageDomain.ledger.message(channelId, _carrier),
+            isNull,
+          );
         }
         await tester.runAsync(() async {
           if (outcome == 'rejected') {
@@ -116,9 +129,11 @@ void main() {
               StateError('Fixture rejected the read'),
             );
           } else {
-            fixture.response.complete(
-              outcome == 'denied' ? (404, {'error': 'Not found'}) : _resolved,
-            );
+            fixture.response.complete(switch (outcome) {
+              'denied' => (404, {'error': 'Not found'}),
+              'redacted' => {'resolvedQuotes': <String, dynamic>{}},
+              _ => _resolved,
+            });
           }
           await Future<void>.delayed(const Duration(milliseconds: 5));
         });
@@ -135,12 +150,15 @@ void main() {
         } else {
           expect(action, findsNothing);
         }
-        if (outcome == 'denied' || outcome == 'rejected') {
+        if (const {'denied', 'rejected', 'redacted'}.contains(outcome)) {
           expect(find.text(_reply, findRichText: true), findsOneWidget);
+          if (outcome != 'rejected') {
+            expect(find.text(_excerpt, findRichText: true), findsOneWidget);
+          }
           expect(find.textContaining('Not found'), findsNothing);
         }
         expect(
-          workspace.messageDomain.ledger.message('c1', _carrier),
+          workspace.messageDomain.ledger.message(channelId, _carrier),
           isNot(contains('resolvedQuotes')),
         );
       } finally {
@@ -270,14 +288,20 @@ void main() {
 }
 
 class _Fixture {
+  _Fixture({this.type = 'channel'});
+
+  final String type;
+  bool get dm => type == 'dm';
+  String get channelId => dm ? 'd1' : 'c1';
+
   final api = MessageAdapter();
   final response = Completer<Object>();
   final requested = Completer<void>();
   late final _Client client;
   late final WorkspaceController workspace;
 
-  final candidate = {
-    ...row(_carrier, 'c1', 3),
+  late final candidate = {
+    ...row(_carrier, channelId, 3),
     'senderId': 'other-person',
     'content': '> $_excerpt\n> msg=0b0b0b0b\n\n$_reply',
   };
@@ -306,10 +330,13 @@ class _Fixture {
       'GET /announcements/active': (_) => {'announcements': []},
       'GET /channels/threads/followed': (_) => {'threads': []},
       'POST /feature-flags/evaluate': (_) => {'evaluations': []},
-      'POST /channels/c1/read': (_) => {},
-      'GET /messages/channel/c1': (_) => {
+      'POST /channels/$channelId/read': (_) => {},
+      'GET /messages/channel/$channelId': (_) => {
         'messages': [
-          {...row(_target, 'c1', 2), 'content': 'Earlier. $_excerpt. Later.'},
+          {
+            ...row(_target, channelId, 2),
+            'content': 'Earlier. $_excerpt. Later.',
+          },
           if (tailHasQuote) {...candidate, ..._resolved},
         ],
       },
@@ -322,13 +349,22 @@ class _Fixture {
     client = _Client(api);
     await client.login('fixture', 'fixture');
     client.selectServer('s1');
-    final channel = RaftChannel({'id': 'c1', 'name': 'one', 'joined': true});
+    final channel = RaftChannel({
+      'id': channelId,
+      'type': type,
+      'name': 'one',
+      if (!dm) 'joined': true,
+    });
     workspace = WorkspaceController(client, cache: cache);
     workspace.server = RaftRecord({'id': 's1', 'role': 'owner'});
     workspace.loading = false;
     workspace.messageDomain.ledger.switchServer('s1');
     workspace.section = 'chat';
-    workspace.channels = [channel];
+    if (dm) {
+      workspace.dms = [channel];
+    } else {
+      workspace.channels = [channel];
+    }
     await workspace.selectChannel(channel);
     return workspace;
   }
