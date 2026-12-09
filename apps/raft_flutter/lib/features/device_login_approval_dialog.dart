@@ -340,7 +340,11 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
                 onPressed: busy ? null : reset,
               )
             : null,
-        child: Text(request.code, style: RaftTokens.of(context).monoFace),
+        child: Text(
+          request.code,
+          style: RaftTokens.of(context)
+              .scale(RaftTypeScale.control, mono: true),
+        ),
       ),
       RaftField(
         label: factLabel,
