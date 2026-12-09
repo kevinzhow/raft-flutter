@@ -181,7 +181,7 @@ void main() {
     );
   }
 
-  test('foreground quote joins prefetch and keeps viewer proof off disk', () async {
+  test('foreground excerpt joins prefetch and keeps viewer proof off disk', () async {
     final cache = _ObservedCache();
     final (w, api) = await fixture('owner', cache: cache);
     addTearDown(() async {
@@ -215,7 +215,10 @@ void main() {
     } finally {
       release.complete({
         'messages': [
-          {...row(quoted, 'c2', 2), 'content': excerpt},
+          {
+            ...row(quoted, 'c2', 2),
+            'content': 'QA report. $excerpt. Ship today.',
+          },
           {
             ...row(carrier, 'c2', 3),
             'content': '> $excerpt\n> msg=0b0b0b0b\n\nShip today.',
@@ -225,7 +228,7 @@ void main() {
                 'shortId': '0b0b0b0b',
                 'author': {'name': 'Bob', 'type': 'user'},
                 'createdAt': '2026-11-20T10:42:00.000Z',
-                'isPartial': false,
+                'isPartial': true,
               },
             },
           },

@@ -39,6 +39,7 @@ Widget? receivedQuoteProse(
       RaftComposerQuoteChip(
         author: quote.authorName,
         excerpt: reference.excerpt,
+        partial: quote.isPartial,
         avatar: _quotedAvatar(workspace, carrier.channelId, quote),
         onOpen: () => _jump(context, workspace, carrier, quote, onFocus),
       ),

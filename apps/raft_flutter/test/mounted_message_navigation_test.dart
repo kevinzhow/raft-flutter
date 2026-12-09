@@ -118,6 +118,7 @@ Future<void> pageFrames(
 void main() {
   for (final initialStatus in [
     'open',
+    'partial',
     'loaded',
     'missing',
     'denied',
@@ -127,11 +128,14 @@ void main() {
     'stale server',
     'wide thread',
   ]) {
-    final available = initialStatus == 'open' || initialStatus == 'wide thread';
+    final partial = initialStatus == 'partial';
+    final available =
+        partial || initialStatus == 'open' || initialStatus == 'wide thread';
 
     testWidgets(
       switch (initialStatus) {
         'open' => 'verified channel quote opens its original message',
+        'partial' => 'verified channel excerpt opens its original message',
         'wide thread' => 'channel quote preserves the mounted wide thread',
         _ => 'mounted quote handles $initialStatus source',
       },
@@ -140,6 +144,9 @@ void main() {
         const quoted = '0b0b0b0b-0000-4000-8000-000000000002';
         const carrier = 'aaaaaaaa-0000-4000-8000-000000000003';
         const excerpt = 'Release gates are green';
+        final originalBody = partial
+            ? 'QA report. $excerpt. Ship today.'
+            : excerpt;
         var includeQuote = true;
         var status = initialStatus;
         final delayed = Completer<Map<String, dynamic>>();
@@ -170,7 +177,7 @@ void main() {
                     'shortId': '0b0b0b0b',
                     'author': {'name': 'Bob', 'type': 'user'},
                     'createdAt': '2026-11-20T10:42:00.000Z',
-                    'isPartial': false,
+                    'isPartial': partial,
                   },
                 },
             },
@@ -192,7 +199,7 @@ void main() {
             'targetMessageId': quoted,
             'hasNewer': true,
             'messages': [
-              {...row(quoted, 'c1', 2), 'content': excerpt},
+              {...row(quoted, 'c1', 2), 'content': originalBody},
             ],
             'canonicalTarget': {
               'kind': status == 'thread' ? 'thread' : 'channel',
@@ -231,8 +238,9 @@ void main() {
           );
           if (status != 'loaded') expect(paintedMessage(t, quoted), isNull);
 
+          final chipExcerpt = partial ? '…$excerpt' : excerpt;
           final action = find.bySemanticsLabel(
-            'Quote from Bob: $excerpt. Go to the quoted message',
+            'Quote from Bob: $chipExcerpt. Go to the quoted message',
           );
           expect(action.hitTestable(), findsOneWidget);
           final before = w.location;
