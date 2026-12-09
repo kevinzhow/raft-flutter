@@ -1805,20 +1805,16 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     });
   }
 
-  /// Source applyTaskToInboxItems: a task fact overlays the thread rows whose
-  /// parent message is the task's message.
+  /// Project a task event into the rows already present in Activity.
   void patchActivityTasks(Object? payload) {
     if (!activityRowsLive || payload is! Map) return;
-    final tasks = [
-      if (payload['tasks'] is List) ...payload['tasks'] as List,
-      if (payload['task'] is Map) payload['task'],
-    ];
-    var next = rows, accepted = acceptedActivityItems;
-    for (final task in tasks) {
-      if (task is! Map) continue;
-      next = applyTaskToActivityRows(next, task);
-      accepted = applyTaskToActivityRows(accepted, task);
-    }
+    final (next, accepted) = applyActivityTaskEvent(
+      rows,
+      acceptedActivityItems,
+      payload,
+      w.client.user?.id,
+      w.client.serverId,
+    );
     if (identical(next, rows) && identical(accepted, acceptedActivityItems)) {
       return;
     }

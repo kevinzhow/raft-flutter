@@ -936,9 +936,11 @@ class RaftInboxItemStatus extends StatelessWidget {
     super.key,
     required this.status,
     required this.label,
+    this.detail,
   });
   final RaftMessageTaskStatus status;
   final String label;
+  final String? detail;
 
   /// `@max-[320px]/inbox-item-row`.
   static const double pixelBreakpoint = 320;
@@ -946,21 +948,30 @@ class RaftInboxItemStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = _InboxRowWidth.of(context);
-    if (width != null && width <= pixelBreakpoint) {
-      final recipe = RaftMessageTaskChipRecipe(RaftTokens.of(context), status);
-      return RaftTooltip(
-        message: label,
-        child: RaftMessageTaskStatusIcon(
-          key: const ValueKey('inbox-item-status-pixel'),
-          status: status,
-          color: recipe.iconForeground,
-        ),
-      );
-    }
-    return RaftTaskStatusBadge(
-      key: const ValueKey('inbox-item-status-word'),
-      status: status,
-      label: label,
-    );
+    final compact = width != null && width <= pixelBreakpoint;
+    final child = compact
+        ? RaftMessageTaskStatusIcon(
+            key: const ValueKey('inbox-item-status-pixel'),
+            status: status,
+            color: RaftMessageTaskChipRecipe(
+              RaftTokens.of(context),
+              status,
+            ).iconForeground,
+          )
+        : RaftTaskStatusBadge(
+            key: const ValueKey('inbox-item-status-word'),
+            status: status,
+            label: label,
+          );
+    final tooltip = detail ?? (compact ? label : null);
+    return tooltip == null
+        ? child
+        : RaftTooltip(
+            message: tooltip,
+            openOnLongPress:
+                detail != null && RaftInteraction.of(context).touch,
+            excludeFromSemantics: detail != null,
+            child: child,
+          );
   }
 }

@@ -165,6 +165,7 @@ class RaftTooltip extends Tooltip {
     this.delay,
     this.closeDelay,
     this.onlyWhenTruncated = false,
+    this.openOnLongPress = false,
     bool excludeFromSemantics = false,
   }) : excludeDescription = excludeFromSemantics,
        super(
@@ -183,6 +184,7 @@ class RaftTooltip extends Tooltip {
   /// For a tooltip that repeats its child's own text: it opens only while
   /// that text is cut off (a single-line ellipsis), never when fully shown.
   final bool onlyWhenTruncated;
+  final bool openOnLongPress;
   @override
   State<RaftTooltip> createState() => _RaftTooltipState();
 }
@@ -530,6 +532,7 @@ class _RaftTooltipState extends State<RaftTooltip>
   // semantics. Flutter 3.47 can otherwise serialize an orphan overlay node,
   // freezing the native accessibility bridge after scrolling or dismissal.
   Widget build(BuildContext context) {
+    final target = SizedBox(key: anchor, child: widget.child);
     final child = OverlayPortal(
       controller: portal,
       overlayChildBuilder: (overlayContext) {
@@ -596,7 +599,22 @@ class _RaftTooltipState extends State<RaftTooltip>
           onHover: _hover,
           child: Listener(
             onPointerDown: (_) => _dismiss(),
-            child: SizedBox(key: anchor, child: widget.child),
+            child: widget.openOnLongPress
+                ? TapRegion(
+                    onTapOutside: (_) {
+                      if (portal.isShowing) _dismiss();
+                    },
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      excludeFromSemantics: true,
+                      supportedDevices: const {PointerDeviceKind.touch},
+                      onLongPress: allowed
+                          ? () => _show(immediate: true)
+                          : null,
+                      child: target,
+                    ),
+                  )
+                : target,
           ),
         ),
       ),
