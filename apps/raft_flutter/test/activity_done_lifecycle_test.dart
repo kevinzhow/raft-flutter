@@ -154,6 +154,51 @@ void main() {
         expect(state.totalUnreadCount, 3);
       },
     );
+    for (final joint in [false, true]) {
+      testWidgets(
+        '[Activity Done] ${dark ? 'dark' : 'light'} already shown frontier catch-up repeats only for ordinary rows (joint=$joint)',
+        (tester) async {
+          final initial = {
+            ...doneThread(),
+            'kind': 'channel',
+            'channelId': 'channel',
+            'channelType': joint ? 'joint' : 'private',
+            'latestActivitySeq': '13',
+          };
+          workspace.row = initial;
+          final dynamic state = await mount(tester);
+          await clickActivityDone(tester);
+          await tester.pumpAndSettle();
+          expect(
+            client.posts.single.data,
+            containsPair('throughActivitySeq', '12'),
+          );
+
+          workspace.row = {
+            ...initial,
+            'doneFrontierSeq': '13',
+            'readState': doneThread(authoritySeq: '13')['readState'],
+          };
+          client.pending.single.complete({});
+          await tester.pumpAndSettle();
+          if (joint) {
+            expect(client.posts, hasLength(1));
+            expect(state.rows, hasLength(1));
+          } else {
+            expect(client.posts, hasLength(2));
+            expect(
+              client.posts.last.data,
+              containsPair('throughActivitySeq', '13'),
+            );
+            expect(state.rows, isEmpty);
+            client.pending.last.complete({});
+            await tester.pumpAndSettle();
+            expect(client.posts, hasLength(2));
+            expect(state.rows, isEmpty);
+          }
+        },
+      );
+    }
     testWidgets(
       '[Activity Done] ${dark ? 'dark' : 'light'} failed persistence restores canonical row and unread through reconciliation',
       (tester) async {

@@ -4,7 +4,7 @@ import 'package:raft_sync/raft_sync.dart' show canonicalUint64, maxSafeInteger;
 /// after the owned reconciliation; it is never persisted as a completed fact.
 class ActivityDoneState {
   final _requests = <String, int>{};
-  final _markers = <String, String>{};
+  final _markers = <String, _DoneHold>{};
   int _sequence = 0;
   DateTime? _until;
 
@@ -42,8 +42,19 @@ class ActivityDoneState {
     final id = key(row)!;
     final ticket = _requests[id] = ++_sequence;
     final latest = marker(row);
+    _markers.remove(id);
     if (latest != null) {
-      _markers[id] = latest;
+      final joint =
+          row[row['kind'] == 'thread' ? 'parentChannelType' : 'channelType'] ==
+          'joint';
+      final initialFrontier = canonicalUint64(row['doneFrontierSeq']);
+      _markers[id] = _DoneHold(
+        BigInt.parse(latest),
+        joint || initialFrontier == null || initialFrontier == BigInt.zero
+            ? null
+            : canonicalUint64(row['latestActivitySeq']),
+        initialFrontier,
+      );
       final expiry = now.add(const Duration(seconds: 30));
       if (_until == null || expiry.isAfter(_until!)) _until = expiry;
     }
@@ -51,6 +62,33 @@ class ActivityDoneState {
   }
 
   bool accepts(String key, int ticket) => _requests[key] == ticket;
+
+  /// The first Done acknowledged what the old storage frontier covered. If
+  /// its re-read only catches the frontier up to activity already on screen,
+  /// repeat the same action once with that accepted frontier.
+  Future<void> reconcile(
+    String key,
+    int ticket, {
+    required bool Function() current,
+    required Future<void> Function() refresh,
+    required Future<void> Function(String frontier) repeat,
+  }) async {
+    if (!accepts(key, ticket)) return;
+    final hold = _markers[key];
+    if (hold != null) hold.catchingUp = true;
+    await refresh();
+    final frontier = hold?.repeatThrough;
+    if (!current() ||
+        !accepts(key, ticket) ||
+        !identical(_markers[key], hold) ||
+        frontier == null) {
+      return;
+    }
+    hold!.catchingUp = false;
+    await repeat(frontier);
+    if (current() && accepts(key, ticket)) await refresh();
+  }
+
   void disarm(String key, int ticket) {
     if (accepts(key, ticket)) _markers.remove(key);
   }
@@ -105,7 +143,8 @@ class ActivityDoneState {
     return withoutRows(value, (row) {
       final id = key(row);
       if (id == null) return false;
-      if (_markers.containsKey(id) && _markers[id] == marker(row)) return true;
+      final hold = _markers[id];
+      if (hold != null && hold.covers(row, marker(row))) return true;
       _markers.remove(id);
       return false;
     }, selectedChannelId: selectedChannelId);
@@ -270,5 +309,43 @@ class RemoteActivityDoneHolds {
       _held.remove(key);
       return false;
     }, selectedChannelId: selectedChannelId);
+  }
+}
+
+class _DoneHold {
+  _DoneHold(this.marker, this.displayed, this.initialFrontier);
+
+  BigInt marker;
+  final BigInt? displayed, initialFrontier;
+  bool catchingUp = false;
+  String? repeatThrough;
+
+  bool covers(Map row, String? rawMarker) {
+    final next = canonicalUint64(rawMarker);
+    if (next == null) return false;
+    if (next == marker) return true;
+    final shown = displayed;
+    final startedAt = initialFrontier;
+    final frontier = canonicalUint64(row['doneFrontierSeq']);
+    final latest = canonicalUint64(row['latestActivitySeq']);
+    final joint =
+        row[row['kind'] == 'thread' ? 'parentChannelType' : 'channelType'] ==
+        'joint';
+    if (!catchingUp ||
+        joint ||
+        shown == null ||
+        startedAt == null ||
+        frontier == null ||
+        latest == null ||
+        next < marker ||
+        next > shown ||
+        frontier <= startedAt ||
+        frontier > shown ||
+        latest > shown) {
+      return false;
+    }
+    marker = next;
+    repeatThrough = frontier.toString();
+    return true;
   }
 }

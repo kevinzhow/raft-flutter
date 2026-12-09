@@ -4889,7 +4889,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
     if (action == 'done') {
       final key = ActivityDoneState.key(row)!;
-      // Done here takes a kept row out of the Unread list at once.
       final restoreKept = activityItemKey(row) == null
           ? null
           : activityUnreadSnapshots.take(activityItemKey(row)!);
@@ -4897,11 +4896,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         row,
         widget.clock?.call() ?? DateTime.now(),
       );
-      final acceptWindow = widget.onActivityWindowAccepted;
       final acceptUnread = widget.onActivityUnreadAccepted;
       final unread = (row['unreadCount'] as num? ?? 0).toInt();
-      // Source intent removes the exact accepted row synchronously. Retire
-      // earlier requests before they can compare or clear the pending marker.
       requestGeneration++;
       activityFacetRequest++;
       setState(() {
@@ -4933,7 +4929,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       if (totalUnreadCount != null) {
         acceptUnread?.call(totalUnreadCount);
         if (globalInbox) {
-          acceptWindow?.call({
+          widget.onActivityWindowAccepted?.call({
             'items': acceptedActivityItems.isEmpty
                 ? rows
                 : acceptedActivityItems,
@@ -4945,9 +4941,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         await w.client.request('POST', mutation.path, data: mutation.data);
         if (!accepts(scope) || !activityDoneState.accepts(key, ticket)) return;
         if (row['kind'] == 'thread') {
-          // Source threadStore853–883 always persists the human-self read-all
-          // after this fenced Done ACK. It neither waits for this write nor
-          // publishes another refresh: Done owns the awaited refresh below.
           unawaited(
             SourceReadAllTransport.of(w.client)
                 .threadDone(
@@ -4957,9 +4950,17 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                 .then<void>((_) {}, onError: (Object _, StackTrace _) {}),
           );
         }
-        // Refresh first while suppression remains armed, then retire it.
-        // A genuinely newer authority marker is exempt during this refresh.
-        await load(keep: true);
+        await activityDoneState.reconcile(
+          key,
+          ticket,
+          current: () => accepts(scope),
+          refresh: () => load(keep: true),
+          repeat: (frontier) async => w.client.request(
+            'POST',
+            mutation.path,
+            data: {...mutation.data, 'throughActivitySeq': frontier},
+          ),
+        );
         if (!accepts(scope) || !activityDoneState.accepts(key, ticket)) return;
         activityDoneState.finish(key, ticket);
       } catch (e) {
