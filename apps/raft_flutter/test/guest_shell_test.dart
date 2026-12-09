@@ -264,23 +264,37 @@ void main() {
 
     // Web guestShell.ts useGuestHome `overlayOpen`: the Tasks / Files card or
     // an Artifact over a Guest's Home is pushed, so it covers the tab bar.
-    final covers = <String, (void Function(WorkspaceController), Key)>{
-      'Tasks card': (
-        (w) => ChannelSideCards.toggle(w, ChannelSideCard.tasks),
-        const Key('channel-side-overlay'),
-      ),
-      'Files card': (
-        (w) => ChannelSideCards.toggle(w, ChannelSideCard.files),
-        const Key('channel-side-overlay'),
-      ),
-      'Artifact': (
-        (w) => ChannelArtifactPlace.of(
-          w,
-        ).show('ca', const ArtifactLinkTarget('fixture'), returnFocus: () {}),
-        const Key('channel-side-overlay'),
-      ),
-    };
-    for (final MapEntry(key: name, value: (open, layer)) in covers.entries) {
+    final covers =
+        <
+          String,
+          (
+            void Function(WorkspaceController),
+            void Function(WorkspaceController),
+            Key,
+          )
+        >{
+          'Tasks card': (
+            (w) => ChannelSideCards.toggle(w, ChannelSideCard.tasks),
+            (w) => ChannelSideCards.close(w, ChannelSideCard.tasks),
+            const Key('channel-side-overlay'),
+          ),
+          'Files card': (
+            (w) => ChannelSideCards.toggle(w, ChannelSideCard.files),
+            (w) => ChannelSideCards.close(w, ChannelSideCard.files),
+            const Key('channel-side-overlay'),
+          ),
+          'Artifact': (
+            (w) => ChannelArtifactPlace.of(w).show(
+              'ca',
+              const ArtifactLinkTarget('fixture'),
+              returnFocus: () {},
+            ),
+            (w) => ChannelArtifactPlace.of(w).close('ca'),
+            const Key('channel-side-overlay'),
+          ),
+        };
+    for (final MapEntry(key: name, value: (open, close, layer))
+        in covers.entries) {
       testWidgets('a guest\'s $name over its Home covers the tab bar', (
         t,
       ) async {
@@ -290,7 +304,17 @@ void main() {
         await _settle(t, f);
         expect(find.byKey(layer), findsOneWidget);
         expect(find.byKey(_bar), findsNothing);
-        // Back closes it: the Home page again, with the bar and no Back.
+        // Closing the pane itself restores the bar without waiting on an
+        // unrelated workspace notification.
+        close(f.workspace(t));
+        await t.pump();
+        expect(find.byKey(layer), findsNothing);
+        expect(find.byKey(_bar), findsOneWidget);
+        // Opening again and closing via system Back also restores Home.
+        open(f.workspace(t));
+        await t.pump();
+        expect(find.byKey(layer), findsOneWidget);
+        expect(find.byKey(_bar), findsNothing);
         expect(await t.binding.handlePopRoute(), isTrue);
         await _settle(t, f);
         expect(find.byKey(layer), findsNothing);

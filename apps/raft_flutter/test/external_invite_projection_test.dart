@@ -53,6 +53,31 @@ void main() {
         'joined': false,
       });
       expect(channelFooterKind(workspace, now), ChannelFooterKind.none);
+      // Defense-in-depth (shared canGuestReadChannel): a Guest never gets a
+      // composer or Lounge banner on a DM, an Agent Lounge, or a deleted channel.
+      for (final row in [
+        {'id': 'dm1', 'type': 'dm'},
+        {'id': 'l1', 'type': 'channel', 'loungeAgentId': 'a1', 'canPost': true},
+        {
+          'id': 'l2',
+          'type': 'channel',
+          'loungeAgentId': 'a1',
+          'canPost': false,
+        },
+        {
+          'id': 'del',
+          'type': 'channel',
+          'joined': true,
+          'deletedAt': '2026-11-18T00:00:00Z',
+        },
+      ]) {
+        workspace.channel = RaftChannel(row);
+        expect(
+          channelFooterKind(workspace, now),
+          ChannelFooterKind.none,
+          reason: '${row['id']}',
+        );
+      }
     },
   );
 

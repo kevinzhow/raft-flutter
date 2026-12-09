@@ -10,7 +10,7 @@
 import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
 import 'agent_lounge.dart' show isLoungeChannel;
-import 'guest_shell.dart' show isGuest;
+import 'guest_shell.dart' show guestDisallowedChannel, isGuest;
 
 enum ChannelFooterKind {
   composer,
@@ -58,6 +58,8 @@ String? jointChannelGraceEndsAt(Map<String, dynamic> channel, DateTime now) {
 ChannelFooterKind? channelFooterKind(WorkspaceController w, DateTime now) {
   final channel = w.channel;
   if (channel == null) return null;
+  final guest = isGuest(w);
+  if (guest && guestDisallowedChannel(channel)) return ChannelFooterKind.none;
   final json = channel.json;
   // Agent Lounge v0: like a DM there is nothing to join first (the first post
   // joins you, the server does it) and nothing to post where `canPost` is false.
@@ -72,7 +74,7 @@ ChannelFooterKind? channelFooterKind(WorkspaceController w, DateTime now) {
   if (joined) return ChannelFooterKind.composer;
   // A Guest posts in the one channel it reads, of any type, like a member
   // (shared canGuestPostToChannel = canGuestReadChannel); it never joins one.
-  return isGuest(w) ? ChannelFooterKind.none : ChannelFooterKind.join;
+  return guest ? ChannelFooterKind.none : ChannelFooterKind.join;
 }
 
 /// Formats [ends] for the grace banner copy.
