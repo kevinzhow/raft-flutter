@@ -285,17 +285,20 @@ class AppearanceUpdatedEvent extends LiveEvent {
 /// `activity:changed` (shared activityObjectsContract.ts): this person's
 /// Activity of [serverId] changed (object rows); read it again.
 class ActivityChangedEvent extends LiveEvent {
-  const ActivityChangedEvent(this.serverId, {this.source});
+  const ActivityChangedEvent(this.serverId, {this.source, this.requestId});
   static const name = 'activity:changed';
   final String serverId;
   final String? source;
+  final String? requestId;
 
   static ActivityChangedEvent? read(Object? payload) {
     if (payload is! Map || payload['serverId'] is! String) return null;
     final source = payload['source'];
+    final requestId = payload['requestId'];
     return ActivityChangedEvent(
       payload['serverId'] as String,
       source: source is String ? source : null,
+      requestId: requestId is String ? requestId : null,
     );
   }
 }

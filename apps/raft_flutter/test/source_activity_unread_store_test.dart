@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/object_activity_api.dart';
 import 'package:raft_flutter/data/source_activity_unread_store.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
@@ -229,6 +230,96 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'matching object write echoes update the inbox without rereading',
+    (tester) async {
+      _fakeTime(tester);
+      final (w, api, client) = (await tester.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      const row = {
+        'kind': 'object',
+        'objectKind': 'artifact',
+        'objectId': 'a1',
+        'doneFrontierSeq': '42',
+        'unreadCount': 2,
+        'hasMention': true,
+      };
+      api.routes['GET /channels/inbox'] = (_) => {
+        ..._window(1),
+        'items': [row],
+        'objectCount': 1,
+        'objectUnreadCount': 1,
+        'objectMentionUnreadCount': 1,
+      };
+      final store = w.activityUnread..start();
+      addTearDown(store.dispose);
+      store.addListener(() {});
+      unawaited(store.refresh());
+      await tester.pumpAndSettle();
+      expect(store.totalUnreadCount, 2);
+
+      void echo(String? requestId) => client.ingress.add(
+        RaftEvent('activity:changed', {
+          'source': 'object',
+          'serverId': 's1',
+          if (requestId != null) 'requestId': requestId,
+        }),
+      );
+
+      String? dispatchedId;
+      void respond(RequestOptions request) {
+        dispatchedId = request.headers['X-Raft-Client-Request-Id'] as String?;
+        echo(dispatchedId);
+      }
+
+      api.routes['POST /objects/activity/read'] = (request) {
+        respond(request);
+        return {'ok': true};
+      };
+      final objects = ObjectActivityApi(client);
+      unawaited(objects.read(row));
+      await tester.pumpAndSettle();
+      expect(dispatchedId, matches(RegExp(r'^[A-Za-z0-9_-]{1,64}$')));
+      final readWindow = store.windowSince(0)!;
+      expect(readWindow['objectUnreadCount'], 0);
+      expect(readWindow['objectMentionUnreadCount'], 0);
+      expect(
+        (readWindow['items'] as List).single,
+        containsPair('unreadCount', 0),
+      );
+      expect(store.totalUnreadCount, 1);
+      expect(api.inbox, hasLength(1));
+
+      api.routes['POST /objects/activity/done'] = (request) {
+        respond(request);
+        return {'ok': true};
+      };
+      unawaited(objects.done(row));
+      await tester.pumpAndSettle();
+      final doneWindow = store.windowSince(0)!;
+      expect(doneWindow['items'], isEmpty);
+      expect(doneWindow['objectCount'], 0);
+      expect(store.totalUnreadCount, 1);
+      expect(api.inbox, hasLength(1));
+
+      await tester.pump(const Duration(seconds: 3));
+      echo('another_device_request');
+      await tester.pumpAndSettle();
+      expect(api.inbox, hasLength(2));
+      await tester.pump(const Duration(seconds: 3));
+      echo(null);
+      await tester.pumpAndSettle();
+      expect(api.inbox, hasLength(3));
+
+      await tester.pump(const Duration(seconds: 3));
+      unawaited(objects.read({...row, 'doneFrontierSeq': '41'}));
+      await tester.pumpAndSettle();
+      expect(dispatchedId, isNotNull);
+      expect(api.inbox, hasLength(4));
+      expect(store.totalUnreadCount, 2);
+    },
+  );
 
   // The owner-only timer/transport checks below do not mount a product page.
   // Only the three actual Chat cases above supply mounted K09f evidence.

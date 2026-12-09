@@ -17,6 +17,7 @@ import 'device_preferences.dart';
 import 'inbox_background_refresh.dart';
 import 'inbox_convergence.dart';
 import 'inbox_in_place_unread.dart';
+import 'object_activity_api.dart';
 import 'raft_api_gateway.dart';
 import 'resource_row_reconcile.dart';
 import 'source_read_all_transport.dart';
@@ -376,7 +377,13 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       _cancelRowRereads();
       _background.request();
     }
-    _handleEvent(event);
+    final ownObjectWrite = ObjectActivityApi.takeOwnEcho(
+      workspace.client,
+      event,
+    );
+    if (ownObjectWrite == null || !_applyOwnObjectWrite(ownObjectWrite)) {
+      _handleEvent(event);
+    }
     if (!_disposed && _pageEvent(event)) _pageEvents.add(event);
   }
 
@@ -423,6 +430,65 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     List<Map<String, dynamic>> rows,
   ) => _remoteDone.withoutCoveredRows(rows, clock());
 
+  /// An exact echo confirms what was written. A missing or newer row and an
+  /// Undo still need the normal server refresh to reconstruct the window.
+  bool _applyOwnObjectWrite(ObjectActivityWrite write) {
+    final window = _window;
+    final done = write.path == ObjectActivityPaths.done;
+    final frontier = canonicalWireSeq(write.throughSeq);
+    if (!hasAcceptedWindow ||
+        _inFlight != null ||
+        _background.pending ||
+        window == null ||
+        frontier == null ||
+        !done && write.path != ObjectActivityPaths.read) {
+      return false;
+    }
+    final items = (window['items'] as List).cast<Map<String, dynamic>>();
+    bool matches(Map row) =>
+        isActivityObjectRow(row) && activityObjectKey(row) == write.key;
+    final row = items.where(matches).firstOrNull;
+    if (row == null ||
+        canonicalWireSeq(row['doneFrontierSeq']) != frontier ||
+        _rows
+            .where(matches)
+            .any(
+              (row) => canonicalWireSeq(row['doneFrontierSeq']) != frontier,
+            )) {
+      return false;
+    }
+    final counts = ActivityObjectCounts.fromWindow(window);
+    if (counts.objectCount == 0 || counts.objectUnreadCount != _objectUnread) {
+      return false;
+    }
+    List<Map<String, dynamic>> project(List<Map<String, dynamic>> rows) => [
+      for (final row in rows)
+        if (!matches(row))
+          row
+        else if (!done)
+          {...row, 'unreadCount': 0, 'hasMention': false},
+    ];
+    final unread = _count(row['unreadCount']) > 0;
+    final mentioned = row['hasMention'] == true;
+    if (unread && counts.objectUnreadCount == 0 ||
+        mentioned && counts.objectMentionUnreadCount == 0) {
+      return false;
+    }
+    _rows = project(_rows);
+    _objectUnread = counts.objectUnreadCount - (unread ? 1 : 0);
+    _window = {
+      ...window,
+      'items': project(items),
+      'objectCount': counts.objectCount - (done ? 1 : 0),
+      'objectUnreadCount': _objectUnread,
+      'objectMentionUnreadCount':
+          counts.objectMentionUnreadCount - (mentioned ? 1 : 0),
+    };
+    _revision++;
+    _windowSerial = ++_serials;
+    notifyListeners();
+    return true;
+  }
   /// Whether the session already owns this event's default-window refresh.
   /// Filtered and paged views still reconcile their own request shapes.
   bool _refreshes(RaftEvent event) {
