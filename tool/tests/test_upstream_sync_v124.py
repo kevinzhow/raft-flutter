@@ -151,9 +151,9 @@ class PendingTests(unittest.TestCase):
         self.assertEqual(after['pinned'], 'v1.1.0-source.1')
         self.assertNotIn('pending', after)
 
-    def test_the_repository_state_is_pinned_to_v124(self):
+    def test_the_repository_state_is_pinned_to_v145(self):
         state = us.load_state(us.ROOT)
-        self.assertEqual(state['pinned'], 'v1.24.0-source.1')
+        self.assertEqual(state['pinned'], 'v1.45.0-source.1')
         self.assertNotIn('pending', state)
 
 

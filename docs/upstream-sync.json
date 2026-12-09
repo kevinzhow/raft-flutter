@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repository": "https://github.com/botiverse/raft-source",
-  "pinned": "v1.24.0-source.1",
-  "commit": "1d689caf34442247cab70580d7feac1b8c302d60",
+  "pinned": "v1.45.0-source.1",
+  "commit": "8a89bcc6d014470aabf413f457b42b8e77909458",
   "history": [
     {
       "tag": "v1.21.2-source.1",
@@ -60,6 +60,19 @@
         "WP-GAPS",
         "WP-DOCS",
         "WP-CTRL"
+      ]
+    },
+    {
+      "tag": "v1.45.0-source.1",
+      "commit": "8a89bcc6d014470aabf413f457b42b8e77909458",
+      "from": "v1.24.0-source.1",
+      "decision": "follow",
+      "decidedBy": "kevinzhow",
+      "date": "2026-12-09",
+      "note": "Kevin (dm:@kevinzhow fa0cb017): advance pin to v1.45.0-source.1 and ship v1.45.0+1 release after Web v1.45 alignment landed on cindy/integration.",
+      "report": "",
+      "deferred": [
+        "LiveKit Agent voice call (deferred per Kevin #raft-flutter:fffd0e6a a25a1ef5)"
       ]
     }
   ]
