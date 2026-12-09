@@ -1,5 +1,6 @@
 // WP-LIVE (Web v1.24.0): holes behind live rows, GET /sync/changes, the new
 // socket events the session applies itself, actor resolve and lost channels.
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +36,7 @@ class _LiveClient extends HistoryAuditClient {
   final syncFailures = <Object>[];
   final changes = <Object>[];
   final resolved = <List>[];
+  Completer<void>? pendingSync;
   Object? resolveFailure;
 
   @override
@@ -43,10 +45,14 @@ class _LiveClient extends HistoryAuditClient {
       wire.add('sync ${query!['since_seq']}');
       if (syncFailures.isNotEmpty) throw syncFailures.removeAt(0);
       final since = int.parse('${query['since_seq']}');
-      return [
+      final snapshot = [
         for (final n in server.toList()..sort())
           if (n > since) _row(n),
       ];
+      final hold = pendingSync;
+      pendingSync = null;
+      if (hold != null) await hold.future;
+      return snapshot;
     }
     if (path.contains('sidebar-order')) wire.add('sidebar');
     if (path == '/channels') wire.add('channels');
@@ -170,6 +176,71 @@ void main() {
         }
       });
     }
+
+    test(
+      'an open Lounge join during an older sync coalesces into a second read',
+      () async {
+        final c = _Case();
+        addTearDown(c.close);
+        final record = {
+          ...c.w.channels.single.json,
+          'loungeAgentId': 'agent-lounge',
+        };
+        c.client.channelRecord = record;
+        c.w.channels = [RaftChannel(record)];
+        await c.seed();
+        final pending = c.client.pendingSync = Completer<void>();
+        final first = c.w.messageDomain.navigation.syncVisibleScopes(
+          through: BigInt.from(100),
+        );
+        await c.settle();
+        expect(c.client.wire, ['sync 100']);
+
+        c.server.add(101);
+        for (var count = 0; count < 2; count++) {
+          c.client.incoming.add(
+            const RaftEvent('channel:joined', {'channelId': 'chat'}),
+          );
+        }
+        final navigation = c.w.messageDomain.navigation;
+        await navigation.syncVisibleScopes(through: BigInt.from(104));
+        await navigation.syncVisibleScopes(through: BigInt.from(102));
+        expect(c.client.wire, ['sync 100']);
+        pending.complete();
+        await first;
+        await c.settle();
+        expect(c.client.wire, ['sync 100', 'sync 100']);
+        expect(c.shown, containsAllInOrder(['m100', 'm101']));
+        expect(
+          c.w.messageDomain.session.gapSyncedThrough?.$2,
+          BigInt.from(104),
+        );
+      },
+    );
+
+    test(
+      'a selected Lounge does not catch up from an Activity route',
+      () async {
+        final c = _Case();
+        addTearDown(c.close);
+        final record = {
+          ...c.w.channels.single.json,
+          'loungeAgentId': 'agent-lounge',
+        };
+        c.client.channelRecord = record;
+        c.w.channels = [RaftChannel(record)];
+        await c.seed();
+        c.w.setSection('activity');
+        expect(c.w.channel?.id, 'chat');
+        c.server.add(101);
+        c.client.incoming.add(
+          const RaftEvent('channel:joined', {'channelId': 'chat'}),
+        );
+        await c.settle();
+        expect(c.client.wire, isEmpty);
+        expect(c.shown, isNot(contains('m101')));
+      },
+    );
 
     test('a contiguous live row reads nothing', () async {
       final c = _Case();

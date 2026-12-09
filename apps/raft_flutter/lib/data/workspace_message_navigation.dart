@@ -23,8 +23,38 @@ class WorkspaceMessageNavigation {
   /// tail each read the messages after their newest row and append them to
   /// the held window. Nothing is cleared or reloaded.
   Future<void> syncVisibleScopes({BigInt? through}) async {
-    if (m.state.gapSyncing || m.context.disposed) return;
+    if (m.context.disposed) return;
+    final generation = m.ledger.generation;
+    if (m.state.gapSyncing) {
+      final pending = m.state.trailingGapSync;
+      final previous = pending?.generation == generation
+          ? pending?.through
+          : null;
+      m.state.trailingGapSync = (
+        generation: generation,
+        through: previous != null && (through == null || previous > through)
+            ? previous
+            : through,
+      );
+      return;
+    }
+    m.state.gapSyncing = true;
+    try {
+      var run = (generation: generation, through: through);
+      while (!m.context.disposed && run.generation == m.ledger.generation) {
+        await _syncVisiblePass(run.generation, run.through);
+        final next = m.state.trailingGapSync;
+        if (next == null) break;
+        m.state.trailingGapSync = null;
+        run = next;
+      }
+    } finally {
+      m.state.gapSyncing = false;
+      m.state.trailingGapSync = null;
+    }
+  }
 
+  Future<void> _syncVisiblePass(int generation, BigInt? through) async {
     final thread = m.state.threadChannelId, main = m.presentation.channel?.id;
     final targets = [
       if (thread != null &&
@@ -39,17 +69,17 @@ class WorkspaceMessageNavigation {
         main,
     ];
     if (targets.isEmpty) return;
-    final generation = m.ledger.generation;
     var complete = true;
-    m.state.gapSyncing = true;
-    try {
-      for (final id in targets) {
-        if (!await syncGap(id)) complete = false;
-      }
-    } finally {
-      m.state.gapSyncing = false;
+    for (final id in targets) {
+      if (m.context.disposed || generation != m.ledger.generation) return;
+      if (!await syncGap(id)) complete = false;
     }
-    if (complete && through != null && generation == m.ledger.generation) {
+    final synced = m.session.gapSyncedThrough;
+    if (complete &&
+        through != null &&
+        !m.context.disposed &&
+        generation == m.ledger.generation &&
+        (synced == null || synced.$1 != generation || synced.$2 < through)) {
       m.session.assignGapSyncedThrough((generation, through));
     }
   }
