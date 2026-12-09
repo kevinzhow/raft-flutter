@@ -769,9 +769,11 @@ class WorkspaceController extends ChangeNotifier
   RaftRecord? get server => _session.server;
   set server(RaftRecord? value) => _session.server = value;
 
-  /// The current server's channel lists have been read from it.
-  bool get channelListsLoaded =>
-      server != null && _session.listedServerId == server!.id;
+  bool get channelListsLoaded {
+    final source = presentationSource;
+    if (source != null) return source.channelListsLoaded;
+    return server != null && sessionScope.channelListsServerId == server!.id;
+  }
 
   bool can(String capability, {RaftChannel? resource}) =>
       _session.can(capability, resource: resource);

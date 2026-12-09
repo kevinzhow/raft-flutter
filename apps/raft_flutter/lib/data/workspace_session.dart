@@ -79,7 +79,6 @@ class WorkspaceSession
   List<RaftRecord> get servers => _serverDirectory.servers;
   set servers(List<RaftRecord> value) => _serverDirectory.servers = value;
   RaftRecord? get server => _serverDirectory.server;
-  String? get listedServerId => _serverDirectory.listedServerId;
   set server(RaftRecord? value) {
     transport.client.checkServerReadAuthority(server, value);
     _serverDirectory.server = value;
