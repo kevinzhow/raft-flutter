@@ -14,6 +14,7 @@ import 'channel_side_flags.dart';
 import 'chat_view.dart';
 import 'conversation_tab_reorder.dart';
 import 'message_selection.dart';
+import 'mobile_route_gate.dart';
 import 'resource_view.dart';
 import 'source_channel_files_view.dart';
 
@@ -28,6 +29,7 @@ class ConversationPanel extends StatefulWidget {
     this.onMessageTask,
     this.onViewBilling,
     this.onOpenChannelSettings,
+    this.onChatRevealed,
     this.hideHeader = false,
   });
   final WorkspaceController controller;
@@ -35,6 +37,9 @@ class ConversationPanel extends StatefulWidget {
   /// Forwarded to the timeline's history-limit banner link.
   final VoidCallback? onViewBilling;
   final VoidCallback? onOpenChannelSettings;
+
+  /// A covering pane has released this same mounted conversation.
+  final ValueChanged<String>? onChatRevealed;
 
   /// Source workspace ChatPanel hides both its channel header and tab controls.
   /// Its URI-selected task/files body and retained editor still belong to it.
@@ -50,6 +55,8 @@ class ConversationPanel extends StatefulWidget {
 class _ConversationPanelState extends State<ConversationPanel> {
   RaftConversationTabId tab = RaftConversationTabId.chat;
   String? scope;
+  bool _covered = false;
+  Object? _pendingReveal;
   final sectionBodies = <RaftConversationTabId, Widget>{};
   Object? fileFormatting;
   final chatSlot = GlobalKey();
@@ -116,6 +123,39 @@ class _ConversationPanelState extends State<ConversationPanel> {
     }
   }
 
+  void _presentChat(bool covered, String? channelId) {
+    final wasCovered = _covered;
+    _covered = covered;
+    final showingChatTab = tab == RaftConversationTabId.chat;
+    final visible = showingChatTab && !covered;
+    w.setChatTabPresentation(this, showingChatTab, covered: covered);
+    if (!visible) _pendingReveal = null;
+    if (!wasCovered ||
+        !visible ||
+        channelId == null ||
+        widget.onChatRevealed == null) {
+      return;
+    }
+
+    final owner = w;
+    final visit = scope;
+    final navigation = owner.navigationRevision;
+    final routeCovered = MobileRouteGate.coveredReader(context);
+    final reveal = _pendingReveal = Object();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !identical(_pendingReveal, reveal)) return;
+      _pendingReveal = null;
+      if (identical(w, owner) &&
+          scope == visit &&
+          owner.presentationActive &&
+          owner.navigationRevision == navigation &&
+          owner.channel?.id == channelId &&
+          !routeCovered()) {
+        widget.onChatRevealed?.call(channelId);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentScope =
@@ -123,6 +163,8 @@ class _ConversationPanelState extends State<ConversationPanel> {
         '${w.client.user?.id}:${w.server?.id}:${w.server?.string('role')}:${w.channel?.id}';
     if (scope != currentScope) {
       scope = currentScope;
+      _covered = false;
+      _pendingReveal = null;
       tab = RaftConversationTabId.chat;
       sectionBodies.clear();
     }
@@ -154,7 +196,7 @@ class _ConversationPanelState extends State<ConversationPanel> {
         !(insideChannelSideArea(context) &&
             ChannelSideCards.conversation(w) != null);
     if (!hasTabs) tab = RaftConversationTabId.chat;
-    w.setChatTabPresentation(this, tab == RaftConversationTabId.chat);
+    _presentChat(RaftCoveredPane.of(context), channel?.id);
     final order = <RaftConversationTabId>[];
     for (final value in w.sidebarOrder['channelPanelTabOrder'] as List? ?? []) {
       for (final id in RaftConversationTabId.values) {
@@ -265,7 +307,7 @@ class _ConversationPanelState extends State<ConversationPanel> {
                     onTask: widget.onTask == null ? null : openTask,
                     onMessage: (id, message) async {
                       setState(() => tab = RaftConversationTabId.chat);
-                      w.setChatTabPresentation(this, true);
+                      w.setChatTabPresentation(this, true, covered: _covered);
                       await w.jumpToMessage(id, message);
                     },
                   ),
@@ -279,7 +321,7 @@ class _ConversationPanelState extends State<ConversationPanel> {
                     beforeOpenSource: (file) {
                       if (file.sourceType == 'task') return;
                       setState(() => tab = RaftConversationTabId.chat);
-                      w.setChatTabPresentation(this, true);
+                      w.setChatTabPresentation(this, true, covered: _covered);
                     },
                   ),
                 },

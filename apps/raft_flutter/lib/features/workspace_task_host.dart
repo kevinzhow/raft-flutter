@@ -339,7 +339,10 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
                 excluding: visible,
                 child: TickerMode(
                   enabled: !visible,
-                  child: widget.childBuilder(0, null),
+                  child: RaftCoveredPane(
+                    covered: visible || RaftCoveredPane.of(context),
+                    child: widget.childBuilder(0, null),
+                  ),
                 ),
               ),
             ),

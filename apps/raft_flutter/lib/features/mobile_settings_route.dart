@@ -79,13 +79,16 @@ class _MobileWorkspaceRouteState extends State<_MobileWorkspaceRoute> {
         ? ExcludeFocus(excluding: !now, child: paced)
         : paced;
     return MobileRouteGate(
-      child: IgnorePointer(
-        ignoring: !now,
-        child: ExcludeSemantics(
-          excluding: !now,
-          child: RouteFrameDiagnostics.enabled
-              ? RouteFrameProbe(child: shown)
-              : shown,
+      child: RaftCoveredPane(
+        covered: !now || RaftCoveredPane.of(context),
+        child: IgnorePointer(
+          ignoring: !now,
+          child: ExcludeSemantics(
+            excluding: !now,
+            child: RouteFrameDiagnostics.enabled
+                ? RouteFrameProbe(child: shown)
+                : shown,
+          ),
         ),
       ),
     );
