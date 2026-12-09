@@ -13,6 +13,82 @@ import 'workspace_messages.dart';
 /// row shown across a seq jump still has its hole unconfirmed
 /// ([LiveGapFill]), and merges what it returns into the held window.
 abstract final class MessageGapSync {
+  // Each presentation has its own visible scopes. Keep its drain alive only
+  // until the running pass and any coalesced request have settled.
+  static final _visibleRuns = Expando<_VisibleGapRun>();
+
+  /// Source `syncVisibleScopes`: catch up the open thread and presented
+  /// channel from their visible tails. Overlapping requests leave one pass
+  /// for the latest receiver generation and its highest requested horizon.
+  static Future<void> visibleScopes(
+    WorkspaceMessages m, {
+    BigInt? through,
+  }) async {
+    if (m.context.disposed) return;
+    final generation = m.ledger.generation;
+    final running = _visibleRuns[m];
+    if (running != null) {
+      final pending = running.trailing;
+      final previous = pending?.generation == generation
+          ? pending?.through
+          : null;
+      running.trailing = (
+        generation: generation,
+        through: previous != null && (through == null || previous > through)
+            ? previous
+            : through,
+      );
+      return;
+    }
+    final active = _visibleRuns[m] = _VisibleGapRun();
+    try {
+      var request = (generation: generation, through: through);
+      while (!m.context.disposed && request.generation == m.ledger.generation) {
+        await _syncVisiblePass(m, request.generation, request.through);
+        final next = active.trailing;
+        if (next == null) break;
+        active.trailing = null;
+        request = next;
+      }
+    } finally {
+      _visibleRuns[m] = null;
+    }
+  }
+
+  static Future<void> _syncVisiblePass(
+    WorkspaceMessages m,
+    int generation,
+    BigInt? through,
+  ) async {
+    final thread = m.state.threadChannelId, main = m.presentation.channel?.id;
+    final targets = [
+      if (thread != null &&
+          !m.state.threadLoading &&
+          !m.messageWindows.contextHasNewer(thread))
+        thread,
+      if (main != null &&
+          main != thread &&
+          !m.state.hasNewer &&
+          !m.state.channelLoading &&
+          m.pendingMessageContextChannelId != main)
+        main,
+    ];
+    if (targets.isEmpty) return;
+    var complete = true;
+    for (final id in targets) {
+      if (m.context.disposed || generation != m.ledger.generation) return;
+      if (!await run(m, id)) complete = false;
+    }
+    final synced = m.session.gapSyncedThrough;
+    if (complete &&
+        through != null &&
+        !m.context.disposed &&
+        generation == m.ledger.generation &&
+        (synced == null || synced.$1 != generation || synced.$2 < through)) {
+      m.session.assignGapSyncedThrough((generation, through));
+    }
+  }
+
   static Future<bool> run(
     WorkspaceMessages m,
     String id, {
@@ -144,4 +220,8 @@ abstract final class MessageGapSync {
       );
     }
   }
+}
+
+class _VisibleGapRun {
+  ({int generation, BigInt? through})? trailing;
 }
