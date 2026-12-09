@@ -1,13 +1,16 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/platform/desktop_object_windows.dart';
 import 'package:raft_flutter/platform/desktop_windows.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/user_activity.dart';
 import 'package:raft_flutter/data/workspace_cache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_global_server_selector_test.dart' show RootFixture;
+import 'chat_focus_receipt_test.dart' show paintedMessage;
 import 'desktop_server_windows_test.dart' show WindowsFixture;
 import 'desktop_window_broker_test.dart' show Peer;
 
@@ -72,7 +75,124 @@ class ObjectStartupWindow extends WindowsFixture
   Future<void> close() async {}
 }
 
+Map<String, dynamic> _conversationMessage(int seq) => {
+  'id': 'read-$seq',
+  'channelId': 'cb',
+  'seq': '$seq',
+  'senderId': 'bob',
+  'senderType': 'user',
+  'senderName': 'Bob',
+  'content': 'Conversation message $seq',
+  'createdAt': '2026-12-08T12:00:00Z',
+};
+
+Future<RootFixture> _mountReadWindow(WidgetTester t, double width) async {
+  addTearDown(RaftUserActivity.forget);
+  t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  final fixture = RootFixture();
+  fixture.overrides['GET /announcements/active'] = (_) => {'announcements': []};
+  fixture.overrides['GET /messages/channel/cb'] = (_) => {
+    'messages': [for (var seq = 1; seq <= 60; seq++) _conversationMessage(seq)],
+    'hasMore': false,
+    'hasNewer': false,
+  };
+  final window = ObjectStartupWindow('/s/beta/channel/cb');
+  await fixture.mount(
+    t,
+    'light',
+    width,
+    uri: window.initialLocation,
+    desktopWindows: window,
+  );
+  try {
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await fixture.flush(t);
+    expect(fixture.workspace(t).navigation.objectWindow, true);
+    expect(fixture.workspace(t).foreground, true);
+    expect(paintedMessage(t, 'read-60'), isNotNull);
+    fixture.adapter.calls.clear();
+    RaftUserActivity.forget();
+    return fixture;
+  } catch (_) {
+    await fixture.close(t);
+    rethrow;
+  }
+}
+
+List<String> _postedReadSequences(RootFixture fixture) => [
+  for (final call in fixture.adapter.calls)
+    if (call.method == 'POST' && call.path == '/channels/cb/read')
+      '${(call.data as Map)['seq']}',
+];
+
+Future<void> _arrive(RootFixture fixture, WidgetTester t, int seq) async {
+  fixture.client.event('message:new', _conversationMessage(seq));
+  await fixture.flush(t);
+}
+
 void main() {
+  testWidgets('a scrolled-up companion does not read on refocus', (t) async {
+    final fixture = await _mountReadWindow(t, 1280);
+    try {
+      final timeline = find.byKey(const ValueKey('chat-list-channel'));
+      final scrollable = find
+          .descendant(of: timeline, matching: find.byType(Scrollable))
+          .first;
+      final position = t.state<ScrollableState>(scrollable).position;
+      position.jumpTo(position.maxScrollExtent - 760);
+      await fixture.flush(t);
+      expect(paintedMessage(t, 'read-60'), isNull);
+
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      expect(fixture.workspace(t).foreground, false);
+      await _arrive(fixture, t, 61);
+      expect(fixture.workspace(t).conversationReads.unread['cb'], 1);
+      expect(_postedReadSequences(fixture), isEmpty);
+
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await fixture.flush(t);
+      expect(fixture.workspace(t).foreground, true);
+      expect(paintedMessage(t, 'read-61'), isNull);
+      expect(_postedReadSequences(fixture), isEmpty);
+      expect(fixture.workspace(t).conversationReads.unread['cb'], 1);
+
+      position.jumpTo(position.maxScrollExtent);
+      await fixture.flush(t);
+      expect(paintedMessage(t, 'read-61'), isNotNull);
+      expect(_postedReadSequences(fixture), ['61']);
+    } finally {
+      await fixture.close(t);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('a compact companion requires recent input for live auto-read', (
+    t,
+  ) async {
+    final fixture = await _mountReadWindow(t, 630);
+    try {
+      expect(fixture.workspace(t).mobileNavigation, true);
+      await _arrive(fixture, t, 61);
+      expect(paintedMessage(t, 'read-61'), isNotNull);
+      expect(_postedReadSequences(fixture), isEmpty);
+      expect(fixture.workspace(t).conversationReads.unread['cb'], 1);
+
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await fixture.flush(t);
+      expect(_postedReadSequences(fixture), ['61']);
+
+      await t.tapAt(
+        t.getCenter(find.byKey(const ValueKey('chat-list-channel'))),
+      );
+      expect(RaftUserActivity.recent, true);
+      await _arrive(fixture, t, 62);
+      expect(_postedReadSequences(fixture), ['61', '62']);
+    } finally {
+      await fixture.close(t);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets(
     'real app root opens the native target by stable id after its slug changes and keeps child navigation off disk',
     (t) async {

@@ -114,8 +114,8 @@ class WorkspacePresentation {
     if (!value) RaftUserActivity.forget();
     foregroundChanges.value = value;
     if (value) {
-      if (channel != null && !hasNewer) conversations.markRead(channel!.id);
-      if (threadChannelId != null) conversations.markRead(threadChannelId!);
+      if (channel != null && !hasNewer) conversations.catchUpRead(channel!.id);
+      if (threadChannelId != null) conversations.catchUpRead(threadChannelId!);
     }
   }
 
