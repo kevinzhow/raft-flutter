@@ -1,10 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../agent_info_list.dart';
 import '../design_primitives.dart';
 import '../icons.dart';
 import '../localization.dart';
-import '../panel_layout.dart';
 import '../raft/css_box.dart';
 import '../raft/ui_tokens.dart';
 import '../space.dart';
@@ -602,10 +600,14 @@ class _NoticeRow extends StatelessWidget {
     return [
       for (final group in groups)
         if (group.isNotEmpty)
-          RaftInfoList(
-            children: [
+          RaftAgentContextViewDescriptionList(
+            items: [
               for (final (key, value) in group)
-                RaftInfoRow(label: key, child: Text(value)),
+                RaftAgentContextViewDescriptionItem(
+                  label: key,
+                  measureText: value,
+                  child: Text(value),
+                ),
             ],
           ),
     ];
@@ -656,10 +658,14 @@ class _AttachedFrames extends StatelessWidget {
         RaftSpace.x3,
         RaftSpace.x2,
       ),
-      child: RaftInfoList(
-        children: [
+      child: RaftAgentContextViewDescriptionList(
+        items: [
           for (final (key, value) in rows)
-            RaftInfoRow(label: key, child: Text(value)),
+            RaftAgentContextViewDescriptionItem(
+              label: key,
+              measureText: value,
+              child: Text(value),
+            ),
         ],
       ),
     );

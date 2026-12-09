@@ -243,87 +243,87 @@ class RaftAgentContextViewMessagePreview extends StatelessWidget {
 
     return Padding(
       key: const ValueKey('agent-context-view-message'),
-      padding: const EdgeInsets.only(top: RaftSpace.x3, bottom: RaftSpace.x1),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: RaftSpace.x2,
-          vertical: RaftSpace.x1,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            buildAvatar(
-              context,
-              isAgent: true,
-              name: view.agentName,
-              id: view.agentId,
-              avatarUrl: view.agentAvatarUrl,
-              size: RaftAvatarSize.md,
-            ),
-            const SizedBox(width: RaftSpace.x3),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
+      // Web `pt-3 pb-1` (12px/4px) around `MessageItem` (`px-2`, `timeline-lead`
+      // 12px top, `timeline-row` 4px bottom) = 24px top, 8px bottom, 8px sides.
+      padding: const EdgeInsets.fromLTRB(
+        RaftSpace.x2,
+        RaftSpace.x6,
+        RaftSpace.x2,
+        RaftSpace.x2,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          buildAvatar(
+            context,
+            isAgent: true,
+            name: view.agentName,
+            id: view.agentId,
+            avatarUrl: view.agentAvatarUrl,
+            size: RaftAvatarSize.md,
+          ),
+          const SizedBox(width: RaftSpace.x3),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        view.agentName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.scale(
+                          RaftTypeScale.subhead,
+                          weight: FontWeight.w700,
+                          color: t.ui.foreground,
+                        ),
+                      ),
+                    ),
+                    if (channelMeta != null) ...[
+                      const SizedBox(width: RaftSpace.x1_5),
                       Flexible(
                         child: Text(
-                          view.agentName,
+                          channelMeta,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: t.scale(
-                            RaftTypeScale.subhead,
-                            weight: FontWeight.w700,
-                            color: t.ui.foreground,
+                            RaftTypeScale.caption,
+                            color: t.ui.foregroundHint,
                           ),
                         ),
-                      ),
-                      if (channelMeta != null) ...[
-                        const SizedBox(width: RaftSpace.x1_5),
-                        Flexible(
-                          child: Text(
-                            channelMeta,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.scale(
-                              RaftTypeScale.caption,
-                              color: t.ui.foregroundHint,
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: RaftSpace.x1_5),
-                      Text(
-                        fmtTime(view.createdAt),
-                        style: t
-                            .scale(
-                              RaftTypeScale.monoMeta,
-                              mono: true,
-                              color: t.ui.foregroundHint,
-                            )
-                            .copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
                       ),
                     ],
-                  ),
-                  Text(
-                    view.content,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.scale(RaftTypeScale.body, color: t.ui.foreground),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: RaftSpace.x1_5),
+                    Text(
+                      fmtTime(view.createdAt),
+                      style: t
+                          .scale(
+                            RaftTypeScale.monoMeta,
+                            mono: true,
+                            color: t.ui.foregroundHint,
+                          )
+                          .copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: RaftSpace.hairline),
+                Text(
+                  view.content,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.scale(RaftTypeScale.body, color: t.ui.foreground),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -694,10 +694,7 @@ class _RaftAgentContextViewBodyState extends State<RaftAgentContextViewBody> {
           RaftPanelNotice(
             key: const ValueKey('agent-context-view-no-trigger'),
             status: RaftPanelNoticeRecipeStatus.info,
-            leading: const Padding(
-              padding: EdgeInsets.only(top: RaftSpace.half),
-              child: RaftIcon(RaftGlyph.searchX, size: 16),
-            ),
+            leading: const RaftIcon(RaftGlyph.searchX, size: 24),
             content: (context, style) => Text(
               raftFormat(
                 context,
@@ -714,10 +711,7 @@ class _RaftAgentContextViewBodyState extends State<RaftAgentContextViewBody> {
           RaftPanelNotice(
             key: const ValueKey('agent-context-view-count-matched'),
             status: RaftPanelNoticeRecipeStatus.info,
-            leading: const Padding(
-              padding: EdgeInsets.only(top: RaftSpace.half),
-              child: RaftIcon(RaftGlyph.info, size: 16),
-            ),
+            leading: const RaftIcon(RaftGlyph.info, size: 24),
             content: (context, style) => Text(
               raftFormat(
                 context,
@@ -736,10 +730,7 @@ class _RaftAgentContextViewBodyState extends State<RaftAgentContextViewBody> {
           RaftPanelNotice(
             key: const ValueKey('agent-context-view-unverified'),
             status: RaftPanelNoticeRecipeStatus.info,
-            leading: const Padding(
-              padding: EdgeInsets.only(top: RaftSpace.half),
-              child: RaftIcon(RaftGlyph.info, size: 16),
-            ),
+            leading: const RaftIcon(RaftGlyph.info, size: 24),
             content: (context, style) => Text(
               ctx.source.kind == AgentContextViewSourceKind.captured
                   ? raftText(

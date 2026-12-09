@@ -121,11 +121,7 @@ class RaftSegmentedItem extends StatelessWidget {
           ),
       width: iconsOnly ? height : null,
       height: height,
-      padding: iconsOnly
-          ? EdgeInsets.zero
-          : compact
-          ? const EdgeInsets.symmetric(horizontal: 8)
-          : null,
+      padding: iconsOnly ? EdgeInsets.zero : null,
       // A separate item's bounded Wrap still hugs its content. Container's
       // alignment would otherwise expand it to the whole available width.
       alignment: framed ? Alignment.center : null,

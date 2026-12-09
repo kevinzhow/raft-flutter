@@ -58430,6 +58430,726 @@
         "familyRefs": [],
         "owner": "W45-07-01",
         "reason": "Builds the visible timeline items with the same item layout as RaftTimelineSm."
+      },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#class:AgentContextViewHost": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#class:_AgentContextViewHostState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:AgentContextViewHost.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState._buildAvatar": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState._buildDesktopHeader": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState._copyRaw": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState._openUrl": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/message_context_menu_sections.dart#class:_ViewContextMenuProbe": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/message_context_menu_sections.dart#class:_ViewContextMenuProbeState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/message_context_menu_sections.dart#local-function:FUNCTION:messageContextMenu/FUNCTION:buildMenu": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/message_context_menu_sections.dart#method:_ViewContextMenuProbe.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/message_context_menu_sections.dart#method:_ViewContextMenuProbeState._extraSection": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/message_context_menu_sections.dart#method:_ViewContextMenuProbeState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/message_context_menu_sections.dart#method:_ViewContextMenuProbeState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#class:RaftAgentContextViewBody": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#class:RaftAgentContextViewMessagePreview": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#class:RaftAgentContextViewPhoneHeader": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#class:RaftAgentContextViewVerifiedMark": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#class:_LoadingBody": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#class:_RaftAgentContextViewBodyState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#class:_RaftAgentContextViewVerifiedMarkState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#method:RaftAgentContextViewBody.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#method:RaftAgentContextViewMessagePreview.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#method:RaftAgentContextViewPhoneHeader.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#method:RaftAgentContextViewVerifiedMark.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#method:_LoadingBody.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#method:_RaftAgentContextViewBodyState._buildContentSlivers": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#method:_RaftAgentContextViewBodyState._buildTopNotices": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#method:_RaftAgentContextViewBodyState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#method:_RaftAgentContextViewBodyState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart#method:_RaftAgentContextViewVerifiedMarkState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#class:RaftAgentContextViewContent": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#class:RaftAgentContextViewFactsSection": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#class:RaftAgentContextViewSectionHeader": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#class:RaftAgentContextViewSystemBlocks": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#class:RaftAgentContextViewToolsList": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#class:_RaftAgentContextViewContentState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#class:_ToolDeclarationRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#class:_ToolDeclarationRowState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#method:RaftAgentContextViewContent.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#method:RaftAgentContextViewFactsSection.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#method:RaftAgentContextViewSectionHeader.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#method:RaftAgentContextViewSystemBlocks.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#method:RaftAgentContextViewToolsList.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#method:_RaftAgentContextViewContentState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#method:_ToolDeclarationRow.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_content.dart#method:_ToolDeclarationRowState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#class:RaftAgentContextViewMessageList": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#class:RaftAgentContextViewMessageRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#class:RaftAgentContextViewToolbar": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#class:_RaftAgentContextViewMessageListState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#class:_RaftAgentContextViewToolbarState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#function:buildAgentContextViewMessageRowItem": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#method:RaftAgentContextViewMessageList.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#method:RaftAgentContextViewMessageRow._buildItemSlot": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#method:RaftAgentContextViewMessageRow._buildPart": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#method:RaftAgentContextViewMessageRow.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#method:RaftAgentContextViewToolbar.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#method:_RaftAgentContextViewMessageListState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#method:_RaftAgentContextViewMessageListState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_messages.dart#method:_RaftAgentContextViewToolbarState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_notice.dart#class:RaftAgentContextViewRaftNotice": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_notice.dart#class:_AttachedFrames": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_notice.dart#class:_NoticeRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_notice.dart#method:RaftAgentContextViewRaftNotice._buildSegment": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_notice.dart#method:RaftAgentContextViewRaftNotice.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_notice.dart#method:_AttachedFrames.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_notice.dart#method:_NoticeRow._buildFieldGroups": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_notice.dart#method:_NoticeRow.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#class:RaftAgentContextViewSendStep": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#class:RaftAgentContextViewToolCall": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#class:RaftAgentContextViewToolResult": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#class:RaftAgentContextViewToolStep": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#class:_StepOutput": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#class:_ToolArguments": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#method:RaftAgentContextViewSendStep.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#method:RaftAgentContextViewToolCall.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#method:RaftAgentContextViewToolResult.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#method:RaftAgentContextViewToolStep.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#method:_StepOutput.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_steps.dart#method:_ToolArguments.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewCodeBlock": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewCodeCard": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewCopyIconButton": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewDescriptionList": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewFoldToggle": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewFoldedText": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewHighlightedPieces": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewHighlightedSlice": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewHighlightedText": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewHint": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:RaftAgentContextViewMarkdown": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:_RaftAgentContextViewCopyIconButtonState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:_RaftAgentContextViewFoldedTextState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#class:_RaftAgentContextViewMarkdownState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#function:agentContextViewDefaultAvatar": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewCodeBlock.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewCodeCard.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewCopyIconButton.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewDescriptionList._shouldStack": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewDescriptionList.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewFoldToggle.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewFoldedText.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewHighlightedPieces.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewHighlightedSlice.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewHighlightedText.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewHint.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:RaftAgentContextViewMarkdown.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:_RaftAgentContextViewCopyIconButtonState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:_RaftAgentContextViewCopyIconButtonState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:_RaftAgentContextViewFoldedTextState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:_RaftAgentContextViewMarkdownState._buildBlocks": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:_RaftAgentContextViewMarkdownState._buildInlines": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_text.dart#method:_RaftAgentContextViewMarkdownState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_viewed_by.dart#class:RaftAgentContextViewViewedBy": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_viewed_by.dart#class:_ViewedByRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_viewed_by.dart#method:RaftAgentContextViewViewedBy.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "packages/raft_ui/lib/src/agent_context_view/agent_context_view_viewed_by.dart#method:_ViewedByRow.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
       }
     },
     "entries": {
