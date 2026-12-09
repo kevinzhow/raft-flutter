@@ -13210,6 +13210,30 @@
   },
   {
    "kind": "ui",
+   "id": "ui:notifications.activity-quiet-row-movement",
+   "area": "notifications",
+   "capability": "Keep history-only, agents-only and noise messages from moving a person's Activity row, with exceptions for their own messages and direct mentions",
+   "background": false,
+   "status": "covered",
+   "webEntry": "packages/shared/src/activityUnreadPredicate.ts peopleRowMessageMoves | packages/web/src/store/quietLine.ts quietLineLeavesRow",
+   "gate": "Task conversations always use the full rule. Channels, direct messages and ordinary threads use it when people_activity_rows_v0 is enabled for the server; otherwise only explicitly quiet lines are suppressed.",
+   "flutterEntry": "SourceActivityUnreadStore filters realtime movement signals with the per-server flag and task row kind. ActivityRowWindow applies the same rule to mounted rows and retained unread rows.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/source_activity_unread_store.dart",
+     "needle": "_quietByFullMovementRule"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/activity_row_window.dart",
+     "needle": "peopleActivityRows || isTaskActivityRow"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "ui",
    "id": "ui:messages.thread-unread-jump-pill",
    "area": "messages",
    "capability": "Channel-top 'Earliest unread thread (N)' / 'Next unread thread (N)' pill that scrolls to the parent of an unread followed thread and flashes it (dismissable)",

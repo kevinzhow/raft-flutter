@@ -15,6 +15,15 @@ const uncountedSystemSubtypes = {
   'task.deleted_summary',
 };
 
+bool _allowedForPeople(Map message) =>
+    message['countsUnread'] != false && message['quietForPeople'] != true;
+
+/// The kind half of Web `peopleActivityRowMessage`. An absent subtype
+/// does not prevent movement; the unread projection can still be ambiguous.
+bool peopleActivityKind(Map message) =>
+    _allowedForPeople(message) &&
+    !uncountedSystemSubtypes.contains(message['systemSubtype']);
+
 /// Whether [message] counts toward a person's unread, by THE unread rule
 /// (packages/server/src/services/inboxUnreadEligibility.ts) as the shared
 /// `countsForViewer` applies it
@@ -41,8 +50,7 @@ bool? personUnreadCounts(Map message, {required String? viewer}) {
   // any type, where Web's `countsForViewer` passes every non-system message
   // before reaching them. Only system rows carry either column, so the two
   // agree on every real message; this follows the server.
-  if (message['countsUnread'] == false) return false;
-  if (message['quietForPeople'] == true) return false;
+  if (!_allowedForPeople(message)) return false;
   if (message['messageType'] != 'system') return true;
   if (!message.containsKey('systemSubtype')) return null;
   if (viewer != null &&
@@ -50,6 +58,5 @@ bool? personUnreadCounts(Map message, {required String? viewer}) {
       message['causalActorId'] == viewer) {
     return false;
   }
-  final subtype = message['systemSubtype'];
-  return !(subtype is String && uncountedSystemSubtypes.contains(subtype));
+  return !uncountedSystemSubtypes.contains(message['systemSubtype']);
 }

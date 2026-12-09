@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/followed_threads_store.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/chat_view.dart';
@@ -513,6 +514,48 @@ void main() {
       expect(t2['unreadCount'], 1);
       w.dispose();
       await client.dispose();
+    });
+
+    test('flagged history-only reply retains followed-thread time', () async {
+      SharedPreferences.setMockInitialValues({});
+      DevicePreferences.adopt(await SharedPreferences.getInstance());
+      addTearDown(DevicePreferences.reset);
+      final (w, a, client) = await _fixture(
+        followed: [
+          {..._row('m', 't1'), 'lastReplyAt': '2026-10-12T00:00:00.000Z'},
+          _row('n', 't2'),
+        ],
+      );
+      addTearDown(() async {
+        w.dispose();
+        await client.dispose();
+      });
+      FeatureFlagMemory.write(
+        [client.origin, 'alice', 's1', 'owner'],
+        {'people_activity_rows_v0': true},
+      );
+      final store = w.followedThreads;
+      await store.refresh();
+      client.emit('thread:updated', {
+        'parentMessageId': 'n',
+        'threadChannelId': 't2',
+        'replyCount': 2,
+        'lastReplyAt': '2026-10-13T00:00:00.000Z',
+        'latestReply': {
+          'id': 'r9',
+          'channelId': 't2',
+          'senderType': 'user',
+          'senderId': 'bob',
+          'messageType': 'system',
+          'countsUnread': false,
+        },
+      });
+      expect(a.count(_followed), 1);
+      expect(store.threads.map((t) => t['threadChannelId']), ['t1', 't2']);
+      final older = store.threads.last;
+      expect(older['lastReplyAt'], '2026-10-10T00:00:00.000Z');
+      expect(older['replyCount'], 2);
+      expect(older['unreadCount'], 1);
     });
 
     test('a quiet line that names the reader still moves her row', () async {

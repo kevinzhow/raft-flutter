@@ -322,6 +322,88 @@ void main() {
       }
     });
 
+    for (final (flag, task) in [(true, false), (false, true), (false, false)]) {
+      testWidgets('people movement rule flag=$flag task=$task', (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        DevicePreferences.adopt(await SharedPreferences.getInstance());
+        addTearDown(DevicePreferences.reset);
+        final initial = task
+            ? {
+                'kind': 'task',
+                'threadChannelId': 'c2',
+                'parentChannelId': 'c1',
+                'parentChannelType': 'channel',
+                'latestActivitySeq': '3',
+                'latestActivityMessageId': 'm3',
+                'latestActivityPreview': 'old task reply',
+                'replyCount': 3,
+                'unreadCount': 0,
+                'hasMention': false,
+              }
+            : _row('c2', 3, 0);
+        final f = await _started(tester, rows: [_row('c1', 6, 2), initial]);
+        final server = f.w.server!.id;
+        FeatureFlagMemory.write(
+          [f.client.origin, 'alice', server, 'owner'],
+          {'people_activity_rows_v0': flag},
+        );
+        Map<String, dynamic> target() => f.store.acceptedRows.firstWhere(
+          (row) => row[task ? 'threadChannelId' : 'channelId'] == 'c2',
+        );
+        void notice(int seq, String subtype, {bool historyOnly = false}) {
+          f.client.ingress.add(
+            RaftEvent('message:new', {
+              ..._message(seq, channel: 'c2'),
+              'messageType': 'system',
+              'systemSubtype': subtype,
+              if (historyOnly) 'countsUnread': false,
+              if (task) 'conversationContext': {'channelType': 'task'},
+            }),
+          );
+        }
+
+        try {
+          final reads = _inbox(f.api).length;
+          final earlier = target();
+          notice(7, 'channel.rename', historyOnly: true);
+          notice(8, 'agent.server_role_hint');
+          notice(9, 'task.deleted_summary');
+          if (flag || task) {
+            expect(target(), earlier);
+            expect(f.store.acceptedRows.first['channelId'], 'c1');
+            await _elapse(tester, const Duration(seconds: 4));
+            expect(_inbox(f.api), hasLength(reads));
+          } else {
+            expect(target()['latestActivitySeq'], '9');
+            expect(f.store.acceptedRows.first['channelId'], 'c2');
+          }
+          expect(f.store.totalUnreadCount, 2);
+
+          f.client.ingress.add(
+            RaftEvent('message:new', {
+              ..._message(
+                10,
+                channel: 'c2',
+                mentions: [
+                  {'type': 'user', 'id': 'alice'},
+                ],
+              ),
+              'messageType': 'system',
+              'systemSubtype': 'channel.rename',
+              'countsUnread': false,
+              if (task) 'conversationContext': {'channelType': 'task'},
+            }),
+          );
+          expect(target()['latestActivitySeq'], '10');
+          expect(target()['hasMention'], isTrue);
+          expect(f.store.totalUnreadCount, 2);
+          await _drain(tester);
+        } finally {
+          f.store.dispose();
+        }
+      });
+    }
+
     testWidgets('[BP-READ-043] a window still behind the patched row keeps '
         'its unread, then the one that reaches it wins', (tester) async {
       final f = await _started(tester);

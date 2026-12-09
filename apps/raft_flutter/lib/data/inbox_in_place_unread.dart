@@ -29,6 +29,9 @@ const inboxReadInplaceFlagKey = 'inbox_read_inplace_v1';
 /// Web step 2, server-scoped and off before evaluation.
 const inboxRowPositionFlagKey = 'inbox_row_position_v1';
 
+/// Whether ordinary rows move by the whole people rule, as task rows do.
+const peopleActivityRowsFlagKey = 'people_activity_rows_v0';
+
 /// The unread fields a live message moves on a row.
 const inPlaceUnreadKeys = [
   'unreadCount',
@@ -45,20 +48,31 @@ Map<String, dynamic> inPlaceUnreadOf(Map row) => {
   for (final key in inPlaceUnreadKeys) key: row[key],
 };
 
-/// Web 1.45 keeps a quiet line out of a person's Activity position unless
-/// they sent it or it mentions them. The conversation still keeps the line.
-bool quietLineLeavesActivityRow(Map message, String? viewer) {
-  if (message['quietForPeople'] != true || viewer == null) return false;
+/// Web `peopleRowMessageMoves`. The caller enables the full rule for task
+/// rows and for ordinary rows when the reader's server enables the flag.
+bool quietLineLeavesActivityRow(
+  Map message,
+  String? viewer, {
+  bool fullRule = false,
+}) {
+  if (viewer == null || !fullRule && message['quietForPeople'] != true) {
+    return false;
+  }
   if (message['senderType'] == 'user' && message['senderId'] == viewer) {
     return false;
   }
   final mentions = message['mentions'];
-  return mentions is! List ||
-      !mentions.any(
-        (entry) =>
-            entry is Map && entry['type'] == 'user' && entry['id'] == viewer,
-      );
+  if (mentions is List &&
+      mentions.whereType<Map>().any(
+        (entry) => entry['type'] == 'user' && entry['id'] == viewer,
+      )) {
+    return false;
+  }
+  return !peopleActivityKind(message);
 }
+
+bool isTaskActivityRow(Map row) =>
+    row['kind'] == 'task' || row['conversationKind'] == 'task';
 
 /// [personUnreadCounts] on one Activity row: a task conversation's row counts
 /// chat only (Web `countsTowardTaskConversationUnread`), and a line the event
@@ -230,7 +244,6 @@ class InboxInPlaceUnread {
     BigInt? readSeq,
     bool newestFirst = true,
   }) {
-    if (quietLineLeavesActivityRow(message, live.viewer)) return null;
     final scope = message['channelId'], id = message['id'];
     final incoming = canonicalWireSeq(message['seq']);
     if (scope is! String || id is! String || incoming == null) return null;
@@ -239,6 +252,13 @@ class InboxInPlaceUnread {
     );
     if (at < 0) return null;
     final row = rows[at];
+    if (quietLineLeavesActivityRow(
+      message,
+      live.viewer,
+      fullRule: isTaskActivityRow(row),
+    )) {
+      return null;
+    }
     final current = canonicalUint64(row['latestActivitySeq']);
     if (current == null) return null;
     if (incoming <= current) {

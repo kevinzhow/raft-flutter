@@ -87,12 +87,20 @@ class ActivityRowWindow extends IndexedActivityRows {
     required bool Function(Map<String, dynamic>) muted,
     required bool newestFirst,
     LiveUnread? live,
+    String? viewer,
+    bool peopleActivityRows = false,
   }) {
-    if (quietLineLeavesActivityRow(message, live?.viewer)) return null;
     final channel = message['channelId'];
     if (channel is! String || message['id'] is! String) return null;
     for (final rank in _get(_lookup, 'scope:$channel') ?? const <int>[]) {
       final entry = _get(_order, rank)!;
+      if (quietLineLeavesActivityRow(
+        message,
+        viewer ?? live?.viewer,
+        fullRule: peopleActivityRows || isTaskActivityRow(entry.row),
+      )) {
+        return null;
+      }
       final advanced = advanceActivityRow(entry.row, message);
       if (advanced == null) continue;
       if (muted(entry.row)) return null;
@@ -116,10 +124,15 @@ class ActivityRowWindow extends IndexedActivityRows {
     Map<String, dynamic>? kept, {
     required LiveUnread? live,
     required bool Function(Map<String, dynamic>) allowed,
+    bool peopleActivityRows = false,
   }) {
     if (kept == null ||
         live?.counts != true ||
-        quietLineLeavesActivityRow(message, live?.viewer) ||
+        quietLineLeavesActivityRow(
+          message,
+          live?.viewer,
+          fullRule: peopleActivityRows || isTaskActivityRow(kept),
+        ) ||
         activityFrontier(kept) == null ||
         !allowed(kept)) {
       return null;

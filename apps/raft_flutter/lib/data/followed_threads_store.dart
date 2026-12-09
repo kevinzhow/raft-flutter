@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart' show canonicalWireSeq;
 
-import 'inbox_in_place_unread.dart' show quietLineLeavesActivityRow;
+import 'device_preferences.dart' show FeatureFlagMemory;
+import 'inbox_in_place_unread.dart'
+    show peopleActivityRowsFlagKey, quietLineLeavesActivityRow;
 import 'resource_row_reconcile.dart' show projectFullyRead;
 import 'task_conversation_row.dart';
 import 'workspace_entity_directory.dart' show WorkspaceEntityScope;
@@ -493,8 +495,21 @@ class FollowedThreadsStore extends ChangeNotifier {
     // the row's time, so the list does not re-sort it over a thread with real
     // replies (Web `quietLineLeavesRow`, applied to the followed row only).
     // The frame's reply count and unread still land.
+    final scope = _scope!;
     final quiet =
-        reply is Map && quietLineLeavesActivityRow(reply, _scope?.principal);
+        reply is Map &&
+        quietLineLeavesActivityRow(
+          reply,
+          scope.principal,
+          fullRule:
+              FeatureFlagMemory.read([
+                scope.origin,
+                scope.principal,
+                scope.serverId,
+                scope.role,
+              ], peopleActivityRowsFlagKey) ??
+              false,
+        );
     final next = <String, dynamic>{
       ...row,
       if (payload['replyCount'] is num) 'replyCount': payload['replyCount'],
