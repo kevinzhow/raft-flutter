@@ -35,17 +35,32 @@ class ExternalInviteApi {
   Future<ExternalJson> invite(String token) => _send('GET', _invite(token));
   Future<ExternalJson> guest(String token) =>
       _send('POST', '${_invite(token)}/accept-as-guest');
-  Future<ExternalJson> connect(String token, String serverId) =>
-      _send('POST', '${_invite(token)}/connect', {'serverId': serverId});
+  Future<ExternalJson> connect(
+    String token,
+    String serverId, {
+    bool makePrivate = false,
+  }) => _send('POST', '${_invite(token)}/connect', {
+    'serverId': serverId,
+    if (makePrivate) 'makePrivate': true,
+  });
   Future<ExternalJson> connectServers(
     String token,
-    List<ExternalJson> servers,
-  ) => _send('POST', '${_invite(token)}/connect-servers', {'servers': servers});
-  Future<ExternalJson> connectNew(String token, String name, String slug) =>
-      _send('POST', '${_invite(token)}/connect-new-server', {
-        'name': name,
-        'slug': slug,
-      });
+    List<ExternalJson> servers, {
+    bool makePrivate = false,
+  }) => _send('POST', '${_invite(token)}/connect-servers', {
+    'servers': servers,
+    if (makePrivate) 'makePrivate': true,
+  });
+  Future<ExternalJson> connectNew(
+    String token,
+    String name,
+    String slug, {
+    bool makePrivate = false,
+  }) => _send('POST', '${_invite(token)}/connect-new-server', {
+    'name': name,
+    'slug': slug,
+    if (makePrivate) 'makePrivate': true,
+  });
   Future<ExternalJson> ask(
     String token,
     String serverId,
