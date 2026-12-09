@@ -279,8 +279,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       ? [for (final row in _rows) Map<String, dynamic>.from(row)]
       : const [];
 
-  /// Can the shared read ledger repaint this channel's accepted and kept
-  /// Activity rows without fetching another window?
+  /// Can the shared read ledger update this channel's rows and unread total
+  /// without fetching another window?
   bool coversConversationRead(String id, BigInt seq, int version) {
     bool hasUncoveredActivity(InboxWant? want) {
       final latest = want?.seq;
@@ -293,14 +293,15 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         hasUncoveredActivity(_activeRowRereads[id])) {
       return false;
     }
-    var found = false;
+    // Only rows in the current window drive the unread total's delta. A row
+    // kept in the cached first page alone needs a fresh server total.
+    if (!_rows.any((row) => activityScopeId(row) == id)) return false;
     for (final rows in [
       _rows,
       if (_window?['items'] case final List seed) seed.whereType<Map>(),
     ]) {
       for (final row in rows) {
         if (activityScopeId(row) != id) continue;
-        found = true;
         final frontier = row['readState'];
         if ((row['kind'] != 'channel' && row['kind'] != 'dm') ||
             frontier is! Map ||
@@ -314,7 +315,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         }
       }
     }
-    return found;
+    return true;
   }
 
   /// Start the session's socket-driven work. Construction and borrowing only

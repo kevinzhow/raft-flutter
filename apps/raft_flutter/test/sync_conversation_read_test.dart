@@ -200,6 +200,52 @@ void main() {
   }
 
   test(
+    'a read covered only by the retained inbox refreshes the unread total',
+    () async {
+      final f = await _Fixture.mount();
+      final store = f.w.activityUnread;
+      const otherRow = {
+        'kind': 'channel',
+        'channelId': 'c2',
+        'latestActivitySeq': '21',
+        'unreadCount': 2,
+        'hasMention': true,
+      };
+      store.acceptWindow({
+        'items': [otherRow],
+        'totalUnreadCount': 5,
+      }, scope: store.scope);
+      expect(store.acceptedRows.single['channelId'], 'c2');
+      final kept = store.windowSince(0)!['items'] as List;
+      expect((kept.single as Map)['channelId'], 'c1');
+      expect(store.totalUnreadCount, 5);
+
+      f.api.routes['GET /channels/inbox'] = (_) => {
+        'items': [otherRow],
+        'totalUnreadCount': 2,
+      };
+      f.api.routes['GET /channels/unread'] = (_) => {
+        'channels': {
+          'c1': {
+            'unreadCount': 0,
+            'hasMention': false,
+            'readState': {
+              ..._frontier,
+              'maxReadSeq': '20',
+              'readStateVersion': 2,
+            },
+          },
+        },
+      };
+
+      expect(await f.pull({'read': read}), contains('/channels/inbox'));
+      expect(store.totalUnreadCount, 2);
+      expect(store.windowSince(0)!['totalUnreadCount'], 2);
+      expect(f.w.conversationReads.unread['c1'] ?? 0, 0);
+    },
+  );
+
+  test(
     'a mixed read and follow change stays on snapshot reconciliation',
     () async {
       final f = await _Fixture.mount();
