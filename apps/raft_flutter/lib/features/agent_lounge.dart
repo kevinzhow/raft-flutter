@@ -77,6 +77,43 @@ bool canOpenAgentLounge(WorkspaceController w, Map<String, dynamic> agent) =>
 /// A channel row that is an agent's Lounge (Web `isLoungeChannel`).
 bool isLoungeChannel(RaftChannel? channel) => channel?.loungeAgentId != null;
 
+/// The Lounge's agent, even before the Lounge itself has been opened.
+String? loungeAgentIdForChannel(WorkspaceController w, String channelId) {
+  if (channelId.isEmpty) return null;
+  final stored = w.channels
+      .where((c) => c.id == channelId)
+      .firstOrNull
+      ?.loungeAgentId;
+  if (stored != null) return stored;
+  final dm = w.dms
+      .where(
+        (dm) =>
+            dm.lounge?.channelId == channelId && dm.json['peerType'] == 'agent',
+      )
+      .firstOrNull;
+  return switch (dm?.json['peerId']) {
+    final String id when id.isNotEmpty => id,
+    _ => null,
+  };
+}
+
+/// A Lounge address uses its agent's current handle.
+String? loungeRefAgentName(Map<String, dynamic>? agent) => switch (agent) {
+  {'name': final String name}
+      when agent['deletedAt'] == null && name.isNotEmpty =>
+    name,
+  _ => null,
+};
+
+/// A Lounge place label uses the current display name or the generic label
+/// while the agent is loading. The reserved channel slug can outlive a rename.
+String loungeTitleForAgent(BuildContext context, Map<String, dynamic>? agent) {
+  final name = agent == null ? '' : agentRowName(agent);
+  return name.isEmpty
+      ? raftText(context, 'Lounge')
+      : raftFormat(context, "{name}'s Lounge", {'name': name});
+}
+
 /// The agent's name from a Lounge's own row when the directory does not have
 /// it (Web `agentNameFromLoungeChannel`): the channel is `<agent>-lounge`.
 String _agentNameFromLoungeChannel(String channelName) =>

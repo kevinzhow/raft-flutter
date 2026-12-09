@@ -49197,6 +49197,18 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
+      "apps/raft_flutter/lib/features/activity_object_row.dart#local-function:CLASS:ActivityObjectRow/METHOD:build/FUNCTION:buildRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Projects the available actor identity into the Artifact Activity row. Visual acceptance remains open."
+      },
+      "apps/raft_flutter/lib/features/activity_object_row.dart#method:ActivityObjectRow._buildRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Renders the existing Artifact Activity row with its resolved actor and home. Visual acceptance remains open."
+      },
       "apps/raft_flutter/lib/features/activity_object_row.dart#method:ActivityObjectRow._faceContent": {
         "role": "unresolved",
         "familyRefs": [],

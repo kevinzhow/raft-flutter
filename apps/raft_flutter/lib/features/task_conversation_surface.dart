@@ -8,6 +8,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/source_time_formatter.dart';
 import '../data/user_error.dart';
+import 'agent_lounge.dart' show loungeAgentIdForChannel, loungeRefAgentName;
 import 'chat_navigation.dart';
 import 'task_conversation_facts.dart';
 import 'task_surface_controller.dart';
@@ -33,6 +34,10 @@ RaftTaskConversation taskConversation(
   final assignee = tasksPage ? taskAssigneeAvatarProjection(w, task) : null;
   final assigneeName = '${task['claimedByName'] ?? ''}';
   final agentAssignee = assignee?.avatar.kind == 'agent';
+  final channelId = task['channelId'];
+  final loungeAgentId = channelId is String
+      ? loungeAgentIdForChannel(w, channelId)
+      : null;
   final dm = task['channelType'] == 'dm'
       ? [...w.dms].where((c) => c.id == task['channelId']).firstOrNull
       : null;
@@ -73,6 +78,9 @@ RaftTaskConversation taskConversation(
     ref: formatTaskConversationRef(
       task,
       dmPeerName: dm?.json['peerName'] as String? ?? dm?.name,
+      loungeHandle: loungeAgentId == null
+          ? null
+          : loungeRefAgentName(w.services.entityDirectory.agent(loungeAgentId)),
     ),
     onViewInChannel: () => leaveFor(null),
     followers: discussion == null || navigation == null

@@ -83,19 +83,40 @@ TaskSourceDisplay? taskSourceDisplay(Map<String, dynamic> task) {
   return TaskSourceMessage(sourceId);
 }
 
-/// Web `formatTaskConversationRef`: `#channel:#7`, `dm:@peer:#7`, else `#7`.
+/// The canonical address of a task from its task DTO.
 String formatTaskConversationRef(
   Map<String, dynamic> task, {
   String? dmPeerName,
+  String? loungeHandle,
+}) => formatTaskConversationAddress(
+  taskNumber: task['taskNumber'],
+  channelName: '${task['channelName'] ?? ''}',
+  channelType: '${task['channelType'] ?? ''}',
+  dmPeerName: dmPeerName,
+  loungeHandle: loungeHandle,
+);
+
+/// Web `formatTaskConversationRef`: `#channel:#7`, `dm:@peer:#7`,
+/// `lounge:@agent:#7`, or `#7` while the conversation is unknown.
+String formatTaskConversationAddress({
+  required Object? taskNumber,
+  String? channelName,
+  String? channelType,
+  String? dmPeerName,
+  String? loungeHandle,
 }) {
-  final number = task['taskNumber'];
-  if (task['channelType'] == 'dm') {
-    return dmPeerName != null && dmPeerName.isNotEmpty
-        ? 'dm:@$dmPeerName$raftTaskReferenceSeparator$number'
-        : '#$number';
+  if (loungeHandle != null && loungeHandle.isNotEmpty) {
+    return 'lounge:@$loungeHandle$raftTaskReferenceSeparator$taskNumber';
   }
-  final name = '${task['channelName'] ?? ''}'.replaceFirst(RegExp('^#'), '');
-  return name.isEmpty ? '#$number' : '#$name$raftTaskReferenceSeparator$number';
+  if (channelType == 'dm') {
+    return dmPeerName != null && dmPeerName.isNotEmpty
+        ? 'dm:@$dmPeerName$raftTaskReferenceSeparator$taskNumber'
+        : '#$taskNumber';
+  }
+  final name = (channelName ?? '').replaceFirst(RegExp('^#'), '');
+  return name.isEmpty
+      ? '#$taskNumber'
+      : '#$name$raftTaskReferenceSeparator$taskNumber';
 }
 
 /// Web `getTaskStatusOptions` (taskStatusUi.ts:82): every status from any

@@ -72,7 +72,112 @@ Future<void> _pump(
 String _label(WidgetTester tester) =>
     tester.widget<RaftInboxItem>(find.byType(RaftInboxItem)).semanticLabel;
 
+const _peerId = '00000000-0000-4000-8000-000000000001';
+
+class _ActorClient extends RowClient {
+  final requests = <(String, String, Object?)>[];
+
+  @override
+  Future<dynamic> postForServer(
+    String server,
+    String path, {
+    dynamic data,
+  }) async {
+    requests.add((server, path, data));
+    return {
+      'actors': [
+        {
+          'kind': 'agent',
+          'id': _peerId,
+          'homeServerId': 'peer-server',
+          'name': 'peer-agent',
+          'displayName': 'Peer agent',
+          'avatarUrl': 'pixel:peer-face',
+        },
+      ],
+    };
+  }
+}
+
 void main() {
+  testWidgets('Artifact excerpt resolves the remote comment author', (
+    tester,
+  ) async {
+    final client = _ActorClient();
+    final f = RowFixture(client: client);
+    addTearDown(f.dispose);
+    await _pump(
+      tester,
+      f,
+      objectRow(
+        eventKind: 'version',
+        unread: 2,
+        unreadParts: {'versions': 1, 'comments': 1},
+        preview: {
+          'text': 'Review this first.',
+          'author': {'type': 'agent', 'id': _peerId, 'name': 'Old name'},
+        },
+      ),
+    );
+    expect(find.text('Old name: '), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump();
+    expect(client.requests, hasLength(1));
+    final (server, route, data) = client.requests.single;
+    expect((server, route), ('s1', '/actors/resolve'));
+    expect(data, {
+      'actors': [
+        {'kind': 'agent', 'id': _peerId},
+      ],
+    });
+    expect(find.text('Peer agent: '), findsOneWidget);
+    expect(_label(tester), contains('Peer agent: Review this first.'));
+    expect(
+      tester.widget<RaftAvatarContent>(find.byType(RaftAvatarContent)).pixelKey,
+      'peer-face',
+    );
+  });
+
+  testWidgets('Artifact home names a Lounge from the unopened agent DM', (
+    tester,
+  ) async {
+    final f = RowFixture(
+      dms: [
+        channelRecord(
+          'dm-agent',
+          'helper',
+          type: 'dm',
+          extra: {
+            'peerId': 'agent',
+            'peerType': 'agent',
+            'lounge': {'channelId': 'lounge'},
+          },
+        ),
+      ],
+      agents: const [
+        {
+          'id': 'agent',
+          'name': 'current-handle',
+          'displayName': 'Current name',
+        },
+      ],
+    );
+    addTearDown(f.dispose);
+    await _pump(
+      tester,
+      f,
+      objectRow(
+        home: {
+          'kind': 'channel',
+          'channelId': 'lounge',
+          'label': '_lounge-old-name-0001',
+        },
+      ),
+    );
+    expect(find.text("· Current name's Lounge"), findsOneWidget);
+    expect(_label(tester), isNot(contains('_lounge-old-name-0001')));
+  });
+
   group('sentence and excerpt (artifactActivityRow.ts)', () {
     for (final dark in [false, true]) {
       final mode = dark ? 'dark' : 'light';

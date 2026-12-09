@@ -8,11 +8,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/actor_directory.dart';
 import '../data/activity_object_rows.dart' show isArtifactActivityRow;
 import 'activity_inbox_row.dart';
 import 'activity_object_text.dart';
 import 'activity_row_host.dart';
 import 'activity_row_time.dart';
+import 'agent_lounge.dart' show loungeAgentIdForChannel, loungeTitleForAgent;
 import 'list_detail_slot.dart' show ListDetailRow, artifactRowSlot;
 import 'sender_avatar_projection.dart';
 
@@ -27,7 +29,6 @@ class ActivityObjectRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final w = host.controller;
     final excerpt = artifactActivityExcerpt(row);
     final latest = row['latestEvent'] is Map
         ? row['latestEvent'] as Map
@@ -38,31 +39,59 @@ class ActivityObjectRow extends StatelessWidget {
         (latest['actor'] is Map ? latest['actor'] as Map : const {});
     final actorType = '${actor['type'] ?? 'user'}';
     final actorId = '${actor['id'] ?? ''}';
-    String? name;
-    if (actorType == 'agent') {
-      final agent = host.agentFor(actorId);
-      name = agent == null
-          ? null
-          : '${agent['displayName'] ?? ''}'.trim().isNotEmpty
-          ? '${agent['displayName']}'
-          : '${agent['name'] ?? ''}';
-    } else {
-      final member = host.people
-          .where((p) => p['userId'] == actorId || p['id'] == actorId)
-          .firstOrNull;
-      name = member == null
-          ? null
-          : '${member['displayName'] ?? ''}'.trim().isNotEmpty
-          ? '${member['displayName']}'
-          : '${member['name'] ?? ''}';
+    final currentUser = host.controller.client.user;
+    final local = actorType == 'agent'
+        ? host.agentFor(actorId)
+        : host.people
+                  .where((p) => p['userId'] == actorId || p['id'] == actorId)
+                  .firstOrNull ??
+              (currentUser?.id == actorId ? currentUser?.json : null);
+    Widget buildRow(BuildContext context, ActorRow? resolved) {
+      final name = [
+        local?['displayName'],
+        local?['name'],
+        resolved?.displayName,
+        resolved?.name,
+        actor['name'],
+      ].whereType<String>().where((name) => name.trim().isNotEmpty).firstOrNull;
+      return _buildRow(
+        context,
+        excerpt,
+        actorType,
+        actorId,
+        name,
+        resolved?.avatarUrl,
+      );
     }
-    name = (name == null || name.isEmpty)
-        ? (actor['name'] is String && (actor['name'] as String).isNotEmpty
-              ? actor['name'] as String
-              : null)
-        : name;
+
+    if (local != null || actorId.isEmpty) return buildRow(context, null);
+    final kind = actorType == 'agent' ? 'agent' : 'human';
+    final directory = ActorDirectory.of(host.controller.client)
+      ..request([(kind: kind, id: actorId)]);
+    return ListenableBuilder(
+      listenable: directory,
+      builder: (context, _) => buildRow(context, directory.row(kind, actorId)),
+    );
+  }
+
+  Widget _buildRow(
+    BuildContext context,
+    Map? excerpt,
+    String actorType,
+    String actorId,
+    String? name,
+    String? avatarUrl,
+  ) {
+    final w = host.controller;
     final parts = objectRowParts(context, row, name);
-    final home = objectRowHome(row);
+    final loungeAgentId = switch (row['home']) {
+      {'kind': 'channel', 'channelId': final String id} =>
+        loungeAgentIdForChannel(w, id),
+      _ => null,
+    };
+    final home = loungeAgentId == null
+        ? objectRowHome(row)
+        : loungeTitleForAgent(context, host.agentFor(loungeAgentId));
     final unread = (row['unreadCount'] as num? ?? 0).toInt();
     final mention =
         host.filter != 'mentions' && row['hasMention'] == true && unread > 0;
@@ -94,6 +123,7 @@ class ActivityObjectRow extends StatelessWidget {
         actorType,
         actorId,
         shownName,
+        avatarUrl,
       ),
     );
     // Closing the Artifact beside the list puts focus back on this row.
@@ -183,6 +213,7 @@ class ActivityObjectRow extends StatelessWidget {
     String type,
     String id,
     String name,
+    String? avatarUrl,
   ) {
     final avatar = projectSenderAvatar(
       origin: origin,
@@ -191,6 +222,7 @@ class ActivityObjectRow extends StatelessWidget {
       agents: host.agents,
       members: host.people,
       currentUser: host.controller.client.user?.json,
+      carriedAvatarUrl: avatarUrl,
     );
     return RaftAvatarContent(
       name: name,
