@@ -115,6 +115,21 @@ Future<void> pageFrames(
   }
 }
 
+List<String> quotePassageMarks(WidgetTester tester, String messageId) {
+  final marks = <String>[];
+  final body = find.descendant(
+    of: find.byKey(ValueKey('message-$messageId')),
+    matching: find.byType(RichText),
+  );
+  for (final rich in tester.widgetList<RichText>(body)) {
+    rich.text.visitChildren((span) {
+      if (span is RaftBackgroundSpan) marks.add(span.toPlainText());
+      return true;
+    });
+  }
+  return marks;
+}
+
 void main() {
   for (final initialStatus in [
     'open',
@@ -123,8 +138,12 @@ void main() {
     'joint passage',
     'joint revoked',
     'loaded',
+    'loaded passage',
+    'ambiguous passage',
+    'edited passage',
     'missing',
     'denied',
+    'failed',
     'foreign',
     'thread',
     'stale',
@@ -136,9 +155,22 @@ void main() {
       'joint passage' || 'joint revoked' => 'joint',
       _ => 'channel',
     };
-    final partial = initialStatus == 'partial' || type != 'channel';
-    final available =
-        partial || initialStatus == 'open' || initialStatus == 'wide thread';
+    final loaded = initialStatus.startsWith('loaded');
+    final partial = !const {
+      'open',
+      'wide thread',
+      'loaded',
+      'missing',
+    }.contains(initialStatus);
+    final available = const {
+      'open',
+      'partial',
+      'private passage',
+      'joint passage',
+      'ambiguous passage',
+      'edited passage',
+      'wide thread',
+    }.contains(initialStatus);
 
     testWidgets(
       switch (initialStatus) {
@@ -163,9 +195,11 @@ void main() {
         const quoted = '0b0b0b0b-0000-4000-8000-000000000002';
         const carrier = 'aaaaaaaa-0000-4000-8000-000000000003';
         const excerpt = 'Release gates are green';
-        final originalBody = partial
-            ? 'QA report. $excerpt. Ship today.'
-            : excerpt;
+        final originalBody = switch (initialStatus) {
+          'ambiguous passage' => '$excerpt. QA report. $excerpt. Ship today.',
+          'edited passage' => 'QA report is being updated.',
+          _ => partial ? 'QA report. $excerpt. Ship today.' : excerpt,
+        };
         var includeQuote = true;
         var status = initialStatus;
         final delayed = Completer<Map<String, dynamic>>();
@@ -182,12 +216,11 @@ void main() {
               carrier: {'replyCount': 1},
             },
           'messages': [
-            if (status == 'loaded')
-              {...row(quoted, 'c1', 2), 'content': excerpt},
-            if (status == 'loaded')
+            if (loaded) {...row(quoted, 'c1', 2), 'content': originalBody},
+            if (loaded)
               for (var seq = 3; seq < 32; seq++) row('between-$seq', 'c1', seq),
             {
-              ...row(carrier, 'c1', status == 'loaded' ? 32 : 3),
+              ...row(carrier, 'c1', loaded ? 32 : 3),
               'content': '> $excerpt\n> msg=0b0b0b0b\n\nShip today.',
               if (includeQuote)
                 'resolvedQuotes': {
@@ -212,6 +245,7 @@ void main() {
           expect(request.queryParameters['channelId'], 'c1');
           if (status == 'missing') return (404, {'error': 'Missing context'});
           if (status == 'denied') return (403, {'error': 'Denied'});
+          if (status == 'failed') return (500, {'error': 'Context failed'});
           if (held) return delayed.future;
           return {
             'channelId': 'c1',
@@ -256,7 +290,8 @@ void main() {
             find.text('Ship today.', findRichText: true),
             findsNWidgets(status == 'wide thread' ? 2 : 1),
           );
-          if (status != 'loaded') expect(paintedMessage(t, quoted), isNull);
+          if (!loaded) expect(paintedMessage(t, quoted), isNull);
+          expect(quotePassageMarks(t, quoted), isEmpty);
 
           final chipExcerpt = partial ? '…$excerpt' : excerpt;
           final action = find.bySemanticsLabel(
@@ -296,7 +331,7 @@ void main() {
             await t.pumpAndSettle();
           }
 
-          if (status == 'loaded') {
+          if (loaded) {
             Future<Rect> tapQuote() async {
               expect(action.hitTestable(), findsOneWidget);
               await t.tap(action.hitTestable());
@@ -304,6 +339,7 @@ void main() {
               expect(w.messageDomain.state.highlightedMessageId, quoted);
               final target = paintedMessage(t, quoted);
               expect(target, isNotNull);
+              expect(quotePassageMarks(t, quoted), [if (partial) excerpt]);
               return target!;
             }
 
@@ -323,6 +359,8 @@ void main() {
             final first = await tapQuote();
             await t.pump(const Duration(seconds: 2));
             expect(w.messageDomain.state.highlightedMessageId, isNull);
+            await t.pump(const Duration(milliseconds: 250));
+            expect(quotePassageMarks(t, quoted), isEmpty);
             await scrollBack(first);
             final second = await tapQuote();
             await t.pump(const Duration(milliseconds: 1200));
@@ -375,6 +413,7 @@ void main() {
               expect(paintedMessage(t, 'second'), isNotNull);
             }
             expect(paintedMessage(t, quoted), isNull);
+            expect(quotePassageMarks(t, quoted), isEmpty);
             expect(w.messageDomain.state.highlightedMessageId, isNull);
             expect(find.text("Original message isn't available"), findsNothing);
             return;
@@ -383,11 +422,16 @@ void main() {
           expect(w.location, before);
           if (!available) {
             expect(
-              find.text("Original message isn't available"),
+              find.text(
+                status == 'failed'
+                    ? 'Could not open the quoted message'
+                    : "Original message isn't available",
+              ),
               findsOneWidget,
             );
             expect(paintedMessage(t, carrier), isNotNull);
             expect(paintedMessage(t, quoted), isNull);
+            expect(quotePassageMarks(t, quoted), isEmpty);
             if (status != 'missing') return;
             expect(action, findsOneWidget);
             await t.pump(const Duration(seconds: 6));
@@ -404,6 +448,18 @@ void main() {
           }
           expect(w.messageDomain.state.highlightedMessageId, quoted);
           expect(paintedMessage(t, quoted), isNotNull);
+          final marks = const {
+            'partial',
+            'private passage',
+            'joint passage',
+          }.contains(initialStatus);
+          expect(quotePassageMarks(t, quoted), [if (marks) excerpt]);
+          if (marks) {
+            await t.pump(const Duration(milliseconds: 1600));
+            expect(quotePassageMarks(t, quoted), [excerpt]);
+            await t.pump(const Duration(milliseconds: 700));
+            expect(quotePassageMarks(t, quoted), isEmpty);
+          }
           if (status == 'wide thread') {
             expect(w.threadIdentity?.parentMessageId, carrier);
             expect(paintedMessage(t, 'reply'), isNotNull);
