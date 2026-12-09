@@ -66,6 +66,11 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  Widget threadView(WorkspaceController w) => RaftConversationSurface(
+    role: RaftConversationSurfaceRole.threadTimeline,
+    child: RaftChatView(controller: w, thread: true),
+  );
+
   Future<void> openMenu(WidgetTester t, String body) async {
     await t.tapAt(
       t.getCenter(find.text(body)),
@@ -299,6 +304,259 @@ void main() {
         await t.pumpWidget(const SizedBox());
       }
     });
+  }
+
+  for (final type in ['channel', 'dm']) {
+    testWidgets('a writable $type offers guarded selection quotes', (t) async {
+      final (w, a) = await channel(t);
+      const id = 'ca010203-0000-4000-8000-000000000002';
+      const source = 'Selected source paragraph';
+      w.channel = RaftChannel({'id': 'c1', 'type': type, 'joined': true});
+      w.messageDomain.ledger.ingest([
+        {...message(id, 2, 'c1'), 'content': source},
+      ], expectedGeneration: w.messageDomain.ledger.generation);
+      w.messageDomain.visibleIds['c1'] = {id};
+      await mount(t, RaftChatView(controller: w));
+      try {
+        final body = t.element(find.text(source));
+        final shortcut = RaftSelectionShortcutScope.maybeOf(body);
+        expect(shortcut, isNotNull);
+        shortcut!.onQuote('Selected source');
+        await t.pumpAndSettle();
+        final chip = t.widget<RaftComposerQuoteChip>(
+          find.byType(RaftComposerQuoteChip),
+        );
+        expect(chip.excerpt, 'Selected source');
+        expect(w.drafts['c1'], '> Selected source\n> msg=ca010203');
+        expect(posts(a, '/v2/messages'), 0);
+      } finally {
+        await t.pumpWidget(const SizedBox());
+        await t.pump();
+      }
+    });
+  }
+
+  const missingThread = (
+    404,
+    {'code': 'THREAD_NOT_FOUND', 'error': 'No thread found for this message'},
+  );
+
+  testWidgets('R2 an open thread gains Quote as its conversation resolves', (
+    t,
+  ) async {
+    final (w, a) = await channel(t);
+    const parentId = 'ca010203-0000-4000-8000-000000000001';
+    const threadId = 'thread-c1';
+    const source = 'Parent waiting for a thread';
+    const quoted = '> $source\n> msg=ca010203';
+    a.routes['GET /messages/context/$parentId'] = (_) => {
+      'messages': [
+        {...message(parentId, 1, 'c1'), 'content': source},
+      ],
+    };
+    a.routes['GET /channels/c1/threads/$parentId'] = (_) => missingThread;
+    a.routes['POST /channels/c1/threads'] = (_) => {
+      'threadChannelId': threadId,
+    };
+    final sent = <(String, String)>[];
+    a.routes['POST /v2/messages'] = (request) {
+      final body = request.data as Map;
+      sent.add((body['channelId'] as String, body['content'] as String));
+      return {
+        'message': {
+          ...message('posted', 2, threadId),
+          'content': body['content'],
+        },
+      };
+    };
+
+    await t.runAsync(
+      () => w.openThreadIdentity(
+        parentChannelId: 'c1',
+        parentMessageId: parentId,
+        navigate: false,
+      ),
+    );
+    await mount(t, threadView(w));
+    try {
+      final composer = find.byType(RaftComposer);
+      final parentBody = find.text(source);
+      final priorDraft = w.draftRevision(thread: true);
+      expect(w.threadChannelId, isNull);
+      expect(t.widget<RaftComposer>(composer).structuredQuotes, isFalse);
+      expect(parentBody, findsOneWidget);
+
+      expect(await t.runAsync(w.messageDomain.threads.ensureThread), threadId);
+      await t.pumpAndSettle();
+      expect(w.draftRevision(thread: true), priorDraft);
+      expect(t.widget<RaftComposer>(composer).structuredQuotes, isTrue);
+      expect(parentBody, findsOneWidget);
+      final shortcut = RaftSelectionShortcutScope.maybeOf(
+        t.element(parentBody),
+      );
+      expect(shortcut, isNotNull);
+      shortcut!.onQuote(source);
+      await t.pumpAndSettle();
+      expect(
+        t
+            .widget<RaftComposerQuoteChip>(find.byType(RaftComposerQuoteChip))
+            .excerpt,
+        source,
+      );
+      expect(w.drafts['thread:$parentId'], quoted);
+      expect(w.drafts['c1'], isNull);
+
+      await t.enterText(find.byType(EditableText).last, 'Follow-up');
+      await t.pump();
+      await submitDraft(t);
+      expect(sent, [(threadId, '$quoted\n\nFollow-up')]);
+      expect(w.drafts['thread:$parentId'] ?? '', isEmpty);
+    } finally {
+      await t.pumpWidget(const SizedBox());
+      await t.pump();
+    }
+  });
+
+  testWidgets(
+    'R2 an unresolved thread offers no selection quote and old callbacks keep their scope',
+    (t) async {
+      final (w, a) = await channel(t);
+      const first = 'ca010203-0000-4000-8000-000000000001';
+      const second = 'ca010204-0000-4000-8000-000000000001';
+      Future<void> open(String parentId, {String? threadId}) async {
+        a.routes['GET /messages/context/$parentId'] = (_) => {
+          'messages': [message(parentId, 1, 'c1')],
+        };
+        a.routes['GET /channels/c1/threads/$parentId'] = (_) => missingThread;
+        if (threadId != null) {
+          a.routes['GET /messages/channel/$threadId'] = (_) => {'messages': []};
+        }
+        await t.runAsync(() async {
+          await w.openThreadIdentity(
+            parentChannelId: 'c1',
+            parentMessageId: parentId,
+            initialThreadChannelId: threadId,
+            navigate: false,
+          );
+          for (var i = 0; i < 40 && w.messageDomain.threadParentLoading; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+        });
+        expect(w.presentedThreadParent?.id, parentId);
+      }
+
+      await open(first, threadId: 'thread-c1');
+      await mount(t, threadView(w));
+      try {
+        final stale = RaftSelectionShortcutScope.maybeOf(
+          t.element(find.text('$first body')),
+        );
+        expect(stale, isNotNull);
+
+        await open(second);
+        await t.pumpAndSettle();
+        stale!.onQuote('Stale first-thread selection');
+        await t.pumpAndSettle();
+        expect(w.drafts['thread:$first'] ?? '', isEmpty);
+        expect(w.drafts['thread:$second'] ?? '', isEmpty);
+        expect(find.byType(RaftComposerQuoteChip), findsNothing);
+        expect(
+          RaftSelectionShortcutScope.maybeOf(
+            t.element(find.text('$second body')),
+          ),
+          isNull,
+        );
+      } finally {
+        await t.pumpWidget(const SizedBox());
+        await t.pump();
+      }
+    },
+  );
+
+  for (final (name, role, type, fields) in [
+    ('guest DM', 'guest', 'dm', <String, Object>{}),
+    ('read-only DM', 'owner', 'dm', {'readOnlyReason': 'Fixture'}),
+    ('service DM', 'owner', 'dm', {'peerType': 'agent', 'peerId': 'svc'}),
+    ('removed DM', 'owner', 'dm', {'deletedAt': '2026-01-01T00:00:00Z'}),
+    (
+      'archived channel',
+      'owner',
+      'channel',
+      {'archivedAt': '2026-01-01T00:00:00Z'},
+    ),
+    (
+      'frozen channel',
+      'owner',
+      'channel',
+      {'externalFreezeAt': '2026-01-01T00:00:00Z'},
+    ),
+    ('joint-locked channel', 'owner', 'joint', {'jointBillingLocked': true}),
+    ('unjoined channel', 'owner', 'channel', {'joined': false}),
+  ]) {
+    testWidgets(
+      'R2 a $name thread offers neither message nor selection Quote',
+      (t) async {
+        final (w, a) = (await t.runAsync(() => fixture(role)))!;
+        addTearDown(w.dispose);
+        routes(a);
+        w.server = RaftRecord({'id': 's1', 'role': role, 'slug': 'acme'});
+        final origin = RaftChannel({
+          'id': 'd1',
+          'name': 'Origin',
+          'type': type,
+          'joined': true,
+          ...fields,
+        });
+        if (type == 'dm') {
+          w.dms = [origin];
+        } else {
+          w.channels = [...w.channels, origin];
+        }
+        if (name == 'service DM') {
+          a.routes['GET /agents'] = (_) => [
+            {'id': 'svc', 'name': 'svc', 'raftbenchService': true},
+          ];
+          await t.runAsync(w.entityDirectory.preload);
+        }
+        w.messageDomain.ledger.switchServer('s1');
+        const parent = 'ca010203-0000-4000-8000-000000000001';
+        const reply = 'b0010203-0000-4000-8000-000000000002';
+        a.routes['GET /messages/context/$parent'] = (_) => {
+          'messages': [message(parent, 1, origin.id)],
+        };
+        a.routes['GET /messages/channel/thread-c1'] = (_) => {
+          'messages': [message(reply, 2, 'thread-c1')],
+        };
+        await t.runAsync(
+          () => w.openThreadIdentity(
+            parentChannelId: origin.id,
+            parentMessageId: parent,
+            initialThreadChannelId: 'thread-c1',
+            navigate: false,
+          ),
+        );
+        await mount(t, threadView(w));
+        try {
+          await openMenu(t, '$reply body');
+          expect(menuIds(t), isNot(contains('quote')));
+          expect(
+            RaftSelectionShortcutScope.maybeOf(
+              t.element(find.text('$reply body')),
+            ),
+            isNull,
+          );
+          expect(w.drafts['thread:$parent'] ?? '', isEmpty);
+        } finally {
+          final menu = find.byType(RaftMessageContextMenu);
+          if (menu.evaluate().isNotEmpty) {
+            Navigator.of(t.element(menu)).pop();
+            await t.pumpAndSettle();
+          }
+          await t.pumpWidget(const SizedBox());
+          await t.pump();
+        }
+      },
+    );
   }
 
   testWidgets('thread parent and reply quotes go to the mounted thread draft', (
