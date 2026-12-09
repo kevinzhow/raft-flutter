@@ -71,6 +71,8 @@ const Map<String, String> zhCatalogUpstream124Ext = <String, String>{
   "The invites were sent, but your servers weren't connected. Try connecting them again.":
       "邀请已发送，但你的服务器未能连接，请再试一次。",
   "{server} wasn't connected": "{server} 未能连接",
+  "{count, plural, one {# server wasn't connected} other {# servers weren't connected}}":
+      "{count, plural, other {有 # 个服务器未能连接}}",
   "{count, plural, one {Connecting # server. This takes a few minutes.} other {Connecting # servers. This takes a few minutes.}}":
       "正在连接 {count} 个服务器，需要几分钟。",
   "{count, plural, one {Connected # server} other {Connected # servers}}":

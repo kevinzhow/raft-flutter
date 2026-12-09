@@ -1,4 +1,12 @@
 {
+  "{count, plural, one {# server wasn't connected} other {# servers weren't connected}}": {
+    "es": "{count, plural, one {No se conectó # servidor} other {No se conectaron # servidores}}",
+    "pt-br": "{count, plural, one {# servidor não foi conectado} other {# servidores não foram conectados}}",
+    "ru": "{count, plural, one {Не подключён # сервер} few {Не подключены # сервера} many {Не подключено # серверов} other {Не подключено # сервера}}",
+    "ko": "{count, plural, other {서버 #개를 연결하지 못했어요}}",
+    "ja": "{count, plural, other {# 件のサーバーを接続できませんでした}}",
+    "zh-tw": "{count, plural, other {有 # 個伺服器未能連結}}"
+  },
   "Changing your password signs you out everywhere.": {
     "es": "Al cambiar tu contraseña se cierra la sesión en todos los dispositivos.",
     "pt-br": "Alterar sua senha desconecta você de todos os dispositivos.",
