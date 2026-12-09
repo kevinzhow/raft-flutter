@@ -4005,21 +4005,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
     return Stack(
       fit: StackFit.expand,
       children: [
-        Offstage(
-          offstage: page != null,
-          child: ExcludeFocus(
-            excluding: page != null,
-            child: TickerMode(
-              enabled: page == null,
-              child: Builder(
-                builder: (context) => RaftCoveredPane(
-                  covered: page != null || RaftCoveredPane.of(context),
-                  child: child,
-                ),
-              ),
-            ),
-          ),
-        ),
+        RaftCoveredPane.offstage(covered: page != null, child: child),
         if (page != null)
           // ds-allow: Native page Scaffold owns keyboard insets; raft_ui owns its content/header.
           Scaffold(

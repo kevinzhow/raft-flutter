@@ -15,6 +15,24 @@ class RaftCoveredPane extends InheritedWidget {
   });
   final bool covered;
 
+  /// Retain a pane behind a covering page without painting or focusing it.
+  static Widget offstage({required bool covered, required Widget child}) =>
+      Offstage(
+        offstage: covered,
+        child: ExcludeFocus(
+          excluding: covered,
+          child: TickerMode(
+            enabled: !covered,
+            child: Builder(
+              builder: (context) => RaftCoveredPane(
+                covered: covered || of(context),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      );
+
   static bool of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<RaftCoveredPane>()?.covered ??
       false;
