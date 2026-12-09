@@ -2522,24 +2522,18 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       quoteActionActive &&
       canQuoteSelectedText(w, message, widget.thread, usesStructuredQuotes);
 
-  ValueChanged<String> quoteSelectedText(RaftMessage message) {
-    Object scope() =>
-        quoteScope(w, bindingRevision, timelineGeneration, widget.thread);
-    final owner = scope();
-    return (selected) {
-      if (!mounted ||
-          scope() != owner ||
-          !canQuoteSelection(message) ||
-          (widget.thread && !currentThreadQuoteSource(w, rows, message))) {
-        return;
-      }
-      if (canQuoteMessage(message)) {
-        composerHandle.quoteMessage(RaftQuoteReference(message.id, selected));
-      } else {
-        composerHandle.quoteSelection(selected);
-      }
-    };
-  }
+  ValueChanged<String> quoteSelectedText(RaftMessage message) =>
+      bindSelectionQuote(
+        message,
+        composerHandle,
+        owner: () => mounted
+            ? quoteScope(w, bindingRevision, timelineGeneration, widget.thread)
+            : null,
+        allowed: () =>
+            canQuoteSelection(message) &&
+            (!widget.thread || currentThreadQuoteSource(w, rows, message)),
+        structured: () => usesStructuredQuotes,
+      );
 
   ({String author, Widget avatar, bool partial})? quoteSender(
     String messageId,
