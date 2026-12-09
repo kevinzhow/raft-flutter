@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as image;
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/attachment_direct_upload.dart';
 import 'package:raft_flutter/data/upload_failure.dart';
@@ -95,10 +96,12 @@ void main() {
   late WorkspaceController w;
   var putStatus = 200;
   final puts = <String>[];
+  final uploaded = <Uint8List>[];
 
   setUp(() {
     putStatus = 200;
     puts.clear();
+    uploaded.clear();
     DirectAttachmentUploader.debugPut =
         ({
           required url,
@@ -109,7 +112,11 @@ void main() {
           required onProgress,
         }) async {
           puts.add(url);
-          await body.drain<void>();
+          final bytes = BytesBuilder(copy: false);
+          await for (final chunk in body) {
+            bytes.add(chunk);
+          }
+          uploaded.add(bytes.takeBytes());
           return putStatus;
         };
     client = _Client();
@@ -376,6 +383,68 @@ void main() {
       expect(directUploadOf(draft).clientRequestId, requestId);
     },
   );
+
+  test(
+    'large JPEG is resized and oriented before the upload is opened',
+    () async {
+      client.capabilities['maxBytes'] = 8 << 20;
+      final photo = image.Image(width: 2800, height: 40);
+      photo.exif.imageIfd.orientation = 6;
+      final original = Uint8List(3 * 1024 * 1024)
+        ..setAll(0, image.encodeJpg(photo));
+      client
+        ..on('POST /attachments/upload-sessions', _created)
+        ..on('POST $_session/complete', _completed);
+
+      await w.attachUpload('photo.jpg', original);
+
+      final sent = uploaded.single;
+      expect(sent.length, lessThan(original.length * .7));
+      final session = client.bodies['POST /attachments/upload-sessions'] as Map;
+      expect(session['sizeBytes'], sent.length);
+      final decoded = image.decodeJpg(sent)!;
+      expect(decoded.height, 2560);
+      expect(decoded.width, 37);
+      expect(decoded.exif.imageIfd.orientation, isNull);
+    },
+  );
+
+  test('a large still WebP keeps its media type after resizing', () async {
+    client.capabilities['maxBytes'] = 8 << 20;
+    final encoded = image.encodeWebP(image.Image(width: 2800, height: 40));
+    // A valid ignored RIFF chunk makes the fixture hit the on-wire size gate.
+    final original = Uint8List(3 * 1024 * 1024)
+      ..setAll(0, encoded)
+      ..setAll(encoded.length, 'JUNK'.codeUnits);
+    ByteData.sublistView(original)
+      ..setUint32(4, original.length - 8, Endian.little)
+      ..setUint32(
+        encoded.length + 4,
+        original.length - encoded.length - 8,
+        Endian.little,
+      );
+    client
+      ..on('POST /attachments/upload-sessions', _created)
+      ..on('POST $_session/complete', _completed);
+
+    await w.attachUpload('photo.webp', original);
+
+    final encodedUpload = uploaded.single;
+    expect(encodedUpload.length, lessThan(original.length * .7));
+    expect(image.decodeWebP(encodedUpload)!.width, 2560);
+    final session = client.bodies['POST /attachments/upload-sessions'] as Map;
+    expect(session['mimeType'], 'image/webp');
+  });
+
+  test('an undecodable large photo uploads the original bytes', () async {
+    client.capabilities['maxBytes'] = 8 << 20;
+    final original = bytes(3 * 1024 * 1024);
+    client
+      ..on('POST /attachments/upload-sessions', _created)
+      ..on('POST $_session/complete', _completed);
+    await w.attachUpload('bad.webp', original);
+    expect(uploaded.single, original);
+  });
 
   test(
     'a rejected PUT is not retryable and names the storage status',

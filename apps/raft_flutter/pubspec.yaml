@@ -23,6 +23,7 @@ dependencies:
   file_selector: ^1.1.0
   app_badge_plus:
     path: ../../packages/app_badge_plus
+  image: 4.10.1
   image_picker: ^1.2.4
   image_picker_android: ^0.8.13+25
   image_picker_platform_interface: ^2.11.2
