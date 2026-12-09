@@ -407,15 +407,28 @@ void showExternalConnectionOutcomes(
   ];
   if (summary.isEmpty && refusals.isEmpty) return;
   final firstRefusal = refusals.firstOrNull;
-  final title = summary.firstOrNull ?? firstRefusal!.title;
-  final longReceipt =
-      refusals.length > 1 ||
-      (firstRefusal != null && firstRefusal.reason.length > 140);
+  final countLine = refusals.length > 1
+      ? icuText(
+          context,
+          "{count, plural, one {# server wasn't connected} other {# servers weren't connected}}",
+          {'count': refusals.length},
+        )
+      : null;
+  const reasonPreviewLimit = 96;
+  final reason = firstRefusal?.reason.characters;
+  final truncateReason = reason != null && reason.length > reasonPreviewLimit;
+  final title = summary.firstOrNull ?? countLine ?? firstRefusal!.title;
   final lines = [
     ...summary.skip(1),
-    if (firstRefusal != null && summary.isNotEmpty) firstRefusal.title,
-    if (firstRefusal != null && !longReceipt) firstRefusal.reason,
+    if (summary.isNotEmpty) ?countLine,
+    if (firstRefusal != null && (summary.isNotEmpty || countLine != null))
+      firstRefusal.title,
+    if (truncateReason)
+      '${reason.take(reasonPreviewLimit)}…'
+    else
+      ?firstRefusal?.reason,
   ];
+  final longReceipt = countLine != null || truncateReason;
   final navigator = longReceipt
       ? Navigator.maybeOf(context, rootNavigator: true)
       : null;
@@ -440,7 +453,9 @@ void showExternalConnectionOutcomes(
                 RaftConfirmDialog(
                   title: raftText(context, 'Details'),
                   confirmLabel: raftText(context, 'Done'),
+                  confirmVariant: RaftButtonRecipeVariant.default_,
                   showCancel: false,
+                  plainMessage: true,
                   content: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
