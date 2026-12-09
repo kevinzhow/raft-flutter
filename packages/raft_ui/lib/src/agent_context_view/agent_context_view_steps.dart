@@ -1021,37 +1021,49 @@ class RaftAgentContextViewSendStep extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               spacing: RaftSpace.x1,
                               children: [
-                                Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.baseline,
-                                  textBaseline: TextBaseline.alphabetic,
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        agentName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: t.scale(
-                                          RaftTypeScale.subhead,
-                                          weight: FontWeight.w700,
-                                          color: t.ui.foreground,
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final gap = math.min(
+                                      RaftSpace.x1_5,
+                                      constraints.maxWidth,
+                                    );
+                                    return Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.baseline,
+                                      textBaseline: TextBaseline.alphabetic,
+                                      spacing: gap,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            agentName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: t.scale(
+                                              RaftTypeScale.subhead,
+                                              weight: FontWeight.w700,
+                                              color: t.ui.foreground,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: RaftSpace.x1_5),
-                                    Flexible(
-                                      child: Text(
-                                        fmtTime(sent!.createdAt),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: t.scale(
-                                          RaftTypeScale.monoMeta,
-                                          mono: true,
-                                          color: t.ui.foregroundHint,
+                                        ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            maxWidth:
+                                                constraints.maxWidth - gap,
+                                          ),
+                                          child: Text(
+                                            fmtTime(sent!.createdAt),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: t.scale(
+                                              RaftTypeScale.monoMeta,
+                                              mono: true,
+                                              color: t.ui.foregroundHint,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                  ],
+                                      ],
+                                    );
+                                  },
                                 ),
                                 RaftAgentContextViewMarkdown(
                                   source: sent!.content,
