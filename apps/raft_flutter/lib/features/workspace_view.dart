@@ -30,7 +30,7 @@ import '../data/workspace_controller.dart';
 import '../data/channel_access_loss.dart';
 import '../platform/route_frame_diagnostics.dart';
 import '../data/workspace_entity_directory.dart';
-import '../data/source_activity_unread_store.dart';
+import 'activity_unread_scope.dart';
 import '../data/source_mobile_app_badge.dart';
 import '../data/raft_location.dart';
 import '../data/raft_navigation_history.dart';
@@ -786,7 +786,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
     HardwareKeyboard.instance.addHandler(globalShortcut);
     w.addListener(syncMobileAppBadge);
     syncMobileAppBadge();
-    activityUnread = w.services.activityUnread
+    activityUnread = workspaceActivityUnread(w)
       ..addListener(activityUnreadChanged);
     serverUnread = mobileHost?.serverUnread ?? SourceServerUnreadStore(w);
     serverUnread.addListener(serverUnreadChanged);
@@ -913,7 +913,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       w.addListener(syncMobileAppBadge);
       syncMobileAppBadge();
       activityUnread.removeListener(activityUnreadChanged);
-      activityUnread = w.services.activityUnread
+      activityUnread = workspaceActivityUnread(w)
         ..addListener(activityUnreadChanged);
       serverMenu.close();
       if (mobileHost == null) {

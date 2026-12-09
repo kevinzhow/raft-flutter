@@ -19,7 +19,6 @@ import 'package:raft_ui/recipes.dart'
         RaftSearchRecipe,
         RaftSearchRecipeStyle;
 
-import '../data/source_activity_unread_store.dart';
 import '../data/task_conversation_row.dart';
 import '../data/activity_filter_choice.dart';
 import '../data/activity_object_rows.dart';

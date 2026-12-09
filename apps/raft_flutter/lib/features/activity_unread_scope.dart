@@ -4,7 +4,16 @@ import '../data/inbox_in_place_unread.dart';
 import '../data/resource_row_reconcile.dart' show activityFrontier;
 import '../data/source_activity_unread_store.dart';
 import '../data/workspace_controller.dart';
+import 'activity_rollout_flags.dart';
 import 'resource_authority_cache.dart';
+
+export '../data/source_activity_unread_store.dart'
+    show SourceActivityUnreadStore;
+
+SourceActivityUnreadStore workspaceActivityUnread(WorkspaceController w) {
+  ActivityRolloutFlags.of(w);
+  return w.services.activityUnread;
+}
 
 bool isActivityMuted(
   Map<String, dynamic> row,
@@ -41,6 +50,10 @@ class ActivityUnreadScope {
   }) {
     final window = ActivityRowWindow.from(rows);
     final live = inbox?.liveUnreadOf(message);
+    final peopleActivityRows =
+        ActivityRolloutFlags.peek(workspace)?.peopleActivityRows ??
+        inbox?.peopleActivityRows ??
+        false;
     final listed = window.advance(
       message,
       // A followed thread's Activity advances independent of its parent's
@@ -50,6 +63,8 @@ class ActivityUnreadScope {
           isActivityMuted(row, workspace, authority),
       newestFirst: newestFirst,
       live: live,
+      viewer: workspace.client.signedIn ? workspace.client.user?.id : null,
+      peopleActivityRows: peopleActivityRows,
     );
     final next =
         listed ??
@@ -58,6 +73,7 @@ class ActivityUnreadScope {
           message,
           inbox,
           live: live,
+          peopleActivityRows: peopleActivityRows,
           view: view,
           serverId: workspace.server?.id,
         );
@@ -78,6 +94,7 @@ class ActivityUnreadScope {
     required String? view,
     required String? serverId,
     required LiveUnread? live,
+    required bool peopleActivityRows,
   }) {
     if (view != SourceActivityUnreadStore.unreadInboxView || inbox == null) {
       return null;
@@ -91,6 +108,7 @@ class ActivityUnreadScope {
       message,
       kept,
       live: live,
+      peopleActivityRows: peopleActivityRows,
       allowed: inbox.canReviveUnreadRow,
     );
   }

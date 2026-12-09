@@ -395,6 +395,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       _receiveRemoteDone(payload);
       return;
     }
+    if (_scope != null && _quietByFullMovementRule(event)) return;
     if (changesAuthority(event.name) && _convergence.hasPending) {
       final id = payload is Map ? payload['channelId'] ?? payload['id'] : null;
       final affected = <String?>{
@@ -527,6 +528,29 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _windowSerial = ++_serials;
     notifyListeners();
     return true;
+  }
+
+  bool _quietByFullMovementRule(RaftEvent event) {
+    final message = _eventMessage(event);
+    if (message == null ||
+        !quietLineLeavesActivityRow(
+          message,
+          workspace.client.user?.id,
+          fullRule: true,
+        )) {
+      return false;
+    }
+    if (peopleActivityRows) return true;
+    final context = message['conversationContext'];
+    if (context is Map && context['channelType'] == 'task') return true;
+    final payload = event.payload;
+    final scope =
+        message['channelId'] ??
+        (payload is Map ? payload['threadChannelId'] : null);
+    return scope is String &&
+        _rows.any(
+          (row) => activityScopeId(row) == scope && isTaskActivityRow(row),
+        );
   }
 
   /// Whether the session already owns this event's default-window refresh.
@@ -746,6 +770,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   /// `inbox_read_inplace_v1` for this server, as the rollout flags last
   /// evaluated it (default off).
   bool get _readInplaceOn => _rolloutOn(inboxReadInplaceFlagKey);
+
+  bool get peopleActivityRows => _rolloutOn(peopleActivityRowsFlagKey);
 
   bool _rolloutOn(String key) {
     final client = workspace.client, server = workspace.server;
