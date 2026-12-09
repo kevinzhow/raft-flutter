@@ -15,6 +15,7 @@ import '../data/raft_location.dart';
 import '../data/workspace_entity_directory.dart';
 import 'channel_form_fields.dart';
 import 'channel_member_servers.dart';
+import 'channel_member_removal_notice.dart';
 import 'composer_directory.dart'
     show
         cachedChannelRoster,
@@ -520,18 +521,25 @@ class _ChannelMembersState extends State<ChannelMembers> {
         cancelLabel: raftText(context, 'Keep Member'),
         loadingLabel: raftText(context, 'Removing…'),
         actionSize: RaftButtonRecipeSize.xs,
-        onConfirm: () => removeNow(kind, id),
+        onConfirm: () => removeNow(kind, id, name),
       ),
       // Web opens it from the members Modal: its scrim stacks on that one's.
       overModal: true,
     );
   }
 
-  Future<void> removeNow(String kind, String id) async {
-    await w.command(
+  Future<void> removeNow(String kind, String id, String name) async {
+    final epoch = rosterEpoch;
+    final generation = w.client.generation;
+    final response = await w.command(
       'DELETE',
       '/channels/${channel.id}/members/${kind == 'agent' ? 'agent' : 'user'}/$id',
     );
+    if (!mounted || rosterEpoch != epoch || w.client.generation != generation) {
+      return;
+    }
+    if (kind == 'human')
+      showChannelMemberRemovalNotice(context, response, name);
     await load();
   }
 
@@ -794,11 +802,7 @@ class _ChannelMembersState extends State<ChannelMembers> {
             !channel.archived &&
                 !isAllChannel &&
                 (m['canRemoveFromChannel'] as bool? ?? (canRemove && local))
-            ? () => requestRemove(
-                kind,
-                id,
-                '${m['displayName'] ?? m['name'] ?? ''}',
-              )
+            ? () => requestRemove(kind, id, candidate.label)
             : null,
         roleActionLabel: roleAction == null
             ? null
