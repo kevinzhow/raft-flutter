@@ -296,64 +296,124 @@ void main() {
     );
   }
 
-  testWidgets(
-    'companion input on channel settings does not read the hidden timeline',
-    (t) async {
-      final content = NativeContentCoordinator(ownsSystemIntegration: false);
-      final fixture = await _mountReadWindow(t, 630, content: content);
-      try {
-        fixture.adapter.routes['GET /servers/b/sidebar-order'] = (_) => {
-          'pinned': [],
-        };
-        fixture.adapter.routes['GET /channels/cb/message-display-settings'] = (
-          _,
-        ) => {'collapseLongMessages': true};
-        fixture.adapter.routes['GET /channels/cb/notification-settings'] = (
-          _,
-        ) => {'activityMuted': false};
-        final workspace = fixture.workspace(t);
-        final conversation = workspace.location;
-        await _arrive(fixture, t, 61);
-        expect(paintedMessage(t, 'read-61'), isNotNull);
-        expect(_postedReadSequences(fixture), isEmpty);
+  for (final (platform, beforeCover, gap, manualUnread) in [
+    (TargetPlatform.linux, true, false, false),
+    (TargetPlatform.linux, false, false, false),
+    (TargetPlatform.linux, false, true, false),
+    (TargetPlatform.linux, false, false, true),
+    (TargetPlatform.android, false, false, false),
+    (TargetPlatform.iOS, false, false, false),
+  ]) {
+    final arrival = gap ? 'in a gap under' : (beforeCover ? 'before' : 'under');
+    testWidgets(
+      manualUnread
+          ? 'a manual unread mark survives returning from Settings'
+          : 'a message arriving $arrival Settings is read once on return to chat',
+      (t) async {
+        final companion = platform == TargetPlatform.linux;
+        final content = companion
+            ? NativeContentCoordinator(ownsSystemIntegration: false)
+            : null;
+        final fixture = await _mountReadWindow(
+          t,
+          630,
+          kind: companion ? _ReadWindow.companion : _ReadWindow.main,
+          content: content,
+        );
+        try {
+          fixture.adapter.routes['GET /servers/b/sidebar-order'] = (_) => {
+            'pinned': [],
+          };
+          fixture.adapter.routes['GET /channels/cb/message-display-settings'] =
+              (_) => {'collapseLongMessages': true};
+          fixture.adapter.routes['GET /channels/cb/notification-settings'] = (
+            _,
+          ) => {'activityMuted': false};
+          if (gap) {
+            fixture.adapter.routes['GET /messages/sync'] = (_) => [
+              for (var seq = 61; seq <= 63; seq++) _conversationMessage(seq),
+            ];
+          }
+          final workspace = fixture.workspace(t);
+          final seq = gap ? 63 : 61;
+          if (manualUnread) {
+            fixture.adapter.routes['POST /channels/cb/unread'] = (_) => {
+              'outcome': 'marked',
+              'markedUnread': true,
+              'unreadCount': 0,
+              'maxReadSeq': 60,
+              'readStateVersion': 2,
+            };
+            final marked = workspace.conversationReads.markUnread('cb');
+            await fixture.flush(t);
+            await marked;
+            expect(
+              workspace.conversationReads.queue.holdsManualUnread('cb'),
+              isTrue,
+            );
+          }
+          if (beforeCover) {
+            await _arrive(fixture, t, 61);
+            expect(paintedMessage(t, 'read-61'), isNotNull);
+          }
+          workspace.navigation.navigate(
+            workspace.location.withQuery({'channelPage': 'settings:cb'}),
+          );
+          workspace.notifyListeners();
+          await fixture.flush(t);
+          expect(workspace.location.channelPage?.channelId, 'cb');
+          expect(
+            find.byKey(const ValueKey('channel-settings-cb')),
+            findsOneWidget,
+          );
+          if (!beforeCover) await _arrive(fixture, t, seq);
+          if (gap) {
+            expect(
+              fixture.adapter.calls.where(
+                (call) => call.path == '/messages/sync',
+              ),
+              hasLength(1),
+            );
+          }
+          expect(
+            find
+                .text('Conversation message $seq', findRichText: true)
+                .hitTestable(),
+            findsNothing,
+          );
+          await t.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+          await fixture.flush(t);
+          expect(_postedReadSequences(fixture), isEmpty);
+          expect(workspace.conversationReads.unread['cb'], gap ? 3 : 1);
 
-        workspace.navigation.navigate(
-          conversation.withQuery({'channelPage': 'settings:cb'}),
-        );
-        workspace.notifyListeners();
-        await fixture.flush(t);
-        expect(workspace.location.channelPage?.channelId, 'cb');
-        expect(
-          find.byKey(const ValueKey('channel-settings-cb')),
-          findsOneWidget,
-        );
-        expect(
-          find
-              .text('Conversation message 61', findRichText: true)
-              .hitTestable(),
-          findsNothing,
-        );
-        await t.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
-        await fixture.flush(t);
-        expect(_postedReadSequences(fixture), isEmpty);
-        expect(workspace.conversationReads.unread['cb'], 1);
+          if (companion) {
+            await t.sendKeyEvent(LogicalKeyboardKey.escape);
+          } else {
+            await t.tap(find.byKey(const Key('channel-overflow-back')));
+          }
+          await fixture.flush(t);
+          expect(workspace.location.channelPage, isNull);
+          expect(paintedMessage(t, 'read-$seq'), isNotNull);
+          final expectedReads = [if (!manualUnread) '$seq'];
+          expect(_postedReadSequences(fixture), expectedReads);
 
-        workspace.navigation.navigate(conversation);
-        workspace.notifyListeners();
-        await fixture.flush(t);
-        expect(paintedMessage(t, 'read-61'), isNotNull);
-        await t.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
-        await fixture.flush(t);
-        expect(_postedReadSequences(fixture), ['61']);
-      } finally {
-        await fixture.close(t);
-        await content.dockUnread.dispose();
-        await fixture.content.dispose();
-        content.notifications.dispose();
-      }
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.linux),
-  );
+          await t.tapAt(
+            t.getCenter(find.byKey(const ValueKey('chat-list-channel'))),
+          );
+          await fixture.flush(t);
+          expect(_postedReadSequences(fixture), expectedReads);
+        } finally {
+          await fixture.close(t);
+          if (content != null) {
+            await content.dockUnread.dispose();
+            await fixture.content.dispose();
+            content.notifications.dispose();
+          }
+        }
+      },
+      variant: TargetPlatformVariant.only(platform),
+    );
+  }
 
   testWidgets(
     'a companion retains a manual unread mark across refocus and input',
