@@ -65,7 +65,7 @@ class RaftChannelJointSectionView extends StatelessWidget {
             icon: RaftIcon(
               RaftGlyph.server,
               size: 16,
-              color: t.ui.foregroundMuted,
+              color: t.ui.foregroundHint,
             ),
             label: raftText(context, 'Connected servers'),
             action: Row(
@@ -76,13 +76,13 @@ class RaftChannelJointSectionView extends StatelessWidget {
                   width: 32,
                   height: 26,
                   child: OverflowBox(
-                    maxHeight: 34,
+                    maxHeight: 32,
                     child: RaftButton(
                       key: const ValueKey(
                         'channel-settings-joint-servers-rule',
                       ),
                       glyph: RaftGlyph.info,
-                      glyphSize: 16,
+                      glyphSize: 18,
                       uiVariant: RaftButtonVariant.ghost,
                       uiSize: RaftButtonSize.iconMd,
                       foreground: t.ui.foregroundHint,
@@ -220,6 +220,8 @@ class _JointServerRowState extends State<_JointServerRow> {
                       maintainSize: true,
                       maintainAnimation: true,
                       maintainState: true,
+                      maintainSemantics: true,
+                      maintainFocusability: true,
                       child: action,
                     ),
                 ],
