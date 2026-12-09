@@ -692,4 +692,104 @@ void main() {
     expect(seen?.suffix, ' (not signed in)');
     expect(seen?.status, isNull);
   });
+
+  group('DeepSeek Harness (status-only runtime)', () {
+    for (final canAct in [true, false]) {
+      testWidgets(
+        'installed dsh (status unknown, canAct=$canAct) shows how its key is '
+        'set, never Sign in or upgrade-required hint',
+        (t) async {
+          api.view = authView(
+            canAct: canAct,
+            supported: const ['claude', 'codex', 'kimi', 'qoder'],
+            runtimes: const {
+              'dsh': {'kind': 'unknown'},
+            },
+          );
+          await mount(t, 'dsh', name: 'DeepSeek Harness');
+          expect(find.text('DeepSeek Harness (not signed in)'), findsNothing);
+          expect(find.byType(RaftRuntimeUsageStatus), findsNothing);
+          await open(t);
+          final note = find.byKey(
+            const ValueKey('runtime-auth-credentials-note'),
+          );
+          expect(note, findsOneWidget);
+          final text = t.widget<Text>(note).data ?? '';
+          expect(text, contains('DEEPSEEK_API_KEY'));
+          expect(text, contains('mode 600'));
+          expect(
+            find.byKey(const ValueKey('runtime-auth-sign-in')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('runtime-auth-unavailable')),
+            findsNothing,
+          );
+        },
+      );
+    }
+
+    testWidgets(
+      'not installed shows its npm install command, not the credentials note',
+      (t) async {
+        api.view = authView(
+          canAct: false,
+          supported: const ['claude', 'codex', 'kimi', 'qoder'],
+          runtimes: const {
+            'dsh': {'kind': 'unavailable', 'reason': 'not_installed'},
+          },
+        );
+        await mount(t, 'dsh', name: 'DeepSeek Harness');
+        await open(t);
+        expect(
+          find.byKey(const ValueKey('runtime-auth-cli-unavailable')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('runtime-auth-install-line')),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Text &&
+                  (w.data ?? '').replaceAll('\u200b', '') ==
+                      'npm install -g @deepseek-ai/dsh',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('runtime-auth-credentials-note')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('runtime-auth-sign-in')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'offline Computer keeps the credentials note even if cached status is '
+      'unavailable',
+      (t) async {
+        api.view = authView(
+          availability: 'computer_offline',
+          supported: const ['claude', 'codex', 'kimi', 'qoder'],
+          runtimes: const {
+            'dsh': {'kind': 'unavailable', 'reason': 'not_installed'},
+          },
+        );
+        await mount(t, 'dsh', name: 'DeepSeek Harness');
+        await open(t);
+        expect(
+          find.byKey(const ValueKey('runtime-auth-credentials-note')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('runtime-auth-cli-unavailable')),
+          findsNothing,
+        );
+      },
+    );
+  });
 }

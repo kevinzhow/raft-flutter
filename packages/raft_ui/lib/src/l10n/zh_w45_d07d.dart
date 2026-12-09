@@ -125,4 +125,6 @@ const Map<String, String> zhCatalogW45D07d = {
       "{count, plural, other {上面的 # 个 Agent 已离线。}}",
   // ComputerRevokedNotice setup command copy label (`machine.detail.copyCommandLabel`).
   "Copy {label} command": "复制 {label} 命令",
+  // DeepSeek Harness status-only credentials note (`machine.runtimeAuth.dsh.credentials`).
+  "DeepSeek Harness has no sign-in here. It uses the API key set for it on this Computer: one saved in dsh's own settings (dsh needs its credentials file readable by its owner only, mode 600), or DEEPSEEK_API_KEY in the Computer's environment or an agent's Environment variables. A saved key comes first.": "DeepSeek Harness 不在这里登录。它使用这台 Computer 上为它设置的 API 密钥：保存在 dsh 自己设置里的密钥（dsh 要求它的凭据文件只有所有者可读，权限 600），或这台 Computer 环境里、Agent 的「环境变量」里的 DEEPSEEK_API_KEY。已保存的密钥优先。",
 };

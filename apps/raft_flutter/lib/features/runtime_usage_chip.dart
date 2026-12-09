@@ -250,6 +250,7 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
   bool get signedOut =>
       authStatus?.loggedOut == true &&
       authRuntime != null &&
+      !runtimeAuthStatusOnly(authRuntime!) &&
       !runtimeAuthHasProviderKey(authRuntime!) &&
       !perProvider;
 
@@ -715,6 +716,17 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     return text.isEmpty ? null : text;
   }
 
+  /// RuntimeCredentialsNote.tsx: how a status-only runtime gets its
+  /// credentials on the Computer, or null when a runtime has no note.
+  String? _credentialsNote(BuildContext context, String runtime) =>
+      switch (runtime) {
+        'dsh' => raftText(
+          context,
+          "DeepSeek Harness has no sign-in here. It uses the API key set for it on this Computer: one saved in dsh's own settings (dsh needs its credentials file readable by its owner only, mode 600), or DEEPSEEK_API_KEY in the Computer's environment or an agent's Environment variables. A saved key comes first.",
+        ),
+        _ => null,
+      };
+
   /// runtimeAuthAction + the header line's inputs.
   RaftRuntimeAuthData? authData(BuildContext context) {
     final runtime = authRuntime;
@@ -723,9 +735,42 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     final status = authStatus;
     final providerKey = runtimeAuthHasProviderKey(runtime);
     var action = RaftRuntimeAuthActionKind.none;
-    String? hint, unavailableText, install;
+    String? hint, credentialsNote, unavailableText, install;
     var outline = false;
-    if (view.canAct) {
+    void setUnavailable() {
+      action = RaftRuntimeAuthActionKind.unavailable;
+      final reason = status!.reason;
+      // Too old, where Upgrade is offered: the version line's Upgrade
+      // replaces the "update it there" guidance.
+      final upgradeHere =
+          reason == 'version_unsupported' && view.upgradeOffered(runtime);
+      unavailableText = raftText(
+        context,
+        upgradeHere
+            ? "This runtime's command-line tool is too old to sign in from here."
+            : reason == 'not_installed'
+            ? "Install this runtime's command-line tool on the Computer, then use Rescan runtimes on the Computer's page."
+            : reason == 'version_unsupported'
+            ? (widget.runtimeId == 'opencode'
+                  ? "Upgrade OpenCode on the Computer to 2.x, then use Rescan runtimes on the Computer's page."
+                  : "Update this runtime's command-line tool on the Computer, then use Rescan runtimes on the Computer's page.")
+            : 'Sign in to this runtime on the Computer itself.',
+      );
+      if (reason != 'unsupported_installation' && !upgradeHere) {
+        install = runtimeInstallCommands[widget.runtimeId];
+      }
+    }
+
+    if (runtimeAuthStatusOnly(runtime)) {
+      if (status?.kind == 'unavailable' && view.availability == 'ok') {
+        setUnavailable();
+      } else {
+        credentialsNote = _credentialsNote(context, runtime);
+        if (credentialsNote != null) {
+          action = RaftRuntimeAuthActionKind.credentialsNote;
+        }
+      }
+    } else if (view.canAct) {
       // A daemon that predates this runtime's sign-in from the web (Kimi,
       // Qoder) would drop a start.
       final needsNewer = view.availability == 'ok' && !view.supports(runtime);
@@ -747,27 +792,7 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
         if (status?.kind == 'unavailable') {
           // Before the provider button too: Qwen Code with no usable CLI
           // can't connect a provider either.
-          action = RaftRuntimeAuthActionKind.unavailable;
-          final reason = status!.reason;
-          // Too old, where Upgrade is offered: the version line's Upgrade
-          // replaces the "update it there" guidance.
-          final upgradeHere =
-              reason == 'version_unsupported' && view.upgradeOffered(runtime);
-          unavailableText = raftText(
-            context,
-            upgradeHere
-                ? "This runtime's command-line tool is too old to sign in from here."
-                : reason == 'not_installed'
-                ? "Install this runtime's command-line tool on the Computer, then use Rescan runtimes on the Computer's page."
-                : reason == 'version_unsupported'
-                ? (widget.runtimeId == 'opencode'
-                      ? "Upgrade OpenCode on the Computer to 2.x, then use Rescan runtimes on the Computer's page."
-                      : "Update this runtime's command-line tool on the Computer, then use Rescan runtimes on the Computer's page.")
-                : 'Sign in to this runtime on the Computer itself.',
-          );
-          if (reason != 'unsupported_installation' && !upgradeHere) {
-            install = runtimeInstallCommands[widget.runtimeId];
-          }
+          setUnavailable();
         } else if (perProvider) {
           // Pi: one more provider at a time (an account or a key).
           action = RaftRuntimeAuthActionKind.addProvider;
@@ -824,6 +849,7 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
       action: action,
       outlineAction: outline,
       hint: hint,
+      credentialsNote: credentialsNote,
       unavailableText: unavailableText,
       installCommand: install,
       onSignIn: openSignIn,

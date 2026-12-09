@@ -27,6 +27,7 @@ const runtimeAuthRuntimes = [
   'pi',
   'grok',
   'opencode',
+  'dsh',
 ];
 
 /// RUNTIME_AUTH_V1_RUNTIMES: what a server that predates `runtimes` offers.
@@ -46,10 +47,15 @@ const runtimeAuthActions = <String, List<String>>{
   'pi': ['login', 'logout', 'connect_provider'],
   'grok': ['login', 'logout'],
   'opencode': ['login', 'logout', 'connect_provider'],
+  'dsh': [],
 };
 
 bool runtimeAuthSupports(String runtime, String action) =>
     runtimeAuthActions[runtime]?.contains(action) ?? false;
+
+/// runtimeAuthStatusOnly: no sign-in action from here (DeepSeek Harness).
+bool runtimeAuthStatusOnly(String runtime) =>
+    runtimeAuthActions[runtime]?.isEmpty ?? false;
 
 /// runtimeAuthLogoutNeedsCapability: a logout that only a newer daemon has.
 bool runtimeAuthLogoutNeedsCapability(String runtime) =>

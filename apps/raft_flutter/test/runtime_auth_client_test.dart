@@ -182,6 +182,35 @@ void main() {
       expect(runtimeAuthRuntimeFor('pi-sdk'), 'pi');
       expect(runtimeAuthRuntimeFor('codebuddy'), isNull);
     });
+
+    test('DeepSeek Harness is status-only: mapped for status and Install, '
+        'with no sign-in actions', () {
+      expect(runtimeAuthRuntimes.where(runtimeAuthStatusOnly), ['dsh']);
+      expect(runtimeAuthRuntimeFor('dsh'), 'dsh');
+      expect(signInRuntimeFor('dsh'), isNull);
+      expect(runtimeAuthSupports('dsh', 'login'), isFalse);
+      expect(runtimeAuthSupports('dsh', 'logout'), isFalse);
+      expect(runtimeAuthSupports('dsh', 'connect_provider'), isFalse);
+      expect(runtimeAuthSignsInPerProvider('dsh'), isFalse);
+      expect(runtimeAuthHasProviderKey('dsh'), isFalse);
+
+      final parsed = RuntimeAuthView.fromJson({
+        'availability': 'ok',
+        'canAct': true,
+        'runtimes': ['claude', 'codex', 'kimi', 'qoder'],
+        'runtimeInstall': true,
+        'installableRuntimes': ['dsh'],
+        'status': {
+          'collectedAt': '2026-11-19T10:00:00.000Z',
+          'runtimes': {
+            'dsh': {'kind': 'unknown'},
+          },
+        },
+      });
+      expect(parsed.statusOf('dsh')?.kind, 'unknown');
+      expect(parsed.installOffered('dsh'), isTrue);
+      expect(runtimeSignInState(parsed, 'dsh'), RuntimeSignInState.noSignIn);
+    });
   });
 
   group('login pushes', () {
