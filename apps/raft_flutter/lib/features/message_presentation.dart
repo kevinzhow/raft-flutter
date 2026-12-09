@@ -16,6 +16,7 @@ import 'message_card_read.dart';
 import 'web_link_open.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
 
+import '../data/received_message_quote.dart';
 import '../data/workspace_controller.dart';
 import '../platform/attachment_files.dart';
 import '../platform/raft_deployment_links.dart';
@@ -195,13 +196,15 @@ class MessagePresentation extends StatelessWidget {
     String? content,
     this.foregroundColor,
     this.searchHighlight,
+    String? quotePassage,
     this.unavailablePermalink,
     this.onOpenTask,
     this.navigation,
-    VoidCallback? onReceivedQuoteFocus,
+    ReceivedQuoteFocus? onReceivedQuoteFocus,
   }) : onReceivedQuoteFocus = content == null && !exportMode
            ? onReceivedQuoteFocus
            : null,
+       quotePassage = content == null && !exportMode ? quotePassage : null,
        text = inlineQuoteFallbackMarkdown(content ?? message.content);
 
   /// Web `onOpenTaskRef`: an in-body `#N` / `task #N` reference opens the task
@@ -217,6 +220,7 @@ class MessagePresentation extends StatelessWidget {
   /// Web `threadSearchHighlightQuery`: the in-thread search query marked in
   /// the active match's text.
   final String? searchHighlight;
+  final String? quotePassage;
 
   final Color? foregroundColor;
 
@@ -236,7 +240,7 @@ class MessagePresentation extends StatelessWidget {
   final ValueChanged<String> onExternalLink;
   final double fontSize;
   final bool exportMode;
-  final VoidCallback? onReceivedQuoteFocus;
+  final ReceivedQuoteFocus? onReceivedQuoteFocus;
   final Widget Function(Map<String, dynamic>)? exportAttachmentBuilder;
   final List<RaftTextReference> directoryReferences;
   bool get localAuthority =>
@@ -998,6 +1002,7 @@ class MessagePresentation extends StatelessWidget {
       content: content ?? text,
       foregroundColor: foregroundColor,
       searchHighlight: searchHighlight,
+      quotePassage: content == null ? quotePassage : null,
       exportMode: exportMode,
       fontSize: fontSize,
       onExportDiagram: exportMode

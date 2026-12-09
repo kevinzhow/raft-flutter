@@ -13,7 +13,7 @@ Widget? receivedQuoteProse(
   required WorkspaceController workspace,
   required RaftMessage carrier,
   required Widget Function(String content) prose,
-  required VoidCallback onFocus,
+  required ReceivedQuoteFocus onFocus,
 }) {
   final quotes = receivedQuotes(workspace.messageDomain, carrier);
   if (quotes.isEmpty) return null;
@@ -111,14 +111,14 @@ Future<void> _jump(
   WorkspaceController workspace,
   RaftMessage carrier,
   ReceivedMessageQuote quote,
-  VoidCallback onFocus,
+  ReceivedQuoteFocus onFocus,
 ) async {
   if (!context.mounted) return;
   final outcome = await jumpToReceivedQuote(
     workspace.messageDomain,
     carrier,
     quote,
-    onLocalFocus: onFocus,
+    onFocus: onFocus,
   );
   if (!context.mounted) return;
   final message = switch (outcome) {

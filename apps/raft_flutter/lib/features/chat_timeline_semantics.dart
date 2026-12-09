@@ -4,6 +4,7 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
   Object externalRowRevision(RaftMessage message) => (
     taskProjection.rowRevision(message),
     w.services.translations.rowRevision(message),
+    timelineKeys.quotePassageFor(w, message),
     referenceDirectory.revision,
     message.string('senderType') == 'agent'
         ? (
@@ -89,7 +90,7 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
     unavailablePermalink: unavailablePermalink,
     onReceivedQuoteFocus:
         presentationActive && !widget.thread && w.section == 'chat'
-        ? resetQuoteFocusReceipt
+        ? timelineKeys.quoteFocus(context, resetQuoteReveal, chromeChanged)
         : null,
     content: content,
     taskByNumber: taskProjection.taskByNumber,
@@ -98,9 +99,10 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
     directoryReferences: referenceDirectory.references,
     fontSize: fontSize,
     searchHighlight: searchActive == message.id ? boundSearch?.query : null,
+    quotePassage: timelineKeys.quotePassageFor(w, message),
   );
 
-  void resetQuoteFocusReceipt() {
+  void resetQuoteReveal() {
     scrolledHighlight = revealing = null;
     ++revealTicket;
     highlightTimer?.cancel();

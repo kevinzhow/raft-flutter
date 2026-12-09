@@ -425,6 +425,7 @@ class RaftMessageBody extends StatelessWidget {
     this.joinsAmbientSelection = false,
     this.compactSemantics = false,
     this.searchHighlight,
+    this.quotePassage,
     this.permalinkAppearance,
     this.permalinkKey,
     this.inlineLinkBuilder,
@@ -496,6 +497,10 @@ class RaftMessageBody extends StatelessWidget {
   /// (trimmed, case-insensitive) query get the `<mark>` treatment; links,
   /// mentions and fenced code stay as they are.
   final String? searchHighlight;
+
+  /// A verified excerpt from a quote jump. Marks only an unambiguous passage
+  /// in rendered prose and yields to an active search.
+  final String? quotePassage;
 
   /// Prepares immutable Markdown and code caches without mounting widgets.
   ///
@@ -599,7 +604,12 @@ class RaftMessageBody extends StatelessWidget {
             Directionality.of(context) == TextDirection.ltr
         ? RaftMessageBlockLimit.maybeOf(context)
         : null;
-    final highlight = raftNormalizeSearchHighlight(searchHighlight);
+    final search = raftNormalizeSearchHighlight(searchHighlight);
+    final highlight = switch ((search, quotePassage, chunks)) {
+      ('', final String passage, [final chunk]) when chunk.markdown =>
+        _quotePassageQuery(passage, _parseMarkdown(chunk.text, inputs)),
+      _ => search,
+    };
     final recipe = MessageContentRecipe(
       t,
       fontSize: fontSize,
@@ -2702,6 +2712,51 @@ final _inlineCodeMetricsCache =
 /// Web `normalizeThreadSearchQuery`: trimmed, lower-cased.
 String raftNormalizeSearchHighlight(String? query) =>
     (query ?? '').trim().toLowerCase();
+
+final _quoteLineBreak = RegExp(r'\r\n?|\n');
+final _quoteEllipsis = RegExp(r'(?:\.\.\.|…)$');
+final _quoteWhitespace = RegExp(r'\s+');
+
+String _quotePassageQuery(String excerpt, List<md.Node> nodes) {
+  String normalize(String text) =>
+      text.replaceAll(_quoteWhitespace, ' ').trim();
+  String withoutEllipsis(String text) =>
+      text.trim().replaceFirst(_quoteEllipsis, '').trim();
+
+  // These paragraphs render the parsed text without replacing any of its
+  // spans. A quote receipt carries no range to disambiguate other shapes.
+  final paragraphs = <String>[];
+  for (final node in nodes) {
+    if (node is! md.Element || node.tag != 'p') return '';
+    if (node.children case [final md.Text text] when text is! RaftClaimedText) {
+      paragraphs.add(text.text);
+    } else {
+      return '';
+    }
+  }
+  final quoted = normalize(withoutEllipsis(excerpt));
+  if (quoted.isEmpty || !normalize(paragraphs.join('\n')).contains(quoted)) {
+    return '';
+  }
+  // Web extractPassageHighlightPhrase marks the first nonempty excerpt line.
+  final line = withoutEllipsis(excerpt.trim().split(_quoteLineBreak).first);
+  final query = raftNormalizeSearchHighlight(line);
+  if (query.isEmpty) return '';
+  var found = false;
+  for (final text in paragraphs) {
+    final lower = text.toLowerCase();
+    if (lower.length != text.length) return '';
+    final start = lower.indexOf(query);
+    if (start == -1) continue;
+    if (found ||
+        lower.indexOf(query, start + 1) != -1 ||
+        text.substring(start, start + query.length) != line) {
+      return '';
+    }
+    found = true;
+  }
+  return found ? query : '';
+}
 
 /// Splits [text] around the case-insensitive occurrences of [query]
 /// (already normalized); `null` when it never occurs.

@@ -8,6 +8,7 @@ import 'package:raft_client/raft_client.dart';
 
 import '../data/personal_presentation.dart';
 import '../data/read_receipts.dart';
+import '../data/received_message_quote.dart';
 import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
 import 'saved_sidebar_entry.dart';
@@ -27,10 +28,37 @@ class ChatTimelinePresentation {
 
   final Object? Function(RaftMessage)? externalRowRevision;
   final bodies = ChatBodyPreparation();
+  final _quotePassageTimer = RaftIdleTimer(yieldToAnimation: false);
+  ReceivedQuotePassage? _quotePassage;
   Object? _clockSettings;
   SourceTimeFormatter? _clock;
   ReadReceipts? _receipts;
   VoidCallback? _receiptsChanged;
+
+  String? quotePassageFor(WorkspaceController w, RaftMessage message) {
+    final excerpt = _quotePassage?.excerptFor(w.messageDomain, message);
+    return excerpt != null && w.section == 'chat' ? excerpt : null;
+  }
+
+  ReceivedQuoteFocus quoteFocus(
+    BuildContext context,
+    VoidCallback resetLocal,
+    VoidCallback expired,
+  ) => (local, passage) {
+    if (!context.mounted) return;
+    if (local) resetLocal();
+    if (passage == null) return;
+    _quotePassage = passage;
+    _quotePassageTimer.start(const Duration(milliseconds: 2200), () {
+      _quotePassage = null;
+      expired();
+    });
+  };
+
+  void dispose() {
+    _quotePassageTimer.cancel();
+    bodies.dispose();
+  }
 
   /// The mounted timeline follows [ReadReceipts] so a live `scope_read:updated`
   /// frame repaints the DM read line (`dmReadStatusMessageId`) and the

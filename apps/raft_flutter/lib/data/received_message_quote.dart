@@ -25,12 +25,14 @@ class ReceivedMessageQuote {
     required this.authorType,
     required this.createdAt,
     required this.isPartial,
+    required this.excerpt,
   });
 
   final int blockIndex;
   final String messageId, authorName, authorType;
   final DateTime createdAt;
   final bool isPartial;
+  final String excerpt;
 
   static Map<int, ReceivedMessageQuote> read(String body, Map wire) {
     final parts = RaftQuoteDraft.parse(body).parts
@@ -62,6 +64,7 @@ class ReceivedMessageQuote {
           authorType: type,
           createdAt: createdAt,
           isPartial: isPartial,
+          excerpt: reference.excerpt,
         );
       }
     }
@@ -70,6 +73,47 @@ class ReceivedMessageQuote {
 }
 
 enum ReceivedQuoteJump { opened, unavailable, failed, stale }
+
+typedef ReceivedQuoteFocus = void Function(
+  bool local,
+  ReceivedQuotePassage? passage,
+);
+
+/// The ephemeral passage from a successful jump, bound to its target version
+/// and destination authority. The Markdown renderer must still locate it.
+class ReceivedQuotePassage {
+  const ReceivedQuotePassage._(
+    this.channelId,
+    this.messageId,
+    this._scope,
+    this._navigationRevision,
+    this._targetVersion,
+    this._excerpt,
+  );
+
+  final String channelId, messageId, _excerpt;
+  final ReceivedQuoteAuthority _scope;
+  final int _navigationRevision;
+  final Object _targetVersion;
+
+  String? excerptFor(WorkspaceMessages m, RaftMessage message) {
+    if (message.id != messageId ||
+        message.channelId != channelId ||
+        message.retracted ||
+        m.presentation.navigationRevision != _navigationRevision ||
+        !m.presentation.presentationActive ||
+        !m.windowLayout((channelId: channelId, parentMessageId: null)).$2 ||
+        receivedQuoteAuthority(m, channelId) != _scope) {
+      return null;
+    }
+    final canonical = m.ledger.message(channelId, messageId);
+    return canonical != null &&
+            _carrierVersion(canonical) == _targetVersion &&
+            _carrierVersion(message.json) == _targetVersion
+        ? _excerpt
+        : null;
+  }
+}
 
 /// The carrier version covered by a single viewer-scoped response.
 Object _carrierVersion(Map<String, dynamic> row) => (
@@ -209,7 +253,7 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
   WorkspaceMessages m,
   RaftMessage carrier,
   ReceivedMessageQuote quote, {
-  void Function()? onLocalFocus,
+  ReceivedQuoteFocus? onFocus,
 }) async {
   final id = carrier.channelId;
   final windows = m.messageWindows;
@@ -229,10 +273,27 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
     return held == null ? initial != null : held['deletedAt'] != null;
   }
 
+  void focus(bool local) {
+    m.state.highlightedMessageId = target;
+    final row = m.ledger.message(id, target);
+    onFocus?.call(
+      local,
+      quote.isPartial && row != null
+          ? ReceivedQuotePassage._(
+              id,
+              target,
+              scope,
+              m.presentation.navigationRevision,
+              _carrierVersion(row),
+              quote.excerpt,
+            )
+          : null,
+    );
+  }
+
   if (m.presentsMessage(target)) {
     if (targetRemoved()) return ReceivedQuoteJump.unavailable;
-    m.state.highlightedMessageId = target;
-    onLocalFocus?.call();
+    focus(true);
     m.context.changed();
     return ReceivedQuoteJump.opened;
   }
@@ -289,7 +350,7 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
     if (page is MessageHistoryPage) {
       m.state.messageSync.replaceBodies(id, accepted);
     }
-    m.state.highlightedMessageId = target;
+    focus(false);
     windows.finishContextVisit(request);
     m.context.changed();
     await m.entries.markRead(id);

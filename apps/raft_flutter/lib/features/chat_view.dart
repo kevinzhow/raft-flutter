@@ -972,7 +972,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     searchInput.dispose();
     searchFocus.dispose();
     copiedSelectionTimer?.cancel();
-    timelineKeys.bodies.dispose();
+    timelineKeys.dispose();
     highlightTimer?.cancel();
     selectionToast.dispose();
     widget.selectionHandle?.update(false, null);
