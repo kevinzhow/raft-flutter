@@ -219,6 +219,41 @@ void main() {
       });
       expect(c.envVarMap, {'A': '1'});
     });
+
+    test('controlled env vars are stripped case-insensitively per Web v1.45 catalog', () {
+      final codex = RuntimeConfig.fromAgent({
+        'runtime': 'codex',
+        'envVars': {
+          'OPENAI_BASE_URL': 'https://override.example.test',
+          'OpenAI_Base_Url': 'https://mixed.example.test',
+          'USER_FLAG': 'keep',
+        },
+      });
+      expect(codex.envVarMap, {'USER_FLAG': 'keep'});
+
+      final claude = RuntimeConfig.fromAgent({
+        'runtime': 'claude',
+        'envVars': {
+          'Anthropic_Base_Url': 'https://mixed.example.test',
+          'anthropic_api_key': 'sk-mixed',
+          'USER_FLAG': 'keep',
+        },
+      });
+      expect(claude.envVarMap, {'USER_FLAG': 'keep'});
+
+      final builtin = RuntimeConfig.fromAgent({
+        'runtime': 'builtin',
+        'envVars': {
+          'GROQ_API_KEY': 'gsk-test',
+          'XIAOMI_TOKEN_PLAN_CN_API_KEY': 'x-test',
+          'QWEN_TOKEN_PLAN_TEAM_API_KEY': 'q-test',
+          'ANT_LING_API_KEY': 'a-test',
+          'groq_api_key': 'gsk-lower',
+          'USER_FLAG': 'keep',
+        },
+      });
+      expect(builtin.envVarMap, {'USER_FLAG': 'keep'});
+    });
   });
 
   group('mixed: stored config completed from the flat columns', () {

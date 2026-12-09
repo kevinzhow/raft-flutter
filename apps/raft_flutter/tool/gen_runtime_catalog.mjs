@@ -83,6 +83,16 @@ const reasoningEffortRuntimes = <String>{${[...s.REASONING_EFFORT_RUNTIMES].map(
 /// \`RUNTIME_FAST_MODE_RUNTIMES\`.
 const fastModeRuntimes = <String>{${[...s.RUNTIME_FAST_MODE_RUNTIMES].map(dq).join(", ")}};
 
+/// \`CONTROLLED_RUNTIME_ENV_KEYS\` (uppercased for case-insensitive lookup,
+/// Web \`isControlledRuntimeEnvKey\`).
+const controlledRuntimeEnvKeys = <String, Set<String>>{
+${s.RUNTIMES.map((r) => [r.id, s.getControlledRuntimeEnvKeys(r.id)]).filter(([, keys]) => keys.length > 0).map(([id, keys]) => `  ${dq(id)}: {${keys.map((k) => dq(k.toUpperCase())).join(", ")}},`).join("\n")}
+};
+
+/// \`isControlledRuntimeEnvKey\`: case-insensitive match (Windows env names).
+bool isControlledRuntimeEnvKey(String runtime, String key) =>
+    controlledRuntimeEnvKeys[runtime]?.contains(key.toUpperCase()) ?? false;
+
 /// \`RUNTIMES\` (id, displayName, binary, supported, deprecated, experimental).
 /// \`oarOnly\` is \`isOarOnlyRuntime\`: the runtime runs only on the Computer's OAR host.
 const runtimeInfos = <({String id, String name, String binary, bool supported, bool deprecated, bool experimental, bool oarOnly})>[
