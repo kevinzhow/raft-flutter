@@ -2945,7 +2945,7 @@
    "status": "covered",
    "webEntry": "packages/web/src/store/messageStore.ts | Sidebar row context menu 'Mark as Read' | opening a channel with unread | Activity row 'Mark as Read'",
    "gate": "any member",
-   "flutterEntry": "features/sidebar_read_all.dart SidebarReadToggle.run (row menu); source_read_all_transport.dart",
+   "flutterEntry": "features/sidebar_read_all.dart SidebarReadToggle.run (row menu); source_read_all_transport.dart. A versioned write receipt advances the receiver's cursor immediately and can suppress a later visible read it already covers",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/source_read_all_transport.dart",
@@ -12934,7 +12934,7 @@
    "status": "covered",
    "webEntry": "packages/web/src/store/messageStore.ts | messageStore.loadUnreadCounts (bootstrap/focus/resync, background)",
    "gate": "",
-   "flutterEntry": "conversation_read_repository.dart refreshUnread() via workspace_controller.dart facade",
+   "flutterEntry": "conversation_read_repository.dart refreshUnread() via workspace_controller.dart facade. A held Mark as Unread receipt expires when a newer cursor is accepted, including when the summary omits that conversation",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/conversation_read_repository.dart",
@@ -13018,11 +13018,15 @@
    "status": "covered",
    "webEntry": "packages/web/src/store/messageStore.ts | messageStore.flushPendingRead (background while viewing a channel)",
    "gate": "",
-   "flutterEntry": "conversation_read_repository.dart markRead via workspace_controller.dart receiver dispatch",
+   "flutterEntry": "conversation_read_repository.dart markRead via workspace_controller.dart receiver dispatch. ReadWriteQueue skips a repeated cursor covered by a current local read acknowledgement and retries any higher pending cursor",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/conversation_read_repository.dart",
      "needle": "'/channels/$id/read'"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/read_write_queue.dart",
+     "needle": "acknowledgedReadThrough("
     }
    ],
    "justification": "",

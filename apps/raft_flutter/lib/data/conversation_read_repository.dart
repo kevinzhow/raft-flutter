@@ -274,6 +274,7 @@ class ConversationReadRepository {
         identity.current(client);
     final inFlight = queue.inFlight(id);
     queue
+      ..forgetAcknowledgedRead(id)
       ..forgetPending(id)
       ..forgetSuppression(id);
     final hold = _showsMainConversation(id)
@@ -286,6 +287,7 @@ class ConversationReadRepository {
       if (!current()) return false;
       final answer = await client.post('/channels/$id/unread');
       if (!current()) return false;
+      queue.forgetAcknowledgedRead(id);
       final outcome = resolveMarkUnreadOutcome(answer);
       if (outcome == MarkUnreadOutcome.nothing) onNothingUnread?.call();
       final result = _holdUnreadAnswer(id, answer, identity, outcome);
@@ -753,6 +755,7 @@ class ConversationReadRepository {
     channelActivity.remove(scope);
     queue
       ..dropReceipt(scope)
+      ..forgetAcknowledgedRead(scope)
       ..forgetPending(scope)
       ..forgetSuppression(scope)
       ..forgetManualUnread(scope);
@@ -919,10 +922,13 @@ class ConversationReadRepository {
           }
           if (entry['hasNew'] == true) nextNew.add(id);
         }
-        // Held answers keep their count, rows or no rows (Web applies them
-        // after the snapshot), except scopes revoked since the receipt was held.
+        // Web loadUnreadCounts retires a superseded receipt even if the
+        // summary no longer includes its now-read scope.
         for (final held in queue.receipts) {
-          if (revoked.contains(held.key)) {
+          final accepted = ledger.state(serverId, principal, held.key);
+          final version = accepted?['readStateVersion'];
+          if (revoked.contains(held.key) ||
+              version is int && version > held.value.version) {
             queue.dropReceipt(held.key);
             continue;
           }
@@ -962,29 +968,62 @@ class ConversationReadRepository {
   /// and a failure clears it locally anyway and keeps the cursor for the next
   /// refresh or reconnect (the local clear does not depend on the POST).
   Future<void> markRead(String id) async {
-    if (_isDiskOnly(id) || !_mayMarkRead(id) || _holdsAutoRead(id)) {
+    if (_isDiskOnly(id) ||
+        !_mayMarkRead(id) ||
+        _holdsAutoRead(id) ||
+        _revokedChannels().contains(id)) {
       return;
     }
     final rows = _messages(id)
         .where((m) => _visibleIds(id)?.contains(m['id']) ?? false)
         .toList();
     if (rows.isEmpty) return;
+    // An already-acknowledged read also settles the open-time receipt check.
     readPosts[id] = (readPosts[id] ?? 0) + 1;
-    queue
-      ..dropReceipt(id)
-      ..remember(
+    final identity = SourceReadAllIdentity.capture(client);
+    final seq = RaftMessage(rows.last).seq;
+    final send = (PendingRead read) => _sendRead(id, read);
+    queue.dropReceipt(id);
+    if (marks.contains(id)) {
+      // A failed attempt clears the displayed mark. It must still retry
+      // rather than reviving the acknowledgement that the mark undid.
+      queue.forgetAcknowledgedRead(id);
+    } else if (identity.current(client) && seq > BigInt.zero) {
+      final acknowledged = queue.acknowledgedReadThrough(
         id,
-        PendingRead(
-          seq: RaftMessage(rows.last).seq,
-          wireSeq: rows.last['seq'],
-          origin: client.origin,
-          principal: client.user?.id,
-          serverId: client.serverId,
-          generation: _generation(),
-          window: _windowGeneration(id == _threadChannelId()),
+        identity.key(id),
+        accepted: _readState().state(
+          identity.serverId!,
+          identity.principalId!,
+          id,
         ),
       );
-    await queue.flush(id, (read) => _sendRead(id, read));
+      if (acknowledged != null && acknowledged >= seq) {
+        queue
+          ..rememberSuppression(id, seq)
+          ..forgetPending(id, upTo: acknowledged);
+        if (_clearReadIndicatorsThrough(id, acknowledged)) {
+          persistUnread();
+          _changed();
+        }
+        // An older repeat must still retry a higher read left queued.
+        await queue.flush(id, send);
+        return;
+      }
+    }
+    queue.remember(
+      id,
+      PendingRead(
+        seq: seq,
+        wireSeq: rows.last['seq'],
+        origin: client.origin,
+        principal: client.user?.id,
+        serverId: client.serverId,
+        generation: _generation(),
+        window: _windowGeneration(id == _threadChannelId()),
+      ),
+    );
+    await queue.flush(id, send);
   }
 
   /// Web flushAllPendingReads, awaited before every unread snapshot.
@@ -994,8 +1033,10 @@ class ConversationReadRepository {
   /// Posts one queued cursor. True: settled (taken, or no longer ours to
   /// send); false: keep it for the next refresh or reconnect.
   Future<bool> _sendRead(String id, PendingRead read) async {
+    final identity = SourceReadAllIdentity.capture(client);
     bool same() =>
         !_isDisposed() &&
+        identity.current(client) &&
         client.origin == read.origin &&
         client.user?.id == read.principal &&
         client.serverId == read.serverId;
@@ -1022,7 +1063,7 @@ class ConversationReadRepository {
       }
       return false;
     }
-    if (!same()) return true;
+    if (!same() || _revokedChannels().contains(id)) return true;
     if (_generation() != read.generation ||
         read.window != _windowGeneration(id == _threadChannelId()) ||
         !_mayMarkRead(id)) {
@@ -1031,24 +1072,12 @@ class ConversationReadRepository {
       // in and clear only what it covers, so Home never keeps an indicator
       // for a conversation that was read (Source clearUnread).
       // A reset ledger or a revoked scope never accepts a late receipt.
-      if (_generation() == read.generation &&
-          !_revokedChannels().contains(id)) {
-        _acceptStaleReadReceipt(id, receipt);
+      if (_generation() == read.generation) {
+        _acceptStaleReadReceipt(id, receipt, identity);
       }
       return true;
     }
-    if (receipt is Map && client.serverId != null && client.user != null) {
-      _readState().consumeUpdate(
-        {
-          'serverId': client.serverId,
-          'scopeId': id,
-          'maxReadSeq': receipt['maxReadSeq'],
-          'readStateVersion': receipt['readStateVersion'],
-        },
-        serverId: client.serverId!,
-        principalId: client.user!.id,
-      );
-    }
+    _consumeLocalReadAck(id, receipt, identity);
     // Only clear unread/mention when this receipt covers the latest known
     // activity; newer arrivals during the in-flight POST must survive.
     final ackSeq =
@@ -1061,32 +1090,29 @@ class ConversationReadRepository {
     final effectiveMaxRead = stateSeq is int && BigInt.from(stateSeq) > ackSeq
         ? BigInt.from(stateSeq)
         : ackSeq;
-    final latest = latestActivity[id];
-    if (latest == null || latest <= effectiveMaxRead) {
-      if ((unread[id] ?? 0) != 0) unread = {...unread, id: 0};
-      clearMention(id);
-    }
+    _clearReadIndicatorsThrough(id, effectiveMaxRead);
     persistReadState();
     _changed();
     return true;
   }
 
-  void _acceptStaleReadReceipt(String id, dynamic receipt) {
-    final serverId = client.serverId, principal = client.user?.id;
-    if (_isDisposed() || serverId == null || principal == null) return;
+  bool _clearReadIndicatorsThrough(String id, BigInt seq) {
+    final latest = latestActivity[id];
+    if (latest != null && latest > seq) return false;
+    final hadUnread = (unread[id] ?? 0) != 0;
+    final hadMentionOrNew = mentions.contains(id) || newFlags.contains(id);
+    if (hadUnread) unread = {...unread, id: 0};
+    clearMention(id);
+    return hadUnread || hadMentionOrNew;
+  }
+
+  void _acceptStaleReadReceipt(
+    String id,
+    dynamic receipt,
+    SourceReadAllIdentity identity,
+  ) {
     final readGeneration = _readState().generation;
-    if (receipt is Map) {
-      _readState().consumeUpdate(
-        {
-          'serverId': serverId,
-          'scopeId': id,
-          'maxReadSeq': receipt['maxReadSeq'],
-          'readStateVersion': receipt['readStateVersion'],
-        },
-        serverId: serverId,
-        principalId: principal,
-      );
-    }
+    _consumeLocalReadAck(id, receipt, identity);
     final before = unread[id] ?? 0;
     projectReadState(id);
     // Activity is a separate projection: its row can still be unread even
@@ -1097,6 +1123,32 @@ class ConversationReadRepository {
       _changed();
     }
     if ((unread[id] ?? 0) != 0) unawaited(reconcileUnread());
+  }
+
+  String _consumeLocalReadAck(
+    String id,
+    dynamic receipt,
+    SourceReadAllIdentity identity, {
+    bool readAll = false,
+  }) {
+    if (receipt is! Map || !identity.current(client)) return 'corrupt';
+    final seq = receipt['maxReadSeq'] ?? (readAll ? receipt['seq'] : null);
+    final version = receipt['readStateVersion'];
+    final server = identity.serverId!, principal = identity.principalId!;
+    final outcome = _readState().consumeUpdate(
+      {
+        'serverId': server,
+        'scopeId': id,
+        'maxReadSeq': seq,
+        'readStateVersion': version,
+      },
+      serverId: server,
+      principalId: principal,
+    );
+    if (outcome != 'corrupt' && seq is int && version is int) {
+      queue.rememberAcknowledgedRead(id, identity.key(id), seq, version);
+    }
+    return outcome;
   }
 
   /// Source acceptActivityReadAllAck: an Activity row's persisted read-all
@@ -1112,16 +1164,11 @@ class ConversationReadRepository {
     if (client.serverId != serverId || client.user?.id != principalId) {
       return false;
     }
-    if (receipt is! Map) return false;
-    final outcome = _readState().consumeUpdate(
-      {
-        'serverId': serverId,
-        'scopeId': scopeId,
-        'maxReadSeq': receipt['maxReadSeq'] ?? receipt['seq'],
-        'readStateVersion': receipt['readStateVersion'],
-      },
-      serverId: serverId,
-      principalId: principalId,
+    final outcome = _consumeLocalReadAck(
+      scopeId,
+      receipt,
+      SourceReadAllIdentity.capture(client),
+      readAll: true,
     );
     if (outcome == 'corrupt') return false;
     final accepted = _readState().state(serverId, principalId, scopeId);

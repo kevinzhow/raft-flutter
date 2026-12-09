@@ -6,6 +6,7 @@ import 'package:raft_flutter/data/user_activity.dart';
 import 'package:raft_flutter/data/workspace_cache.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/data/workspace_message_windows.dart';
+import 'package:raft_flutter/features/marked_unread_sync.dart';
 
 RaftChannel _channel(String id) =>
     RaftChannel({'id': id, 'name': id, 'serverId': 's1', 'joined': true});
@@ -61,9 +62,12 @@ class _Client extends RaftClient {
   Completer<dynamic>? pendingRead;
   Completer<Map<String, dynamic>>? pendingPage;
   bool failRead = false;
+  int readVersion = 1;
   dynamic unreadValue = {
     'channels': {'c1': 7},
   };
+  Map<String, dynamic> readAllAnswer = {'maxReadSeq': 5, 'readStateVersion': 1};
+  Map<String, dynamic>? unreadAnswer;
   List<Map<String, dynamic>> rows = [_row('m5', '5')];
   Future<void>? _closing;
   @override
@@ -91,6 +95,39 @@ class _Client extends RaftClient {
   }
 
   @override
+  Future<dynamic> request(
+    String method,
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? query,
+    bool authorized = true,
+    bool retried = false,
+    UploadCancellation? cancellation,
+    void Function(int, int)? onSendProgress,
+    Map<String, dynamic>? headers,
+    bool acceptServerExit = false,
+    Duration? receiveTimeout,
+  }) {
+    if (method == 'POST' && path.endsWith('/read-all')) {
+      calls.add('POST:$path');
+      return Future.value(readAllAnswer);
+    }
+    return super.request(
+      method,
+      path,
+      data: data,
+      query: query,
+      authorized: authorized,
+      retried: retried,
+      cancellation: cancellation,
+      onSendProgress: onSendProgress,
+      headers: headers,
+      acceptServerExit: acceptServerExit,
+      receiveTimeout: receiveTimeout,
+    );
+  }
+
+  @override
   Future<dynamic> post(String path, {dynamic data}) async {
     calls.add('POST:$path');
     if (path.endsWith('/read')) {
@@ -100,8 +137,12 @@ class _Client extends RaftClient {
       if (failRead) {
         throw const RaftApiException('fixture read failed', status: 500);
       }
-      return {'maxReadSeq': int.parse('${data['seq']}'), 'readStateVersion': 1};
+      return {
+        'maxReadSeq': int.parse('${data['seq']}'),
+        'readStateVersion': readVersion,
+      };
     }
+    if (path.endsWith('/unread')) return unreadAnswer;
     return {};
   }
 
@@ -121,7 +162,8 @@ class _Workspace extends WorkspaceController {
     required super.cache,
     super.presentationSource,
     super.mobileNavigation,
-  }) : super(ownsClient: false);
+    super.ownsClient = false,
+  });
   int notifications = 0, refreshes = 0, markEntrypoints = 0;
   bool closed = false;
   Future<void>? lastReconcile, lastMarkRead;
@@ -154,8 +196,8 @@ class _Workspace extends WorkspaceController {
 }
 
 class _Fixture {
-  _Fixture({bool mobile = true, Object seq = '5'}) {
-    root = make(mobile: mobile);
+  _Fixture({bool mobile = true, Object seq = '5', bool ownsClient = false}) {
+    root = make(mobile: mobile, ownsClient: ownsClient);
     root.messageDomain.ledger.ingest([
       _row('m5', seq),
       _row('retained-but-hidden', 99),
@@ -177,12 +219,17 @@ class _Fixture {
   final client = _Client(), cache = _Cache();
   final pages = <_Workspace>[];
   late final _Workspace root;
-  _Workspace make({WorkspaceController? source, bool mobile = true}) {
+  _Workspace make({
+    WorkspaceController? source,
+    bool mobile = true,
+    bool ownsClient = false,
+  }) {
     final w = _Workspace(
       client,
       cache: cache,
       presentationSource: source,
       mobileNavigation: mobile,
+      ownsClient: ownsClient,
     );
     pages.add(w);
     w.server = RaftRecord({'id': 's1', 'role': 'owner'});
@@ -309,6 +356,106 @@ void main() {
     expect(w.conversationReads.newFlags, isEmpty);
     expect(w.notifications, 1);
     expect(w.refreshes, 0);
+    f.client.pendingRead = null;
+    await w.markRead('c1');
+    expect(f.client.reads, 2);
+  });
+
+  for (final fullRead in [false, true]) {
+    test(
+      'a confirmed ${fullRead ? 'read-all' : 'visible read'} suppresses a later equal POST, then a newer unread mark requires it',
+      () async {
+        final f = _Fixture(ownsClient: true), w = f.root;
+        MarkedUnreadSync.of(w);
+        if (fullRead) {
+          await w.conversationReads.markAllRead('c1');
+          expect(f.client.calls, contains('POST:/channels/c1/read-all'));
+        } else {
+          await w.markRead('c1');
+        }
+        final before = f.client.reads;
+        expect(w.readState.state('s1', 'alice', 'c1')?['maxReadSeq'], 5);
+
+        await w.markRead('c1');
+        expect(f.client.reads, before);
+        f.client.bus.add(
+          const RaftEvent('read_state:updated', {
+            'serverId': 's1',
+            'scopeId': 'c1',
+            'maxReadSeq': 5,
+            'readStateVersion': 2,
+            'markedUnread': true,
+          }),
+        );
+        expect(w.conversationReads.marks.contains('c1'), isTrue);
+        f.client.failRead = true;
+        await w.markRead('c1');
+        expect(f.client.reads, before + 1);
+        expect(w.conversationReads.marks.contains('c1'), isFalse);
+        f.client
+          ..failRead = false
+          ..readVersion = 3;
+        await w.markRead('c1');
+        expect(f.client.reads, before + 2);
+      },
+    );
+  }
+
+  test(
+    'a repeat of the acknowledged cursor still retries a higher pending read',
+    () async {
+      final f = _Fixture(), w = f.root;
+      await w.markRead('c1');
+      w.messageDomain.ledger.ingest([
+        _row('m6', '6'),
+      ], expectedGeneration: w.messageDomain.ledger.generation);
+      w.messageDomain.visibleIds['c1'] = {'m5', 'm6'};
+      f.client.failRead = true;
+      await w.markRead('c1');
+      expect(w.conversationReads.queue.pending('c1')?.seq, BigInt.from(6));
+
+      f.client
+        ..failRead = false
+        ..readVersion = 2;
+      w.messageDomain.visibleIds['c1'] = {'m5'};
+      await w.markRead('c1');
+      expect(f.client.bodies, [
+        {'seq': '5'},
+        {'seq': '6'},
+        {'seq': '6'},
+      ]);
+      expect(w.readState.state('s1', 'alice', 'c1')?['maxReadSeq'], 6);
+    },
+  );
+
+  test('an omitted unread-summary row cannot resurrect a superseded Mark as Unread receipt', () async {
+    final f = _Fixture(ownsClient: true), w = f.root;
+    f.client.unreadAnswer = {
+      'unreadCount': 3,
+      'readStateVersion': 5,
+      'maxReadSeq': 2,
+    };
+    f.client.unreadValue = {'channels': {}};
+    f.client.bus.add(
+      RaftEvent('message:new', {..._row('m5-c2', 5), 'channelId': 'c2'}),
+    );
+    await w.conversationReads.markUnreadWithProjection('c2');
+    expect(f.client.calls, contains('POST:/channels/c2/unread'));
+    expect(w.conversationReads.unread['c2'], 3);
+    expect(w.readState.state('s1', 'alice', 'c2')?['readStateVersion'], 5);
+
+    f.client.bus.add(
+      const RaftEvent('read_state:updated', {
+        'serverId': 's1',
+        'scopeId': 'c2',
+        'maxReadSeq': 5,
+        'readStateVersion': 6,
+      }),
+    );
+    expect(w.readState.state('s1', 'alice', 'c2')?['readStateVersion'], 6);
+    expect(w.conversationReads.unread['c2'], 0);
+    await w.refreshUnread();
+    expect(w.conversationReads.unread['c2'] ?? 0, 0);
   });
 
   test('B4 an ACK after leaving clears only the covered old scope', () async {
