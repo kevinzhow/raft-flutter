@@ -63,10 +63,11 @@ void main() {
         'messages': [row('private-reply', 'thread-1', 7)],
       };
       var reads = 0;
-      api.routes['POST /channels/thread-1/read'] = (_) {
+      api.routes['POST /channels/thread-1/read'] = (request) {
         if (++reads == 1) {
           return {'maxReadSeq': 7, 'readStateVersion': 4};
         }
+        expect(request.data, {'seq': '8'});
         lateReadStarted.complete();
         return lateRead.future;
       };
@@ -163,8 +164,18 @@ void main() {
           'thread:parent',
           {'text': 'Other account'},
         );
+        w.messageDomain.ledger.ingest([
+          row('private-later-reply', 'thread-1', 8),
+        ], expectedGeneration: w.messageDomain.ledger.generation);
+        w.messageDomain.visibleIds['thread-1'] = {
+          'private-reply',
+          'private-later-reply',
+        };
         reading = w.markRead('thread-1');
-        await lateReadStarted.future;
+        await Future.any([
+          lateReadStarted.future,
+          reading.then((_) => expect(lateReadStarted.isCompleted, isTrue)),
+        ]);
       })();
       final removed = revokeParent ? 'c1' : 'c2';
       api.routes['GET /channels'] = (_) => [
@@ -232,7 +243,10 @@ void main() {
           expect(frontiers.any((f) => f['scopeId'] == 'thread-1'), false);
         } else {
           expect(w.threadIdentity?.parentMessageId, 'parent');
-          expect(w.replies.single.id, 'private-reply');
+          expect(w.replies.map((reply) => reply.id), [
+            'private-reply',
+            'private-later-reply',
+          ]);
           expect(w.drafts['thread:parent'], 'Private parent draft');
           expect(threadAttachment.cancel.cancelled, false);
           expect(
