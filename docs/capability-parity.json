@@ -2078,8 +2078,8 @@
    "flutterEntry": "composer_quote_source.dart resolves the source, composer_quote_fields.dart owns segmented editing, and workspace_sends.dart submits the canonical Markdown",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/chat_view.dart",
-     "needle": "composerHandle.quoteMessage"
+     "file": "apps/raft_flutter/lib/features/composer_quote_source.dart",
+     "needle": "composer.quoteMessage"
     },
     {
      "file": "packages/raft_ui/lib/src/composer_quote_fields.dart",
