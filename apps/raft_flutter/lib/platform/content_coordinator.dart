@@ -36,6 +36,7 @@ import 'notification_localization.dart';
 import 'presence_report.dart';
 import 'macos_dock_unread.dart';
 import 'notification_reconciler.dart';
+import 'native_passkey_step_up.dart' show isNativePasskeyStepUpCallback;
 import 'native_sharing.dart';
 import 'windows_tray.dart';
 
@@ -416,7 +417,11 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   }
 
   void receiveLink(Uri uri) {
-    if (_closed || uri.scheme == 'raft' && uri.host == 'oauth') return;
+    if (_closed ||
+        uri.scheme == 'raft' && uri.host == 'oauth' ||
+        isNativePasskeyStepUpCallback(uri)) {
+      return;
+    }
     if (NativeSharing.isIncomingShareLink(uri)) {
       onIncomingShare?.call();
       return;

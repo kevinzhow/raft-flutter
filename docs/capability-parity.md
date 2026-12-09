@@ -7,12 +7,12 @@ Pixel parity, field parity (`docs/field-parity.md`) and the page inventory (`doc
 
 ## Summary
 
-Total capabilities: 905 (441 endpoint/network keys, 464 client-side).
+Total capabilities: 907 (443 endpoint/network keys, 464 client-side).
 
 | Status | Count |
 | --- | ---: |
 | ✅ covered | 720 |
-| ⚠️ partial | 49 |
+| ⚠️ partial | 51 |
 | ❌ missing | 1 |
 | ➖ na | 135 |
 
@@ -31,7 +31,7 @@ Total capabilities: 905 (441 endpoint/network keys, 464 client-side).
 | Files and attachments | 25 | 3 | 0 | 2 |
 | Search | 19 | 0 | 0 | 2 |
 | Notifications | 30 | 7 | 0 | 9 |
-| Account and profile | 59 | 1 | 0 | 14 |
+| Account and profile | 59 | 3 | 0 | 14 |
 | Onboarding and auth | 38 | 4 | 0 | 19 |
 | Joint channels | 15 | 2 | 0 | 4 |
 | Public and guest | 19 | 1 | 0 | 4 |
@@ -780,6 +780,8 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ✅ | Rename a passkey (Web v1.24) | `PATCH /auth/second-factor/passkeys/:id` | packages/web/src/components/settings/secondFactorApi.ts \| PasskeysSection RenameDialog[gate: none] | account_security_passkeys.dart _RenameDialog |  |
 | ➖ | Mute or unmute push notifications from this server | `PATCH /servers/:id/notification-settings` | No v1.24 counterpart \| Settings > Notifications > 'Mute notifications from this server' checkbox + Save[gate: web push channel only (desktop-native card has no mute on Web either)] | none: a server's level is written with PUT /notification-levels | N/A: Web v1.24 no longer calls it (ledger API-15 / API-18): Settings › Notifications reads /me/notification-settings and /notification-levels and writes PUT /notification-levels (WP-NOTIF). The server still serves it. |
 | ✅ | Connect an additional social sign-in provider to the account | `POST /auth/:id/link/start` | packages/web/src/features/settings/account/AccountSection.tsx \| Settings > Account > Connected accounts > provider 'Connect' button | account_connections_view.dart 'Connect' -> NativeOAuthBroker link flow (/auth/mobile/oauth/:provider/link/start + link/complete) | Flutter uses the mobile OAuth link endpoints rather than the Web browser redirect endpoint; same user capability. |
+| ⚠️ | Exchange a browser return code before retrying the sensitive request | `POST /auth/app-login/step-up/complete` | packages/server/src/routes/appLogin.ts POST /step-up/complete \| packages/web/src/pages/AppStepUpPage.tsx[gate: Signed-in session, eligible legacy passkey and server flag app_web_step_up_v1.] | NativePasskeyStepUp.verifyLostDevice via the signed-in-device lost-device dialog on Android and iOS. | Impact: An eligible earlier passkey can verify the native session before repeating the lost-device action. Android and iOS use the browser handoff after a lost-device refusal lists passkey. Other sensitive operations and platforms remain outside this handoff. Size L |
+| ⚠️ | Open the browser to verify an earlier-domain passkey | `POST /auth/app-login/step-up/start` | packages/server/src/routes/appLogin.ts POST /step-up/start \| packages/web/src/pages/AppStepUpPage.tsx[gate: Signed-in session, eligible legacy passkey and server flag app_web_step_up_v1.] | NativePasskeyStepUp.verifyLostDevice via the signed-in-device lost-device dialog on Android and iOS. | Impact: An eligible earlier passkey can verify the native session before repeating the lost-device action. Android and iOS use the browser handoff after a lost-device refusal lists passkey. Other sensitive operations and platforms remain outside this handoff. Size L |
 | ✅ | Log out (Settings > Account > Session, server selector, email verification page) | `POST /auth/logout` | packages/web/src/store/authStore.ts \| Settings > Account 'Log out' + confirm \| ServerSelector 'Log out' \| EmailVerificationPage 'Log out' | account_sign_out_section.dart 'account-logout' + confirm; global_server_selector.dart; account_onboarding.dart onLogOut |  |
 | ✅ | Upload my profile picture (account settings, my profile, onboarding identity setup): "Upload a photo" in the avatar menu | `POST /auth/me/avatar` | packages/web/src/store/authStore.ts \| HumanAvatarEditMenu > Upload a photo (Settings > Account \| HumanDetailPanel \| AccountIdentitySetupPage) | human_avatar_edit_menu.dart (account_settings.dart image() -> AccountMediaActions.uploadAvatar; member_profile_view.dart; account_onboarding.dart) |  |
 | ✅ | Report the device's observed timezone to the server (first/last observed timezone) (bg) | `POST /auth/me/timezone-observation` | packages/web/src/store/authStore.ts \| authStore reportBrowserTimezoneObservation after login/restore (background, no UI)[gate: server supports first-observation field] | client.dart _reportTimezone after sign-in/restore (flutter_timezone via readDeviceTimezone) |  |

@@ -19083,6 +19083,46 @@
   },
   {
    "kind": "endpoint",
+   "area": "account-profile",
+   "background": false,
+   "status": "partial",
+   "gate": "Signed-in session, eligible legacy passkey and server flag app_web_step_up_v1.",
+   "flutterEntry": "NativePasskeyStepUp.verifyLostDevice via the signed-in-device lost-device dialog on Android and iOS.",
+   "justification": "Android and iOS use the browser handoff after a lost-device refusal lists passkey. Other sensitive operations and platforms remain outside this handoff.",
+   "impact": "An eligible earlier passkey can verify the native session before repeating the lost-device action.",
+   "size": "L",
+   "id": "POST /auth/app-login/step-up/start",
+   "capability": "Open the browser to verify an earlier-domain passkey",
+   "webEntry": "packages/server/src/routes/appLogin.ts POST /step-up/start | packages/web/src/pages/AppStepUpPage.tsx",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/platform/native_passkey_step_up.dart",
+     "needle": "'/auth/app-login/step-up/start'"
+    }
+   ]
+  },
+  {
+   "kind": "endpoint",
+   "area": "account-profile",
+   "background": false,
+   "status": "partial",
+   "gate": "Signed-in session, eligible legacy passkey and server flag app_web_step_up_v1.",
+   "flutterEntry": "NativePasskeyStepUp.verifyLostDevice via the signed-in-device lost-device dialog on Android and iOS.",
+   "justification": "Android and iOS use the browser handoff after a lost-device refusal lists passkey. Other sensitive operations and platforms remain outside this handoff.",
+   "impact": "An eligible earlier passkey can verify the native session before repeating the lost-device action.",
+   "size": "L",
+   "id": "POST /auth/app-login/step-up/complete",
+   "capability": "Exchange a browser return code before retrying the sensitive request",
+   "webEntry": "packages/server/src/routes/appLogin.ts POST /step-up/complete | packages/web/src/pages/AppStepUpPage.tsx",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/platform/native_passkey_step_up.dart",
+     "needle": "'/auth/app-login/step-up/complete'"
+    }
+   ]
+  },
+  {
+   "kind": "endpoint",
    "id": "GET /auth/second-factor/status",
    "area": "account-profile",
    "capability": "Two-step verification state and methods (Settings › Account; Web v1.24)",

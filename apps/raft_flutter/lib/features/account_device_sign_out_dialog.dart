@@ -232,6 +232,7 @@ class _AccountDeviceSignOutDialogState
             source,
             write,
             reason: StepUpReason.signOutDevice,
+            accepts: () => accepts,
           )
         : write();
 

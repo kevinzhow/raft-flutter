@@ -149,6 +149,7 @@ void main() {
       );
       expect(unsafeSharedText('https://user:password@example.test/a'), true);
       expect(unsafeSharedText('raft://oauth/callback?code=secret'), true);
+      expect(unsafeSharedText('raft://login/callback?code=secret'), true);
       expect(
         unsafeSharedText('https://example.test/voucher?code=ordinary'),
         false,
