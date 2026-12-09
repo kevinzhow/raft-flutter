@@ -31,6 +31,7 @@ class ChannelRepository {
     this._acceptSelection,
     this._patchSelected,
     this._acceptDetail,
+    this._captureDetailReadState,
   });
 
   final RaftClient client;
@@ -58,6 +59,7 @@ class ChannelRepository {
   final void Function(Set<String>)? _acceptSelection;
   final void Function(RaftChannel Function(RaftChannel))? _patchSelected;
   final void Function(RaftChannel)? _acceptDetail;
+  final bool Function(RaftChannel) Function(String)? _captureDetailReadState;
 
   /// Selection has always reset only row authority, leaving reads in flight.
   void resetRowAuthority() => _channelRowSeq.clear();
@@ -65,7 +67,9 @@ class ChannelRepository {
   /// A local row takes its authority before its existing projection changes.
   void recordRowWrite(String id) => _channelRowSeq[id] = ++_channelReadSeq;
 
-  void putRow(RaftChannel row) => _putChannelRow(row);
+  void putRow(RaftChannel row) {
+    _putChannelRow(row);
+  }
 
   /// Read order of channel-row authority. Every list read, single-row read
   /// and realtime row patch takes the next value when it starts; a row keeps
@@ -161,9 +165,9 @@ class ChannelRepository {
 
   /// Replaces [next]'s row in place, or adds it (a new DM goes first, as the
   /// server's recency-ordered DM list would place it).
-  void _putChannelRow(RaftChannel next) {
+  bool _putChannelRow(RaftChannel next) {
     final held = [..._channels(), ..._dms()].where((c) => c.id == next.id);
-    if (held.length == 1 && identical(held.single, next)) return;
+    if (held.length == 1 && identical(held.single, next)) return false;
     final dm = next.type == 'dm';
     List<RaftChannel> put(List<RaftChannel> list, bool owns) {
       final index = list.indexWhere((c) => c.id == next.id);
@@ -173,6 +177,7 @@ class ChannelRepository {
     }
 
     _acceptLists(put(_channels(), !dm), put(_dms(), dm), readmit: {next.id});
+    return true;
   }
 
   static String? _payloadChannelId(dynamic payload) {
@@ -295,10 +300,13 @@ class ChannelRepository {
   Future<void> _readChannel(String id) async {
     final generation = _generation(), identity = _identity();
     final read = ++_channelReadSeq;
+    final alreadyRevoked = _revokedChannels().contains(id);
+    final acceptReadState = _captureDetailReadState?.call(id);
     bool current() =>
         !_isDisposed() &&
         generation == _generation() &&
         identity == _identity() &&
+        (alreadyRevoked || !_revokedChannels().contains(id)) &&
         read > _channelListSeq &&
         read > (_channelRowSeq[id] ?? 0);
     RaftChannel? fresh;
@@ -309,7 +317,7 @@ class ChannelRepository {
       fresh = RaftChannel(Map<String, dynamic>.from(data));
       if (fresh.type == 'thread') return;
       final serverId = fresh.json['serverId'];
-      if (serverId is String && serverId != client.serverId) fresh = null;
+      if (serverId != null && serverId != client.serverId) return;
     } on RaftApiException catch (e) {
       if (!current() || (e.status != 403 && e.status != 404)) return;
       lostAccess = true;
@@ -323,8 +331,11 @@ class ChannelRepository {
       ..._dms(),
     ].where((c) => c.id == id).firstOrNull;
     if (fresh != null && _listsChannel(fresh)) {
+      final readStateChanged = acceptReadState?.call(fresh) ?? false;
       _acceptDetail?.call(fresh);
-      _putChannelRow(_reuseChannelRow(held, fresh));
+      if (!_putChannelRow(_reuseChannelRow(held, fresh)) && readStateChanged) {
+        _changed();
+      }
     } else if (held != null) {
       _acceptLists(
         _channels().where((c) => c.id != id).toList(),
