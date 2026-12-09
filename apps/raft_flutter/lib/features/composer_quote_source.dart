@@ -6,7 +6,7 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_messages.dart';
 import 'channel_footer_states.dart';
 import 'channel_footer_widgets.dart' show threadParentTakesReplies;
-import 'guest_shell.dart' show isGuest;
+import 'guest_shell.dart' show guestDisallowedChannel, isGuest;
 import 'private_route_guard.dart' show workspaceAuthority;
 import 'raftbench_service_notice.dart';
 
@@ -31,25 +31,46 @@ bool canAuthorQuotes(
         messages.threadResolutionError == null &&
         parent != null &&
         !parent.archived &&
+        _channelAcceptsQuotes(workspace, parent) &&
+        !(isGuest(workspace) && guestDisallowedChannel(parent)) &&
         threadParentTakesReplies(parent) == true &&
         !jointChannelReadOnly(parent.json, sourceTimeNow()) &&
         workspace.can('viewChannel', resource: parent);
   }
   final channel = workspace.channel;
-  if (channel == null) return false;
-  if (channel.type == 'dm') {
-    return !isGuest(workspace) &&
-        channel.json['readOnlyReason'] == null &&
-        !isRaftbenchServiceDm(workspace) &&
-        channelFooterKind(workspace, sourceTimeNow()) ==
-            ChannelFooterKind.composer;
-  }
-  return channel.joined && !const {'thread', 'task'}.contains(channel.type);
+  return channel != null &&
+      _mainComposerAcceptsQuotes(workspace, channel) &&
+      (channel.type == 'dm' ||
+          channel.joined && !const {'thread', 'task'}.contains(channel.type));
 }
 
-/// A plain selection quote cannot fall back to another conversation.
-bool blocksPlainQuote(WorkspaceController workspace, bool thread) =>
-    thread || workspace.channel?.type == 'dm';
+bool _channelAcceptsQuotes(
+  WorkspaceController workspace,
+  RaftChannel channel,
+) =>
+    channel.json['deletedAt'] == null &&
+    channel.json['readOnlyReason'] == null &&
+    (channel.type != 'dm' ||
+        !isGuest(workspace) &&
+            !isRaftbenchServiceDm(workspace, channel: channel));
+
+bool _mainComposerAcceptsQuotes(
+  WorkspaceController workspace,
+  RaftChannel channel,
+) =>
+    _channelAcceptsQuotes(workspace, channel) &&
+    !workspace.conversationPaused &&
+    channelFooterKind(workspace, sourceTimeNow()) == ChannelFooterKind.composer;
+
+/// The plain selection shortcut is only available in a writable main composer.
+bool canAuthorPlainSelection(WorkspaceController workspace, bool thread) {
+  final channel = workspace.channel;
+  return !thread &&
+      channel != null &&
+      channel.type != 'dm' &&
+      !workspace.client.restoredOffline &&
+      _mainComposerAcceptsQuotes(workspace, channel);
+}
 
 /// Captures the recipient of a delayed quote action, including a new visit
 /// to the same thread and a pending thread that resolves under the same draft.
