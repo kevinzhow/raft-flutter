@@ -3429,9 +3429,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                   active: () => presentationActive && currentComposer(),
                 ),
                 clearOnSubmit: true,
-                beforeSubmit: voice?.prepare,
-                dictationAction: voice?.action,
-                hasPendingDictation: voice?.pending ?? false,
+                dictation: voice,
                 accessoryRow: raftComposerAccessory(context, w, thread: thread),
                 // Main conversations take initial keyboard focus. Selecting a
                 // channel in Activity/Search keeps focus in that list until the

@@ -1,6 +1,6 @@
 import 'package:raft_client/raft_client.dart';
 
-import 'workspace_controller.dart';
+import '../data/workspace_controller.dart';
 
 /// Reads the current server's mounted directory without starting lookups.
 Iterable<String> dictationContactHints(WorkspaceController workspace) sync* {

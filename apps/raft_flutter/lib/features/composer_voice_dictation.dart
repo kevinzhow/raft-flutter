@@ -5,20 +5,14 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import '../data/dictation_contact_hints.dart';
 import '../data/workspace_controller.dart';
 import '../platform/android_dictation_capture.dart';
+import 'dictation_contact_hints.dart';
 import 'server_rollout_flags.dart';
-
-typedef ComposerVoiceControls = ({
-  Widget action,
-  bool pending,
-  FutureOr<bool> Function() prepare,
-});
 
 typedef ComposerVoiceBuilder = Widget Function(
   BuildContext context,
-  ComposerVoiceControls? dictation,
+  RaftComposerDictation? dictation,
 );
 
 class ComposerVoiceDictation extends StatefulWidget {

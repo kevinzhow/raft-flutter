@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
-import 'package:raft_flutter/data/dictation_contact_hints.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/composer_slot.dart';
+import 'package:raft_flutter/features/dictation_contact_hints.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 class _FlagClient extends RaftClient {
@@ -108,8 +108,7 @@ void main() {
             builder: (context, voice) => RaftComposer(
               handle: handle,
               initialDraft: 'Keep this draft',
-              dictationAction: voice?.action,
-              beforeSubmit: voice?.prepare,
+              dictation: voice,
               onSend: (draft) async => false,
             ),
           ),

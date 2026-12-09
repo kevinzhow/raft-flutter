@@ -2366,6 +2366,13 @@ class RaftComposerHandle {
   }
 }
 
+/// A mounted dictation action and its pending submission handoff.
+typedef RaftComposerDictation = ({
+  Widget action,
+  bool pending,
+  FutureOr<bool> Function() prepare,
+});
+
 class RaftComposer extends StatefulWidget {
   const RaftComposer({
     super.key,
@@ -2378,9 +2385,7 @@ class RaftComposer extends StatefulWidget {
     this.bottomSafeInset,
     this.submitBusy = false,
     this.clearOnSubmit = false,
-    this.beforeSubmit,
-    this.dictationAction,
-    this.hasPendingDictation = false,
+    this.dictation,
     this.variant = RaftComposerVariant.normal,
     this.hint = 'Message',
     this.autofocus = false,
@@ -2446,12 +2451,8 @@ class RaftComposer extends StatefulWidget {
   /// A rejected send merges its text back ahead of anything typed since.
   final bool clearOnSubmit;
 
-  /// Completes pending editor input before the draft is read or cleared.
-  /// Returning false leaves the draft in place and cancels this submission.
-  final FutureOr<bool> Function()? beforeSubmit;
-
-  final Widget? dictationAction;
-  final bool hasPendingDictation;
+  /// Prepares pending dictation before the draft is read or cleared.
+  final RaftComposerDictation? dictation;
   final RaftComposerVariant variant;
   final String hint;
 
@@ -3096,7 +3097,7 @@ class _RaftComposerState extends State<RaftComposer> {
       widget.onSendBlocked?.call();
       return;
     }
-    final prepare = widget.beforeSubmit;
+    final prepare = widget.dictation?.prepare;
     if (prepare != null && !await prepareDraftForSubmit(prepare)) return;
     final draft = draftText;
     final text = draft.trim();
@@ -3141,7 +3142,7 @@ class _RaftComposerState extends State<RaftComposer> {
       widget.enabled &&
       (hasReplyText ||
           widget.hasAttachments ||
-          (widget.beforeSubmit != null && widget.hasPendingDictation));
+          widget.dictation?.pending == true);
 
   Future<bool> prepareDraftForSubmit(FutureOr<bool> Function() prepare) async {
     final revision = widget.draftRevision;
@@ -3836,7 +3837,7 @@ class _RaftComposerState extends State<RaftComposer> {
                                   onImagePick: widget.onImagePick,
                                   onAttach: widget.onAttach,
                                   taskAction: widget.taskAction,
-                                  dictationAction: widget.dictationAction,
+                                  dictationAction: widget.dictation?.action,
                                   hint: raftComposerSendKeyHint(
                                     context,
                                     hasDraft:

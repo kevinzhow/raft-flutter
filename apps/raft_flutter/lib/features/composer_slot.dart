@@ -1,11 +1,12 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:raft_ui/raft_ui.dart' show RaftComposerHandle;
+import 'package:raft_ui/raft_ui.dart'
+    show RaftComposerDictation, RaftComposerHandle;
 
 import '../data/workspace_controller.dart';
+import 'composer_voice_dictation.dart';
 import 'notification_activation_banner.dart';
 import 'search_composer_handoff.dart';
-import 'composer_voice_dictation.dart';
 
 /// Keeps a conversation's composer alive when the window crosses the phone /
 /// desktop breakpoint.
@@ -141,7 +142,7 @@ class _ComposerSlotState extends State<ComposerSlot> {
         builder: (context, _, _) {
           Widget buildComposer(
             BuildContext context,
-            ComposerVoiceControls? voice,
+            RaftComposerDictation? voice,
           ) => NotificationActivationComposer(
             controller: widget.controller,
             thread: widget.thread,

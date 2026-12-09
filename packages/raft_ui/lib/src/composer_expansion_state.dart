@@ -107,7 +107,7 @@ extension _RaftComposerExpansion on _RaftComposerState {
           onImagePick: widget.onImagePick,
           onAttach: widget.onAttach,
           taskAction: widget.taskAction,
-          dictationAction: widget.dictationAction,
+          dictationAction: widget.dictation?.action,
           submitTooltip: widget.submitTooltip,
           spinner: widget.submitSpinner || preparingSubmit,
           submitEnabled: submitReady,

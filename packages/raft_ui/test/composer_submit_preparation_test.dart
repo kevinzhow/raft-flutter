@@ -25,10 +25,14 @@ void main() {
             handle: handle,
             initialDraft: draft,
             clearOnSubmit: true,
-            beforeSubmit: () {
-              preparations++;
-              return prepare.future;
-            },
+            dictation: (
+              action: const SizedBox(),
+              pending: false,
+              prepare: () {
+                preparations++;
+                return prepare.future;
+              },
+            ),
             onDraftChanged: persisted.add,
             onSend: (text) async {
               outgoing.add(text);
@@ -81,7 +85,11 @@ void main() {
               draftRevision: value,
               initialDraft: value == 0 ? draft : 'New draft',
               clearOnSubmit: true,
-              beforeSubmit: () => prepare.future,
+              dictation: (
+                action: const SizedBox(),
+                pending: false,
+                prepare: () => prepare.future,
+              ),
               onSend: (text) async {
                 outgoing.add(text);
                 return true;
