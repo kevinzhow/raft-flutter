@@ -41,6 +41,7 @@ class ConversationReadRepository {
     int Function()? generation,
     int Function(bool)? windowGeneration,
     bool Function()? isDisposed,
+    this._supportsCompanionInputRead,
     this._refreshUnread,
   }) : _hasGap = hasGap ?? _noGap,
        _isDiskOnly = isDiskOnly ?? _noReceiptWindow,
@@ -66,6 +67,7 @@ class ConversationReadRepository {
   final int Function() _generation;
   final int Function(bool) _windowGeneration;
   final bool Function() _isDisposed;
+  final bool Function(String)? _supportsCompanionInputRead;
   final Future<void> Function()? _refreshUnread;
 
   // Existing snapshot-only callers remain valid. A receiver must supply
@@ -209,6 +211,11 @@ class ConversationReadRepository {
   }
 
   String? _openThreadUnread;
+
+  // A companion has one top-level conversation. Keep at most one skipped
+  // live arrival for its current accepted timeline.
+  ({String channelId, String messageId, int generation, int window})?
+  _idleCompanionRead;
 
   bool holdsOpenThreadUnread(String id) => _openThreadUnread == id;
 
@@ -601,6 +608,7 @@ class ConversationReadRepository {
   /// A new identity: counts, flags and the read write path start empty.
   void resetProjection() {
     releaseOpenThreadUnread();
+    _idleCompanionRead = null;
     unread = {};
     mentions = {};
     newFlags = {};
@@ -640,10 +648,11 @@ class ConversationReadRepository {
       latestActivity[id] = seq;
     }
     queue.forgetSuppressionIfNewer(id, seq);
-    if ((id == _channelId() || id == _threadChannelId()) &&
+    final mayRead =
+        (id == _channelId() || id == _threadChannelId()) &&
         _mayMarkRead(id) &&
-        !_holdsAutoRead(id) &&
-        scrolledAway.readsLiveArrival(id, _allowsIdleLiveRead())) {
+        !_holdsAutoRead(id);
+    if (mayRead && scrolledAway.readsLiveArrival(id, _allowsIdleLiveRead())) {
       unawaited(_markRead(id));
       return;
     }
@@ -673,6 +682,21 @@ class ConversationReadRepository {
     final counts = personUnreadCounts(row, viewer: client.user?.id) ?? true;
     final mentioned = _mentionsMember(row);
     if (!counts && !mentioned) return;
+    final messageId = row['id'];
+    if (seq != null &&
+        messageId is String &&
+        mayRead &&
+        !scrolledAway.away(id) &&
+        (_supportsCompanionInputRead?.call(id) ?? false) &&
+        !_isDiskOnly(id) &&
+        (_visibleIds(id)?.contains(messageId) ?? false)) {
+      _idleCompanionRead = (
+        channelId: id,
+        messageId: messageId,
+        generation: _generation(),
+        window: _windowGeneration(false),
+      );
+    }
     if (counts) {
       unread = {...unread, id: (unread[id] ?? 0) + 1};
       final held = queue.receipt(id);
@@ -684,6 +708,26 @@ class ConversationReadRepository {
     if (seq == null) _servedReadActivity[id] = null;
     persistUnread();
     unawaited(_prefetch());
+  }
+
+  /// Web seenReadCatchUp: explicit input can read a live arrival that the
+  /// same visible companion skipped while idle.
+  void catchUpCompanionReadOnInput(String id) {
+    final pending = _idleCompanionRead;
+    if (pending == null) return;
+    if (pending.channelId != id ||
+        pending.generation != _generation() ||
+        pending.window != _windowGeneration(false) ||
+        _revokedChannels().contains(id) ||
+        !(_visibleIds(id)?.contains(pending.messageId) ?? false) ||
+        (unread[id] ?? 0) == 0 && !mentions.contains(id)) {
+      _idleCompanionRead = null;
+      return;
+    }
+    if (_mayMarkRead(id) && !scrolledAway.away(id) && !_holdsAutoRead(id)) {
+      _idleCompanionRead = null;
+      unawaited(_markRead(id));
+    }
   }
 
   /// Source liveActivityUnread: what a live message does to its Activity row.
@@ -1115,6 +1159,7 @@ class ConversationReadRepository {
         .where((m) => _visibleIds(id)?.contains(m['id']) ?? false)
         .toList();
     if (rows.isEmpty) return;
+    if (_idleCompanionRead?.channelId == id) _idleCompanionRead = null;
     // An already-acknowledged read also settles the open-time receipt check.
     readPosts[id] = (readPosts[id] ?? 0) + 1;
     final identity = SourceReadAllIdentity.capture(client);

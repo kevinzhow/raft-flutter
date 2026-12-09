@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/platform/content_coordinator.dart';
 import 'package:raft_flutter/platform/desktop_object_windows.dart';
 import 'package:raft_flutter/platform/desktop_windows.dart';
 import 'package:raft_client/raft_client.dart';
@@ -95,10 +97,11 @@ Future<RootFixture> _mountReadWindow(
   WidgetTester t,
   double width, {
   _ReadWindow kind = _ReadWindow.companion,
+  NativeContentCoordinator? content,
 }) async {
   addTearDown(RaftUserActivity.forget);
   t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-  final fixture = RootFixture();
+  final fixture = RootFixture(contentOverride: content);
   fixture.overrides['GET /announcements/active'] = (_) => {'announcements': []};
   fixture.overrides['GET /messages/channel/cb'] = (_) => {
     'messages': [for (var seq = 1; seq <= 60; seq++) _conversationMessage(seq)],
@@ -236,6 +239,62 @@ void main() {
       await fixture.close(t);
     }
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  for (final keyboard in [false, true]) {
+    testWidgets(
+      'companion input reads an idle arrival without refocus (${keyboard ? 'key' : 'tap'})',
+      (t) async {
+        final content = NativeContentCoordinator(ownsSystemIntegration: false);
+        final fixture = await _mountReadWindow(t, 1280, content: content);
+        try {
+          Future<void> interact() async {
+            if (keyboard) {
+              await t.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+            } else {
+              await t.tapAt(
+                t.getCenter(find.byKey(const ValueKey('chat-list-channel'))),
+                kind: PointerDeviceKind.mouse,
+              );
+            }
+            await fixture.flush(t);
+          }
+
+          await interact();
+          expect(_postedReadSequences(fixture), isEmpty);
+          RaftUserActivity.forget();
+          await _arrive(fixture, t, 61);
+          expect(paintedMessage(t, 'read-61'), isNotNull);
+          expect(fixture.workspace(t).conversationReads.unread['cb'], 1);
+          expect(_postedReadSequences(fixture), isEmpty);
+
+          await interact();
+          expect(fixture.workspace(t).foreground, isTrue);
+          expect(_postedReadSequences(fixture), ['61']);
+          await interact();
+          expect(_postedReadSequences(fixture), ['61']);
+
+          RaftUserActivity.forget();
+          await _arrive(fixture, t, 62);
+          final timeline = find.byKey(const ValueKey('chat-list-channel'));
+          final scrollable = find
+              .descendant(of: timeline, matching: find.byType(Scrollable))
+              .first;
+          final position = t.state<ScrollableState>(scrollable).position;
+          position.jumpTo(position.maxScrollExtent - 760);
+          await fixture.flush(t);
+          expect(paintedMessage(t, 'read-62'), isNull);
+          await interact();
+          expect(_postedReadSequences(fixture), ['61']);
+        } finally {
+          await fixture.close(t);
+          await content.dockUnread.dispose();
+          await fixture.content.dispose();
+          content.notifications.dispose();
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+  }
 
   testWidgets(
     'a companion retains a manual unread mark across refocus and input',

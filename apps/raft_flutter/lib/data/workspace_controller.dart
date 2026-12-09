@@ -140,6 +140,8 @@ class WorkspaceController extends ChangeNotifier
               defaultTargetPlatform == TargetPlatform.iOS),
       mayMarkRead: (id) => _channels.mayMarkRead(id),
       ownsManualUnread: (id) => bindings.ownsManualUnread(id, navigation),
+      supportsCompanionInputRead: (id) =>
+          navigation.objectWindow && bindings.ownsManualUnread(id, navigation),
       markRead: (id) => markRead(id),
       channelRows: () => [...channels, ...dms],
       messages: (id) => _messages.ledger.messages(id),
@@ -1065,6 +1067,13 @@ class WorkspaceController extends ChangeNotifier
 
   Future<void> markRead(String id) =>
       _messages.windowReceiver.channels.markRead(id);
+
+  void catchUpCompanionReadOnInput() {
+    final id = channel?.id;
+    if (id != null && !LiveGapFill.of(_messages.ledger).owes(id)) {
+      conversationReads.catchUpCompanionReadOnInput(id);
+    }
+  }
 
   Future<bool> send(
     String text, {
