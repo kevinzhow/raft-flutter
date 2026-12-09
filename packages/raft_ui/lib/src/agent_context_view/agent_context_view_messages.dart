@@ -1192,7 +1192,16 @@ class RaftAgentContextViewMessageRow extends StatelessWidget {
                                     if (turnMeta != null) ...[
                                       const SizedBox(width: RaftSpace.x1_5),
                                       Text(
-                                        '· $turnMeta',
+                                        '·',
+                                        maxLines: 1,
+                                        style: t.scale(
+                                          RaftTypeScale.caption,
+                                          color: t.ui.foregroundMuted,
+                                        ),
+                                      ),
+                                      const SizedBox(width: RaftSpace.x1_5),
+                                      Text(
+                                        turnMeta,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: t.scale(

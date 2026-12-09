@@ -11,7 +11,9 @@ import 'agent_context_view_text.dart';
 
 String? _outcomeLabel(BuildContext context, AgentContextViewOutcome outcome) =>
     switch (outcome) {
-      AgentContextViewOutcome.ok => null,
+      // `ok` says nothing more; an outcome from a newer Server shows the row
+      // without an outcome line (`AgentContextViewViewedBy.tsx:65-66`).
+      AgentContextViewOutcome.ok || AgentContextViewOutcome.unknown => null,
       AgentContextViewOutcome.cancelled => raftText(context, 'Cancelled'),
       AgentContextViewOutcome.refused => raftText(context, 'Refused'),
       AgentContextViewOutcome.noComputer => raftTextKeyed(

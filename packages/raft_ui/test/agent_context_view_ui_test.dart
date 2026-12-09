@@ -1,5 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -719,6 +721,244 @@ void main() {
       expect(find.text('工具调用'), findsOneWidget);
       expect(find.text('系统提示词'), findsOneWidget);
       expect(find.text('Raft 送来 4 条通知'), findsOneWidget);
+    },
+  );
+
+  testWidgets('ViewedBy renders unknown outcome row without an outcome badge', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const RaftAgentContextViewViewedBy(
+          currentUserId: 'u1',
+          views: [
+            AgentContextViewRecord(
+              viewer: AgentContextViewNamed(id: 'u2', name: 'Bob'),
+              at: '2026-11-05T10:50:00.000Z',
+              outcome: AgentContextViewOutcome.unknown,
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.textContaining('Bob', findRichText: true), findsOneWidget);
+    expect(find.text("Couldn't read"), findsNothing);
+    expect(find.text('Cancelled'), findsNothing);
+  });
+
+  testWidgets(
+    'Markdown link remains tappable when search highlights match inside link text',
+    (tester) async {
+      String? openedUrl;
+      await tester.pumpWidget(
+        _host(
+          RaftAgentContextViewMarkdown(
+            source: 'See [Release Notes](https://example.com/notes) now',
+            search: AgentContextViewPartSearch(
+              pattern: agentContextViewSearchPattern('Release')!,
+              hit: 0,
+            ),
+            onOpenUrl: (url) => openedUrl = url,
+          ),
+        ),
+      );
+      await tester.tap(find.text('Release'));
+      await tester.pump();
+      expect(openedUrl, 'https://example.com/notes');
+    },
+  );
+
+  testWidgets(
+    'Notice inbox Target field renders 会话 in zh-CN and delivery header/dividers match Web geometry',
+    (tester) async {
+      final delivery = parseRaftDelivery(_sampleDelivery)!;
+      var openSegment = -1;
+      await tester.pumpWidget(
+        _host(
+          tester: tester,
+          width: 440,
+          height: 1200,
+          locale: const Locale('zh', 'CN'),
+          StatefulBuilder(
+            builder: (context, setState) => RaftAgentContextViewRaftNotice(
+              text: _sampleDelivery,
+              delivery: delivery,
+              isOpen: (i) => i == openSegment,
+              onToggle: (i) =>
+                  setState(() => openSegment = openSegment == i ? -1 : i),
+            ),
+          ),
+        ),
+      );
+
+      // V-3: delivery header uses 16/24 scale + 16px vertical padding + 1px border = 41dp.
+      final headerBox = tester.getSize(
+        find.byKey(const ValueKey('agent-context-view-delivery-header')),
+      );
+      expect(headerBox.height, closeTo(41.0, 0.5));
+
+      // Expand the inbox notice segment and verify Target field label is '会话'.
+      final inboxIdx = delivery.segments.indexWhere(
+        (s) => s is RaftInboxNoticeSegment,
+      );
+      await tester.tap(
+        find.byKey(ValueKey('agent-context-view-notice-toggle-$inboxIdx')),
+      );
+      await tester.pump();
+      expect(find.text('会话'), findsOneWidget);
+      expect(find.text('对话'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Markdown heading->list spacing is 4dp and inline code wraps cleanly at phone and desktop widths',
+    (tester) async {
+      await tester.runAsync(() async {
+        for (final (family, file) in const [
+          ('packages/raft_ui/SpaceGrotesk', 'SpaceGrotesk.ttf'),
+          ('packages/raft_ui/SpaceMono', 'SpaceMono.ttf'),
+        ]) {
+          ByteData data;
+          try {
+            data = await rootBundle.load('packages/raft_ui/assets/fonts/$file');
+          } on FlutterError {
+            data = await rootBundle.load('assets/fonts/$file');
+          }
+          await (FontLoader(family)..addFont(Future.value(data))).load();
+        }
+      });
+
+      const source =
+          '# Environment update\n'
+          ' - Primary working directory: /home/ubuntu/.raft/agents/06608b1a/slock-ro\n'
+          ' - See `packages/web/src/components/agentContextView` and **AGENTS.md**.';
+
+      // Phone width: 390 - 32 (column margin) - 40 (gutter) = 318dp markdown width.
+      await tester.pumpWidget(
+        _host(
+          tester: tester,
+          width: 390,
+          height: 844,
+          const Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 318,
+              child: RaftAgentContextViewMarkdown(source: source),
+            ),
+          ),
+        ),
+      );
+      final headingFinder = find.textContaining(
+        'Environment update',
+        findRichText: true,
+      );
+      final bullet1Finder = find.textContaining(
+        'Primary working directory',
+        findRichText: true,
+      );
+      final bullet2Finder = find.textContaining(
+        'agentContextView',
+        findRichText: true,
+      );
+      final headingRect = tester.getRect(headingFinder);
+      final bullet1Rect = tester.getRect(bullet1Finder);
+      expect(bullet1Rect.top - headingRect.bottom, closeTo(4.0, 0.5));
+
+      final bullet2Para = tester.renderObject<RenderParagraph>(bullet2Finder);
+      final phoneText = bullet2Para.text.toPlainText();
+      final seeBox = bullet2Para
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 3),
+          )
+          .first;
+      final codeIdx = phoneText.indexOf('packages');
+      final codeBoxes = bullet2Para.getBoxesForSelection(
+        TextSelection(
+          baseOffset: codeIdx,
+          extentOffset: phoneText.indexOf(' and'),
+        ),
+      );
+      final agentsIdx = phoneText.indexOf('AGENTS.md');
+      final agentsBox = bullet2Para
+          .getBoxesForSelection(
+            TextSelection(baseOffset: agentsIdx, extentOffset: agentsIdx + 9),
+          )
+          .first;
+      // On phone (390dp / 318dp markdown width -> 298dp bullet content width):
+      // Line 1: "See " alone
+      // Line 2: start of `packages/web/src/components/agentContextView`
+      // Line 3: wrapped tail of inline code + " and AGENTS.md."
+      // Phone callout line height is 20dp -> 3 lines = 60dp.
+      expect(
+        codeBoxes.first.top,
+        greaterThan(seeBox.bottom - 1),
+        reason:
+            'Inline code must start on line 2 after "See ": seeBox=$seeBox, '
+            'codeBoxes=$codeBoxes, agentsBox=$agentsBox, height=${bullet2Para.size.height}',
+      );
+      expect(
+        codeBoxes.last.top,
+        greaterThan(codeBoxes.first.bottom - 1),
+        reason: 'Long inline code must wrap onto line 3 at 298dp phone width',
+      );
+      expect(
+        (agentsBox.top - codeBoxes.last.top).abs(),
+        lessThan(6.0),
+        reason:
+            'AGENTS.md must share line 3 with wrapped code tail: '
+            'codeLast=${codeBoxes.last}, agentsBox=$agentsBox',
+      );
+      expect(
+        bullet2Para.size.height,
+        closeTo(60.0, 2.0),
+        reason:
+            'Total bullet 2 height should be 3 lines (60dp on phone): height=${bullet2Para.size.height}',
+      );
+
+      // Desktop side-column (440dp column inside 1280dp desktop viewport ->
+      // 368dp markdown width -> 348dp bullet content width; callout 14/22 -> 66dp).
+      await tester.pumpWidget(
+        _host(
+          tester: tester,
+          width: 1280,
+          height: 844,
+          const Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 368,
+              child: RaftAgentContextViewMarkdown(source: source),
+            ),
+          ),
+        ),
+      );
+      final desktopPara = tester.renderObject<RenderParagraph>(bullet2Finder);
+      final desktopText = desktopPara.text.toPlainText();
+      final dSeeBox = desktopPara
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 3),
+          )
+          .first;
+      final dCodeIdx = desktopText.indexOf('packages');
+      final dCodeBoxes = desktopPara.getBoxesForSelection(
+        TextSelection(
+          baseOffset: dCodeIdx,
+          extentOffset: desktopText.indexOf(' and'),
+        ),
+      );
+      final dAgentsIdx = desktopText.indexOf('AGENTS.md');
+      final dAgentsBox = desktopPara
+          .getBoxesForSelection(
+            TextSelection(baseOffset: dAgentsIdx, extentOffset: dAgentsIdx + 9),
+          )
+          .first;
+      // On desktop (440dp / 368dp markdown width -> 348dp bullet content width):
+      // Line 1: "See "
+      // Line 2: full `packages/web/src/components/agentContextView` pill on one line
+      // Line 3: "and AGENTS.md."
+      expect(dCodeBoxes.first.top, greaterThan(dSeeBox.bottom - 1));
+      expect((dCodeBoxes.last.top - dCodeBoxes.first.top).abs(), lessThan(4.0));
+      expect(dAgentsBox.top, greaterThan(dCodeBoxes.first.bottom - 1));
+      expect(desktopPara.size.height, closeTo(66.0, 2.0));
     },
   );
 }

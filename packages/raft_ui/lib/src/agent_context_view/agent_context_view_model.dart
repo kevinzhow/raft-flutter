@@ -161,7 +161,10 @@ enum AgentContextViewStatusReason {
   offline('offline'),
   oldDaemon('old_daemon'),
   unsupportedRuntime('unsupported_runtime'),
-  noSession('no_session');
+  noSession('no_session'),
+
+  /// A reason added by a newer Server or daemon that this build does not know yet.
+  unknown('unknown');
 
   const AgentContextViewStatusReason(this.wire);
 
@@ -173,7 +176,8 @@ enum AgentContextViewStatusReason {
   }
 
   static final Map<String, AgentContextViewStatusReason> _byWire = {
-    for (final reason in values) reason.wire: reason,
+    for (final reason in values)
+      if (reason != unknown) reason.wire: reason,
   };
 }
 
@@ -218,7 +222,10 @@ enum AgentContextViewOutcome {
   newerSessionFormat('newer_session_format'),
   notRecorded('not_recorded'),
   refused('refused'),
-  cancelled('cancelled');
+  cancelled('cancelled'),
+
+  /// An outcome added by a newer Server that this build does not know yet.
+  unknown('unknown');
 
   const AgentContextViewOutcome(this.wire);
 
@@ -230,7 +237,8 @@ enum AgentContextViewOutcome {
   }
 
   static final Map<String, AgentContextViewOutcome> _byWire = {
-    for (final outcome in values) outcome.wire: outcome,
+    for (final outcome in values)
+      if (outcome != unknown) outcome.wire: outcome,
   };
 }
 
@@ -798,9 +806,14 @@ final class AgentContextViewStatusUnavailable extends AgentContextViewStatus {
     required super.retainedSince,
     required super.retentionDays,
     required this.reason,
+    this.rawReason,
   });
 
   final AgentContextViewStatusReason reason;
+
+  /// Original wire `reason` string when [reason] is
+  /// [AgentContextViewStatusReason.unknown].
+  final String? rawReason;
 
   @override
   bool operator ==(Object other) =>
@@ -810,7 +823,8 @@ final class AgentContextViewStatusUnavailable extends AgentContextViewStatus {
       other.computerOwner == computerOwner &&
       other.retainedSince == retainedSince &&
       other.retentionDays == retentionDays &&
-      other.reason == reason;
+      other.reason == reason &&
+      other.rawReason == rawReason;
 
   @override
   int get hashCode => Object.hash(
@@ -821,6 +835,7 @@ final class AgentContextViewStatusUnavailable extends AgentContextViewStatus {
     retainedSince,
     retentionDays,
     reason,
+    rawReason,
   );
 }
 
@@ -1071,6 +1086,11 @@ AgentContextViewBodyState _statusReasonState(
     AgentContextViewStatusReason.oldDaemon => AgentContextViewBodyBanner(
       reason: AgentContextViewBannerReason.oldDaemon,
       retry: AgentContextViewBannerReason.oldDaemon.canRetry,
+    ),
+    // A reason this build doesn't know yet (newer Server or daemon):
+    // read_failed banner with Retry (`agentContextViewState.ts:75-76`).
+    AgentContextViewStatusReason.unknown => _banner(
+      AgentContextViewBannerReason.readFailed,
     ),
   };
 }
@@ -1649,15 +1669,17 @@ AgentContextViewStatus? parseAgentContextViewStatus(Object? raw) {
     );
   }
   if (state == 'unavailable') {
-    final reason = AgentContextViewStatusReason.fromWire(map['reason']);
-    if (reason == null) return null;
+    final rawReason = map['reason'];
+    if (!_isNonEmptyString(rawReason)) return null;
+    final known = AgentContextViewStatusReason.fromWire(rawReason);
     return AgentContextViewStatusUnavailable(
       runtime: runtime as String,
       computer: computer,
       computerOwner: computerOwner,
       retainedSince: retainedSince,
       retentionDays: retentionDays,
-      reason: reason,
+      reason: known ?? AgentContextViewStatusReason.unknown,
+      rawReason: known == null ? rawReason as String : null,
     );
   }
   return null;
@@ -1673,8 +1695,11 @@ List<AgentContextViewRecord>? parseAgentContextViewRecords(Object? raw) {
     if (!_isJsonObject(item)) continue;
     final map = item! as Map<Object?, Object?>;
     final at = map['at'];
-    final outcome = AgentContextViewOutcome.fromWire(map['outcome']);
-    if (at is! String || outcome == null) continue;
+    final rawOutcome = map['outcome'];
+    if (at is! String || !_isNonEmptyString(rawOutcome)) continue;
+    final outcome =
+        AgentContextViewOutcome.fromWire(rawOutcome) ??
+        AgentContextViewOutcome.unknown;
     AgentContextViewQueryRecord? query;
     final queryRaw = map['query'];
     if (_isJsonObject(queryRaw)) {
