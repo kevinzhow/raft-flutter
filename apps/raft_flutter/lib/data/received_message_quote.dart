@@ -16,7 +16,7 @@ class _ReceivedQuoteCarrier extends RaftMessage {
   final Map<int, ReceivedMessageQuote> quotes;
 }
 
-/// A whole-message quote verified for the viewer by the channel page.
+/// A message or passage quote verified for the viewer by the channel page.
 class ReceivedMessageQuote {
   const ReceivedMessageQuote({
     required this.blockIndex,
@@ -24,11 +24,13 @@ class ReceivedMessageQuote {
     required this.authorName,
     required this.authorType,
     required this.createdAt,
+    required this.isPartial,
   });
 
   final int blockIndex;
   final String messageId, authorName, authorType;
   final DateTime createdAt;
+  final bool isPartial;
 
   static Map<int, ReceivedMessageQuote> read(String body, Map wire) {
     final parts = RaftQuoteDraft.parse(body).parts
@@ -40,7 +42,7 @@ class ReceivedMessageQuote {
       if (entry case {
         'messageId': final String id,
         'shortId': final String short,
-        'isPartial': false,
+        'isPartial': final bool isPartial,
         'author': {'name': final String name, 'type': final String type},
         'createdAt': final String timestamp,
       }) {
@@ -59,6 +61,7 @@ class ReceivedMessageQuote {
           authorName: name,
           authorType: type,
           createdAt: createdAt,
+          isPartial: isPartial,
         );
       }
     }
