@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'composer_composing_text.dart' show RaftComposerEditingController;
+import 'interaction.dart' show RaftInteraction;
 import 'message_content_tokens.dart' show MessageContentSemantic;
 import 'theme.dart';
 
@@ -179,14 +180,21 @@ abstract final class RaftMarkdownFormat {
 }
 
 // ---------------------------------------------------------------------------
-// Live-styled Markdown source. The text stays the source (markers visible and
-// dimmed); only TextSpan styles change, never the characters or their count.
+// Live-styled Markdown source. Only TextSpan styles change; source characters
+// and their editing offsets stay intact.
 // Styling is skipped while an IME composition is active, so the composing
 // range and its underline are exactly the platform's.
 // ---------------------------------------------------------------------------
 
 class RaftMarkdownEditingController extends RaftComposerEditingController {
-  RaftMarkdownEditingController({super.text});
+  RaftMarkdownEditingController({
+    super.text,
+    this.caretSensitiveStrong = false,
+  });
+
+  /// Paints simple strong delimiters only around the active pointer selection.
+  /// The expanded plain draft opts in; quote fields keep dimmed markers.
+  final bool caretSensitiveStrong;
 
   /// Styling is on only while the expanded editor shows the draft; the inline
   /// composer keeps today's plain text.
@@ -212,9 +220,22 @@ class RaftMarkdownEditingController extends RaftComposerEditingController {
         withComposing: withComposing,
       );
     }
+    // EditableText supplies withComposing only while focused and writable.
+    // An invalid selection keeps the same glyph advances while hiding paint.
+    final revealStrongAt =
+        caretSensitiveStrong && RaftInteraction.of(context).pointer
+        ? (withComposing
+              ? selection
+              : const TextSelection.collapsed(offset: -1))
+        : null;
     return TextSpan(
       style: style,
-      children: _markdownSpans(text, style, RaftTokens.of(context)),
+      children: _markdownSpans(
+        text,
+        style,
+        RaftTokens.of(context),
+        revealStrongAt: revealStrongAt,
+      ),
     );
   }
 }
@@ -224,6 +245,7 @@ final _fenceLine = RegExp(r'^\s*(```|~~~)');
 final _headingLine = RegExp(r'^(#{1,6})(\s+)(.*)$');
 final _quoteLine = RegExp(r'^(\s*>+\s?)(.*)$');
 final _listLine = RegExp(r'^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)(.*)$');
+final _complexStrongContent = RegExp(r'[_~\x60\[\]\\<>]');
 final _inline = RegExp(
   r'(`[^`\n]+`)'
   r'|(\*\*[^*\n]+\*\*)'
@@ -236,7 +258,12 @@ final _inline = RegExp(
   r'|((?<![\w&#])#[\w-]+)',
 );
 
-List<InlineSpan> _markdownSpans(String text, TextStyle base, RaftTokens t) {
+List<InlineSpan> _markdownSpans(
+  String text,
+  TextStyle base,
+  RaftTokens t, {
+  required TextSelection? revealStrongAt,
+}) {
   final dim = t.colors['foreground-placeholder']!;
   final link = MessageContentSemantic(t).link;
   final quote = MessageContentSemantic(t).quote;
@@ -250,7 +277,7 @@ List<InlineSpan> _markdownSpans(String text, TextStyle base, RaftTokens t) {
     style: (over ?? base).copyWith(color: dim),
   );
 
-  List<InlineSpan> inline(String s, TextStyle style) {
+  List<InlineSpan> inline(String s, TextStyle style, int sourceOffset) {
     final out = <InlineSpan>[];
     var cursor = 0;
     for (final m in _inline.allMatches(s)) {
@@ -264,15 +291,31 @@ List<InlineSpan> _markdownSpans(String text, TextStyle base, RaftTokens t) {
           ..add(TextSpan(text: g.substring(1, g.length - 1), style: mono))
           ..add(marker('`', style));
       } else if (m[2] != null) {
+        final content = g.substring(2, g.length - 2);
+        final selection = revealStrongAt;
+        // Leave ambiguous syntax readable without a full Markdown parser.
+        final hidden =
+            selection != null &&
+            (!selection.isValid ||
+                selection.start > sourceOffset + m.end ||
+                selection.end < sourceOffset + m.start) &&
+            content.trim() == content &&
+            !_complexStrongContent.hasMatch(content) &&
+            (m.start == 0 || s[m.start - 1] != '*' && s[m.start - 1] != '\\') &&
+            (m.end == s.length || s[m.end] != '*');
+        final delimiter = TextSpan(
+          text: '**',
+          style: style.copyWith(color: hidden ? dim.withAlpha(0) : dim),
+        );
         out
-          ..add(marker('**', style))
+          ..add(delimiter)
           ..add(
             TextSpan(
-              text: g.substring(2, g.length - 2),
+              text: content,
               style: style.copyWith(fontWeight: FontWeight.w700),
             ),
           )
-          ..add(marker('**', style));
+          ..add(delimiter);
       } else if (m[3] != null) {
         out
           ..add(marker('~~', style))
@@ -326,6 +369,7 @@ List<InlineSpan> _markdownSpans(String text, TextStyle base, RaftTokens t) {
 
   final spans = <InlineSpan>[];
   var fenced = false;
+  var lineOffset = 0;
   final lines = text.split('\n');
   for (final (i, line) in lines.indexed) {
     final nl = i == lines.length - 1 ? '' : '\n';
@@ -343,19 +387,24 @@ List<InlineSpan> _markdownSpans(String text, TextStyle base, RaftTokens t) {
       final style = base.copyWith(fontWeight: FontWeight.w700);
       spans
         ..add(marker('${m[1]}${m[2]}', style))
-        ..addAll(inline(m[3]!, style));
+        ..addAll(
+          inline(m[3]!, style, lineOffset + m[1]!.length + m[2]!.length),
+        );
     } else if (_quoteLine.firstMatch(line) case final m?) {
       spans
         ..add(marker(m[1]!))
-        ..addAll(inline(m[2]!, base.copyWith(color: quote)));
+        ..addAll(
+          inline(m[2]!, base.copyWith(color: quote), lineOffset + m[1]!.length),
+        );
     } else if (_listLine.firstMatch(line) case final m?) {
       spans
         ..add(marker(m[1]!, base.copyWith(fontWeight: FontWeight.w700)))
-        ..addAll(inline(m[2]!, base));
+        ..addAll(inline(m[2]!, base, lineOffset + m[1]!.length));
     } else {
-      spans.addAll(inline(line, base));
+      spans.addAll(inline(line, base, lineOffset));
     }
     if (nl.isNotEmpty) spans.add(TextSpan(text: nl, style: base));
+    lineOffset += line.length + nl.length;
   }
   return spans;
 }
