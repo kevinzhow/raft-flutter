@@ -14,6 +14,37 @@ Map<String, dynamic> threadRow(String id, {String seq = '10'}) => {
 };
 
 void main() {
+  test('a task keeps a newer reply and accepts the served waiting state', () {
+    final served = {
+      ...threadRow('thread', seq: '10'),
+      'conversationKind': 'task',
+      'waiting': {'since': '2026-12-10T01:00:00Z', 'via': 'assign'},
+    };
+    final shown = {
+      ...threadRow('thread', seq: '11'),
+      'conversationKind': 'task',
+    };
+    final first = reconcileActivityWindow(
+      incoming: [served],
+      current: [shown],
+      hasMore: false,
+      preserveTail: false,
+      localFrontiers: {'thread:thread': BigInt.from(11)},
+    ).rows.single;
+    expect(first['waiting'], served['waiting']);
+    expect(first['latestActivitySeq'], '11');
+    served.remove('waiting');
+    final next = reconcileActivityWindow(
+      incoming: [served],
+      current: [first],
+      hasMore: false,
+      preserveTail: false,
+      localFrontiers: {'thread:thread': BigInt.from(11)},
+    ).rows.single;
+    expect(next.containsKey('waiting'), isFalse);
+    expect(next['latestActivitySeq'], '11');
+  });
+
   test('item keys follow Source getInboxItemKey', () {
     expect(activityItemKey(channelRow(1)), 'channel:ch1');
     expect(activityItemKey(threadRow('t1')), 'thread:t1');

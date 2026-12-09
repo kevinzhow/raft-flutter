@@ -151,6 +151,7 @@ void main() {
     expect(ActivityRolloutFlags.keys, [
       ActivityRolloutFlags.inboxReadInplaceKey,
       'inbox_row_position_v1',
+      'task_waiting_on_you_v0',
     ]);
     expect(_flag, ActivityRolloutFlags.inboxReadInplaceKey);
     client.pending.single.complete({

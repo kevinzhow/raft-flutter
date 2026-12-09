@@ -1,5 +1,17 @@
 /// A task waits on an assignee while work is open.
 const taskWaitingStatuses = {'todo', 'in_progress', 'in_review'};
+const taskWaitingFlagKey = 'task_waiting_on_you_v0';
+
+Iterable<Map> activityTaskEvents(Map payload) sync* {
+  if (payload['tasks'] case final List values) yield* values.whereType<Map>();
+  if (payload['task'] case final Map task) yield task;
+}
+
+bool taskWaitsOnViewer(Map task, String? viewerId) =>
+    viewerId != null &&
+    taskWaitingStatuses.contains(task['status']) &&
+    task['claimedByType'] == 'user' &&
+    task['claimedById'] == viewerId;
 
 /// The server's handoff receipt on a task conversation's Activity row.
 class TaskWaitingOnYou {

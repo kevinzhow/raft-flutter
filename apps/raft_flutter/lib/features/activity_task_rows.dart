@@ -73,11 +73,7 @@ List<Map<String, dynamic>> applyTaskToActivityRows(
   if (eventServerId is String && eventServerId != serverId) {
     return (rows, acceptedRows);
   }
-  final tasks = [
-    if (payload['tasks'] case final List values) ...values.whereType<Map>(),
-    if (payload['task'] case final Map task) task,
-  ];
-  for (final task in tasks) {
+  for (final task in activityTaskEvents(payload)) {
     rows = applyTaskToActivityRows(rows, task, viewerId: viewerId);
     acceptedRows = applyTaskToActivityRows(
       acceptedRows,

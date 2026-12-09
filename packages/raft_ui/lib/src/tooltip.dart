@@ -256,9 +256,13 @@ class _RaftTooltipState extends State<RaftTooltip>
   @override
   void didUpdateWidget(RaftTooltip old) {
     super.didUpdateWidget(old);
-    if (!allowed) {
+    if (!allowed || old.openOnLongPress && !widget.openOnLongPress) {
       hovered = false;
-      _hide(immediate: true);
+      // The portal is owned by the overlay and cannot be hidden in build.
+      final ticket = ++epoch;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ticket == epoch) _hide(immediate: true);
+      });
     }
     if (!widget.keyboardFocused) {
       focusBlocked = false;

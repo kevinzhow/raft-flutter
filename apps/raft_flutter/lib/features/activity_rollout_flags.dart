@@ -1,5 +1,6 @@
 import '../data/inbox_in_place_unread.dart'
     show inboxReadInplaceFlagKey, inboxRowPositionFlagKey;
+import '../data/task_waiting_on_you.dart' show taskWaitingFlagKey;
 import '../data/workspace_controller.dart';
 import 'server_rollout_flags.dart';
 
@@ -34,7 +35,11 @@ class ActivityRolloutFlags extends ServerRolloutFlags {
   static ActivityRolloutFlags? peek(WorkspaceController w) => _owners[w];
 
   static const inboxReadInplaceKey = inboxReadInplaceFlagKey;
-  static const keys = [inboxReadInplaceKey, inboxRowPositionFlagKey];
+  static const keys = [
+    inboxReadInplaceKey,
+    inboxRowPositionFlagKey,
+    taskWaitingFlagKey,
+  ];
 
   @override
   void onAccepted(Map<String, bool> accepted, {required bool changed}) {
