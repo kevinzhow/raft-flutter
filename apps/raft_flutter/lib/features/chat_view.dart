@@ -1615,6 +1615,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
+  Map<String, dynamic> get externalFreezeChannel =>
+      (widget.thread ? _messages.threadSourceChannel : w.channel)?.json ??
+      const {};
+
   bool get canReact =>
       presentationActive &&
       !w.client.restoredOffline &&
@@ -1622,6 +1626,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       !w.conversationPaused &&
       w.channel?.archived != true &&
       w.channel?.json['readOnlyReason'] == null &&
+      !externalFreezeActive(externalFreezeChannel, sourceTimeNow()) &&
       // A read-only task discussion (a historical joint task) takes no
       // reactions either (Web AuthenticatedThreadPanel `canReactToThread`).
       taskDiscussionComposer(widget.threadParentSlot) == null &&
@@ -3167,10 +3172,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     return RaftSelectionShortcutScope(
       onQuote: composerHandle.quoteSelection,
       child: ExternalFreezeBoundary(
-        deadline: externalFreezeDeadline(
-          (widget.thread ? _messages.threadSourceChannel : w.channel)?.json ??
-              const {},
-        ),
+        deadline: externalFreezeDeadline(externalFreezeChannel),
         builder: buildLiveView,
       ),
     );

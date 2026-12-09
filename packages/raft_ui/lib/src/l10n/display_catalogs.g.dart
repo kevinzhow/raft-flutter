@@ -6783,6 +6783,7 @@ const displayVariants = <(String, String), List<String?>>{
 const displayKeyed = <(String, String), List<String?>>{
   ("Account", "settings.tabs.account"): ["Cuenta", "Conta", "Аккаунт", "계정", "アカウント", "帳號"],
   ("All", "agentContextView.filter.all"): ["Todo", "Tudo", "Все", "전체", "すべて", "全部"],
+  ("Ask an owner to upgrade", "planBilling.upgrade.askOwner"): ["Pedir a un propietario que mejore", "Pedir upgrade a um proprietário", "Попросить владельца перейти на Pro", "소유자에게 업그레이드 요청", "オーナーにアップグレードを依頼", "請擁有者升級"],
   ("Back", "agentContextView.back"): ["Volver", "Voltar", "Назад", "뒤로", "戻る", "返回"],
   ("Card buttons", "apps.detail.inRaft.cards.title"): ["Botones en las tarjetas", "Botões nos cartões", "Кнопки на карточках", "카드 위의 버튼", "カード上のボタン", "卡片上的按鈕"],
   ("Clear search", "agentContextView.search.clear"): ["Borrar búsqueda", "Limpar pesquisa", "Очистить поиск", "검색어 지우기", "検索をクリア", "清除搜尋"],

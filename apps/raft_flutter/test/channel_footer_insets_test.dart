@@ -52,6 +52,17 @@ void main() {
     final warning = find.byKey(const ValueKey('external-freeze-notice-banner'));
     expect(warning, findsOneWidget);
     expect(find.byType(RaftComposer), findsOneWidget);
+    final banner = t.getRect(
+      find.descendant(of: warning, matching: find.byType(RaftBanner)),
+    );
+    final composer = t.getRect(
+      find.byKey(const ValueKey('composer-shell-slot')),
+    );
+    expect(banner.left, composer.left);
+    expect(banner.right, composer.right);
+    final rows = find.byType(RaftMessageTile);
+    expect(rows, findsWidgets);
+    expect(t.widget<RaftMessageTile>(rows.first).onReactionAdd, isNotNull);
     await t.tap(
       find.descendant(of: warning, matching: find.text('Upgrade to Pro')),
     );
@@ -65,6 +76,43 @@ void main() {
     expect(warning, findsNothing);
     expect(find.byType(RaftChannelBannerFooter), findsOneWidget);
     expect(find.byType(RaftComposer), findsNothing);
+    expect(t.widget<RaftMessageTile>(rows.first).onReactionAdd, isNull);
+    expect(t.widget<RaftMessageTile>(rows.first).onTouchDoubleTap, isNull);
+  });
+
+  testWidgets('thread reactions stop at the parent channel freeze', (t) async {
+    final oldClock = sourceTimeNow;
+    addTearDown(() => sourceTimeNow = oldClock);
+    sourceTimeNow = t.binding.clock.now;
+    final deadline = sourceTimeNow().add(const Duration(seconds: 10));
+    await FooterInsetFixture.mount(
+      t,
+      size: const Size(390, 844),
+      platform: TargetPlatform.android,
+      inset: 32,
+      pack: raftThemePackId,
+      dark: true,
+      state: FooterState.externalFrozen,
+      thread: true,
+      workspace: false,
+      freezeAt: deadline.toUtc().toIso8601String(),
+    );
+    final rows = find.byType(RaftMessageTile);
+    expect(rows, findsWidgets);
+    expect(
+      t
+          .widgetList<RaftMessageTile>(rows)
+          .any((row) => row.onReactionAdd != null),
+      isTrue,
+    );
+    await t.pump(const Duration(seconds: 10));
+    await t.pumpAndSettle();
+    expect(find.byType(RaftChannelBannerFooter), findsOneWidget);
+    expect(rows, findsWidgets);
+    for (final row in t.widgetList<RaftMessageTile>(rows)) {
+      expect(row.onReactionAdd, isNull);
+      expect(row.onTouchDoubleTap, isNull);
+    }
   });
 
   for (final (pack, dark) in raftThemeMatrix(
