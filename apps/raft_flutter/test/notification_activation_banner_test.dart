@@ -277,6 +277,15 @@ void main() {
             (
               {'joined': true, 'type': 'joint', 'jointBillingLocked': true},
               false,
+              true,
+            ),
+            (
+              {
+                'joined': true,
+                'type': 'joint',
+                'externalFreezeAt': '2020-01-01T00:00:00Z',
+              },
+              false,
               false,
             ),
           ]) {

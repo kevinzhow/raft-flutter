@@ -51,11 +51,12 @@ class RaftChannelFreezeNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
+    final inline = t.size('space.composerHostInline', fallback: 12);
     return ColoredBox(
       key: const ValueKey('external-freeze-notice-banner'),
       color: t.colors['layer-canvas'] ?? t.panel,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        padding: EdgeInsets.fromLTRB(inline, RaftSpace.x2, inline, 0),
         child: RaftBanner(
           description: message,
           action: RaftTextLink(

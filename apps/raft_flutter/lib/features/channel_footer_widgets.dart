@@ -130,7 +130,13 @@ class _ExternalFreezeBoundaryState extends State<ExternalFreezeBoundary> {
     _timer?.cancel();
     final remaining = widget.deadline?.difference(sourceTimeNow());
     if (remaining != null && remaining > Duration.zero) {
-      _timer = Timer(remaining, () => setState(() {}));
+      _timer = Timer(remaining, () {
+        if (widget.deadline?.isAfter(sourceTimeNow()) == true) {
+          _schedule();
+        } else {
+          setState(() {});
+        }
+      });
     }
   }
 
@@ -153,7 +159,11 @@ Widget? externalFreezeNotice(
   VoidCallback? onViewBilling,
 ) {
   final channel = w.channel;
-  if (channel == null || channel.archived) return null;
+  if (channel == null ||
+      channel.archived ||
+      isGuest(w) && guestDisallowedChannel(channel)) {
+    return null;
+  }
   final deadline = externalFreezeDeadline(channel.json);
   if (deadline == null || !deadline.isAfter(now)) return null;
   final plan = w.server?.string('plan') ?? '';
@@ -162,7 +172,7 @@ Widget? externalFreezeNotice(
       ? 'View billing'
       : w.server?.string('role') == 'owner'
       ? 'Upgrade to Pro'
-      : 'Ask owner';
+      : _askOwnerToUpgrade(context);
   return RaftChannelFreezeNotice(
     message: raftFormat(
       context,
@@ -175,11 +185,17 @@ Widget? externalFreezeNotice(
         : () => openWebBillingOrToast(
             context,
             w,
-            gate: WebBillingGate.externalChannelFrozen,
-            freezeAt: deadline,
+            gate: paid ? null : WebBillingGate.externalChannelFrozen,
+            freezeAt: paid ? null : deadline,
           ),
   );
 }
+
+String _askOwnerToUpgrade(BuildContext context) => raftTextKeyed(
+  context,
+  'Ask an owner to upgrade',
+  'planBilling.upgrade.askOwner',
+);
 
 Widget _externalFrozenFooter(BuildContext context, WorkspaceController w) {
   final role = w.server?.string('role');
@@ -199,7 +215,7 @@ Widget _externalFrozenFooter(BuildContext context, WorkspaceController w) {
   return RaftChannelBannerFooter(
     message: '$title\n$body',
     linkLabel: free
-        ? (role == 'owner' ? 'Upgrade to Pro' : 'Ask owner')
+        ? (role == 'owner' ? 'Upgrade to Pro' : _askOwnerToUpgrade(context))
         : 'View billing',
     onLink: () => openWebBillingOrToast(
       context,
