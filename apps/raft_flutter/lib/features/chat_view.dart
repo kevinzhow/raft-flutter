@@ -2518,19 +2518,18 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       quoteActionActive &&
       canQuoteSource(w, message, thread: widget.thread);
 
+  bool get plainSelectionQuotes =>
+      !usesStructuredQuotes && canAuthorPlainSelection(w, widget.thread);
+
   ValueChanged<String> quoteSelectedText(RaftMessage message) {
     Object scope() =>
         quoteScope(w, bindingRevision, timelineGeneration, widget.thread);
     final owner = scope();
     return (selected) {
       if (!mounted || !quoteActionActive || scope() != owner) return;
-      final structured = usesStructuredQuotes;
-      if (!structured && blocksPlainQuote(w, widget.thread)) return;
-      if (!structured || raftQuoteShortId(message.id) == null) {
+      if (plainSelectionQuotes) {
         composerHandle.quoteSelection(selected);
-        return;
-      }
-      if (canQuoteMessage(message) &&
+      } else if (canQuoteMessage(message) &&
           (!widget.thread || currentThreadQuoteSource(w, rows, message))) {
         composerHandle.quoteMessage(RaftQuoteReference(message.id, selected));
       }
@@ -2603,7 +2602,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       content: inlineQuoteFallbackMarkdown(
         translation.translatedContent ?? m.content,
       ),
-      body: usesStructuredQuotes
+      body: canQuoteMessage(m) || quoteActionActive && plainSelectionQuotes
           ? RaftSelectionShortcutScope(
               onQuote: quoteSelectedText(m),
               child: body,
@@ -2780,6 +2779,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     ),
     composerDirectory.rosterRevision,
     selection.active,
+    quoteActionActive,
+    usesStructuredQuotes,
+    plainSelectionQuotes,
+    widget.thread ? w.threadChannelId : null,
   );
 
   int? windowIndexOf(String id) =>
@@ -3173,14 +3176,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   @override
   Widget buildLive(BuildContext context) {
     bindAgentCollapse(this, w, scope);
-    return RaftSelectionShortcutScope(
-      onQuote: composerHandle.quoteSelection,
-      child: ExternalFreezeBoundary(
-        deadline: externalFreezeDeadline(externalFreezeChannel),
-        builder: (context) => ListenableBuilder(
-          listenable: w.channelConversionChanges,
-          builder: (context, _) => buildLiveView(context),
-        ),
+    return ExternalFreezeBoundary(
+      deadline: externalFreezeDeadline(externalFreezeChannel),
+      builder: (context) => ListenableBuilder(
+        listenable: w.channelConversionChanges,
+        builder: (context, _) => buildLiveView(context),
       ),
     );
   }
@@ -3408,6 +3408,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                       ),
                       composerDirectory,
                       presentationActive,
+                      (usesStructuredQuotes, thread ? w.threadChannelId : null),
                       (alsoCreateTask, composerHint, onlyOne, manyBody),
                     ),
               builder: (context) => RaftComposer(
