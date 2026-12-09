@@ -7,6 +7,8 @@ import '../data/external_invite_api.dart';
 import '../data/user_error.dart';
 
 final _slugCharacter = RegExp('[^a-z0-9-]');
+final _nameSlugSeparator = RegExp('[^a-z0-9]+');
+final _slugEdges = RegExp(r'^-+|-+$');
 final _validSlug = RegExp(r'^[a-z][a-z0-9-]*$');
 
 class ChannelMemberConnectNewServer extends StatefulWidget {
@@ -143,7 +145,6 @@ class _ChannelMemberConnectNewServerState
         actions: Wrap(
           spacing: RaftSpace.x2,
           children: [
-            if (RaftFormFrame.sheetOf(context)) RaftAuthNote(description),
             RaftButton(
               label: raftText(context, 'Back'),
               tone: RaftButtonRecipeVariant.ghost,
@@ -160,6 +161,7 @@ class _ChannelMemberConnectNewServerState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: RaftSpace.x2,
           children: [
+            if (RaftFormFrame.sheetOf(context)) RaftAuthNote(description),
             if (_createdName case final name?)
               RaftAuthNote(
                 raftFormat(context, 'Your new server {target} was created.', {
@@ -178,7 +180,12 @@ class _ChannelMemberConnectNewServerState
                 semanticLabel: raftText(context, 'Server name'),
                 onChanged: (value) => setState(() {
                   _nameIssue.clear();
-                  if (!_slugTouched) _slug.text = _toSlug(value);
+                  if (!_slugTouched) {
+                    _slug.text = value
+                        .toLowerCase()
+                        .replaceAll(_nameSlugSeparator, '-')
+                        .replaceAll(_slugEdges, '');
+                  }
                 }),
               ),
             ),

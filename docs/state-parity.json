@@ -52834,6 +52834,12 @@
         "owner": "WP-EXT",
         "reason": "Composes existing Raft controls for external-channel actions."
       },
+      "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#method:_JointConnectDialogState._buildDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "dialog", "checkbox", "banner"],
+        "owner": "WP-EXT",
+        "reason": "Composes existing Raft controls for external-channel actions."
+      },
       "apps/raft_flutter/lib/features/channel_members.dart#local-function:CLASS:_ChannelMembersState/METHOD:build/FUNCTION:externalRow": {
         "role": "entry_composition",
         "familyRefs": [],
