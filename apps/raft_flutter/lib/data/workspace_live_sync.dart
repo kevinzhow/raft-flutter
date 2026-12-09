@@ -90,7 +90,9 @@ class WorkspaceLiveSync {
         _onConnected(s, scope);
       case 'channel:joined':
         if (event.payload case {'channelId': final String id}
-            when s.channel?.id == id && s.channel?.loungeAgentId != null) {
+            when s.section == 'chat' &&
+                s.channel?.id == id &&
+                s.channel?.loungeAgentId != null) {
           // The on-demand room may have missed messages after history loaded.
           unawaited(s.messages.syncVisibleScopes());
         }
