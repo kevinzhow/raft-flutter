@@ -2,10 +2,89 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/channel_members.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 import 'support/joint_channel_fixture.dart' show fixture, host;
 
 void main() {
+  testWidgets(
+    'removing the local side explains the remaining joint membership',
+    (t) async {
+      final (w, api) = (await t.runAsync(() => fixture()))!;
+      addTearDown(w.dispose);
+      addTearDown(w.client.dispose);
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final channel = RaftChannel({
+        'id': 'c1',
+        'name': 'partners',
+        'type': 'joint',
+        'serverId': 's1',
+        'channelCapabilities': {'removeChannelMembers': true},
+      });
+      w.channels = [channel];
+      var removedLocally = false;
+      api.routes['GET /channels/c1/members'] = (_) => {
+        'humans': [
+          {
+            'userId': 'bob',
+            'name': 'bob',
+            'displayName': 'Bob',
+            'serverId': removedLocally ? 's2' : 's1',
+          },
+        ],
+        'agents': [],
+      };
+      api.routes['DELETE /channels/c1/members/user/bob'] = (_) {
+        removedLocally = true;
+        return {
+          'stillInChannel': {
+            'through': [
+              {'id': 's2', 'name': 'North'},
+              {'id': 's3', 'name': 'West'},
+            ],
+            'text': 'Server fallback',
+          },
+        };
+      };
+      final toast = RaftToastController();
+      addTearDown(toast.dispose);
+      await t.pumpWidget(
+        host(
+          RaftToastHost(
+            controller: toast,
+            child: ChannelMembers(controller: w, channel: channel, page: true),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      const removeKey = ValueKey('member-page-row-human-bob-remove');
+      await t.tap(find.byKey(removeKey));
+      await t.pumpAndSettle();
+      final dialog = find.byKey(const ValueKey('channel-member-remove-dialog'));
+      await t.tap(
+        find.descendant(of: dialog, matching: find.text('Remove member')).last,
+      );
+      await t.pumpAndSettle();
+      expect(removedLocally, isTrue);
+      expect(find.text('Bob'), findsOneWidget);
+      expect(find.byKey(removeKey), findsNothing);
+      await t.pump(const Duration(seconds: 6));
+      final title = toast.title;
+      final tone = toast.tone;
+      await t.pump(const Duration(seconds: 2));
+      final expired = toast.title == null;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(
+        title,
+        'Bob is still in the channel through North and West. Only your server’s side of their membership was removed.',
+      );
+      expect(tone, RaftToastRecipeTone.info);
+      expect(expired, isTrue);
+    },
+  );
+
   testWidgets(
     'a rejected add marks the choices and a corrected retry clears it',
     (t) async {
