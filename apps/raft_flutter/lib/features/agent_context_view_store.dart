@@ -38,7 +38,11 @@ Future<String> _readRawContextStream(
   String path, {
   UploadCancellation? cancellation,
 }) async {
-  final body = await w.client.getStream(path, cancellation: cancellation);
+  final body = await w.client.getStream(
+    path,
+    cancellation: cancellation,
+    receiveTimeout: const Duration(seconds: 65),
+  );
   if (body.statusCode != 200) {
     await body.stream.drain<void>();
     throw RaftApiException.response(
@@ -61,7 +65,12 @@ final class _StatusCacheRecord {
   final bool pending;
 }
 
-typedef _WorkspaceScope = ({int generation, String? userId, String? serverId});
+typedef _WorkspaceScope = ({
+  int generation,
+  String? userId,
+  String? serverId,
+  String? role,
+});
 
 /// Session-scoped reactive store for Agent Context View.
 ///
@@ -477,8 +486,7 @@ class AgentContextViewStore extends ChangeNotifier {
       final ownIndex = records.indexWhere(
         (row) => !row.isAgentViewer && row.viewer?.id == viewerId,
       );
-      if (ownIndex >= 0 &&
-          records[ownIndex].outcome == AgentContextViewOutcome.cancelled) {
+      if (ownIndex >= 0 && records[ownIndex].outcome != own.seen) {
         final row = records[ownIndex];
         final copy = List<AgentContextViewRecord>.of(records);
         copy[ownIndex] = AgentContextViewRecord(
@@ -502,6 +510,7 @@ class AgentContextViewStore extends ChangeNotifier {
     generation: w.client.generation,
     userId: w.client.user?.id,
     serverId: w.server?.id,
+    role: w.server?.string('role'),
   );
 
   void _workspaceChanged() {

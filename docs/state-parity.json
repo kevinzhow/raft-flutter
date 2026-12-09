@@ -6528,6 +6528,62 @@
           "gapKind": "case-missing"
         }
       ]
+    },
+    {
+      "id": "agent.context-view",
+      "title": "Agent Context View",
+      "webEntry": "packages/web/src/components/agentContextView/AgentContextViewPanel.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/agent_context_view_host.dart",
+      "states": [
+        {
+          "state": "loading",
+          "variant": "fetching status or message context",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "Both Web and Flutter show the loading skeleton while agent status or message context is in flight (test/agent_context_view_integration_test.dart); none of the 6 official Web v1.45 agent-context-view parity cases captures the loading skeleton."
+        },
+        {
+          "state": "empty",
+          "variant": "empty message list or search with no matches",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "Both Web and Flutter render the empty state inside the context message list when no turns exist or no turns match the filter/search (packages/raft_ui agent_context_view tests); no official Web v1.45 parity case captures an empty context."
+        },
+        {
+          "state": "error",
+          "variant": "unavailable and failure banners (newer_session_format, offline, expired, read_failed, etc.)",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [
+            "components.agent-context-view.newer-session-format"
+          ],
+          "status": "covered",
+          "caseValidity": "react-checked"
+        },
+        {
+          "state": "partial",
+          "variant": "count_matched, unverified, missing trigger, and desktop/phone populated views",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [
+            "components.agent-context-view.count-matched",
+            "components.agent-context-view.verified",
+            "components.agent-context-view.messages",
+            "components.agent-context-view.messages.dark",
+            "components.agent-context-view.messages.phone"
+          ],
+          "status": "covered",
+          "caseValidity": "react-checked"
+        }
+      ]
     }
   ],
   "navigationCoverage": {
@@ -58437,6 +58493,18 @@
         "owner": "W45-15-15",
         "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
       },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#class:AgentContextViewPhoneOverlay": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View phone root overlay declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:AgentContextViewPhoneOverlay.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-15",
+        "reason": "Web v1.45 Agent Context View phone root overlay declaration composed from canonical raft_ui primitives."
+      },
       "apps/raft_flutter/lib/features/agent_context_view_host.dart#class:_AgentContextViewHostState": {
         "role": "unresolved",
         "familyRefs": [],
@@ -63913,6 +63981,17 @@
         "declarationRefs": [
           "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState._openUrl"
         ]
+      },
+      "screen:agent.context-view": {
+        "owner": "W45-15-15",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "agent.context-view",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/agent_context_view_host.dart#class:AgentContextViewHost",
+          "apps/raft_flutter/lib/features/agent_context_view_host.dart#class:AgentContextViewPhoneOverlay"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Desktop mounts AgentContextViewHost as ChannelSideSection.context in ChannelSideArea; phone mounts AgentContextViewPhoneOverlay above WorkspaceTaskHost covering headers, threads, side cards, and navigation."
       }
     },
     "requirements": {

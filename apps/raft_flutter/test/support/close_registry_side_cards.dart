@@ -43,12 +43,12 @@ const sideCardSurfaces = <CloseSurface>[
   CloseSurface(
     'agent-context-view',
     kind: SurfaceKind.panel,
-    web: 'components/agentContextView/AgentContextViewPanel.tsx: desktop ChannelSideCard Close and Escape; phone overlay page Back, Escape and system back',
+    web: 'components/agentContextView/AgentContextViewPanel.tsx: desktop ChannelSideCard Close X (no closeOnEscape); phone overlay Radix Dialog Back, Escape and system back',
     phone: {Affordance.back, Affordance.esc, Affordance.systemBack},
     // A medium window covers the conversation with the card on top: its head
-    // draws Back in place of the desktop X.
-    fold: {Affordance.back, Affordance.esc, Affordance.systemBack},
-    desktop: {Affordance.x, Affordance.esc},
+    // draws Back in place of the desktop X (no Escape, matching ChannelSideCard).
+    fold: {Affordance.back, Affordance.systemBack},
+    desktop: {Affordance.x},
     files: [
       'lib/features/agent_context_view_host.dart',
       '../../packages/raft_ui/lib/src/agent_context_view/agent_context_view_body.dart',

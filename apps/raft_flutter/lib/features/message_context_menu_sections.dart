@@ -255,7 +255,9 @@ class _ViewContextMenuProbeState extends State<_ViewContextMenuProbe> {
             key: const ValueKey('message-menu-view-context-retry'),
             label: raftText(context, 'Retry view context'),
             hint: raftText(context, "Couldn't check"),
-            icon: raftMessageMenuIcon(RaftGlyph.refreshCw),
+            icon: retrying
+                ? const Center(child: RaftSpinner(size: 14))
+                : raftMessageMenuIcon(RaftGlyph.refreshCw),
             onPressed: retrying
                 ? null
                 : () =>

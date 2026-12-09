@@ -14,6 +14,7 @@ import '../data/message_task_cache.dart';
 import '../data/phone_stack.dart' show taskSlotRemoval;
 import '../data/source_task_bucket.dart';
 import '../platform/system_bars.dart';
+import 'agent_context_view_host.dart';
 import 'chat_view.dart' show ChatTaskOpener;
 import 'route_transition_gate.dart';
 import 'task_content_slot.dart';
@@ -367,6 +368,7 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
                 ),
               ),
             ),
+          AgentContextViewPhoneOverlay(controller: w),
         ],
       );
     }

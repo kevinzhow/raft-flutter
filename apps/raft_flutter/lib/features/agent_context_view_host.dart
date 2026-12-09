@@ -15,7 +15,56 @@ import '../data/workspace_entity_directory.dart';
 import 'agent_context_view_store.dart';
 import 'agent_runtime_labels.dart';
 import 'management_support.dart' show managementLaunch;
+import 'mobile_route_gate.dart';
 import 'sender_avatar_projection.dart';
+
+/// Full-viewport root phone overlay for Agent Context View, mounted at the top
+/// of [WorkspaceTaskHost] so it covers `mobilePageHeader`, phone threads,
+/// `ChannelSideArea` overlays (`Tasks`/`Files`), and bottom navigation
+/// (matching Web v1.45 `AgentContextViewPhonePage` Radix `<Dialog>`).
+class AgentContextViewPhoneOverlay extends StatelessWidget {
+  const AgentContextViewPhoneOverlay({super.key, required this.controller});
+
+  final WorkspaceController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final currentRoute = ModalRoute.isCurrentOf(context) ?? true;
+    final store = AgentContextViewStore.of(controller);
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        if (!RaftAdaptiveWorkspace.compactOf(context) ||
+            !currentRoute ||
+            MobileRouteGate.coveredReader(context)() ||
+            store.open == null) {
+          return const SizedBox.shrink();
+        }
+        final t = RaftTokens.of(context);
+        return Positioned.fill(
+          key: const ValueKey('agent-context-view-phone-overlay'),
+          child: BlockSemantics(
+            child: RaftStatusBarHost.overlay(
+              child: ColoredBox(
+                color: t.ui.layerCanvas,
+                child: SafeArea(
+                  child: RaftBackDismiss(
+                    onDismiss: store.close,
+                    child: AgentContextViewHost(
+                      controller: controller,
+                      compact: true,
+                      onBack: store.close,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 
 /// Host for [RaftAgentContextViewBody], mounted either in the desktop side
 /// column (`ChannelSideSection.context`) or as a full-screen phone overlay
@@ -405,6 +454,51 @@ class _AgentContextViewHostState extends State<AgentContextViewHost> {
                 formatter: formatter,
               );
 
+        final body = FocusScope(
+          node: _scope,
+          child: Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: raftText(context, 'Context'),
+            child: ColoredBox(
+              key: ValueKey(
+                widget.compact
+                    ? 'agent-context-view-page'
+                    : 'agent-context-view-section',
+              ),
+              color: t.colors['layer-canvas']!,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  Expanded(
+                    child: RaftAgentContextViewBody(
+                      key: ValueKey(open.key),
+                      view: open,
+                      statusEntry: statusEntry,
+                      answer: answer,
+                      viewedBy: viewedBy,
+                      currentUserId: w.client.user?.id,
+                      runtimeDisplayName: runtimeDisplayNameOf,
+                      buildAvatar: _buildAvatar,
+                      formatMessageTime: formatter.messageTime,
+                      formatMediumDateTime: formatter.mediumDateTime,
+                      formatCompactDate: formatter.compactDate,
+                      formatShortDateTime: formatter.shortDateTime,
+                      onRetry: () => unawaited(_store.retry()),
+                      onOpenComputer: canOpenComputer
+                          ? () => _openComputer(computerId)
+                          : null,
+                      onCopyText: _copyText,
+                      onOpenUrl: (url) => _openUrl(context, url),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        if (!widget.compact) return body;
         return Actions(
           actions: {
             DismissIntent: CallbackAction<DismissIntent>(
@@ -414,50 +508,7 @@ class _AgentContextViewHostState extends State<AgentContextViewHost> {
               },
             ),
           },
-          child: FocusScope(
-            node: _scope,
-            child: Semantics(
-              container: true,
-              explicitChildNodes: true,
-              label: raftText(context, 'Context'),
-              child: ColoredBox(
-                key: ValueKey(
-                  widget.compact
-                      ? 'agent-context-view-page'
-                      : 'agent-context-view-section',
-                ),
-                color: t.colors['layer-canvas']!,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    header,
-                    Expanded(
-                      child: RaftAgentContextViewBody(
-                        key: ValueKey(open.key),
-                        view: open,
-                        statusEntry: statusEntry,
-                        answer: answer,
-                        viewedBy: viewedBy,
-                        currentUserId: w.client.user?.id,
-                        runtimeDisplayName: runtimeDisplayNameOf,
-                        buildAvatar: _buildAvatar,
-                        formatMessageTime: formatter.messageTime,
-                        formatMediumDateTime: formatter.mediumDateTime,
-                        formatCompactDate: formatter.compactDate,
-                        formatShortDateTime: formatter.shortDateTime,
-                        onRetry: () => unawaited(_store.retry()),
-                        onOpenComputer: canOpenComputer
-                            ? () => _openComputer(computerId)
-                            : null,
-                        onCopyText: _copyText,
-                        onOpenUrl: (url) => _openUrl(context, url),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          child: body,
         );
       },
     );

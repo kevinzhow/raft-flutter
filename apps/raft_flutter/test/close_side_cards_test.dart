@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/raft_location.dart';
+import 'package:raft_flutter/features/agent_context_view_store.dart';
 import 'package:raft_flutter/features/channel_details_host.dart';
 import 'package:raft_flutter/features/channel_side_area.dart';
 import 'package:raft_flutter/features/channel_side_cards.dart';
@@ -134,6 +137,81 @@ void main() {
       return SurfaceProbe(
         isOpen: () => move.evaluate().isNotEmpty,
         scrim: Offset(size.width * .4, size.height * .8),
+      );
+    },
+    'agent-context-view': (t, size) async {
+      await t.pumpWidget(const SizedBox.shrink());
+      final (w, api) = await mountWorkspace(
+        t,
+        size,
+        platform: closePlatform(size),
+      );
+      api.routes['GET /agents/a1/context-view/status'] = (_) => {
+        'state': 'available',
+        'runtime': 'claude',
+        'computer': {'id': 'comp-1', 'name': 'K8-Plus'},
+        'computerOwner': {'id': 'u2', 'name': 'Dana'},
+        'retainedSince': '2026-11-01T00:00:00Z',
+        'retentionDays': 30,
+      };
+      api.routes['GET /agents/a1/messages/ma/context'] = (_) => {
+        'ok': true,
+        'context': {
+          'runtime': 'claude',
+          'model': 'claude-sonnet-4-6',
+          'sessionId': 'sess-1',
+          'requestAt': '2026-12-09T07:00:00Z',
+          'messageId': 'ma',
+          'tokens': {'input': 100, 'total': 100},
+          'system': [
+            {'text': 'You are Cindy.'},
+          ],
+          'tools': [],
+          'messages': [
+            {
+              'role': 'user',
+              'parts': [
+                {'kind': 'text', 'text': 'Hello'},
+              ],
+            },
+          ],
+          'compaction': {'happened': false},
+          'redactions': <String, dynamic>{},
+          'source': {
+            'kind': 'native',
+            'format': 'claude_jsonl',
+            'version': '1',
+          },
+          'verification': 'verified',
+        },
+      };
+      api.routes['GET /agents/a1/context-views'] = (_) => {'views': []};
+      unawaited(
+        AgentContextViewStore.of(w).openFor(
+          const OpenAgentContextView(
+            agentId: 'a1',
+            messageId: 'ma',
+            agentName: 'Cindy',
+            agentAvatarUrl: null,
+            content: 'Hello from Cindy',
+            createdAt: '2026-12-09T07:00:00Z',
+            conversationId: 'c1',
+            hostChannelId: 'c1',
+            channelLabel: 'general',
+          ),
+        ),
+      );
+      await frames(t, 25);
+      final phone = size.width < 768;
+      final root = find.byKey(
+        ValueKey(
+          phone ? 'agent-context-view-page' : 'agent-context-view-section',
+        ),
+      );
+      return SurfaceProbe(
+        isOpen: () => root.evaluate().isNotEmpty,
+        x: find.byKey(const ValueKey('agent-context-view-close')),
+        back: find.byKey(const ValueKey('agent-context-view-back')),
       );
     },
   });
