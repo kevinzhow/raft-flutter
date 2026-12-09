@@ -446,6 +446,9 @@ class RaftToastHandle {
 /// UI-owned transient feedback. No payload persistence or app/API dependency.
 /// A new notice replaces this owner's old notice and restarts its timeout.
 class RaftToastController extends ChangeNotifier {
+  /// Web's reading time for actions, errors and explicit long notices.
+  static const actionTimeout = Duration(seconds: 8);
+
   /// Web toast `timeout: 0` (the desktop download toasts): the notice stays
   /// until it is closed, replaced or its handle dismisses it.
   static const untilClosed = Duration(days: 1);
@@ -563,7 +566,7 @@ class RaftToastController extends ChangeNotifier {
     _remaining =
         duration ??
         (actionLabel != null || tone == RaftToastRecipeTone.error
-            ? const Duration(seconds: 8)
+            ? actionTimeout
             : const Duration(seconds: 5));
     if (!_paused) _start();
     notifyListeners();

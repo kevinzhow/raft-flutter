@@ -13580,6 +13580,12 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/channel_member_removal_notice.dart#function:showChannelMemberRemovalNotice": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "The existing channel-members confirmation uses the shared toast to explain a successful removal that left membership through another server."
+      },
       "apps/raft_flutter/lib/features/channel_form_fields.dart#class:ChannelCandidateAvatar": {
         "role": "unresolved",
         "familyRefs": [],
@@ -63538,6 +63544,15 @@
         ],
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
+      },
+      "surface:apps/raft_flutter/lib/features/channel_member_removal_notice.dart#function:showChannelMemberRemovalNotice": {
+        "owner": "design-system alignment",
+        "kind": "surface_factory",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/channel_member_removal_notice.dart#function:showChannelMemberRemovalNotice"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "The successful channel-member DELETE may return remaining servers. The members view shows their names through the shared toast host."
       },
       "surface:apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState._completeExternal": {
         "owner": "WP-SIDEBAR",

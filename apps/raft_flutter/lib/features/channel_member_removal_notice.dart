@@ -39,7 +39,7 @@ void showChannelMemberRemovalNotice(
     RaftToastHost.maybeOf(context)?.show(
       title,
       tone: RaftToastRecipeTone.info,
-      duration: const Duration(seconds: 8),
+      duration: RaftToastController.actionTimeout,
       dismissible: true,
     );
   }
