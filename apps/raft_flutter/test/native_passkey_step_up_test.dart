@@ -19,6 +19,7 @@ final _code = 'c' * 43;
 class _Client extends SecondFactorServerClient {
   late Completer<Map<String, Object?>> completed;
   String webOrigin = 'https://fixture.invalid';
+  RaftApiException? startFailure;
   bool verified = false;
 
   @override
@@ -48,6 +49,7 @@ class _Client extends SecondFactorServerClient {
           },
         );
       case _start:
+        if (startFailure case final failure?) throw failure;
         return {
           'requestId': _requestId,
           'stepUpUrl': '$webOrigin/login/app/verify?request=$_requestId',
@@ -210,6 +212,34 @@ void main() {
     expect(client.to(_revoke), hasLength(1));
     await t.tap(find.text('Cancel'));
     await t.pumpAndSettle();
+  }, variant: android);
+
+  testWidgets('browser refusal leaves space around its available actions', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 844);
+    addTearDown(t.view.reset);
+    client.startFailure = secondFactorRefusal(403, 'session_family_required');
+
+    await start(t);
+
+    final banner = t.getRect(find.byType(RaftBanner));
+    final retry = t.getRect(
+      find.byKey(const ValueKey('step-up-use-earlier-passkey')),
+    );
+    final signIn = t.getRect(
+      find.byKey(const ValueKey('step-up-sign-in-again')),
+    );
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
+    await t.pumpWidget(const SizedBox());
+    expect(retry.top - banner.bottom, RaftSpace.x3);
+    expect(signIn.top - retry.bottom, RaftSpace.x3);
+    expect(opened, isEmpty);
+    expect(client.to(_complete), isEmpty);
+    expect(client.to(_revoke), hasLength(1));
+    expect(outcome, isA<SecondFactorStepUpCancelled>());
   }, variant: android);
 
   testWidgets('an account selection change retires a browser return', (
