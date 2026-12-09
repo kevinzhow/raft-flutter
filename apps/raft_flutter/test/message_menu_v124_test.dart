@@ -186,6 +186,31 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('quoting a DM message adds a structured quote to the DM draft', (
+    t,
+  ) async {
+    final (w, a) = (await t.runAsync(() => fixture('owner')))!;
+    addTearDown(w.dispose);
+    const id = 'ca010203-0000-4000-8000-000000000002';
+    w.server = RaftRecord({'id': 's1', 'role': 'owner', 'slug': 'acme'});
+    w.channel = RaftChannel({'id': 'd1', 'type': 'dm', 'name': 'bob'});
+    w.dms = [w.channel!];
+    w.messageDomain.ledger.switchServer('s1');
+    w.messageDomain.ledger.ingest([
+      message(id, 1, 'd1'),
+    ], expectedGeneration: w.messageDomain.ledger.generation);
+    w.messageDomain.visibleIds['d1'] = {id};
+    routes(a);
+    await mount(t, RaftChatView(controller: w));
+    await openMenu(t, '$id body');
+    expect(menuIds(t), contains('quote'));
+    await pick(t, 'quote');
+    expect(find.byType(RaftComposerQuoteChip), findsOneWidget);
+    expect(w.drafts['d1'], contains('> msg=ca010203'));
+    expect(w.drafts['c1'], isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
     'a channel row whose thread is followed marks that thread unread',
     (t) async {

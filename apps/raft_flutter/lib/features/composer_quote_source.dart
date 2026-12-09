@@ -4,14 +4,18 @@ import 'package:raft_ui/quote_content.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_messages.dart';
 
-/// The joined channel timeline owns structured quote authoring.
+/// The main conversation owns the quote draft for its channel or DM.
 bool supportsQuoteAuthoring(
   WorkspaceController workspace, {
   required bool thread,
-}) =>
-    !thread &&
-    workspace.channel?.joined == true &&
-    !const {'dm', 'thread', 'task'}.contains(workspace.channel?.type);
+}) {
+  final channel = workspace.channel;
+  if (thread || channel == null) return false;
+  if (channel.type == 'dm') {
+    return workspace.server?.string('role') != 'guest';
+  }
+  return channel.joined && !const {'thread', 'task'}.contains(channel.type);
+}
 
 /// A quote uses a message in the same storage conversation as the composer.
 bool canQuoteSource(WorkspaceController workspace, RaftMessage message) =>
