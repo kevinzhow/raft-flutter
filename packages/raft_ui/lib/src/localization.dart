@@ -80,13 +80,15 @@ const raftKeyedLabels = <(String, String)>[
   ('Feedback', 'settings.about.feedbackTitle'),
 ];
 
-String raftTextKeyed(BuildContext context, String source, String webKey) {
+String raftTextKeyed(
+  BuildContext context,
+  String source,
+  String webKey, {
+  String? simplifiedChinese,
+}) {
   final language = raftDisplayLanguageId(Localizations.maybeLocaleOf(context));
-  // Such a label collides in English only: every Web key behind it carries the
-  // same Simplified Chinese (that is what makes a key, not a zh variant, the
-  // way to tell them apart), so zh reads the catalog as [raftText] does.
   return language == 'zh-cn'
-      ? raftChinese[source] ?? source
+      ? simplifiedChinese ?? raftChinese[source] ?? source
       : _displayCell(displayKeyed[(source, webKey)], language) ?? source;
 }
 

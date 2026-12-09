@@ -310,6 +310,13 @@ void main() {
 
   for (final (locale, account, origin, refusal, approved) in const [
     (
+      Locale('en'),
+      'Signed in as ',
+      'From',
+      "You can't give that agent a key. Choose another one.",
+      'Return to the device or program where you started this request.',
+    ),
+    (
       Locale('zh'),
       '当前登录身份：',
       '来自',

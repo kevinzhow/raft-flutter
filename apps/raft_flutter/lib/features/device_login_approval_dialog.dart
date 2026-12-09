@@ -368,7 +368,13 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
         ),
       ),
       RaftField(
-        label: 'Connection origin',
+        label: raftTextKeyed(
+          context,
+          'From',
+          'pages.deviceLogin.fromLabel',
+          simplifiedChinese: '来自',
+        ),
+        translateLabel: false,
         child: Text(request.from ?? raftText(context, "Can't be determined")),
       ),
       if (grant != null) ...grantChoices(grant),

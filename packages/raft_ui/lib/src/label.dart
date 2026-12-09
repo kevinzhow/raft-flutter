@@ -17,6 +17,7 @@ TextSpan raftLabelSpan(
   required TextStyle style,
   required RaftLabelRecipeStyle recipe,
   required RaftTokenResolver tokens,
+  bool translateText = true,
   bool required = false,
   bool optional = false,
   String optionalLabel = '(optional)',
@@ -24,7 +25,7 @@ TextSpan raftLabelSpan(
 }) {
   return TextSpan(
     children: [
-      TextSpan(text: raftText(context, text)),
+      TextSpan(text: translateText ? raftText(context, text) : text),
       if (required) ...[
         WidgetSpan(child: SizedBox(width: _ml1)),
         TextSpan(

@@ -55,14 +55,6 @@
     "ja": "承認するまで、エージェントは現在のバージョンを使い続けます。",
     "zh-tw": "核准前，Agent 繼續使用目前版本。"
   },
-  "Connection origin": {
-    "es": "Desde",
-    "pt-br": "De",
-    "ru": "Откуда",
-    "ko": "접속 위치",
-    "ja": "接続元",
-    "zh-tw": "來自"
-  },
   "Signed in as {name}": {
     "es": "Sesión iniciada como {name}",
     "pt-br": "Você entrou como {name}",
