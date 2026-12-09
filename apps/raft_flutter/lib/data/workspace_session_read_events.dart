@@ -79,6 +79,8 @@ bool consumeReadStateEvent(
       s.messages.applyReadStateHint(fact);
     }
   }
-  if (accepted) s.directory.persistReadState();
+  // A task discussion has its own projection and ledger, but shares the
+  // owning workspace's device cache.
+  if (accepted && s.ownsClient) s.directory.persistReadState();
   return accepted || markChanged;
 }

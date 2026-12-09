@@ -7,6 +7,7 @@ import 'package:raft_flutter/data/workspace_cache.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/data/workspace_message_windows.dart';
 import 'package:raft_flutter/features/sidebar_thread_unread.dart';
+import 'package:raft_flutter/features/task_surface_controller.dart';
 
 RaftChannel _channel(String id) =>
     RaftChannel({'id': id, 'name': id, 'serverId': 's1', 'joined': true});
@@ -68,6 +69,7 @@ class _Client extends RaftClient {
     'channels': {'c1': 7},
   };
   Map<String, dynamic>? unreadAnswer;
+  Map<String, dynamic>? channelDetail;
   List<Map<String, dynamic>> rows = [_row('m5', '5')];
   Future<void>? _closing;
   @override
@@ -79,7 +81,11 @@ class _Client extends RaftClient {
   @override
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
     calls.add('GET:$path');
-    return path == '/channels/unread' ? unreadValue : <String, dynamic>{};
+    return switch (path) {
+      '/channels/unread' => unreadValue,
+      '/channels/c1' when channelDetail != null => channelDetail,
+      _ => <String, dynamic>{},
+    };
   }
 
   @override
@@ -418,6 +424,141 @@ void main() {
     await w.markRead('c1');
     expect(f.client.reads, 2);
   });
+
+  for (final echo in [false, true]) {
+    test(
+      'the task discussion does not persist the shared workspace for a ${echo ? 'socket echo' : 'fresh read update'}',
+      () async {
+        final f = _Fixture(ownsClient: true), w = f.root;
+        w.conversationReads.unread['c2'] = 4;
+        w.readState.consumeUpdate(
+          {
+            'scopeId': 'c2',
+            'serverId': 's1',
+            'maxReadSeq': 2,
+            'readStateVersion': 3,
+          },
+          serverId: 's1',
+          principalId: 'alice',
+        );
+        await w.markRead('c1');
+        await w.flushCache();
+        final priorWrites = f.cache.writes.length;
+
+        final task = TaskSurfaceController(
+          parent: w,
+          row: {
+            'id': 'task-1',
+            'taskNumber': 1,
+            'channelId': 'c1',
+            'messageId': 'm5',
+            'status': 'todo',
+            'title': 'Shared cache fixture',
+          },
+          valid: () => true,
+        );
+        addTearDown(task.dispose);
+        task.openDiscussion();
+        final discussion = task.discussion!;
+        f.readState(echo ? 1 : 2, bulk: echo);
+        await Future.wait([w.flushCache(), discussion.flushCache()]);
+
+        expect(discussion.conversationReads.marks.contains('c1'), isTrue);
+        expect(
+          f.cache.writes
+              .skip(priorWrites)
+              .where(
+                (write) =>
+                    const {'read-frontiers', 'unread'}.contains(write.$3),
+              )
+              .map((write) => write.$3),
+          echo ? isEmpty : ['read-frontiers', 'unread'],
+        );
+        final frontiers =
+            f.cache.writes.lastWhere((write) => write.$3 == 'read-frontiers').$4
+                as List;
+        expect(frontiers.map((row) => (row as Map)['scopeId']), contains('c2'));
+        expect(
+          f.cache.writes.lastWhere((write) => write.$3 == 'unread').$4['c2'],
+          4,
+        );
+      },
+    );
+  }
+
+  test('a delayed pre-mark read ACK cannot suppress a later read', () async {
+    final f = _Fixture(ownsClient: true), w = f.root;
+    final receipt = Completer<dynamic>();
+    f.client.pendingRead = receipt;
+    final pending = w.markRead('c1');
+    f.readState(2);
+    expect(w.conversationReads.marks.contains('c1'), isTrue);
+
+    f.client.failReadAll = true;
+    await expectLater(
+      w.conversationReads.markAllRead('c1'),
+      throwsA(isA<RaftApiException>().having((e) => e.status, 'status', 500)),
+    );
+    expect(w.conversationReads.marks.contains('c1'), isFalse);
+    receipt.complete({'maxReadSeq': 5, 'readStateVersion': 1});
+    await pending;
+    expect(w.readState.state('s1', 'alice', 'c1')?['readStateVersion'], 2);
+    f.client
+      ..pendingRead = null
+      ..readVersion = 3;
+    await w.markRead('c1');
+    expect(f.client.reads, 2);
+  });
+
+  for (final source in ['Activity', 'detail', 'unread summary']) {
+    test('$source mark retires its ACK before an absent summary', () async {
+      final f = _Fixture(ownsClient: true), w = f.root;
+      await w.markRead('c1');
+      await w.markRead('c1');
+      expect(f.client.reads, 1);
+      const marked = {
+        'kind': 'present',
+        'maxReadSeq': '5',
+        'readStateVersion': 2,
+        'markedUnread': true,
+      };
+      switch (source) {
+        case 'Activity':
+          w.conversationReads.projectActivityReadState({
+            'kind': 'channel',
+            'channelId': 'c1',
+            'readState': marked,
+          });
+        case 'detail':
+          f.client.channelDetail = {
+            ...f.root.channel!.json,
+            'readState': marked,
+          };
+          await w.refreshChannel('c1');
+        case 'unread summary':
+          f.client.unreadValue = {
+            'channels': {
+              'c1': {'unreadCount': 0, 'readState': marked},
+            },
+          };
+          await w.refreshUnread();
+      }
+      expect(w.conversationReads.marks.contains('c1'), isTrue);
+      f.client.unreadValue = {
+        'channels': {
+          'c1': {
+            'unreadCount': 0,
+            'readState': {'kind': 'absent'},
+          },
+        },
+      };
+      await w.refreshUnread();
+      expect(w.conversationReads.marks.contains('c1'), isFalse);
+      f.client.readVersion = 3;
+      await w.markRead('c1');
+      expect(f.client.reads, 2);
+    });
+  }
 
   test(
     'a session with no sidebar or Activity accepts a realtime mark',

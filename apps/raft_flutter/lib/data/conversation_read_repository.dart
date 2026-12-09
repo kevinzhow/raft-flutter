@@ -466,7 +466,9 @@ class ConversationReadRepository {
   final queue = ReadWriteQueue();
 
   /// Conversations marked unread with no count (Web markedUnreadStore).
-  final marks = MarkedUnreadFlags();
+  late final marks = MarkedUnreadFlags(
+    onAcceptedMark: queue.forgetAcknowledgedRead,
+  );
 
   /// Projects a mark admitted by the session's read-state ledger.
   bool acceptMark(
@@ -476,10 +478,6 @@ class ConversationReadRepository {
     bool notify = true,
   }) {
     final changed = marks.accept(scopeId, version, markedUnread);
-    if (markedUnread &&
-        marks.stateFor(scopeId) == (version: version, marked: true)) {
-      queue.forgetAcknowledgedRead(scopeId);
-    }
     if (changed && notify) _changed();
     return changed;
   }
@@ -1156,7 +1154,8 @@ class ConversationReadRepository {
     final seq = receipt['maxReadSeq'] ?? (readAll ? receipt['seq'] : null);
     final version = receipt['readStateVersion'];
     final server = identity.serverId!, principal = identity.principalId!;
-    final outcome = _readState().consumeUpdate(
+    final ledger = _readState();
+    final outcome = ledger.consumeUpdate(
       {
         'serverId': server,
         'scopeId': id,
@@ -1166,7 +1165,17 @@ class ConversationReadRepository {
       serverId: server,
       principalId: principal,
     );
-    if (outcome != 'corrupt' && seq is int && version is int) {
+    final acceptedVersion = ledger.state(
+      server,
+      principal,
+      id,
+    )?['readStateVersion'];
+    final mark = marks.stateFor(id);
+    if (outcome != 'corrupt' &&
+        seq is int &&
+        version is int &&
+        version == acceptedVersion &&
+        !(mark != null && mark.marked && mark.version >= version)) {
       queue.rememberAcknowledgedRead(id, identity.key(id), seq, version);
     }
     return outcome;

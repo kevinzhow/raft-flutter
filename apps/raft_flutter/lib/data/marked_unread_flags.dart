@@ -16,6 +16,10 @@
 /// the conversation from here clears it at once; its newer read state
 /// confirms it.
 class MarkedUnreadFlags {
+  MarkedUnreadFlags({required void Function(String) onAcceptedMark})
+    : _onAcceptedMark = onAcceptedMark;
+
+  final void Function(String) _onAcceptedMark;
   final Map<String, ({int version, bool marked})> _states = {};
   Set<String> _marked = const {};
 
@@ -35,12 +39,12 @@ class MarkedUnreadFlags {
   /// shown flag changed.
   bool accept(String scopeId, int version, bool markedUnread) {
     final held = _states[scopeId];
-    if (held != null && version < held.version) return false;
-    if (held != null && version == held.version) {
-      if (!markedUnread || held.marked) return false;
-      _states[scopeId] = (version: version, marked: true);
-      return _set(scopeId, true);
+    if (held != null &&
+        (version < held.version || version == held.version && !markedUnread)) {
+      return false;
     }
+    if (markedUnread) _onAcceptedMark(scopeId);
+    if (held?.version == version && held?.marked == markedUnread) return false;
     _states[scopeId] = (version: version, marked: markedUnread);
     return _set(scopeId, markedUnread);
   }
