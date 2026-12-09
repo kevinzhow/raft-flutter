@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,12 @@ List<double?> _strongAlpha(EditableTextState editor) => [
   for (final span in _spans(editor.renderEditable.text!))
     if (span.text == '**') span.style?.color?.a,
 ];
+
+Rect _caret(EditableTextState editor, int offset) =>
+    editor.renderEditable.getLocalRectForCaret(TextPosition(offset: offset));
+
+double _advance(EditableTextState editor, int start, int end) =>
+    (_caret(editor, end).left - _caret(editor, start).left).abs();
 
 Future<void> _expand(
   WidgetTester tester, {
@@ -110,10 +117,7 @@ void main() {
         );
         await edit(outside);
         expect(_strongAlpha(editor), [0, 0]);
-        final markerPosition = TextPosition(offset: first + 1);
-        final hiddenCaretRect = editor.renderEditable.getLocalRectForCaret(
-          markerPosition,
-        );
+        expect(_advance(editor, first, first + 2), lessThan(0.25));
         final bold = _spans(editor.renderEditable.text!)
             .singleWhere((span) => span.text == '粗🙂体');
         expect(bold.style?.fontWeight, FontWeight.w700);
@@ -123,10 +127,7 @@ void main() {
         );
         await edit(inside);
         expect(_strongAlpha(editor), everyElement(greaterThan(0)));
-        expect(
-          editor.renderEditable.getLocalRectForCaret(markerPosition),
-          hiddenCaretRect,
-        );
+        expect(_advance(editor, first, first + 2), greaterThan(2));
         final touching = outside.copyWith(
           selection: TextSelection(baseOffset: last + 2, extentOffset: last),
         );
@@ -187,6 +188,160 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
+
+  testWidgets(
+    'hidden strong markers have zero width at line start and inline',
+    (tester) async {
+      const draft =
+          'Above the editor\n**Ship** and **launch** soon.\nthird\nfourth';
+      try {
+        await _expand(
+          tester,
+          platform: TargetPlatform.linux,
+          size: const Size(680, 700),
+          draft: draft,
+        );
+        final editor = _editor(tester);
+        editor.widget.controller.selection = const TextSelection.collapsed(
+          offset: 0,
+        );
+        await tester.pumpAndSettle();
+        expect(_strongAlpha(editor), [0, 0, 0, 0]);
+        expect(editor.renderEditable.text!.toPlainText(), draft);
+        for (final marker in RegExp(r'\*\*').allMatches(draft)) {
+          expect(
+            _advance(editor, marker.start, marker.end),
+            lessThan(0.25),
+            reason: 'raw marker at ${marker.start}',
+          );
+        }
+        final leading = draft.indexOf('Ship');
+        expect(
+          _caret(editor, leading).left,
+          closeTo(_caret(editor, 0).left, .25),
+        );
+      } finally {
+        await _close(tester);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets(
+    'mouse and arrows reveal delimiters at hidden source boundaries',
+    (tester) async {
+      const draft = 'Before **Ship** after.\nsecond\nthird\nfourth';
+      final opening = draft.indexOf('**');
+      final closing = draft.lastIndexOf('**') + 2;
+      try {
+        await _expand(
+          tester,
+          platform: TargetPlatform.linux,
+          size: const Size(680, 700),
+          draft: draft,
+        );
+        final editor = _editor(tester);
+        final controller = editor.widget.controller;
+        Future<void> collapseAt(int offset) async {
+          controller.selection = TextSelection.collapsed(offset: offset);
+          await tester.pumpAndSettle();
+        }
+
+        await collapseAt(opening - 1);
+        expect(_strongAlpha(editor), [0, 0]);
+        for (final expected in [opening, opening + 1, opening + 2]) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+          await tester.pumpAndSettle();
+          expect(controller.selection.extentOffset, expected);
+          expect(_strongAlpha(editor), everyElement(greaterThan(0)));
+        }
+        await collapseAt(closing + 1);
+        expect(_strongAlpha(editor), [0, 0]);
+        for (final expected in [closing, closing - 1, closing - 2]) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+          await tester.pumpAndSettle();
+          expect(controller.selection.extentOffset, expected);
+          expect(_strongAlpha(editor), everyElement(greaterThan(0)));
+        }
+
+        for (final markerEnd in [opening + 2, closing]) {
+          await collapseAt(0);
+          expect(_strongAlpha(editor), [0, 0]);
+          final local = _caret(editor, markerEnd).centerLeft;
+          final point = editor.renderEditable.localToGlobal(local);
+          await tester.tapAt(point, kind: PointerDeviceKind.mouse);
+          await tester.pumpAndSettle();
+          expect(controller.selection.isCollapsed, isTrue);
+          expect(
+            controller.selection.extentOffset,
+            inInclusiveRange(markerEnd - 2, markerEnd),
+          );
+          expect(_strongAlpha(editor), everyElement(greaterThan(0)));
+          await tester.pump(kDoubleTapTimeout);
+        }
+
+        await collapseAt(opening + 2);
+        final render = editor.renderEditable;
+        final start = render.localToGlobal(
+          _caret(editor, opening + 2).centerLeft,
+        );
+        final end = render.localToGlobal(
+          _caret(editor, closing - 2).centerLeft,
+        );
+        final mouse = await tester.startGesture(
+          start,
+          kind: PointerDeviceKind.mouse,
+        );
+        await mouse.moveTo(end);
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(controller.selection.textInside(controller.text), 'Ship');
+
+        controller.selection = TextSelection(
+          baseOffset: closing,
+          extentOffset: opening,
+        );
+        await tester.pumpAndSettle();
+        expect(controller.selection.textInside(controller.text), '**Ship**');
+        expect(controller.text, draft);
+        expect(editor.renderEditable.text!.toPlainText(), draft);
+      } finally {
+        await _close(tester);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets('intraword punctuation keeps its literal asterisks', (
+    tester,
+  ) async {
+    const draft = 'lead a**!**b then **bold**\nsecond\nthird\nfourth';
+    try {
+      await _expand(
+        tester,
+        platform: TargetPlatform.linux,
+        size: const Size(680, 700),
+        draft: draft,
+      );
+      final editor = _editor(tester);
+      editor.widget.controller.selection = const TextSelection.collapsed(
+        offset: 0,
+      );
+      await tester.pumpAndSettle();
+      expect(editor.renderEditable.text!.toPlainText(), draft);
+      expect(_strongAlpha(editor), [0, 0]);
+      expect(
+        _spans(editor.renderEditable.text!)
+            .where((span) => span.style?.fontWeight == FontWeight.w700)
+            .map((span) => span.text),
+        ['bold'],
+      );
+      final literal = draft.indexOf('**!**');
+      expect(_advance(editor, literal, literal + 5), greaterThan(10));
+    } finally {
+      await _close(tester);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('ambiguous strong delimiters keep their existing visible paint', (
     tester,

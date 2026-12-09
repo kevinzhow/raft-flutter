@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'composer_composing_text.dart' show RaftComposerEditingController;
 import 'interaction.dart' show RaftInteraction;
+import 'markdown_cjk_emphasis.dart' show raftCjkFriendlyFlanking;
 import 'message_content_tokens.dart' show MessageContentSemantic;
 import 'theme.dart';
 
@@ -192,7 +193,7 @@ class RaftMarkdownEditingController extends RaftComposerEditingController {
     this.caretSensitiveStrong = false,
   });
 
-  /// Paints simple strong delimiters only around the active pointer selection.
+  /// Shows simple strong delimiters only around the active pointer selection.
   /// The expanded plain draft opts in; quote fields keep dimmed markers.
   final bool caretSensitiveStrong;
 
@@ -221,7 +222,7 @@ class RaftMarkdownEditingController extends RaftComposerEditingController {
       );
     }
     // EditableText supplies withComposing only while focused and writable.
-    // An invalid selection keeps the same glyph advances while hiding paint.
+    // An invalid selection collapses the markers without removing source text.
     final revealStrongAt =
         caretSensitiveStrong && RaftInteraction.of(context).pointer
         ? (withComposing
@@ -285,6 +286,7 @@ List<InlineSpan> _markdownSpans(
         out.add(TextSpan(text: s.substring(cursor, m.start), style: style));
       }
       final g = m[0]!;
+      cursor = m.end;
       if (m[1] != null) {
         out
           ..add(marker('`', style))
@@ -293,6 +295,24 @@ List<InlineSpan> _markdownSpans(
       } else if (m[2] != null) {
         final content = g.substring(2, g.length - 2);
         final selection = revealStrongAt;
+        if (selection != null) {
+          final (opens, _) = raftCjkFriendlyFlanking(
+            s,
+            m.start,
+            m.start + 2,
+            0x2a,
+          );
+          final (_, closes) = raftCjkFriendlyFlanking(
+            s,
+            m.end - 2,
+            m.end,
+            0x2a,
+          );
+          if (!opens || !closes) {
+            out.add(TextSpan(text: g, style: style));
+            continue;
+          }
+        }
         // Leave ambiguous syntax readable without a full Markdown parser.
         final hidden =
             selection != null &&
@@ -305,7 +325,15 @@ List<InlineSpan> _markdownSpans(
             (m.end == s.length || s[m.end] != '*');
         final delimiter = TextSpan(
           text: '**',
-          style: style.copyWith(color: hidden ? dim.withAlpha(0) : dim),
+          style: hidden
+              ? style.copyWith(
+                  color: dim.withAlpha(0),
+                  // ds-allow: Collapse the Flutter glyphs while retaining source offsets.
+                  fontSize: 0,
+                  letterSpacing: 0,
+                  wordSpacing: 0,
+                )
+              : style.copyWith(color: dim),
         );
         out
           ..add(delimiter)
@@ -359,7 +387,6 @@ List<InlineSpan> _markdownSpans(
           ),
         );
       }
-      cursor = m.end;
     }
     if (cursor < s.length) {
       out.add(TextSpan(text: s.substring(cursor), style: style));
