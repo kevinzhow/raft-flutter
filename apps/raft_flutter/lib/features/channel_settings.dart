@@ -103,6 +103,14 @@ class ChannelSettings extends StatefulWidget {
   State<ChannelSettings> createState() => _ChannelSettingsState();
 }
 
+typedef _ConnectionInputs = ({
+  RaftChannel? channel,
+  String? serverId,
+  List<RaftRecord> servers,
+  int serverCount,
+  bool conversionInProgress,
+});
+
 class _ChannelSettingsState extends State<ChannelSettings> {
   WorkspaceController get w => widget.controller;
   RaftChannel get channel =>
@@ -167,24 +175,41 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   /// Server flags that decide which sections exist. Unknown only on the
   /// first settings visit under this server identity (true cold load).
   bool flagsKnown = false;
-  late bool _conversionInProgress;
+  late _ConnectionInputs _connectionInputs;
 
-  bool _readConversionInProgress() =>
-      channelConversionUnsettled(w.client, w.server?.id, channel);
+  bool get _channelRevoked =>
+      w.sessionScope.revokedChannels.contains(widget.channel.id);
 
-  void _conversionChanged() {
-    final next = _readConversionInProgress();
-    if (next == _conversionInProgress) return;
-    setState(() => _conversionInProgress = next);
+  _ConnectionInputs _readConnectionInputs() {
+    final current = _channelRevoked ? null : channel;
+    final serverId = w.server?.id;
+    final servers = w.servers;
+    // Accepted rows and directory reads replace their objects. Revoking a
+    // server can remove it from the held list before the next directory read.
+    return (
+      channel: current,
+      serverId: serverId,
+      servers: servers,
+      serverCount: servers.length,
+      conversionInProgress:
+          current != null &&
+          channelConversionUnsettled(w.client, serverId, current),
+    );
+  }
+
+  void _connectionInputsChanged() {
+    final next = _readConnectionInputs();
+    if (next == _connectionInputs) return;
+    setState(() => _connectionInputs = next);
   }
 
   @override
   void initState() {
     super.initState();
     if (drawer) {
-      _conversionInProgress = _readConversionInProgress();
-      w.addListener(_conversionChanged);
-      w.channelConversionChanges.addListener(_conversionChanged);
+      _connectionInputs = _readConnectionInputs();
+      w.addListener(_connectionInputsChanged);
+      w.channelConversionChanges.addListener(_connectionInputsChanged);
     }
     // Revisit: this channel's accepted preferences render at once and
     // revalidate quietly. The pin state is also on the workspace sidebar.
@@ -247,8 +272,8 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   @override
   void dispose() {
     if (drawer) {
-      w.removeListener(_conversionChanged);
-      w.channelConversionChanges.removeListener(_conversionChanged);
+      w.removeListener(_connectionInputsChanged);
+      w.channelConversionChanges.removeListener(_connectionInputsChanged);
     }
     ChannelRosterInvalidations.of(w.client).removeListener(rosterInvalidated);
     name.removeListener(draftChanged);
@@ -1938,12 +1963,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     final info = canEdit && !dm;
 
     final channelRows = [if (guestSection) visitorVisibleRow(c)];
-    final otherServers = privateChannelConnectRow(
-      context,
-      w,
-      c,
-      disabled: saving,
-    );
+    final otherServers = _channelRevoked
+        ? null
+        : privateChannelConnectRow(context, w, c, disabled: saving);
     final showSlack = canEdit && !archived && (c.type == 'channel' || private);
     final preferenceGroup = widget.details
         ? raftDetailsSettingsGroup(

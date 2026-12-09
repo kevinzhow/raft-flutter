@@ -302,6 +302,91 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('open settings reflect current private channel eligibility', (
+    t,
+  ) async {
+    final private = {...jointChannel(), 'type': 'private', 'jointServers': []};
+    final (w, api) = await mount(
+      t,
+      private,
+      servers: [
+        RaftRecord({
+          'id': 's4',
+          'name': 'Studio',
+          'slug': 'studio',
+          'role': 'admin',
+        }),
+      ],
+    );
+    try {
+      final connectButton = key('channel-settings-other-servers-connect');
+      expect(connectButton, findsOneWidget);
+      for (final unavailable in [
+        {...private, 'type': 'channel'},
+        {...private, 'archivedAt': '2026-12-10T00:00:00Z'},
+        {...private, 'joined': false},
+      ]) {
+        api.routes['GET /channels/c1'] = (_) => unavailable;
+        await t.runAsync(() => w.refreshChannel('c1'));
+        await t.pumpAndSettle();
+        expect(connectButton, findsNothing);
+
+        api.routes['GET /channels/c1'] = (_) => private;
+        await t.runAsync(() => w.refreshChannel('c1'));
+        await t.pumpAndSettle();
+        expect(connectButton, findsOneWidget);
+      }
+    } finally {
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('open settings pick current servers after a directory receipt', (
+    t,
+  ) async {
+    final (w, api) = await mount(
+      t,
+      {...jointChannel(), 'type': 'private', 'jointServers': []},
+      servers: [
+        RaftRecord({
+          'id': 's4',
+          'name': 'Studio',
+          'slug': 'studio',
+          'role': 'admin',
+        }),
+      ],
+    );
+    try {
+      final connect = key('channel-settings-other-servers-connect');
+      expect(connect, findsOneWidget);
+
+      api.routes['GET /servers'] = (_) => [
+        w.server!.json,
+        {
+          'id': 's5',
+          'name': 'Design Lab',
+          'slug': 'design-lab',
+          'role': 'owner',
+        },
+      ];
+      expect(await t.runAsync(() => w.loadServerDirectory()), isTrue);
+      await t.pumpAndSettle();
+      await t.tap(connect);
+      await t.pumpAndSettle();
+      expect(find.text('Design Lab'), findsOneWidget);
+      expect(find.text('Studio'), findsNothing);
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+
+      expect(connect, findsOneWidget);
+      w.revokeServer('s5');
+      await t.pumpAndSettle();
+      expect(connect, findsNothing);
+    } finally {
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('a clean joint drawer closes straight from the scrim', (t) async {
     await mount(t, jointChannel());
     await t.tap(key('channel-overflow-scrim'));
