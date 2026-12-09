@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
@@ -131,6 +132,112 @@ List<String> quotePassageMarks(WidgetTester tester, String messageId) {
 }
 
 void main() {
+  for (final showThread in [false, true]) {
+    testWidgets(
+      showThread
+          ? 'reusing the timeline as a thread drops the parent passage flash'
+          : 'jumping to a whole quote clears the previous passage flash',
+      (tester) async {
+        final (w, api) = await pageFixture(tester);
+        const target = '0b0b0b0b-0000-4000-8000-000000000002';
+        const next = '0c0c0c0c-0000-4000-8000-000000000004';
+        const excerpt = 'Release gates are green';
+        const whole = 'Second whole message';
+        final thread = ValueNotifier(false);
+        addTearDown(thread.dispose);
+        api.routes['GET /announcements/active'] = (_) => {'announcements': []};
+        api.routes['GET /messages/channel/c1'] = (_) => {
+          'messages': [
+            {...row(target, 'c1', 2), 'content': 'QA. $excerpt. Ship today.'},
+            {...row(next, 'c1', 3), 'content': whole},
+            for (final (id, seq, short, messageId, text, partial) in [
+              ('partial-carrier', 4, '0b0b0b0b', target, excerpt, true),
+              ('whole-carrier', 5, '0c0c0c0c', next, whole, false),
+            ])
+              {
+                ...row(id, 'c1', seq),
+                'content': '> $text\n> msg=$short\n\nQuote.',
+                'resolvedQuotes': {
+                  '0': {
+                    'messageId': messageId,
+                    'shortId': short,
+                    'author': {'name': 'Bob', 'type': 'user'},
+                    'createdAt': '2026-11-20T10:42:00.000Z',
+                    'isPartial': partial,
+                  },
+                },
+              },
+          ],
+        };
+        api.routes['GET /channels/c1/threads/$target'] = (_) => {
+          'threadChannelId': 't1',
+        };
+        api.routes['GET /messages/channel/t1'] = (_) => {
+          'messages': [row('reply', 't1', 1)],
+        };
+        final semantics = tester.ensureSemantics();
+        await tester.runAsync(() => w.selectChannel(w.channels.first));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: Scaffold(
+              body: withAppServices(
+                RaftToastHost(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: thread,
+                    builder: (context, value, _) =>
+                        RaftChatView(controller: w, thread: value),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        try {
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find
+                .bySemanticsLabel(
+                  'Quote from Bob: …$excerpt. Go to the quoted message',
+                )
+                .hitTestable(),
+          );
+          await tester.pumpAndSettle();
+          expect(quotePassageMarks(tester, target), [excerpt]);
+          if (showThread) {
+            final state = tester.state(find.byType(RaftChatView));
+            final parent = w.messageDomain.messages.firstWhere(
+              (message) => message.id == target,
+            );
+            await tester.runAsync(
+              () => w.messageDomain.threads.openThread(parent, navigate: false),
+            );
+            expect(w.threadIdentity?.parentMessageId, target);
+            thread.value = true;
+            await tester.pumpAndSettle();
+            expect(tester.state(find.byType(RaftChatView)), same(state));
+          } else {
+            await tester.tap(
+              find
+                  .bySemanticsLabel(
+                    'Quote from Bob: $whole. Go to the quoted message',
+                  )
+                  .hitTestable(),
+            );
+            await tester.pumpAndSettle();
+            expect(w.messageDomain.state.highlightedMessageId, next);
+          }
+          expect(find.byKey(const ValueKey('message-$target')), findsWidgets);
+          expect(quotePassageMarks(tester, target), isEmpty);
+        } finally {
+          semantics.dispose();
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 3));
+        }
+      },
+    );
+  }
+
   for (final initialStatus in [
     'open',
     'partial',

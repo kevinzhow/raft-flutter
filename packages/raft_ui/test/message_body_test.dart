@@ -7,6 +7,44 @@ import 'package:raft_ui/test_themes.dart';
 import 'support/message_tokens.dart';
 
 void main() {
+  testWidgets('quote and search highlights preserve UTF-16 text boundaries', (
+    tester,
+  ) async {
+    const body = 'Hello 🚀 world';
+    Future<List<String>> marks({String? quote, String? search}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: RaftMessageBody(
+              content: body,
+              quotePassage: quote,
+              searchHighlight: search,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(body, findRichText: true), findsOneWidget);
+      final marks = <String>[];
+      for (final rich in tester.widgetList<RichText>(find.byType(RichText))) {
+        rich.text.visitChildren((span) {
+          if (span is RaftBackgroundSpan) marks.add(span.toPlainText());
+          return true;
+        });
+      }
+      return marks;
+    }
+
+    for (final broken in ['Hello \uD83D', '\uDE80 world']) {
+      expect(await marks(quote: broken), isEmpty);
+      expect(await marks(search: broken), isEmpty);
+    }
+    expect(await marks(quote: 'Hello 🚀'), ['Hello 🚀']);
+    expect(await marks(quote: 'Hello 🚀', search: 'world'), ['world']);
+  });
+
   test(
     'unknown mention type and dotted name do not reuse a shorter identity',
     () {

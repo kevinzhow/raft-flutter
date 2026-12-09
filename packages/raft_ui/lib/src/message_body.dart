@@ -1,4 +1,5 @@
 import 'markdown_comment_anchors.dart';
+import 'composer_editing.dart' show raftSafeEditingOffset;
 import 'markdown_math.dart';
 import 'math_formula.dart';
 import 'interaction.dart';
@@ -2748,9 +2749,11 @@ String _quotePassageQuery(String excerpt, List<md.Node> nodes) {
     if (lower.length != text.length) return '';
     final start = lower.indexOf(query);
     if (start == -1) continue;
+    final end = start + query.length;
     if (found ||
         lower.indexOf(query, start + 1) != -1 ||
-        text.substring(start, start + query.length) != line) {
+        !_safeFragment(text, start, end) ||
+        text.substring(start, end) != line) {
       return '';
     }
     found = true;
@@ -2770,14 +2773,22 @@ List<(String, bool)>? _searchFragments(String text, String query) {
   final out = <(String, bool)>[];
   var cursor = 0;
   while (at >= 0) {
-    if (at > cursor) out.add((text.substring(cursor, at), false));
-    out.add((text.substring(at, at + query.length), true));
-    cursor = at + query.length;
-    at = lower.indexOf(query, cursor);
+    final end = at + query.length;
+    if (_safeFragment(text, at, end)) {
+      if (at > cursor) out.add((text.substring(cursor, at), false));
+      out.add((text.substring(at, end), true));
+      cursor = end;
+    }
+    at = lower.indexOf(query, end);
   }
+  if (out.isEmpty) return null;
   if (cursor < text.length) out.add((text.substring(cursor), false));
   return out;
 }
+
+bool _safeFragment(String text, int start, int end) =>
+    raftSafeEditingOffset(text, start) == start &&
+    raftSafeEditingOffset(text, end) == end;
 
 /// Web MessageItemSearchMatch paints the query inside the active message.
 ///
