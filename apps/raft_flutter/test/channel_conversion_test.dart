@@ -104,6 +104,50 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets(
+    'a conflicting Retry receipt keeps sending fenced for a running job',
+    (t) async {
+      final (w, api) = (await t.runAsync(fixture))!;
+      addTearDown(w.dispose);
+      final restored = channel(
+        job: {
+          ...job('failed'),
+          'blocksSending': false,
+          'progress': {'rollbackState': 'restored'},
+        },
+      );
+      w.channel = RaftChannel(restored);
+      w.channels = [w.channel!];
+      api.routes['GET /channels/c1'] = (_) => restored;
+      final conflict = Completer<Map<String, dynamic>>();
+      const retry = 'POST /channels/conversion-jobs/j1/retry';
+      api.routes[retry] = (_) => conflict.future;
+      api.statuses[retry] = 409;
+      await t.pumpWidget(
+        host(ChannelConversionSection(controller: w, channelId: 'c1')),
+      );
+      await flush(t);
+      expect(w.conversationPaused, isFalse);
+      await t.tap(find.text('Retry'));
+      await flush(t);
+      expect(w.conversationPaused, isTrue);
+
+      conflict.complete({
+        'error': 'Conversion already running',
+        'conversionJob': {...job('running'), 'blocksSending': true},
+      });
+      await flush(t);
+      expect(ChannelConversionSnapshot.from(w.channel!.json).status, 'running');
+      expect(w.conversationPaused, isTrue);
+      expect(await w.send('keep this draft'), isFalse);
+      expect(
+        api.calls.where((call) => call.path.endsWith('/messages')),
+        isEmpty,
+      );
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('conversation follows online conversion without a feature flag', (
     t,
   ) async {
