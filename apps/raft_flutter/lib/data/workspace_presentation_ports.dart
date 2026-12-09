@@ -17,7 +17,7 @@ abstract interface class WorkspacePresentationConversationPort {
   String? get threadChannelId;
   int get generation;
   String replyToken(String? id);
-  Future<void> markRead(String id);
+  Future<void> catchUpRead(String id);
   Future<void> selectChannel(
     RaftChannel next, {
     bool autoRead = true,

@@ -134,7 +134,9 @@ class WorkspaceController extends ChangeNotifier
       revokedChannels: () => _session.revokedChannels,
       channelId: () => channel?.id,
       threadChannelId: () => threadChannelId,
-      mobileNavigation: () => this.mobileNavigation,
+      // A compact desktop object window still requires input in its own engine.
+      mobileNavigation: () =>
+          this.mobileNavigation && !_presentation.navigation.objectWindow,
       mayMarkRead: (id) => _channels.mayMarkRead(id),
       showsMainConversation: (id) =>
           !_presentation.navigation.objectWindow &&
@@ -1862,6 +1864,15 @@ class _WorkspaceMessageBindings extends _WorkspaceSessionBindings
   Listenable get changes => w;
   @override
   Future<void> markRead(String id) => w.markRead(id);
+  @override
+  Future<void> catchUpRead(String id) async {
+    // Use this companion's timeline, even when its window took focus again.
+    if (!w.navigation.objectWindow ||
+        !w.conversationReads.scrolledAway.away(id)) {
+      await w.markRead(id);
+    }
+  }
+
   @override
   Future<void> jumpToMessage(
     String channelId,
