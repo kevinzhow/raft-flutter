@@ -4870,15 +4870,16 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           activityAllCount = (activityAllCount! - 1).clamp(0, 1 << 53);
         }
       });
-      widget.onActivityWindowAccepted?.call({
-        'items': acceptedActivityItems.isEmpty ? rows : acceptedActivityItems,
-        'totalCount': totalCount,
-        'allCount': activityAllCount,
-        'groups': activityGroups,
-        'totalUnreadCount': totalUnreadCount,
-      }, local: true);
       if (isActivityObjectRow(row)) {
         unawaited(writeActivityObject(row, scope, 'done'));
+      } else {
+        widget.onActivityWindowAccepted?.call({
+          'items': acceptedActivityItems.isEmpty ? rows : acceptedActivityItems,
+          'totalCount': totalCount,
+          'allCount': activityAllCount,
+          'groups': activityGroups,
+          'totalUnreadCount': totalUnreadCount,
+        }, local: true);
       }
       saveSnapshot();
       return;
