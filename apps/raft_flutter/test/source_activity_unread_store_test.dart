@@ -263,7 +263,7 @@ void main() {
         RaftEvent('activity:changed', {
           'source': 'object',
           'serverId': 's1',
-          if (requestId != null) 'requestId': requestId,
+          'requestId': ?requestId,
         }),
       );
 
