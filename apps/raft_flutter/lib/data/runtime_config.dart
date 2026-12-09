@@ -18,39 +18,6 @@ import '../features/agent_runtime_catalog.dart';
 /// `RUNTIME_CONFIG_VERSION`.
 const _version = 1;
 
-/// `CONTROLLED_RUNTIME_ENV_KEYS`: env keys the runtime config owns, hidden from
-/// the user-editable env vars on read (`stripControlledRuntimeEnvVars`).
-const _builtinControlledEnvKeys = <String>{
-  'DEEPSEEK_API_KEY',
-  'MINIMAX_API_KEY',
-  'MINIMAX_CN_API_KEY',
-  'ZAI_API_KEY',
-  'ZAI_CODING_CN_API_KEY',
-  'MOONSHOT_API_KEY',
-  'KIMI_API_KEY',
-  'QWEN_TOKEN_PLAN_API_KEY',
-  'QWEN_TOKEN_PLAN_CN_API_KEY',
-  'OPENROUTER_API_KEY',
-  'OPENAI_API_KEY',
-  'ANTHROPIC_API_KEY',
-  'GEMINI_API_KEY',
-  'XAI_API_KEY',
-  'XIAOMI_API_KEY',
-  'OPENAI_BASE_URL',
-  'ANTHROPIC_BASE_URL',
-  'ANTHROPIC_OAUTH_TOKEN',
-};
-const _controlledEnvKeys = <String, Set<String>>{
-  'builtin': _builtinControlledEnvKeys,
-  'claude': {
-    'ANTHROPIC_BASE_URL',
-    'ANTHROPIC_API_KEY',
-    'ANTHROPIC_CUSTOM_MODEL_OPTION',
-  },
-  'pi': {'DEEPSEEK_API_KEY'},
-  'pi-sdk': {'DEEPSEEK_API_KEY'},
-};
-
 // ------------------------------------------------------- supported runtimes
 
 /// `supportsRuntimeFastMode` (`RUNTIME_FAST_MODE_RUNTIMES`).
@@ -286,10 +253,9 @@ Map<String, String>? _stripControlled(
   Map<String, String>? env,
 ) {
   if (env == null) return null;
-  final controlled = _controlledEnvKeys[runtime] ?? const <String>{};
   final out = {
     for (final e in env.entries)
-      if (!controlled.contains(e.key)) e.key: e.value,
+      if (!isControlledRuntimeEnvKey(runtime, e.key)) e.key: e.value,
   };
   return out.isEmpty ? null : out;
 }

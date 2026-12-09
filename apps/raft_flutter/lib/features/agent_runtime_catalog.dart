@@ -43,6 +43,20 @@ const reasoningEffortRuntimes = <String>{"builtin", "claude", "codex", "grok", "
 /// `RUNTIME_FAST_MODE_RUNTIMES`.
 const fastModeRuntimes = <String>{"claude", "codex"};
 
+/// `CONTROLLED_RUNTIME_ENV_KEYS` (uppercased for case-insensitive lookup,
+/// Web `isControlledRuntimeEnvKey`).
+const controlledRuntimeEnvKeys = <String, Set<String>>{
+  "claude": {"ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_CUSTOM_MODEL_OPTION"},
+  "codex": {"OPENAI_BASE_URL"},
+  "builtin": {"DEEPSEEK_API_KEY", "MINIMAX_API_KEY", "MINIMAX_CN_API_KEY", "ZAI_API_KEY", "ZAI_CODING_CN_API_KEY", "MOONSHOT_API_KEY", "KIMI_API_KEY", "QWEN_TOKEN_PLAN_API_KEY", "QWEN_TOKEN_PLAN_CN_API_KEY", "OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY", "XIAOMI_API_KEY", "XIAOMI_TOKEN_PLAN_CN_API_KEY", "XIAOMI_TOKEN_PLAN_SGP_API_KEY", "XIAOMI_TOKEN_PLAN_AMS_API_KEY", "ANT_LING_API_KEY", "BASETEN_API_KEY", "CEREBRAS_API_KEY", "FIREWORKS_API_KEY", "GROQ_API_KEY", "META_API_KEY", "MISTRAL_API_KEY", "NVIDIA_API_KEY", "OPENCODE_API_KEY", "TOGETHER_API_KEY", "AI_GATEWAY_API_KEY", "OPENAI_BASE_URL", "ANTHROPIC_BASE_URL", "QWEN_TOKEN_PLAN_TEAM_API_KEY", "QWEN_TOKEN_PLAN_TEAM_CN_API_KEY", "ANTHROPIC_OAUTH_TOKEN", "QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY", "QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY"},
+  "pi": {"DEEPSEEK_API_KEY"},
+  "pi-sdk": {"DEEPSEEK_API_KEY"},
+};
+
+/// `isControlledRuntimeEnvKey`: case-insensitive match (Windows env names).
+bool isControlledRuntimeEnvKey(String runtime, String key) =>
+    controlledRuntimeEnvKeys[runtime]?.contains(key.toUpperCase()) ?? false;
+
 /// `RUNTIMES` (id, displayName, binary, supported, deprecated, experimental).
 /// `oarOnly` is `isOarOnlyRuntime`: the runtime runs only on the Computer's OAR host.
 const runtimeInfos = <({String id, String name, String binary, bool supported, bool deprecated, bool experimental, bool oarOnly})>[
