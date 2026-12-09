@@ -1558,8 +1558,8 @@
      "needle": "bool ownsManualUnread"
     }
    ],
-   "justification": "Foreground catch-up respects the owning timeline's position across main, secondary and companion windows. On desktop, live arrivals require recent input at every layout width. The next explicit input can catch up an idle live arrival still in view in a chat companion. Native handhelds retain the no-input policy. A chat companion holds a manual unread mark while it owns the conversation.",
-   "impact": "Input catch-up for main and secondary server windows and foreground catch-up for a thread with newer messages outside its displayed window need separate alignment.",
+   "justification": "Foreground catch-up respects the owning timeline's position across main, secondary and companion windows. On desktop, live arrivals require recent input at every layout width. The next explicit input can catch up an idle live arrival still in view in a chat companion. Channel settings and members pages cover the main timeline and suspend its automatic reads. Native handhelds retain the no-input policy. A chat companion holds a manual unread mark while it owns the conversation.",
+   "impact": "Input catch-up for main and secondary server windows, thread companion windows and side threads, and foreground catch-up for a thread with newer messages outside its displayed window need separate alignment.",
    "size": "M"
   },
   {
