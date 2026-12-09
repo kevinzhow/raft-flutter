@@ -389,14 +389,17 @@ void main() {
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
     expect(find.text('Passwords do not match'), findsOneWidget);
-    expect(requests, isEmpty);
+    expect(requests, ['POST /auth/reset-password/disconnect-preview']);
     await tester.enterText(
       find.byKey(const Key('reset-confirm')),
       'longenough1',
     );
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
-    expect(requests, ['POST /auth/reset-password']);
+    expect(requests, [
+      'POST /auth/reset-password/disconnect-preview',
+      'POST /auth/reset-password',
+    ]);
     expect(find.text('Password reset'), findsOneWidget);
   });
   testWidgets('unverified account gets the Web email verification page', (

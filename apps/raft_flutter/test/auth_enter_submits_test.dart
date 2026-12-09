@@ -126,6 +126,97 @@ void main() {
     });
   });
 
+  testWidgets('reset link previews disconnects before the password changes', (
+    t,
+  ) async {
+    const previewPath = '/auth/reset-password/disconnect-preview';
+    final code = 'a' * 64;
+    server.answers[previewPath] = [
+      (
+        200,
+        {
+          'computers': [
+            {
+              'kind': 'computer',
+              'id': 'desk-1',
+              'name': 'Office computer',
+              'serverId': 'workspace-1',
+              'serverName': 'Engineering',
+              'agentCount': 1,
+            },
+          ],
+          'agentKeys': 2,
+        },
+      ),
+      (
+        200,
+        {
+          'withheld': 'second_factor',
+          'computers': 2,
+          'agents': 3,
+          'agentKeys': 2,
+        },
+      ),
+      (400, {'error': 'Invalid or expired reset token'}),
+    ];
+    await mount(t, mode: 'reset');
+    final field = find.byKey(const Key('reset-token'));
+    expect(server.to(previewPath), isEmpty);
+
+    await t.enterText(field, 'https://example.invalid/?reset=$code');
+    await settle(t);
+    final preview = server.to(previewPath).single;
+    expect(preview.method, 'POST');
+    expect(preview.data, {'token': code});
+    expect(
+      preview.headers.keys.map((key) => key.toLowerCase()),
+      isNot(contains('authorization')),
+    );
+    expect(find.text('Office computer'), findsOneWidget);
+    expect(find.text('Engineering · 1 agent stops'), findsOneWidget);
+    expect(server.to('/auth/reset-password'), isEmpty);
+
+    final protectedCode = 'b' * 64;
+    await t.enterText(field, protectedCode);
+    await t.pump();
+    expect(find.text('Office computer'), findsNothing);
+    await settle(t);
+    expect(
+      find.text(
+        '2 Computers with 3 agents will go offline. You can see which after signing in.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Office computer'), findsNothing);
+
+    final expiredCode = 'c' * 64;
+    await t.enterText(field, expiredCode);
+    await settle(t);
+    expect(
+      find.textContaining(
+        'Computers and agent credentials set up through a device login',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('You can see which after signing in.'),
+      findsNothing,
+    );
+
+    await t.enterText(field, 'https://other.example.invalid/?reset=$code');
+    await settle(t);
+    expect(server.to(previewPath), hasLength(3));
+
+    await t.enterText(field, 'https://example.invalid/?reset=$code');
+    await t.enterText(find.byKey(const Key('reset-password')), 'new-pass-12');
+    await t.enterText(find.byKey(const Key('reset-confirm')), 'new-pass-12');
+    await enterIn(t, 'reset-password');
+    expect(server.to('/auth/reset-password').single.data, {
+      'token': code,
+      'password': 'new-pass-12',
+    });
+  });
+
   testWidgets('register: Enter does nothing until the terms are accepted', (
     t,
   ) async {

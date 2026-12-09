@@ -28,6 +28,43 @@ class AccountDeviceDisconnectPreview {
   final int agentKeys;
 }
 
+sealed class ResetDisconnectPreview {
+  const ResetDisconnectPreview();
+}
+
+final class NamedResetDisconnectPreview extends ResetDisconnectPreview {
+  const NamedResetDisconnectPreview(this.computers);
+
+  final List<PasswordDisconnectComputer> computers;
+}
+
+final class WithheldResetDisconnectPreview extends ResetDisconnectPreview {
+  const WithheldResetDisconnectPreview({
+    required this.computers,
+    required this.agents,
+  });
+
+  final int computers, agents;
+}
+
+ResetDisconnectPreview? parseResetDisconnectPreview(Object? answer) {
+  if (answer case {
+    'withheld': 'second_factor',
+    'computers': final num computers,
+    'agents': final num agents,
+  }) {
+    return WithheldResetDisconnectPreview(
+      computers: _positiveCount(computers),
+      agents: _positiveCount(agents),
+    );
+  }
+  if (answer case {'withheld': _}) return null;
+  final named = _parseNamedPreview(answer);
+  return named == null
+      ? null
+      : NamedResetDisconnectPreview(_passwordComputers(named));
+}
+
 /// Advisory account-owned read. A missing or unrecognisable preview keeps the
 /// existing general warning. An empty successful list means no Computers.
 Future<List<PasswordDisconnectComputer>?> readPasswordDisconnectPreview(
@@ -37,16 +74,20 @@ Future<List<PasswordDisconnectComputer>?> readPasswordDisconnectPreview(
     'action': 'password_change',
   });
   if (preview == null) return null;
-  return [
-    for (final computer in preview.computers)
-      (
-        id: computer.id,
-        name: computer.name,
-        serverName: computer.serverName,
-        agentCount: computer.agentCount,
-      ),
-  ];
+  return _passwordComputers(preview);
 }
+
+List<PasswordDisconnectComputer> _passwordComputers(
+  AccountDeviceDisconnectPreview preview,
+) => [
+  for (final computer in preview.computers)
+    (
+      id: computer.id,
+      name: computer.name,
+      serverName: computer.serverName,
+      agentCount: computer.agentCount,
+    ),
+];
 
 /// Names the Computers that would lose their connection if [target] is lost.
 /// A failed preview leaves the dialog's existing counts available.
@@ -67,41 +108,45 @@ Future<AccountDeviceDisconnectPreview?> _readPreview(
       () =>
           client.getForAccount('/me/sessions/disconnect-preview', query: query),
     );
-    if (answer
-        case final Map<Object?, Object?> body &&
-            {'computers': final List<Object?> computers}) {
-      final preview = <AccountDeviceDisconnectComputer>[
-        for (final computer in computers)
-          if (computer
-              case final Map<Object?, Object?> row &&
-                  {
-                    'id': final String id,
-                    'name': final String name,
-                    'serverId': final String serverId,
-                    'serverName': final String serverName,
-                  })
-            (
-              kind: row['kind'] == 'legacy_machine'
-                  ? 'legacy_machine'
-                  : 'computer',
-              id: id,
-              name: name,
-              serverId: serverId,
-              serverName: serverName,
-              agentCount: _positiveCount(row['agentCount']),
-            ),
-      ];
-      return computers.isNotEmpty && preview.isEmpty
-          ? null
-          : AccountDeviceDisconnectPreview(
-              computers: preview,
-              agentKeys: _positiveCount(body['agentKeys']),
-            );
-    }
-    return null;
+    return _parseNamedPreview(answer);
   } catch (_) {
     return null;
   }
+}
+
+AccountDeviceDisconnectPreview? _parseNamedPreview(Object? answer) {
+  if (answer
+      case final Map<Object?, Object?> body &&
+          {'computers': final List<Object?> computers}) {
+    final preview = <AccountDeviceDisconnectComputer>[
+      for (final computer in computers)
+        if (computer
+            case final Map<Object?, Object?> row &&
+                {
+                  'id': final String id,
+                  'name': final String name,
+                  'serverId': final String serverId,
+                  'serverName': final String serverName,
+                })
+          (
+            kind: row['kind'] == 'legacy_machine'
+                ? 'legacy_machine'
+                : 'computer',
+            id: id,
+            name: name,
+            serverId: serverId,
+            serverName: serverName,
+            agentCount: _positiveCount(row['agentCount']),
+          ),
+    ];
+    return computers.isNotEmpty && preview.isEmpty
+        ? null
+        : AccountDeviceDisconnectPreview(
+            computers: preview,
+            agentKeys: _positiveCount(body['agentKeys']),
+          );
+  }
+  return null;
 }
 
 int _positiveCount(Object? value) =>

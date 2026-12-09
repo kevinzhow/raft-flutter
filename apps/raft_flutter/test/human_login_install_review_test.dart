@@ -75,6 +75,7 @@ void main() {
       await tester.pumpAndSettle();
       final install = find.byKey(const ValueKey('human-login-continue'));
       await tester.ensureVisible(install);
+      await tester.pump(const Duration(seconds: 1));
       await tester.tap(install);
       await tester.pumpAndSettle();
 
