@@ -184,11 +184,71 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
   }
 
   void focusQuotePart(int index, {required bool atEnd}) {
+    final origin = activeFocus;
+    final original = controller.value;
     final field = quoteFields[index]!;
+    final target = expanded ? field.expandedFocus : field.focus;
     field.controller.selection = TextSelection.collapsed(
       offset: atEnd ? field.controller.text.length : 0,
     );
-    (expanded ? field.expandedFocus : field.focus).requestFocus();
+    requestQuoteFocus(
+      target,
+      quoteScrollOf(origin),
+      towardStart: atEnd,
+      stillCurrent: () =>
+          identical(activeFocus, origin) &&
+          origin.hasFocus &&
+          controller.value == original &&
+          identical(quoteFields[index], field),
+    );
+  }
+
+  ScrollableState? quoteScrollOf(FocusNode focus) {
+    final context = focus.context;
+    return context == null || !context.mounted
+        ? null
+        : Scrollable.maybeOf(context);
+  }
+
+  /// Advance the lazy viewport until the target field mounts. The next frame
+  /// knows the revised scroll extent, which can change with wrapped text.
+  void requestQuoteFocus(
+    FocusNode target,
+    ScrollableState? scroll, {
+    required bool towardStart,
+    required bool Function() stillCurrent,
+  }) {
+    if (!mounted || !presentationActive || !widget.enabled || !stillCurrent()) {
+      return;
+    }
+    // A recycled field's FocusNode can still refer to its former context.
+    if (target.context?.mounted == true && target.parent != null ||
+        scroll?.mounted != true) {
+      target.requestFocus();
+      return;
+    }
+    final position = scroll!.position;
+    if (!position.hasContentDimensions) {
+      target.requestFocus();
+      return;
+    }
+    final next =
+        (position.pixels + position.viewportDimension * (towardStart ? -1 : 1))
+            .clamp(position.minScrollExtent, position.maxScrollExtent)
+            .toDouble();
+    if (next == position.pixels) {
+      target.requestFocus();
+      return;
+    }
+    position.jumpTo(next);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      requestQuoteFocus(
+        target,
+        scroll,
+        towardStart: towardStart,
+        stillCurrent: stillCurrent,
+      );
+    });
   }
 
   /// Rebuilds the field list on structural edits, retaining ordinary editor
@@ -199,6 +259,10 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     int? caret,
     bool restoreFocus = false,
   }) {
+    final previousIndex = activeQuoteIndex;
+    final scroll = restoreFocus && quoteDraft != null
+        ? quoteScrollOf(activeFocus)
+        : null;
     final alreadyRestoring = restoringDraft;
     restoringDraft = true;
     final retired = quoteFields.values.toList();
@@ -236,12 +300,13 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
         for (final field in retired) {
           field.dispose();
         }
-        if (restoreFocus &&
-            mounted &&
-            presentationActive &&
-            widget.enabled &&
-            identical(activeFocus, target)) {
-          target.requestFocus();
+        if (restoreFocus) {
+          requestQuoteFocus(
+            target,
+            scroll,
+            towardStart: activeQuoteIndex <= previousIndex,
+            stillCurrent: () => identical(activeFocus, target),
+          );
         }
       });
     }
@@ -312,45 +377,43 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     required bool expanded,
   }) {
     final parts = quoteDraft!.parts;
-    // A keyboard move may cross every quote. The bounded draft keeps the
-    // destination field mounted even when it is outside the scroll viewport.
-    return SingleChildScrollView(
+    return ListView.separated(
       primary: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: RaftSpace.x1_5,
-        children: [
-          for (final (index, part) in parts.indexed)
-            if (part is RaftQuoteReference)
-              Align(
-                key: ObjectKey(part),
-                alignment: AlignmentDirectional.centerStart,
-                child: _quoteChip(part, index),
-              )
-            else if (quoteFields[index] case final field?)
-              ConstrainedBox(
-                key: ObjectKey(field),
-                constraints: BoxConstraints(minHeight: recipe.editorMinimum),
-                child: Padding(
-                  // RenderEditable reserves the trailing caret gap itself.
-                  padding: const EdgeInsetsDirectional.only(
-                    start: RaftSpace.half,
-                  ),
-                  child: buildTextEditorField(
-                    context,
-                    recipe,
-                    fieldController: field.controller,
-                    fieldFocus: expanded ? field.expandedFocus : field.focus,
-                    fieldUndo: field.undo,
-                    autofocus: expanded && index == activeQuoteIndex,
-                    expanded: expanded,
-                    fillsHeight: false,
-                    hint: index == parts.length - 1 ? widget.hint : null,
-                  ),
-                ),
-              ),
-        ],
-      ),
+      shrinkWrap: true,
+      padding: EdgeInsets.zero,
+      itemCount: parts.length,
+      separatorBuilder: (_, _) => const SizedBox(height: RaftSpace.x1_5),
+      itemBuilder: (context, index) {
+        final part = parts[index];
+        if (part is RaftQuoteReference) {
+          return Align(
+            key: ObjectKey(part),
+            alignment: AlignmentDirectional.centerStart,
+            child: _quoteChip(part, index),
+          );
+        }
+        final field = quoteFields[index];
+        if (field == null) return const SizedBox.shrink();
+        return ConstrainedBox(
+          key: ObjectKey(field),
+          constraints: BoxConstraints(minHeight: recipe.editorMinimum),
+          child: Padding(
+            // RenderEditable reserves the trailing caret gap itself.
+            padding: const EdgeInsetsDirectional.only(start: RaftSpace.half),
+            child: buildTextEditorField(
+              context,
+              recipe,
+              fieldController: field.controller,
+              fieldFocus: expanded ? field.expandedFocus : field.focus,
+              fieldUndo: field.undo,
+              autofocus: expanded && index == activeQuoteIndex,
+              expanded: expanded,
+              fillsHeight: false,
+              hint: index == parts.length - 1 ? widget.hint : null,
+            ),
+          ),
+        );
+      },
     );
   }
 

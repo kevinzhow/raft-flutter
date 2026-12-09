@@ -119,21 +119,30 @@ void main() {
     _hasCaret(tester, _fields.first, 5);
   });
 
-  testWidgets('arrow focus scrolls past ten stacked quotes', (tester) async {
+  testWidgets('arrow focus scrolls past an imported stack with lazy rows', (
+    tester,
+  ) async {
+    const quoteCount = 34;
     final draft = [
       'Intro',
-      for (var i = 0; i < 10; i++) '> Quote $i\n> msg=0000000$i',
+      for (var i = 0; i < quoteCount; i++)
+        '> Quote $i\n> msg=${i.toRadixString(16).padLeft(8, '0')}',
       'Reply',
     ].join('\n\n');
     await _mount(tester, draft, const Size(390, 844), TargetPlatform.linux);
-    await _setCaret(tester, _fields.first, 5);
-    expect(_fields.last.hitTestable(), findsNothing);
+    Finder textField(String text) => find.byWidgetPredicate(
+      (widget) => widget is EditableText && widget.controller.text == text,
+    );
+    final intro = textField('Intro'), reply = textField('Reply');
+    await _setCaret(tester, intro, 5);
+    expect(_quotes.evaluate().length, lessThan(quoteCount));
+    expect(reply, findsNothing);
     await _press(tester, LogicalKeyboardKey.arrowDown);
-    _hasCaret(tester, _fields.last, 0);
-    expect(_fields.last.hitTestable(), findsOneWidget);
+    _hasCaret(tester, reply, 0);
+    expect(reply.hitTestable(), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowUp);
-    _hasCaret(tester, _fields.first, 5);
-    expect(_fields.first.hitTestable(), findsOneWidget);
+    _hasCaret(tester, intro, 5);
+    expect(intro.hitTestable(), findsOneWidget);
   });
 
   testWidgets('held, modified, ranged and composing keys keep normal editing', (
