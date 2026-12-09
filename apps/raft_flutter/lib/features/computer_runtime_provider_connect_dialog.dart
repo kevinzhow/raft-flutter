@@ -10,10 +10,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:raft_client/raft_client.dart' show RaftApiException;
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/runtime_auth.dart';
+import '../data/user_error.dart' show raftRefusalSentence;
 import '../data/workspace_controller.dart';
 import 'computer_runtime_sign_out_dialog.dart' show runtimeComputerName;
 import 'computers_rack/computers_rack_model.dart' show rackRuntimeDisplayName;
@@ -50,37 +50,13 @@ const _tooOldSource = 'Upgrade this Computer to connect a provider from here';
 const _notAttachedSource =
     "This Computer has no owner, so its runtimes can't be connected from here";
 
-final _refusalWhitespace = RegExp(r'\s', unicode: true);
-final _refusalControls = RegExp(
-  r'[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]',
-);
-final _refusalCommand = RegExp(
-  r'''(^|[^\p{L}\p{N}_@.-])raft [a-z]|(^|[\s`'"(])--[a-z]''',
-  unicode: true,
-);
-
-// Web refusalSentenceOf and showableRefusalSentence.
-String? _providerRefusalSentence(Object error) {
-  if (error is! RaftApiException || !error.structured) return null;
-  final status = error.status;
-  if (status == null || status < 400 || status >= 500) return null;
-  final sentence = error.message.trim();
-  if (sentence.length > 500 ||
-      !_refusalWhitespace.hasMatch(sentence) ||
-      _refusalControls.hasMatch(error.message) ||
-      _refusalCommand.hasMatch(sentence)) {
-    return null;
-  }
-  return sentence;
-}
-
 /// providerRequestFailure: a request the server refused or could not relay
 /// (a [ProviderFailure] or the [ProviderField] it refused).
 Object providerRequestFailure(Object error, {required bool connect}) {
   final (:status, :code) = runtimeAuthRequestError(error);
   final field = code == null ? null : _fieldByCode[code];
   if (field != null) return field;
-  final sentence = _providerRefusalSentence(error);
+  final sentence = raftRefusalSentence(error);
   ProviderFailure refusal(String source, {required bool retryable}) =>
       ProviderFailure(source, retryable: retryable, sentence: sentence);
   if (code == 'computer_offline') {

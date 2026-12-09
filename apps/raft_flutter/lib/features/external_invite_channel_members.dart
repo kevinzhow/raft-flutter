@@ -5,6 +5,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/external_invite_api.dart';
+import '../data/external_invite_review.dart';
 import '../data/workspace_controller.dart';
 import 'external_invite_channel_dialog.dart';
 import 'management_support.dart';
@@ -61,6 +62,7 @@ class ChannelExternalInvites extends ChangeNotifier {
   bool _disposed = false, _failed = false;
   bool _atLimit = false, _opening = false;
   List<ExternalJson> _invites = const [];
+  final _slotsLeft = ValueNotifier<int?>(null);
   final _busy = <String>{};
 
   bool get _manageable => _scope?.$2 ?? false;
@@ -80,9 +82,9 @@ class ChannelExternalInvites extends ChangeNotifier {
     if (restart) {
       _scope = scope;
       _epoch++;
-      _invites = externalRows(
-        readPageSnapshot(_workspace, _snapshot)?['invites'],
-      );
+      final snapshot = readPageSnapshot(_workspace, _snapshot);
+      _invites = externalRows(snapshot?['invites']);
+      _slotsLeft.value = externalInviteSlots(snapshot);
       _failed = _atLimit = _opening = false;
       _busy.clear();
       if (scope.$2) {
@@ -120,7 +122,12 @@ class ChannelExternalInvites extends ChangeNotifier {
       final result = await _api.channelInvites(_initial.id);
       if (!_live(epoch) || version != _readVersion) return;
       final invites = externalRows(result['invites']);
-      writePageSnapshot(_workspace, _snapshot, identity, {'invites': invites});
+      final slots = externalInviteSlots(result);
+      writePageSnapshot(_workspace, _snapshot, identity, {
+        'invites': invites,
+        'slotsLeft': ?slots,
+      });
+      _slotsLeft.value = slots;
       _failed = false;
       _invites = invites;
       _changed();
@@ -151,6 +158,7 @@ class ChannelExternalInvites extends ChangeNotifier {
         context,
         _workspace,
         _channel,
+        channelSlots: _slotsLeft,
       );
       if (!context.mounted || result == null || !_live(epoch)) return;
       final sent = externalRows(result['sent']).length;
@@ -230,7 +238,9 @@ class ChannelExternalInvites extends ChangeNotifier {
         await _load();
       } catch (error) {
         if (!context.mounted || !_live(epoch)) return;
-        if (withdraw) throw StateError(externalChannelFailure(context, error));
+        if (withdraw) {
+          throw RaftUserError(externalChannelFailure(context, error));
+        }
         showRaftToast(context, externalChannelFailure(context, error));
       } finally {
         if (_live(epoch)) {
@@ -342,6 +352,7 @@ class ChannelExternalInvites extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _workspace.removeListener(_workspaceChanged);
+    _slotsLeft.dispose();
     super.dispose();
   }
 }

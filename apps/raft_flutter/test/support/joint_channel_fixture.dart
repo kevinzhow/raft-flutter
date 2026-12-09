@@ -82,12 +82,15 @@ class _Workspace extends WorkspaceController {
   }
 }
 
-Future<(_Workspace, _Adapter)> fixture([String role = 'owner']) async {
+Future<(_Workspace, _Adapter)> fixture([
+  String role = 'owner',
+  String? email,
+]) async {
   final a = _Adapter();
   a.routes['POST /auth/login'] = (_) => {
     'accessToken': 'fixture',
     'refreshToken': 'fixture',
-    'user': {'id': 'alice'},
+    'user': {'id': 'alice', 'email': ?email},
   };
   final c = _Client(
     origin: 'https://example.invalid',

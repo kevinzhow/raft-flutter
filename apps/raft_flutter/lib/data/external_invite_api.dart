@@ -83,8 +83,11 @@ class ExternalInviteApi {
     String id,
     List<String> emails, {
     required bool makePrivate,
+    List<String> connectInviteMemberEmails = const [],
   }) => _send('POST', '${_channel(id)}/external-invites', {
     'emails': emails,
+    if (connectInviteMemberEmails.isNotEmpty)
+      'connectInviteMemberEmails': connectInviteMemberEmails,
     if (makePrivate) 'makePrivate': true,
   });
   Future<ExternalJson> resend(String id, String inviteId) => _send(

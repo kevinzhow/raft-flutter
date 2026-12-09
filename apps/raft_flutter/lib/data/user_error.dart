@@ -51,6 +51,30 @@ bool isDisplayableServerMessage(String message) {
   return true;
 }
 
+final _refusalWhitespace = RegExp(r'\s', unicode: true);
+final _refusalControls = RegExp(
+  r'[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]',
+);
+final _refusalCommand = RegExp(
+  r'''(^|[^\p{L}\p{N}_@.-])raft [a-z]|(^|[\s`'"(])--[a-z]''',
+  unicode: true,
+);
+
+// Web refusalSentenceOf and showableRefusalSentence.
+String? raftRefusalSentence(Object? error) {
+  if (error is! RaftApiException || !error.structured) return null;
+  final status = error.status;
+  if (status == null || status < 400 || status >= 500) return null;
+  final sentence = error.message.trim();
+  if (sentence.length > 500 ||
+      !_refusalWhitespace.hasMatch(sentence) ||
+      _refusalControls.hasMatch(error.message) ||
+      _refusalCommand.hasMatch(sentence)) {
+    return null;
+  }
+  return sentence;
+}
+
 /// English source text to show for [error].
 ///
 /// [fallback] is the call site's Web fallback message (its en catalog string);
