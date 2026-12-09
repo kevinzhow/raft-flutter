@@ -33,6 +33,53 @@ Future<void> _pump(
 }
 
 void main() {
+  for (final partialChannel in [false, true]) {
+    testWidgets(
+      'an unopened Lounge resolves from its DM (partial=$partialChannel)',
+      (tester) async {
+        final fixture = RowFixture(
+          channels: [
+            if (partialChannel) channelRecord('l1', '_lounge-old-name-0001'),
+          ],
+          dms: [
+            channelRecord(
+              'dm-cindy',
+              'cindy',
+              type: 'dm',
+              extra: {
+                'peerId': 'a1',
+                'peerType': 'agent',
+                'lounge': {'channelId': 'l1'},
+              },
+            ),
+          ],
+          agents: const [
+            {'id': 'a1', 'name': 'cindy', 'displayName': 'Cindy'},
+          ],
+        );
+        addTearDown(fixture.dispose);
+        await _pump(
+          tester,
+          fixture,
+          channelRow(id: 'l1', name: '_lounge-old-name-0001'),
+        );
+        expect(tester.widget<Text>(_title).data, "Cindy's Lounge");
+        expect(
+          tester
+              .widget<RaftAvatarSlot>(
+                find.byWidgetPredicate(
+                  (widget) =>
+                      widget is RaftAvatarSlot &&
+                      widget.slot == RaftAvatarSlotContext.panelHeader,
+                ),
+              )
+              .name,
+          'Cindy',
+        );
+      },
+    );
+  }
+
   for (final dark in [false, true]) {
     final mode = dark ? 'dark' : 'light';
 

@@ -28,6 +28,28 @@ bool isRetractedPreviewOf(Object? flag, Object? text) => flag is bool
 String _trim(Object? value) => value is String ? value.trim() : '';
 String _stripPrefix(String value) => value.replaceFirst(RegExp(r'^[@#]+'), '');
 
+/// Conversation rows and their memoized cards use the same Lounge lookup.
+String? activityConversationLoungeAgentId(
+  WorkspaceController workspace,
+  Map<String, dynamic> row,
+  Object? conversationId,
+  RaftChannel? channel,
+) {
+  final kind = row['kind'];
+  if (kind == 'dm' || kind == 'mention_action' && row['channelType'] == 'dm') {
+    return null;
+  }
+  return channel?.loungeAgentId ??
+      switch (row['loungeAgentId']) {
+        final String id when id.isNotEmpty => id,
+        _ when conversationId is String => loungeAgentIdForChannel(
+          workspace,
+          conversationId,
+        ),
+        _ => null,
+      };
+}
+
 /// Web `formatDelegatedSender`: "Alice (sent by Friday)".
 String formatDelegatedSender(
   BuildContext context,
@@ -178,15 +200,12 @@ class ActivityRowFacts {
 
     final conversationId = thread ? row['parentChannelId'] : row['channelId'];
     final rowChannel = find(conversationId);
-    final loungeAgentId = dmRow
-        ? null
-        : rowChannel?.loungeAgentId ??
-              (row['loungeAgentId'] is String &&
-                      (row['loungeAgentId'] as String).isNotEmpty
-                  ? row['loungeAgentId'] as String
-                  : conversationId is String && rowChannel == null
-                  ? loungeAgentIdForChannel(w, conversationId)
-                  : null);
+    final loungeAgentId = activityConversationLoungeAgentId(
+      w,
+      row,
+      conversationId,
+      rowChannel,
+    );
     final loungeAgent = loungeAgentId == null
         ? null
         : lookups.agent(loungeAgentId);

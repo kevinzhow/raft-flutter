@@ -18,6 +18,7 @@ import 'activity_row_time.dart';
 import 'activity_task_rows.dart' show activityTaskWaitingDetail;
 import 'agent_avatar_projection.dart';
 import 'agent_lounge.dart' show loungeAgentName;
+import 'agent_metadata_projection.dart' show agentRowName;
 import 'chat_object_window.dart' show isChatNewWindowClick;
 import 'public_page_live.dart';
 import 'sender_avatar_projection.dart';
@@ -267,10 +268,14 @@ class ActivityInboxRow extends StatelessWidget {
     final lounge = f.loungeAgentId;
     if (lounge != null && kind != 'dm' && f.threadDmChannel == null) {
       final channel = f.rowChannel;
-      final name = channel == null ? '' : loungeAgentName(w, channel);
       final lounged = badgeOf(RaftGlyph.users);
       if (!tile) {
         final agent = host.agentFor(lounge);
+        final name = agent != null
+            ? agentRowName(agent)
+            : channel == null
+            ? ''
+            : loungeAgentName(w, channel);
         final avatar = projectSenderAvatar(
           origin: w.client.origin,
           senderId: lounge,

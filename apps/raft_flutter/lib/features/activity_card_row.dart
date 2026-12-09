@@ -1,11 +1,15 @@
 import 'package:flutter/widgets.dart';
 
+import '../data/activity_object_rows.dart' show activityObjectHomeChannelId;
 import 'activity_inbox_row.dart';
 import 'activity_list_row.dart';
 import 'activity_object_row.dart';
 import 'activity_row_host.dart';
+import 'activity_row_label.dart' show activityConversationLoungeAgentId;
 import 'activity_swipe_actions.dart';
-import 'agent_lounge.dart' show loungeAgentName;
+import 'agent_lounge.dart'
+    show loungeAgentIdForChannel, loungeAgentName, loungeRefAgentName;
+import 'agent_metadata_projection.dart' show agentRowName;
 import 'public_page_live.dart' show channelOnPublicPage;
 
 export 'activity_row_host.dart' show ActivityRowHost, cardHeight;
@@ -52,8 +56,12 @@ class _ListedActivityCardState extends State<ListedActivityCard> {
     final host = widget.host;
     final workspace = host.controller;
     final swipe = widget.swipe;
+    final object = row['kind'] == 'object';
     final thread = row['kind'] == 'thread';
-    final conversation = row[thread ? 'parentChannelId' : 'channelId'];
+    final homeChannel = object ? activityObjectHomeChannelId(row) : null;
+    final conversation = object
+        ? null
+        : row[thread ? 'parentChannelId' : 'channelId'];
     final dm = conversation == null
         ? null
         : workspace.dms
@@ -65,6 +73,25 @@ class _ListedActivityCardState extends State<ListedActivityCard> {
                   .where((channel) => channel.id == conversation)
                   .firstOrNull ??
               dm;
+    final loungeAgentId = object
+        ? homeChannel != null
+              ? loungeAgentIdForChannel(workspace, homeChannel)
+              : null
+        : activityConversationLoungeAgentId(
+            workspace,
+            row,
+            conversation,
+            channel,
+          );
+    final loungeAgent = loungeAgentId == null
+        ? null
+        : host.agentFor(loungeAgentId);
+    final loungeName = switch ((loungeAgent, channel)) {
+      (final agent?, _) => agentRowName(agent),
+      (null, final channel?) when channel.loungeAgentId != null =>
+        loungeAgentName(workspace, channel),
+      _ => null,
+    };
     final inputs = (
       row,
       workspace,
@@ -82,12 +109,13 @@ class _ListedActivityCardState extends State<ListedActivityCard> {
       swipe?.undo,
       channel,
       dm,
-      channel?.loungeAgentId == null
-          ? null
-          : loungeAgentName(workspace, channel!),
+      homeChannel,
+      loungeAgentId,
+      loungeName,
+      loungeRefAgentName(loungeAgent),
       channel != null && channelOnPublicPage(workspace, channel),
       thread ? workspace.drafts[row['threadChannelId']] : null,
-      row['kind'] != 'object' && activityRowMarkedUnread(workspace, row),
+      !object && activityRowMarkedUnread(workspace, row),
       swipe?.muted(row),
     );
     if (_inputs != inputs) {

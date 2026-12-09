@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/features/activity_card_row.dart';
 import 'package:raft_flutter/features/activity_object_row.dart';
 import 'package:raft_flutter/features/activity_object_text.dart';
-import 'package:raft_flutter/features/activity_row_host.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'support/activity_row_harness.dart';
@@ -176,6 +176,81 @@ void main() {
     );
     expect(find.text("· Current name's Lounge"), findsOneWidget);
     expect(_label(tester), isNot(contains('_lounge-old-name-0001')));
+  });
+
+  testWidgets('listed Artifact and task rows follow late Lounge metadata', (
+    tester,
+  ) async {
+    useFixedClock();
+    const slug = '_lounge-old-name-0001';
+    final agents = <Map<String, dynamic>>[
+      {'id': 'agent', 'name': 'current-handle', 'displayName': 'Current name'},
+    ];
+    final fixture = RowFixture(
+      agents: agents,
+      people: const [
+        {'id': 'u2', 'name': 'Judith'},
+      ],
+    );
+    addTearDown(fixture.dispose);
+    final artifact = objectRow(
+      home: {'kind': 'channel', 'channelId': 'lounge', 'label': slug},
+    );
+    final task = threadRow(
+      extra: const {
+        'conversationKind': 'task',
+        'taskTitle': 'Ship release checklist',
+        'taskNumber': 8,
+        'parentChannelId': 'lounge',
+        'parentChannelName': slug,
+      },
+    );
+    final host = fixture.host();
+    await pumpRowApp(
+      tester,
+      ListenableBuilder(
+        listenable: fixture.w,
+        builder: (_, _) => Column(
+          children: [
+            for (final row in [artifact, task])
+              ListedActivityCard(row: row, host: host, authority: 's1/alice'),
+          ],
+        ),
+      ),
+      width: 900,
+    );
+    List<String> labels() => tester
+        .widgetList<RaftInboxItem>(find.byType(RaftInboxItem))
+        .map((row) => row.semanticLabel)
+        .toList();
+    expect(labels(), [contains(slug), contains(slug)]);
+
+    fixture.w.dms = [
+      channelRecord(
+        'dm-agent',
+        'helper',
+        type: 'dm',
+        extra: {
+          'peerId': 'agent',
+          'peerType': 'agent',
+          'lounge': {'channelId': 'lounge'},
+        },
+      ),
+    ];
+    fixture.w.notifyListeners();
+    await tester.pump();
+    expect(labels(), [
+      contains("Current name's Lounge"),
+      contains("Current name's Lounge"),
+    ]);
+
+    agents[0] = {...agents[0], 'displayName': 'Renamed agent'};
+    fixture.w.notifyListeners();
+    await tester.pump();
+    expect(labels(), [
+      contains("Renamed agent's Lounge"),
+      contains("Renamed agent's Lounge"),
+    ]);
   });
 
   group('sentence and excerpt (artifactActivityRow.ts)', () {

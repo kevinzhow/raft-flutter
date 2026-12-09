@@ -1366,18 +1366,18 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (!mounted) return;
     final projectionChanged = observeProjection();
     _authorityCache.synchronize(w.channels, w.dms, force: forceAccess);
+    final loungeLinksChanged =
+        widget.section == 'activity' &&
+        activityFacets.observeLoungeLinks(w.channels, w.dms);
     if (widget.section == 'activity' &&
-        activityFacets.reload.changed(
-          choice: activityChoice,
-          pinned: w.sidebarOrder['pinned'],
-          savedRevision: w.savedRevision,
-        )) {
+        activityFacets.needsScopeReload(activityChoice, w)) {
       // Pinned and Saved follow the sidebar's pins and the saves made.
       unawaited(load(keep: true, quietErrors: rows.isNotEmpty));
     }
     if (acceptedAuthority == authority) {
       bindActivityAnswers();
       patchKnownActivityReads();
+      if (loungeLinksChanged) setState(() {});
       if (projectionChanged && !atSearchHome) {
         unawaited(load(keep: true, quietErrors: rowsView != null));
       }
@@ -2011,11 +2011,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           .register(activityRetapHost());
       bindActivityUndo();
       // The pins and saves as of now are what a later change is measured from.
-      activityFacets.reload.changed(
-        choice: ActivityFilterChoice.all,
-        pinned: w.sidebarOrder['pinned'],
-        savedRevision: w.savedRevision,
-      );
+      activityFacets.needsScopeReload(ActivityFilterChoice.all, w);
     }
     final restored = restoreSnapshot();
     final seed = sharedInboxSeed();
