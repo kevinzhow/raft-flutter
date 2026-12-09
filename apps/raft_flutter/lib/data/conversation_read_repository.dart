@@ -113,6 +113,71 @@ class ConversationReadRepository {
     );
   }
 
+  /// Source consumeReadStateSnapshotRows for a fresh channel/DM directory.
+  /// Its caller supplies the raw rows that passed directory admission.
+  void Function(Iterable<RaftChannel>) captureChannelListReadState() {
+    final identity = SourceReadAllIdentity.capture(client);
+    final ledger = _readState();
+    final generationAtRequest = ledger.generation;
+    return (rows) {
+      if (_isDisposed() || !identity.current(client)) return;
+      final server = identity.serverId!, principal = identity.principalId!;
+      final before = ledger.generation;
+      final covered = <String>{};
+      for (final row in rows) {
+        final id = row.id, declaredServer = row.json['serverId'];
+        final frontier = row.json['readState'];
+        if (id.isEmpty ||
+            declaredServer != null && declaredServer != server ||
+            frontier is! Map) {
+          continue;
+        }
+        final outcome = ledger.consumeSnapshot(
+          frontier,
+          serverId: server,
+          principalId: principal,
+          scopeId: id,
+          generationAtRequest: generationAtRequest,
+        );
+        if (outcome != 'accepted') continue;
+        final activity = frontier['latestActivity'];
+        final latest = activity is Map
+            ? canonicalUint64(activity['seq'])
+            : null;
+        if (latest == null) continue;
+        if (latest > (latestActivity[id] ?? BigInt.zero)) {
+          latestActivity[id] = latest;
+          queue.forgetSuppressionIfNewer(id, latest);
+        }
+        final hasUnread =
+            (unread[id] ?? 0) > 0 ||
+            mentions.contains(id) ||
+            newFlags.contains(id);
+        if (!hasUnread ||
+            frontier['markedUnread'] == true ||
+            marks.contains(id) ||
+            _holdsAutoRead(id) ||
+            queue.receipt(id) != null) {
+          continue;
+        }
+        final state = ledger.state(server, principal, id)!;
+        final cursor = BigInt.from(state['maxReadSeq']);
+        final lastKnown = latestActivity[id] ?? latest;
+        final lastLoaded = _messages(id).lastOrNull;
+        if (cursor >= lastKnown &&
+            (lastLoaded == null || cursor >= RaftMessage(lastLoaded).seq)) {
+          covered.add(id);
+        }
+      }
+      if (covered.isNotEmpty) {
+        unread = {...unread, for (final id in covered) id: 0};
+        mentions = mentions.difference(covered);
+        newFlags = newFlags.difference(covered);
+      }
+      if (ledger.generation != before) persistReadState();
+    };
+  }
+
   /// Marks [id] unread and reconciles the receiver, even if the write fails.
   ///
   /// Source markUnread: the pending read and the 30 s floor go first, a read

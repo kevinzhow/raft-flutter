@@ -2693,7 +2693,7 @@
    "status": "covered",
    "webEntry": "packages/web/src/store/channelStore.ts | channelStore.loadChannels on bootstrap/server switch/realtime resync (background)",
    "gate": "",
-   "flutterEntry": "workspace_controller.dart server selection / channel_repository.dart refreshChannels() via controller facade; RaftClient.channels() with archived=include",
+   "flutterEntry": "RaftClient.channels() includes archived channels for server selection and ChannelRepository.refreshChannels. Admitted list responses fold the member's read cursor before publishing the directory",
    "flutterRefs": [
     {
      "file": "packages/raft_client/lib/src/client.dart",
@@ -2702,6 +2702,10 @@
     {
      "file": "apps/raft_flutter/lib/data/channel_repository.dart",
      "needle": "client.channels(),"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/conversation_read_repository.dart",
+     "needle": "captureChannelListReadState("
     }
    ],
    "justification": "",
@@ -3532,7 +3536,7 @@
    "status": "covered",
    "webEntry": "packages/web/src/store/channelStore.ts | channelStore.loadDMChannels / addOrRefreshDM (background)",
    "gate": "",
-   "flutterEntry": "workspace_controller.dart server selection / channel_repository.dart refreshChannels() via controller facade; RaftClient.channels(dm: true)",
+   "flutterEntry": "RaftClient.channels(dm: true) loads DMs during server selection and ChannelRepository.refreshChannels. Admitted DM rows fold the member's read cursor using the request's server identity",
    "flutterRefs": [
     {
      "file": "packages/raft_client/lib/src/client.dart",
@@ -3541,6 +3545,10 @@
     {
      "file": "apps/raft_flutter/lib/data/channel_repository.dart",
      "needle": "client.channels(dm: true)"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/conversation_read_repository.dart",
+     "needle": "captureChannelListReadState("
     }
    ],
    "justification": "",
