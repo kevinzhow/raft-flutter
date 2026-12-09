@@ -1078,6 +1078,17 @@ class WorkspaceController extends ChangeNotifier
     }
   }
 
+  void catchUpRevealedChat(String id) {
+    if (_disposed || channel?.id != id) return;
+    final reads = conversationReads;
+    if (reads.scrolledAway.away(id) ||
+        LiveGapFill.of(_messages.ledger).owes(id) ||
+        ((reads.unread[id] ?? 0) == 0 && !reads.mentions.contains(id))) {
+      return;
+    }
+    unawaited(markRead(id));
+  }
+
   Future<bool> send(
     String text, {
     bool thread = false,
