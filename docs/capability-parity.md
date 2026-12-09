@@ -7,11 +7,11 @@ Pixel parity, field parity (`docs/field-parity.md`) and the page inventory (`doc
 
 ## Summary
 
-Total capabilities: 892 (432 endpoint/network keys, 460 client-side).
+Total capabilities: 893 (432 endpoint/network keys, 461 client-side).
 
 | Status | Count |
 | --- | ---: |
-| ✅ covered | 714 |
+| ✅ covered | 715 |
 | ⚠️ partial | 37 |
 | ❌ missing | 1 |
 | ➖ na | 140 |
@@ -22,7 +22,7 @@ Total capabilities: 892 (432 endpoint/network keys, 460 client-side).
 | Threads | 16 | 0 | 0 | 2 |
 | Channels | 32 | 6 | 0 | 1 |
 | DMs | 6 | 0 | 0 | 0 |
-| Members and roles | 20 | 0 | 0 | 3 |
+| Members and roles | 21 | 0 | 0 | 3 |
 | Server settings and admin | 59 | 0 | 0 | 2 |
 | Billing | 4 | 0 | 0 | 14 |
 | Agents, computers, runtimes | 123 | 1 | 1 | 13 |
@@ -241,6 +241,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ✅ | Change a member's server role (owner/admin/member/guest) | `PATCH /servers/:id/members/:id` | packages/web/src/store/serverStore.ts \| Human profile panel > Role row pencil > select (with role help, owner grant and self-demotion confirmations, and Undo) \| Settings > Administration members[gate: changeMemberRoles capability + getEditableHumanServerRoles transition rules; not remote joint humans; guest role needs guest flag] | member_profile_view.dart role editor and member_profile_role_change.dart command, confirmations and Undo \| administration_view.dart \| server_views.dart |  |
 | ✅ | Add a single human or agent to a channel (one-click add, non-staged variant) | `POST /channels/:id/members` | packages/web/src/hooks/useChannelMembers.ts \| ChannelMembers add section in non-multi-select mode: click a candidate row calls addAgent/addHuman immediately (modal/legacy variant of the add flow)[gate: addChannelMembers capability, not #all, not archived] | Flutter performs the same add through the staged flow only: Add Member > select > 'Add selected (N)' posts /members/batch | Flutter never calls the single-add endpoint; the capability (add a person/agent to a channel) is fully served by the batch endpoint, which Web also uses for its main flow. |
 | ✅ | Add several humans/agents to a channel at once (staged selection with chips) | `POST /channels/:id/members/batch` | packages/web/src/hooks/useChannelMembers.ts \| Channel members > 'Add Member' (header + button, dashed + tile in settings strip) > pick candidates > 'Add selected (N)' \| AddMembersDialog from a channel:add_member action card[gate: addChannelMembers capability; not #all; not archived] | channel_members.dart add view (Add Member, chips, Add selected) \| add_members_dialog.dart AddMembersDialog from message_action_card.dart |  |
+| ✅ | Show an external member's server logo or fallback on the avatar in the joint-channel roster and mention picker. | `ui:channel-member-origin-badge` | Web 1.45.0 (8a89bcc6) \| packages/web/src/components/member/MemberLabelParts.tsx AvatarOriginCorner \| packages/web/src/utils/memberOrigin.ts[gate: The admitted roster identifies the person as external and supplies or resolves a source server name.] | member_origin.dart resolves authoritative origin labels and public logos. The roster and mention picker use the mounted avatar's shared corner alongside their existing presence indicator. |  |
 | ✅ | Visible to visitors switch | `ui:channels.settings-guest-access` | packages/web/src/features/channel/EditChannelDialog.tsx + packages/web/src/components/channel/ChannelVisitorVisibleField.tsx[gate: manageVisitorAccess, channel/private, active; visibility can be enabled only for public ordinary channels on a live public page without external relations] | channel_settings.dart visitorVisibleOffered + updateVisitorVisibility |  |
 | ✅ | Settings drawer members strip: 'N humans - M agents' count row opens the members page, avatar tiles, +N overflow, dashed + tile jumps straight into Add Member | `ui:channels.settings-members-strip` | packages/web/src/components/channel/MembersStrip.tsx mounted by packages/web/src/components/channel/ChannelOverflowMenu.tsx[gate: + tile: addChannelMembers, not archived, not #all; strip hidden for #all when hideHumansFromMembers] | channel_settings.dart RaftMembersStrip (onAdd -> openMembers(add: true)) |  |
 | ✅ | 'Add members' dialog opened from an agent's channel:add_member action card (prefilled suggestion, removable rows, quoted draft hint) | `ui:members-roles.add-members-action-card` | packages/web/src/components/channel/AddMembersDialog.tsx via action card[gate: addChannelMembers] | add_members_dialog.dart AddMembersDialog from message_action_card.dart |  |

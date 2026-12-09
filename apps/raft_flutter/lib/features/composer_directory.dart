@@ -8,7 +8,7 @@ import '../data/workspace_controller.dart';
 import 'agent_avatar_projection.dart';
 import 'agent_metadata_projection.dart';
 import 'agent_profile_rules.dart' show isBoundedPublicAgent;
-import 'composer_mention_origin.dart';
+import 'member_origin.dart';
 import 'message_agent_presentation.dart';
 import 'private_route_guard.dart';
 import 'sender_avatar_projection.dart';
@@ -307,6 +307,8 @@ class ComposerDirectory extends ChangeNotifier {
       authority,
       channel?.id,
       channel?.type,
+      channel?.json['jointServers'],
+      w.servers,
       w.client.user?.json['name'],
       w.services.entityDirectory.authorRevision,
       _shared.revision,
@@ -400,7 +402,13 @@ class ComposerDirectory extends ChangeNotifier {
           currentUser: w.client.user?.json,
         );
         final row = Map<String, dynamic>.of(value);
-        final origin = composerMentionOrigin(value, w.server?.id);
+        final origin = memberOrigin(
+          value,
+          w.server?.id,
+          channel: channel,
+          apiOrigin: w.client.origin,
+          joinedServers: w.servers,
+        );
         entries[key] = RaftComposerSuggestion(
           type: type,
           id: id,
@@ -418,12 +426,14 @@ class ComposerDirectory extends ChangeNotifier {
               type == 'user' &&
               !origin.external &&
               (value['effectiveChannelRole'] ?? value['role']) == 'guest',
-          serverLabel: mentionServerLabel(
-            value,
-            currentServerId: w.server?.id,
-            roster: roster,
-            agent: type == 'agent',
-          ),
+          serverLabel: origin.external
+              ? null
+              : mentionServerLabel(
+                  value,
+                  currentServerId: w.server?.id,
+                  roster: roster,
+                  agent: type == 'agent',
+                ),
           inChannel: memberIds.contains(key),
           threadRank: recent[id],
           avatar: _ComposerCandidateAvatar(
@@ -433,6 +443,7 @@ class ComposerDirectory extends ChangeNotifier {
             type: type,
             source: source,
             row: row,
+            serverOrigin: origin.badge,
           ),
           mutedAvatar: _ComposerCandidateAvatar(
             directory: this,
@@ -441,6 +452,7 @@ class ComposerDirectory extends ChangeNotifier {
             type: type,
             source: source,
             row: row,
+            serverOrigin: origin.badge,
             muted: true,
           ),
         );
@@ -516,12 +528,14 @@ class _ComposerCandidateAvatar extends StatelessWidget {
     required this.type,
     required this.source,
     required this.row,
+    this.serverOrigin,
     this.muted = false,
   });
   final ComposerDirectory directory;
   final String authority, name, type;
   final SenderAvatarProjection source;
   final Map<String, dynamic> row;
+  final RaftAvatarOrigin? serverOrigin;
   final bool muted;
 
   AgentAmbientDisplay? get display {
@@ -579,6 +593,7 @@ class _ComposerCandidateAvatar extends StatelessWidget {
         name,
         type,
         source,
+        serverOrigin: serverOrigin,
         muted: muted,
         presence: type == 'agent' && !muted
             ? agentAvatarPresence(display)
@@ -593,6 +608,7 @@ Widget _avatar(
   String type,
   SenderAvatarProjection source, {
   bool muted = false,
+  RaftAvatarOrigin? serverOrigin,
   RaftAvatarPresence? presence,
 }) {
   final agent = type == 'agent';
@@ -605,6 +621,7 @@ Widget _avatar(
         ? RaftMountedAvatarIdentity.agent
         : RaftMountedAvatarIdentity.human,
     presence: presence,
+    serverOrigin: serverOrigin,
     muted: muted,
     child: RaftAvatarContent(
       name: name,

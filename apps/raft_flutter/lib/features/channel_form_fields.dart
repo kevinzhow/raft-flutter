@@ -24,6 +24,7 @@ class ChannelCandidateAvatar extends StatelessWidget {
     required this.avatarContext,
     this.humanPlaceholder = false,
     this.origin,
+    this.serverOrigin,
     this.presence,
     this.extent,
   });
@@ -31,6 +32,7 @@ class ChannelCandidateAvatar extends StatelessWidget {
   final RaftMountedAvatarContext avatarContext;
   final bool humanPlaceholder;
   final String? origin;
+  final RaftAvatarOrigin? serverOrigin;
   final RaftAvatarPresence? presence;
   final double? extent;
   @override
@@ -51,6 +53,7 @@ class ChannelCandidateAvatar extends StatelessWidget {
           ? RaftMountedAvatarIdentity.agent
           : RaftMountedAvatarIdentity.human,
       presence: presence,
+      serverOrigin: serverOrigin,
       // An agent with no avatar (or one that does not resolve) shows the
       // default pixel avatar, as in every message row; never an empty frame.
       child: agent

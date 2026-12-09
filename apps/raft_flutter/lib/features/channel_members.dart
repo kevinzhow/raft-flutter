@@ -23,6 +23,7 @@ import 'composer_directory.dart'
 import 'create_channel_dialog.dart';
 import 'fleet_views.dart';
 import 'managed_agent_launcher.dart';
+import 'member_origin.dart';
 import 'member_profile_view.dart';
 import 'agent_metadata_catalog.dart' show sourceAgentActivities;
 import 'agent_avatar_projection.dart' show agentAvatarActivity;
@@ -672,6 +673,15 @@ class _ChannelMembersState extends State<ChannelMembers> {
 
     RaftMemberRowData row(String kind, Map<String, dynamic> m) {
       final id = '${kind == 'agent' ? m['id'] : (m['userId'] ?? m['id'])}';
+      final memberSource = channel.type == 'joint'
+          ? memberOrigin(
+              m,
+              channel.json['serverId'] as String?,
+              channel: channel,
+              apiOrigin: w.client.origin,
+              joinedServers: w.servers,
+            )
+          : localMemberOrigin;
       if (kind == 'agent') {
         m = {...m, ...?w.services.entityDirectory.agent(id)};
       }
@@ -709,6 +719,10 @@ class _ChannelMembersState extends State<ChannelMembers> {
       final serverRole = '${m['serverRole'] ?? m['role'] ?? 'member'}';
       final role =
           '${m['effectiveChannelRole'] ?? (kind == 'agent' ? serverRole : m['role'] ?? 'member')}';
+      final shownRole =
+          kind != 'agent' && memberSource.external && role == 'guest'
+          ? 'member'
+          : role;
       final description = '${m['description'] ?? ''}'.trim();
       final roleAction = _roleAction(kind, id, m, role, serverRole);
       final profileKind = kind == 'agent'
@@ -744,6 +758,7 @@ class _ChannelMembersState extends State<ChannelMembers> {
             ? RaftMountedAvatarContext.membersRow
             : RaftMountedAvatarContext.compactList,
         origin: origin,
+        serverOrigin: memberSource.badge,
         presence: candidate.managedByAppInstallId == null ? presence : null,
         extent: 35,
       );
@@ -773,12 +788,12 @@ class _ChannelMembersState extends State<ChannelMembers> {
               )
             : (description.isEmpty ? null : description),
         secondaryMono: false,
-        roleLabel: switch (role) {
+        roleLabel: switch (shownRole) {
           'guest' => raftText(context, 'Guest'),
           'member' => null,
           _ => raftText(context, 'Channel admin'),
         },
-        guest: role == 'guest',
+        guest: shownRole == 'guest',
         label: candidate.label,
         searchText: '${candidate.name} ${candidate.displayName ?? ''}',
         avatar: widget.page
@@ -788,7 +803,10 @@ class _ChannelMembersState extends State<ChannelMembers> {
                 onPressed: openProfile,
                 child: avatar,
               ),
-        serverBadges: channelMemberServerLabels(m, channel),
+        originLabel: memberSource.badge?.label,
+        serverBadges: memberSource.external
+            ? const []
+            : channelMemberServerLabels(m, channel),
         onTap: widget.page ? openProfile : null,
         onRemove:
             !channel.archived &&

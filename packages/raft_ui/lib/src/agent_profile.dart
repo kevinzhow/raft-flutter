@@ -277,9 +277,11 @@ class RaftAvatarSlot extends StatelessWidget {
     this.content,
     this.sizeOverride,
     this.server = false,
+    this.roundServer = false,
   });
 
   final bool server;
+  final bool roundServer;
   final double? sizeOverride;
   final Widget? content;
   final String name;
@@ -315,7 +317,8 @@ class RaftAvatarSlot extends StatelessWidget {
           _ => slot.size,
         };
     final sticker = t.option('sticker.ring', or: 'none') == 'dieCut';
-    final square = t.option('avatar.shape', or: 'circle') == 'square';
+    final round = server && roundServer;
+    final square = !round && t.option('avatar.shape', or: 'circle') == 'square';
     final inkBorder = t.option('control.edge', or: 'ring') == 'inkBorder';
     final s = RaftAvatarRecipe.resolve(
       type_: agent ? RaftAvatarRecipeType.agent : RaftAvatarRecipeType.human,
@@ -370,12 +373,13 @@ class RaftAvatarSlot extends StatelessWidget {
           ),
         );
     if (sticker && server) {
+      final border = raftControlBorderPx(context, 1.5);
       return RaftCssBox(
         width: extent,
         height: extent,
-        radius: avatarRadius,
+        radius: round ? extent / 2 : avatarRadius,
         fill: t.colors['layer-avatar-server']!,
-        borderWidth: raftControlBorderPx(context, 1.5),
+        borderWidth: border,
         borderColor: t.colors['sticker-ink']!,
         rings: [
           RaftRing(
@@ -386,7 +390,9 @@ class RaftAvatarSlot extends StatelessWidget {
           ),
         ],
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(avatarInnerRadius),
+          borderRadius: BorderRadius.circular(
+            round ? math.max(0.0, extent / 2 - border) : avatarInnerRadius,
+          ),
           child: SizedBox.expand(child: child),
         ),
       );

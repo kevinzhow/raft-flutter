@@ -31665,6 +31665,18 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
+      "packages/raft_ui/lib/src/mounted_avatar_recipe.dart#class:_AvatarOriginCorner": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "mounted avatar",
+        "reason": "Composes the shared server tile and tooltip on the avatar corner."
+      },
+      "packages/raft_ui/lib/src/mounted_avatar_recipe.dart#method:_AvatarOriginCorner.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "mounted avatar",
+        "reason": "Uses the Web 1.45 origin corner sizing and the mounted avatar recipe colors."
+      },
       "packages/raft_ui/lib/src/mounted_avatar_recipe.dart#class:RaftMountedAvatarFallback": {
         "role": "unresolved",
         "familyRefs": [],

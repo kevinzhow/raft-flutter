@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 
+import 'agent_profile.dart' show RaftAvatarSlot, RaftAvatarSlotContext;
+import 'avatar_content.dart';
 import 'css_pixel_snap.dart';
 import 'icons.dart';
 
 import 'raft/avatar.dart';
+import 'raft/css_box.dart';
 import 'raft/status.dart';
 import 'raft/ui_tokens.dart';
+import 'surface_background_scope.dart';
 import 'theme.dart';
+import 'tooltip.dart';
 
 /// Mounted AvatarSlot contexts, independent of generic Avatar sizing.
 enum RaftMountedAvatarContext {
@@ -68,6 +73,80 @@ class RaftAvatarPresence {
         };
 }
 
+/// The first origin server's public logo and the full list of source names.
+@immutable
+class RaftAvatarOrigin {
+  const RaftAvatarOrigin({
+    required this.name,
+    required this.label,
+    this.avatarUrl,
+  });
+
+  final String name, label;
+  final String? avatarUrl;
+}
+
+/// Web 1.45 AvatarOriginCorner uses the measured face extent and the
+/// standard server tile. A compact face uses a round logo or a plain dot.
+class _AvatarOriginCorner extends StatelessWidget {
+  const _AvatarOriginCorner(this.origin, this.faceExtent);
+
+  final RaftAvatarOrigin origin;
+  final double faceExtent;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final round = faceExtent < 26;
+    final logo = origin.avatarUrl;
+    final extent = (faceExtent * .42).clamp(logo == null ? 7.0 : 10.0, 19.0);
+    final dot = round && logo == null;
+    return ExcludeSemantics(
+      child: RaftTooltip(
+        key: const ValueKey('avatar-origin-corner'),
+        message: origin.label,
+        excludeFromSemantics: true,
+        child: dot
+            ? RaftCssBox(
+                width: extent,
+                height: extent,
+                radius: extent / 2,
+                fill: t.ui.stickerInk,
+                rings: [
+                  RaftRing(
+                    1.5,
+                    raftStickerEdge(
+                      t.ui,
+                      RaftSurfaceBackgroundScope.of(context),
+                    ),
+                  ),
+                ],
+              )
+            : RaftAvatarSlot(
+                slot: RaftAvatarSlotContext.previewMini,
+                name: origin.name,
+                agent: false,
+                server: true,
+                roundServer: round,
+                sizeOverride: extent,
+                content: RaftAvatarContent(
+                  name: origin.name,
+                  kind: RaftAvatarContentKind.server,
+                  uploadedUrl: logo,
+                  fallback: RaftAvatarInitials.server(
+                    raftAvatarInitials(origin.name, max: 1),
+                    size: RaftAvatarSize.nearest(extent),
+                    fontSize: RaftMountedAvatarRecipe.originInitialSize(
+                      faceExtent,
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
 /// The 0.7.1 presence lights as RGB (light mode), kept for callers that compare against the busy / offline
 /// colours without a theme.
 abstract final class RaftAvatarStatusPrimitives {
@@ -83,6 +162,10 @@ class RaftMountedAvatarRecipe {
   final RaftTokens tokens;
   final RaftMountedAvatarContext avatarContext;
   final RaftMountedAvatarIdentity identity;
+
+  /// Web AvatarOriginCorner `clamp(8px,23cqw,11px)`.
+  static double originInitialSize(double faceExtent) =>
+      (faceExtent * .23).clamp(8.0, 11.0);
   bool get panelHeader => avatarContext == RaftMountedAvatarContext.panelHeader;
   bool get messageRow => avatarContext == RaftMountedAvatarContext.messageRow;
   bool get sidebarList => avatarContext == RaftMountedAvatarContext.sidebarList;
@@ -215,6 +298,7 @@ class RaftMountedAvatarFrame extends StatelessWidget {
     this.identity = RaftMountedAvatarIdentity.human,
     this.child,
     this.presence,
+    this.serverOrigin,
     this.deactivated = false,
     this.muted = false,
     this.extent,
@@ -224,6 +308,7 @@ class RaftMountedAvatarFrame extends StatelessWidget {
   final RaftMountedAvatarIdentity identity;
   final Widget? child;
   final RaftAvatarPresence? presence;
+  final RaftAvatarOrigin? serverOrigin;
   final bool deactivated;
 
   /// Source MentionCandidateAvatar: opacity-60, no badge.
@@ -274,6 +359,20 @@ class RaftMountedAvatarFrame extends StatelessWidget {
             extent: extent,
           ),
     );
+    if (serverOrigin case final origin?) {
+      final offset = -(dimension * .09).clamp(3.0, 5.0);
+      frame = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          frame,
+          Positioned(
+            top: offset,
+            left: offset,
+            child: _AvatarOriginCorner(origin, dimension),
+          ),
+        ],
+      );
+    }
     if (muted) frame = Opacity(opacity: .6, child: frame);
     if (deactivated && identity == RaftMountedAvatarIdentity.agent) {
       frame = Opacity(

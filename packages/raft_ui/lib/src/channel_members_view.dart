@@ -50,6 +50,7 @@ class RaftMemberRowData {
     this.serverBadges = const [],
     this.testId,
     this.titleNote,
+    this.originLabel,
     this.actions = const [],
   });
   final String label;
@@ -57,6 +58,9 @@ class RaftMemberRowData {
   /// Words after the name on the title line, in caption hint ink (Web
   /// ExternalInviteRow: an invite's "{n} days left" after the email).
   final String? titleNote;
+
+  /// The names carried by an external member's avatar origin mark.
+  final String? originLabel;
 
   /// Icon actions after the role action and remove, revealed with them.
   final List<RaftMemberRowAction> actions;
@@ -1302,10 +1306,11 @@ class _MemberPageRowState extends State<_MemberPageRow> {
                                       labels: r.serverBadges,
                                       name: _titleLine(
                                         r.label,
-                                        r.titleNote,
+                                        r.originLabel ?? r.titleNote,
                                         titleStyle,
                                         subStyle,
                                         grows: grows,
+                                        keepNameVisible: r.originLabel != null,
                                       ),
                                     ),
                                   ),
@@ -1376,8 +1381,9 @@ Widget _titleLine(
   TextStyle nameStyle,
   TextStyle noteStyle, {
   required bool grows,
+  bool keepNameVisible = false,
 }) {
-  final wraps = grows && note == null;
+  final wraps = grows && (note == null || keepNameVisible);
   final title = Text(
     name,
     maxLines: wraps ? null : 1,
@@ -1396,28 +1402,35 @@ Widget _titleLine(
     );
   }
   const gap = 6.0;
+  final detail = Text(
+    note,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: noteStyle,
+  );
   return LayoutBuilder(
-    builder: (context, box) => Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Flexible(child: title),
-        const SizedBox(width: gap),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: box.hasBoundedWidth
-                ? math.max(0, box.maxWidth - gap)
-                : double.infinity,
-          ),
-          child: Text(
-            note,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: noteStyle,
-          ),
-        ),
-      ],
-    ),
+    builder: (context, box) {
+      final limit = BoxConstraints(
+        maxWidth: box.hasBoundedWidth
+            ? math.max(0, box.maxWidth - gap)
+            : double.infinity,
+      );
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          if (keepNameVisible)
+            ConstrainedBox(constraints: limit, child: title)
+          else
+            Flexible(child: title),
+          const SizedBox(width: gap),
+          if (keepNameVisible)
+            Flexible(child: detail)
+          else
+            ConstrainedBox(constraints: limit, child: detail),
+        ],
+      );
+    },
   );
 }
 
