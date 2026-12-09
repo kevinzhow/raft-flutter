@@ -670,6 +670,16 @@ class RaftClient {
 
   int get generation => _generation;
 
+  static final _messageHistoryPath = RegExp(
+    r'^/messages/(?:channel/[^/?]+|context/[^/?]+|sync)(?:\?|$)',
+  );
+  int? _messageProgressGeneration;
+
+  /// A request that can advance the message cursor has started in this
+  /// workspace generation. A later socket horizon cannot precede that request.
+  bool get messageProgressRequested =>
+      _messageProgressGeneration == _generation;
+
   /// Account authority lifetime, independent of the selected workspace.
   int get authenticationGeneration => _authenticationGeneration;
   bool get signedIn => _session != null;
@@ -2415,6 +2425,13 @@ class RaftClient {
       if (authorized && workspaceScoped && serverId != null)
         'X-Server-Id': serverId,
     };
+    if (authorized &&
+        workspaceScoped &&
+        !messageProgressRequested &&
+        (method == 'GET' && _messageHistoryPath.hasMatch(path) ||
+            method == 'POST' && path == '/v2/messages')) {
+      _messageProgressGeneration = _generation;
+    }
     try {
       // Evaluating this call hands a channel read to the adapter before the
       // await yields. Other requests keep Dio's own chain.
@@ -2943,7 +2960,7 @@ class RaftClient {
   }
 
   void resume(BigInt seq) {
-    _socket?.emit('sync:resume', {'lastSeq': seq.toInt()});
+    _emitResume({'lastSeq': seq.toInt()});
   }
 
   /// `sync:resume` of a round's first resume (server v1.24 syncResume.ts):
@@ -2952,10 +2969,14 @@ class RaftClient {
   /// horizon it is the plain [resume].
   void resumeSince(BigInt seq, String? sinceHorizon) {
     if (sinceHorizon == null) return resume(seq);
-    _socket?.emit('sync:resume', {
-      'lastSeq': seq.toInt(),
-      'sinceHorizon': sinceHorizon,
-    });
+    _emitResume({'lastSeq': seq.toInt(), 'sinceHorizon': sinceHorizon});
+  }
+
+  void _emitResume(Map<String, Object> payload) {
+    final socket = _socket;
+    if (socket == null) return;
+    _messageProgressGeneration = _generation;
+    socket.emit('sync:resume', payload);
   }
 
   /// Pause the live transport while preserving credentials and history.
