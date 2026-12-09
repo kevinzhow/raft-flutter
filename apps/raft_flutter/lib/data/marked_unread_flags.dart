@@ -16,8 +16,7 @@
 /// the conversation from here clears it at once; its newer read state
 /// confirms it.
 class MarkedUnreadFlags {
-  MarkedUnreadFlags({required void Function(String) onAcceptedMark})
-    : _onAcceptedMark = onAcceptedMark;
+  MarkedUnreadFlags({required this._onAcceptedMark});
 
   final void Function(String) _onAcceptedMark;
   final Map<String, ({int version, bool marked})> _states = {};
