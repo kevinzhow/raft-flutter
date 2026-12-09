@@ -414,7 +414,14 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Map withoutRemotelyDone(Map value) => _remoteDone.window(value, clock());
+  Map withoutRemotelyDone(Map value, {String? selectedChannelId}) =>
+      _remoteDone.window(value, clock(), selectedChannelId: selectedChannelId);
+
+  bool remotelyDone(Map row) => _remoteDone.covers(row, clock());
+
+  List<Map<String, dynamic>> withoutRemotelyDoneRows(
+    List<Map<String, dynamic>> rows,
+  ) => _remoteDone.withoutCoveredRows(rows, clock());
 
   /// Whether the session already owns this event's default-window refresh.
   /// Filtered and paged views still reconcile their own request shapes.

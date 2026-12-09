@@ -75,7 +75,7 @@ class ActivityDoneState {
     final count = removed
         .where(
           (row) =>
-              (row['kind'] == 'thread'
+              (const {'thread', 'task'}.contains(row['kind'])
                   ? row['parentChannelId']
                   : row['channelId']) ==
               group['channelId'],
@@ -241,6 +241,21 @@ class RemoteActivityDoneHolds {
       until: now.add(const Duration(seconds: 90)),
     );
   }
+
+  bool covers(Map row, DateTime now) {
+    final hold = _held[RemoteActivityDone.keyOf(row)];
+    final latest = canonicalUint64(row['latestActivitySeq']);
+    return hold != null &&
+        !now.isAfter(hold.until) &&
+        !RemoteActivityDone._joint(row) &&
+        latest != null &&
+        latest <= hold.through;
+  }
+
+  List<Map<String, dynamic>> withoutCoveredRows(
+    List<Map<String, dynamic>> rows,
+    DateTime now,
+  ) => _held.isEmpty ? rows : rows.where((r) => !covers(r, now)).toList();
 
   Map window(Map value, DateTime now, {String? selectedChannelId}) {
     _held.removeWhere((_, hold) => now.isAfter(hold.until));

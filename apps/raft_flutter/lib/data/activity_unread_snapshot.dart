@@ -340,9 +340,9 @@ class ActivityUnreadSnapshotStore {
   }
 
   /// Takes the rows that match out of the snapshot (Done, the conversation gone).
-  void dropWhere(bool Function(Map<String, dynamic> row) matches) {
+  bool dropWhere(bool Function(Map<String, dynamic> row) matches) {
     final snapshot = _snapshot;
-    if (snapshot == null || !snapshot.rows.any(matches)) return;
+    if (snapshot == null || !snapshot.rows.any(matches)) return false;
     final rows = [
       for (final row in snapshot.rows)
         if (!matches(row)) row,
@@ -355,6 +355,7 @@ class ActivityUnreadSnapshotStore {
           if (left.contains(key)) key,
       ],
     );
+    return true;
   }
 
   /// Takes the kept row [key] out (Done on it); the returned call puts it back

@@ -1090,10 +1090,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     return _services.activityUnreadIfBound?.windowSince(inboxSerial);
   }
 
-  /// The Activity badge's store, whose own reads (the retries that wait for
-  /// the server's inbox to list a new message, and the immediate read on
-  /// return to the foreground) are presented here as they are accepted, rather
-  /// than read a second time.
+  /// The Activity badge's accepted window also supplies this page's list.
   SourceActivityUnreadStore? sharedInbox;
 
   void bindActivitySources() {
@@ -1105,8 +1102,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }
 
   void sharedInboxChanged() {
-    // Keep the page's active request and its current filter together.
-    if (!mounted || activeLoad != null) return;
+    if (!mounted) return;
+    if (sharedInbox case final inbox?
+        when activityUnreadSnapshots.dropWhere(inbox.remotelyDone)) {
+      setState(() => rows = inbox.withoutRemotelyDoneRows(rows));
+    }
+    if (activeLoad != null) return;
     final retryView = activityFacets.omissionView;
     activityFacets.omissionView = null;
     if (retryView != null && retryView == listView) {
@@ -2417,14 +2418,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
               ? RaftClient.runRevalidating<Future<dynamic>>(read)
               : read());
       if (!accepts(scope, request)) return;
-      if (widget.section == 'activity' && value is Map) {
-        value = activityFollowState.window(value);
-        value = activityDoneState.window(
-          sharedInbox?.withoutRemotelyDone(value) ?? value,
-          widget.clock?.call() ?? DateTime.now(),
-          selectedChannelId: advanced.channelId,
-        );
-      }
+      if (activityPage && value is Map) value = applyActivityWindowHolds(value);
       final list = value is List
           ? value
           : value['items'] ??
@@ -2510,7 +2504,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             ['activity', 'saved'].contains(widget.section)) {
           final merged = reconcileActivityWindow(
             incoming: accepted,
-            current: rows,
+            current: sharedInbox?.withoutRemotelyDoneRows(rows) ?? rows,
             hasMore: value is Map && value['hasMore'] == true,
             // Source preserveLoadedInboxTail: unfiltered newest-first only.
             preserveTail:
@@ -3744,6 +3738,17 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
+  Map applyActivityWindowHolds(Map value) {
+    final followed = activityFollowState.window(value);
+    final selected = advanced.channelId;
+    return activityDoneState.window(
+      sharedInbox?.withoutRemotelyDone(followed, selectedChannelId: selected) ??
+          followed,
+      widget.clock?.call() ?? DateTime.now(),
+      selectedChannelId: selected,
+    );
+  }
+
   Future<void> loadActivityFacets(String scope) async {
     final ticket = ++activityFacetRequest;
     final view = listView;
@@ -3759,12 +3764,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           value is! Map) {
         return;
       }
-      value = activityFollowState.window(value);
-      value = activityDoneState.window(
-        value,
-        widget.clock?.call() ?? DateTime.now(),
-        selectedChannelId: advanced.channelId,
-      );
+      value = applyActivityWindowHolds(value);
       final items = (value['items'] as List? ?? const [])
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))

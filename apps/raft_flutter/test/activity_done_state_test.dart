@@ -5,6 +5,33 @@ import 'activity_done_lifecycle_test.dart' show doneThread;
 
 void main() {
   final now = DateTime.utc(2026, 10, 10);
+  test('remote Done subtracts raw task rows from the parent group', () {
+    final task = {...doneThread(), 'kind': 'task', 'latestActivitySeq': '12'};
+    final remote = RemoteActivityDone.read({
+      'serverId': 's1',
+      'rowKind': 'task',
+      'rowId': task['threadChannelId'],
+      'done': true,
+      'position': '12',
+    }, 's1')!;
+    final holds = RemoteActivityDoneHolds()..remember(remote, task, now);
+    final result = holds.window(
+      {
+        'items': [task],
+        'totalCount': 1,
+        'groups': [
+          {'channelId': task['parentChannelId'], 'count': 1},
+        ],
+      },
+      now,
+      selectedChannelId: task['parentChannelId'] as String,
+    );
+    expect(result['items'], isEmpty);
+    expect(result['groups'], [
+      {'channelId': task['parentChannelId'], 'count': 0},
+    ]);
+  });
+
   test('Done marker uses authority evidence exclusively and preserves exact uint64 text', () {
     final row = doneThread(authoritySeq: '18446744073709551615');
     expect(ActivityDoneState.marker(row), '18446744073709551615');
