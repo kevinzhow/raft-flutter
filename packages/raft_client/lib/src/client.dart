@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:uuid/uuid.dart';
+import 'package:web_socket/web_socket.dart' as ws;
 
 import 'account_deletion.dart';
 import 'account_link.dart';
@@ -27,6 +28,7 @@ part 'channel_read_dispatch.dart';
 part 'get_cache.dart';
 part 'get_cache_policy.dart';
 part 'shared_session.dart';
+part 'voice_dictation.dart';
 
 abstract interface class SessionStore {
   Future<Session?> read(String origin);

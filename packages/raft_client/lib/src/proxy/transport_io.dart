@@ -53,6 +53,7 @@ Future<ws.WebSocket> proxiedWebSocketConnector(
   Iterable<String>? protocols,
   Map<String, String>? headers,
   SystemProxy? proxy,
+  Duration? connectTimeout,
 }) async {
   final service = proxy ?? SystemProxy.instance;
   await service.ready(
@@ -61,12 +62,15 @@ Future<ws.WebSocket> proxiedWebSocketConnector(
   final client = service.createHttpClient();
   try {
     // ignore: raft_lints/avoid_unproxied_network_client -- The proxy hook itself: builds the Dio, its IOHttpClientAdapter and the socket.io WebSocket around SystemProxy.createHttpClient.
-    final socket = await io.WebSocket.connect(
+    final pending = io.WebSocket.connect(
       uri.toString(),
       protocols: protocols,
       headers: headers,
       customClient: client,
     );
+    final socket = await (connectTimeout == null
+        ? pending
+        : pending.timeout(connectTimeout));
     // The socket owns its connection; the client only existed to dial it.
     unawaited(
       socket.done
