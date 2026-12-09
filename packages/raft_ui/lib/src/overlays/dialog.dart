@@ -20,6 +20,7 @@ import '../dismiss_scope.dart';
 import '../icons.dart';
 import '../localization.dart';
 import '../panel_layout.dart' show RaftPanelAction;
+import '../raft/ui_tokens.dart' show RaftTokensUi;
 import '../recipe_surface.dart';
 import '../recipes/alert_dialog.g.dart';
 import '../recipes/button_variants.g.dart';
