@@ -1327,7 +1327,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
           w.navigation
             ..mobileTabs = mobileTabIds.toSet()
             ..guestHome = guestHomeOf(w);
-          redirectGuestRoot(this, w);
+          redirectGuestLocation(this, w);
           return MobileWorkspacePages(
             storageBucket: mobilePageStorage,
             key: ValueKey('mobile-pages-$desktopAuthority'),
@@ -1407,20 +1407,23 @@ class _WorkspaceViewState extends State<WorkspaceView>
           w,
         );
       }
+      final location = w.location;
+      final guestUnreadable = guestUnreadableLocation(w, location);
+      if (!widget.mobileRoutePage) {
+        redirectGuestLocation(this, w, onRedirect: desktopNavigation.clear);
+      }
       if (wide &&
+          !guestUnreadable &&
           desktopNavigation.masterRoute == null &&
           ['search', 'activity'].contains(w.section)) {
         desktopNavigation.selectRoute(w.section);
       }
       final navigationScope = mobileAuthority;
-      final location = w.location;
       final route = location.route == RaftRoute.settings
           ? 'settings'
           : w.section;
-      final channelRoute = {
-        RaftRoute.channel,
-        RaftRoute.dm,
-      }.contains(location.route);
+      final channelRoute =
+          location.route == RaftRoute.channel || location.route == RaftRoute.dm;
       final access =
           (channelRoute
               ? WorkspaceChannelAccess.forChannel(w, location.entityId)
@@ -1430,6 +1433,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
           channelRoute &&
           (w.channel?.id != location.entityId || access != null);
       if (route == 'search' &&
+          !guestUnreadable &&
           channelSearchSeed == null &&
           !channelSearchRevoked &&
           location.query('channelId') != null) {
@@ -1593,7 +1597,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
                       row['id'] as String,
                     ),
                   )
-          : route == 'home' && guest && (!wide || guestHomeOf(w) == null)
+          : route == 'home' && guest && (!wide || guestHomeOf(w) == null) ||
+                guestUnreadable
           ? GuestRoot(
               w: w,
               onOpenSettings: () => wide
