@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -38,6 +39,7 @@ Map<String, Object?> _session(
 };
 
 class _Transport implements HttpClientAdapter {
+  late RaftClient client;
   final sessions = [
     _session('current', 'desktop_app', current: true),
     _session('android', 'android', reach: _androidReach),
@@ -50,6 +52,13 @@ class _Transport implements HttpClientAdapter {
   final approvalCalls = <RequestOptions>[];
   String approvalServerName = 'Studio';
   String? approvalRefusal;
+  final approvalProofs = <RequestOptions>[];
+  List<String> approvalMethods = const [];
+  String? approvalProofError;
+  Completer<ResponseBody>? pendingApproval;
+  bool reportApprovalStatus = false;
+  bool emptyApprovalChoices = false;
+  int grantsIssued = 0;
   bool legacyApproval = false;
   var failNextList = false;
   var previewAvailable = true;
@@ -85,6 +94,8 @@ class _Transport implements HttpClientAdapter {
             'email': 'fixture@example.invalid',
           },
         });
+      case ('POST', '/auth/logout'):
+        return json({});
       case ('GET', '/me/sessions'):
         lists.add(options);
         if (failNextList) {
@@ -141,12 +152,30 @@ class _Transport implements HttpClientAdapter {
         proofSequence.add(options);
         passwordVerified = true;
         return json({});
+      case ('POST', '/auth/second-factor/step-up')
+          when approvalMethods.isNotEmpty:
+        approvalProofs.add(options);
+        if (approvalProofError == 'second_factor_not_enabled') {
+          approvalMethods = const [];
+        }
+        if (approvalProofError case final error?) {
+          return json({'code': error}, 403);
+        }
+        secondFactorVerified = true;
+        return json({});
       case ('POST', '/auth/second-factor/step-up') when requireProof:
         proofSequence.add(options);
         secondFactorVerified = true;
         return json({});
       case ('GET', '/auth/second-factor/status'):
-        return json({'enabled': false});
+        return json({
+          'enabled': reportApprovalStatus && approvalMethods.isNotEmpty,
+          'sessionVerified': false,
+          'methods': {
+            'totp': approvalMethods.contains('totp'),
+            'passkeys': approvalMethods.contains('passkey') ? 1 : 0,
+          },
+        });
       case ('POST', '/auth/device/describe'):
         approvalCalls.add(options);
         return json({
@@ -161,11 +190,12 @@ class _Transport implements HttpClientAdapter {
               'machineName': 'Workstation',
               'requestedAgentId': 'not-for-approval',
               'agents': [
-                {
-                  'id': 'approved-agent',
-                  'name': 'Pilot',
-                  'serverName': approvalServerName,
-                },
+                if (!emptyApprovalChoices)
+                  {
+                    'id': 'approved-agent',
+                    'name': 'Pilot',
+                    'serverName': approvalServerName,
+                  },
               ],
             },
         });
@@ -178,12 +208,16 @@ class _Transport implements HttpClientAdapter {
             'message': 'Choose where this is for: reload this page and type the code again.',
           }, 409);
         }
-        if (approved && requireProof && !secondFactorVerified) {
+        if (approved &&
+            (requireProof || approvalMethods.isNotEmpty) &&
+            !secondFactorVerified) {
           return json({
             'code': 'second_factor_step_up_required',
-            'methods': ['totp'],
+            'methods': approvalMethods.isEmpty ? ['totp'] : approvalMethods,
           }, 403);
         }
+        if (pendingApproval case final pending?) return pending.future;
+        if (approved) grantsIssued++;
         return json({'ok': true, 'action': approved ? 'approved' : 'denied'});
       case ('POST', '/me/sessions/revoke-others'):
         revokes.add(options);
@@ -231,6 +265,7 @@ void main() {
       await client.login('fixture@example.invalid', 'fixture');
       return client;
     }))!;
+    transport.client = client;
     client.selectServer('active-workspace');
     final controller = WorkspaceController(client);
     final view = tester.view;
@@ -334,6 +369,168 @@ void main() {
       },
     );
   }
+
+  final approvalCode = find.byKey(const ValueKey('device-approval-code'));
+  final approvalCheck = find.byKey(const ValueKey('device-approval-check'));
+  final approvalConfirm = find.byKey(const ValueKey('device-approval-confirm'));
+  final approvalDeny = find.byKey(const ValueKey('device-approval-deny'));
+
+  Future<void> reviewDeviceCode(WidgetTester tester) async {
+    await tap(tester, find.byKey(const ValueKey('signed-in-devices-approve')));
+    await tester.enterText(approvalCode, 'ABCD-EFGH');
+    await tester.pumpAndSettle();
+    await tester.tap(approvalCheck);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+  }
+
+  testWidgets(
+    'device code with passkey-only proof can be reviewed and denied without granting access',
+    (tester) async {
+      final transport = await mount(
+        tester,
+        size: const Size(1280, 944),
+        interaction: RaftInteraction.pointerMode,
+      );
+      transport
+        ..approvalMethods = ['passkey']
+        ..reportApprovalStatus = true;
+      await reviewDeviceCode(tester);
+      expect(transport.approvalCalls.single.path, '/auth/device/describe');
+      expect(find.text("Verify it's you"), findsNothing);
+      expect(transport.approvalProofs, isEmpty);
+
+      await tap(tester, find.text('Pilot'));
+      await tap(tester, approvalConfirm);
+      final refused = transport.approvalCalls.last;
+      _expectAccountRequest(refused, 'POST', '/auth/device/approve');
+      expect(refused.data, {
+        'userCode': 'ABCD-EFGH',
+        'approve': true,
+        'approvalTicket': 'fixture-ticket',
+        'agentId': 'approved-agent',
+      });
+      expect(find.text("Verify it's you"), findsOneWidget);
+      expect(find.byKey(const ValueKey('step-up-null')), findsOneWidget);
+      expect(transport.grantsIssued, 0);
+      expect(transport.approvalProofs, isEmpty);
+
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byKey(const ValueKey('step-up-null')),
+          matching: find.text('Cancel'),
+        ),
+      );
+      await tap(tester, approvalDeny);
+      final denied = transport.approvalCalls.last;
+      _expectAccountRequest(denied, 'POST', '/auth/device/approve');
+      expect(denied.data, {'userCode': 'ABCD-EFGH', 'approve': false});
+      expect(transport.approvalCalls, hasLength(3));
+      expect(transport.grantsIssued, 0);
+      expect(find.text('Device login denied'), findsOneWidget);
+    },
+  );
+
+  for (final proofError in [
+    'session_family_required',
+    'second_factor_not_enabled',
+  ]) {
+    testWidgets('device code approval handles $proofError', (tester) async {
+      final transport = await mount(
+        tester,
+        size: const Size(1280, 944),
+        interaction: RaftInteraction.pointerMode,
+      );
+      transport
+        ..approvalMethods = ['totp']
+        ..approvalProofError = proofError;
+      await reviewDeviceCode(tester);
+      expect(find.text("Verify it's you"), findsNothing);
+      await tap(tester, find.text('Pilot'));
+      await tap(tester, approvalConfirm);
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('step-up-totp')),
+          matching: find.byType(EditableText),
+        ),
+        '123456',
+      );
+      await tap(tester, find.text('Verify'));
+      final proof = transport.approvalProofs.single;
+      _expectAccountRequest(proof, 'POST', '/auth/second-factor/step-up');
+      expect(proof.data, {'code': '123456'});
+      if (proofError == 'session_family_required') {
+        final signInAgain = find.byKey(const ValueKey('step-up-sign-in-again'));
+        expect(signInAgain, findsOneWidget);
+        expect(transport.client.user, isNotNull);
+        await tap(tester, signInAgain);
+        expect(transport.client.user, isNull);
+        expect(transport.client.lastEndReason, SessionEndReason.userRequested);
+        expect(transport.grantsIssued, 0);
+        expect(transport.approvalCalls, hasLength(2));
+      } else {
+        expect(transport.grantsIssued, 1);
+        expect(transport.approvalCalls, hasLength(3));
+        expect(
+          transport.approvalCalls.last.data,
+          transport.approvalCalls[1].data,
+        );
+        expect(find.text('Key approved'), findsOneWidget);
+      }
+    });
+  }
+
+  testWidgets(
+    'device code grant without choices can still be denied and retried after a transient failure',
+    (tester) async {
+      final transport = await mount(
+        tester,
+        size: const Size(1280, 944),
+        interaction: RaftInteraction.pointerMode,
+      );
+      transport.emptyApprovalChoices = true;
+      await reviewDeviceCode(tester);
+      expect(approvalConfirm, findsNothing);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(approvalDeny);
+      await tester.pumpAndSettle();
+      expect(approvalDeny.hitTestable(), findsOneWidget);
+      final pending = transport.pendingApproval = Completer<ResponseBody>();
+      try {
+        await tester.tap(approvalDeny);
+        await tester.pump();
+        expect(tester.widget<RaftButton>(approvalDeny).busy, isTrue);
+        expect(find.text('Denying…'), findsOneWidget);
+        for (
+          var frame = 0;
+          frame < 10 && transport.approvalCalls.length < 2;
+          frame++
+        ) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(transport.approvalCalls, hasLength(2));
+        expect(transport.approvalCalls.last.data, {
+          'userCode': 'ABCD-EFGH',
+          'approve': false,
+        });
+      } finally {
+        transport.pendingApproval = null;
+        pending.complete(_Transport.json({}, 503));
+        await tester.pumpAndSettle();
+      }
+
+      final field = find.descendant(
+        of: approvalCode,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(field).controller.text, 'ABCD-EFGH');
+      await tap(tester, approvalCheck);
+      await tap(tester, approvalDeny);
+      expect(find.text('Device login denied'), findsOneWidget);
+      expect(transport.grantsIssued, 0);
+    },
+  );
 
   testWidgets(
     'device code approval reviews the grant and preserves the choice through verification',

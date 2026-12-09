@@ -202,24 +202,3 @@ Future<void> resolveDeviceLogin(
     throw const FormatException('Unrecognised device approval response.');
   }
 }
-
-Future<List<SecondFactorMethod>?> deviceLoginProofMethods(
-  RaftClient client,
-) async {
-  try {
-    final status = SecondFactorStatus.parse(
-      await RaftClient.runFresh(
-        () => client.getForAccount('/auth/second-factor/status'),
-      ),
-    );
-    if (!status.enabled || status.sessionVerified != false) return null;
-    return [
-      if (status.totp) SecondFactorMethod.totp,
-      if (status.passkeys > 0) SecondFactorMethod.passkey,
-      if (status.backupCodesRemaining > 0) SecondFactorMethod.backupCode,
-    ];
-  } catch (_) {
-    // The approve endpoint still requires proof if that status is unavailable.
-    return null;
-  }
-}
