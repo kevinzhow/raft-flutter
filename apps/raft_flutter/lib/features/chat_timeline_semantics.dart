@@ -4,7 +4,7 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
   Object externalRowRevision(RaftMessage message) => (
     taskProjection.rowRevision(message),
     w.services.translations.rowRevision(message),
-    timelineKeys.quotePassageFor(w, message),
+    timelineKeys.quotePassageFor(w, message, widget.thread),
     referenceDirectory.revision,
     message.string('senderType') == 'agent'
         ? (
@@ -99,7 +99,7 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
     directoryReferences: referenceDirectory.references,
     fontSize: fontSize,
     searchHighlight: searchActive == message.id ? boundSearch?.query : null,
-    quotePassage: timelineKeys.quotePassageFor(w, message),
+    quotePassage: timelineKeys.quotePassageFor(w, message, widget.thread),
   );
 
   void resetQuoteReveal() {

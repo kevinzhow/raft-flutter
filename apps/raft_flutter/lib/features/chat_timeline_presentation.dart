@@ -30,33 +30,52 @@ class ChatTimelinePresentation {
   final bodies = ChatBodyPreparation();
   final _quotePassageTimer = RaftIdleTimer(yieldToAnimation: false);
   ReceivedQuotePassage? _quotePassage;
+  var _quoteScopeRevision = 0;
   Object? _clockSettings;
   SourceTimeFormatter? _clock;
   ReadReceipts? _receipts;
   VoidCallback? _receiptsChanged;
 
-  String? quotePassageFor(WorkspaceController w, RaftMessage message) {
-    final excerpt = _quotePassage?.excerptFor(w.messageDomain, message);
-    return excerpt != null && w.section == 'chat' ? excerpt : null;
-  }
+  String? quotePassageFor(
+    WorkspaceController w,
+    RaftMessage message,
+    bool thread,
+  ) => thread || w.section != 'chat'
+      ? null
+      : _quotePassage?.excerptFor(w.messageDomain, message);
 
   ReceivedQuoteFocus quoteFocus(
     BuildContext context,
     VoidCallback resetLocal,
     VoidCallback expired,
-  ) => (local, passage) {
-    if (!context.mounted) return;
-    if (local) resetLocal();
-    if (passage == null) return;
-    _quotePassage = passage;
-    _quotePassageTimer.start(const Duration(milliseconds: 2200), () {
-      _quotePassage = null;
-      expired();
-    });
-  };
+  ) {
+    final revision = _quoteScopeRevision;
+    return (local, passage) {
+      if (!context.mounted || revision != _quoteScopeRevision) return;
+      if (local) resetLocal();
+      _clearQuotePassage();
+      if (passage == null) return;
+      _quotePassage = passage;
+      _quotePassageTimer.start(const Duration(milliseconds: 2200), () {
+        _quotePassage = null;
+        expired();
+      });
+    };
+  }
+
+  void _clearQuotePassage() {
+    _quotePassageTimer.cancel();
+    _quotePassage = null;
+  }
+
+  void resetScope() {
+    bodies.cancel();
+    _quoteScopeRevision++;
+    _clearQuotePassage();
+  }
 
   void dispose() {
-    _quotePassageTimer.cancel();
+    _clearQuotePassage();
     bodies.dispose();
   }
 

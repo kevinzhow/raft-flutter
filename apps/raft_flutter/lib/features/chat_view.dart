@@ -537,11 +537,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       widget.viewportHandle?.bind(this, jumpToBeginning, jumpToOutline);
     }
     final controllerChanged = oldWidget.controller != w;
-    final scopeChanged = controllerChanged || oldWidget.thread != widget.thread;
-    if (scopeChanged) {
+    if (controllerChanged || oldWidget.thread != widget.thread) {
       closeReactionPicker();
       bindingRevision++;
-      timelineKeys.bodies.cancel();
+      timelineKeys.resetScope();
       // The mobile shell reuses this State when replacing its full-screen
       // thread with the channel. Every controller/role-bound model must follow
       // the new widget, even when no controller event follows that layout.
