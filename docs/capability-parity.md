@@ -7,12 +7,12 @@ Pixel parity, field parity (`docs/field-parity.md`) and the page inventory (`doc
 
 ## Summary
 
-Total capabilities: 901 (438 endpoint/network keys, 463 client-side).
+Total capabilities: 902 (438 endpoint/network keys, 464 client-side).
 
 | Status | Count |
 | --- | ---: |
 | ✅ covered | 717 |
-| ⚠️ partial | 48 |
+| ⚠️ partial | 49 |
 | ❌ missing | 1 |
 | ➖ na | 135 |
 
@@ -30,7 +30,7 @@ Total capabilities: 901 (438 endpoint/network keys, 463 client-side).
 | Tasks | 41 | 0 | 0 | 6 |
 | Files and attachments | 25 | 3 | 0 | 2 |
 | Search | 19 | 0 | 0 | 2 |
-| Notifications | 30 | 6 | 0 | 9 |
+| Notifications | 30 | 7 | 0 | 9 |
 | Account and profile | 59 | 1 | 0 | 14 |
 | Onboarding and auth | 38 | 4 | 0 | 19 |
 | Joint channels | 14 | 2 | 0 | 4 |
@@ -731,6 +731,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ⚠️ | Apply Activity Done and Undo from another device | `ui:notifications.activity-remote-done` | packages/web/src/store/inboxDoneEvent.ts \| activity_done:updated[gate: A same-server conversation in the accepted first Activity page] | source_activity_unread_store.dart applies a covered Done to the Activity first page and badge; activity_done_state.dart holds it through stale responses and releases the hold on Undo | Impact: Undo still needs targeted row insertion. Object activity and immediate updates to filtered or paged windows remain open. The accepted All page drops a covered conversation in place and preserves joint conversations and newer activity. The next authoritative read can restore a row after Undo. Size M |
 | ✅ | Activity row context menu: Mark as Read/Unread, Done, Follow/Unfollow (threads); hover Done / Restore button; mention_action rows offer Mark as Unread and local Done | `ui:notifications.activity-row-menu` | packages/web/src/components/thread/InboxContextMenu.tsx + packages/web/src/features/thread/ThreadsInbox.tsx conversation-card-actions[gate: thread follow only on thread rows] | activity_context_menu.dart buildActivityContextMenu (Read/Unread, Mark as Done, Unfollow/Follow, Mute/Unmute Activity); the row button and swipe in activity_inbox_row.dart / activity_swipe_actions.dart; Done and Unfollow through activity_undo.dart |  |
 | ➖ | Activity search box (Ctrl/Cmd+F in the sidebar variant) and sort Newest / Oldest | `ui:notifications.activity-search-sort` | packages/web/src/features/thread/ThreadsInbox.tsx search input + sort Select |  | N/A: Web v1.24 removed the Activity search box and the sort control; the app removed them too. |
+| ⚠️ | Refresh Activity when the desktop wakes or the app returns to the foreground. (bg) | `ui:notifications.activity-system-wake` | Web 1.45.0 (8a89bcc6) \| packages/web/src/store/resumeActivityReread.ts installResumeActivityReread[gate: Linux logind or a normal foreground lifecycle transition; a visible, signed-in workspace owns the wake refresh.] | Linux logind feeds LiveSessionRecovery for visible workspaces; workspace_session.dart reuses the existing Activity freshness and in-flight guard. | Impact: On another desktop, Activity may wait for a focus change or server event after an unattended wake. Flutter also refreshes on a foreground lifecycle transition. Native system-wake signals without a lifecycle transition are wired only on Linux with logind. Browser freeze, cache restore and hidden-time floors are Web behavior. Size M |
 | ✅ | Activity Filter menu: All / Unread / Mentions, Pinned / Saved, then Tasks / Artifacts. The chip clears the choice kept per server | `ui:notifications.activity-views-and-filters` | Web v1.45 packages/web/src/features/thread/activityFilterMenu.ts / ThreadsInbox.tsx; packages/web/src/store/activityFilterPreference.ts (raft.activity.filter.<serverId>)[gate: none] | activity_toolbar_mount.dart activityFilterBar -> raft_ui RaftActivityFilterBar (Filter menu, chip, Mark all read). activity_filter_choice.dart owns scopes, query and per-server preference. In the newest-first Unread view, ActivityUnreadScope can revive a retained read copy when a newer counting message arrives, including a followed topic under a muted parent. Mentions opens the historical mentions filter. |  |
 | ✅ | Clicking a notification focuses the app and opens the exact conversation/thread (no inline reply or mark-read action buttons on either client) | `ui:notifications.click-navigation` | packages/web/public/sw.js notificationclick (RAFT_PUSH_NOTIFICATION_NAVIGATE, focus matching client / openWindow); showDesktopTestNotification onclick focusWindow | platform/content_coordinator.dart _tap(payload) validates origin/principal/server then navigates via ContentTarget | sw.js showNotification passes no `actions`, so Web has no platform notification content actions either; foreground suppression (same-target visible tab) is mirrored by foreground checks in the poller. |
 | ✅ | All devices: notification preview (sender and message / sender only / hidden), Phone alerts while a computer is in use, Sound, Replies in threads I follow | `ui:notifications.content-settings` | packages/web/src/components/settings/notifications/ContentCard.tsx | notification_settings_cards.dart NotificationContentCard |  |

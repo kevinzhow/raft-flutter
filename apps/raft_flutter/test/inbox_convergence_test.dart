@@ -14,6 +14,7 @@ import 'package:raft_flutter/data/source_server_unread.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_flutter/platform/content_coordinator.dart';
+import 'package:raft_flutter/platform/live_session_recovery.dart';
 import 'package:raft_flutter/platform/native_notifications.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -464,6 +465,70 @@ void main() {
   });
 
   group('return to the foreground', () {
+    testWidgets('a system wake rereads a visible Activity once', (
+      tester,
+    ) async {
+      _fakeTime(tester);
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final (w, api, client) = (await tester.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      var latest = 'm6';
+      api.routes['GET /channels/inbox'] = (_) =>
+          _window([_row('c1', latest, latest == 'm6' ? 6 : 7, 2)]);
+
+      final wakes = StreamController<void>.broadcast(sync: true);
+      final recovery = LiveSessionRecovery(systemWakes: wakes.stream)..bind(w);
+      addTearDown(() async {
+        recovery.dispose();
+        await wakes.close();
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(dark: false),
+          home: withAppServices(
+            WorkspaceView(
+              controller: w,
+              appearance: const RaftAppearance(),
+              onAppearance: (_) async {},
+              onLogout: () async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      client.ingress.add(const RaftEvent('rooms:joined', null));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6));
+
+      final store = w.activityUnread;
+      expect(store.acceptedRows.single['lastMessageId'], 'm6');
+      expect(store.isFresh, isFalse);
+      final before = _inbox(api).length;
+      w.foreground = false;
+      wakes.add(null);
+      await _drain(tester);
+      expect(_inbox(api).length, before);
+
+      w.foreground = true;
+      latest = 'm7';
+      wakes.add(null);
+      await _drain(tester);
+      wakes.add(null);
+      await _drain(tester);
+      expect(_inbox(api).length, before + 1);
+      expect(store.acceptedRows.single['lastMessageId'], 'm7');
+
+      recovery.bind(null);
+      await tester.pump(const Duration(seconds: 6));
+      wakes.add(null);
+      await _drain(tester);
+      expect(_inbox(api).length, before + 1);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets(
       'reads Activity and the server summary without waiting for sync:resume',
       (tester) async {

@@ -45,6 +45,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   NativeContentCoordinator({
     NativeNotificationService? notifications,
     this.links,
+    this.systemWakes,
     this.onIncomingShare,
     MacOSDockUnread? dockUnread,
     WindowsTray? tray,
@@ -76,6 +77,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     accountUnread: dockUnread.counts,
   );
   final Stream<Uri>? links;
+  final Stream<void>? systemWakes;
   void Function()? onIncomingShare;
 
   /// Opens an app location, on whichever of the account's servers it names
@@ -144,7 +146,9 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         ? null
         : WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
-    _liveRecovery = LiveSessionRecovery()..bind(_workspace);
+    _liveRecovery = LiveSessionRecovery(
+      systemWakes: ownsSystemIntegration ? systemWakes : null,
+    )..bind(_workspace);
     if (!ownsSystemIntegration) {
       _appForeground = await isAppWindowActive(
         platform: notifications.platform,
