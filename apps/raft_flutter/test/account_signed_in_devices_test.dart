@@ -155,14 +155,15 @@ class _Transport implements HttpClientAdapter {
       case ('POST', '/auth/second-factor/step-up')
           when approvalMethods.isNotEmpty:
         approvalProofs.add(options);
-        if (approvalProofError == 'second_factor_not_enabled') {
-          approvalMethods = const [];
-        }
         if (approvalProofError case final error?) {
+          if (error == 'second_factor_not_enabled') {
+            approvalMethods = const [];
+            return json({'code': error}, 409);
+          }
           return json({'code': error}, 403);
         }
         secondFactorVerified = true;
-        return json({});
+        return json({'verified': true});
       case ('POST', '/auth/second-factor/step-up') when requireProof:
         proofSequence.add(options);
         secondFactorVerified = true;
