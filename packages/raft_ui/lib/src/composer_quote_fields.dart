@@ -100,6 +100,97 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     changed();
   }
 
+  bool handleQuoteKey(KeyEvent event) {
+    final draft = quoteDraft;
+    if (draft == null || event is KeyUpEvent || event.synthesized) return false;
+    final value = controller.value;
+    final selection = value.selection;
+    final keyboard = HardwareKeyboard.instance;
+    if (!widget.enabled ||
+        !presentationActive ||
+        composing ||
+        !selection.isValid ||
+        !selection.isCollapsed ||
+        keyboard.isShiftPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isMetaPressed) {
+      setArmedQuote(null);
+      return false;
+    }
+
+    final index = activeQuoteIndex;
+    final offset = selection.baseOffset;
+    if (event.logicalKey == LogicalKeyboardKey.backspace && offset == 0) {
+      if (value.text.isEmpty && index < draft.parts.length - 1) {
+        if (event is KeyDownEvent) {
+          final collapsed = draft.collapseEmptyText(index);
+          installQuoteDraft(
+            collapsed.draft,
+            index: collapsed.partIndex,
+            caret: collapsed.offset,
+            restoreFocus: true,
+          );
+          changed();
+        }
+        return true;
+      }
+      final previous = index == 0 ? null : draft.parts[index - 1];
+      if (previous is RaftQuoteReference) {
+        if (event is KeyDownEvent) {
+          if (identical(armedQuote, previous)) {
+            removeMessageQuote(index - 1);
+          } else {
+            setArmedQuote(previous);
+          }
+        }
+        return true;
+      }
+    }
+    setArmedQuote(null);
+
+    if (event.logicalKey == LogicalKeyboardKey.arrowUp && offset == 0) {
+      final previous = draft.adjacentTextPart(index, forward: false);
+      if (previous != null) {
+        focusQuotePart(previous, atEnd: true);
+        return true;
+      }
+      if (index > 0 && draft.parts.first is RaftQuoteReference) {
+        installQuoteDraft(
+          draft.insertIntro(),
+          index: 0,
+          caret: 0,
+          restoreFocus: true,
+        );
+        return true;
+      }
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowDown &&
+        offset == value.text.length) {
+      final next = draft.adjacentTextPart(index, forward: true);
+      if (next != null) {
+        focusQuotePart(next, atEnd: false);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void setArmedQuote(RaftQuoteReference? quote) {
+    if (identical(armedQuote, quote)) return;
+    armedQuote = quote;
+    rebuild();
+    if (expanded) queueExpandedRefresh();
+  }
+
+  void focusQuotePart(int index, {required bool atEnd}) {
+    final field = quoteFields[index]!;
+    field.controller.selection = TextSelection.collapsed(
+      offset: atEnd ? field.controller.text.length : 0,
+    );
+    (expanded ? field.expandedFocus : field.focus).requestFocus();
+  }
+
   /// Rebuilds the field list on structural edits, retaining ordinary editor
   /// input connections between keystrokes.
   void installQuoteDraft(
@@ -112,6 +203,7 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     restoringDraft = true;
     final retired = quoteFields.values.toList();
     quoteFields.clear();
+    armedQuote = null;
     quoteDraft = draft.quoteCount == 0 ? null : draft;
     activeQuoteIndex = 0;
     if (quoteDraft == null) {
@@ -154,15 +246,17 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
       });
     }
     rebuild();
+    if (expanded) queueExpandedRefresh();
   }
 
   void adoptQuoteFocus(int index, _RaftComposerQuoteField field) {
     final fieldFocus = expanded ? field.expandedFocus : field.focus;
-    if (!identical(quoteFields[index], field) ||
-        !fieldFocus.hasFocus ||
-        activeQuoteIndex == index) {
+    if (!identical(quoteFields[index], field)) return;
+    if (!fieldFocus.hasFocus) {
+      if (activeQuoteIndex == index) setArmedQuote(null);
       return;
     }
+    if (activeQuoteIndex == index) return;
     activeQuoteIndex = index;
     dismissedValue = null;
     mentionUndo = null;
@@ -172,9 +266,16 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
   void quoteFieldChanged(int index, _RaftComposerQuoteField field) {
     if (!identical(quoteFields[index], field)) return;
     final text = quoteDraft!.parts[index] as RaftQuoteText;
-    if (text.text != field.controller.text) {
-      quoteDraft = quoteDraft!.replaceText(index, field.controller.text);
+    final value = field.controller.value;
+    if (index == activeQuoteIndex &&
+        (text.text != value.text ||
+            !value.selection.isCollapsed ||
+            value.selection.baseOffset != 0 ||
+            composing)) {
+      setArmedQuote(null);
     }
+    if (text.text != value.text)
+      quoteDraft = quoteDraft!.replaceText(index, value.text);
     if (index == activeQuoteIndex) {
       changed();
     } else if (!restoringDraft) {
@@ -211,43 +312,45 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     required bool expanded,
   }) {
     final parts = quoteDraft!.parts;
-    return ListView.separated(
+    // A keyboard move may cross every quote. The bounded draft keeps the
+    // destination field mounted even when it is outside the scroll viewport.
+    return SingleChildScrollView(
       primary: false,
-      shrinkWrap: true,
-      padding: EdgeInsets.zero,
-      itemCount: parts.length,
-      separatorBuilder: (_, _) => const SizedBox(height: RaftSpace.x1_5),
-      itemBuilder: (context, index) {
-        final part = parts[index];
-        if (part is RaftQuoteReference) {
-          return Align(
-            key: ObjectKey(part),
-            alignment: AlignmentDirectional.centerStart,
-            child: _quoteChip(part, index),
-          );
-        }
-        final field = quoteFields[index];
-        if (field == null) return const SizedBox.shrink();
-        return ConstrainedBox(
-          key: ObjectKey(field),
-          constraints: BoxConstraints(minHeight: recipe.editorMinimum),
-          child: Padding(
-            // RenderEditable reserves the trailing caret gap itself.
-            padding: const EdgeInsetsDirectional.only(start: RaftSpace.half),
-            child: buildTextEditorField(
-              context,
-              recipe,
-              fieldController: field.controller,
-              fieldFocus: expanded ? field.expandedFocus : field.focus,
-              fieldUndo: field.undo,
-              autofocus: expanded && index == activeQuoteIndex,
-              expanded: expanded,
-              fillsHeight: false,
-              hint: index == parts.length - 1 ? widget.hint : null,
-            ),
-          ),
-        );
-      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: RaftSpace.x1_5,
+        children: [
+          for (final (index, part) in parts.indexed)
+            if (part is RaftQuoteReference)
+              Align(
+                key: ObjectKey(part),
+                alignment: AlignmentDirectional.centerStart,
+                child: _quoteChip(part, index),
+              )
+            else if (quoteFields[index] case final field?)
+              ConstrainedBox(
+                key: ObjectKey(field),
+                constraints: BoxConstraints(minHeight: recipe.editorMinimum),
+                child: Padding(
+                  // RenderEditable reserves the trailing caret gap itself.
+                  padding: const EdgeInsetsDirectional.only(
+                    start: RaftSpace.half,
+                  ),
+                  child: buildTextEditorField(
+                    context,
+                    recipe,
+                    fieldController: field.controller,
+                    fieldFocus: expanded ? field.expandedFocus : field.focus,
+                    fieldUndo: field.undo,
+                    autofocus: expanded && index == activeQuoteIndex,
+                    expanded: expanded,
+                    fillsHeight: false,
+                    hint: index == parts.length - 1 ? widget.hint : null,
+                  ),
+                ),
+              ),
+        ],
+      ),
     );
   }
 
@@ -258,6 +361,7 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
       author: sender?.author,
       avatar: sender?.avatar,
       partial: sender?.partial ?? false,
+      armedForRemoval: identical(armedQuote, part),
       onRemove: () => removeMessageQuote(index),
       onFocusBelow: quoteDraft!.parts[index + 1] is RaftQuoteReference
           ? () => insertReplyBetweenQuotes(index)
