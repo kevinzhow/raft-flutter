@@ -67,6 +67,24 @@ void main() {
       isEmpty,
     );
   });
+  test('forwarded snapshots keep quoted prose without the wire reference', () {
+    const content =
+        '> first line\n> second line\n> msg=1234abcd\n\n'
+        'Reply **keeps its Markdown**.\n\n'
+        '```text\n> literal example\n> msg=8765abcd\n```';
+    final item = {'provenanceState': 'available', 'contentSnapshot': content};
+    final items = raftForwardedItems({
+      ...bundle(),
+      'forwardedItems': [item],
+    });
+    expect(
+      items.single.content,
+      '> first line\n> second line\n\n'
+      'Reply **keeps its Markdown**.\n\n'
+      '```text\n> literal example\n> msg=8765abcd\n```',
+    );
+    expect(item['contentSnapshot'], content);
+  });
   for (final dark in raftThemeMatrix([false, true])) {
     testWidgets(
       'recipient snapshot expands without exposing restricted source: ${dark ? 'dark' : 'light'}',
