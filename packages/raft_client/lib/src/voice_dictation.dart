@@ -200,6 +200,7 @@ final class RaftDictationSession {
     List<String> contactHints,
   ) async {
     if (!_accepts()) return;
+    _client._dictationSessions.add(this);
     try {
       final pending = _capture();
       final capture = pending is Future<Stream<Uint8List>>
@@ -539,6 +540,7 @@ final class RaftDictationSession {
   void _terminate({RaftApiException? failure, bool confirmed = false}) {
     if (_settled) return;
     _settled = true;
+    _client._dictationSessions.remove(this);
     _opening.cancel();
     _deadline?.cancel();
     _earlyAudio.clear();
