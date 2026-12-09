@@ -92,6 +92,9 @@ enum RaftRuntimeAuthActionKind {
   /// A caption saying why there is no button.
   hint,
 
+  /// How a status-only runtime gets its credentials on the Computer.
+  credentialsNote,
+
   /// The runtime's CLI is missing or too old: [RaftRuntimeAuthData.unavailableText]
   /// and its install command.
   unavailable,
@@ -143,6 +146,7 @@ class RaftRuntimeAuthData {
     this.action = RaftRuntimeAuthActionKind.none,
     this.outlineAction = false,
     this.hint,
+    this.credentialsNote,
     this.unavailableText,
     this.installCommand,
     this.onSignIn,
@@ -165,7 +169,7 @@ class RaftRuntimeAuthData {
 
   /// Add / connect provider is the quieter action once one is signed in.
   final bool outlineAction;
-  final String? hint, unavailableText, installCommand;
+  final String? hint, credentialsNote, unavailableText, installCommand;
   final VoidCallback? onSignIn, onSignOut, onConnectProvider;
 }
 
@@ -548,6 +552,14 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
         return Text(
           auth.hint ?? '',
           key: const ValueKey('runtime-auth-unavailable'),
+          style: ink.sans(11, 16.5, ink.hint),
+        );
+      case RaftRuntimeAuthActionKind.credentialsNote:
+        final note = auth.credentialsNote;
+        if (note == null || note.isEmpty) return null;
+        return Text(
+          note,
+          key: const ValueKey('runtime-auth-credentials-note'),
           style: ink.sans(11, 16.5, ink.hint),
         );
       case RaftRuntimeAuthActionKind.unavailable:
