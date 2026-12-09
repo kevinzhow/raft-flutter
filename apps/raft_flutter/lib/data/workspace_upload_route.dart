@@ -29,6 +29,12 @@ Future<List<Map<String, dynamic>>> uploadDraft(
   final cancellation = draft.cancel;
   final preparing = prepareAttachmentPhoto(draft, mimeType);
   final prepared = preparing == null ? null : await preparing;
+  if (cancellation.cancelled) {
+    throw const AttachmentUploadClientError(
+      'UPLOAD_CANCELED',
+      'The upload was canceled.',
+    );
+  }
   final length = prepared?.length ?? draft.sizeBytes;
   final bytes = prepared ?? draft.bytes;
   final openRead = prepared == null && local != null
