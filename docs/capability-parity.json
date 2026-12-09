@@ -335,21 +335,25 @@
    "kind": "endpoint",
    "id": "SOCKET emit sync:horizon",
    "area": "messages",
-   "capability": "Ask the catch-up horizon before the first history read (Web v1.24)",
+   "capability": "Ask for a starting catch-up horizon and use it only when acknowledged before history starts",
    "background": true,
-   "status": "partial",
+   "status": "covered",
    "webEntry": "packages/web/src/store/socketBridge.ts | socketBridge requestStartingSyncHorizon (background)",
    "gate": "none",
-   "flutterEntry": "Not sent (needs an ack-capable socket emit). The resume rounds carry the horizon the previous answer returned (sync_horizon.dart, resumeSince)",
+   "flutterEntry": "WorkspaceLiveSync requests an acknowledgement on connect. SyncHorizon retains an eligible early answer for the next resume, while history proceeds independently.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/sync_horizon.dart",
-     "needle": "abstract final class SyncHorizon"
+     "needle": "client.emitSocketEventWithAck('sync:horizon')"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/workspace_live_sync.dart",
+     "needle": "SyncHorizon.requestStarting("
     }
    ],
-   "justification": "The first catch-up after a page load runs without a horizon, as an older server's resume does; later rounds send sinceHorizon.",
-   "impact": "A message that commits late during the first history load of a session can be missed until the next resume or gap read; later catch-ups are covered.",
-   "size": "S"
+   "justification": "",
+   "impact": "",
+   "size": ""
   },
   {
    "kind": "endpoint",

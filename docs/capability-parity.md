@@ -11,14 +11,14 @@ Total capabilities: 892 (432 endpoint/network keys, 460 client-side).
 
 | Status | Count |
 | --- | ---: |
-| ✅ covered | 714 |
-| ⚠️ partial | 37 |
+| ✅ covered | 715 |
+| ⚠️ partial | 36 |
 | ❌ missing | 1 |
 | ➖ na | 140 |
 
 | Area | ✅ | ⚠️ | ❌ | ➖ |
 | --- | ---: | ---: | ---: | ---: |
-| Messages | 86 | 5 | 0 | 2 |
+| Messages | 87 | 4 | 0 | 2 |
 | Threads | 16 | 0 | 0 | 2 |
 | Channels | 32 | 6 | 0 | 1 |
 | DMs | 6 | 0 | 0 | 0 |
@@ -83,7 +83,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ✅ | Copy selected messages as Markdown / copy image to the clipboard | `RAW utils/selectMarkdown.ts` | packages/web/src/utils/selectMarkdown.ts selectionToMarkdown + packages/web/src/components/message/SelectShareLightbox.tsx copy current image | message_selection.dart serializes selected messages in chat order. MessageImageReview copies the current rendered PNG. | Markdown copy and reviewed-PNG copy use their existing selection actions. Linux uses GTK image ownership; Android exposes a read-only leased content URI through the existing FileProvider. Existing macOS/iOS/Windows pasteboard paths are unchanged. Capability failures preserve the previous clipboard and expose Download/retry. Persistence after producer exit depends on the system clipboard manager and is not guaranteed. |
 | ✅ | Render selected messages to an image (inlines remote images) | `RAW utils/selectScreenshot.ts` | packages/web/src/utils/selectScreenshot.ts captureSelectedMessageImages + packages/web/src/utils/selectScreenshotPagination.ts | message_image_export.dart renders native PNGs in order and splits long selections at whole rows where they fit. |  |
 | ✅ | Join a channel realtime room (bg) | `SOCKET emit join:channel` | packages/web/src/store/channelJoin.ts \| socketBridge / channelStore / ThreadPanel (background) | raft_client joins channel rooms |  |
-| ⚠️ | Ask the catch-up horizon before the first history read (Web v1.24) (bg) | `SOCKET emit sync:horizon` | packages/web/src/store/socketBridge.ts \| socketBridge requestStartingSyncHorizon (background)[gate: none] | Not sent (needs an ack-capable socket emit). The resume rounds carry the horizon the previous answer returned (sync_horizon.dart, resumeSince) | Impact: A message that commits late during the first history load of a session can be missed until the next resume or gap read; later catch-ups are covered. The first catch-up after a page load runs without a horizon, as an older server's resume does; later rounds send sinceHorizon. Size S |
+| ✅ | Ask for a starting catch-up horizon and use it only when acknowledged before history starts (bg) | `SOCKET emit sync:horizon` | packages/web/src/store/socketBridge.ts \| socketBridge requestStartingSyncHorizon (background)[gate: none] | WorkspaceLiveSync requests an acknowledgement on connect. SyncHorizon retains an eligible early answer for the next resume, while history proceeds independently. |  |
 | ✅ | Resume realtime sync after reconnect with the last sequence number (bg) | `SOCKET emit sync:resume` | packages/web/src/store/socketBridge.ts \| socketBridge (background) | raft_client emits sync:resume |  |
 | ✅ | Scroll position per conversation remembered within the session (sessionStorage LRU) and reading anchor kept when content loads (bg) | `ui:global-ui.message-timeline-scroll-memory` | packages/web/src/components/message/MessageTimeline.tsx scroll-position memory | features/reading_anchor.dart RaftReadingAnchorController + workspace cache snapshots |  |
 | ✅ | Composer drafts persist per conversation and thread across reloads | `ui:global-ui.pref-drafts` | packages/web/src/store/draftStorage.ts and packages/web/src/hooks/useDrafts.ts. The Drafts page is gated by drafts_section_v0. | The workspace composer keeps durable conversation and thread drafts. DraftsPage reads the workspace draft index when the feature flag is enabled. |  |

@@ -24,6 +24,7 @@ import 'package:raft_sync/raft_sync.dart';
 import 'actor_directory.dart';
 import 'channel_access_loss.dart';
 import 'channel_roster_invalidations.dart';
+import 'sync_horizon.dart';
 import 'workspace_entity_directory.dart';
 import 'workspace_session.dart';
 
@@ -126,6 +127,13 @@ class WorkspaceLiveSync {
   }
 
   void _onConnected(WorkspaceSession s, String scope) {
+    unawaited(
+      SyncHorizon.requestStarting(
+        client,
+        s.ledger,
+        current: () => !s.context.disposed && _currentScope() == scope,
+      ),
+    );
     bySync = false;
     if (_connected.add(scope)) return;
     final sync = _ensureSync(s);
