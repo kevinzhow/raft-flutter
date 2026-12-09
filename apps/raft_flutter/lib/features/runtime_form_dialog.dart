@@ -496,10 +496,10 @@ String? runtimeFieldError(
         ? 'This saved provider is unavailable. Select another provider.'
         : 'Choose one of the available options.',
   ),
-  'unsupported_required' => raftText(
-    context,
-    'Update Raft to edit this setting.',
-  ),
+  // The field itself says "Update Raft to edit this setting." and Save stays
+  // blocked: never repeat it as a second validation line (Web
+  // RuntimeConfigFields.tsx:673).
+  'unsupported_required' => null,
   _ => null,
 };
 
@@ -554,16 +554,33 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     }
   }
 
-  Widget field(RuntimeField f) {
+  static List<MapEntry<String, String>> _stringMapEntries(dynamic value) =>
+      value is Map
+      ? [for (final e in value.entries) MapEntry('${e.key}', '${e.value}')]
+      : const [];
+
+  static Map<String, String> _entriesToMap(
+    List<MapEntry<String, String>> entries,
+  ) => {
+    for (final e in entries)
+      if (e.key.trim().isNotEmpty) e.key.trim(): e.value,
+  };
+
+  /// Web `shownOptionId`: only show a real id line when it differs from the
+  /// label and is not empty or an internal sentinel (`__*`).
+  static String? _optionHint(String value, String label) =>
+      value.isEmpty || value == label || value.startsWith('__') ? null : value;
+
+  Widget? field(RuntimeField f) {
     final d = c.definition!;
     final choices = d.choices(f, c.sources, c.values),
         custom = d.custom(f, c.sources, c.values);
     final status = d.sourceStatus(f, c.sources);
     final unavailableSelected = d.unavailableSelection(f, c.sources, c.values);
     if (f.kind == 'derived_select' && choices.isEmpty) {
-      return const SizedBox.shrink();
+      return null;
     }
-    if (f.kind == 'unsupported' && !f.required) return const SizedBox.shrink();
+    if (f.kind == 'unsupported' && !f.required) return null;
     final serverError = c.serverErrors[f.key];
     // Edit: a blank secret keeps the stored one, unless a field it is bound to
     // changed; then a new one is required, said at once (Save is disabled).
@@ -576,20 +593,23 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         (reentry
             ? runtimeFieldError(context, 'secret_reentry_required')
             : runtimeFieldError(context, c.validation[f.key]));
+    final sourceId = f.kind == 'derived_select' ? null : f.sourceId;
+    final hasBelowStatusLine = status != null && sourceId != null;
     final serverHint = f.copy['hint'] as String?;
-    final hint = secretKept
-        ? 'Leave blank to keep the saved value.'
-        : f.kind == 'string_map'
-        ? 'One KEY=value per line.'
-        : serverHint == null
+    final hasLinkedHint =
+        serverHint != null && runtimeFormHintHasLinks(serverHint);
+    final plainServerHint = serverHint == null
         ? null
         : runtimeFormHintPlain(serverHint);
-    // Server hint copy may carry inline Markdown links (https only).
-    final linkedHint =
-        !secretKept &&
-            f.kind != 'string_map' &&
-            serverHint != null &&
-            runtimeFormHintHasLinks(serverHint)
+    // Web `RuntimeFormV2FieldControl`: when a source status line sits directly
+    // below the control, it takes the single message slot instead of stacking
+    // the generic server field hint.
+    final hint = secretKept
+        ? 'Leave blank to keep the saved value.'
+        : hasBelowStatusLine
+        ? null
+        : plainServerHint;
+    final linkedHint = !secretKept && !hasBelowStatusLine && hasLinkedHint
         ? serverHint
         : null;
     // Web `RuntimeFormV2FieldControl`: a list the server describes is searched
@@ -599,24 +619,70 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     final searchable =
         f.kind == 'select' ||
         (f.kind == 'dependent_select' && !d.freeText(f, c.sources, c.values));
-    // Keep a retired model selected and mark it as unlisted.
     final text = c.values[f.key] is String ? c.values[f.key] as String : '';
     final unlisted =
         searchable &&
         text.isNotEmpty &&
         !choices.any((o) => o['value'] == text);
-    final Widget control;
+    // Web `isTypedCustomValue`: a value not in the list of a field that accepts
+    // custom values is the person's own typed value, not a retired saved value.
+    final customValue = custom && unlisted;
+    final placeholder = f.copy['placeholder'] as String? ?? f.label;
+    final refreshing = sourceId != null && c.retrying.contains(sourceId);
+    final t = RaftTokens.of(context);
+
     if (f.kind == 'boolean') {
-      control = Align(
-        alignment: Alignment.centerLeft,
-        child: RaftSwitch(
-          value: c.values[f.key] == true,
-          semanticLabel: raftText(context, f.label),
+      return RaftStableField(
+        error: error,
+        child: RaftAgentOptionCard(
+          key: ValueKey('runtime-${f.key}'),
+          checked: c.values[f.key] == true,
+          title: f.label,
+          description: hasLinkedHint ? null : plainServerHint,
+          descriptionWidget: hasLinkedHint
+              ? Builder(
+                  builder: (context) => RuntimeFormHintText(
+                    hint: serverHint,
+                    style: DefaultTextStyle.of(context).style,
+                    open: widget.openLink,
+                  ),
+                )
+              : null,
           onChanged: widget.busy ? null : (v) => c.change(f, v),
         ),
       );
-    } else if (f.kind == 'unsupported') {
-      control = Text(raftText(context, 'Update Raft to edit this setting.'));
+    }
+
+    if (f.kind == 'string_map') {
+      return RaftStableField(
+        label: f.label,
+        error: error,
+        child: RaftAgentKeyValueRows(
+          key: ValueKey('runtime-${f.key}'),
+          entries: _stringMapEntries(c.values[f.key]),
+          enabled: !widget.busy,
+          hint: hasLinkedHint ? null : plainServerHint,
+          hintWidget: hasLinkedHint
+              ? Builder(
+                  builder: (context) => RuntimeFormHintText(
+                    hint: serverHint,
+                    style: DefaultTextStyle.of(context).style,
+                    open: widget.openLink,
+                  ),
+                )
+              : null,
+          onChanged: (entries) => c.change(f, _entriesToMap(entries)),
+        ),
+      );
+    }
+
+    final Widget control;
+    if (f.kind == 'unsupported') {
+      control = Text(
+        raftText(context, 'Update Raft to edit this setting.'),
+        key: ValueKey('runtime-${f.key}'),
+        style: t.scale(RaftTypeScale.callout, color: t.muted),
+      );
     } else if (f.kind == 'derived_select') {
       control = RaftAgentSelect<String>(
         key: ValueKey('runtime-${f.key}'),
@@ -625,7 +691,7 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
             ? c.values[f.key] as String
             : '',
         invalid: error != null,
-        placeholder: f.copy['placeholder'] as String? ?? 'Select...',
+        placeholder: placeholder,
         options: [
           RaftAgentSelectOption('', raftText(context, 'Default')),
           for (final o in choices)
@@ -640,12 +706,23 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         semanticLabel: raftText(context, f.label),
         value: text,
         invalid: error != null,
-        placeholder: f.copy['placeholder'] as String? ?? 'Select...',
+        showInvalidBorder: false,
+        autoHighlight: true,
+        placeholder: placeholder,
         enabled: !widget.busy,
+        footer: sourceId == null
+            ? null
+            : RaftAgentComboboxRefreshFooter(
+                buttonKey: ValueKey('runtime-${f.key}-refresh-source'),
+                label: 'Refresh list',
+                runningLabel: 'Refreshing list…',
+                refreshing: refreshing,
+                onRefresh: widget.busy ? null : () => c.retry(sourceId),
+              ),
         items: [
           if (unlisted)
-            // The value is an `unavailableOptions` entry: shown selected, by
-            // its own label and reason.
+            // The value is an `unavailableOptions` entry, a typed custom value,
+            // or a retired saved value no longer in the list.
             RaftComboboxItem(
               text,
               unavailableSelected?['label'] is String &&
@@ -656,21 +733,27 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
                   unavailableSelected?['reason'] is String &&
                       (unavailableSelected!['reason'] as String).isNotEmpty
                   ? unavailableSelected['reason'] as String
-                  : raftText(context, 'Not in the current list'),
+                  : raftText(
+                      context,
+                      customValue ? 'Custom' : 'Not in the current list',
+                    ),
               wrapDescription: unavailableSelected != null,
             ),
           for (final o in choices)
-            RaftComboboxItem(
-              '${o['value']}',
-              '${o['label']}',
-              description: o['description'] as String?,
-              hint: '${o['value']}',
-              keywords: '${o['value']}',
-              enabled: o['unavailable'] != true,
-            ),
+            () {
+              final value = '${o['value']}';
+              final label = '${o['label']}';
+              return RaftComboboxItem(
+                value,
+                label,
+                description: o['description'] as String?,
+                hint: _optionHint(value, label),
+                keywords: value,
+                enabled: o['unavailable'] != true,
+              );
+            }(),
           // `OptionSource.unavailableOptions`: a disabled group after the
-          // list, by the server's `group` else "Not available on this
-          // computer"; the reason wraps, never truncated.
+          // list, titled "Not available on this computer"; the reason wraps.
           for (final o in d.unavailableOptions(f, c.sources))
             if (o['value'] != text &&
                 !choices.any((listed) => listed['value'] == o['value']))
@@ -684,9 +767,7 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
                     ? o['reason'] as String
                     : null,
                 keywords: '${o['value']}',
-                group:
-                    o['group'] as String? ??
-                    raftText(context, 'Not available on this computer'),
+                group: raftText(context, 'Not available on this computer'),
                 enabled: false,
                 wrapDescription: true,
               ),
@@ -701,35 +782,20 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     } else {
       control = RaftAgentTextInput(
         key: ValueKey('runtime-${f.key}'),
-        // ignore: raft_lints/avoid_render_index_assertion -- load() publishes definition and editors in one synchronous block (test/runtime_form_loading_test.dart); boolean and unsupported fields are branched out earlier.
+        // ignore: raft_lints/avoid_render_index_assertion -- load() publishes definition and editors in one synchronous block (test/runtime_form_loading_test.dart); boolean, string_map, and unsupported fields are branched out earlier.
         controller: c.editors[f.key]!,
         semanticLabel: raftText(context, f.label),
         placeholder: f.copy['placeholder'] as String?,
         enabled: !widget.busy,
         invalid: error != null,
         obscure: f.kind == 'secret',
-        multiline: f.kind == 'string_map',
         onChanged: (v) => c.changeText(f, v),
       );
     }
-    // Every field bound to an option source gets a refresh action: it
-    // re-requests the source with `?refresh=1` (for a Computer-reported list
-    // that also bypasses the Computer's model-list cache). A non-live source
-    // with a retryable status already shows "Retry" below the control.
-    final sourceId = f.kind == 'derived_select' ? null : f.sourceId;
-    final showRefresh = sourceId != null && status?.retryable != true;
-    final refreshing = sourceId != null && c.retrying.contains(sourceId);
-    final refresh = showRefresh
-        ? RaftInlineIconButton(
-            key: ValueKey('runtime-${f.key}-refresh-source'),
-            glyph: RaftGlyph.refreshCw,
-            tooltip: 'Load this list again, right now',
-            size: 14,
-            onPressed: widget.busy || refreshing
-                ? null
-                : () => c.retry(sourceId),
-          )
-        : null;
+    // Web `RuntimeFormV2FieldControl.tsx:236-307`: `statusLine` sits below
+    // select / combobox controls only, not below a free-text input.
+    final showStatusLine =
+        hasBelowStatusLine && (searchable || f.kind == 'derived_select');
     return RaftStableField(
       label: f.label,
       hint: hint,
@@ -741,17 +807,19 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
               open: widget.openLink,
             ),
       error: error,
-      labelAccessory: refresh,
+      reserveMessage: !hasBelowStatusLine,
       belowControl: [
-        if (unlisted)
+        if (unlisted && !customValue)
           RaftAgentFieldNote(
             raftFormat(
               context,
               'The saved value {value} is not in the current list. It stays selected until you pick another.',
               {'value': text},
             ),
+            top: 4,
+            hintColor: true,
           ),
-        if (status != null)
+        if (showStatusLine)
           RaftAgentSourceStatus(
             message: runtimeSourceStatusText(
               context,
@@ -760,9 +828,9 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
               stale: status.stale,
             ),
             retryLabel: status.retryable ? 'Retry' : null,
-            onRetry: widget.busy || c.retrying.contains(f.sourceId)
-                ? null
-                : () => c.retry(f.sourceId!),
+            retrying: refreshing,
+            danger: status.reason == 'runtime_outdated' && !status.stale,
+            onRetry: widget.busy ? null : () => c.retry(sourceId),
           ),
       ],
       child: control,
@@ -787,11 +855,11 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
             ];
       final basic = [
         for (final f in visible)
-          if (!c.advanced.contains(f.key)) field(f),
+          if (!c.advanced.contains(f.key)) ?field(f),
       ];
       final more = [
         for (final f in visible)
-          if (c.advanced.contains(f.key)) field(f),
+          if (c.advanced.contains(f.key)) ?field(f),
       ];
       final rows = [
         ...widget.leading,

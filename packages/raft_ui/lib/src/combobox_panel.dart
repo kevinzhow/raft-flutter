@@ -595,13 +595,25 @@ class _RaftComboboxPanelState extends State<RaftComboboxPanel> {
                                                                 null
                                                         ? TextOverflow.visible
                                                         : TextOverflow.ellipsis,
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                      height: 16 / 12,
-                                                      color:
-                                                          t.colors['foreground-muted'] ??
-                                                          t.muted,
-                                                    ),
+                                                    style:
+                                                        choices[i]
+                                                                .description !=
+                                                            null
+                                                        ? t.scale(
+                                                            RaftTypeScale
+                                                                .caption,
+                                                            color:
+                                                                t.colors['foreground-hint'] ??
+                                                                t.muted,
+                                                          )
+                                                        : t.scale(
+                                                            RaftTypeScale
+                                                                .monoMeta,
+                                                            mono: true,
+                                                            color:
+                                                                t.colors['foreground-hint'] ??
+                                                                t.muted,
+                                                          ),
                                                   ),
                                                 ],
                                               ),

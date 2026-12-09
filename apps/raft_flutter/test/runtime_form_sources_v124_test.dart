@@ -115,11 +115,17 @@ void main() {
 
   group('refresh action', () {
     testWidgets(
-      'refreshing a live list re-asks it with refresh=1 and the effort list that follows without it',
+      'refreshing a live list from the open dropdown footer re-asks it with refresh=1 and the effort list that follows without it',
       (t) async {
         serve();
         await mount(t);
+        // Web v1.45 unified refresh UX: no label-row refresh icon; "Refresh list"
+        // lives at the bottom of the open dropdown.
+        expect(runtimeKey('runtime-model-refresh-source'), findsNothing);
+        await t.tap(runtimeKey('runtime-model'));
+        await settle(t);
         expect(runtimeKey('runtime-model-refresh-source'), findsOneWidget);
+        expect(find.text('Refresh list'), findsOneWidget);
         final before = rig.workspace.reads.length;
         await t.tap(runtimeKey('runtime-model-refresh-source'));
         await settle(t);

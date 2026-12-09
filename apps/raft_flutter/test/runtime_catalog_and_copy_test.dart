@@ -69,10 +69,9 @@ void main() {
         runtimeFieldError(c, 'not_a_choice'),
         'Choose one of the available options.',
       );
-      expect(
-        runtimeFieldError(c, 'unsupported_required'),
-        'Update Raft to edit this setting.',
-      );
+      // Web RuntimeConfigFields.tsx:673: the unsupported field itself says
+      // "Update Raft to edit this setting.", so validation does not repeat it.
+      expect(runtimeFieldError(c, 'unsupported_required'), isNull);
       // The source status line says why, with its retry.
       expect(runtimeFieldError(c, 'source_unavailable'), isNull);
     });
@@ -88,6 +87,14 @@ void main() {
       expect(
         text('unavailable', 'machine_offline'),
         'This Computer is offline.',
+      );
+      expect(
+        text('unavailable', 'not_signed_in'),
+        'This runtime is not signed in on this Computer.',
+      );
+      expect(
+        text('unavailable', 'runtime_outdated'),
+        "This runtime's command-line tool on this Computer is too old to list the options. Update it there.",
       );
       expect(
         text('unavailable', 'something_new'),

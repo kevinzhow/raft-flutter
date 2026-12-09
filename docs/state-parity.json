@@ -21771,11 +21771,41 @@
         "owner": "Choice9 design-system alignment",
         "reason": "Reviewed production choice composition/delegation, not a thin-wrapper/no-paint claim or a visual PASS."
       },
-      "packages/raft_ui/lib/src/agent_create_form.dart#method:RaftAgentSourceStatus.build": {
+      "packages/raft_ui/lib/src/agent_create_form.dart#class:RaftAgentComboboxRefreshFooter": {
         "role": "unresolved",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+        "owner": "W45-15-14",
+        "reason": "Runtime form combobox Refresh list footer composed from ComboboxSeparator and RaftButton."
+      },
+      "packages/raft_ui/lib/src/agent_create_form.dart#method:RaftAgentComboboxRefreshFooter.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-14",
+        "reason": "Runtime form combobox Refresh list footer composed from ComboboxSeparator and RaftButton."
+      },
+      "packages/raft_ui/lib/src/agent_create_form.dart#class:_RaftAgentSourceStatusState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-14",
+        "reason": "Owns TapGestureRecognizer for inline Retry link in RaftAgentSourceStatus."
+      },
+      "packages/raft_ui/lib/src/agent_create_form.dart#method:RaftAgentSourceStatus.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-14",
+        "reason": "Creates _RaftAgentSourceStatusState for inline Retry tap recognizer lifecycle."
+      },
+      "packages/raft_ui/lib/src/agent_create_form.dart#method:_RaftAgentSourceStatusState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-14",
+        "reason": "Builds runtime form source status caption line with inline Retry link or xs Retrying spinner."
+      },
+      "packages/raft_ui/lib/src/agent_create_form.dart#method:_RaftAgentKeyValueRowsState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-14",
+        "reason": "Syncs external string_map updates without discarding local empty-key draft rows."
       },
       "packages/raft_ui/lib/src/agent_create_form.dart#method:RaftAgentTextInput.build": {
         "role": "unresolved",
@@ -66051,6 +66081,16 @@
       "iconInlineEnd": "has:data-icon=inline-end"
     },
     "stateUses": {
+      "packages/raft_ui/lib/src/agent_create_form.dart#method:RaftAgentComboboxRefreshFooter.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:responsive": {
+        "owner": "W45-15-14",
+        "applicability": "required",
+        "reason": "Combobox refresh footer resolves the responsive Combobox separator slot."
+      },
+      "packages/raft_ui/lib/src/agent_create_form.dart#method:RaftAgentOptionCard.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:responsive": {
+        "owner": "W45-15-14",
+        "applicability": "required",
+        "reason": "Runtime form boolean option card resolves responsive Card option typography and spacing."
+      },
       "packages/raft_ui/lib/src/app_card.dart#method:RaftAppCard.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:responsive": {
         "owner": "W45-10-02",
         "applicability": "required",
