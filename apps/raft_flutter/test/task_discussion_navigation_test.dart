@@ -58,11 +58,14 @@ const _senders = [
 RootFixture _fixture({
   String? replyContent,
   Map<String, dynamic>? replyForward,
+  bool lounge = false,
 }) {
   final f = RootFixture();
+  final channelName = lounge ? '_lounge-old-handle-0001' : 'general-a';
   final task = {
     ...v2Task,
     'channelId': 'ca',
+    if (lounge) 'channelName': channelName,
     'conversationReplyCount': _senders.length,
   };
   final replies = [
@@ -92,7 +95,7 @@ RootFixture _fixture({
           'kind': 'task',
           'threadChannelId': _discussion,
           'parentChannelId': 'ca',
-          'parentChannelName': 'general-a',
+          'parentChannelName': channelName,
           'parentChannelType': 'channel',
           'parentMessageId': null,
           'taskId': 'task-1',
@@ -119,7 +122,7 @@ RootFixture _fixture({
     'GET /tasks/channel/ca/number/8': (_) => {'task': task},
     'GET /tasks/task-1/history': (_) => {'events': []},
     'GET /channels': (_) => [
-      _channel('ca', 'general-a'),
+      {..._channel('ca', channelName), if (lounge) 'loungeAgentId': 'a1'},
       _channel(_destination, 'destination'),
     ],
     'GET /messages/channel/$_destination': (_) => {
@@ -159,11 +162,12 @@ RootFixture _fixture({
     },
     'GET /channels/ca': (_) => {
       'id': 'ca',
-      'name': 'general-a',
+      'name': channelName,
       'type': 'channel',
       'serverId': 'a',
       'joined': true,
       'latestSeq': '1',
+      if (lounge) 'loungeAgentId': 'a1',
     },
     'GET /channels/$_discussion': (_) => {
       'id': _discussion,
@@ -579,6 +583,22 @@ void main() {
         _in(find.byType(RaftChatView), _text('Destination tail')).hitTestable(),
         findsOneWidget,
       );
+    } finally {
+      await f.close(t);
+    }
+  });
+
+  testWidgets('Activity opens a Lounge task by the current agent handle', (
+    t,
+  ) async {
+    final f = _fixture(lounge: true);
+    try {
+      await _openActivityTask(t, f);
+      expect(
+        t.widget<Text>(find.byKey(const Key('task-modal-bar-ref'))).data,
+        'lounge:@cindy:#8',
+      );
+      expect(_text('#_lounge-old-handle-0001:#8'), findsNothing);
     } finally {
       await f.close(t);
     }

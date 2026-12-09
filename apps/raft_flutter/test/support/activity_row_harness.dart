@@ -50,10 +50,11 @@ class RowFixture {
     List<RaftChannel> dms = const [],
     this.agents = const [],
     this.people = const [],
+    RowClient? client,
   }) {
-    client = RowClient();
-    client.selectServer('s1');
-    w = WorkspaceController(client)
+    this.client = client ?? RowClient();
+    this.client.selectServer('s1');
+    w = WorkspaceController(this.client)
       ..server = RaftRecord({'id': 's1', 'role': 'owner'})
       ..channels = channels
       ..dms = dms;

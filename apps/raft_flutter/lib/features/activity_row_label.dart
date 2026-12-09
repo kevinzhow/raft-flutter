@@ -9,8 +9,10 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
-import 'agent_lounge.dart' show loungeTitle;
+import 'agent_lounge.dart'
+    show loungeAgentIdForChannel, loungeRefAgentName, loungeTitleForAgent;
 import 'delegated_message.dart' show readDelegatedBy;
+import 'task_v2_mode.dart' show formatTaskConversationAddress;
 
 /// The server's text for a retracted message, kept for servers that have no
 /// `latestRetracted` / `parentRetracted` flag (Web `isRetractedPreview`).
@@ -44,22 +46,20 @@ String formatDelegatedSender(
         });
 }
 
-/// Web `formatTaskConversationRef`: `#channel:#7`, `dm:@peer:#7`, or the bare
-/// `#7` before the channel is known.
+/// The canonical address of a task from its conversation fields.
 String formatTaskConversationRef({
   required int taskNumber,
   String? channelName,
   String? channelType,
   String? dmPeerName,
-}) {
-  if (channelType == 'dm') {
-    return dmPeerName != null && dmPeerName.isNotEmpty
-        ? 'dm:@$dmPeerName:#$taskNumber'
-        : '#$taskNumber';
-  }
-  final name = channelName?.replaceFirst(RegExp(r'^#'), '');
-  return name == null || name.isEmpty ? '#$taskNumber' : '#$name:#$taskNumber';
-}
+  String? loungeHandle,
+}) => formatTaskConversationAddress(
+  taskNumber: taskNumber,
+  channelName: channelName,
+  channelType: channelType,
+  dmPeerName: dmPeerName,
+  loungeHandle: loungeHandle,
+);
 
 /// What the page lends a row to resolve names with.
 class ActivityRowLookups {
@@ -178,15 +178,20 @@ class ActivityRowFacts {
 
     final conversationId = thread ? row['parentChannelId'] : row['channelId'];
     final rowChannel = find(conversationId);
-    final loungeAgentId = dmRow || kind == 'dm'
+    final loungeAgentId = dmRow
         ? null
         : rowChannel?.loungeAgentId ??
               (row['loungeAgentId'] is String &&
                       (row['loungeAgentId'] as String).isNotEmpty
                   ? row['loungeAgentId'] as String
+                  : conversationId is String && rowChannel == null
+                  ? loungeAgentIdForChannel(w, conversationId)
                   : null);
-    final loungeName = loungeAgentId != null && rowChannel != null
-        ? loungeTitle(context, w, rowChannel)
+    final loungeAgent = loungeAgentId == null
+        ? null
+        : lookups.agent(loungeAgentId);
+    final loungeName = loungeAgentId != null
+        ? loungeTitleForAgent(context, loungeAgent)
         : null;
 
     String peerLabel(RaftChannel? c, Object? fallback) {
@@ -306,6 +311,7 @@ class ActivityRowFacts {
               channelName: '${row['parentChannelName'] ?? ''}',
               channelType: '${row['parentChannelType'] ?? ''}',
               dmPeerName: threadDmChannel?.firstNonEmpty(const ['peerName']),
+              loungeHandle: loungeRefAgentName(loungeAgent),
             );
       final title = _trim(row['taskTitle']);
       taskTitle = title.isNotEmpty

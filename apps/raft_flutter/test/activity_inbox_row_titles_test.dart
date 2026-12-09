@@ -78,10 +78,13 @@ void main() {
         'Lounge: "{Name}\'s Lounge" for the agent\'s lounge channel',
         (tester) async {
           final f = RowFixture(
+            agents: const [
+              {'id': 'a1', 'name': 'cindy', 'displayName': 'Cindy'},
+            ],
             channels: [
               channelRecord(
                 'l1',
-                'cindy-lounge',
+                '_lounge-old-name-0001',
                 extra: {'loungeAgentId': 'a1'},
               ),
             ],
@@ -90,10 +93,10 @@ void main() {
           await _pump(
             tester,
             f,
-            channelRow(id: 'l1', name: 'cindy-lounge'),
+            channelRow(id: 'l1', name: '_lounge-old-name-0001'),
             dark: dark,
           );
-          expect(tester.widget<Text>(_title).data, "cindy's Lounge");
+          expect(tester.widget<Text>(_title).data, "Cindy's Lounge");
         },
       );
 
