@@ -53343,6 +53343,12 @@
         "owner": "Raft Flutter component wiring",
         "reason": "Updates the borrowed timeline when the host changes the navigation receiver."
       },
+      "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState._navigation": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Raft Flutter component wiring",
+        "reason": "Reads the mounted navigation receiver for task quote permission, profile actions and permalink routing."
+      },
       "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.openProfile": {
         "role": "entry_composition",
         "familyRefs": [],

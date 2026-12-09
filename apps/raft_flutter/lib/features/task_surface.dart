@@ -231,6 +231,7 @@ class _SourceTaskSurfaceState extends State<SourceTaskSurface> {
                   identical(discussion, o.discussion) &&
                   !covered(),
               onConversationOpened: widget.onClose,
+              taskReplyWritable: () => o.discussionIsConversation && o.writable,
             );
       final v2 = o.conversation && o.hydrated
           ? taskConversation(

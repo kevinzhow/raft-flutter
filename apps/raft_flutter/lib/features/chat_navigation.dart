@@ -53,12 +53,16 @@ class ChatNavigation {
     required this.profiles,
     required this.current,
     required this.onConversationOpened,
+    this.taskReplyWritable,
   });
 
   final WorkspaceController workspace;
   final WorkspaceController profiles;
   final bool Function() current;
   final void Function() onConversationOpened;
+  final bool Function()? taskReplyWritable;
+
+  bool get canQuoteTaskReply => taskReplyWritable?.call() == true && current();
 
   void openProfile(
     RaftProfileKind kind,
