@@ -401,14 +401,58 @@
   },
   {
    "kind": "endpoint",
+   "id": "GET /actions/:id/external-invite-addresses",
+   "area": "messages",
+   "capability": "Read an open external invite action card's email addresses when an authorized viewer opens it.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/actions/inviteExternalCard.tsx | packages/server/src/routes/actions.ts GET /:messageId/external-invite-addresses",
+   "gate": "Viewer may operate the card on its source server. The card is open and the server admits the read.",
+   "flutterEntry": "external_invite_action_card.dart reads on click and passes the addresses only to the open invite dialog.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/external_invite_api.dart",
+     "needle": "/external-invite-addresses"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/external_invite_action_card.dart",
+     "needle": "await api.actionAddresses(messageId)"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /actions/:id/close",
+   "area": "messages",
+   "capability": "Decline an external invite action card without reading its addresses or sending invitations.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/actions/inviteExternalCard.tsx | packages/server/src/routes/actions.ts POST /:messageId/close",
+   "gate": "Viewer may operate the open card on its source server.",
+   "flutterEntry": "message_action_card.dart declines the card and shows the server-confirmed close result.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/message_action_card.dart",
+     "needle": "await apply('close', null, authority)"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
    "id": "POST /actions/:id/mark-executed",
    "area": "messages",
-   "capability": "Mark an action card executed after the dialog-driven create succeeded (channel:create, agent:create, channel:add_member)",
+   "capability": "Mark an action card executed after a dialog-driven operation succeeds, including an external invite or server connection.",
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/components/actions/actionCardIntentFlows.tsx | ActionCard > markExecuted after CreateChannelDialog / CreateAgentDialog / AddMembersDialog onCreated",
    "gate": "canOperateCard; createChannels/createAgents/add-member permissions",
-   "flutterEntry": "message_action_card.dart mark() after RaftFormDialog / AddMembersDialog success",
+   "flutterEntry": "message_action_card.dart calls mark() after the dialog returns a successful create, invite or connection result.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/message_action_card.dart",

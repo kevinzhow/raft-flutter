@@ -271,23 +271,64 @@ Future<ExternalJson?> showPublicHostConnectDialog(
   BuildContext context,
   WorkspaceController workspace,
   RaftChannel channel,
-  List<ExternalJson> servers,
-) {
+  List<ExternalJson> servers, {
+  bool backToEmails = true,
+  bool sayWhenEmpty = false,
+  VoidCallback? onConnected,
+  bool Function()? canAct,
+  ValueChanged<Route<dynamic>?>? onRoute,
+}) {
   final rows = publicHostConnectRows(workspace, channel, servers);
-  if (rows.isEmpty) return Future.value();
+  if (rows.isEmpty && !sayWhenEmpty) return Future.value();
   return showRaftForm<ExternalJson>(
     context,
     dismissible: false,
     dragDismissible: false,
     guardUnsaved: false,
-    builder: (_) => _JointConnectDialog(
-      workspace,
-      channel,
-      rows,
-      publicHostLimits: {
-        for (final row in servers) externalString(row['id']): row,
-      },
-    ),
+    builder: (context) {
+      onRoute?.call(ModalRoute.of(context));
+      return _JointConnectDialog(
+        workspace,
+        channel,
+        rows,
+        publicHostLimits: {
+          for (final row in servers) externalString(row['id']): row,
+        },
+        backToEmails: backToEmails,
+        sayWhenEmpty: sayWhenEmpty,
+        onConnected: onConnected,
+        canAct: canAct,
+      );
+    },
+  );
+}
+
+Future<ExternalJson?> showActionServerConnectDialog(
+  BuildContext context,
+  WorkspaceController workspace,
+  RaftChannel channel, {
+  bool backToEmails = false,
+  VoidCallback? onConnected,
+  bool Function()? canAct,
+  ValueChanged<Route<dynamic>?>? onRoute,
+}) {
+  return showRaftForm<ExternalJson>(
+    context,
+    dismissible: false,
+    dragDismissible: false,
+    guardUnsaved: false,
+    builder: (context) {
+      onRoute?.call(ModalRoute.of(context));
+      return _JointConnectDialog(
+        workspace,
+        channel,
+        const [],
+        backToEmails: backToEmails,
+        sayWhenEmpty: !backToEmails,
+        onConnected: onConnected,
+        canAct: canAct,
+      );
+    },
   );
 }
 
@@ -298,6 +339,10 @@ class _JointConnectDialog extends StatefulWidget {
     this.rows, {
     this.guestEntry = false,
     this.publicHostLimits,
+    this.backToEmails = false,
+    this.sayWhenEmpty = false,
+    this.onConnected,
+    this.canAct,
   });
 
   final WorkspaceController workspace;
@@ -305,6 +350,9 @@ class _JointConnectDialog extends StatefulWidget {
   final List<JointConnectRow> rows;
   final bool guestEntry;
   final Map<String, ExternalJson>? publicHostLimits;
+  final bool backToEmails, sayWhenEmpty;
+  final VoidCallback? onConnected;
+  final bool Function()? canAct;
 
   @override
   State<_JointConnectDialog> createState() => _JointConnectDialogState();
@@ -321,18 +369,22 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
   RaftChannel? get _currentChannel =>
       _currentMemberConnectChannel(widget.workspace, widget.channel.id);
   bool get _publicHost => widget.publicHostLimits != null;
+  bool get _cardEntry => widget.canAct != null;
   bool get _canConnect {
-    if (!_currentScope) return false;
-    if (!widget.guestEntry && !_publicHost) return true;
+    if (!_currentScope || widget.canAct?.call() == false) return false;
+    if (!widget.guestEntry && !_publicHost && !_cardEntry) return true;
     final channel = _currentChannel;
     if (channel == null) return false;
-    return _publicHost
-        ? _publicHostCanConnect(widget.workspace, channel)
-        : guestMemberConnectAvailable(widget.workspace, channel);
+    final w = widget.workspace;
+    if (_publicHost) return _publicHostCanConnect(w, channel);
+    if (widget.guestEntry) return guestMemberConnectAvailable(w, channel);
+    return channel.joined &&
+        externalInvitable(w, channel) &&
+        !channelConversionUnsettled(w.client, w.server?.id, channel);
   }
 
   List<JointConnectRow> get _rows {
-    if (!_publicHost && !widget.guestEntry) return widget.rows;
+    if (!_publicHost && !widget.guestEntry && !_cardEntry) return widget.rows;
     final channel = _currentChannel;
     if (!_currentScope || channel == null) return const [];
     if (_publicHost) {
@@ -342,7 +394,8 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
         _limits.values.toList(),
       );
     }
-    return jointConnectRows(widget.workspace, channel);
+    final rows = jointConnectRows(widget.workspace, channel);
+    return _cardEntry ? rows.where((row) => row.eligible).toList() : rows;
   }
 
   bool _selectable(JointConnectRow row) =>
@@ -412,6 +465,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
           .where((row) => row['state'] != 'refused')
           .toList();
       if (successes.isNotEmpty) unawaited(_refresh());
+      if (externalConnectionSucceeded(result)) widget.onConnected?.call();
       if (refused.isEmpty ||
           refused.every((row) => row['code'] == 'already_connected')) {
         Navigator.of(context).pop(result);
@@ -509,12 +563,15 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
 
   String _description(BuildContext context) => raftFormat(
     context,
-    "Servers where you're an owner or admin connect now. {host}, the host, isn't asked. A message in the channel says the server was connected.",
+    _cardEntry
+        ? "Servers you own or administer connect now, with no invite. A message in the channel says the server was connected."
+        : "Servers where you're an owner or admin connect now. {host}, the host, isn't asked. A message in the channel says the server was connected.",
     {'host': _hostName},
   );
 
   @override
-  Widget build(BuildContext context) => _publicHost || widget.guestEntry
+  Widget build(BuildContext context) =>
+      _publicHost || widget.guestEntry || _cardEntry
       ? ListenableBuilder(
           listenable: widget.workspace,
           builder: (context, _) => _buildDialog(context),
@@ -551,6 +608,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
         !widget.workspace.can('federateChannels', resource: channel);
     final rows = _rows;
     final selection = _eligibleSelection(rows);
+    final empty = widget.sayWhenEmpty && rows.isEmpty && _done.isEmpty;
     final description = switch (widget.guestEntry) {
       true => raftText(
         context,
@@ -592,14 +650,14 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
               context,
               _done.isNotEmpty
                   ? 'Close'
-                  : _publicHost
+                  : widget.backToEmails
                   ? 'Back'
                   : 'Cancel',
             ),
             tone: RaftButtonRecipeVariant.ghost,
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
           ),
-          if (!locked)
+          if (!locked && !empty)
             RaftButton(
               label: _busy
                   ? raftText(context, 'Connecting…')
@@ -619,10 +677,18 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (sheet && (widget.guestEntry || _publicHost))
+          if (sheet && (widget.guestEntry || _publicHost || _cardEntry))
             RaftAuthNote(description),
           if (widget.guestEntry) RaftAuthNote(_description(context)),
           for (final line in _lines) RaftErrorBanner(line),
+          if (empty)
+            RaftAuthNote(
+              raftFormat(
+                context,
+                "You don't have a server that can connect to {channel}. Servers you own or administer appear here.",
+                {'channel': '#${widget.channel.name}'},
+              ),
+            ),
           for (final row in rows) ...[
             RaftCheckboxRow(
               title: row.server.name,

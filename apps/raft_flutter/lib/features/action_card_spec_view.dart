@@ -183,11 +183,16 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView>
         actionCardCopy(context, value, widget.entityName);
     final state = metadata['state'];
     final expired = actionCardExpired(metadata);
-    final question = cardObject(metadata['action'])['type'] == 'question:ask';
+    final action = cardObject(metadata['action']);
+    final question = action['type'] == 'question:ask';
     final closed =
         question &&
         (state == 'closed' ||
             state == 'expired' && metadata['closedBy'] is Map);
+    final invitation = action['type'] == 'channel:invite_external';
+    final closer = cardObject(metadata['closedBy']);
+    final declined =
+        invitation && (state == 'closed' || expired && closer.isNotEmpty);
     final done = state == 'executed' || widget.completedOnCurrentPlan != null;
     final withdrawn = state == 'withdrawn';
     final known = const {
@@ -198,11 +203,13 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView>
       'frozen',
       'reconfirm_required',
     }.contains(state);
-    final ended = closed || expired || withdrawn || !known;
+    final ended = closed || declined || expired || withdrawn || !known;
     final status = done
         ? 'Done'
         : closed
         ? 'Closed'
+        : declined
+        ? 'Declined'
         : expired
         ? 'Expired'
         : withdrawn
@@ -236,18 +243,22 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView>
         )
         .where((text) => text.isNotEmpty && !title.contains(text))
         .firstOrNull;
-    final by = cardString(metadata['executedByUserName']);
+    final by = declined
+        ? cardString(closer['handle']) ?? raftText(context, 'Someone')
+        : cardString(metadata['executedByUserName']);
     final at = DateTime.tryParse(
-      '${metadata['expiresAt'] ?? cardObject(metadata['action'])['expiresAt']}',
+      '${metadata['expiresAt'] ?? action['expiresAt']}',
     );
-    final committedAt = DateTime.tryParse('${metadata['executedAt']}');
+    final committedAt = DateTime.tryParse(
+      '${metadata[declined ? 'closedAt' : 'executedAt']}',
+    );
     final description = done
         ? widget.completedOnCurrentPlan
         : closed
         ? raftFormat(context, '{person} closed this question.', {
             'person': widget.closedByName ?? raftText(context, 'Someone'),
           })
-        : expired && at != null
+        : expired && !declined && at != null
         ? raftFormat(
             context,
             'Expired on {date}. Ask the agent to send a new request.',
@@ -260,18 +271,32 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView>
       question ? 'Answered by {name}' : 'Committed by {name}',
     );
     final completionCopy = completionLabel.split('{name}');
-    final resultSummary = !expanded && !question ? headline : null;
+    final connectOnly =
+        invitation && cardObject(metadata['result'])['addresses'] == 0;
+    final resultSummary = !expanded && !question && !connectOnly
+        ? headline
+        : null;
     final descriptionSpan =
-        done &&
+        (done || declined) &&
             widget.completedOnCurrentPlan == null &&
             (by != null || resultSummary != null)
         ? TextSpan(
             children: [
               if (by != null) ...[
-                TextSpan(text: completionCopy.first),
-                content.completionName(by),
-                if (completionCopy.length > 1)
-                  TextSpan(text: completionCopy.skip(1).join(by)),
+                if (invitation)
+                  ...raftRichText(
+                    context,
+                    declined
+                        ? 'Declined by <n>{user}</n>'
+                        : 'Handled by <n>{user}</n>',
+                    {'n': (_) => content.completionName(by)},
+                  )
+                else ...[
+                  TextSpan(text: completionCopy.first),
+                  content.completionName(by),
+                  if (completionCopy.length > 1)
+                    TextSpan(text: completionCopy.skip(1).join(by)),
+                ],
                 if (committedAt != null)
                   content.completionTime(widget.formatTimestamp(committedAt)),
               ],
@@ -328,7 +353,7 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView>
           ),
         ...body.sections(context, content),
         if (!done && !ended) ?widget.inlineForm?.call(!_closeBusy),
-        if (done && result != null)
+        if (done && result != null && !connectOnly)
           ...ActionCardSpecTree(
             root: result,
             entityName: widget.entityName,
