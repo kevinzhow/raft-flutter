@@ -343,6 +343,8 @@ void main() {
         expect(_inbox(api).length, reads, reason: 'converged: no more reads');
         store.dispose();
       },
+      // The open chat is idle on desktop, so the message stays unread.
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
     );
 
     testWidgets('retries are bounded when the window never lists it', (
