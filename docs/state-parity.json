@@ -10968,6 +10968,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
+      "packages/raft_ui/lib/src/covered_pane.dart#method:RaftCoveredPane.offstage": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "pane layout",
+        "reason": "Composes existing visibility, focus and ticker state for the same retained pane."
+      },
       "packages/raft_ui/lib/src/covered_pane.dart#method:RaftCoveredPane.updateShouldNotify": {
         "role": "unresolved",
         "familyRefs": [],
@@ -14483,6 +14489,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
+      },
+      "apps/raft_flutter/lib/features/conversation_panel.dart#method:_ConversationPanelState._presentChat": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "conversation presentation",
+        "reason": "Publishes layout coverage and resumes eligible reads for the same mounted conversation."
       },
       "apps/raft_flutter/lib/features/conversation_tab_reorder.dart#class:_TabSlot": {
         "role": "unresolved",
