@@ -14,6 +14,7 @@ class _Adapter implements HttpClientAdapter {
   final calls = <RequestOptions>[];
   final routes = <String, FutureOr<dynamic> Function(RequestOptions)>{};
   final statuses = <String, int>{};
+  final responseHeaders = <String, Map<String, List<String>>>{};
   @override
   Future<ResponseBody> fetch(
     RequestOptions o,
@@ -30,6 +31,7 @@ class _Adapter implements HttpClientAdapter {
       statuses[key] ?? (route == null ? 404 : 200),
       headers: {
         Headers.contentTypeHeader: ['application/json'],
+        ...?responseHeaders[key],
       },
     );
   }

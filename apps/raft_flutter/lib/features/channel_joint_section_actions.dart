@@ -6,6 +6,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/channel_conversion_observations.dart';
 import '../data/external_invite_api.dart';
+import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../platform/web_billing.dart' show openWebBilling;
 import 'channel_member_connect_new_server.dart';
@@ -13,6 +14,8 @@ import 'external_invite_channel_members.dart';
 import 'external_invite_page_frame.dart';
 import 'management_support.dart' show pageIdentity;
 import 'workspace_web_billing.dart';
+
+final _refusalWhitespace = RegExp(r'\s');
 
 bool jointHostExternal(RaftChannel channel) =>
     channel.type == 'joint' && channel.string('jointRole') == 'host';
@@ -239,6 +242,7 @@ class _JointConnectDialog extends StatefulWidget {
 class _JointConnectDialogState extends State<_JointConnectDialog> {
   late final _api = ExternalInviteApi(widget.workspace.command);
   late final String _authority;
+  late final String _hostName;
   bool _creating = false;
 
   bool get _currentScope =>
@@ -250,9 +254,23 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
       (!widget.guestEntry ||
           _guestChannel != null &&
               guestMemberConnectAvailable(widget.workspace, _guestChannel!));
-  List<JointConnectRow> get _rows => widget.guestEntry
-      ? jointConnectRows(widget.workspace, _guestChannel ?? widget.channel)
-      : widget.rows;
+  List<JointConnectRow> get _rows {
+    if (!widget.guestEntry) return widget.rows;
+    final channel = _guestChannel;
+    return !_currentScope || channel == null
+        ? const []
+        : jointConnectRows(widget.workspace, channel);
+  }
+
+  bool _selectable(JointConnectRow row) =>
+      row.eligible &&
+      !_done.contains(row.server.id) &&
+      _limits[row.server.id]?['atLimit'] != true;
+
+  List<String> _eligibleSelection(List<JointConnectRow> rows) {
+    final eligible = {for (final row in rows.where(_selectable)) row.server.id};
+    return _selected.where(eligible.contains).toList();
+  }
 
   final _selected = <String>{}, _done = <String>{};
   Map<String, ExternalJson> _limits = const {};
@@ -263,6 +281,12 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
   void initState() {
     super.initState();
     _authority = pageIdentity(widget.workspace);
+    _hostName = externalString(
+      externalRows(widget.channel.json['jointServers'])
+              .where((row) => row['role'] == 'host')
+              .firstOrNull?['serverName'] ??
+          widget.workspace.server?.name,
+    );
     unawaited(_loadLimits());
   }
 
@@ -281,7 +305,8 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
   }
 
   Future<void> _submit() async {
-    if (_busy || !_canConnect || _selected.isEmpty) return;
+    final selected = _eligibleSelection(_rows);
+    if (_busy || _closed || !_canConnect || selected.isEmpty) return;
     setState(() {
       _busy = true;
       _lines = const [];
@@ -289,7 +314,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
     try {
       final result = await _api.connectMemberServers(
         widget.channel.id,
-        _selected.toList(),
+        selected,
       );
       if (!mounted || !_currentScope) return;
       final connected = externalRows(result['servers']);
@@ -343,6 +368,8 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
               "You can't connect servers to {channel} anymore.",
               {'channel': '#${widget.channel.name}'},
             )
+          else if (widget.guestEntry)
+            raftText(context, _guestRequestNotice(error))
           else
             raftText(context, 'Something went wrong. Try again.'),
         ];
@@ -350,6 +377,21 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  String _guestRequestNotice(RaftApiException error) {
+    final fallback = error.status == 429
+        ? 'Too many attempts. Wait a minute and try again.'
+        : 'Something went wrong. Try again.';
+    final status = error.status;
+    if (error.structured &&
+        status != null &&
+        status >= 400 &&
+        status < 500 &&
+        _refusalWhitespace.hasMatch(error.message.trim())) {
+      return userErrorText(error, fallback: fallback);
+    }
+    return fallback;
   }
 
   Future<void> _refresh() async {
@@ -360,12 +402,6 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
     }
   }
 
-  String get _hostName => externalString(
-    externalRows(widget.channel.json['jointServers'])
-            .where((row) => row['role'] == 'host')
-            .firstOrNull?['serverName'] ??
-        widget.workspace.server?.name,
-  );
   String _name(Object? id) =>
       _rows.where((row) => row.server.id == id).firstOrNull?.server.name ?? '';
 
@@ -376,7 +412,14 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => widget.guestEntry
+      ? ListenableBuilder(
+          listenable: widget.workspace,
+          builder: (context, _) => _buildDialog(context),
+        )
+      : _buildDialog(context);
+
+  Widget _buildDialog(BuildContext context) {
     if (_creating) {
       return ChannelMemberConnectNewServer(
         channel: widget.channel,
@@ -405,29 +448,34 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
           )
         : _description(context);
     final sheet = RaftFormFrame.sheetOf(context);
+    final rows = _rows;
+    final selection = _eligibleSelection(rows);
+    final locked = widget.guestEntry && !_canConnect;
     return RaftDialog.card(
       key: const ValueKey('member-connect-dialog'),
       title: raftText(context, 'Connect your servers'),
       description: description,
       onClose: () => Navigator.of(context).maybePop(),
       closeEnabled: !_busy,
-      actions: Wrap(
+      pinFooterAtLargeText: true,
+      footer: Wrap(
         spacing: RaftSpace.x2,
         children: [
           RaftButton(
             label: raftText(context, 'Cancel'),
+            tone: RaftButtonRecipeVariant.ghost,
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
           ),
           RaftButton(
             label: _busy
                 ? raftText(context, 'Connecting…')
-                : _selected.length < 2
+                : selection.length < 2
                 ? raftText(context, 'Connect')
                 : raftFormat(context, 'Connect {count} servers', {
-                    'count': _selected.length,
+                    'count': selection.length,
                   }),
             tone: RaftButtonRecipeVariant.accent,
-            onPressed: _canConnect && !_busy && !_closed && _selected.isNotEmpty
+            onPressed: _canConnect && !_busy && !_closed && selection.isNotEmpty
                 ? _submit
                 : null,
           ),
@@ -439,7 +487,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
           if (sheet && widget.guestEntry) RaftAuthNote(description),
           if (widget.guestEntry) RaftAuthNote(_description(context)),
           for (final line in _lines) RaftErrorBanner(line),
-          for (final row in _rows) ...[
+          for (final row in rows) ...[
             RaftCheckboxRow(
               title: row.server.name,
               description: raftText(
@@ -456,13 +504,8 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
                     ? "You're the owner"
                     : "You're an admin",
               ),
-              value: _selected.contains(row.server.id),
-              onChanged:
-                  _busy ||
-                      _closed ||
-                      !row.eligible ||
-                      _done.contains(row.server.id) ||
-                      _limits[row.server.id]?['atLimit'] == true
+              value: selection.contains(row.server.id),
+              onChanged: locked || _busy || _closed || !_selectable(row)
                   ? null
                   : (value) => setState(() {
                       if (value) {
@@ -509,14 +552,14 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
                     : () => setState(() => _creating = true),
               ),
             ),
-          if (widget.guestEntry && _selected.isNotEmpty)
+          if (widget.guestEntry && selection.isNotEmpty)
             RaftAuthNote(
               raftFormat(
                 context,
                 "You'll be in {channel} through {server}, not as a guest. If {server} is disconnected later and it's your only way in, you leave the channel.",
                 {
                   'channel': '#${widget.channel.name}',
-                  'server': _name(_selected.first),
+                  'server': _name(selection.first),
                 },
               ),
             ),
