@@ -8,6 +8,7 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_messages.dart';
 import 'channel_footer_states.dart';
 import 'channel_footer_widgets.dart' show threadParentTakesReplies;
+import 'chat_navigation.dart';
 import 'guest_shell.dart' show guestDisallowedChannel, isGuest;
 import 'private_route_guard.dart' show workspaceAuthority;
 import 'raftbench_service_notice.dart';
@@ -16,16 +17,16 @@ import 'raftbench_service_notice.dart';
 bool canAuthorQuotes(
   WorkspaceController workspace,
   bool thread,
-  bool hideThreadParent,
+  bool taskHeader,
+  ChatNavigation? navigation,
 ) {
-  if (hideThreadParent) return false;
   if (thread) {
     final identity = workspace.threadIdentity;
     final threadChannel = workspace.threadChannelId;
     final messages = workspace.messageDomain;
     final parent = messages.threadSourceChannel;
     return identity != null &&
-        identity.taskId == null &&
+        (identity.taskId != null) == taskHeader &&
         threadChannel != null &&
         threadChannel.isNotEmpty &&
         threadChannel != identity.parentChannelId &&
@@ -37,7 +38,10 @@ bool canAuthorQuotes(
         !(isGuest(workspace) && guestDisallowedChannel(parent)) &&
         threadParentTakesReplies(parent) == true &&
         !externalFreezeActive(parent.json, sourceTimeNow()) &&
-        workspace.can('viewChannel', resource: parent);
+        workspace.can('viewChannel', resource: parent) &&
+        (!taskHeader ||
+            !workspace.conversationPaused &&
+                navigation?.canQuoteTaskReply == true);
   }
   final channel = workspace.channel;
   return channel != null &&
@@ -116,8 +120,8 @@ ValueChanged<String> bindSelectionQuote(
   };
 }
 
-/// Thread replies use the thread channel. Its visible parent is the sole
-/// source outside that channel, as in Web's ThreadPanel.
+/// Thread replies use the thread channel. Only the ordinary ThreadPanel
+/// exposes a parent message from another channel.
 bool canQuoteSource(
   WorkspaceController workspace,
   RaftMessage message, {
@@ -143,16 +147,21 @@ bool _canQuoteSelectionSource(
   }
   if (!thread) return message.channelId == workspace.channel?.id;
   if (message.channelId == workspace.threadChannelId) return true;
-  final parent = workspace.presentedThreadParent;
+  final parent = _threadQuoteParent(workspace);
   return parent?.id == message.id && parent?.channelId == message.channelId;
 }
+
+RaftMessage? _threadQuoteParent(WorkspaceController workspace) =>
+    workspace.threadIdentity?.taskId == null
+    ? workspace.presentedThreadParent
+    : null;
 
 Iterable<RaftMessage> _threadQuoteSources(
   WorkspaceController workspace,
   Iterable<RaftMessage> replies,
 ) sync* {
   final threadChannel = workspace.threadChannelId;
-  if (workspace.presentedThreadParent case final parent?) yield parent;
+  if (_threadQuoteParent(workspace) case final parent?) yield parent;
   yield* replies.where((reply) => reply.channelId == threadChannel);
 }
 

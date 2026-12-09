@@ -2247,8 +2247,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
 
   bool senderIsAgent(RaftMessage m) => m.string('senderType') == 'agent';
 
+  ChatNavigation? get _navigation => ChatNavigationScope.maybeOf(context);
   ChatProfileOpener get openProfile =>
-      ChatNavigationScope.maybeOf(context)?.openProfile ?? w.openProfile;
+      _navigation?.openProfile ?? w.openProfile;
 
   /// Web MessageItem `handleNavigateAgent` / `Human` / `External`: the kind a
   /// sender avatar opens, or null (system rows, another server's sender).
@@ -2409,7 +2410,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             label: raftText(context, 'Original'),
             child: MessagePresentation(
               controller: w,
-              navigation: ChatNavigationScope.maybeOf(context),
+              navigation: _navigation,
               message: m,
               taskByNumber: taskProjection.taskByNumber,
               onExternalLink: link,
@@ -2460,8 +2461,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             subtitle: senderSubtitle,
             formatTimestamp: quotedTimestamp(),
             onOpen: (link) => unawaited(
-              ChatNavigationScope.maybeOf(context)?.openPermalink(link) ??
-                  openRaftPermalink(w, link),
+              _navigation?.openPermalink(link) ?? openRaftPermalink(w, link),
             ),
             onUnavailable: () {
               // Web: the chip reads "Unavailable linked message" and the card
@@ -2510,7 +2510,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   }
 
   bool get usesStructuredQuotes =>
-      canAuthorQuotes(w, widget.thread, widget.hideThreadParent);
+      canAuthorQuotes(w, widget.thread, widget.hideThreadParent, _navigation);
 
   bool get quoteActionActive => presentationActive && !selection.active;
   bool canQuoteMessage(RaftMessage message) =>

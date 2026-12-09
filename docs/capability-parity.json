@@ -2062,7 +2062,7 @@
      "needle": "quoteSelectedText(m)"
     }
    ],
-   "justification": "The pointer shortcuts copy or quote the selection. Joined channels, writable direct conversations and writable resolved ordinary threads use the structured composer for valid message IDs. Touch selections use the platform toolbar.",
+   "justification": "The pointer shortcuts copy or quote the selection. Joined channels, writable direct conversations, writable resolved ordinary threads and writable resolved task discussions use the structured composer for eligible messages. Touch selections use the platform toolbar.",
    "impact": "",
    "size": "S"
   },
@@ -2074,7 +2074,7 @@
    "background": false,
    "status": "partial",
    "webEntry": "packages/web/src/features/composer/ComposerQuoteBlocks.tsx | MessageItem whole-message and selection quote actions",
-   "gate": "Joined channel, writable direct conversation or writable resolved ordinary thread, with a current composer and a quotable source message",
+   "gate": "Joined channel, writable direct conversation, writable resolved ordinary thread or writable resolved task discussion, with a current composer and a quotable source message",
    "flutterEntry": "composer_quote_source.dart resolves the source, composer_quote_fields.dart owns segmented editing, and workspace_sends.dart submits the canonical Markdown",
    "flutterRefs": [
     {
@@ -2090,8 +2090,8 @@
      "needle": "raftMergeFailedQuoteDraft"
     }
    ],
-   "justification": "Channel and writable direct conversation quotes support insertion at the caret, whole-message actions, draft restoration, reply slots and retries through the normal message submission path. Backspace arms and removes a quote or collapses an empty reply slot. Arrow keys move between text fields and open an intro above the first quote. An ordinary thread can quote a reply or its displayed parent into the thread's own draft and submit to the resolved reply channel.",
-   "impact": "Composer quote jumps, task and unresolved thread composers need separate alignment.",
+   "justification": "Channel and writable direct conversation quotes support insertion at the caret, whole-message actions, draft restoration, reply slots and retries through the normal message submission path. Backspace arms and removes a quote or collapses an empty reply slot. Arrow keys move between text fields and open an intro above the first quote. An ordinary thread can quote a reply or its displayed parent into its own draft. A writable resolved task discussion quotes its own replies into its task draft. Both submit to the resolved conversation channel.",
+   "impact": "Composer quote jumps and unresolved conversation composers need separate alignment.",
    "size": "M"
   },
   {

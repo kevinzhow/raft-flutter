@@ -8,6 +8,7 @@ import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/platform/desktop_title_bar.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 import 'activity_object_row_test.dart' show objectRow;
 import 'activity_open_clears_new_test.dart' show activityRow;
@@ -57,8 +58,10 @@ const _senders = [
 
 RootFixture _fixture({
   String? replyContent,
+  String? firstReplyId,
   Map<String, dynamic>? replyForward,
   bool lounge = false,
+  bool readOnly = false,
 }) {
   final f = RootFixture();
   final channelName = lounge ? '_lounge-old-handle-0001' : 'general-a';
@@ -67,11 +70,16 @@ RootFixture _fixture({
     'channelId': 'ca',
     if (lounge) 'channelName': channelName,
     'conversationReplyCount': _senders.length,
+    if (readOnly) 'readOnlyReason': 'historical_joint_task',
   };
   final replies = [
     for (final (index, reply) in _senders.indexed)
       {
-        ...row(reply.messageId, _discussion, 14 + index),
+        ...row(
+          index == 0 ? firstReplyId ?? reply.messageId : reply.messageId,
+          _discussion,
+          14 + index,
+        ),
         'seq': 14 + index,
         'content': index == 0 && replyContent != null
             ? replyContent
@@ -239,6 +247,30 @@ Future<void> _tap(WidgetTester t, RootFixture f, Finder target) async {
         : PointerDeviceKind.touch,
   );
   await f.flush(t);
+}
+
+Future<void> _openReplyMenu(WidgetTester t, RootFixture f, String body) async {
+  final reply = _in(_timeline, _text(body));
+  expect(reply.hitTestable(), findsOneWidget);
+  if (defaultTargetPlatform == TargetPlatform.linux) {
+    await t.tapAt(
+      t.getCenter(reply),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+  } else {
+    final tile = find.ancestor(
+      of: reply,
+      matching: find.byType(RaftMessageTile),
+    );
+    final top = t.getTopRight(tile);
+    await t.longPressAt(
+      top + const Offset(-16, 10),
+      kind: PointerDeviceKind.touch,
+    );
+  }
+  await f.flush(t);
+  expect(find.byType(RaftMessageContextMenu), findsOneWidget);
 }
 
 void main() {
@@ -409,6 +441,89 @@ void main() {
       variant: TargetPlatformVariant.only(platform),
     );
   }
+
+  for (final (viewport, platform) in [
+    (const Size(856, 944), TargetPlatform.android),
+    (const Size(944, 856), TargetPlatform.android),
+    (const Size(390, 844), TargetPlatform.linux),
+  ]) {
+    testWidgets(
+      'a task reply quotes into the mounted task composer at $viewport',
+      (t) async {
+        const source = 'Bob task discussion reply';
+        const id = 'a6020406-0000-4000-8000-000000000001';
+        final f = _fixture(firstReplyId: id);
+        final sent = <(String, String)>[];
+        f.overrides['POST /v2/messages'] = (request) {
+          final body = request.data as Map;
+          sent.add((body['channelId'] as String, body['content'] as String));
+          return {
+            'message': {
+              ...row('posted-task-reply', _discussion, 16),
+              'content': body['content'],
+            },
+          };
+        };
+        try {
+          await _openActivityTask(t, f, viewport: viewport);
+          final workspace = t.widget<RaftChatView>(_timeline).controller;
+          expect(workspace.threadIdentity?.taskId, 'task-1');
+          expect(workspace.threadChannelId, _discussion);
+          expect(workspace.draftScope(thread: true), 'thread:task:task-1');
+          await _openReplyMenu(t, f, source);
+          await _tap(t, f, find.byKey(const ValueKey('message-menu-quote')));
+
+          final composer = _in(_timeline, find.byType(RaftComposer));
+          final chip = t.widget<RaftComposerQuoteChip>(
+            _in(composer, find.byType(RaftComposerQuoteChip)),
+          );
+          expect((chip.author, chip.excerpt), ('Bob', source));
+          const quoted = '> $source\n> msg=a6020406';
+          expect(workspace.drafts['thread:task:task-1'], quoted);
+          expect(workspace.drafts['ca'], isNull);
+          expect(workspace.drafts[_discussion], isNull);
+
+          await t.enterText(
+            _in(composer, find.byType(EditableText)).last,
+            'Follow-up',
+          );
+          await f.flush(t);
+          await _tap(
+            t,
+            f,
+            _in(composer, find.byKey(const Key('composer-submit'))),
+          );
+          expect(sent, [(_discussion, '$quoted\n\nFollow-up')]);
+          expect(workspace.drafts['thread:task:task-1'] ?? '', isEmpty);
+          expect(workspace.drafts['ca'], isNull);
+        } finally {
+          final menu = find.byType(RaftMessageContextMenu);
+          if (menu.evaluate().isNotEmpty) Navigator.of(t.element(menu)).pop();
+          await f.close(t);
+        }
+      },
+      variant: TargetPlatformVariant.only(platform),
+    );
+  }
+
+  testWidgets('a read-only task reply offers no quote action', (t) async {
+    final f = _fixture(firstReplyId: 'a6020406', readOnly: true);
+    try {
+      await _openActivityTask(t, f);
+      expect(
+        find.byKey(const ValueKey('task-conversation-read-only')),
+        findsOneWidget,
+      );
+      await _openReplyMenu(t, f, 'Bob task discussion reply');
+      expect(find.byType(RaftMessageContextMenu), findsOneWidget);
+      expect(find.byKey(const ValueKey('message-menu-quote')), findsNothing);
+      expect(_in(_timeline, find.byType(RaftComposer)), findsNothing);
+    } finally {
+      final menu = find.byType(RaftMessageContextMenu);
+      if (menu.evaluate().isNotEmpty) Navigator.of(t.element(menu)).pop();
+      await f.close(t);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   for (final (sender, viewport, platform) in [
     for (final sender in _senders)
