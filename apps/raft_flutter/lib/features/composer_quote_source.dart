@@ -1,8 +1,12 @@
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/quote_content.dart';
 
+import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_messages.dart';
+import 'channel_footer_states.dart';
+import 'guest_shell.dart' show isGuest;
+import 'raftbench_service_notice.dart';
 
 /// The main conversation owns the quote draft for its channel or DM.
 bool supportsQuoteAuthoring(
@@ -12,7 +16,11 @@ bool supportsQuoteAuthoring(
   final channel = workspace.channel;
   if (thread || channel == null) return false;
   if (channel.type == 'dm') {
-    return workspace.server?.string('role') != 'guest';
+    return !isGuest(workspace) &&
+        channel.json['readOnlyReason'] == null &&
+        !isRaftbenchServiceDm(workspace) &&
+        channelFooterKind(workspace, sourceTimeNow()) ==
+            ChannelFooterKind.composer;
   }
   return channel.joined && !const {'thread', 'task'}.contains(channel.type);
 }

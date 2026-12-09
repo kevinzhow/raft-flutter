@@ -5,6 +5,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/forward_composer_page.dart';
+import 'package:raft_flutter/features/message_hover_toolbar.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'message_presentation_test.dart' show MessageAdapter, fixture;
@@ -76,6 +77,14 @@ void main() {
 
   Future<void> pick(WidgetTester t, String id) async {
     await t.tap(find.byKey(ValueKey('message-menu-$id')));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    await t.pumpAndSettle();
+  }
+
+  Future<void> submitDraft(WidgetTester t) async {
+    await t.tap(find.byKey(const Key('composer-submit')));
     await t.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 40)),
     );
@@ -186,7 +195,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('quoting a DM message adds a structured quote to the DM draft', (
+  testWidgets('quoting a DM message keeps its draft across a send retry', (
     t,
   ) async {
     final (w, a) = (await t.runAsync(() => fixture('owner')))!;
@@ -202,14 +211,95 @@ void main() {
     w.messageDomain.visibleIds['d1'] = {id};
     routes(a);
     await mount(t, RaftChatView(controller: w));
-    await openMenu(t, '$id body');
-    expect(menuIds(t), contains('quote'));
-    await pick(t, 'quote');
-    expect(find.byType(RaftComposerQuoteChip), findsOneWidget);
-    expect(w.drafts['d1'], contains('> msg=ca010203'));
-    expect(w.drafts['c1'], isNull);
-    await t.pumpWidget(const SizedBox());
+    try {
+      await openMenu(t, '$id body');
+      expect(menuIds(t), contains('quote'));
+      await pick(t, 'quote');
+      expect(find.byType(RaftComposerQuoteChip), findsOneWidget);
+      expect(w.drafts['d1'], contains('> msg=ca010203'));
+      expect(w.drafts['c1'], isNull);
+
+      const reply = '> $id body\n> msg=ca010203\n\nDM follow-up';
+      final sends = <(Object?, Object?)>[];
+      a.routes['POST /v2/messages'] = (request) {
+        final body = request.data as Map;
+        sends.add((body['channelId'], body['content']));
+        if (sends.length == 1) return (503, {'error': 'Retry fixture'});
+        return {
+          'message': {...message('sent-dm', 2, 'd1'), 'content': reply},
+        };
+      };
+      await t.enterText(find.byType(EditableText).last, 'DM follow-up');
+      await t.pump();
+      await submitDraft(t);
+      expect(sends, [('d1', reply)]);
+      expect(w.drafts['d1'], reply);
+      expect(find.byType(RaftComposerQuoteChip), findsOneWidget);
+      await submitDraft(t);
+      expect(sends, [('d1', reply), ('d1', reply)]);
+      expect(find.byType(RaftComposerQuoteChip), findsNothing);
+      expect(w.drafts['c1'], isNull);
+    } finally {
+      await t.pumpWidget(const SizedBox());
+      await t.pump();
+    }
   });
+
+  for (final (name, role, fields) in [
+    ('archived', 'owner', {'archivedAt': '2026-01-01T00:00:00Z'}),
+    ('frozen', 'owner', {'externalFreezeAt': '2026-01-01T00:00:00Z'}),
+    ('read-only', 'owner', {'readOnlyReason': 'Read-only fixture'}),
+    ('guest', 'guest', <String, Object>{}),
+    ('service agent', 'owner', {'peerId': 'svc', 'peerType': 'agent'}),
+  ]) {
+    testWidgets('a $name DM has no structured Quote action', (t) async {
+      final (w, a) = (await t.runAsync(() => fixture(role)))!;
+      addTearDown(w.dispose);
+      const id = 'ca010203-0000-4000-8000-000000000002';
+      w.server = RaftRecord({'id': 's1', 'role': role, 'slug': 'acme'});
+      w.channel = RaftChannel({
+        'id': 'd1',
+        'type': 'dm',
+        'name': 'bob',
+        ...fields,
+      });
+      w.dms = [w.channel!];
+      w.messageDomain.ledger.switchServer('s1');
+      w.messageDomain.ledger.ingest([
+        message(id, 1, 'd1'),
+      ], expectedGeneration: w.messageDomain.ledger.generation);
+      w.messageDomain.visibleIds['d1'] = {id};
+      routes(a);
+      if (name == 'service agent') {
+        a.routes['GET /agents'] = (_) => [
+          {'id': 'svc', 'name': 'svc', 'raftbenchService': true},
+        ];
+        await t.runAsync(w.entityDirectory.preload);
+      }
+      await mount(t, RaftChatView(controller: w));
+      final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      try {
+        await mouse.addPointer(location: t.getCenter(find.text('$id body')));
+        await t.pumpAndSettle();
+        expect(
+          t
+              .widget<MessageHoverToolbar>(find.byType(MessageHoverToolbar))
+              .onQuote,
+          isNull,
+        );
+        await openMenu(t, '$id body');
+        expect(menuIds(t), isNot(contains('quote')));
+      } finally {
+        final menu = find.byType(RaftMessageContextMenu);
+        if (menu.evaluate().isNotEmpty) {
+          Navigator.of(t.element(menu)).pop();
+          await t.pumpAndSettle();
+        }
+        await t.pumpWidget(const SizedBox());
+      }
+    });
+  }
 
   testWidgets(
     'a channel row whose thread is followed marks that thread unread',

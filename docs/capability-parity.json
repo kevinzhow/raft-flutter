@@ -2014,7 +2014,7 @@
      "needle": "quoteSelectedText(m)"
     }
    ],
-   "justification": "The pointer shortcuts copy or quote the selection. A joined channel uses the structured composer for valid message IDs. The thread composer still appends a plain blockquote. Touch selections use the platform toolbar.",
+   "justification": "The pointer shortcuts copy or quote the selection. A joined channel or writable direct conversation uses the structured composer for valid message IDs. The thread composer still appends a plain blockquote. Touch selections use the platform toolbar.",
    "impact": "",
    "size": "S"
   },
