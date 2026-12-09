@@ -710,6 +710,14 @@ class ConversationReadRepository {
     unawaited(_prefetch());
   }
 
+  /// Trackpad panning bypasses the general window activity listener.
+  /// Apply the same owning-companion and visible timeline checks as auto-read.
+  void recordCompanionReadActivity(String id) {
+    if (_supportsCompanionInputRead?.call(id) == true && _mayMarkRead(id)) {
+      RaftUserActivity.mark();
+    }
+  }
+
   /// Web seenReadCatchUp: explicit input can read a live arrival that the
   /// same visible companion skipped while idle.
   void catchUpCompanionReadOnInput(String id) {

@@ -296,6 +296,66 @@ void main() {
     );
   }
 
+  testWidgets(
+    'trackpad pan catches up once and attends the next companion arrival',
+    (t) async {
+      final content = NativeContentCoordinator(ownsSystemIntegration: false);
+      final fixture = await _mountReadWindow(t, 1280, content: content);
+      final firstRead = Completer<void>();
+      fixture.adapter.routes['POST /channels/cb/read'] = (request) async {
+        if ((request.data as Map)['seq'].toString() == '61') {
+          await firstRead.future;
+        }
+        return {};
+      };
+      try {
+        await _arrive(fixture, t, 61);
+        expect(paintedMessage(t, 'read-61'), isNotNull);
+        expect(fixture.workspace(t).conversationReads.unread['cb'], 1);
+        expect(_postedReadSequences(fixture), isEmpty);
+
+        final trackpad = TestPointer(42, PointerDeviceKind.trackpad);
+        final at = t.getCenter(
+          find.byKey(const ValueKey('chat-list-channel')).hitTestable(),
+        );
+        await t.sendEventToBinding(trackpad.panZoomStart(at));
+        await t.sendEventToBinding(trackpad.panZoomUpdate(at, scale: 1.2));
+        await t.sendEventToBinding(trackpad.panZoomEnd());
+        await fixture.flush(t);
+        expect(RaftUserActivity.recent, isFalse);
+        expect(_postedReadSequences(fixture), isEmpty);
+
+        await t.sendEventToBinding(trackpad.panZoomStart(at));
+        await t.sendEventToBinding(
+          trackpad.panZoomUpdate(at, pan: const Offset(0, -2)),
+        );
+        await fixture.flush(t);
+        expect(_postedReadSequences(fixture), ['61']);
+
+        await t.sendEventToBinding(
+          trackpad.panZoomUpdate(at, pan: const Offset(0, -4)),
+        );
+        await t.sendEventToBinding(trackpad.panZoomEnd());
+        await fixture.flush(t);
+        expect(_postedReadSequences(fixture), ['61']);
+        expect(RaftUserActivity.recent, isTrue);
+
+        firstRead.complete();
+        await fixture.flush(t);
+        await _arrive(fixture, t, 62);
+        expect(paintedMessage(t, 'read-62'), isNotNull);
+        expect(_postedReadSequences(fixture), ['61', '62']);
+      } finally {
+        if (!firstRead.isCompleted) firstRead.complete();
+        await fixture.close(t);
+        await content.dockUnread.dispose();
+        await fixture.content.dispose();
+        content.notifications.dispose();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
   for (final (platform, beforeCover, gap, manualUnread) in [
     (TargetPlatform.linux, true, false, false),
     (TargetPlatform.linux, false, false, false),
