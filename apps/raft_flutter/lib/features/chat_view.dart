@@ -3405,7 +3405,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                       (usesStructuredQuotes, thread ? w.threadChannelId : null),
                       (alsoCreateTask, composerHint, onlyOne, manyBody),
                     ),
-              builder: (context) => RaftComposer(
+              builder: (context, voice) => RaftComposer(
                 // Web MessageInput drag-and-drop, paste and keyboard images.
                 frame: (_, composer, enabled) => ComposerFileDropTarget(
                   controller: w,
@@ -3429,6 +3429,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                   active: () => presentationActive && currentComposer(),
                 ),
                 clearOnSubmit: true,
+                beforeSubmit: voice?.prepare,
+                dictationAction: voice?.action,
+                hasPendingDictation: voice?.pending ?? false,
                 accessoryRow: raftComposerAccessory(context, w, thread: thread),
                 // Main conversations take initial keyboard focus. Selecting a
                 // channel in Activity/Search keeps focus in that list until the

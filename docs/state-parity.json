@@ -14310,6 +14310,47 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/composer_slot.dart#local-function:CLASS:_ComposerSlotState/METHOD:build/FUNCTION:<anonymous>/FUNCTION:buildComposer": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "chat composer",
+        "reason": "Retains the existing composer and notification wrapper while passing scoped dictation controls."
+      },
+      "apps/raft_flutter/lib/features/composer_voice_dictation.dart#class:ComposerVoiceDictation": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "chat composer",
+        "reason": "Mounts the existing composer action and toast in the Android dictation path."
+      },
+      "apps/raft_flutter/lib/features/composer_voice_dictation.dart#class:_ComposerVoiceDictationState": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "chat composer",
+        "reason": "Holds the native capture and current draft lifetime."
+      },
+      "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:ComposerVoiceDictation.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "chat composer"
+      },
+      "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState._active": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "chat composer",
+        "reason": "Verifies the Android, conversation and server gate before using the microphone."
+      },
+      "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState._notice": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "chat composer",
+        "reason": "Presents refusal through the existing toast host."
+      },
+      "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "chat composer",
+        "reason": "Uses the shared composer action with the appropriate microphone affordance."
+      },
       "apps/raft_flutter/lib/features/computer_detail_view.dart#class:ComputerDetailPanel": {
         "role": "unresolved",
         "familyRefs": [],
@@ -59595,6 +59636,15 @@
       }
     },
     "entries": {
+      "surface:apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState._notice": {
+        "owner": "chat composer",
+        "kind": "toast",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState._notice"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "The Android dictation control reports microphone and service refusals through the shared toast."
+      },
       "surface:apps/raft_flutter/lib/features/received_quote_prose.dart#function:_jump": {
         "owner": "conversation timeline",
         "kind": "surface_factory_candidate",

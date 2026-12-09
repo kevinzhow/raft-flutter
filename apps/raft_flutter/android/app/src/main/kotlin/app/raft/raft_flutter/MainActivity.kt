@@ -27,6 +27,7 @@ class MainActivity : FlutterActivity() {
     private var sharing: NativeSharingBridge? = null
     private var imageClipboard: NativeImageClipboardBridge? = null
     private var clipboardAttachments: NativeClipboardAttachmentsBridge? = null
+    private var dictationCapture: NativeDictationCaptureBridge? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prepareSharedUris(intent)
@@ -125,6 +126,7 @@ class MainActivity : FlutterActivity() {
         systemProxy = NativeProxyBridge(this, flutterEngine)
         NativeBatteryBridge(this, flutterEngine)
         NativePermissionBridge(this, flutterEngine)
+        dictationCapture = NativeDictationCaptureBridge(this, flutterEngine)
         LaunchTheme.register(this, flutterEngine)
         NativePdfPreviewBridge(this, flutterEngine)
         NativeVideoFrameBridge(flutterEngine)
@@ -364,6 +366,7 @@ class MainActivity : FlutterActivity() {
     // installed on FlutterView, hence post). Dart's KeyboardInsetGuard is the net.
     override fun onResume() {
         super.onResume()
+        dictationCapture?.resume()
         if (!imeAnimationObserved) {
             imeAnimationObserved = true
             ViewCompat.setWindowInsetsAnimationCallback(
@@ -384,6 +387,11 @@ class MainActivity : FlutterActivity() {
         }
         ViewCompat.requestApplyInsets(window.decorView)
         disableNativeFocusHighlight(window.decorView)
+    }
+
+    override fun onPause() {
+        dictationCapture?.pause()
+        super.onPause()
     }
 
     // After any keyboard key event (hardware or an IME's Enter / Backspace) Android
@@ -467,6 +475,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (dictationCapture?.onPermissionResult(requestCode, grantResults) == true) return
         if (requestCode == galleryPermissionRequest) {
             val pending = galleryPending
             galleryPending = null
@@ -489,6 +498,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        dictationCapture?.dispose()
+        dictationCapture = null
         imageClipboard?.dispose()
         imageClipboard = null
         clipboardAttachments?.dispose()

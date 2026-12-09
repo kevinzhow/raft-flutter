@@ -8,7 +8,7 @@ import 'hover_region.dart';
 
 import 'text_selection_toolbar.dart';
 
-import 'dart:async' show unawaited;
+import 'dart:async' show FutureOr, unawaited;
 
 import 'control_typography.dart';
 import 'composer_composing_text.dart';
@@ -82,6 +82,7 @@ import 'text_scaling.dart' show RaftScaled;
 import 'sized_image.dart';
 
 part 'composer_expansion_state.dart';
+part 'composer_dictation_edit.dart';
 part 'composer_quote_fields.dart';
 
 /// Surface styles of [RaftPanel].
@@ -2310,6 +2311,7 @@ class RaftComposerHandle {
   bool Function(String)? _quote;
   bool Function(RaftQuoteReference)? _quoteMessage;
   bool Function()? _focus;
+  RaftComposerDictationEdit? Function()? _dictation;
   bool insertMention(RaftComposerSuggestion suggestion) =>
       suggestion.isMention && (_insert?.call(suggestion) ?? false);
 
@@ -2327,6 +2329,9 @@ class RaftComposerHandle {
   /// takes it.
   bool focus() => _focus?.call() ?? false;
 
+  /// Captures a selection in the current mounted editor for a dictation run.
+  RaftComposerDictationEdit? beginDictation() => _dictation?.call();
+
   /// Quotes selected message text (Web `emitSelectedTextQuote`).
   void quoteSelection(String selected) {
     if (raftHasQuotableSelection(selected)) {
@@ -2340,12 +2345,14 @@ class RaftComposerHandle {
     bool Function(String) quote,
     bool Function(RaftQuoteReference) quoteMessage,
     bool Function() focus,
+    RaftComposerDictationEdit? Function() dictation,
   ) {
     _owner = owner;
     _insert = insert;
     _quote = quote;
     _quoteMessage = quoteMessage;
     _focus = focus;
+    _dictation = dictation;
   }
 
   void _release(Object owner) {
@@ -2355,6 +2362,7 @@ class RaftComposerHandle {
     _quote = null;
     _quoteMessage = null;
     _focus = null;
+    _dictation = null;
   }
 }
 
@@ -2370,6 +2378,9 @@ class RaftComposer extends StatefulWidget {
     this.bottomSafeInset,
     this.submitBusy = false,
     this.clearOnSubmit = false,
+    this.beforeSubmit,
+    this.dictationAction,
+    this.hasPendingDictation = false,
     this.variant = RaftComposerVariant.normal,
     this.hint = 'Message',
     this.autofocus = false,
@@ -2434,6 +2445,13 @@ class RaftComposer extends StatefulWidget {
   /// (the host presents it optimistically) and stays usable for the next one.
   /// A rejected send merges its text back ahead of anything typed since.
   final bool clearOnSubmit;
+
+  /// Completes pending editor input before the draft is read or cleared.
+  /// Returning false leaves the draft in place and cancels this submission.
+  final FutureOr<bool> Function()? beforeSubmit;
+
+  final Widget? dictationAction;
+  final bool hasPendingDictation;
   final RaftComposerVariant variant;
   final String hint;
 
@@ -2582,6 +2600,7 @@ class _RaftComposerState extends State<RaftComposer> {
   }
 
   bool sending = false;
+  bool preparingSubmit = false;
   bool composerFocused = false;
   void focusRingChanged() {
     if (composerFocused) rebuild();
@@ -2984,6 +3003,7 @@ class _RaftComposerState extends State<RaftComposer> {
       insertQuote,
       insertMessageQuote,
       focusField,
+      beginDictation,
     );
     RaftTextInputRefresh.retain();
     updateSuggestionPortal(defer: true);
@@ -3010,6 +3030,7 @@ class _RaftComposerState extends State<RaftComposer> {
         insertQuote,
         insertMessageQuote,
         focusField,
+        beginDictation,
       );
     }
     updateSuggestionPortal(defer: true);
@@ -3070,20 +3091,15 @@ class _RaftComposerState extends State<RaftComposer> {
     if (!composing && deferredDraft != null) {
       commitDeferredDraft();
     }
-    final draft = draftText;
-    final text = draft.trim();
-    if (!presentationActive ||
-        sending ||
-        widget.submitBusy ||
-        composing ||
-        !widget.enabled ||
-        (!hasReplyText && !widget.hasAttachments)) {
-      return;
-    }
+    if (!maySubmitDraft || preparingSubmit) return;
     if (!widget.canSend) {
       widget.onSendBlocked?.call();
       return;
     }
+    final prepare = widget.beforeSubmit;
+    if (prepare != null && !await prepareDraftForSubmit(prepare)) return;
+    final draft = draftText;
+    final text = draft.trim();
     if (widget.clearOnSubmit) return handOff(draft, text, forceTask);
     setState(() => sending = true);
     updateSuggestionPortal();
@@ -3113,6 +3129,39 @@ class _RaftComposerState extends State<RaftComposer> {
       if (mounted) {
         setState(() => sending = false);
         updateSuggestionPortal();
+      }
+    }
+  }
+
+  bool get maySubmitDraft =>
+      presentationActive &&
+      !sending &&
+      !widget.submitBusy &&
+      !composing &&
+      widget.enabled &&
+      (hasReplyText ||
+          widget.hasAttachments ||
+          (widget.beforeSubmit != null && widget.hasPendingDictation));
+
+  Future<bool> prepareDraftForSubmit(FutureOr<bool> Function() prepare) async {
+    final revision = widget.draftRevision;
+    final handle = widget.handle;
+    setState(() => preparingSubmit = true);
+    if (expanded) expandedChanges.value++;
+    try {
+      final ready = await prepare();
+      return ready &&
+          mounted &&
+          revision == widget.draftRevision &&
+          identical(handle, widget.handle) &&
+          maySubmitDraft &&
+          (hasReplyText || widget.hasAttachments) &&
+          widget.canSend;
+    } finally {
+      preparingSubmit = false;
+      if (mounted) {
+        rebuild();
+        if (expanded) expandedChanges.value++;
       }
     }
   }
@@ -3787,13 +3836,15 @@ class _RaftComposerState extends State<RaftComposer> {
                                   onImagePick: widget.onImagePick,
                                   onAttach: widget.onAttach,
                                   taskAction: widget.taskAction,
+                                  dictationAction: widget.dictationAction,
                                   hint: raftComposerSendKeyHint(
                                     context,
                                     hasDraft:
                                         hasReplyText || widget.hasAttachments,
                                   ),
                                   submitTooltip: widget.submitTooltip,
-                                  spinner: widget.submitSpinner,
+                                  spinner:
+                                      widget.submitSpinner || preparingSubmit,
                                   submitEnabled: submitEnabled,
                                   onSend: send,
                                 ),

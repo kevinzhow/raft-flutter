@@ -5,6 +5,7 @@ import 'package:raft_ui/raft_ui.dart' show RaftComposerHandle;
 import '../data/workspace_controller.dart';
 import 'notification_activation_banner.dart';
 import 'search_composer_handoff.dart';
+import 'composer_voice_dictation.dart';
 
 /// Keeps a conversation's composer alive when the window crosses the phone /
 /// desktop breakpoint.
@@ -42,7 +43,7 @@ class ComposerSlot extends StatefulWidget {
 
   /// Builds the composer. It runs again when the conversation's draft changes
   /// (the composer follows drafts that arrive from elsewhere).
-  final WidgetBuilder builder;
+  final ComposerVoiceBuilder builder;
 
   @override
   State<ComposerSlot> createState() => _ComposerSlotState();
@@ -131,17 +132,45 @@ class _ComposerSlotState extends State<ComposerSlot> {
       w.conversationPausedFor(thread: thread),
       w.sharedBlocked(thread: thread),
       !thread && w.can('viewChannel', resource: channel),
+      ComposerVoiceDictation.supports(w, thread),
     );
     if (widget.inputs == null || inputs != _draftInputs) {
       _draftInputs = inputs;
       _draftBuilder = ValueListenableBuilder<int>(
         valueListenable: listenable,
         builder: (context, _, _) {
-          final composer = NotificationActivationComposer(
+          Widget buildComposer(
+            BuildContext context,
+            ComposerVoiceControls? voice,
+          ) => NotificationActivationComposer(
             controller: widget.controller,
             thread: widget.thread,
-            child: RepaintBoundary(child: widget.builder(context)),
+            child: RepaintBoundary(child: widget.builder(context, voice)),
           );
+          final handoff = widget.handoff;
+          final workspace = widget.controller;
+          final channel = workspace.channel;
+          final composer =
+              handoff != null &&
+                  channel != null &&
+                  ComposerVoiceDictation.supports(
+                    widget.controller,
+                    widget.thread,
+                  )
+              ? ComposerVoiceDictation(
+                  key: ValueKey((
+                    workspace,
+                    channel.id,
+                    workspace.client.authenticationGeneration,
+                    workspace.client.generation,
+                  )),
+                  workspace: workspace,
+                  channelId: channel.id,
+                  handle: handoff.handle,
+                  active: handoff.active,
+                  builder: buildComposer,
+                )
+              : buildComposer(context, null);
           final name = slot;
           if (name == null) return composer;
           return KeyedSubtree(

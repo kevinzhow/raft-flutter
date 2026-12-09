@@ -7,18 +7,18 @@ Pixel parity, field parity (`docs/field-parity.md`) and the page inventory (`doc
 
 ## Summary
 
-Total capabilities: 908 (443 endpoint/network keys, 465 client-side).
+Total capabilities: 909 (443 endpoint/network keys, 466 client-side).
 
 | Status | Count |
 | --- | ---: |
 | ✅ covered | 721 |
-| ⚠️ partial | 51 |
+| ⚠️ partial | 52 |
 | ❌ missing | 1 |
 | ➖ na | 135 |
 
 | Area | ✅ | ⚠️ | ❌ | ➖ |
 | --- | ---: | ---: | ---: | ---: |
-| Messages | 89 | 4 | 0 | 2 |
+| Messages | 89 | 5 | 0 | 2 |
 | Threads | 16 | 0 | 0 | 2 |
 | Channels | 32 | 6 | 0 | 1 |
 | DMs | 6 | 0 | 0 | 0 |
@@ -108,6 +108,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ✅ | Paste files/images from the clipboard into the composer | `ui:messages.composer-paste-files` | packages/web/src/features/composer/MessageInput.tsx \| MessageInput handlePaste[gate: none] | chat_view.dart onPasteAttachments -> composer_attachment_input.dart pasteComposerAttachments |  |
 | ✅ | Banner for unfinished uploads with per-file 'Cancel upload' | `ui:messages.composer-recoverable-uploads-banner` | packages/web/src/features/composer/MessageInput.tsx \| MessageInput composer-recoverable-uploads Banner[gate: direct upload sessions only] | recoverable_uploads_banner.dart + raft_ui RaftComposerRecoverableUploads (warning banner above the composer) | Intentional wording difference: the description says 'app' and 'window' where Web says 'browser' and 'tab' (docs/parity.md 'Unfinished-uploads banner'). |
 | ✅ | Composer keys: Enter sends (desktop), Shift+Enter newline, Cmd/Ctrl+Enter send, Cmd/Ctrl+Shift+Enter send as task; touch portrait keeps newline | `ui:messages.composer-send-shortcuts` | packages/web/src/features/composer/MessageInput.tsx \| MessageInput handleKeyDown (IME composition guard)[gate: As Task only where tasks supported] | raft_ui components.dart composerKey + Shortcuts for control/meta (+shift) Enter |  |
+| ⚠️ | Composer microphone, streaming speech and final draft insertion | `ui:messages.composer-voice-dictation` | packages/web/src/features/composer/MessageInput.tsx \| ComposerVoiceDictationControls[gate: Android microphone available, joined channel, non-guest viewer, server voice_dictation_v1 enabled] | ComposerVoiceDictation, AndroidDictationCapture and the scoped RaftClient v2 session | Impact: Hold and release, live text at the caret, audio halo, quota reset, feedback UI, other composer hosts and platforms, and live recognition still require alignment or verification. Android joins the scoped v2 stream after a microphone action. Verified final text replaces the current selection before the composer takes its send snapshot. A draft change or lost scope drops the held result. Size L |
 | ✅ | Context menu: Copy Link (message permalink) | `ui:messages.context-menu-copy-link` | packages/web/src/components/message/MessageItem.tsx \| MessageItem ctx menu > 'Copy Link'[gate: none] | chat_view.dart actions() item 'copy-link' -> copyMessageLink (local permalink, clipboard at once) |  |
 | ✅ | Context menu: Copy Markdown (raw message text) | `ui:messages.context-menu-copy-markdown` | packages/web/src/components/message/MessageItem.tsx \| MessageItem ctx menu > 'Copy Markdown'[gate: none] | message_context_menu_sections.dart 'copy-markdown' item and handler |  |
 | ✅ | Context menu: Follow Thread / Unfollow Thread | `ui:messages.context-menu-follow-thread` | packages/web/src/components/message/MessageItem.tsx \| MessageItem ctx menu > 'Follow Thread' / 'Unfollow Thread' (also shown on the thread parent row inside ThreadPanel via showThreadFollowAction)[gate: message has a thread conversation] | chat_view.dart actions() follow/unfollow items; on the thread-panel root row too (parentTile) | The thread panel's root row offers Follow / Unfollow like Web (showThreadFollowAction); its replies do not. |

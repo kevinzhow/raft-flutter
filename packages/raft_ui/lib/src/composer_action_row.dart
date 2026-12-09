@@ -20,6 +20,7 @@ class RaftComposerActionRow extends StatelessWidget {
     this.onImagePick,
     this.onAttach,
     this.taskAction,
+    this.dictationAction,
     this.submitTooltip,
     this.spinner = false,
     this.hint,
@@ -29,7 +30,7 @@ class RaftComposerActionRow extends StatelessWidget {
   final VoidCallback onSend;
   final bool submitEnabled, busy, enabled, spinner;
   final VoidCallback? onImagePick, onAttach;
-  final Widget? taskAction;
+  final Widget? taskAction, dictationAction;
   final String? submitTooltip, hint;
 
   /// Replaces the recipe's own inset (and its paint offset). The expanded
@@ -84,6 +85,10 @@ class RaftComposerActionRow extends StatelessWidget {
             ),
           ),
           SizedBox(width: recipe.metaGap),
+        ],
+        if (dictationAction case final action?) ...[
+          action,
+          SizedBox(width: recipe.actionGap),
         ],
         RaftComposerAction(
           key: const ValueKey('composer-submit'),

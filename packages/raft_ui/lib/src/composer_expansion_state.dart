@@ -23,13 +23,7 @@ extension _RaftComposerExpansion on _RaftComposerState {
   }
 
   /// Whether Send is available now; shared by the inline and expanded rows.
-  bool get submitReady =>
-      widget.enabled &&
-      widget.canSend &&
-      !sending &&
-      !widget.submitBusy &&
-      !composing &&
-      (hasReplyText || widget.hasAttachments);
+  bool get submitReady => maySubmitDraft && !preparingSubmit && widget.canSend;
 
   void openExpanded() {
     // An IME composition lives in the inline field's input connection; moving
@@ -113,8 +107,9 @@ extension _RaftComposerExpansion on _RaftComposerState {
           onImagePick: widget.onImagePick,
           onAttach: widget.onAttach,
           taskAction: widget.taskAction,
+          dictationAction: widget.dictationAction,
           submitTooltip: widget.submitTooltip,
-          spinner: widget.submitSpinner,
+          spinner: widget.submitSpinner || preparingSubmit,
           submitEnabled: submitReady,
           onSend: send,
           inset: const EdgeInsets.fromLTRB(

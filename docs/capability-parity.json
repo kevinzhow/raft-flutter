@@ -1304,6 +1304,34 @@
   },
   {
    "kind": "ui",
+   "id": "ui:messages.composer-voice-dictation",
+   "area": "messages",
+   "capability": "Composer microphone, streaming speech and final draft insertion",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/web/src/features/composer/MessageInput.tsx | ComposerVoiceDictationControls",
+   "gate": "Android microphone available, joined channel, non-guest viewer, server voice_dictation_v1 enabled",
+   "flutterEntry": "ComposerVoiceDictation, AndroidDictationCapture and the scoped RaftClient v2 session",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/composer_voice_dictation.dart",
+     "needle": "class ComposerVoiceDictation"
+    },
+    {
+     "file": "apps/raft_flutter/lib/platform/android_dictation_capture.dart",
+     "needle": "class AndroidDictationCapture"
+    },
+    {
+     "file": "packages/raft_client/lib/src/voice_dictation.dart",
+     "needle": "RaftDictationSession startVoiceDictation"
+    }
+   ],
+   "justification": "Android joins the scoped v2 stream after a microphone action. Verified final text replaces the current selection before the composer takes its send snapshot. A draft change or lost scope drops the held result.",
+   "impact": "Hold and release, live text at the caret, audio halo, quota reset, feedback UI, other composer hosts and platforms, and live recognition still require alignment or verification.",
+   "size": "L"
+  },
+  {
+   "kind": "ui",
    "id": "ui:messages.context-menu-copy-link",
    "area": "messages",
    "capability": "Context menu: Copy Link (message permalink)",
