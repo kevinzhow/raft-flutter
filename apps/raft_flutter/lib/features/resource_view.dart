@@ -731,10 +731,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   /// Activity rows advanced by live messages beyond their accepted window.
   final activityLocalFrontiers = <String, BigInt>{};
 
-  /// Source inboxStore inboxLocalReadSuppressedMarkers: rows this principal
-  /// just opened present read against any response that predates the read.
-  final activityReadMarkers =
-      <String, ({BigInt frontier, DateTime until, int? versionAtRead})>{};
+  final activityReadMarkers = <String, ActivityReadHold>{};
 
   /// Activity and Saved keep their accepted list in the workspace across
   /// navigation, including where the list was scrolled.
@@ -1858,6 +1855,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     List<Map<String, dynamic>> source, {
     Map<String, int> facts = const {},
     bool admitInboxFrontier = false,
+    int? inboxRequest,
   }) {
     final server = w.client.serverId, user = w.client.user?.id;
     if (server == null || user == null) {
@@ -1870,12 +1868,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       ...rows,
     ]);
     final now = widget.clock?.call() ?? DateTime.now();
-    activityReadMarkers.removeWhere((_, marker) => now.isAfter(marker.until));
+    activityReadMarkers.removeWhere((_, mark) => mark.expired(now, activeLoad));
     for (final row in source) {
       final scope = activityScopeId(row);
       final key = rowKey(row);
       final intent = activityReadMarkers[key];
-      var marker = intent?.frontier;
+      var marker = intent?.frontierFor(now, inboxRequest);
       final intentVersion = intent?.versionAtRead;
       final state = scope == null
           ? null
@@ -2477,6 +2475,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           final known = applyKnownReads(
             value is List ? normalizeTaskConversationRows(accepted) : accepted,
             admitInboxFrontier: seed == null,
+            inboxRequest: seed == null ? request : null,
           );
           accepted = known.rows;
           unreadDelta -= known.cleared;
@@ -4159,12 +4158,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           (versionAtRead == null || rowVersion > versionAtRead)) {
         versionAtRead = rowVersion;
       }
-      activityReadMarkers[key] = (
+      activityReadMarkers[key] = ActivityReadHold(
         frontier: frontier,
+        at: widget.clock?.call() ?? DateTime.now(),
         versionAtRead: versionAtRead,
-        until: (widget.clock?.call() ?? DateTime.now()).add(
-          const Duration(seconds: 3),
-        ),
+        inboxLoad: report ? null : activeLoad,
       );
     }
     Map<String, dynamic> read(Map<String, dynamic> item) =>

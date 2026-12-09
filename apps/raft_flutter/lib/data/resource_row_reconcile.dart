@@ -25,6 +25,32 @@ String? activityScopeId(Map row) {
   return id is String && id.isNotEmpty ? id : null;
 }
 
+/// An optimistic read at the activity frontier the user saw when opening.
+/// Web's inboxOpenReadHolds keeps it for an outstanding pre-open answer.
+class ActivityReadHold {
+  ActivityReadHold({
+    required this.frontier,
+    required this.at,
+    required this.versionAtRead,
+    required this.inboxLoad,
+  });
+
+  final BigInt frontier;
+  final DateTime at;
+  final int? versionAtRead;
+  final int? inboxLoad;
+
+  bool expired(DateTime now, int? request) {
+    final duration = inboxLoad != null && inboxLoad == request
+        ? const Duration(seconds: 90)
+        : const Duration(seconds: 3);
+    return now.difference(at) > duration;
+  }
+
+  BigInt? frontierFor(DateTime now, int? request) =>
+      expired(now, request) ? null : frontier;
+}
+
 /// Read projections already retained by an Activity window. An older cached
 /// window cannot replace a newer accepted cursor version for the same scope.
 Map<String, Map<String, dynamic>> activityRowsByReadVersion(

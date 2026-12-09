@@ -12590,11 +12590,15 @@
    "status": "covered",
    "webEntry": "packages/web/src/store/inboxStore.ts | Activity page / rail > ThreadsInbox (Web v1.45 adds Tasks with filter=all and scope=tasks; task conversation rows, scoped counts and paging; unscoped badge refresh stays separate)",
    "gate": "any member",
-   "flutterEntry": "activity_filter_choice.dart (filter, scope, page size 50) and ResourceView Activity wiring. source_activity_unread_store.dart keeps the unscoped badge separate and uses ids to reconcile a live message in a listed row of the accepted first window when inbox_row_position_v1 is enabled",
+   "flutterEntry": "activity_filter_choice.dart (filter, scope, page size 50) and ResourceView Activity wiring. ActivityReadHold keeps an opened row read against the pending pre-open list response at the same or older activity. source_activity_unread_store.dart keeps the unscoped badge separate and uses ids to reconcile a live message in a listed row of the accepted first window when inbox_row_position_v1 is enabled",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/activity_filter_choice.dart",
      "needle": "activityPageSize"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/resource_row_reconcile.dart",
+     "needle": "class ActivityReadHold"
     },
     {
      "file": "apps/raft_flutter/lib/data/source_activity_unread_store.dart",

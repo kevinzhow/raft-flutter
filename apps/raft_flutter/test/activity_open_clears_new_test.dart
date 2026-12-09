@@ -63,6 +63,111 @@ Map<String, dynamic> activityRow(
 }
 
 void main() {
+  for (final newerActivity in [false, true]) {
+    final responseOutcome = newerActivity
+        ? 'shows newer activity'
+        : 'keeps the opened row read';
+    testWidgets(
+      'Activity answer dispatched before open $responseOutcome before the read receipt',
+      (tester) async {
+        final (w, api) = (await tester.runAsync(() => fixture('owner')))!;
+        addTearDown(w.dispose);
+        w.channels = [
+          RaftChannel({'id': 'c1', 'name': 'test', 'joined': true}),
+        ];
+        var now = DateTime.utc(2026, 10, 10);
+        final pendingWindow = Completer<Map<String, dynamic>>();
+        final receipt = Completer<Map<String, dynamic>>();
+        var deferNext = false, dispatched = false;
+        var opened = 0;
+        Map<String, dynamic> window({String seq = '5', int unread = 2}) => {
+          'items': [activityRow('channel', seq: seq, unread: unread)],
+          'totalCount': 1,
+          'totalUnreadCount': unread,
+          'hasMore': false,
+        };
+        api.routes['GET /agents'] = (_) => [];
+        api.routes['GET /servers/s1/members'] = (_) => [];
+        api.routes['GET /channels/unread'] = (_) => {
+          'channels': <String, int>{},
+        };
+        api.routes['GET /channels/inbox'] = (_) {
+          if (!deferNext) return window();
+          deferNext = false;
+          dispatched = true;
+          return pendingWindow.future;
+        };
+        api.routes['POST /channels/c1/read-all'] = (_) => receipt.future;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: Scaffold(
+              body: ResourceView(
+                controller: w,
+                section: 'activity',
+                clock: () => now,
+                onMessage: (_, _) async {},
+                onActivityItem: (_) async => opened++,
+                onActivityCanonical: (_) async {},
+              ),
+            ),
+          ),
+        );
+        try {
+          await tester.pumpAndSettle();
+          final row = find.byKey(const ValueKey('activity-channel-c1'));
+          expect(activityNewCount(2), findsOneWidget);
+          final dynamic state = tester.state(find.byType(ResourceView));
+          deferNext = true;
+          final Future<void> load = state.reconcile();
+          for (var frame = 0; frame < 10 && !dispatched; frame++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          expect(
+            dispatched,
+            isTrue,
+            reason:
+                'Inbox requests: ${api.calls.where((r) => r.path == '/channels/inbox').map((r) => r.queryParameters)}',
+          );
+
+          await tester.tap(row);
+          await tester.pumpAndSettle();
+          expect(opened, 1);
+          expect(activityNewCount(2), findsNothing);
+          expect(state.totalUnreadCount, 0);
+          expect(
+            api.calls.where((r) => r.path == '/channels/c1/read-all'),
+            hasLength(1),
+          );
+
+          // Let the ordinary optimistic grace period elapse before either
+          // response arrives. The list was dispatched before the tap.
+          now = now.add(const Duration(seconds: 4));
+          pendingWindow.complete(
+            newerActivity ? window(seq: '6', unread: 1) : window(),
+          );
+          await tester.pumpAndSettle();
+          await load;
+          expect(receipt.isCompleted, isFalse);
+          expect(row, findsOneWidget);
+          expect(activityNewCount(2), findsNothing);
+          expect(
+            activityNewCount(1),
+            newerActivity ? findsOneWidget : findsNothing,
+          );
+          expect(state.totalUnreadCount, newerActivity ? 1 : 0);
+        } finally {
+          if (!pendingWindow.isCompleted) pendingWindow.complete(window());
+          receipt.complete({'maxReadSeq': 5, 'readStateVersion': 7});
+          await tester.pumpAndSettle();
+          await tester.pumpWidget(Container());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
+  }
+
   for (final dark in raftThemeMatrix([false, true])) {
     for (final kind in ['channel', 'thread', 'dm']) {
       for (final canonical in [true, false]) {
