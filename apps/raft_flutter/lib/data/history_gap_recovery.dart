@@ -168,6 +168,14 @@ class HistoryGapRecovery extends ChangeNotifier {
     final savedGaps = await db.gaps.readSaved(scope);
     final gaps = range.remaining(savedGaps);
     if (!current()) return;
+    // A compatibility window can save a newly visible row before its
+    // receiver write extends the live history proof. Let that row settle
+    // before treating the provisional boundary as a history gap.
+    if (gaps.any((gap) => db.receiver.hasRow(scope, gap.newerId))) {
+      await db.receiver.settled;
+      if (current()) _again = true;
+      return;
+    }
     final changed = !setEquals(
       _gaps.keys.toSet(),
       gaps.map((g) => g.newerId).toSet(),
