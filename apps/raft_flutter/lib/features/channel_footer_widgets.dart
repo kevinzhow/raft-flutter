@@ -8,7 +8,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/workspace_controller.dart';
 import 'agent_lounge.dart' show isLoungeChannel;
 import 'channel_footer_states.dart';
-import 'guest_shell.dart' show isGuest;
+import 'guest_shell.dart' show guestDisallowedChannel, isGuest;
 import 'lounge_channel_presentation.dart' show unarchiveLounge;
 import 'raftbench_service_notice.dart';
 import 'workspace_web_billing.dart';
@@ -79,9 +79,12 @@ Widget? threadFooterReplacement(
 }) {
   final parent = w.messageDomain.threadSourceChannel;
   if (parent == null) return null;
+  if (selectionActive) return null;
+  if (isGuest(w) && guestDisallowedChannel(parent)) {
+    return const SizedBox.shrink();
+  }
   final replies = threadParentTakesReplies(parent);
   final joined = replies == true;
-  if (selectionActive) return null;
   if (externalFreezeActive(parent.json, now)) {
     return _externalFrozenFooter(context, w);
   }

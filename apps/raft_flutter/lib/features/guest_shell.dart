@@ -3,17 +3,28 @@
 // top-level page (Web guestShell.ts, shellRouteLayout.ts isGuestHomePath,
 // MainLayout DefaultRoute).
 import 'package:flutter/widgets.dart';
+import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/raft_location.dart';
 import '../data/raft_navigation_history.dart';
 import '../data/workspace_controller.dart';
+import 'agent_lounge.dart' show isLoungeChannel;
 import 'channel_artifact_place.dart';
 import 'channel_side_cards.dart';
+import 'channel_side_store.dart';
 import 'workspace_history_controls.dart' show restoreAcceptedConversation;
 
 /// The viewer is a Guest of the current server (Web `useIsGuest`).
 bool isGuest(WorkspaceController w) => w.server?.string('role') == 'guest';
+
+/// A channel kind a Guest can never read, post in, or react in on the server
+/// (shared `canGuestReadChannel`: no DM, no Agent Lounge, no deleted channel).
+bool guestDisallowedChannel(RaftChannel? channel) =>
+    channel != null &&
+    (channel.type == 'dm' ||
+        isLoungeChannel(channel) ||
+        channel.json['deletedAt'] != null);
 
 /// A Guest's Home: the channel its server's root opens on any width (Web
 /// DefaultRoute `rootLandingChannelId`: the first one not archived). Null for
@@ -67,12 +78,49 @@ void redirectGuestRoot(State host, WorkspaceController w) {
 /// or Files card (or an old `?chatTab=` link) or an Artifact opened in that
 /// channel (Web guestShell.ts useGuestHome `overlayOpen`). Pushed like a page,
 /// it covers the tab bar until Back closes it.
-bool guestHomeCovered(WorkspaceController w) =>
-    w.navigation.guestHome != null &&
-    w.location.route == RaftRoute.channel &&
-    (ChannelSideCards.open(w).isNotEmpty ||
-        ChannelArtifactPlace.of(w).forConversation(w.location.entityId) !=
-            null);
+bool guestHomeCovered(WorkspaceController w) {
+  final home = w.navigation.guestHome;
+  return home != null &&
+      w.location.route == RaftRoute.channel &&
+      w.location.entityId == home.entityId &&
+      (ChannelSideCards.open(w).isNotEmpty ||
+          ChannelArtifactPlace.of(w).forConversation(home.entityId) != null);
+}
+
+class _GuestHomeCoverChanges extends ChangeNotifier {
+  _GuestHomeCoverChanges._(this._w)
+    : _side = ChannelSideStore.of(_w),
+      _artifacts = ChannelArtifactPlace.of(_w) {
+    _side.addListener(_changed);
+    _artifacts.addListener(_changed);
+    _w.services.disposeWithSession(dispose);
+  }
+
+  static final _owners = Expando<_GuestHomeCoverChanges>();
+
+  static Listenable of(WorkspaceController w) =>
+      _owners[w] ??= _GuestHomeCoverChanges._(w);
+
+  final WorkspaceController _w;
+  final ChannelSideStore _side;
+  final ChannelArtifactPlace _artifacts;
+
+  void _changed() {
+    if (_w.navigation.guestHome != null) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _side.removeListener(_changed);
+    _artifacts.removeListener(_changed);
+    super.dispose();
+  }
+}
+
+/// Notifies when a phone Guest's covering layer (Tasks/Files card or Artifact)
+/// changes; emits nothing on desktop or for members (`guestHome == null`).
+Listenable guestHomeCoverChanges(WorkspaceController w) =>
+    _GuestHomeCoverChanges.of(w);
 
 /// A Guest's server root (Web MainLayout DefaultRoute): never the channel
 /// list. Blank while it goes on into its channel or before its channel lists

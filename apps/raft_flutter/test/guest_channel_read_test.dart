@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -94,6 +95,16 @@ void main() {
           .widget<RaftMessageTile>(find.byType(RaftMessageTile))
           .onReactionAdd,
       isNotNull,
+    );
+    // Defense-in-depth: a Guest never reacts in a DM (shared canGuestReadChannel).
+    w.channel = RaftChannel({'id': 'c1', 'type': 'dm'});
+    w.notifyListeners();
+    await tester.pump();
+    expect(
+      tester
+          .widget<RaftMessageTile>(find.byType(RaftMessageTile))
+          .onReactionAdd,
+      isNull,
     );
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));

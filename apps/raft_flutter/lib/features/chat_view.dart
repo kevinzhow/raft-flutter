@@ -55,6 +55,7 @@ import 'external_sender.dart';
 import 'delegated_message.dart';
 import 'agent_typing_line_host.dart';
 import 'channel_composer_hint.dart';
+import 'guest_shell.dart' show guestDisallowedChannel, isGuest;
 import 'lounge_channel_presentation.dart';
 import 'message_context_menu_sections.dart';
 import 'message_menu_targets.dart';
@@ -1627,6 +1628,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       // A read-only task discussion (a historical joint task) takes no
       // reactions either (Web AuthenticatedThreadPanel `canReactToThread`).
       taskDiscussionComposer(widget.threadParentSlot) == null &&
+      !(isGuest(w) && guestDisallowedChannel(w.channel)) &&
       // Web canReactInChannel: a DM, a thread, or a channel joined (a Guest
       // in its own channel too).
       (w.channel?.joined == true ||

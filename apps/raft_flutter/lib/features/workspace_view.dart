@@ -1363,6 +1363,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
     listenable: Listenable.merge([
       w,
       ChannelAccessLoss.of(w.client),
+      guestHomeCoverChanges(w),
       presentation,
       railSideStore,
       shellIdentities,
