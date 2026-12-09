@@ -25,6 +25,9 @@ class MarkedUnreadFlags {
   bool contains(String? scopeId) =>
       scopeId != null && _marked.contains(scopeId);
 
+  /// The scope's current version and mark, for fencing an in-flight snapshot.
+  ({int version, bool marked})? stateFor(String scopeId) => _states[scopeId];
+
   /// Folds one versioned read-state fact for [scopeId]. Returns whether the
   /// shown flag changed.
   bool accept(String scopeId, int version, bool markedUnread) {

@@ -634,6 +634,61 @@ class ConversationReadRepository {
       ..forgetManualUnread(scope);
   }
 
+  /// Captures the read facts before the detail request. Its caller admits
+  /// the returned row only while that channel and workspace are authoritative.
+  bool Function(RaftChannel) captureChannelDetailRead(String id) {
+    final ledger = _readState();
+    final generationAtRequest = ledger.generation;
+    final markAtRequest = marks.stateFor(id);
+    final serverId = client.serverId, principal = client.user?.id;
+    return (row) {
+      final frontier = row.json['readState'];
+      if (serverId == null ||
+          principal == null ||
+          row.json['serverId'] != serverId ||
+          frontier is! Map) {
+        return false;
+      }
+      final prior = ledger.state(serverId, principal, id);
+      final before = ledger.generation;
+      final outcome = ledger.consumeSnapshot(
+        frontier,
+        serverId: serverId,
+        principalId: principal,
+        scopeId: id,
+        generationAtRequest: generationAtRequest,
+      );
+      // Like the shared Web adapter, equal versions may upgrade the mark
+      // only when the accepted cursor and the local mark have both held.
+      final upgradesSameVersion =
+          outcome == 'stale' &&
+          prior != null &&
+          (prior['generation'] as int) <= generationAtRequest &&
+          frontier['readStateVersion'] == prior['readStateVersion'] &&
+          frontier['markedUnread'] == true;
+      final markChanged =
+          marks.stateFor(id) == markAtRequest &&
+          (outcome == 'accepted' ||
+              outcome == 'cleared' ||
+              upgradesSameVersion) &&
+          marks.acceptFrontier(id, frontier);
+      if (outcome == 'accepted') {
+        final activity = frontier['latestActivity'];
+        final latest = activity is Map
+            ? canonicalUint64(activity['seq'])
+            : null;
+        if (latest != null && latest > (latestActivity[id] ?? BigInt.zero)) {
+          latestActivity[id] = latest;
+          queue.forgetSuppressionIfNewer(id, latest);
+        }
+        projectReadState(id);
+      }
+      final cursorChanged = ledger.generation != before;
+      if (cursorChanged) persistReadState();
+      return cursorChanged || markChanged;
+    };
+  }
+
   Future<void> refreshUnread() async {
     final serverId = client.serverId, principal = client.user?.id;
     if (serverId == null || principal == null) return;

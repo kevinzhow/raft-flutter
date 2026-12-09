@@ -175,6 +175,7 @@ class WorkspaceController extends ChangeNotifier
         if (channel != null) channel = patch(channel!);
       },
       acceptDetail: (row) => readReceipts.acceptDetail(row.id, row.json),
+      captureDetailReadState: conversationReads.captureChannelDetailRead,
       reloadLists: () => refreshChannels(quietErrors: true),
       reloadRow: (id) => refreshChannel(id),
       revokeChannel: _session.revokeChannel,

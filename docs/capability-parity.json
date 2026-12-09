@@ -2660,12 +2660,12 @@
    "kind": "endpoint",
    "id": "GET /channels/:id",
    "area": "channels",
-   "capability": "Hydrate one channel (deep link / unknown channel / read receipts scope)",
+   "capability": "Hydrate one channel and merge the requesting member's read snapshot on refresh",
    "background": true,
    "status": "covered",
-   "webEntry": "packages/web/src/store/channelStore.ts | channelStore.ensureChannel (ChannelRoute, notification click, search result) | readReceiptStore.fetchScope (background)",
+   "webEntry": "packages/web/src/store/channelStore.ts | channelStore.ensureChannel and consumeReadStateSnapshotRows | readReceiptStore.fetchScope (background)",
    "gate": "",
-   "flutterEntry": "channel_repository.dart refreshChannel() via controller facade; workspace_presentation.dart resolveConversationChannel() via channel_access_loss.dart readConversation() for unknown/deep-link channels",
+   "flutterEntry": "channel_repository.dart refreshChannel() offers accepted detail to the shared read ledger through conversation_read_repository.dart; workspace_presentation.dart resolves unknown/deep-link channels through channel_access_loss.dart",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/channel_access_loss.dart",
@@ -2674,6 +2674,10 @@
     {
      "file": "apps/raft_flutter/lib/data/channel_repository.dart",
      "needle": "RaftClient.runFresh(() => client.get('/channels/$id'))"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/conversation_read_repository.dart",
+     "needle": "captureChannelDetailRead(String id)"
     }
    ],
    "justification": "",
