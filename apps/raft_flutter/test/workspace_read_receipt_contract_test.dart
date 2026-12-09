@@ -66,7 +66,6 @@ class _Client extends RaftClient {
   dynamic unreadValue = {
     'channels': {'c1': 7},
   };
-  Map<String, dynamic> readAllAnswer = {'maxReadSeq': 5, 'readStateVersion': 1};
   Map<String, dynamic>? unreadAnswer;
   List<Map<String, dynamic>> rows = [_row('m5', '5')];
   Future<void>? _closing;
@@ -110,7 +109,7 @@ class _Client extends RaftClient {
   }) {
     if (method == 'POST' && path.endsWith('/read-all')) {
       calls.add('POST:$path');
-      return Future.value(readAllAnswer);
+      return Future.value({'ok': true, 'seq': 5, 'readStateVersion': 1});
     }
     return super.request(
       method,
