@@ -54,5 +54,37 @@
     "ko": "승인하기 전에는 에이전트가 현재 버전을 계속 사용해요.",
     "ja": "承認するまで、エージェントは現在のバージョンを使い続けます。",
     "zh-tw": "核准前，Agent 繼續使用目前版本。"
+  },
+  "Connection origin": {
+    "es": "Desde",
+    "pt-br": "De",
+    "ru": "Откуда",
+    "ko": "접속 위치",
+    "ja": "接続元",
+    "zh-tw": "來自"
+  },
+  "Signed in as {name}": {
+    "es": "Sesión iniciada como {name}",
+    "pt-br": "Você entrou como {name}",
+    "ru": "Вы вошли как {name}",
+    "ko": "로그인 계정: {name}",
+    "ja": "ログイン中のアカウント：{name}",
+    "zh-tw": "目前登入帳號：{name}"
+  },
+  "Nothing was given access to your account.": {
+    "es": "Nada obtuvo acceso a tu cuenta.",
+    "pt-br": "Nada recebeu acesso à sua conta.",
+    "ru": "Никто не получил доступ к вашему аккаунту.",
+    "ko": "내 계정에 접근 권한이 주어지지 않았어요.",
+    "ja": "どのプログラムにもアカウントへのアクセスは許可されませんでした。",
+    "zh-tw": "沒有任何程式取得你帳號的存取權。"
+  },
+  "Return to the device or program where you started this request.": {
+    "es": "Vuelve al dispositivo o programa desde el que iniciaste esta solicitud.",
+    "pt-br": "Volte ao dispositivo ou programa em que você iniciou esta solicitação.",
+    "ru": "Вернитесь на устройство или в программу, где вы начали этот запрос.",
+    "ko": "이 요청을 시작한 기기나 프로그램으로 돌아가세요.",
+    "ja": "このリクエストを開始したデバイスやプログラムに戻ってください。",
+    "zh-tw": "返回發起此請求的裝置或程式。"
   }
 }

@@ -242,32 +242,43 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
       runSpacing: RaftSpace.x3,
       children: [
         note,
-        RaftButton(
-          key: const ValueKey('signed-in-devices-approve'),
-          label: raftText(context, deviceApprovalTitle),
-          tone: RaftButtonRecipeVariant.outline,
-          onPressed: showApproveDeviceLogin,
+        Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: RaftSpace.x2,
+          runSpacing: RaftSpace.x2,
+          children: [
+            deviceApprovalButton(context),
+            if (others || leftovers)
+              RaftButton(
+                key: const ValueKey('signed-in-devices-sign-out-others'),
+                label: raftText(
+                  context,
+                  leftovers
+                      ? 'Disconnect what signed-out devices approved'
+                      : 'Sign out of all other devices',
+                ),
+                tone: RaftButtonRecipeVariant.outline,
+                size: RaftButtonRecipeSize.md,
+                onPressed: () => showSignOut(
+                  const DeviceSignOutTarget.others(),
+                  list.othersLostDeviceReach,
+                  leftovers: leftovers,
+                ),
+              ),
+          ],
         ),
-        if (others || leftovers)
-          RaftButton(
-            key: const ValueKey('signed-in-devices-sign-out-others'),
-            label: raftText(
-              context,
-              leftovers
-                  ? 'Disconnect what signed-out devices approved'
-                  : 'Sign out of all other devices',
-            ),
-            tone: RaftButtonRecipeVariant.outline,
-            size: RaftButtonRecipeSize.md,
-            onPressed: () => showSignOut(
-              const DeviceSignOutTarget.others(),
-              list.othersLostDeviceReach,
-              leftovers: leftovers,
-            ),
-          ),
       ],
     );
   }
+
+  Widget deviceApprovalButton(BuildContext context) => RaftButton(
+    key: const ValueKey('signed-in-devices-approve'),
+    label: raftText(context, deviceApprovalTitle),
+    tone: RaftButtonRecipeVariant.outline,
+    size: RaftButtonRecipeSize.md,
+    onPressed: showApproveDeviceLogin,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +298,7 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
               label: 'Signed-in devices',
               glyph: RaftGlyph.monitorSmartphone,
             ),
-            if (list == null)
+            if (list == null) ...[
               RaftBanner(
                 size: RaftBannerRecipeSize.sm,
                 description: raftText(
@@ -300,8 +311,13 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
                   size: RaftButtonRecipeSize.md,
                   onPressed: load,
                 ),
-              )
-            else ...[
+              ),
+              const SizedBox(height: RaftSpace.x3),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: deviceApprovalButton(context),
+              ),
+            ] else ...[
               RaftListRowGroup(
                 key: const ValueKey('signed-in-devices-rows'),
                 children: [
