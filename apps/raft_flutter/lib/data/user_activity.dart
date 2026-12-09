@@ -66,9 +66,9 @@ class RaftTimelineBottoms {
   /// Source `addMessage` / `syncGap`: whether a live arrival in [id] is read
   /// as it lands. Only while the timeline sits at the latest end
   /// (`isNearBottom`; a reader scrolled above it keeps the arrival unread),
-  /// and only on recent activity (the 1 s gate). Phone (owner decision
+  /// and only on recent activity. Handheld (owner decision
   /// 2026-10-12, docs/parity.md): a foreground page at the latest end reads
   /// it with no tap.
-  bool readsLiveArrival(String id, bool phone) =>
-      !away(id) && (RaftUserActivity.recent || phone);
+  bool readsLiveArrival(String id, bool allowsIdleLiveRead) =>
+      !away(id) && (RaftUserActivity.recent || allowsIdleLiveRead);
 }
