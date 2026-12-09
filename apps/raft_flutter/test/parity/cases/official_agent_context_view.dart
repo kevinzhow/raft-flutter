@@ -125,8 +125,7 @@ final List<AgentContextViewMessage> _messages = [
         toolName: 'Bash',
         toolUseId: 'toolu_01Test',
         input: {
-          'command':
-              'pnpm --filter @botiverse/raft-web exec vitest run tests/agentContextView.behavior.test.tsx',
+          'command': 'pnpm --filter @botiverse/raft-web exec vitest run tests/agentContextView.behavior.test.tsx',
           'description': 'Run the View Context tests',
         },
       ),
@@ -185,8 +184,7 @@ final List<AgentContextViewMessage> _messages = [
         toolName: 'Bash',
         toolUseId: 'toolu_01Send',
         input: {
-          'command':
-              'raft message send --channel \'#proj-web\' "Started the new-version page; I\'ll post screenshots when it\'s up."',
+          'command': 'raft message send --channel \'#proj-web\' "Started the new-version page; I\'ll post screenshots when it\'s up."',
         },
       ),
     ],

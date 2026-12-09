@@ -7,26 +7,25 @@
 // Paths omit `/api` because RaftClient configures `baseUrl = '$origin/api'`.
 // Every refusal (flag off, missing agent, other server, unauthorized caller) is
 // a codeless HTTP 404 (`AGENT_CONTEXT_VIEW_NOT_FOUND`), mapped to `Gone`.
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:raft_client/raft_client.dart'
     show RaftApiException, UploadCancellation;
 import 'package:raft_ui/raft_ui.dart';
 
-import 'workspace_controller.dart';
-
-/// Standard authenticated JSON GET callback (e.g. `WorkspaceController.query`).
-typedef AgentContextViewQuery =
-    Future<dynamic> Function(String path, {Map<String, dynamic>? query});
+/// Standard authenticated JSON GET callback passed in from the workspace layer.
+typedef AgentContextViewQuery = Future<dynamic> Function(
+  String path, {
+  Map<String, dynamic>? query,
+});
 
 /// Cancellable GET callback for the streamed context body.
 ///
 /// May return either the raw JSON response text (`String`) or an already
 /// decoded JSON value (`Map` / etc.).
-typedef AgentContextViewRawGet =
-    Future<Object?> Function(String path, {UploadCancellation? cancellation});
+typedef AgentContextViewRawGet = Future<Object?> Function(
+  String path, {
+  UploadCancellation? cancellation,
+});
 
 /// Outcome of `GET /agents/:id/context-view/status`.
 @immutable
@@ -76,23 +75,11 @@ const _readFailedAnswer = AgentContextViewAnswerFailed(
 
 /// App-layer HTTP client for Agent Context View (`W45-15-15`).
 ///
-/// Decoupled from [WorkspaceController] via injectable callbacks so store and
-/// API unit tests can run without a live network stack.
+/// Decoupled from the workspace root via injectable callbacks so this data
+/// layer has no root dependency and unit tests can run without a live network
+/// stack.
 class AgentContextViewApi {
   const AgentContextViewApi({required this.query, this.rawGet});
-
-  /// Binds the API to a workspace session:
-  /// - `status` and `context-views` use [WorkspaceController.query].
-  /// - `messages/:messageId/context` uses `w.client.getStream` so the raw JSON
-  ///   text is preserved verbatim and [UploadCancellation] aborts the HTTP
-  ///   stream on the server.
-  factory AgentContextViewApi.fromWorkspace(WorkspaceController w) {
-    return AgentContextViewApi(
-      query: (path, {query}) => w.query(path, query: query),
-      rawGet: (path, {cancellation}) =>
-          _readRawContextStream(w, path, cancellation: cancellation),
-    );
-  }
 
   final AgentContextViewQuery query;
   final AgentContextViewRawGet? rawGet;
@@ -176,25 +163,5 @@ class AgentContextViewApi {
     } catch (_) {
       return null;
     }
-  }
-
-  static Future<String> _readRawContextStream(
-    WorkspaceController w,
-    String path, {
-    UploadCancellation? cancellation,
-  }) async {
-    final body = await w.client.getStream(path, cancellation: cancellation);
-    if (body.statusCode != 200) {
-      await body.stream.drain<void>();
-      throw RaftApiException.response(
-        'Unexpected context view status.',
-        status: body.statusCode,
-      );
-    }
-    final builder = BytesBuilder(copy: false);
-    await for (final chunk in body.stream) {
-      builder.add(chunk);
-    }
-    return utf8.decode(builder.takeBytes());
   }
 }

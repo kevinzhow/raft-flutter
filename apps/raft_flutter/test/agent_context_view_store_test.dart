@@ -274,100 +274,97 @@ void main() {
       },
     );
 
-    test(
-      'fetchContext parses raw JSON string preserving unknown fields, decoded map fallback, 404, and malformed payloads',
-      () async {
-        UploadCancellation? seenCancel;
-        final rawText = jsonEncode(
-          _okAnswerJson(extraFields: {'futureField': 'keep-me'}),
-        );
-        final api = AgentContextViewApi(
-          query: (path, {query}) async => throw UnimplementedError(),
-          rawGet: (path, {cancellation}) async {
-            seenCancel = cancellation;
-            expect(path, '/agents/agent-1/messages/msg-1/context');
-            return rawText;
-          },
-        );
+    test('fetchContext parses raw JSON string preserving unknown fields, decoded map fallback, 404, and malformed payloads', () async {
+      UploadCancellation? seenCancel;
+      final rawText = jsonEncode(
+        _okAnswerJson(extraFields: {'futureField': 'keep-me'}),
+      );
+      final api = AgentContextViewApi(
+        query: (path, {query}) async => throw UnimplementedError(),
+        rawGet: (path, {cancellation}) async {
+          seenCancel = cancellation;
+          expect(path, '/agents/agent-1/messages/msg-1/context');
+          return rawText;
+        },
+      );
 
-        final cancel = UploadCancellation();
-        final ok = await api.fetchContext(
-          'agent-1',
-          'msg-1',
-          cancellation: cancel,
-        );
-        expect(seenCancel, same(cancel));
-        expect(ok, isA<AgentContextViewAnswerOk>());
-        final answerOk = ok as AgentContextViewAnswerOk;
-        expect(answerOk.context.messageId, 'msg-1');
-        expect(answerOk.raw, contains('"futureField": "keep-me"'));
+      final cancel = UploadCancellation();
+      final ok = await api.fetchContext(
+        'agent-1',
+        'msg-1',
+        cancellation: cancel,
+      );
+      expect(seenCancel, same(cancel));
+      expect(ok, isA<AgentContextViewAnswerOk>());
+      final answerOk = ok as AgentContextViewAnswerOk;
+      expect(answerOk.context.messageId, 'msg-1');
+      expect(answerOk.raw, contains('"futureField": "keep-me"'));
 
-        // Decoded map fallback when rawGet is omitted.
-        final mapFallbackApi = AgentContextViewApi(
-          query: (path, {query}) async => _okAnswerJson(messageId: 'msg-2'),
-        );
-        final mapOk = await mapFallbackApi.fetchContext('agent-1', 'msg-2');
-        expect(mapOk, isA<AgentContextViewAnswerOk>());
-        expect((mapOk as AgentContextViewAnswerOk).context.messageId, 'msg-2');
+      // Decoded map fallback when rawGet is omitted.
+      final mapFallbackApi = AgentContextViewApi(
+        query: (path, {query}) async => _okAnswerJson(messageId: 'msg-2'),
+      );
+      final mapOk = await mapFallbackApi.fetchContext('agent-1', 'msg-2');
+      expect(mapOk, isA<AgentContextViewAnswerOk>());
+      expect((mapOk as AgentContextViewAnswerOk).context.messageId, 'msg-2');
 
-        // Structured failure with tooLargeCause + computer metadata.
-        final tooLargeApi = AgentContextViewApi(
-          query: (path, {query}) async => throw UnimplementedError(),
-          rawGet: (path, {cancellation}) async => jsonEncode({
-            'ok': false,
-            'reason': 'too_large',
-            'tooLargeCause': 'request',
-            'computer': {'id': 'c1', 'name': 'Mini'},
-            'computerOwner': {'id': 'u1', 'name': 'Alice'},
-          }),
-        );
-        final failed = await tooLargeApi.fetchContext('agent-1', 'msg-1');
-        expect(
-          failed,
-          const AgentContextViewAnswerFailed(
-            reason: AgentContextViewFailureReason.tooLarge,
-            tooLargeCause: AgentContextViewTooLargeCause.request,
-            computer: AgentContextViewNamed(id: 'c1', name: 'Mini'),
-            computerOwner: AgentContextViewNamed(id: 'u1', name: 'Alice'),
-          ),
-        );
+      // Structured failure with tooLargeCause + computer metadata.
+      final tooLargeApi = AgentContextViewApi(
+        query: (path, {query}) async => throw UnimplementedError(),
+        rawGet: (path, {cancellation}) async => jsonEncode({
+          'ok': false,
+          'reason': 'too_large',
+          'tooLargeCause': 'request',
+          'computer': {'id': 'c1', 'name': 'Mini'},
+          'computerOwner': {'id': 'u1', 'name': 'Alice'},
+        }),
+      );
+      final failed = await tooLargeApi.fetchContext('agent-1', 'msg-1');
+      expect(
+        failed,
+        const AgentContextViewAnswerFailed(
+          reason: AgentContextViewFailureReason.tooLarge,
+          tooLargeCause: AgentContextViewTooLargeCause.request,
+          computer: AgentContextViewNamed(id: 'c1', name: 'Mini'),
+          computerOwner: AgentContextViewNamed(id: 'u1', name: 'Alice'),
+        ),
+      );
 
-        // Truncated/malformed raw JSON -> readFailed.
-        final brokenApi = AgentContextViewApi(
-          query: (path, {query}) async => throw UnimplementedError(),
-          rawGet: (path, {cancellation}) async => '{"ok":true,"context":{',
-        );
-        expect(
-          await brokenApi.fetchContext('agent-1', 'msg-1'),
-          const AgentContextViewAnswerFailed(
-            reason: AgentContextViewFailureReason.readFailed,
-          ),
-        );
+      // Truncated/malformed raw JSON -> readFailed.
+      final brokenApi = AgentContextViewApi(
+        query: (path, {query}) async => throw UnimplementedError(),
+        rawGet: (path, {cancellation}) async => '{"ok":true,"context":{',
+      );
+      expect(
+        await brokenApi.fetchContext('agent-1', 'msg-1'),
+        const AgentContextViewAnswerFailed(
+          reason: AgentContextViewFailureReason.readFailed,
+        ),
+      );
 
-        // HTTP 404 -> Gone; HTTP 500 -> readFailed.
-        final goneApi = AgentContextViewApi(
-          query: (path, {query}) async => throw UnimplementedError(),
-          rawGet: (path, {cancellation}) async =>
-              throw RaftApiException.response('Agent not found', status: 404),
-        );
-        expect(
-          await goneApi.fetchContext('agent-1', 'msg-1'),
-          const AgentContextViewAnswerGone(),
-        );
+      // HTTP 404 -> Gone; HTTP 500 -> readFailed.
+      final goneApi = AgentContextViewApi(
+        query: (path, {query}) async => throw UnimplementedError(),
+        rawGet: (path, {cancellation}) async =>
+            throw RaftApiException.response('Agent not found', status: 404),
+      );
+      expect(
+        await goneApi.fetchContext('agent-1', 'msg-1'),
+        const AgentContextViewAnswerGone(),
+      );
 
-        final errorApi = AgentContextViewApi(
-          query: (path, {query}) async => throw UnimplementedError(),
-          rawGet: (path, {cancellation}) async =>
-              throw RaftApiException.response('Server error', status: 500),
-        );
-        expect(
-          await errorApi.fetchContext('agent-1', 'msg-1'),
-          const AgentContextViewAnswerFailed(
-            reason: AgentContextViewFailureReason.readFailed,
-          ),
-        );
-      },
-    );
+      final errorApi = AgentContextViewApi(
+        query: (path, {query}) async => throw UnimplementedError(),
+        rawGet: (path, {cancellation}) async =>
+            throw RaftApiException.response('Server error', status: 500),
+      );
+      expect(
+        await errorApi.fetchContext('agent-1', 'msg-1'),
+        const AgentContextViewAnswerFailed(
+          reason: AgentContextViewFailureReason.readFailed,
+        ),
+      );
+    });
 
     test(
       'fetchViewedBy passes messageId query and returns null on errors',
@@ -414,58 +411,51 @@ void main() {
       },
     );
 
-    test(
-      'fromWorkspace reads context via client.getStream with cancellation and 404 detection',
-      () async {
-        final client = _FakeWorkspaceClient();
-        final workspace = _FakeWorkspace(client);
-        addTearDown(() async {
-          workspace.dispose();
-          await client.dispose();
-        });
+    test('agentContextViewApiForWorkspace reads context via client.getStream with cancellation and 404 detection', () async {
+      final client = _FakeWorkspaceClient();
+      final workspace = _FakeWorkspace(client);
+      addTearDown(() async {
+        workspace.dispose();
+        await client.dispose();
+      });
 
-        client.onGetStream = (path, cancellation) async {
-          if (path.endsWith('/msg-404/context')) {
-            throw RaftApiException.response('Agent not found', status: 404);
-          }
-          return _utf8ResponseBody(
-            jsonEncode(_okAnswerJson(messageId: 'msg-1')),
-          );
-        };
-        workspace.onQuery = (path, query) async {
-          if (path == '/agents/agent-1/context-view/status') {
-            return _availableStatusJson();
-          }
-          if (path == '/agents/agent-1/context-views') {
-            return {'views': []};
-          }
-          throw StateError('Unexpected path: $path');
-        };
+      client.onGetStream = (path, cancellation) async {
+        if (path.endsWith('/msg-404/context')) {
+          throw RaftApiException.response('Agent not found', status: 404);
+        }
+        return _utf8ResponseBody(jsonEncode(_okAnswerJson(messageId: 'msg-1')));
+      };
+      workspace.onQuery = (path, query) async {
+        if (path == '/agents/agent-1/context-view/status') {
+          return _availableStatusJson();
+        }
+        if (path == '/agents/agent-1/context-views') {
+          return {'views': []};
+        }
+        throw StateError('Unexpected path: $path');
+      };
 
-        final api = AgentContextViewApi.fromWorkspace(workspace);
-        expect(
-          await api.fetchStatus('agent-1'),
-          isA<AgentContextViewStatusLoaded>(),
-        );
+      final api = agentContextViewApiForWorkspace(workspace);
+      expect(
+        await api.fetchStatus('agent-1'),
+        isA<AgentContextViewStatusLoaded>(),
+      );
 
-        final cancel = UploadCancellation();
-        final ok = await api.fetchContext(
-          'agent-1',
-          'msg-1',
-          cancellation: cancel,
-        );
-        expect(ok, isA<AgentContextViewAnswerOk>());
-        expect(client.streamRequests, [
-          '/agents/agent-1/messages/msg-1/context',
-        ]);
-        expect(client.lastCancellation, same(cancel));
+      final cancel = UploadCancellation();
+      final ok = await api.fetchContext(
+        'agent-1',
+        'msg-1',
+        cancellation: cancel,
+      );
+      expect(ok, isA<AgentContextViewAnswerOk>());
+      expect(client.streamRequests, ['/agents/agent-1/messages/msg-1/context']);
+      expect(client.lastCancellation, same(cancel));
 
-        final gone = await api.fetchContext('agent-1', 'msg-404');
-        expect(gone, const AgentContextViewAnswerGone());
+      final gone = await api.fetchContext('agent-1', 'msg-404');
+      expect(gone, const AgentContextViewAnswerGone());
 
-        expect(await api.fetchViewedBy('agent-1', messageId: 'msg-1'), isEmpty);
-      },
-    );
+      expect(await api.fetchViewedBy('agent-1', messageId: 'msg-1'), isEmpty);
+    });
   });
 
   group('AgentContextViewStore status cache', () {
@@ -660,123 +650,117 @@ void main() {
   });
 
   group('AgentContextViewStore openFor, generation guard, abort, retry', () {
-    test(
-      'openFor focuses context, loads status + context + viewedBy, and avoids duplicate attempt on same message',
-      () async {
-        var focusCount = 0;
-        var contextCalls = 0;
-        final api = AgentContextViewApi(
-          query: (path, {query}) async {
-            if (path.endsWith('/context-view/status')) {
-              return _availableStatusJson();
-            }
-            if (path.endsWith('/context-views')) {
-              return {
-                'views': [
-                  {
-                    'viewer': {'id': 'user-me', 'name': 'Me'},
-                    'at': '2026-12-09T07:05:00Z',
-                    'outcome': 'ok',
-                  },
-                ],
-              };
-            }
-            throw StateError('Unexpected path: $path');
-          },
-          rawGet: (path, {cancellation}) async {
-            contextCalls++;
-            return jsonEncode(_okAnswerJson(messageId: 'msg-1'));
-          },
-        );
-        final store = AgentContextViewStore.forTest(
-          api: api,
-          currentUserId: () => 'user-me',
-          onFocusContext: () => focusCount++,
-        );
-        addTearDown(store.dispose);
+    test('openFor focuses context, loads status + context + viewedBy, and avoids duplicate attempt on same message', () async {
+      var focusCount = 0;
+      var contextCalls = 0;
+      final api = AgentContextViewApi(
+        query: (path, {query}) async {
+          if (path.endsWith('/context-view/status')) {
+            return _availableStatusJson();
+          }
+          if (path.endsWith('/context-views')) {
+            return {
+              'views': [
+                {
+                  'viewer': {'id': 'user-me', 'name': 'Me'},
+                  'at': '2026-12-09T07:05:00Z',
+                  'outcome': 'ok',
+                },
+              ],
+            };
+          }
+          throw StateError('Unexpected path: $path');
+        },
+        rawGet: (path, {cancellation}) async {
+          contextCalls++;
+          return jsonEncode(_okAnswerJson(messageId: 'msg-1'));
+        },
+      );
+      final store = AgentContextViewStore.forTest(
+        api: api,
+        currentUserId: () => 'user-me',
+        onFocusContext: () => focusCount++,
+      );
+      addTearDown(store.dispose);
 
-        final view = _view();
-        await store.openFor(view);
+      final view = _view();
+      await store.openFor(view);
 
-        expect(focusCount, 1);
-        expect(store.open, view);
-        expect(contextCalls, 1);
-        expect(store.answer, isA<AgentContextViewAnswerOk>());
-        expect(store.bodyState, isA<AgentContextViewBodyContent>());
-        expect(store.verifiedSource, AgentContextViewSourceKind.native);
-        expect(store.viewedBy, hasLength(1));
+      expect(focusCount, 1);
+      expect(store.open, view);
+      expect(contextCalls, 1);
+      expect(store.answer, isA<AgentContextViewAnswerOk>());
+      expect(store.bodyState, isA<AgentContextViewBodyContent>());
+      expect(store.verifiedSource, AgentContextViewSourceKind.native);
+      expect(store.viewedBy, hasLength(1));
 
-        // Re-opening the same message does NOT issue a second audited context request.
-        await store.openFor(view);
-        expect(focusCount, 2);
-        expect(contextCalls, 1);
-      },
-    );
+      // Re-opening the same message does NOT issue a second audited context request.
+      await store.openFor(view);
+      expect(focusCount, 2);
+      expect(contextCalls, 1);
+    });
 
-    test(
-      'switching open message cancels previous HTTP request and discards stale response',
-      () async {
-        final contextCompleters = <String, Completer<Object?>>{};
-        final cancellations = <String, UploadCancellation>{};
+    test('switching open message cancels previous HTTP request and discards stale response', () async {
+      final contextCompleters = <String, Completer<Object?>>{};
+      final cancellations = <String, UploadCancellation>{};
 
-        final api = AgentContextViewApi(
-          query: (path, {query}) async {
-            if (path.endsWith('/context-view/status')) {
-              return _availableStatusJson();
-            }
-            return {'views': []};
-          },
-          rawGet: (path, {cancellation}) {
-            final completer = Completer<Object?>();
-            contextCompleters[path] = completer;
-            if (cancellation != null) {
-              cancellations[path] = cancellation;
-            }
-            return completer.future;
-          },
-        );
-        final store = AgentContextViewStore.forTest(api: api);
-        addTearDown(store.dispose);
+      final api = AgentContextViewApi(
+        query: (path, {query}) async {
+          if (path.endsWith('/context-view/status')) {
+            return _availableStatusJson();
+          }
+          return {'views': []};
+        },
+        rawGet: (path, {cancellation}) {
+          final completer = Completer<Object?>();
+          contextCompleters[path] = completer;
+          if (cancellation != null) {
+            cancellations[path] = cancellation;
+          }
+          return completer.future;
+        },
+      );
+      final store = AgentContextViewStore.forTest(api: api);
+      addTearDown(store.dispose);
 
-        final viewA = _view(messageId: 'msg-a');
-        final viewB = _view(messageId: 'msg-b');
-        const pathA = '/agents/agent-1/messages/msg-a/context';
-        const pathB = '/agents/agent-1/messages/msg-b/context';
+      final viewA = _view(messageId: 'msg-a');
+      final viewB = _view(messageId: 'msg-b');
+      const pathA = '/agents/agent-1/messages/msg-a/context';
+      const pathB = '/agents/agent-1/messages/msg-b/context';
 
-        final futureA = store.openFor(viewA);
-        await Future<void>.delayed(Duration.zero);
-        expect(contextCompleters.containsKey(pathA), isTrue);
-        expect(store.answer, const AgentContextViewAnswerLoading());
-        expect(cancellations[pathA]!.cancelled, isFalse);
+      final futureA = store.openFor(viewA);
+      await Future<void>.delayed(Duration.zero);
+      expect(contextCompleters.containsKey(pathA), isTrue);
+      expect(store.answer, const AgentContextViewAnswerLoading());
+      expect(cancellations[pathA]!.cancelled, isFalse);
 
-        // Switch to viewB before viewA finishes.
-        final futureB = store.openFor(viewB);
-        await Future<void>.delayed(Duration.zero);
-        expect(cancellations[pathA]!.cancelled, isTrue);
-        expect(store.open, viewB);
-        expect(store.answer, const AgentContextViewAnswerLoading());
-        expect(contextCompleters.containsKey(pathB), isTrue);
+      // Switch to viewB before viewA finishes.
+      final futureB = store.openFor(viewB);
+      await Future<void>.delayed(Duration.zero);
+      expect(cancellations[pathA]!.cancelled, isTrue);
+      expect(store.open, viewB);
+      expect(store.answer, const AgentContextViewAnswerLoading());
+      expect(contextCompleters.containsKey(pathB), isTrue);
 
-        // Stale response for viewA arrives late: must be ignored.
-        contextCompleters[pathA]!.complete(
-          jsonEncode(_okAnswerJson(messageId: 'msg-a')),
-        );
-        await futureA;
-        expect(store.open, viewB);
-        expect(store.answer, const AgentContextViewAnswerLoading());
+      // Stale response for viewA arrives late: must be ignored.
+      contextCompleters[pathA]!.complete(
+        jsonEncode(_okAnswerJson(messageId: 'msg-a')),
+      );
+      await futureA;
+      expect(store.open, viewB);
+      expect(store.answer, const AgentContextViewAnswerLoading());
 
-        // Response for viewB arrives: applied cleanly.
-        contextCompleters[pathB]!.complete(
-          jsonEncode(_okAnswerJson(messageId: 'msg-b')),
-        );
-        await futureB;
-        expect(store.answer, isA<AgentContextViewAnswerOk>());
-        expect(
-          (store.answer! as AgentContextViewAnswerOk).context.messageId,
-          'msg-b',
-        );
-      },
-    );
+      // Response for viewB arrives: applied cleanly.
+      contextCompleters[pathB]!.complete(
+        jsonEncode(_okAnswerJson(messageId: 'msg-b')),
+      );
+      await futureB;
+      expect(store.answer, isA<AgentContextViewAnswerOk>());
+      expect(
+        (store.answer! as AgentContextViewAnswerOk).context.messageId,
+        'msg-b',
+      );
+    });
 
     test(
       'close() aborts in-flight context fetch and discards late response',
@@ -843,34 +827,31 @@ void main() {
       },
     );
 
-    test(
-      '404 on context fetch caches Gone and closes open panel without calling viewedBy',
-      () async {
-        var viewedByCalls = 0;
-        final api = AgentContextViewApi(
-          query: (path, {query}) async {
-            if (path.endsWith('/context-view/status')) {
-              return _availableStatusJson();
-            }
-            viewedByCalls++;
-            return {'views': []};
-          },
-          rawGet: (path, {cancellation}) async =>
-              throw RaftApiException.response('Agent not found', status: 404),
-        );
-        final store = AgentContextViewStore.forTest(api: api);
-        addTearDown(store.dispose);
+    test('404 on context fetch caches Gone and closes open panel without calling viewedBy', () async {
+      var viewedByCalls = 0;
+      final api = AgentContextViewApi(
+        query: (path, {query}) async {
+          if (path.endsWith('/context-view/status')) {
+            return _availableStatusJson();
+          }
+          viewedByCalls++;
+          return {'views': []};
+        },
+        rawGet: (path, {cancellation}) async =>
+            throw RaftApiException.response('Agent not found', status: 404),
+      );
+      final store = AgentContextViewStore.forTest(api: api);
+      addTearDown(store.dispose);
 
-        await store.openFor(_view());
-        expect(store.open, isNull);
-        expect(store.answer, isNull);
-        expect(
-          store.statusFetchFor('agent-1'),
-          const AgentContextViewStatusGone(),
-        );
-        expect(viewedByCalls, 0);
-      },
-    );
+      await store.openFor(_view());
+      expect(store.open, isNull);
+      expect(store.answer, isNull);
+      expect(
+        store.statusFetchFor('agent-1'),
+        const AgentContextViewStatusGone(),
+      );
+      expect(viewedByCalls, 0);
+    });
 
     test(
       'unavailable status skips context fetch and loads viewedBy only',
@@ -969,65 +950,62 @@ void main() {
   });
 
   group('AgentContextViewStore viewedBy self-outcome patch', () {
-    test(
-      'patches newest human record for currentUserId when server still recorded cancelled',
-      () async {
-        final api = AgentContextViewApi(
-          query: (path, {query}) async {
-            if (path.endsWith('/context-view/status')) {
-              return _availableStatusJson();
-            }
-            return {
-              'views': [
-                // Agent viewer with matching id must be skipped.
-                {
-                  'viewer': {'id': 'user-me', 'name': 'Agent Twin'},
-                  'viewerKind': 'agent',
-                  'at': '2026-12-09T07:06:00Z',
-                  'outcome': 'cancelled',
-                },
-                // Another human viewer untouched.
-                {
-                  'viewer': {'id': 'user-other', 'name': 'Bob'},
-                  'at': '2026-12-09T07:05:30Z',
-                  'outcome': 'cancelled',
-                },
-                // Newest human row for currentUserId: patched cancelled -> ok.
-                {
-                  'viewer': {'id': 'user-me', 'name': 'Me'},
-                  'at': '2026-12-09T07:05:00Z',
-                  'outcome': 'cancelled',
-                },
-                // Older cancelled row for currentUserId stays cancelled.
-                {
-                  'viewer': {'id': 'user-me', 'name': 'Me'},
-                  'at': '2026-12-09T06:00:00Z',
-                  'outcome': 'cancelled',
-                },
-              ],
-            };
-          },
-          rawGet: (path, {cancellation}) async => jsonEncode(_okAnswerJson()),
-        );
-        final store = AgentContextViewStore.forTest(
-          api: api,
-          currentUserId: () => 'user-me',
-        );
-        addTearDown(store.dispose);
+    test('patches newest human record for currentUserId when server still recorded cancelled', () async {
+      final api = AgentContextViewApi(
+        query: (path, {query}) async {
+          if (path.endsWith('/context-view/status')) {
+            return _availableStatusJson();
+          }
+          return {
+            'views': [
+              // Agent viewer with matching id must be skipped.
+              {
+                'viewer': {'id': 'user-me', 'name': 'Agent Twin'},
+                'viewerKind': 'agent',
+                'at': '2026-12-09T07:06:00Z',
+                'outcome': 'cancelled',
+              },
+              // Another human viewer untouched.
+              {
+                'viewer': {'id': 'user-other', 'name': 'Bob'},
+                'at': '2026-12-09T07:05:30Z',
+                'outcome': 'cancelled',
+              },
+              // Newest human row for currentUserId: patched cancelled -> ok.
+              {
+                'viewer': {'id': 'user-me', 'name': 'Me'},
+                'at': '2026-12-09T07:05:00Z',
+                'outcome': 'cancelled',
+              },
+              // Older cancelled row for currentUserId stays cancelled.
+              {
+                'viewer': {'id': 'user-me', 'name': 'Me'},
+                'at': '2026-12-09T06:00:00Z',
+                'outcome': 'cancelled',
+              },
+            ],
+          };
+        },
+        rawGet: (path, {cancellation}) async => jsonEncode(_okAnswerJson()),
+      );
+      final store = AgentContextViewStore.forTest(
+        api: api,
+        currentUserId: () => 'user-me',
+      );
+      addTearDown(store.dispose);
 
-        await store.openFor(_view());
-        final views = store.viewedBy!;
-        expect(views, hasLength(4));
-        expect(views[0].isAgentViewer, isTrue);
-        expect(views[0].outcome, AgentContextViewOutcome.cancelled);
-        expect(views[1].viewer?.id, 'user-other');
-        expect(views[1].outcome, AgentContextViewOutcome.cancelled);
-        expect(views[2].viewer?.id, 'user-me');
-        expect(views[2].outcome, AgentContextViewOutcome.ok);
-        expect(views[3].viewer?.id, 'user-me');
-        expect(views[3].outcome, AgentContextViewOutcome.cancelled);
-      },
-    );
+      await store.openFor(_view());
+      final views = store.viewedBy!;
+      expect(views, hasLength(4));
+      expect(views[0].isAgentViewer, isTrue);
+      expect(views[0].outcome, AgentContextViewOutcome.cancelled);
+      expect(views[1].viewer?.id, 'user-other');
+      expect(views[1].outcome, AgentContextViewOutcome.cancelled);
+      expect(views[2].viewer?.id, 'user-me');
+      expect(views[2].outcome, AgentContextViewOutcome.ok);
+      expect(views[3].viewer?.id, 'user-me');
+      expect(views[3].outcome, AgentContextViewOutcome.cancelled);
+    });
 
     test(
       'patches cancelled self row with failure outcome when context fails',
@@ -1061,42 +1039,39 @@ void main() {
       },
     );
 
-    test(
-      'does not overwrite already-settled newest self record or older cancelled record behind it',
-      () async {
-        final api = AgentContextViewApi(
-          query: (path, {query}) async {
-            if (path.endsWith('/context-view/status')) {
-              return _availableStatusJson();
-            }
-            return {
-              'views': [
-                {
-                  'viewer': {'id': 'user-me', 'name': 'Me'},
-                  'at': '2026-12-09T07:05:00Z',
-                  'outcome': 'not_found',
-                },
-                {
-                  'viewer': {'id': 'user-me', 'name': 'Me'},
-                  'at': '2026-12-09T06:00:00Z',
-                  'outcome': 'cancelled',
-                },
-              ],
-            };
-          },
-          rawGet: (path, {cancellation}) async => jsonEncode(_okAnswerJson()),
-        );
-        final store = AgentContextViewStore.forTest(
-          api: api,
-          currentUserId: () => 'user-me',
-        );
-        addTearDown(store.dispose);
+    test('does not overwrite already-settled newest self record or older cancelled record behind it', () async {
+      final api = AgentContextViewApi(
+        query: (path, {query}) async {
+          if (path.endsWith('/context-view/status')) {
+            return _availableStatusJson();
+          }
+          return {
+            'views': [
+              {
+                'viewer': {'id': 'user-me', 'name': 'Me'},
+                'at': '2026-12-09T07:05:00Z',
+                'outcome': 'not_found',
+              },
+              {
+                'viewer': {'id': 'user-me', 'name': 'Me'},
+                'at': '2026-12-09T06:00:00Z',
+                'outcome': 'cancelled',
+              },
+            ],
+          };
+        },
+        rawGet: (path, {cancellation}) async => jsonEncode(_okAnswerJson()),
+      );
+      final store = AgentContextViewStore.forTest(
+        api: api,
+        currentUserId: () => 'user-me',
+      );
+      addTearDown(store.dispose);
 
-        await store.openFor(_view());
-        expect(store.viewedBy![0].outcome, AgentContextViewOutcome.notFound);
-        expect(store.viewedBy![1].outcome, AgentContextViewOutcome.cancelled);
-      },
-    );
+      await store.openFor(_view());
+      expect(store.viewedBy![0].outcome, AgentContextViewOutcome.notFound);
+      expect(store.viewedBy![1].outcome, AgentContextViewOutcome.cancelled);
+    });
 
     test('viewedBy failure leaves answer intact and viewedBy null', () async {
       final api = AgentContextViewApi(
@@ -1154,76 +1129,64 @@ void main() {
       },
     );
 
-    test(
-      'Expando of(w) focuses ChannelSideStore, closes on channel switch / server switch / sign-out, and disposes with session',
-      () async {
-        final client = _FakeWorkspaceClient();
-        final workspace = _FakeWorkspace(client);
-        workspace.channelOverride = RaftChannel({
-          'id': 'ch-1',
-          'name': 'general',
-        });
-        addTearDown(() async {
-          workspace.dispose();
-          await client.dispose();
-        });
+    test('Expando of(w) focuses ChannelSideStore, closes on channel switch / server switch / sign-out, and disposes with session', () async {
+      final client = _FakeWorkspaceClient();
+      final workspace = _FakeWorkspace(client);
+      workspace.channelOverride = RaftChannel({
+        'id': 'ch-1',
+        'name': 'general',
+      });
+      addTearDown(() async {
+        workspace.dispose();
+        await client.dispose();
+      });
 
-        workspace.onQuery = (path, query) async {
-          if (path.endsWith('/context-view/status')) {
-            return _availableStatusJson();
-          }
-          return {'views': []};
-        };
-        client.onGetStream = (path, cancellation) async =>
-            _utf8ResponseBody(jsonEncode(_okAnswerJson()));
+      workspace.onQuery = (path, query) async {
+        if (path.endsWith('/context-view/status')) {
+          return _availableStatusJson();
+        }
+        return {'views': []};
+      };
+      client.onGetStream = (path, cancellation) async =>
+          _utf8ResponseBody(jsonEncode(_okAnswerJson()));
 
-        final store = AgentContextViewStore.of(workspace);
-        expect(identical(store, AgentContextViewStore.of(workspace)), isTrue);
+      final store = AgentContextViewStore.of(workspace);
+      expect(identical(store, AgentContextViewStore.of(workspace)), isTrue);
 
-        await store.openFor(_view(hostChannelId: 'ch-1'));
-        expect(store.open, isNotNull);
-        expect(
-          ChannelSideStore.of(workspace).focusAt['context'],
-          greaterThan(0),
-        );
-        expect(
-          store.statusEntryFor('agent-1'),
-          isA<AgentContextViewStatusEntryLoaded>(),
-        );
+      await store.openFor(_view(hostChannelId: 'ch-1'));
+      expect(store.open, isNotNull);
+      expect(ChannelSideStore.of(workspace).focusAt['context'], greaterThan(0));
+      expect(
+        store.statusEntryFor('agent-1'),
+        isA<AgentContextViewStatusEntryLoaded>(),
+      );
 
-        // Unrelated workspace notification in same channel keeps view open.
-        workspace.notifyChange();
-        expect(store.open, isNotNull);
+      // Unrelated workspace notification in same channel keeps view open.
+      workspace.notifyChange();
+      expect(store.open, isNotNull);
 
-        // Switching channel closes open view, keeping status cache warm.
-        workspace.channelOverride = RaftChannel({
-          'id': 'ch-2',
-          'name': 'random',
-        });
-        expect(store.open, isNull);
-        expect(
-          store.statusEntryFor('agent-1'),
-          isA<AgentContextViewStatusEntryLoaded>(),
-        );
+      // Switching channel closes open view, keeping status cache warm.
+      workspace.channelOverride = RaftChannel({'id': 'ch-2', 'name': 'random'});
+      expect(store.open, isNull);
+      expect(
+        store.statusEntryFor('agent-1'),
+        isA<AgentContextViewStatusEntryLoaded>(),
+      );
 
-        // Switching server closes open view AND clears status cache.
-        await store.openFor(_view(hostChannelId: 'ch-2'));
-        expect(store.open, isNotNull);
-        workspace.serverOverride = RaftRecord({
-          'id': 'srv-2',
-          'role': 'member',
-        });
-        expect(store.open, isNull);
-        expect(store.statusEntryFor('agent-1'), isNull);
+      // Switching server closes open view AND clears status cache.
+      await store.openFor(_view(hostChannelId: 'ch-2'));
+      expect(store.open, isNotNull);
+      workspace.serverOverride = RaftRecord({'id': 'srv-2', 'role': 'member'});
+      expect(store.open, isNull);
+      expect(store.statusEntryFor('agent-1'), isNull);
 
-        // Sign-out closes open view AND clears status cache.
-        await store.openFor(_view(hostChannelId: 'ch-2'));
-        expect(store.open, isNotNull);
-        client.user = null;
-        workspace.notifyChange();
-        expect(store.open, isNull);
-        expect(store.statusEntryFor('agent-1'), isNull);
-      },
-    );
+      // Sign-out closes open view AND clears status cache.
+      await store.openFor(_view(hostChannelId: 'ch-2'));
+      expect(store.open, isNotNull);
+      client.user = null;
+      workspace.notifyChange();
+      expect(store.open, isNull);
+      expect(store.statusEntryFor('agent-1'), isNull);
+    });
   });
 }

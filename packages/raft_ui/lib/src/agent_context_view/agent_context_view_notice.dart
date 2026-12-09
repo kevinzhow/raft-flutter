@@ -82,7 +82,7 @@ class RaftAgentContextViewRaftNotice extends StatelessWidget {
       decoration: raftSnapBorder(
         context,
         BoxDecoration(
-          borderRadius: BorderRadius.circular(RaftScale.radius['lg']!),
+          borderRadius: BorderRadius.circular(RaftRadius.control),
           border: Border.all(color: hairline, width: RaftSpace.hairline),
         ),
       ),

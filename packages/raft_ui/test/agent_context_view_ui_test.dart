@@ -187,8 +187,7 @@ AgentContextView _sampleContext({
             toolName: 'Bash',
             toolUseId: 'toolu_01Send',
             input: {
-              'command':
-                  "raft message send --channel '#proj-web' \"Started the new-version page; I'll post screenshots when it's up.\"",
+              'command': "raft message send --channel '#proj-web' \"Started the new-version page; I'll post screenshots when it's up.\"",
             },
           ),
         ],
@@ -648,37 +647,37 @@ void main() {
     },
   );
 
-  testWidgets('Markdown subset renders external link host & invokes onOpenUrl', (
-    tester,
-  ) async {
-    String? openedUrl;
-    await tester.pumpWidget(
-      _host(
-        RaftAgentContextViewMarkdown(
-          source:
-              'See [Docs](https://raft-design.botiverse.build/guide) and https://example.com/a',
-          onOpenUrl: (url) => openedUrl = url,
+  testWidgets(
+    'Markdown subset renders external link host & invokes onOpenUrl',
+    (tester) async {
+      String? openedUrl;
+      await tester.pumpWidget(
+        _host(
+          RaftAgentContextViewMarkdown(
+            source: 'See [Docs](https://raft-design.botiverse.build/guide) and https://example.com/a',
+            onOpenUrl: (url) => openedUrl = url,
+          ),
         ),
-      ),
-    );
-    expect(
-      find.textContaining('raft-design.botiverse.build', findRichText: true),
-      findsOneWidget,
-    );
-    final richText = tester.widget<RichText>(find.byType(RichText).first);
-    final rootSpan = richText.text as TextSpan;
-    TapGestureRecognizer? linkRecognizer;
-    rootSpan.visitChildren((span) {
-      if (span is TextSpan && span.recognizer is TapGestureRecognizer) {
-        linkRecognizer = span.recognizer! as TapGestureRecognizer;
-        return false;
-      }
-      return true;
-    });
-    expect(linkRecognizer, isNotNull);
-    linkRecognizer!.onTap?.call();
-    expect(openedUrl, 'https://raft-design.botiverse.build/guide');
-  });
+      );
+      expect(
+        find.textContaining('raft-design.botiverse.build', findRichText: true),
+        findsOneWidget,
+      );
+      final richText = tester.widget<RichText>(find.byType(RichText).first);
+      final rootSpan = richText.text as TextSpan;
+      TapGestureRecognizer? linkRecognizer;
+      rootSpan.visitChildren((span) {
+        if (span is TextSpan && span.recognizer is TapGestureRecognizer) {
+          linkRecognizer = span.recognizer! as TapGestureRecognizer;
+          return false;
+        }
+        return true;
+      });
+      expect(linkRecognizer, isNotNull);
+      linkRecognizer!.onTap?.call();
+      expect(openedUrl, 'https://raft-design.botiverse.build/guide');
+    },
+  );
 
   testWidgets(
     'Chinese localization renders disambiguated labels and ICU plurals',

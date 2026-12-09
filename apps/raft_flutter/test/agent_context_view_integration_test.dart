@@ -536,8 +536,9 @@ void main() {
       final (w, transport) = await _setupWorkspace(t);
       transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
           _availableStatusJson();
-      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] =
-          (_) => _okContextJson();
+      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+        _,
+      ) => _okContextJson();
 
       final message = _agentMessage();
       MessageMenuTargets? capturedTargets;
@@ -614,8 +615,9 @@ void main() {
         final payload = _okContextJson();
         transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
             _availableStatusJson();
-        transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] =
-            (_) => payload;
+        transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+          _,
+        ) => payload;
 
         String? copiedText;
         t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -698,8 +700,9 @@ void main() {
       );
       transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
           _availableStatusJson();
-      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] =
-          (_) => _okContextJson();
+      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+        _,
+      ) => _okContextJson();
 
       final openerFocus = FocusNode(debugLabel: 'opener');
       addTearDown(openerFocus.dispose);
@@ -749,8 +752,9 @@ void main() {
       );
       transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
           _availableStatusJson();
-      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] =
-          (_) => _okContextJson();
+      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+        _,
+      ) => _okContextJson();
 
       await t.pumpWidget(
         MaterialApp(
@@ -794,8 +798,9 @@ void main() {
         );
         transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
             _availableStatusJson();
-        transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] =
-            (_) => _okContextJson();
+        transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+          _,
+        ) => _okContextJson();
 
         await t.pumpWidget(
           MaterialApp(
@@ -866,8 +871,9 @@ void main() {
         };
         transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
             _availableStatusJson();
-        transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] =
-            (_) => _newerFormatFailureJson();
+        transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+          _,
+        ) => _newerFormatFailureJson();
 
         await t.runAsync(
           () => w.services.entityDirectory.refresh(
@@ -921,8 +927,9 @@ void main() {
       };
       transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
           _availableStatusJson(computerId: 'comp-missing');
-      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] =
-          (_) => _newerFormatFailureJson(computerId: 'comp-missing');
+      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+        _,
+      ) => _newerFormatFailureJson(computerId: 'comp-missing');
 
       await t.runAsync(
         () => w.services.entityDirectory.refresh(
@@ -962,8 +969,9 @@ void main() {
       );
       transport.routes['GET /agents/agent-kirby/context-view/status'] = (_) =>
           _availableStatusJson();
-      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] =
-          (_) => _newerFormatFailureJson();
+      transport.routes['GET /agents/agent-kirby/messages/msg-1/context'] = (
+        _,
+      ) => _newerFormatFailureJson();
 
       await t.pumpWidget(
         MaterialApp(

@@ -42,8 +42,7 @@ const Map<String, String> zhCatalogAgentContextView = <String, String>{
       "从 Agent 自己的会话重建，并已和模型实际收到的内容核对过。",
   "Recorded by Raft when it was sent, and matched against the agent's next request.":
       "Raft 在发送时记下，并和 Agent 的下一次请求核对过。",
-  "Rebuilt from this agent's {runtime} session. The system prompt and tools match what the model received exactly; the messages were checked only by count, so a small difference, such as an image the runtime swapped for text, wouldn't show here.":
-      "根据这个 Agent 的 {runtime} 会话重建。系统提示词和工具列表与模型实际收到的逐字一致；消息只核对了条数，细小的差别（比如运行时把图片换成了文字）在这里看不出来。",
+  "Rebuilt from this agent's {runtime} session. The system prompt and tools match what the model received exactly; the messages were checked only by count, so a small difference, such as an image the runtime swapped for text, wouldn't show here.": "根据这个 Agent 的 {runtime} 会话重建。系统提示词和工具列表与模型实际收到的逐字一致；消息只核对了条数，细小的差别（比如运行时把图片换成了文字）在这里看不出来。",
   "Rebuilt from the {runtime} runtime's own session. It couldn't be checked against what the model actually received.":
       "根据 {runtime} 运行时自己的会话重建，没法和模型实际收到的内容逐字核对。",
   "Raft recorded this when the request was sent, but couldn't confirm that this request is what sent the message.":
@@ -59,8 +58,7 @@ const Map<String, String> zhCatalogAgentContextView = <String, String>{
   "Contexts kept since": "上下文保留自",
   "Contents": "内容",
   "{total} ({cached} from cache)": "{total}（{cached} 来自缓存）",
-  "{messages, plural, one {# message} other {# messages}} · {blocks, plural, =0 {no system prompt} one {system prompt} other {system prompt in # blocks}} · {tools, plural, one {# tool} other {# tools}}":
-      "{messages, plural, other {# 条消息}} · {blocks, plural, =0 {没有系统提示词} =1 {系统提示词} other {系统提示词 # 段}} · {tools, plural, other {# 个工具}}",
+  "{messages, plural, one {# message} other {# messages}} · {blocks, plural, =0 {no system prompt} one {system prompt} other {system prompt in # blocks}} · {tools, plural, one {# tool} other {# tools}}": "{messages, plural, other {# 条消息}} · {blocks, plural, =0 {没有系统提示词} =1 {系统提示词} other {系统提示词 # 段}} · {tools, plural, other {# 个工具}}",
   "Compacted": "已压缩",
   "{count} redacted · {kinds}": "已遮盖 {count} 处 · {kinds}",
   "System prompt": "系统提示词",

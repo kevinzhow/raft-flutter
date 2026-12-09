@@ -5,9 +5,12 @@
 //   generation guard, HTTP cancellation, viewed-by self-outcome patch)
 // - `components/agentContextView/agentContextViewState.ts` (ask / retry / 404)
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:raft_client/raft_client.dart' show UploadCancellation;
+import 'package:raft_client/raft_client.dart'
+    show RaftApiException, UploadCancellation;
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/agent_context_view_api.dart';
@@ -16,6 +19,39 @@ import 'channel_side_store.dart';
 
 export 'package:raft_ui/raft_ui.dart'
     show OpenAgentContextView, agentContextViewKey;
+
+/// Binds [AgentContextViewApi] to a workspace session:
+/// - `status` and `context-views` use [WorkspaceController.query].
+/// - `messages/:messageId/context` uses `w.client.getStream` so the raw JSON
+///   text is preserved verbatim and [UploadCancellation] aborts the HTTP
+///   stream on the server.
+AgentContextViewApi agentContextViewApiForWorkspace(WorkspaceController w) {
+  return AgentContextViewApi(
+    query: (path, {query}) => w.query(path, query: query),
+    rawGet: (path, {cancellation}) =>
+        _readRawContextStream(w, path, cancellation: cancellation),
+  );
+}
+
+Future<String> _readRawContextStream(
+  WorkspaceController w,
+  String path, {
+  UploadCancellation? cancellation,
+}) async {
+  final body = await w.client.getStream(path, cancellation: cancellation);
+  if (body.statusCode != 200) {
+    await body.stream.drain<void>();
+    throw RaftApiException.response(
+      'Unexpected context view status.',
+      status: body.statusCode,
+    );
+  }
+  final builder = BytesBuilder(copy: false);
+  await for (final chunk in body.stream) {
+    builder.add(chunk);
+  }
+  return utf8.decode(builder.takeBytes());
+}
 
 final class _StatusCacheRecord {
   const _StatusCacheRecord({this.result, this.at, this.pending = false});
@@ -36,7 +72,7 @@ typedef _WorkspaceScope = ({int generation, String? userId, String? serverId});
 class AgentContextViewStore extends ChangeNotifier {
   AgentContextViewStore._workspace(WorkspaceController w)
     : _workspace = w,
-      _api = AgentContextViewApi.fromWorkspace(w),
+      _api = agentContextViewApiForWorkspace(w),
       _now = DateTime.now,
       _currentUserId = (() => w.client.user?.id),
       _onFocusContext = (() => ChannelSideStore.of(w).focus('context')),

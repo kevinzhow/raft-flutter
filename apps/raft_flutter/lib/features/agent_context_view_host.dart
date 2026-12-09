@@ -54,10 +54,14 @@ class AgentContextViewHost extends StatefulWidget {
 }
 
 class _AgentContextViewHostState extends State<AgentContextViewHost> {
+  static final _metaTokenRe = RegExp(r'\{(agent|time)\}');
+
   final _scope = FocusScopeNode(debugLabel: 'agent context view');
   FocusNode? _opener;
   late AgentContextViewStore _store;
   late Listenable _listenable;
+  (String, String?, SourceTimeFormat?, SourceTimeFormat?)? _timeFormatterKey;
+  SourceTimeFormatter? _cachedTimeFormatter;
 
   WorkspaceController get w => widget.controller;
 
@@ -107,16 +111,30 @@ class _AgentContextViewHostState extends State<AgentContextViewHost> {
 
   SourceTimeFormatter _timeFormatter(BuildContext context) {
     final user = w.client.user;
-    return SourceTimeFormatter(
-      locale: Localizations.localeOf(context).toLanguageTag(),
-      preferredTimezone:
-          user?.string('preferredTimezone') ?? user?.string('timezone'),
-      preferredTimeFormat: sourceTimeFormatPreference(
-        user?.string('preferredTimeFormat') ?? user?.string('timeFormat'),
-      ),
-      systemTimeFormat: MediaQuery.alwaysUse24HourFormatOf(context)
-          ? SourceTimeFormat.twentyFourHour
-          : null,
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final preferredTimezone =
+        user?.string('preferredTimezone') ?? user?.string('timezone');
+    final preferredTimeFormat = sourceTimeFormatPreference(
+      user?.string('preferredTimeFormat') ?? user?.string('timeFormat'),
+    );
+    final systemTimeFormat = MediaQuery.alwaysUse24HourFormatOf(context)
+        ? SourceTimeFormat.twentyFourHour
+        : null;
+    final key = (
+      locale,
+      preferredTimezone,
+      preferredTimeFormat,
+      systemTimeFormat,
+    );
+    if (_timeFormatterKey != key) {
+      _timeFormatterKey = key;
+      _cachedTimeFormatter = null;
+    }
+    return _cachedTimeFormatter ??= SourceTimeFormatter(
+      locale: locale,
+      preferredTimezone: preferredTimezone,
+      preferredTimeFormat: preferredTimeFormat,
+      systemTimeFormat: systemTimeFormat,
     );
   }
 
@@ -227,7 +245,6 @@ class _AgentContextViewHostState extends State<AgentContextViewHost> {
       ),
     );
     w.closeThread(navigate: false);
-    w.notifyListeners();
   }
 
   Widget _buildDesktopHeader(
@@ -318,9 +335,8 @@ class _AgentContextViewHostState extends State<AgentContextViewHost> {
     required TextStyle monoStyle,
   }) {
     final spans = <InlineSpan>[];
-    final tokenRe = RegExp(r'\{(agent|time)\}');
     var cursor = 0;
-    for (final match in tokenRe.allMatches(template)) {
+    for (final match in _metaTokenRe.allMatches(template)) {
       if (match.start > cursor) {
         spans.add(
           TextSpan(
@@ -378,7 +394,7 @@ class _AgentContextViewHostState extends State<AgentContextViewHost> {
                 onCopyRaw: raw != null
                     ? () => unawaited(_copyRaw(context, raw))
                     : null,
-                avatarBuilder: _buildAvatar,
+                buildAvatar: _buildAvatar,
                 formatMessageTime: formatter.messageTime,
               )
             : _buildDesktopHeader(
@@ -424,7 +440,7 @@ class _AgentContextViewHostState extends State<AgentContextViewHost> {
                         viewedBy: viewedBy,
                         currentUserId: w.client.user?.id,
                         runtimeDisplayName: runtimeDisplayNameOf,
-                        avatarBuilder: _buildAvatar,
+                        buildAvatar: _buildAvatar,
                         formatMessageTime: formatter.messageTime,
                         formatMediumDateTime: formatter.mediumDateTime,
                         formatCompactDate: formatter.compactDate,

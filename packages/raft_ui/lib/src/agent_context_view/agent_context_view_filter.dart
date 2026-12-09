@@ -901,6 +901,20 @@ String _sliceRawLines(md.BlockParser parser, int start, int end) =>
 
 final RegExp _mathFlowOpenRe = RegExp(r'^ {0,3}(\${2,})[^\n\r$]*$');
 
+bool _isClosingFenceLine(String line, String fenceChar, int minLen) {
+  final fenceCode = fenceChar.codeUnitAt(0);
+  var i = 0;
+  while (i < line.length && i < 3 && line.codeUnitAt(i) == 0x20) {
+    i++;
+  }
+  final fenceStart = i;
+  while (i < line.length && line.codeUnitAt(i) == fenceCode) {
+    i++;
+  }
+  if (i - fenceStart < minLen) return false;
+  return i == line.length || line.substring(i).trim().isEmpty;
+}
+
 /// Captures `$$...$$` display math blocks as raw source text (outside allowlist).
 final class _RawMathBlockSyntax extends md.BlockSyntax {
   const _RawMathBlockSyntax();
@@ -913,14 +927,13 @@ final class _RawMathBlockSyntax extends md.BlockSyntax {
     final openMatch = pattern.firstMatch(parser.current.content);
     if (openMatch == null) return null;
     final openLen = openMatch.group(1)!.length;
-    final closeRe = RegExp('^ {0,3}\\${'{$openLen,}'}\\s*\$');
     final lines = <String>[parser.current.content];
     parser.advance();
     while (!parser.isDone) {
       final content = parser.current.content;
       lines.add(content);
       parser.advance();
-      if (closeRe.hasMatch(content)) break;
+      if (_isClosingFenceLine(content, '\$', openLen)) break;
     }
     return _RawSourceElement(lines.join('\n'));
   }
