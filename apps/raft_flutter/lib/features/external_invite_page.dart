@@ -6,6 +6,8 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/cause_notice.dart';
 import '../data/external_invite_api.dart';
+import '../data/source_list_format.dart';
+import '../data/user_error.dart' show userErrorText;
 import 'external_invite_page_frame.dart';
 
 enum _Step {
@@ -94,10 +96,25 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
   ExternalJson get _options => externalObject(_invite?['options']);
   ExternalJson get _connect => externalObject(_options['connect']);
   List<ExternalJson> get _servers => externalRows(_connect['servers']);
+  bool get _isPublic => _invite?['publicChannel'] is Map;
+  bool get _makePrivate =>
+      externalObject(_invite?['publicChannel'])['canMakePrivate'] == true;
+  bool get _publicRefused => _isPublic && !_makePrivate;
+  bool _canChoose(ExternalJson row) =>
+      row['atLimit'] != true && !(_isPublic && row['needsApproval'] == true);
   List<ExternalJson> get _selected => [
     for (final row in _servers)
-      if (_picked.contains(row['id'])) row,
+      if (_picked.contains(row['id']) && _canChoose(row)) row,
   ];
+
+  void _retainEligibleChoices() {
+    final available = _servers
+        .where(_canChoose)
+        .map((row) => row['id'])
+        .toSet();
+    _picked.retainAll(available);
+  }
+
   List<ExternalJson> get _approval =>
       _selected.where((row) => row['needsApproval'] == true).toList();
   String get _token => widget.token;
@@ -134,7 +151,7 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
     _waiting = pending.firstOrNull ?? externalObject(invite['pendingRequest']);
     _progress = externalRows(invite['servers']);
     _serverId = (accepted['serverId'] ?? invite['connectServerId']) as String?;
-    _picked.removeWhere((id) => !_servers.any((row) => row['id'] == id));
+    _retainEligibleChoices();
     _channelId = accepted['channelId'] as String?;
     _step = switch (invite['status']) {
       'accepted' when accepted.isNotEmpty => _Step.joined,
@@ -244,18 +261,26 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
         await _read();
         return;
       }
+      final status = externalErrorStatus(error);
+      final publicRefusal =
+          code == 'channel_public_admin_required' ||
+          code == 'channel_public_confirm_required';
       setState(() {
         if (_step == _Step.newServer &&
             error is RaftApiException &&
             error.details['serverId'] is String) {
           _keptServer = error.details['serverId'] as String;
           _error.raise(_errors[code] ?? 'Something went wrong. Try again.');
-        } else if (externalErrorStatus(error) == 404) {
+        } else if (status == 404) {
           if (_invite != null) {
             _invite = {..._invite!, 'addressedToYou': false};
           } else {
             _loadFailure = error;
           }
+        } else if (publicRefusal) {
+          _error.raise(
+            userErrorText(error, fallback: 'Something went wrong. Try again.'),
+          );
         } else if (code == 'slug_taken' ||
             code == 'server_slug_taken' ||
             _step == _Step.newServer &&
@@ -275,11 +300,35 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
           );
         }
       });
+      if ((status == 403 || status == 409) &&
+          (_step == _Step.connect ||
+              _step == _Step.approval ||
+              _step == _Step.newServer && _keptServer == null)) {
+        await _refreshPrivacy();
+      }
     } finally {
       if (mounted) {
         setState(() => _busy = false);
         _syncPoll();
       }
+    }
+  }
+
+  Future<void> _refreshPrivacy() async {
+    try {
+      final invite = await widget.api.invite(_token);
+      if (!mounted) return;
+      setState(() {
+        _invite = invite;
+        _retainEligibleChoices();
+        if (_publicRefused) {
+          _step = _Step.waysIn;
+        } else if (_step == _Step.approval && _approval.isEmpty) {
+          _step = _Step.connect;
+        }
+      });
+    } on RaftApiException {
+      // Keep the failed action and its reason when the invite cannot refresh.
     }
   }
 
@@ -304,7 +353,8 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
 
   Future<void> _connectSelected({bool confirmedApprovers = false}) async {
     final selected = _selected;
-    if (selected.isEmpty) return;
+    if (selected.isEmpty || _publicRefused) return;
+    final makePrivate = _makePrivate;
     if (!confirmedApprovers && _approval.isNotEmpty) {
       _go(_Step.approval);
       return;
@@ -318,7 +368,7 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
               if (row['needsApproval'] == true)
                 'approverUserId': _approverFor(row),
             },
-        ]);
+        ], makePrivate: makePrivate);
         ExternalJson? fresh;
         try {
           fresh = await widget.api.invite(_token);
@@ -364,7 +414,9 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
           _step = _Step.waiting;
         });
       } else {
-        await _joined(await widget.api.connect(_token, id));
+        await _joined(
+          await widget.api.connect(_token, id, makePrivate: makePrivate),
+        );
       }
     });
   }
@@ -399,6 +451,8 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
   }
 
   Future<void> _create() async {
+    if (_publicRefused) return;
+    final makePrivate = _makePrivate;
     final name = _name.text.trim();
     final slug = _slug.text;
     setState(() {
@@ -415,7 +469,14 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
     }
     _target = name;
     await _run(
-      () async => _joined(await widget.api.connectNew(_token, name, slug)),
+      () async => _joined(
+        await widget.api.connectNew(
+          _token,
+          name,
+          slug,
+          makePrivate: makePrivate,
+        ),
+      ),
     );
   }
 
@@ -464,6 +525,9 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
     final signOut = Center(
       child: RaftAuthTextLink(label: tr('Sign out'), onTap: widget.onSignOut),
     );
+    final privacyNotice = _makePrivate
+        ? RaftAuthNote(format('{channel} will become private once connected.'))
+        : null;
     final failure = _error.message;
     final error = failure == null ? null : RaftAuthNote(format(failure));
     Widget frame(String title, String description, List<Widget> actions) =>
@@ -537,9 +601,13 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
         );
       case _Step.connect:
         final limit = _connect['slotsLeft'] as int?;
-        final slots =
-            limit != null &&
-                _servers.where((row) => row['atLimit'] != true).length > limit
+        final needsApproval = [
+          if (_isPublic)
+            for (final row in _servers)
+              if (row['atLimit'] != true && row['needsApproval'] == true)
+                externalString(row['name']),
+        ];
+        final slots = limit != null && _servers.where(_canChoose).length > limit
             ? (limit - _picked.length).clamp(0, limit)
             : null;
         return frame(
@@ -572,7 +640,7 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
                   value: _picked.contains(row['id']),
                   onChanged:
                       _busy ||
-                          row['atLimit'] == true ||
+                          !_canChoose(row) ||
                           slots == 0 && !_picked.contains(row['id'])
                       ? null
                       : (selected) => setState(() {
@@ -596,6 +664,20 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
                     ),
                   ),
               ],
+            if (needsApproval.isNotEmpty)
+              RaftAuthNote(
+                format(
+                  "You'd need approval from {servers}, and {channel} is public.",
+                  {
+                    'servers': joinConjunction(
+                      needsApproval,
+                      chinese:
+                          Localizations.localeOf(context).languageCode == 'zh',
+                    ),
+                  },
+                ),
+              ),
+            ?privacyNotice,
             ?error,
             primary(
               _busy
@@ -694,6 +776,7 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
                 onSubmitted: (_) => _create(),
               ),
             ),
+            ?privacyNotice,
             ?error,
             if (_keptServer case final String id) ...[
               RaftAuthNote(format('Your new server {target} was created.')),
@@ -790,7 +873,24 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
         );
       case _Step.waysIn:
         final lastRequest = externalObject(_invite?['lastRequest']);
-        return frame('Join {channel}', '{inviter} invited you from {server}.', [
+        final inChannel = _invite?['alreadyInChannel'] == true;
+        final hostChannel = externalObject(_invite?['openChannel']);
+        final title = inChannel ? "You're in {channel}" : 'Join {channel}';
+        final description = inChannel
+            ? 'To bring your teammates and agents too, connect a server.'
+            : '{inviter} invited you from {server}.';
+        final hasOptions =
+            !_publicRefused &&
+            (_options['guest'] == true ||
+                _servers.isNotEmpty ||
+                _options['newServer'] == true);
+        return frame(title, description, [
+          if (_publicRefused)
+            RaftAuthNote(
+              format(
+                '{channel} is public. Ask an owner or admin to make it private first.',
+              ),
+            ),
           if (_failedServer case final String target)
             RaftAuthNote(
               target.isEmpty
@@ -809,9 +909,7 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
                 {'target': externalString(lastRequest['serverName'])},
               ),
             ),
-          if (_options['guest'] == true ||
-              _servers.isNotEmpty ||
-              _options['newServer'] == true)
+          if (hasOptions)
             RaftListRowGroup(
               children: [
                 if (_options['guest'] == true)
@@ -843,7 +941,7 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
                   ),
               ],
             )
-          else
+          else if (!_publicRefused)
             RaftAuthNote(
               format(
                 _invite?['channelFull'] == true
@@ -851,6 +949,25 @@ class _ExternalInvitePageState extends State<ExternalInvitePage> {
                     : "To join {channel}, you need to connect a server, and this account isn't in a server that can connect. Ask {inviter} for help.",
               ),
             ),
+          if (inChannel)
+            if (hostChannel case {
+              'serverId': final String serverId,
+              'channelId': final String channelId,
+              'channelName': final String name,
+            })
+              _publicRefused
+                  ? open(serverId, channelId, '#$name')
+                  : Center(
+                      child: RaftAuthTextLink(
+                        label: format('Open {target}', {'target': '#$name'}),
+                        onTap: () => openExternalChannelOrToast(
+                          context,
+                          widget.onOpen,
+                          serverId,
+                          channelId,
+                        ),
+                      ),
+                    ),
           signOut,
         ]);
     }

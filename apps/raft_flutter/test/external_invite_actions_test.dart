@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart' show RaftApiException;
 import 'package:raft_flutter/data/external_invite_api.dart';
 import 'package:raft_flutter/features/external_invite_page.dart';
 import 'package:raft_flutter/features/external_invite_route.dart';
@@ -19,6 +20,8 @@ class _Invitation {
   final calls = <(String, Object?)>[];
   final opened = <(String, String?)>[];
   bool waiting = false, accepted = false, needsApproval = true;
+  bool? canMakePrivate;
+  bool requireFreshPrivacyConfirmation = false;
 
   Future<dynamic> request(String method, String path, {dynamic data}) async {
     calls.add(('$method $path', data));
@@ -32,11 +35,23 @@ class _Invitation {
       case 'accept-as-guest':
         return {'serverId': 'host', 'channelId': 'project'};
       case 'connect':
+        if (requireFreshPrivacyConfirmation) {
+          requireFreshPrivacyConfirmation = false;
+          canMakePrivate = true;
+          const reason = '#project became public while this invite was open.';
+          throw RaftApiException.response(
+            reason,
+            status: 409,
+            body: {'error': reason, 'code': 'channel_public_confirm_required'},
+          );
+        }
         return {
           'state': 'connected',
           'serverId': 'team',
           'channelId': 'project-on-team',
         };
+      case 'connect-servers':
+        return {'servers': []};
       case 'connect-new-server':
         return {'state': 'connecting', 'serverId': 'new-server'};
       case 'invite':
@@ -56,8 +71,17 @@ class _Invitation {
           'channelName': 'project',
           'serverName': 'Home',
           'inviterName': 'Host',
+          if (canMakePrivate != null) ...{
+            'publicChannel': {'canMakePrivate': canMakePrivate},
+            'alreadyInChannel': true,
+            'openChannel': {
+              'serverId': 'host',
+              'channelId': 'project',
+              'channelName': 'project',
+            },
+          },
           'options': {
-            'guest': true,
+            'guest': canMakePrivate == null,
             'newServer': true,
             'connect': {
               'servers': [
@@ -66,6 +90,12 @@ class _Invitation {
                   'needsApproval': needsApproval,
                   'canConnectDirectly': !needsApproval,
                 },
+                if (canMakePrivate != null)
+                  {
+                    'id': 'approval',
+                    'name': 'Approval Team',
+                    'needsApproval': true,
+                  },
               ],
               'slotsLeft': 2,
             },
@@ -222,29 +252,143 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('create and connect uses one POST and shows the 202 progress', (
+  for (final isPublic in [false, true]) {
+    testWidgets(
+      'create and connect shows the 202 progress (public: $isPublic)',
+      (tester) async {
+        final invite = _Invitation()..canMakePrivate = isPublic ? true : null;
+        await invite.mount(tester, const Size(1280, 900), TargetPlatform.linux);
+        await _tap(tester, 'Create a new server');
+        expect(
+          find.text('#project will become private once connected.'),
+          isPublic ? findsOneWidget : findsNothing,
+        );
+        await _tap(tester, 'Create');
+        expect(invite.calls, hasLength(1));
+        final text = find.byType(EditableText);
+        await tester.enterText(text.first, 'Fixture Team');
+        await tester.pump();
+        await _tap(tester, 'Create');
+        expect(
+          invite.calls.last.$1,
+          'POST /external-invites/invite/connect-new-server',
+        );
+        expect(invite.calls.last.$2, {
+          'name': 'Fixture Team',
+          'slug': 'fixture-team',
+          if (isPublic) 'makePrivate': true,
+        });
+        expect(find.text('Connecting Fixture Team'), findsOneWidget);
+        expect(invite.opened, isEmpty);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
+  testWidgets('public invite confirms privacy and prevents approval requests', (
     tester,
   ) async {
+    final invite = _Invitation()
+      ..canMakePrivate = true
+      ..needsApproval = false;
+    await invite.mount(tester, const Size(856, 944), TargetPlatform.android);
+    try {
+      await _tap(tester, 'Connect a server');
+      expect(
+        find.text('#project will become private once connected.'),
+        findsOneWidget,
+      );
+      final disabled = find.ancestor(
+        of: find.text('Approval Team'),
+        matching: find.byType(RaftCheckboxRow),
+      );
+      expect(tester.widget<RaftCheckboxRow>(disabled).onChanged, isNull);
+      expect(
+        find.text(
+          "You'd need approval from Approval Team, and #project is public.",
+        ),
+        findsOneWidget,
+      );
+      await _tap(tester, 'Team');
+      expect(invite.calls, [('GET /external-invites/invite', null)]);
+      await _tap(tester, 'Connect Team');
+      expect(invite.calls.last.$1, 'POST /external-invites/invite/connect');
+      expect(invite.calls.last.$2, {'serverId': 'team', 'makePrivate': true});
+      expect(invite.opened, [('team', 'project-on-team')]);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    }
+  });
+
+  testWidgets('public invite without privacy rights can only open its channel', (
+    tester,
+  ) async {
+    final invite = _Invitation()..canMakePrivate = false;
+    await invite.mount(tester, const Size(856, 944), TargetPlatform.android);
+    try {
+      expect(
+        find.text(
+          '#project is public. Ask an owner or admin to make it private first.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Connect a server'), findsNothing);
+      expect(find.text('Create a new server'), findsNothing);
+      await _tap(tester, 'Open #project');
+      expect(invite.opened, [('host', 'project')]);
+      expect(invite.calls, [('GET /external-invites/invite', null)]);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    }
+  });
+
+  testWidgets('a stale invite must ask again before making a channel private', (
+    tester,
+  ) async {
+    final invite = _Invitation()
+      ..needsApproval = false
+      ..requireFreshPrivacyConfirmation = true;
+    await invite.mount(tester, const Size(856, 944), TargetPlatform.android);
+    try {
+      await _tap(tester, 'Connect a server');
+      await _tap(tester, 'Team');
+      await _tap(tester, 'Connect Team');
+      expect(invite.calls.map((call) => call.$1), [
+        'GET /external-invites/invite',
+        'POST /external-invites/invite/connect',
+        'GET /external-invites/invite',
+      ]);
+      expect(invite.calls[1].$2, {'serverId': 'team'});
+      expect(invite.opened, isEmpty);
+      expect(
+        find.text('#project will become private once connected.'),
+        findsOneWidget,
+      );
+      await _tap(tester, 'Connect Team');
+      expect(invite.calls.last.$1, 'POST /external-invites/invite/connect');
+      expect(invite.calls.last.$2, {'serverId': 'team', 'makePrivate': true});
+      expect(invite.opened, [('team', 'project-on-team')]);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    }
+  });
+
+  test('batch connection forwards one explicit privacy confirmation', () async {
     final invite = _Invitation();
-    await invite.mount(tester, const Size(1280, 900), TargetPlatform.linux);
-    await _tap(tester, 'Create a new server');
-    await _tap(tester, 'Create');
-    expect(invite.calls, hasLength(1));
-    final text = find.byType(EditableText);
-    await tester.enterText(text.first, 'Fixture Team');
-    await tester.pump();
-    await _tap(tester, 'Create');
+    final api = ExternalInviteApi(invite.request);
+    final servers = [
+      {'serverId': 'team-a'},
+      {'serverId': 'team-b'},
+    ];
+    await api.connectServers('invite', servers, makePrivate: true);
     expect(
-      invite.calls.last.$1,
-      'POST /external-invites/invite/connect-new-server',
+      invite.calls.single.$1,
+      'POST /external-invites/invite/connect-servers',
     );
-    expect(invite.calls.last.$2, {
-      'name': 'Fixture Team',
-      'slug': 'fixture-team',
-    });
-    expect(find.text('Connecting Fixture Team'), findsOneWidget);
-    expect(invite.opened, isEmpty);
-    await tester.pumpWidget(const SizedBox.shrink());
+    expect(invite.calls.single.$2, {'servers': servers, 'makePrivate': true});
   });
 
   test('app links validate the path and keep the coordinator boundary', () {
