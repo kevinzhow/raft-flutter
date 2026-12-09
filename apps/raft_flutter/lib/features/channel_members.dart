@@ -558,8 +558,9 @@ class _ChannelMembersState extends State<ChannelMembers> {
     if (!mounted || rosterEpoch != epoch || w.client.generation != generation) {
       return;
     }
-    if (kind == 'human')
+    if (kind == 'human') {
       showChannelMemberRemovalNotice(context, response, name);
+    }
     await load();
   }
 
