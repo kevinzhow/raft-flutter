@@ -57,6 +57,7 @@ extension RaftVoiceDictation on RaftClient {
   /// [flushCapture] may emit remaining PCM before [RaftDictationSession.finish]
   /// sends the stop frame.
   /// Pass null as [mode] to defer the wire start until the caller settles it.
+  /// [contactHints] must come from the current server's visible local data.
   RaftDictationSession startVoiceDictation({
     required bool Function() currentConversation,
     required FutureOr<Stream<Uint8List>> Function() capture,
@@ -64,6 +65,7 @@ extension RaftVoiceDictation on RaftClient {
     RaftDictationMode? mode = RaftDictationMode.tap,
     String? channelId,
     String? language,
+    Iterable<String> contactHints = const [],
   }) {
     final session = RaftDictationSession._(
       this,
@@ -72,9 +74,31 @@ extension RaftVoiceDictation on RaftClient {
       flushCapture,
       mode,
     );
-    unawaited(session._start(channelId, language));
+    unawaited(
+      session._start(channelId, language, _dictationHints(contactHints)),
+    );
     return session;
   }
+}
+
+final _dictationWhitespace = RegExp(r'\s+');
+final _dictationControl = RegExp(r'[\p{Cc}\p{Cf}]', unicode: true);
+
+List<String> _dictationHints(Iterable<String> candidates) {
+  final hints = <String>[];
+  final seen = <String>{};
+  for (final candidate in candidates) {
+    final hint = candidate
+        .replaceAll(_dictationWhitespace, ' ')
+        .replaceAll(_dictationControl, '')
+        .replaceAll(_dictationWhitespace, ' ')
+        .trim();
+    if (hint.isEmpty || hint.runes.length > 64) continue;
+    if (!seen.add(hint.toLowerCase())) continue;
+    hints.add(hint);
+    if (hints.length == 20) break;
+  }
+  return hints;
 }
 
 /// One permit, socket, and capture subscription. Pump its [events] beginning
@@ -170,7 +194,11 @@ final class RaftDictationSession {
     return false;
   }
 
-  Future<void> _start(String? channelId, String? language) async {
+  Future<void> _start(
+    String? channelId,
+    String? language,
+    List<String> contactHints,
+  ) async {
     if (!_accepts()) return;
     try {
       final pending = _capture();
@@ -217,6 +245,7 @@ final class RaftDictationSession {
           if (channel != null && _channelId.hasMatch(channel))
             'channelId': channel,
           if (_languages.contains(primary)) 'language': primary,
+          if (contactHints.isNotEmpty) 'contactHints': contactHints,
         },
         cancellation: _opening,
         waitOut429: false,
