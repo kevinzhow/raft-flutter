@@ -118,6 +118,14 @@ class ExternalInviteApi {
   ) => _send('POST', '${_channel(id)}/connect-my-servers', {
     'serverIds': serverIds,
   });
+  Future<ExternalJson> createMemberServer(
+    String id,
+    String name,
+    String slug,
+  ) => _send('POST', '${_channel(id)}/connect-new-server', {
+    'name': name,
+    'slug': slug,
+  });
   Future<ExternalJson> disconnect(String id, String serverId) => _send(
     'POST',
     '${_channel(id)}/joint-servers/${Uri.encodeComponent(serverId)}/disconnect',

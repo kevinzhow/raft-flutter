@@ -14,6 +14,8 @@ import '../data/workspace_controller.dart';
 import '../data/raft_location.dart';
 import '../data/workspace_entity_directory.dart';
 import 'channel_form_fields.dart';
+import 'channel_joint_section_actions.dart'
+    show guestMemberConnectAvailable, showGuestMemberConnect;
 import 'channel_member_servers.dart';
 import 'channel_member_removal_notice.dart';
 import 'composer_directory.dart'
@@ -907,6 +909,7 @@ class _ChannelMembersState extends State<ChannelMembers> {
       ),
     );
     final matching = searchChannelMemberCandidates(search.text, candidates);
+    final guestConnect = !canAdd && guestMemberConnectAvailable(w, channel);
     final roster = RaftChannelMembersModal(
       page: widget.page,
       headerWrapper: widget.headerWrapper,
@@ -925,9 +928,14 @@ class _ChannelMembersState extends State<ChannelMembers> {
         for (final e in externalMembers) externalRow(e),
       ],
       agents: [for (final a in agents) row('agent', a)],
-      onAdd: canAdd ? () => setState(() => addView = true) : null,
+      onAdd: canAdd
+          ? () => setState(() => addView = true)
+          : guestConnect
+          ? () => showGuestMemberConnect(context, w, channel)
+          : null,
+      addLabel: guestConnect ? 'Connect your servers' : 'Add member',
       onBack: resetAdd,
-      hasCandidates: candidates.isNotEmpty,
+      hasCandidates: guestConnect || candidates.isNotEmpty,
       matchedCandidateKeys: [for (final c in matching) '${c.kind}:${c.id}'],
       candidateAgents: [
         for (final c in candidates)

@@ -128,6 +128,7 @@ class RaftChannelMembersModal extends StatelessWidget {
     this.humans = const [],
     this.agents = const [],
     this.onAdd,
+    this.addLabel = 'Add member',
     this.onBack,
     this.hasCandidates = false,
     this.candidateAgents = const [],
@@ -190,6 +191,7 @@ class RaftChannelMembersModal extends StatelessWidget {
 
   /// Roster header "+" (hidden when null: no add capability).
   final VoidCallback? onAdd;
+  final String addLabel;
   final VoidCallback? onBack;
   final List<RaftPickerItem> candidateAgents, candidateHumans;
   final List<String>? matchedCandidateKeys;
@@ -242,7 +244,7 @@ class RaftChannelMembersModal extends StatelessWidget {
               glyph: RaftGlyph.userPlus,
               uiVariant: RaftButtonVariant.ghost,
               uiSize: RaftButtonSize.iconMd,
-              tooltip: raftText(context, 'Add member'),
+              tooltip: raftText(context, addLabel),
               disabled: !hasCandidates,
               onPressed: onAdd,
             ),
@@ -984,7 +986,7 @@ class _MembersPageState extends State<_MembersPage> {
                 if (m.onAdd != null)
                   RaftButton(
                     key: const ValueKey('add-member-open'),
-                    label: raftText(context, 'Add member'),
+                    label: raftText(context, m.addLabel),
                     glyph: RaftGlyph.userPlus,
                     glyphSize: 14,
                     uiVariant: RaftButtonVariant.outline,
