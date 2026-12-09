@@ -9,17 +9,20 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/task_waiting_on_you.dart';
 import '../data/workspace_controller.dart';
 import 'activity_list_row.dart' show activityRowMarkedUnread;
 import 'activity_row_host.dart';
 import 'activity_row_label.dart';
 import 'activity_row_time.dart';
+import 'activity_task_rows.dart' show activityTaskWaitingDetail;
 import 'agent_avatar_projection.dart';
 import 'agent_lounge.dart' show loungeAgentName;
 import 'chat_object_window.dart' show isChatNewWindowClick;
 import 'public_page_live.dart';
 import 'sender_avatar_projection.dart';
 import 'sidebar_projection.dart' show sidebarExternalSectionChannel;
+import 'tasks_page/task_card_facts.dart' show shortRelativeTime;
 
 /// Offers Done as a row semantics action on touch and a row button for pointer
 /// input. `mention_action` rows have no Done action.
@@ -346,6 +349,7 @@ class ActivityInboxRow extends StatelessWidget {
     final statusWord = f.taskStatus == null
         ? null
         : raftText(context, raftTaskStatusLabel(f.taskStatus!));
+    final waiting = TaskWaitingOnYou.fromRow(row);
     final hint = t.colors['foreground-placeholder'];
     final (leading, badge) = _leading(context, w, f);
     final done = activityRowDone(
@@ -387,6 +391,9 @@ class ActivityInboxRow extends StatelessWidget {
           ? row['createdAt']
           : row['lastMessageAt'] ?? row['lastActivityAt'],
       user: w.client.user?.json,
+      additionalTimeKey: waiting == null
+          ? null
+          : (now) => shortRelativeTime(waiting.since, now, zh: false),
       builder: (context, time) {
         final titleText = Text(
           f.title,
@@ -437,7 +444,12 @@ class ActivityInboxRow extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         );
-        final statusLabel = statusWord;
+        final waitingDetail = waiting == null || statusWord == null
+            ? null
+            : activityTaskWaitingDetail(context, waiting, statusWord);
+        final statusLabel = waitingDetail == null
+            ? statusWord
+            : raftText(context, 'Waiting on you');
         final marks = <Widget>[
           if (f.statusInMarks && f.taskStatus != null && statusLabel != null)
             KeyedSubtree(
@@ -445,6 +457,7 @@ class ActivityInboxRow extends StatelessWidget {
               child: RaftInboxItemStatus(
                 status: raftTaskStatusOf(f.taskStatus!),
                 label: statusLabel,
+                detail: waitingDetail,
               ),
             ),
           if (f.draft)
@@ -494,7 +507,11 @@ class ActivityInboxRow extends StatelessWidget {
             semanticLabel: f.semanticLabel(
               context,
               timeWords: time?.words,
-              statusWord: statusWord,
+              statusWord: waitingDetail == null
+                  ? statusWord
+                  : raftFormat(context, 'Waiting on you, {detail}', {
+                      'detail': waitingDetail,
+                    }),
             ),
             leading: leading,
             leadingBadge: badge,

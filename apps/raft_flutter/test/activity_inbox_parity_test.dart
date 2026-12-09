@@ -11,7 +11,94 @@ import 'activity_object_row_test.dart' show objectRow;
 import 'parity/parity_harness.dart' show loadParityFonts;
 import 'support/activity_list_harness.dart';
 
+Map<String, dynamic> _waitingTaskRow() => {
+  ...threadRow(0),
+  'kind': 'task',
+  'taskId': 'task-1',
+  'taskNumber': 4,
+  'taskTitle': 'Check the run',
+  'taskStatus': 'todo',
+  'latestActivityPreview': 'A reply is ready',
+  'waiting': {
+    'since': '2026-10-12T13:00:00Z',
+    'via': 'assign',
+    'assignedBy': {'type': 'agent', 'id': 'scout-id', 'name': 'Scout'},
+    'reason': 'Read the draft',
+    'reasonTruncated': true,
+  },
+};
+
 void main() {
+  for (final env in [foldA, foldB, phoneMouse]) {
+    testWidgets('Activity handoff detail on ${env.name}', (tester) async {
+      final (client, workspace) = activityFixture();
+      addTearDown(client.dispose);
+      addTearDown(workspace.dispose);
+      workspace.inbox = [_waitingTaskRow()];
+      await mountActivity(tester, workspace, env);
+
+      final status = find.byKey(const ValueKey('conversation-card-task-badge'));
+      const detail =
+          'Todo · Scout assigned it to you · 2h ago · Read the draft…';
+      expect(find.byTooltip(detail), findsOneWidget);
+      expect(
+        tester.widget<RaftInboxItem>(find.byType(RaftInboxItem)).semanticLabel,
+        contains('Waiting on you, $detail'),
+      );
+      if (env.touch) {
+        await tester.longPress(status);
+      } else {
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        await mouse.addPointer(location: const Offset(5, 5));
+        await mouse.moveTo(tester.getCenter(status));
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text(detail), findsOneWidget);
+      expect(find.byKey(const ValueKey('activity-menu-done')), findsNothing);
+      if (env.touch) {
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.text(detail), findsNothing);
+      }
+    });
+  }
+
+  testWidgets('Activity removes waiting in place when a task moves away', (
+    tester,
+  ) async {
+    final (client, workspace) = activityFixture();
+    addTearDown(client.dispose);
+    addTearDown(workspace.dispose);
+    workspace.inbox = [_waitingTaskRow(), dayRow(1)];
+    await mountActivity(tester, workspace, desktop);
+
+    final task = find.byKey(const ValueKey('activity-thread-th0'));
+    final bounds = tester.getRect(task);
+    final reads = workspace.inboxQueries.length;
+    expect(find.text('Waiting on you'), findsOneWidget);
+    client.emit('task:updated', {
+      'task': {
+        'id': 'task-1',
+        'taskNumber': 4,
+        'status': 'in_progress',
+        'claimedByType': 'user',
+        'claimedById': 'someone-else',
+        'claimedByName': 'Someone else',
+      },
+    });
+    await tester.pump();
+    expect(find.text('Waiting on you'), findsNothing);
+    expect(find.text('In progress'), findsOneWidget);
+    expect(
+      find.textContaining('A reply is ready', findRichText: true),
+      findsOneWidget,
+    );
+    expect(tester.getRect(task), bounds);
+    expect(workspace.inboxQueries, hasLength(reads));
+  });
+
   testWidgets('Activity shows ten flat placeholders for a slow first read', (
     tester,
   ) async {
