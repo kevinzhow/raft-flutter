@@ -236,6 +236,14 @@ void main() {
         mode: RaftDictationMode.hold,
         channelId: _scope,
         language: 'JA-jp',
+        contactHints: [
+          '  山田\n太郎  ',
+          'ALICE\u200b',
+          'alice',
+          '🙂' * 65,
+          '🙂' * 64,
+          for (var index = 0; index < 20; index++) 'contact $index',
+        ],
       );
       final history = <RaftDictationEvent>[];
       final complete = session.events.forEach((event) {
@@ -250,6 +258,12 @@ void main() {
         'v': 2,
         'channelId': _scope,
         'language': 'ja',
+        'contactHints': [
+          '山田 太郎',
+          'ALICE',
+          '🙂' * 64,
+          for (var index = 0; index < 17; index++) 'contact $index',
+        ],
       });
       allowReady.complete();
       pcm.add(Uint8List.fromList([1, 0, 255, 255]));
