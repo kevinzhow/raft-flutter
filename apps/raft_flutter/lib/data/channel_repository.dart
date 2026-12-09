@@ -27,6 +27,7 @@ class ChannelRepository {
     required this._changed,
     required this._setError,
     required this._quietFailure,
+    this._captureListReadState,
     this._saveDirectory,
     this._acceptSelection,
     this._patchSelected,
@@ -51,6 +52,7 @@ class ChannelRepository {
   final void Function(String) _revokeChannel, _closeDeniedThread, _setError;
   final void Function() _changed;
   final bool Function(Object) _quietFailure;
+  final void Function(Iterable<RaftChannel>) Function()? _captureListReadState;
 
   // Production receiver projections read these same owned lists through the
   // existing read ports. The ports also preserve explicit external bindings.
@@ -87,8 +89,9 @@ class ChannelRepository {
   /// `loadDMChannels`): server selection, `rooms:joined`, a role change, or a
   /// channel event without an id. Unchanged rows keep their objects.
   Future<void> refreshChannels({bool quietErrors = false}) async {
-    final generation = _generation();
+    final generation = _generation(), identity = _identity();
     final read = ++_channelReadSeq;
+    final acceptReadState = _captureListReadState?.call();
     var readCompleted = false;
     try {
       final lists = await RaftClient.runFresh(
@@ -131,13 +134,16 @@ class ChannelRepository {
         return next;
       }
 
+      final admitted = [
+        for (final list in lists)
+          for (final row in list)
+            if (!newer.contains(row.id)) row,
+      ];
+      if (identity == _identity()) acceptReadState?.call(admitted);
       _acceptLists(
         merge(lists[0], _channels()),
         merge(lists[1], _dms()),
-        readmit: {
-          for (final c in [...lists[0], ...lists[1]])
-            if (!newer.contains(c.id)) c.id,
-        },
+        readmit: {for (final row in admitted) row.id},
       );
     } catch (e) {
       // Automatic read failures retain the lists without a toast. Failures

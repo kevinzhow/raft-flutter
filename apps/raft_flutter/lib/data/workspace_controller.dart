@@ -164,6 +164,7 @@ class WorkspaceController extends ChangeNotifier
       identity: _session.syncIdentity,
       isDisposed: () => _disposed,
       revokedChannels: () => _session.revokedChannels,
+      captureListReadState: conversationReads.captureChannelListReadState,
       acceptLists: (nextChannels, nextDms, {required readmit}) =>
           _channels.acceptChannelLists(nextChannels, nextDms, readmit: readmit),
       saveDirectory: (record) {
