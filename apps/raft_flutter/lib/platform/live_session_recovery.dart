@@ -8,11 +8,19 @@ import '../data/workspace_controller.dart';
 /// One visible-session watchdog per root coordinator. The directory owns the
 /// accepted state; this host only schedules its bounded recovery policy.
 class LiveSessionRecovery {
-  LiveSessionRecovery({DateTime Function()? clock})
-    : clock = clock ?? DateTime.now;
+  LiveSessionRecovery({DateTime Function()? clock, Stream<void>? systemWakes})
+    : clock = clock ?? DateTime.now {
+    _systemWakes = systemWakes?.listen((_) {
+      final workspace = _workspace;
+      if (workspace != null && workspace.foreground) {
+        workspace.resumeLiveSession();
+      }
+    }, onError: (Object _) {});
+  }
   final DateTime Function() clock;
   WorkspaceController? _workspace;
   StreamSubscription<RaftEvent>? _connection;
+  late final StreamSubscription<void>? _systemWakes;
   RaftForegroundPeriodic? _timer;
 
   void bind(WorkspaceController? workspace) {
@@ -49,6 +57,7 @@ class LiveSessionRecovery {
   }
 
   void dispose() {
+    unawaited(_systemWakes?.cancel());
     _stopTimer();
     unawaited(_connection?.cancel());
     _connection = null;

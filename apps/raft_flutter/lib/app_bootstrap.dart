@@ -9,7 +9,9 @@ import 'features/root_error_boundary.dart';
 import 'platform/app_update.dart';
 import 'platform/app_update_smoke.dart';
 import 'platform/app_services.dart';
+import 'platform/content_coordinator.dart';
 import 'platform/desktop_windows.dart';
+import 'platform/linux_system_wakes.dart';
 
 /// Creates the owned application services after native bootstrap is ready.
 void runRaftAppRoot(List<String> args, {DesktopWindows? desktopWindows}) {
@@ -65,6 +67,7 @@ void runRaftAppRoot(List<String> args, {DesktopWindows? desktopWindows}) {
   );
   RaftApp mainApp({bool home = false}) => RaftApp(
     initialArguments: home ? const [] : args,
+    nativeContent: NativeContentCoordinator(systemWakes: linuxSystemWakes()),
     initialLocation: home ? Uri(path: '/') : null,
     onStartupReady: allowFirstFrame,
     services: AppServices.withUpdates(
