@@ -161,17 +161,19 @@ class RaftMountedAvatarFallback extends StatelessWidget {
     this.gravatar = false,
     this.initials = '',
     this.extent,
+    this.avatarSize,
   });
   final RaftMountedAvatarContext avatarContext;
   final RaftMountedAvatarIdentity identity;
   final bool gravatar;
   final String initials;
   final double? extent;
+  final RaftAvatarSize? avatarSize;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final r = RaftMountedAvatarRecipe(t, avatarContext, identity);
-    final size = RaftAvatarSize.nearest(extent ?? r.extent);
+    final size = avatarSize ?? RaftAvatarSize.nearest(extent ?? r.extent);
     if (identity == RaftMountedAvatarIdentity.human &&
         (r.messageRow ||
             r.previewMini ||
@@ -179,7 +181,7 @@ class RaftMountedAvatarFallback extends StatelessWidget {
                 t.option('avatar.sidebarHumanFallback', or: 'identity') ==
                     'user') ||
             t.option('avatar.humanFallback', or: 'initials') == 'icon')) {
-      final iconSize = r.sidebarList && extent == null
+      final iconSize = r.sidebarList && extent == null && avatarSize == null
           ? r.placeholderExtent
           : _personPlaceholderIcon(size);
       return Center(

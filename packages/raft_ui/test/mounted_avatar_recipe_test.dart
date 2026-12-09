@@ -355,6 +355,25 @@ void main() {
         expect(icon.glyph, RaftGlyph.user);
         expect(icon.size, expectedIcon);
       }
+      // Explicit avatarSize distinguishes xxs (10px) from xs (12px) even though both share extent 19.
+      for (final (avatarSize, expectedIcon) in [
+        (RaftAvatarSize.xs, 12.0),
+        (RaftAvatarSize.xxs, 10.0),
+      ]) {
+        await tester.pumpWidget(
+          host(
+            RaftAvatar(
+              name: 'Public human',
+              mountedContext: RaftMountedAvatarContext.panelHeader,
+              uiSize: avatarSize,
+            ),
+            false,
+          ),
+        );
+        final icon = tester.widget<RaftIcon>(find.byType(RaftIcon));
+        expect(icon.glyph, RaftGlyph.user);
+        expect(icon.size, expectedIcon);
+      }
     },
   );
 }

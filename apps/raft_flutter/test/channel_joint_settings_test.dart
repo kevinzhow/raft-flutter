@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
@@ -325,6 +326,64 @@ void main() {
       );
       expect(disconnectVisible(), isTrue);
       await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'desktop unhovered disconnect button remains discoverable via semantics and keyboard Tab',
+    (t) async {
+      final semantics = t.ensureSemantics();
+      try {
+        Visibility disconnectVisibility() => t.widget<Visibility>(
+          find.ancestor(
+            of: key('joint-disconnect-s2'),
+            matching: find.byType(Visibility),
+          ),
+        );
+
+        await mount(
+          t,
+          {...jointChannel(), 'jointRole': 'host'},
+          platform: TargetPlatform.linux,
+          size: const Size(1280, 2600),
+        );
+
+        final initial = disconnectVisibility();
+        expect(initial.visible, isFalse);
+        expect(initial.maintainSemantics, isTrue);
+        expect(initial.maintainFocusability, isTrue);
+        expect(find.bySemanticsLabel('Disconnect server'), findsOneWidget);
+
+        // Focus the preceding Connected servers info button, then Tab into the row.
+        final infoNode = Focus.of(
+          t.element(
+            find
+                .descendant(
+                  of: key('channel-settings-joint-servers-rule'),
+                  matching: find.byType(Focus),
+                )
+                .first,
+          ),
+        );
+        infoNode.requestFocus();
+        await t.pump();
+        expect(disconnectVisibility().visible, isFalse);
+
+        var revealedByTab = false;
+        for (var i = 0; i < 6; i++) {
+          await t.sendKeyEvent(LogicalKeyboardKey.tab);
+          await t.pump();
+          if (disconnectVisibility().visible) {
+            revealedByTab = true;
+            break;
+          }
+        }
+        expect(revealedByTab, isTrue);
+
+        await t.pumpWidget(const SizedBox());
+      } finally {
+        semantics.dispose();
+      }
     },
   );
 }

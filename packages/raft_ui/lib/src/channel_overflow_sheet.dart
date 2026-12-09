@@ -1173,22 +1173,47 @@ class RaftMembersStrip extends StatelessWidget {
             RaftInteractive(
               key: const ValueKey('channel-overflow-members-entry'),
               onPressed: onOpen,
-              builder: (context, _) => RaftListRow(
-                variant: RaftListRowVariant.plain,
-                interactive: false,
-                children: [
-                  RaftListRowBody(
-                    children: [
-                      RaftListRowTitle(
-                        raftText(context, heading),
-                        key: const Key('channel-overflow-members-heading'),
-                      ),
-                    ],
-                  ),
-                  Flexible(child: RaftListRowValue(summary)),
-                  const RaftListRowChevron(),
-                ],
-              ),
+              builder: (context, st) {
+                final touch = RaftInteraction.of(context).touch;
+                final overlay = st.pressed
+                    ? t.ui.fillPressed
+                    : !touch && st.hovered
+                    ? t.ui['fill-subtle']
+                    : null;
+                Widget row = RaftListRow(
+                  variant: RaftListRowVariant.plain,
+                  interactive: false,
+                  children: [
+                    RaftListRowBody(
+                      children: [
+                        RaftListRowTitle(
+                          raftText(context, heading),
+                          key: const Key('channel-overflow-members-heading'),
+                        ),
+                      ],
+                    ),
+                    Flexible(child: RaftListRowValue(summary)),
+                    const RaftListRowChevron(),
+                  ],
+                );
+                if (overlay != null || st.focusVisible) {
+                  row = DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      color: overlay,
+                      borderRadius: BorderRadius.circular(RaftRadius.container),
+                      border: st.focusVisible
+                          ? Border.all(
+                              color: t.ui.foreground,
+                              width: RaftSpace.half,
+                            )
+                          : null,
+                    ),
+                    child: row,
+                  );
+                }
+                return row;
+              },
             ),
             RaftListRow(
               variant: RaftListRowVariant.plain,
