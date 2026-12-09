@@ -10,6 +10,7 @@ import 'design_primitives.dart';
 import 'dialog_card.dart' show RaftRecipeButton;
 import 'icons.dart';
 import 'localization.dart';
+import 'space.dart';
 import 'recipes/button_variants.g.dart'
     show RaftButtonRecipeVariant, RaftButtonRecipeSize;
 import 'theme.dart';
