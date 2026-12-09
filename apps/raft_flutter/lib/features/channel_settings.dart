@@ -915,7 +915,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         if (showLeave)
           RaftSheetAction(
             'Leave channel',
-            RaftGlyph.logOut,
+            RaftGlyph.doorOpen,
             RaftButtonRecipeVariant.warning,
             () => confirm(
               'Leave channel',
@@ -968,7 +968,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         if (showStopAgents)
           RaftSheetAction(
             'Stop all agents',
-            RaftGlyph.circleStop,
+            RaftGlyph.square,
             RaftButtonRecipeVariant.outline,
             stopAgents,
           ),
@@ -1883,15 +1883,13 @@ class _ChannelSettingsState extends State<ChannelSettings> {
             id: 'channel-settings-archive-action',
             label: 'Archive channel',
             glyph: RaftGlyph.archive,
-            warning: true,
             onPressed: archive,
           ),
       if (showLeave)
         RaftOverflowAction(
           id: 'channel-overflow-leave',
           label: 'Leave channel',
-          glyph: RaftGlyph.logOut,
-          warning: true,
+          glyph: RaftGlyph.doorOpen,
           onPressed: leave,
         ),
       if (showStopAgents)
@@ -1899,8 +1897,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           id: 'channel-overflow-stop-agents',
           label: 'Stop all agents',
           semanticLabel: 'Stop All Agents in This Channel',
-          glyph: RaftGlyph.circleStop,
-          warning: true,
+          glyph: RaftGlyph.square,
           onPressed: stopAgents,
         ),
       if (deleteRow && !jointHostExternal(c))

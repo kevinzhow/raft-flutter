@@ -235,7 +235,8 @@ void main() {
       (t) async {
         final api = await open(t, type: type, humans: humans);
         final leave = key('channel-overflow-leave');
-        expect(t.widget<RaftListRow>(leave).tone, RaftListRowTone.warning);
+        expect(t.widget<RaftListRow>(leave).tone, RaftListRowTone.normal);
+        expect(t.widget<RaftListRow>(leave).action, isTrue);
         await t.ensureVisible(leave);
         await t.pumpAndSettle();
         await t.tap(leave);

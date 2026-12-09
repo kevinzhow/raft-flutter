@@ -52,6 +52,7 @@ function parityExtCsPrimeStores(props: ParityExtCsProps) {
     dmChannels: parityExtCsFixture.dms as never,
     loading: false,
   });
+  writeChannelAuthorityAnswers(parityExtCsFixture.channels as never, 0);
   useMessageStore.setState({ currentChannelId: props.channel, currentUserId: fxOwner.id });
   // The viewer's server role drives useServerPermissions (capabilities.*).
   useServerStore.setState((state) => ({

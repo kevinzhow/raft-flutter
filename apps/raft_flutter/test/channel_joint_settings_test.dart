@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -57,6 +59,8 @@ void main() {
     Map<String, dynamic> row, {
     String role = 'owner',
     List<RaftRecord> servers = const [],
+    TargetPlatform? platform,
+    Size size = const Size(1280, 2600),
   }) async {
     final (w, api) = (await t.runAsync(() => fixture(role)))!;
     addTearDown(w.dispose);
@@ -87,12 +91,14 @@ void main() {
       'activityMuted': false,
     };
     api.routes['POST /feature-flags/evaluate'] = (_) => {'evaluations': []};
-    t.view.physicalSize = const Size(1280, 2600);
+    t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
-        theme: raftTheme(),
+        theme: platform == null
+            ? raftTheme()
+            : raftTheme().copyWith(platform: platform),
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
@@ -266,4 +272,59 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(RaftOverflowSheet), findsNothing);
   });
+
+  testWidgets(
+    'disconnect action hides until row hover on desktop and stays visible on touch/phone',
+    (t) async {
+      bool disconnectVisible() => t
+          .widget<Visibility>(
+            find.ancestor(
+              of: key('joint-disconnect-s2'),
+              matching: find.byType(Visibility),
+            ),
+          )
+          .visible;
+
+      final (_, api) = await mount(
+        t,
+        {...jointChannel(), 'jointRole': 'host'},
+        platform: TargetPlatform.linux,
+        size: const Size(1280, 2600),
+      );
+      expect(disconnectVisible(), isFalse);
+      final pointer = await t.createGesture(kind: PointerDeviceKind.mouse);
+      await pointer.addPointer(location: Offset.zero);
+      addTearDown(pointer.removePointer);
+      await pointer.moveTo(
+        t.getCenter(key('channel-settings-joint-server-row:acme-partners')),
+      );
+      await t.pumpAndSettle();
+      expect(disconnectVisible(), isTrue);
+      api.routes['POST /channels/c1/joint-servers/s2/disconnect'] = (_) => {
+        'ok': true,
+      };
+      await t.tap(key('joint-disconnect-s2'));
+      await t.pumpAndSettle();
+      expect(find.text('Disconnect Acme Partners?'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+
+      await mount(
+        t,
+        {...jointChannel(), 'jointRole': 'host'},
+        platform: TargetPlatform.android,
+        size: const Size(1280, 2600),
+      );
+      expect(disconnectVisible(), isTrue);
+      await t.pumpWidget(const SizedBox());
+
+      await mount(
+        t,
+        {...jointChannel(), 'jointRole': 'host'},
+        platform: TargetPlatform.linux,
+        size: const Size(390, 844),
+      );
+      expect(disconnectVisible(), isTrue);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
 }
