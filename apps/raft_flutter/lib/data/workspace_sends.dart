@@ -5,6 +5,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/quote_content.dart';
 
 import 'composer_message_request.dart';
+import 'upload_failure.dart';
 import 'workspace_uploads.dart';
 
 typedef ComposerReceipt = ({RaftMessage message, Map<String, dynamic> receipt});
@@ -312,9 +313,7 @@ class WorkspaceSends {
       if (!sessionCurrent()) return false;
       final currentText = drafts[scope] ?? '';
       drafts[scope] = raftMergeFailedQuoteDraft(text, currentText);
-      if (selectedFiles.isNotEmpty) {
-        uploads.byScope[scope] = [...selectedFiles, ...?uploads.byScope[scope]];
-      }
+      restoreRejectedUploads(uploads, scope, selectedFiles, cause);
       attempts[scope] = attempt;
       unawaited(
         persistAttempt(scope, attempt, channelId: visit.parentChannelId),

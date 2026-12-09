@@ -53,6 +53,51 @@ void recordUploadFailure(UploadDraft draft, Object failure) {
   draft.canRetry = failure is! AttachmentUploadClientError || failure.retryable;
 }
 
+const _deadAttachmentCodes = {
+  'attachment_not_found',
+  'attachment_already_linked',
+  'attachment_not_linked',
+  'attachment_expired',
+  'attachment_canceled',
+};
+
+/// Restore only the uploads from this failed attempt, before files the user
+/// attached while the send was in flight.
+void restoreRejectedUploads(
+  WorkspaceUploads uploads,
+  String scope,
+  List<UploadDraft> files,
+  Object? failure,
+) {
+  if (files.isEmpty) return;
+  _markAttachmentsForReupload(files, failure);
+  uploads.byScope[scope] = [...files, ...?uploads.byScope[scope]];
+}
+
+/// A refused ID is unusable. Preserve the file for Retry, but make the next
+/// transfer create a new session.
+void _markAttachmentsForReupload(List<UploadDraft> files, Object? failure) {
+  if (failure is! RaftApiException ||
+      !_deadAttachmentCodes.contains(failure.code)) {
+    return;
+  }
+  // The linking response names an ID in its error sentence when it knows
+  // which file failed. Without one, any selected ID may be the dead one.
+  final uploaded = files.where((file) => file.id != null).toList();
+  final named = uploaded
+      .where((file) => failure.message.contains(file.id!))
+      .toList();
+  for (final file in named.isEmpty ? uploaded : named) {
+    file
+      ..id = null
+      ..metadata = null
+      ..progress = 0
+      ..error = 'This file needs to be uploaded again.'
+      ..canRetry = file.local != null || file.bytes.isNotEmpty;
+    _states[file] = null;
+  }
+}
+
 /// Web `utils/attachmentUploadErrorPresentation.ts`: the contract `UPLOAD_*`
 /// code, the "storage timed out" mapping, else `uploadRetryHint`.
 String uploadFailureText(Object failure) {

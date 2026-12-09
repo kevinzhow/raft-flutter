@@ -2,6 +2,7 @@
 // Attachment loading / download progress (Option A, 2026-10-12).
 const Map<String, String> zhCatalogAttachmentTransfer = <String, String>{
   'Original image': '原图',
+  'This file needs to be uploaded again.': '此文件需要重新上传。',
   'Download failed': '下载失败',
   'Download failed · tap to retry': '下载失败 · 点按重试',
   // #398 background downloads: Web desktop.download.* (zh-cn.ts).
