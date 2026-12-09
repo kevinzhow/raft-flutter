@@ -27,10 +27,9 @@ Widget _app(Widget home, {bool zh = false, TargetPlatform? platform}) =>
       home: home,
     );
 
-Widget _auth({String mode = 'login', String? resetToken}) => AuthView(
+Widget _auth({String mode = 'login'}) => AuthView(
   origin: 'https://example.invalid',
   initialMode: mode,
-  resetToken: resetToken,
   onLogin: (b, e, p) async {},
   onRegister: (b, e, p, a) async {},
 );
@@ -130,12 +129,27 @@ void main() {
 
   for (final zh in [false, true]) {
     testWidgets('reset says it signs out everywhere (zh: $zh)', (t) async {
+      const preview = '/auth/reset-password/disconnect-preview';
+      final server = ScriptedServer()..answers[preview] = [(404, null)];
       await t.pumpWidget(
         _app(
-          _auth(mode: 'reset', resetToken: 't'),
+          AuthView(
+            origin: 'http://localhost:13041',
+            initialMode: 'reset',
+            resetToken: 't',
+            onLogin: (b, e, p) async {},
+            onRegister: (b, e, p, a) async {},
+            anonymousClientFactory: (origin) => RaftClient(
+              origin: origin,
+              sessionStore: MemorySessionStore(),
+              transport: Dio()..httpClientAdapter = server,
+            ),
+          ),
           zh: zh,
         ),
       );
+      await t.pumpAndSettle();
+      expect(server.to(preview).single.data, {'token': 't'});
       expect(
         find.text(
           zh
