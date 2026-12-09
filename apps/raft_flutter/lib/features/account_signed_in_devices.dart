@@ -205,7 +205,11 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
     workspace.notifyListeners();
   }
 
-  Widget footer(BuildContext context, AccountDeviceSessions list) {
+  Widget footer(
+    BuildContext context,
+    AccountDeviceSessions list,
+    Widget approvalButton,
+  ) {
     final others = list.sessions.any((device) => !device.current);
     final leftovers = !others && list.othersLostDeviceReach.hasEffects;
     final tokens = RaftTokens.of(context);
@@ -248,7 +252,7 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
           spacing: RaftSpace.x2,
           runSpacing: RaftSpace.x2,
           children: [
-            deviceApprovalButton(context),
+            approvalButton,
             if (others || leftovers)
               RaftButton(
                 key: const ValueKey('signed-in-devices-sign-out-others'),
@@ -272,20 +276,19 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
     );
   }
 
-  Widget deviceApprovalButton(BuildContext context) => RaftButton(
-    key: const ValueKey('signed-in-devices-approve'),
-    label: raftText(context, deviceApprovalTitle),
-    tone: RaftButtonRecipeVariant.outline,
-    size: RaftButtonRecipeSize.md,
-    onPressed: showApproveDeviceLogin,
-  );
-
   @override
   Widget build(BuildContext context) {
     final list = devices;
     if (list == null && !loadFailed || list?.sessions.isEmpty == true) {
       return const SizedBox.shrink();
     }
+    final approvalButton = RaftButton(
+      key: const ValueKey('signed-in-devices-approve'),
+      label: raftText(context, deviceApprovalTitle),
+      tone: RaftButtonRecipeVariant.outline,
+      size: RaftButtonRecipeSize.md,
+      onPressed: showApproveDeviceLogin,
+    );
     return RaftSettingsAnchor(
       id: 'signed-in-devices',
       child: Padding(
@@ -315,7 +318,7 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
               const SizedBox(height: RaftSpace.x3),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: deviceApprovalButton(context),
+                child: approvalButton,
               ),
             ] else ...[
               RaftListRowGroup(
@@ -326,7 +329,7 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
                 ],
               ),
               const SizedBox(height: RaftSpace.x3),
-              footer(context, list),
+              footer(context, list, approvalButton),
             ],
           ],
         ),
