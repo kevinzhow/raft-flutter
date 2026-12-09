@@ -6,6 +6,9 @@ import '../data/cause_notice.dart';
 import '../data/external_invite_api.dart';
 import '../data/user_error.dart';
 
+final _slugCharacter = RegExp('[^a-z0-9-]');
+final _validSlug = RegExp(r'^[a-z][a-z0-9-]*$');
+
 class ChannelMemberConnectNewServer extends StatefulWidget {
   const ChannelMemberConnectNewServer({
     super.key,
@@ -48,7 +51,7 @@ class _ChannelMemberConnectNewServerState
   }
 
   String _toSlug(String value) =>
-      value.toLowerCase().replaceAll(RegExp('[^a-z0-9-]'), '-');
+      value.toLowerCase().replaceAll(_slugCharacter, '-');
 
   Future<void> _submit() async {
     if (_busy || _createdName != null || !widget.canCreate()) return;
@@ -60,8 +63,7 @@ class _ChannelMemberConnectNewServerState
       _slugIssue.raise(switch (slug) {
         '' => 'Enter a slug.',
         _ when slug.length < 5 => 'Use at least {count} characters.',
-        _ when !RegExp(r'^[a-z][a-z0-9-]*$').hasMatch(slug) =>
-          'Start with a letter, and use only lowercase letters, numbers and hyphens.',
+        _ when !_validSlug.hasMatch(slug) => 'Start with a letter, and use only lowercase letters, numbers and hyphens.',
         _ => null,
       });
       _busy = !_nameIssue.isActive && !_slugIssue.isActive;

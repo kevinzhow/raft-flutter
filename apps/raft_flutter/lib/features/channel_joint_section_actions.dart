@@ -291,7 +291,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
         widget.channel.id,
         _selected.toList(),
       );
-      if (!_currentScope) return;
+      if (!mounted || !_currentScope) return;
       final connected = externalRows(result['servers']);
       final refused = connected
           .where((row) => row['state'] == 'refused')
@@ -313,10 +313,8 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
                 context,
                 switch (row['code']) {
                   'already_connected' => '{target} is already connected.',
-                  'server_admin_required' =>
-                    "You're no longer an owner or admin of {target}, so it wasn't connected.",
-                  'membership_changed' =>
-                    'Your membership in {channel} changed while this was open. Check the servers and connect again.',
+                  'server_admin_required' => "You're no longer an owner or admin of {target}, so it wasn't connected.",
+                  'membership_changed' => 'Your membership in {channel} changed while this was open. Check the servers and connect again.',
                   _ => "{server} wasn't connected",
                 },
                 {
@@ -363,9 +361,9 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
   }
 
   String get _hostName => externalString(
-    externalRows(
-          widget.channel.json['jointServers'],
-        ).where((row) => row['role'] == 'host').firstOrNull?['serverName'] ??
+    externalRows(widget.channel.json['jointServers'])
+            .where((row) => row['role'] == 'host')
+            .firstOrNull?['serverName'] ??
         widget.workspace.server?.name,
   );
   String _name(Object? id) =>

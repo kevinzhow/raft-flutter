@@ -52738,6 +52738,30 @@
         "owner": "WP-EXT",
         "reason": "Composes existing Raft controls for external-channel actions."
       },
+      "apps/raft_flutter/lib/features/channel_member_connect_new_server.dart#class:ChannelMemberConnectNewServer": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "channel member connection",
+        "reason": "The guest connection dialog uses existing form controls to create a server."
+      },
+      "apps/raft_flutter/lib/features/channel_member_connect_new_server.dart#class:_ChannelMemberConnectNewServerState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "channel member connection",
+        "reason": "Owns the draft and the server creation receipt for the mounted form."
+      },
+      "apps/raft_flutter/lib/features/channel_member_connect_new_server.dart#method:ChannelMemberConnectNewServer.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "channel member connection",
+        "reason": "Instantiates the guest server creation form lifecycle."
+      },
+      "apps/raft_flutter/lib/features/channel_member_connect_new_server.dart#method:_ChannelMemberConnectNewServerState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "channel member connection",
+        "reason": "Composes the shared dialog, inputs, actions and error feedback."
+      },
       "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#class:_JointConnectDialog": {
         "role": "entry_composition",
         "familyRefs": [
