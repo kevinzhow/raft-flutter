@@ -2919,10 +2919,13 @@ class _RaftComposerState extends State<RaftComposer> {
     if (event.logicalKey == LogicalKeyboardKey.escape && composing) {
       return KeyEventResult.skipRemainingHandlers;
     }
-    if (handleQuoteKey(event)) return KeyEventResult.handled;
     if (undoMention(event)) return KeyEventResult.handled;
     final suggested = suggestionKey(node, event);
-    if (suggested == KeyEventResult.handled) return suggested;
+    if (suggested == KeyEventResult.handled) {
+      setArmedQuote(null);
+      return suggested;
+    }
+    if (handleQuoteKey(event)) return KeyEventResult.handled;
     final key = event.logicalKey;
     if (event is KeyUpEvent ||
         composing ||

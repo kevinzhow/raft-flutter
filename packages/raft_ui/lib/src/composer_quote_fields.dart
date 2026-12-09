@@ -3,9 +3,10 @@ part of 'components.dart';
 /// Controllers and focus for one editable stretch between quote chips. The
 /// inline and expanded editor share the text but own separate focus nodes.
 class _RaftComposerQuoteField {
-  _RaftComposerQuoteField(String text, {required bool styled})
+  _RaftComposerQuoteField(this.index, String text, {required bool styled})
     : controller = RaftMarkdownEditingController(text: text)..styled = styled;
 
+  int index;
   final RaftMarkdownEditingController controller;
   final focus = FocusNode();
   final expandedFocus = FocusNode();
@@ -181,6 +182,25 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     armedQuote = quote;
     rebuild();
     if (expanded) queueExpandedRefresh();
+    if (quote == null) return;
+    final focus = activeFocus;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !presentationActive ||
+          !identical(armedQuote, quote) ||
+          !identical(activeFocus, focus) ||
+          !focus.hasFocus) {
+        return;
+      }
+      // A wrapped hint can grow above the caret after layout. Use the
+      // caret rect so this also preserves the start of a multiline reply.
+      final context = focus.context;
+      if (context?.mounted == true) {
+        context!.findAncestorStateOfType<EditableTextState>()?.bringIntoView(
+          const TextPosition(offset: 0),
+        );
+      }
+    });
   }
 
   void focusQuotePart(int index, {required bool atEnd}) {
@@ -217,6 +237,7 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     ScrollableState? scroll, {
     required bool towardStart,
     required bool Function() stillCurrent,
+    bool mayReverse = true,
   }) {
     if (!mounted || !presentationActive || !widget.enabled || !stillCurrent()) {
       return;
@@ -237,6 +258,18 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
             .clamp(position.minScrollExtent, position.maxScrollExtent)
             .toDouble();
     if (next == position.pixels) {
+      // A click may remove a quote at the opposite end of the viewport
+      // from the old focused field. Its old index cannot locate the scroll.
+      if (mayReverse && position.minScrollExtent < position.maxScrollExtent) {
+        requestQuoteFocus(
+          target,
+          scroll,
+          towardStart: !towardStart,
+          stillCurrent: stillCurrent,
+          mayReverse: false,
+        );
+        return;
+      }
       target.requestFocus();
       return;
     }
@@ -247,6 +280,7 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
         scroll,
         towardStart: towardStart,
         stillCurrent: stillCurrent,
+        mayReverse: mayReverse,
       );
     });
   }
@@ -279,13 +313,17 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
         ),
       );
     } else {
-      for (final (index, part) in draft.parts.indexed) {
+      for (final (partIndex, part) in draft.parts.indexed) {
         if (part is! RaftQuoteText) continue;
-        final field = _RaftComposerQuoteField(part.text, styled: expanded);
-        quoteFields[index] = field;
-        field.controller.addListener(() => quoteFieldChanged(index, field));
-        field.focus.addListener(() => adoptQuoteFocus(index, field));
-        field.expandedFocus.addListener(() => adoptQuoteFocus(index, field));
+        final field = _RaftComposerQuoteField(
+          partIndex,
+          part.text,
+          styled: expanded,
+        );
+        quoteFields[partIndex] = field;
+        field.controller.addListener(() => quoteFieldChanged(field));
+        field.focus.addListener(() => adoptQuoteFocus(field));
+        field.expandedFocus.addListener(() => adoptQuoteFocus(field));
       }
       activeQuoteIndex = index ?? quoteFields.keys.last;
       final text = controller.text;
@@ -314,11 +352,21 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     if (expanded) queueExpandedRefresh();
   }
 
-  void adoptQuoteFocus(int index, _RaftComposerQuoteField field) {
+  void adoptQuoteFocus(_RaftComposerQuoteField field) {
+    final index = field.index;
     final fieldFocus = expanded ? field.expandedFocus : field.focus;
     if (!identical(quoteFields[index], field)) return;
     if (!fieldFocus.hasFocus) {
       if (activeQuoteIndex == index) setArmedQuote(null);
+      if (field.controller.text.isEmpty &&
+          index < quoteDraft!.parts.length - 1) {
+        final wasExpanded = expanded;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && expanded == wasExpanded && !fieldFocus.hasFocus) {
+            collapseBlurredQuoteField(field);
+          }
+        });
+      }
       return;
     }
     if (activeQuoteIndex == index) return;
@@ -328,7 +376,35 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     changed();
   }
 
-  void quoteFieldChanged(int index, _RaftComposerQuoteField field) {
+  void collapseBlurredQuoteField(_RaftComposerQuoteField field) {
+    final index = field.index;
+    final draft = quoteDraft;
+    if (draft == null ||
+        !identical(quoteFields[index], field) ||
+        index == draft.parts.length - 1 ||
+        field.controller.text.isNotEmpty) {
+      return;
+    }
+    final collapsed = draft.collapseEmptyText(index);
+    quoteDraft = collapsed.draft;
+    quoteFields.remove(index);
+    final retained = quoteFields.values.toList();
+    quoteFields.clear();
+    for (final retainedField in retained) {
+      if (retainedField.index > index) retainedField.index--;
+      quoteFields[retainedField.index] = retainedField;
+    }
+    if (activeQuoteIndex == index) {
+      activeQuoteIndex = collapsed.partIndex;
+    } else if (activeQuoteIndex > index) {
+      activeQuoteIndex--;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => field.dispose());
+    changed();
+  }
+
+  void quoteFieldChanged(_RaftComposerQuoteField field) {
+    final index = field.index;
     if (!identical(quoteFields[index], field)) return;
     final text = quoteDraft!.parts[index] as RaftQuoteText;
     final value = field.controller.value;
@@ -382,6 +458,18 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
       shrinkWrap: true,
       padding: EdgeInsets.zero,
       itemCount: parts.length,
+      findItemIndexCallback: (key) {
+        if (key is! ObjectKey) return null;
+        final value = key.value;
+        if (value is _RaftComposerQuoteField) {
+          return identical(quoteFields[value.index], value)
+              ? value.index
+              : null;
+        }
+        if (value is! RaftQuoteReference) return null;
+        final index = parts.indexOf(value);
+        return index < 0 ? null : index;
+      },
       separatorBuilder: (_, _) => const SizedBox(height: RaftSpace.x1_5),
       itemBuilder: (context, index) {
         final part = parts[index];
