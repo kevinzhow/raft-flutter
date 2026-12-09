@@ -13,11 +13,13 @@ import '../design_primitives.dart';
 import '../icons.dart';
 import '../interaction.dart';
 import '../localization.dart';
+import '../message_list_marker.dart';
 import '../panel_layout.dart';
 import '../raft/avatar.dart';
 import '../raft/button.dart';
 import '../raft/css_box.dart';
 import '../raft/ui_tokens.dart';
+import '../raft_underline.dart';
 import '../space.dart';
 import '../theme.dart';
 import '../tokens/tokens.dart';
@@ -401,6 +403,8 @@ List<InlineSpan> agentContextViewBuildHighlightedSpans(
   TextStyle? baseStyle,
   String Function(String) show = _identityShow,
   GlobalKey? currentMatchKey,
+  GestureRecognizer? recognizer,
+  VoidCallback? onTap,
 }) {
   final t = RaftTokens.of(context);
   final spans = <InlineSpan>[];
@@ -408,7 +412,7 @@ List<InlineSpan> agentContextViewBuildHighlightedSpans(
     final text = show(piece.text);
     if (text.isEmpty) continue;
     if (piece.hit == null) {
-      spans.add(TextSpan(text: text, style: baseStyle));
+      spans.add(TextSpan(text: text, style: baseStyle, recognizer: recognizer));
       continue;
     }
     final isCurrent = search?.hit != null && piece.hit == search!.hit;
@@ -420,23 +424,34 @@ List<InlineSpan> agentContextViewBuildHighlightedSpans(
       final markStyle = (baseStyle ?? const TextStyle()).copyWith(
         color: t.ui.stickerInk,
       );
+      Widget markChild = Container(
+        key: isCurrent && i == 0 ? currentMatchKey : null,
+        // ds-allow: Web searchHit `px-[2px] py-px` (1px vertical keeps descenders inside mark)
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+        decoration: BoxDecoration(
+          color: t.ui['you'],
+          borderRadius: BorderRadius.circular(RaftRadius.sticker),
+          border: isCurrent
+              ? Border.all(color: t.ui.foreground, width: RaftSpace.half)
+              : null,
+        ),
+        child: Text(segment, style: markStyle),
+      );
+      if (onTap != null) {
+        markChild = MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: markChild,
+          ),
+        );
+      }
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.baseline,
           baseline: TextBaseline.alphabetic,
-          child: Container(
-            key: isCurrent && i == 0 ? currentMatchKey : null,
-            // ds-allow: Web searchHit `px-[2px] py-px` (1px vertical keeps descenders inside mark)
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-            decoration: BoxDecoration(
-              color: t.ui['you'],
-              borderRadius: BorderRadius.circular(RaftRadius.sticker),
-              border: isCurrent
-                  ? Border.all(color: t.ui.foreground, width: RaftSpace.half)
-                  : null,
-            ),
-            child: Text(segment, style: markStyle),
-          ),
+          child: markChild,
         ),
       );
     }
@@ -977,10 +992,208 @@ String? _httpHostOf(String? href) {
   return uri.host.isEmpty ? null : uri.host;
 }
 
-String _insertSoftBreaks(String text) {
-  final parts = agentContextViewBreakLongTokens(text);
-  if (parts.length <= 1) return text;
-  return parts.join('\u200B');
+// Cached space-glyph metrics for inline code padding spans (avoids allocating
+// a TextPainter per inline code span on every build).
+final _inlineCodeMetricsCache =
+    raftTextMetricsCache<
+      (TextStyle, TextDirection, TextScaler),
+      (LineMetrics, double)
+    >();
+
+(LineMetrics, double) _inlineCodeMetrics(
+  TextStyle style,
+  TextDirection direction,
+  TextScaler scaler,
+) => _inlineCodeMetricsCache.putIfAbsent((style, direction, scaler), () {
+  final painter = TextPainter(
+    text: TextSpan(text: ' ', style: style),
+    textDirection: direction,
+    textScaler: scaler,
+  )..layout();
+  final result = (painter.computeLineMetrics().single, painter.height);
+  painter.dispose();
+  return result;
+});
+
+final RegExp _whitespaceRe = RegExp(r'\s');
+
+final _inlineCodeTokenWidthCache =
+    raftTextMetricsCache<
+      (String, TextStyle, TextDirection, TextScaler),
+      double
+    >();
+
+double _inlineCodeTokenWidth(
+  String token,
+  TextStyle style,
+  TextDirection direction,
+  TextScaler scaler,
+) => _inlineCodeTokenWidthCache.putIfAbsent(
+  (token, style, direction, scaler),
+  () {
+    final painter = TextPainter(
+      text: TextSpan(text: token, style: style),
+      textDirection: direction,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  },
+);
+
+/// [RaftBackgroundSpan] subclass carrying the unbreakable leading token width
+/// inputs so a paragraph's [LayoutBuilder] can apply CSS `overflow-wrap: break-word`
+/// (moving an overflowing inline-code token onto a fresh line before breaking it
+/// mid-word) without re-running search cursors, break budgets, or gesture recognizers.
+final class _InlineCodeBackgroundSpan extends RaftBackgroundSpan {
+  const _InlineCodeBackgroundSpan({
+    required super.background,
+    required super.radius,
+    required super.verticalInset,
+    required super.style,
+    required super.children,
+    required this.firstToken,
+    required this.padWidth,
+  });
+
+  final String firstToken;
+  final double padWidth;
+}
+
+List<InlineSpan> _applyInlineCodeLineBreaks(
+  List<InlineSpan> spans,
+  TextStyle baseStyle,
+  double maxWidth,
+  TextDirection direction,
+  TextScaler scaler,
+) {
+  if (!maxWidth.isFinite) return spans;
+  List<InlineSpan>? out;
+  for (var i = 0; i < spans.length; i++) {
+    final span = spans[i];
+    if (span is _InlineCodeBackgroundSpan &&
+        span.firstToken.isNotEmpty &&
+        i > 0) {
+      final tokenWidth =
+          _inlineCodeTokenWidth(
+            span.firstToken,
+            span.style ?? baseStyle,
+            direction,
+            scaler,
+          ) +
+          span.padWidth;
+      final prefix = out ?? spans.sublist(0, i);
+      final overflowsLine =
+          tokenWidth > maxWidth ||
+          (_trailingLineWidth(prefix, baseStyle, maxWidth, direction, scaler) +
+                  tokenWidth >
+              maxWidth);
+      if (overflowsLine) {
+        out ??= spans.sublist(0, i);
+        _breakBeforeOverflowingInlineCode(out, baseStyle);
+        out.add(span);
+        continue;
+      }
+    }
+    out?.add(span);
+  }
+  return out ?? spans;
+}
+
+InlineSpan _stripWidgetSpans(InlineSpan span) {
+  if (span is TextSpan) {
+    final children = span.children;
+    return TextSpan(
+      text: span.text,
+      style: span.style,
+      children: children == null
+          ? null
+          : [for (final child in children) _stripWidgetSpans(child)],
+    );
+  }
+  return const TextSpan(text: ' ');
+}
+
+double _trailingLineWidth(
+  List<InlineSpan> prefix,
+  TextStyle baseStyle,
+  double maxWidth,
+  TextDirection direction,
+  TextScaler scaler,
+) {
+  if (!_hasTextOnCurrentLine(prefix)) return 0;
+  final painter = TextPainter(
+    text: TextSpan(
+      style: baseStyle,
+      children: [for (final span in prefix) _stripWidgetSpans(span)],
+    ),
+    textDirection: direction,
+    textScaler: scaler,
+  )..layout(maxWidth: maxWidth);
+  final metrics = painter.computeLineMetrics();
+  final width = metrics.isEmpty ? 0.0 : metrics.last.width;
+  painter.dispose();
+  return width;
+}
+
+bool _hasTextOnCurrentLine(List<InlineSpan> spans) {
+  for (var i = spans.length - 1; i >= 0; i--) {
+    final span = spans[i];
+    if (span is TextSpan) {
+      final text = span.text;
+      if (text != null && text.isNotEmpty) {
+        final nl = text.lastIndexOf('\n');
+        if (nl >= 0) {
+          return text.substring(nl + 1).trim().isNotEmpty;
+        }
+        if (text.trim().isNotEmpty) return true;
+      }
+      if (span.children != null && _hasTextOnCurrentLine(span.children!)) {
+        return true;
+      }
+    } else if (span is WidgetSpan) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void _breakBeforeOverflowingInlineCode(List<InlineSpan> out, TextStyle style) {
+  if (!_hasTextOnCurrentLine(out)) return;
+  final last = out.last;
+  if (last is TextSpan &&
+      last.children == null &&
+      last.text != null &&
+      last.text!.endsWith(' ')) {
+    final trimmed = last.text!.substring(0, last.text!.length - 1);
+    out[out.length - 1] = TextSpan(
+      text: '$trimmed\n',
+      style: last.style,
+      recognizer: last.recognizer,
+    );
+    return;
+  }
+  out.add(TextSpan(text: '\n', style: style));
+}
+
+String _insertSoftBreaks(String text, AgentContextViewBreakBudget budget) {
+  if (!text.contains('\n')) {
+    final parts = agentContextViewBreakLongTokens(text, budget: budget);
+    if (parts.length <= 1) return text;
+    return parts.join('\u200B');
+  }
+  final lines = text.split('\n');
+  final out = StringBuffer();
+  for (var i = 0; i < lines.length; i++) {
+    if (i > 0) out.write('\n');
+    final line = lines[i];
+    if (line.isEmpty) continue;
+    final parts = agentContextViewBreakLongTokens(line, budget: budget);
+    out.write(parts.length <= 1 ? line : parts.join('\u200B'));
+  }
+  return out.toString();
 }
 
 String _plainTextOfInlines(List<AgentContextViewMarkdownInline> inlines) {
@@ -1060,10 +1273,13 @@ class _RaftAgentContextViewMarkdownState
     final t = RaftTokens.of(context);
     final baseStyle = t.scale(RaftTypeScale.callout, color: t.ui.foreground);
     final cursor = _MatchCursor(widget.search);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: _buildBlocks(context, blocks, baseStyle, cursor),
+    final breakBudget = AgentContextViewBreakBudget();
+    return RaftUnderlines(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _buildBlocks(context, blocks, baseStyle, cursor, breakBudget),
+      ),
     );
   }
 
@@ -1072,27 +1288,72 @@ class _RaftAgentContextViewMarkdownState
     List<AgentContextViewMarkdownBlock> blocks,
     TextStyle baseStyle,
     _MatchCursor cursor,
+    AgentContextViewBreakBudget breakBudget,
   ) {
     final t = RaftTokens.of(context);
     final widgets = <Widget>[];
     for (var i = 0; i < blocks.length; i++) {
       final block = blocks[i];
       final isFirst = i == 0;
+      final prev = i > 0 ? blocks[i - 1] : null;
+      final next = i + 1 < blocks.length ? blocks[i + 1] : null;
+      // Headings and lists own `bottom: RaftSpace.x1` (`mb-1` in
+      // `MarkdownContent.tsx`, without `last:mb-0`) and thematic breaks own
+      // `vertical: RaftSpace.x2`; avoid doubling the gap before the next block.
       if (!isFirst &&
+          prev is! AgentContextViewMarkdownHeading &&
+          prev is! AgentContextViewMarkdownList &&
+          prev is! AgentContextViewMarkdownThematicBreak &&
           block is! AgentContextViewMarkdownHeading &&
           block is! AgentContextViewMarkdownThematicBreak) {
         widgets.add(const SizedBox(height: RaftSpace.x1));
       }
       switch (block) {
         case AgentContextViewMarkdownParagraph(:final children):
-          widgets.add(
-            Text.rich(
-              TextSpan(
-                style: baseStyle,
-                children: _buildInlines(context, children, baseStyle, cursor),
-              ),
-            ),
+          final strut = StrutStyle.fromTextStyle(
+            baseStyle,
+            leadingDistribution: baseStyle.leadingDistribution,
           );
+          final spans = _buildInlines(
+            context,
+            children,
+            baseStyle,
+            cursor,
+            breakBudget,
+          );
+          final hasInlineCode = spans.any(
+            (s) => s is _InlineCodeBackgroundSpan,
+          );
+          if (hasInlineCode) {
+            final direction = Directionality.of(context);
+            final scaler = MediaQuery.textScalerOf(context);
+            widgets.add(
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final adjusted = constraints.hasBoundedWidth
+                      ? _applyInlineCodeLineBreaks(
+                          spans,
+                          baseStyle,
+                          constraints.maxWidth,
+                          direction,
+                          scaler,
+                        )
+                      : spans;
+                  return Text.rich(
+                    TextSpan(style: baseStyle, children: adjusted),
+                    strutStyle: strut,
+                  );
+                },
+              ),
+            );
+          } else {
+            widgets.add(
+              Text.rich(
+                TextSpan(style: baseStyle, children: spans),
+                strutStyle: strut,
+              ),
+            );
+          }
         case AgentContextViewMarkdownHeading(:final level, :final children):
           final headingStyle = baseStyle.copyWith(
             fontWeight: FontWeight.w600,
@@ -1102,7 +1363,11 @@ class _RaftAgentContextViewMarkdownState
             Padding(
               padding: EdgeInsets.only(
                 top: isFirst ? 0 : RaftSpace.x2,
-                bottom: RaftSpace.x1,
+                bottom:
+                    next is AgentContextViewMarkdownHeading ||
+                        next is AgentContextViewMarkdownThematicBreak
+                    ? 0
+                    : RaftSpace.x1,
               ),
               child: Text.rich(
                 TextSpan(
@@ -1112,6 +1377,7 @@ class _RaftAgentContextViewMarkdownState
                     children,
                     headingStyle,
                     cursor,
+                    breakBudget,
                   ),
                 ),
               ),
@@ -1140,6 +1406,7 @@ class _RaftAgentContextViewMarkdownState
             code,
             codeStyle,
             cursor,
+            breakBudget,
             breakLongTokens: false,
           );
           widgets.add(
@@ -1164,7 +1431,13 @@ class _RaftAgentContextViewMarkdownState
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: _buildBlocks(context, children, quoteStyle, cursor),
+                children: _buildBlocks(
+                  context,
+                  children,
+                  quoteStyle,
+                  cursor,
+                  breakBudget,
+                ),
               ),
             ),
           );
@@ -1174,37 +1447,48 @@ class _RaftAgentContextViewMarkdownState
           :final items,
         ):
           widgets.add(
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: RaftSpace.half,
-              children: [
-                for (var idx = 0; idx < items.length; idx++)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: RaftSpace.x5,
-                        child: Text(
-                          ordered ? '${start + idx}.' : '•',
-                          style: baseStyle,
-                        ),
-                      ),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: _buildBlocks(
-                            context,
-                            items[idx].blocks,
-                            baseStyle,
-                            cursor,
+            Padding(
+              padding: EdgeInsets.only(
+                bottom:
+                    next is AgentContextViewMarkdownHeading ||
+                        next is AgentContextViewMarkdownThematicBreak
+                    ? 0
+                    : RaftSpace.x1,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: RaftSpace.half,
+                children: [
+                  for (var idx = 0; idx < items.length; idx++)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: RaftSpace.x5,
+                          child: RaftMarkdownListMarker(
+                            style: baseStyle,
+                            indent: RaftSpace.x5,
+                            orderedIndex: ordered ? start + idx - 1 : null,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-              ],
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: _buildBlocks(
+                              context,
+                              items[idx].blocks,
+                              baseStyle,
+                              cursor,
+                              breakBudget,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
             ),
           );
       }
@@ -1216,8 +1500,10 @@ class _RaftAgentContextViewMarkdownState
     BuildContext context,
     List<AgentContextViewMarkdownInline> inlines,
     TextStyle style,
-    _MatchCursor cursor, {
+    _MatchCursor cursor,
+    AgentContextViewBreakBudget breakBudget, {
     GestureRecognizer? recognizer,
+    VoidCallback? onTap,
   }) {
     final t = RaftTokens.of(context);
     final out = <InlineSpan>[];
@@ -1230,8 +1516,10 @@ class _RaftAgentContextViewMarkdownState
               text,
               style,
               cursor,
+              breakBudget,
               breakLongTokens: true,
               recognizer: recognizer,
+              onTap: onTap,
             ),
           );
         case AgentContextViewMarkdownLineBreak():
@@ -1243,7 +1531,9 @@ class _RaftAgentContextViewMarkdownState
               children,
               style.copyWith(fontWeight: FontWeight.w700),
               cursor,
+              breakBudget,
               recognizer: recognizer,
+              onTap: onTap,
             ),
           );
         case AgentContextViewMarkdownEmphasis(:final children):
@@ -1253,7 +1543,9 @@ class _RaftAgentContextViewMarkdownState
               children,
               style.copyWith(fontStyle: FontStyle.italic),
               cursor,
+              breakBudget,
               recognizer: recognizer,
+              onTap: onTap,
             ),
           );
         case AgentContextViewMarkdownStrikethrough(:final children):
@@ -1263,27 +1555,71 @@ class _RaftAgentContextViewMarkdownState
               children,
               style.copyWith(decoration: TextDecoration.lineThrough),
               cursor,
+              breakBudget,
               recognizer: recognizer,
+              onTap: onTap,
             ),
           );
         case AgentContextViewMarkdownInlineCode(:final code):
           final fontSize = (style.fontSize ?? 14) * 0.875;
           final codeStyle = t
               .scale(RaftTypeScale.monoCode, mono: true, color: t.ui.foreground)
-              .copyWith(fontSize: fontSize, backgroundColor: t.ui.fillMuted);
-          // Match CSS inline `<code>` (no `/` break opportunity unless forced
-          // onto a new line): keep `/` glued with a word joiner while keeping
-          // plain `TextSpan` wrapping when a token exceeds a full line.
+              .copyWith(
+                fontSize: fontSize,
+                height: 1.3,
+                backgroundColor: agentContextViewTransparent,
+              );
+          final direction = Directionality.of(context);
+          final scaler = MediaQuery.textScalerOf(context);
+          final spaceIdx = code.indexOf(_whitespaceRe);
+          final firstToken = spaceIdx == -1
+              ? code
+              : code.substring(0, spaceIdx);
+          final padWidth = spaceIdx == -1 ? RaftSpace.x2 : RaftSpace.x1;
+          final (metrics, height) = _inlineCodeMetrics(
+            codeStyle,
+            direction,
+            scaler,
+          );
+          InlineSpan horizontalPad() => WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: ExcludeSemantics(
+              child: Baseline(
+                baseline: metrics.baseline,
+                baselineType: TextBaseline.alphabetic,
+                child: SizedBox(width: RaftSpace.x1, height: height),
+              ),
+            ),
+          );
           final codeSpans = _buildLiteralSpans(
             context,
             code,
             codeStyle,
             cursor,
+            breakBudget,
             breakLongTokens: false,
             joinSlashes: true,
             recognizer: recognizer,
+            onTap: onTap,
           );
-          out.add(TextSpan(style: codeStyle, children: codeSpans));
+          out.add(
+            _InlineCodeBackgroundSpan(
+              background: t.ui.fillMuted,
+              radius: RaftRadius.sticker,
+              verticalInset: 1,
+              style: codeStyle,
+              firstToken: firstToken,
+              padWidth: padWidth,
+              children: [
+                horizontalPad(),
+                TextSpan(text: '\u2060', style: codeStyle),
+                ...codeSpans,
+                TextSpan(text: '\u2060', style: codeStyle),
+                horizontalPad(),
+              ],
+            ),
+          );
         case AgentContextViewMarkdownLink(:final url, :final children):
           final linkColor = t.colors['foreground-link'] ?? t.ui.info;
           final linkStyle = style.copyWith(
@@ -1292,8 +1628,10 @@ class _RaftAgentContextViewMarkdownState
             decorationColor: linkColor,
           );
           TapGestureRecognizer? tap;
+          VoidCallback? openLink;
           if (widget.onOpenUrl != null) {
-            tap = TapGestureRecognizer()..onTap = () => widget.onOpenUrl!(url);
+            openLink = () => widget.onOpenUrl!(url);
+            tap = TapGestureRecognizer()..onTap = openLink;
             _recognizers.add(tap);
           }
           out.addAll(
@@ -1302,22 +1640,35 @@ class _RaftAgentContextViewMarkdownState
               children,
               linkStyle,
               cursor,
+              breakBudget,
               recognizer: tap,
+              onTap: openLink,
             ),
           );
           // External link icon (`TextLinkExternalIcon`, ArrowUpRight 0.857em).
+          Widget externalIcon = Padding(
+            padding: const EdgeInsets.only(left: RaftSpace.half),
+            child: RaftIcon(
+              RaftGlyph.arrowUpRight,
+              size: (style.fontSize ?? 14) * 0.857,
+              color: linkColor,
+              semanticLabel: raftText(context, '(opens in a new tab)'),
+            ),
+          );
+          if (openLink != null) {
+            externalIcon = MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: openLink,
+                child: externalIcon,
+              ),
+            );
+          }
           out.add(
             WidgetSpan(
               alignment: PlaceholderAlignment.middle,
-              child: Padding(
-                padding: const EdgeInsets.only(left: RaftSpace.half),
-                child: RaftIcon(
-                  RaftGlyph.arrowUpRight,
-                  size: (style.fontSize ?? 14) * 0.857,
-                  color: linkColor,
-                  semanticLabel: raftText(context, '(opens in a new tab)'),
-                ),
-              ),
+              child: externalIcon,
             ),
           );
           final host = _httpHostOf(url);
@@ -1346,20 +1697,26 @@ class _RaftAgentContextViewMarkdownState
     BuildContext context,
     String literal,
     TextStyle style,
-    _MatchCursor cursor, {
+    _MatchCursor cursor,
+    AgentContextViewBreakBudget breakBudget, {
     required bool breakLongTokens,
     bool joinSlashes = false,
     GestureRecognizer? recognizer,
+    VoidCallback? onTap,
   }) {
-    final show = breakLongTokens
-        ? _insertSoftBreaks
+    String formatLiteral(String value) => breakLongTokens
+        ? _insertSoftBreaks(value, breakBudget)
         : joinSlashes
-        ? _joinSlashesShow
-        : _identityShow;
+        ? _joinSlashesShow(value)
+        : value;
     final pattern = cursor.pattern;
     if (pattern == null) {
       return [
-        TextSpan(text: show(literal), style: style, recognizer: recognizer),
+        TextSpan(
+          text: formatLiteral(literal),
+          style: style,
+          recognizer: recognizer,
+        ),
       ];
     }
     final localPieces = splitAgentContextViewHits(literal, pattern);
@@ -1377,22 +1734,16 @@ class _RaftAgentContextViewMarkdownState
         );
       }
     }
-    final spans = agentContextViewBuildHighlightedSpans(
+    return agentContextViewBuildHighlightedSpans(
       context,
       rebased,
       search: widget.search,
       baseStyle: style,
-      show: show,
+      show: formatLiteral,
       currentMatchKey: widget.currentMatchKey,
+      recognizer: recognizer,
+      onTap: onTap,
     );
-    if (recognizer == null) return spans;
-    return [
-      for (final span in spans)
-        if (span is TextSpan)
-          TextSpan(text: span.text, style: span.style, recognizer: recognizer)
-        else
-          span,
-    ];
   }
 }
 

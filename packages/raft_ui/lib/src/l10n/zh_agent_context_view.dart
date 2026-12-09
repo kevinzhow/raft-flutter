@@ -163,4 +163,5 @@ const Map<String, String> zhCatalogAgentContextView = <String, String>{
   "View context": "查看上下文",
   "Retry view context": "重试查看上下文",
   "Couldn't check": "检查失败",
+  "{value} GB": "{value} GB",
 };

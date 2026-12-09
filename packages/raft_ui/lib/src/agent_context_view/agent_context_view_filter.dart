@@ -129,6 +129,7 @@ AgentContextViewPairs agentContextViewPairs(AgentContextView context) {
     messageIndex++
   ) {
     final message = context.messages[messageIndex];
+    final seenIds = <String>{};
     final isResultsOnly =
         message.role != AgentContextViewMessageRole.assistant &&
         message.parts.isNotEmpty &&
@@ -136,7 +137,8 @@ AgentContextViewPairs agentContextViewPairs(AgentContextView context) {
           (part) =>
               part is AgentContextViewToolResultPart &&
               part.toolUseId != null &&
-              open.containsKey(part.toolUseId),
+              open.containsKey(part.toolUseId) &&
+              seenIds.add(part.toolUseId!),
         );
     if (isResultsOnly && head != null) {
       final callMessage = head;
@@ -144,7 +146,8 @@ AgentContextViewPairs agentContextViewPairs(AgentContextView context) {
       for (var partIndex = 0; partIndex < message.parts.length; partIndex++) {
         final part = message.parts[partIndex] as AgentContextViewToolResultPart;
         final id = part.toolUseId!;
-        final callPartIndex = open.remove(id)!;
+        final callPartIndex = open.remove(id);
+        if (callPartIndex == null) continue;
         final callKey = agentContextViewPartKey(callMessage, callPartIndex);
         resultOf[callKey] = AgentContextViewPartPlace(
           messageIndex: messageIndex,
@@ -893,11 +896,63 @@ final class _RawSourceElement extends md.Element {
   _RawSourceElement(String raw) : super('p', [md.Text(raw)]);
 }
 
+/// Inline outside-allowlist replacement wrapped as an Element so
+/// `package:markdown`'s `InlineParser` never merges it into adjacent `Text` nodes.
+final class _RawInlineElement extends md.Element {
+  _RawInlineElement(String raw) : super('raw-inline', [md.Text(raw)]);
+}
+
 int _parserIndex(md.BlockParser parser) =>
     parser.isDone ? parser.lines.length : parser.lines.indexOf(parser.current);
 
 String _sliceRawLines(md.BlockParser parser, int start, int end) =>
     parser.lines.sublist(start, end).map((l) => l.content).join('\n');
+
+/// Tracks original source lines and list/blockquote nesting depth across
+/// nested [md.BlockParser] runs so depth >= 3 fallbacks and task list items
+/// recover the exact original source lines instead of delegate-stripped lines.
+final class _SourceContext {
+  _SourceContext(this.rawLines);
+
+  final List<String> rawLines;
+  final Expando<int> _lineIndices = Expando<int>('acvMdLineIndex');
+  int depth = 0;
+
+  List<md.Line> initialLines() {
+    final out = <md.Line>[];
+    for (var i = 0; i < rawLines.length; i++) {
+      final line = md.Line(rawLines[i]);
+      _lineIndices[line] = i;
+      out.add(line);
+    }
+    return out;
+  }
+
+  md.Line derivedLine(String content, md.Line source, {int? tabRemaining}) {
+    final line = md.Line(content, tabRemaining: tabRemaining);
+    final idx = _lineIndices[source];
+    if (idx != null) _lineIndices[line] = idx;
+    return line;
+  }
+
+  String originalLine(md.Line line) {
+    final idx = _lineIndices[line];
+    if (idx != null && idx >= 0 && idx < rawLines.length) {
+      return rawLines[idx];
+    }
+    return line.content;
+  }
+
+  String sliceOriginalLines(md.BlockParser parser, int start, int end) {
+    if (start >= end) return '';
+    final firstIdx = _lineIndices[parser.lines[start]];
+    final lastIdx = _lineIndices[parser.lines[end - 1]];
+    if (firstIdx != null && lastIdx != null && firstIdx <= lastIdx) {
+      return rawLines.sublist(firstIdx, lastIdx + 1).join('\n');
+    }
+    return _sliceRawLines(parser, start, end);
+  }
+}
 
 final RegExp _mathFlowOpenRe = RegExp(r'^ {0,3}(\${2,})[^\n\r$]*$');
 
@@ -1010,16 +1065,10 @@ final class _RawLinkDefBlockSyntax extends md.BlockSyntax {
   }
 }
 
-/// Tracks list + blockquote nesting depth so anything past [_markdownMaxNesting]
-/// renders as its raw source text.
-final class _NestingTracker {
-  int depth = 0;
-}
-
 final class _BoundedBlockquoteSyntax extends md.BlockSyntax {
-  const _BoundedBlockquoteSyntax(this._tracker);
+  const _BoundedBlockquoteSyntax(this._ctx);
 
-  final _NestingTracker _tracker;
+  final _SourceContext _ctx;
   static const md.BlockquoteSyntax _delegate = md.BlockquoteSyntax();
 
   @override
@@ -1028,29 +1077,102 @@ final class _BoundedBlockquoteSyntax extends md.BlockSyntax {
   @override
   md.Node? parse(md.BlockParser parser) {
     final start = _parserIndex(parser);
-    if (_tracker.depth >= _markdownMaxNesting) {
-      _delegate.parse(parser);
+    if (_ctx.depth >= _markdownMaxNesting) {
+      _delegate.parseChildLines(parser);
       final end = _parserIndex(parser);
-      return _RawSourceElement(_sliceRawLines(parser, start, end));
+      return _RawSourceElement(_ctx.sliceOriginalLines(parser, start, end));
     }
-    _tracker.depth++;
+    final rawChildLines = _delegate.parseChildLines(parser);
+    final end = _parserIndex(parser);
+    final mappedLines = <md.Line>[
+      for (var k = 0; k < rawChildLines.length; k++)
+        if (start + k < end)
+          _ctx.derivedLine(
+            rawChildLines[k].content,
+            parser.lines[start + k],
+            tabRemaining: rawChildLines[k].tabRemaining,
+          )
+        else
+          rawChildLines[k],
+    ];
+    _ctx.depth++;
     try {
-      return _delegate.parse(parser);
+      final children = md.BlockParser(
+        mappedLines,
+        parser.document,
+      ).parseLines(parentSyntax: _delegate);
+      return md.Element('blockquote', children);
     } finally {
-      _tracker.depth--;
+      _ctx.depth--;
     }
   }
 }
 
-final RegExp _taskListMarkerRe = RegExp(
-  r'^ {0,3}(?:[-*+]|\d{1,9}[.)]) +\[[ xX]\](?:\s|$)',
+final RegExp _listItemOpenRe = RegExp(
+  r'^[ ]{0,3}(?:([-*+])|(\d{1,9})([.)]))(?:[ \t]+|$)',
 );
+final RegExp _taskCheckboxPrefixRe = RegExp(r'^ {0,3}\[[ xX]\](?:[ \t]|$)');
+
+int _lineIndentation(md.Line line) {
+  var cols = line.tabRemaining ?? 0;
+  final content = line.content;
+  for (var i = 0; i < content.length; i++) {
+    final c = content.codeUnitAt(i);
+    if (c == 0x20) {
+      cols++;
+    } else if (c == 0x09) {
+      cols += 4 - (cols % 4);
+    } else {
+      break;
+    }
+  }
+  return cols;
+}
+
+({String text, int? tabRemaining}) _dedentColumns(String content, int indent) {
+  var cols = 0;
+  var i = 0;
+  while (i < content.length && cols < indent) {
+    final c = content.codeUnitAt(i);
+    if (c == 0x20) {
+      cols++;
+      i++;
+    } else if (c == 0x09) {
+      final step = 4 - (cols % 4);
+      if (cols + step > indent) {
+        return (
+          text: content.substring(i + 1),
+          tabRemaining: (cols + step) - indent,
+        );
+      }
+      cols += step;
+      i++;
+    } else {
+      break;
+    }
+  }
+  return (text: content.substring(i), tabRemaining: null);
+}
+
+final class _ParsedListItem {
+  _ParsedListItem({
+    required this.startLineIdx,
+    required this.endLineIdx,
+    required this.lines,
+    required this.isTaskItem,
+  });
+
+  final int startLineIdx;
+  int endLineIdx;
+  final List<md.Line> lines;
+  bool isTaskItem;
+}
 
 final class _BoundedListSyntax extends md.BlockSyntax {
-  const _BoundedListSyntax(this._delegate, this._tracker);
+  const _BoundedListSyntax(this._delegate, this._ctx);
 
-  final md.BlockSyntax _delegate;
-  final _NestingTracker _tracker;
+  final md.ListSyntax _delegate;
+  final _SourceContext _ctx;
 
   @override
   RegExp get pattern => _delegate.pattern;
@@ -1059,38 +1181,241 @@ final class _BoundedListSyntax extends md.BlockSyntax {
   bool canParse(md.BlockParser parser) => _delegate.canParse(parser);
 
   @override
+  bool canEndBlock(md.BlockParser parser) => _delegate.canEndBlock(parser);
+
+  @override
   md.Node? parse(md.BlockParser parser) {
     final start = _parserIndex(parser);
-    if (_tracker.depth >= _markdownMaxNesting) {
+    if (_ctx.depth >= _markdownMaxNesting) {
       _delegate.parse(parser);
       final end = _parserIndex(parser);
-      return _RawSourceElement(_sliceRawLines(parser, start, end));
+      return _RawSourceElement(_ctx.sliceOriginalLines(parser, start, end));
     }
-    if (_taskListMarkerRe.hasMatch(parser.current.content)) {
-      // Consume a single task list item's lines as raw text.
-      final itemLines = <String>[parser.current.content];
-      parser.advance();
-      while (!parser.isDone) {
-        final content = parser.current.content;
-        if (content.trim().isEmpty ||
-            _delegate.canParse(parser) ||
-            const md.HeaderSyntax().canParse(parser) ||
-            const md.FencedCodeBlockSyntax().canParse(parser) ||
-            const md.HorizontalRuleSyntax().canParse(parser) ||
-            const md.BlockquoteSyntax().canParse(parser)) {
-          break;
-        }
-        itemLines.add(content);
-        parser.advance();
+
+    final firstMatch = _listItemOpenRe.firstMatch(parser.current.content);
+    if (firstMatch == null) return _delegate.parse(parser);
+    final ordered = firstMatch.group(2) != null;
+
+    final items = <_ParsedListItem>[];
+    var childLines = <md.Line>[];
+    var itemStartIdx = start;
+    var itemEndIdx = start;
+    var itemIsTask = false;
+    String? listMarker;
+    int? indent;
+    int? startNumber;
+    int? blankLines;
+
+    void endItem() {
+      if (childLines.isNotEmpty) {
+        items.add(
+          _ParsedListItem(
+            startLineIdx: itemStartIdx,
+            endLineIdx: itemEndIdx,
+            lines: childLines,
+            isTaskItem: itemIsTask,
+          ),
+        );
+        childLines = <md.Line>[];
       }
-      return _RawSourceElement(itemLines.join('\n'));
     }
-    _tracker.depth++;
+
+    while (!parser.isDone) {
+      final lineIdx = _parserIndex(parser);
+      final current = parser.current;
+      final currentIndent = _lineIndentation(current);
+
+      if (current.isBlankLine) {
+        childLines.add(current);
+        itemEndIdx = lineIdx + 1;
+        if (blankLines != null) blankLines++;
+      } else if (indent != null && indent <= currentIndent) {
+        if (blankLines != null && blankLines > 1) break;
+        final dedented = _dedentColumns(current.content, indent);
+        if (blankLines != null &&
+            childLines.every((l) => l.isBlankLine) &&
+            _taskCheckboxPrefixRe.hasMatch(dedented.text)) {
+          itemIsTask = true;
+        }
+        childLines.add(
+          _ctx.derivedLine(
+            dedented.text,
+            current,
+            tabRemaining: dedented.tabRemaining,
+          ),
+        );
+        itemEndIdx = lineIdx + 1;
+      } else if (const md.HorizontalRuleSyntax().canParse(parser)) {
+        break;
+      } else {
+        final markerMatch = _listItemOpenRe.firstMatch(current.content);
+        if (markerMatch != null) {
+          final digits = markerMatch.group(2) ?? '';
+          final delim = markerMatch.group(1) ?? markerMatch.group(3)!;
+          if (listMarker != null && listMarker != delim) break;
+          if (ordered && digits.isEmpty) break;
+          if (!ordered && digits.isNotEmpty) break;
+
+          endItem();
+          blankLines = null;
+          listMarker = delim;
+          if (digits.isNotEmpty) startNumber ??= int.parse(digits);
+
+          itemStartIdx = lineIdx;
+          itemEndIdx = lineIdx + 1;
+          itemIsTask = false;
+
+          final content = current.content;
+          var pos = 0;
+          var cols = current.tabRemaining ?? 0;
+          while (pos < content.length && content.codeUnitAt(pos) == 0x20) {
+            pos++;
+            cols++;
+          }
+          pos += digits.length + 1;
+          cols += digits.length + 1;
+
+          var isBlank = true;
+          var contentSpaces = 0;
+          var containsTab = false;
+          int? contentStart;
+
+          if (pos < content.length) {
+            containsTab = content.codeUnitAt(pos) == 0x09;
+            pos++;
+            cols++;
+            contentStart = pos;
+            var scan = pos;
+            while (scan < content.length &&
+                (content.codeUnitAt(scan) == 0x20 ||
+                    content.codeUnitAt(scan) == 0x09)) {
+              contentSpaces += content.codeUnitAt(scan) == 0x09 ? 4 : 1;
+              scan++;
+            }
+            if (scan < content.length) isBlank = false;
+          } else {
+            cols++;
+          }
+
+          if (isBlank) {
+            blankLines = 1;
+            indent = cols;
+          } else if (contentSpaces >= 4) {
+            indent = cols;
+          } else {
+            indent = cols + contentSpaces;
+          }
+
+          final firstLineText = contentStart != null && !isBlank
+              ? content.substring(contentStart)
+              : '';
+          if (_taskCheckboxPrefixRe.hasMatch(firstLineText)) {
+            itemIsTask = true;
+          }
+          final itemLineText = firstLineText.isEmpty && containsTab
+              ? '  '
+              : firstLineText;
+          childLines.add(
+            _ctx.derivedLine(
+              itemLineText,
+              current,
+              tabRemaining: containsTab ? 2 : null,
+            ),
+          );
+        } else if (md.BlockSyntax.isAtBlockEnd(parser)) {
+          break;
+        } else {
+          if (childLines.isNotEmpty && childLines.last.isBlankLine) {
+            parser.encounteredBlankLine = true;
+            break;
+          }
+          childLines.add(current);
+          itemEndIdx = lineIdx + 1;
+        }
+      }
+      parser.advance();
+    }
+
+    endItem();
+
+    // Trim leading/trailing empty lines as CommonMark specifies.
+    var anyEmptyLines = false;
+    for (var i = 0; i < items.length; i++) {
+      final item = items[i];
+      if (item.lines.isNotEmpty && item.lines.first.isBlankLine) {
+        item.lines.removeAt(0);
+      }
+      if (item.lines.length > 1) {
+        while (item.lines.isNotEmpty && item.lines.last.isBlankLine) {
+          if (i < items.length - 1) anyEmptyLines = true;
+          item.lines.removeLast();
+          if (item.endLineIdx > item.startLineIdx + 1) {
+            item.endLineIdx--;
+          }
+        }
+      }
+    }
+
+    final itemNodes = <md.Element>[];
+    var anyEmptyBetweenBlocks = false;
+    _ctx.depth++;
     try {
-      return _delegate.parse(parser);
+      for (final item in items) {
+        if (item.isTaskItem) {
+          final rawBuffer = StringBuffer();
+          for (var k = item.startLineIdx; k < item.endLineIdx; k++) {
+            if (k > item.startLineIdx) rawBuffer.write('\n');
+            final line = parser.lines[k];
+            rawBuffer.write(
+              k == item.startLineIdx
+                  ? line.content.trimLeft()
+                  : _ctx.originalLine(line),
+            );
+          }
+          itemNodes.add(
+            md.Element('li', [_RawSourceElement(rawBuffer.toString())]),
+          );
+          continue;
+        }
+        final itemParser = md.BlockParser(item.lines, parser.document);
+        final children = itemParser.parseLines(parentSyntax: _delegate);
+        itemNodes.add(md.Element('li', children));
+        anyEmptyBetweenBlocks =
+            anyEmptyBetweenBlocks || itemParser.encounteredBlankLine;
+      }
     } finally {
-      _tracker.depth--;
+      _ctx.depth--;
     }
+
+    final listIsTight = !anyEmptyLines && !anyEmptyBetweenBlocks;
+    if (listIsTight) {
+      for (final item in itemNodes) {
+        final children = item.children;
+        if (children == null) continue;
+        md.Node? lastNode;
+        for (var i = 0; i < children.length; i++) {
+          final child = children[i];
+          if (child is md.Element &&
+              child.tag == 'p' &&
+              child is! _RawSourceElement) {
+            final childContent = child.children ?? <md.Node>[];
+            if (lastNode is md.Element) {
+              childContent.insert(0, md.Text('\n'));
+            }
+            children
+              ..removeAt(i)
+              ..insertAll(i, childContent);
+          }
+          lastNode = child;
+        }
+      }
+    }
+
+    final listElement = md.Element(ordered ? 'ol' : 'ul', itemNodes);
+    if (ordered && startNumber != null && startNumber != 1) {
+      listElement.attributes['start'] = '$startNumber';
+    }
+    return listElement;
   }
 }
 
@@ -1102,12 +1427,22 @@ bool _isHttpUrl(String raw) {
 }
 
 /// Captures Raft inline math (`$...$` / `$$...$$`) as raw source text.
+/// Matches `packages/shared/src/markdownMath.ts` including the CJK prose guard.
 final class _RawMathInlineSyntax extends md.InlineSyntax {
   _RawMathInlineSyntax() : super(r'\$', startCharacter: 0x24);
 
   static bool _isLineEnding(int c) => c == 0x0a || c == 0x0d;
   static bool _isWs(int c) => c == 0x20 || c == 0x09 || _isLineEnding(c);
   static bool _isDigit(int c) => c >= 0x30 && c <= 0x39;
+  static bool _isAsciiLetter(int c) =>
+      (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a);
+  static bool _isCjk(int c) =>
+      (c >= 0x2e80 && c <= 0x9fff) ||
+      (c >= 0xac00 && c <= 0xd7af) ||
+      (c >= 0xf900 && c <= 0xfaff) ||
+      (c >= 0xfe30 && c <= 0xfe4f) ||
+      (c >= 0xff00 && c <= 0xffef) ||
+      (c >= 0xd840 && c <= 0xd884);
 
   @override
   bool tryMatch(md.InlineParser parser, [int? startMatchPos]) {
@@ -1131,6 +1466,9 @@ final class _RawMathInlineSyntax extends md.InlineSyntax {
       return false;
     }
     var lastWasWs = false;
+    var sawCjk = false;
+    var sawCommand = false;
+    var lastWasBackslash = false;
     while (i < end) {
       final c = source.codeUnitAt(i);
       if (c == 0x24) {
@@ -1142,21 +1480,28 @@ final class _RawMathInlineSyntax extends md.InlineSyntax {
         final closes =
             size == sizeOpen &&
             (sizeOpen != 1 ||
-                (!lastWasWs && (i == end || !_isDigit(source.codeUnitAt(i)))));
+                (!lastWasWs &&
+                    (i == end || !_isDigit(source.codeUnitAt(i))) &&
+                    (!sawCjk || sawCommand)));
         if (closes) {
           parser.writeText();
-          parser.addNode(md.Text(source.substring(start, i)));
+          parser.addNode(_RawInlineElement(source.substring(start, i)));
           parser.consume(i - start);
           return true;
         }
         lastWasWs = false;
+        lastWasBackslash = false;
         continue;
       }
       if (_isLineEnding(c)) {
         if (sizeOpen == 1) return false;
         lastWasWs = true;
+        lastWasBackslash = false;
       } else {
         lastWasWs = _isWs(c);
+        if (_isCjk(c)) sawCjk = true;
+        if (lastWasBackslash && _isAsciiLetter(c)) sawCommand = true;
+        lastWasBackslash = c == 0x5c;
       }
       i++;
     }
@@ -1187,7 +1532,7 @@ final class _RawImageInlineSyntax extends md.ImageSyntax {
     );
     if (closed == null) return null;
     final end = (parser.pos + 1).clamp(start, parser.source.length);
-    return [md.Text(parser.source.substring(start, end))];
+    return [_RawInlineElement(parser.source.substring(start, end))];
   }
 }
 
@@ -1217,7 +1562,7 @@ final class _HttpOnlyLinkSyntax extends md.LinkSyntax {
       if (el.tag == 'a') {
         final href = el.attributes['href'] ?? '';
         if (!_isHttpUrl(href)) {
-          return [md.Text(parser.source.substring(start, end))];
+          return [_RawInlineElement(parser.source.substring(start, end))];
         }
       }
     }
@@ -1231,12 +1576,14 @@ final class _HttpOnlyAutolinkSyntax extends md.AutolinkSyntax {
   bool onMatch(md.InlineParser parser, Match match) {
     final url = match.group(1)!;
     if (!_isHttpUrl(url)) {
-      parser.addNode(md.Text(match.group(0)!));
+      parser.addNode(_RawInlineElement(match.group(0)!));
       return true;
     }
     return super.onMatch(parser, match);
   }
 }
+
+final RegExp _wwwAutolinkPrefixRe = RegExp(r'^www\.', caseSensitive: false);
 
 /// Captures inline HTML tags and comments as raw source text.
 final class _RawHtmlInlineSyntax extends md.InlineSyntax {
@@ -1248,13 +1595,13 @@ final class _RawHtmlInlineSyntax extends md.InlineSyntax {
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {
-    parser.addNode(md.Text(match.group(0)!));
+    parser.addNode(_RawInlineElement(match.group(0)!));
     return true;
   }
 }
 
 List<md.Node> _parseSubsetNodes(String source) {
-  final tracker = _NestingTracker();
+  final ctx = _SourceContext(const LineSplitter().convert(source));
   final document = md.Document(
     extensionSet: md.ExtensionSet(
       [
@@ -1265,10 +1612,10 @@ List<md.Node> _parseSubsetNodes(String source) {
         const md.EmptyBlockSyntax(),
         const md.SetextHeaderSyntax(),
         const md.HeaderSyntax(),
-        _BoundedBlockquoteSyntax(tracker),
+        _BoundedBlockquoteSyntax(ctx),
         const md.HorizontalRuleSyntax(),
-        _BoundedListSyntax(const md.UnorderedListSyntax(), tracker),
-        _BoundedListSyntax(const md.OrderedListSyntax(), tracker),
+        _BoundedListSyntax(const md.UnorderedListSyntax(), ctx),
+        _BoundedListSyntax(const md.OrderedListSyntax(), ctx),
         const _RawLinkDefBlockSyntax(),
         const md.ParagraphSyntax(),
       ],
@@ -1290,7 +1637,7 @@ List<md.Node> _parseSubsetNodes(String source) {
     withDefaultInlineSyntaxes: false,
     encodeHtml: false,
   );
-  return document.parseLines(const LineSplitter().convert(source));
+  return document.parseLineList(ctx.initialLines());
 }
 
 final RegExp _dedentLineIndentRe = RegExp(r'\n[ \t]+');
@@ -1300,19 +1647,28 @@ List<AgentContextViewMarkdownInline> _convertInlines(
   bool dedent = false,
 }) {
   final out = <AgentContextViewMarkdownInline>[];
+  var lastWasIsolated = false;
 
-  void emitText(String value) {
+  void emitText(String value, {bool isolated = false}) {
     if (value.isEmpty) return;
-    if (out.isNotEmpty && out.last is AgentContextViewMarkdownText) {
+    if (!isolated &&
+        !lastWasIsolated &&
+        out.isNotEmpty &&
+        out.last is AgentContextViewMarkdownText) {
       final prev = out.removeLast() as AgentContextViewMarkdownText;
       out.add(AgentContextViewMarkdownText(prev.text + value));
     } else {
       out.add(AgentContextViewMarkdownText(value));
     }
+    lastWasIsolated = isolated;
   }
 
   for (var i = 0; i < nodes.length; i++) {
     final node = nodes[i];
+    if (node is _RawInlineElement) {
+      emitText(node.textContent, isolated: true);
+      continue;
+    }
     if (node is md.Text) {
       final text = dedent
           ? (i == 0
@@ -1323,6 +1679,7 @@ List<AgentContextViewMarkdownInline> _convertInlines(
       continue;
     }
     if (node is! md.Element) continue;
+    lastWasIsolated = false;
     final children = node.children ?? const <md.Node>[];
     switch (node.tag) {
       case 'br':
@@ -1348,7 +1705,12 @@ List<AgentContextViewMarkdownInline> _convertInlines(
       case 'code':
         out.add(AgentContextViewMarkdownInlineCode(node.textContent));
       case 'a':
-        final href = node.attributes['href'] ?? '';
+        final rawHref = node.attributes['href'] ?? '';
+        // `package:markdown`'s AutolinkExtensionSyntax only prepends `http://`
+        // for lowercase `w`; normalize uppercase `Www.` autolinks too.
+        final href = _wwwAutolinkPrefixRe.hasMatch(rawHref)
+            ? 'http://$rawHref'
+            : rawHref;
         if (_isHttpUrl(href)) {
           out.add(
             AgentContextViewMarkdownLink(
@@ -1357,11 +1719,12 @@ List<AgentContextViewMarkdownInline> _convertInlines(
             ),
           );
         } else {
-          // Bare email autolink from GFM extension: keep visible text as plain text.
-          emitText(node.textContent);
+          // Bare email or disallowed scheme autolink: keep as an isolated
+          // plain-text literal so search does not match across node boundaries.
+          emitText(node.textContent, isolated: true);
         }
       default:
-        emitText(node.textContent);
+        emitText(node.textContent, isolated: true);
     }
   }
 
@@ -1552,16 +1915,28 @@ List<String> agentContextViewMarkdownLiterals(String source) {
 
 final RegExp _longTokenRe = RegExp(r'\S{31,}');
 
+/// Mutable break budget shared across a whole Markdown document (`addBreaks` in
+/// `agentContextViewMarkdownSubset.ts`, 200 breaks per document).
+final class AgentContextViewBreakBudget {
+  AgentContextViewBreakBudget([this.left = 200]);
+
+  int left;
+}
+
 /// Splits [line] after single `/` characters inside tokens longer than 30 chars,
 /// up to [maxBreaks] break points (`breakLongTokens` in `agentContextViewMarkdownSubset.ts`).
+/// When [budget] is provided, decrements [budget.left] across calls so one
+/// document shares a single 200-break budget.
 List<String> agentContextViewBreakLongTokens(
   String line, {
   int maxBreaks = 200,
+  AgentContextViewBreakBudget? budget,
 }) {
-  if (maxBreaks <= 0 || !line.contains('/')) return [line];
+  final available = budget?.left ?? maxBreaks;
+  if (available <= 0 || !line.contains('/')) return [line];
   final out = <String>[];
   var from = 0;
-  var left = maxBreaks;
+  var left = available;
   for (final token in _longTokenRe.allMatches(line)) {
     if (left <= 0) break;
     final tokenEnd = token.end;
@@ -1575,6 +1950,7 @@ List<String> agentContextViewBreakLongTokens(
       slash = line.indexOf('/', slash + 1);
     }
   }
+  if (budget != null) budget.left = left;
   if (from < line.length) out.add(line.substring(from));
   return out;
 }

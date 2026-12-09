@@ -57,8 +57,8 @@ class RaftSegmentedItem extends StatelessWidget {
   final bool iconsOnly;
 
   /// Hides the text label visually while keeping icon + count visible and
-  /// tightening horizontal padding to `px-2` (8px), matching Web `data-compact`
-  /// in `AgentContextViewToolbar.tsx`.
+  /// preserving the recipe's horizontal padding (Web `data-compact` in
+  /// `AgentContextViewToolbar.tsx`).
   final bool compact;
 
   @override
@@ -342,8 +342,8 @@ class RaftSegmentedControl<T> extends StatefulWidget {
   /// labels accessible to assistive technology.
   final bool iconsOnly;
 
-  /// Compact mode keeps icon + count visible while hiding text labels and
-  /// tightening padding to `px-2` (Web `data-compact`).
+  /// Compact mode keeps icon + count visible while hiding text labels visually
+  /// and keeping the recipe's horizontal padding (Web `data-compact`).
   final bool compact;
   final bool inFitToolbar;
 

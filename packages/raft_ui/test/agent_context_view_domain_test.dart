@@ -1377,19 +1377,22 @@ void main() {
         '中文',
       ]);
 
-      // Disallowed links, images, HTML, math, tables, task items stay raw source text.
+      // Disallowed links, images, HTML, math, tables, task items stay raw source text
+      // without merging outside-allowlist inline literals across node boundaries.
       expect(
         agentContextViewMarkdownLiterals(
           'Email [me](mailto:a@b.com) or a@b.com',
         ),
-        ['Email [me](mailto:a@b.com) or a@b.com'],
+        ['Email ', '[me](mailto:a@b.com)', ' or ', 'a@b.com'],
       );
       expect(
         agentContextViewMarkdownLiterals('Look ![pic](https://x.test/a.png)'),
-        ['Look ![pic](https://x.test/a.png)'],
+        ['Look ', '![pic](https://x.test/a.png)'],
       );
       expect(agentContextViewMarkdownLiterals('Math \$x_1 + x_2\$ done'), [
-        'Math \$x_1 + x_2\$ done',
+        'Math ',
+        '\$x_1 + x_2\$',
+        ' done',
       ]);
       expect(
         agentContextViewMarkdownLiterals('| A | B |\n| - | - |\n| **1** | 2 |'),
@@ -1629,5 +1632,217 @@ void main() {
         expect(foldedTool.folded.length, 1800);
       },
     );
+
+    test(
+      'duplicate toolUseId in a result-only message does not crash pairing',
+      () {
+        const ctx = AgentContextView(
+          runtime: 'claude',
+          model: 'claude-opus-4-5',
+          sessionId: 's1',
+          requestAt: null,
+          messageId: 'm1',
+          tokens: AgentContextViewTokens(
+            input: null,
+            cacheRead: null,
+            total: null,
+          ),
+          system: [],
+          tools: [],
+          messages: [
+            AgentContextViewMessage(
+              role: AgentContextViewMessageRole.assistant,
+              parts: [
+                AgentContextViewToolUsePart(
+                  toolName: 'Read',
+                  toolUseId: 'dup_id',
+                  input: {'path': 'a.dart'},
+                ),
+              ],
+            ),
+            AgentContextViewMessage(
+              role: AgentContextViewMessageRole.user,
+              parts: [
+                AgentContextViewToolResultPart(
+                  toolName: 'Read',
+                  toolUseId: 'dup_id',
+                  output: 'first',
+                  isError: false,
+                ),
+                AgentContextViewToolResultPart(
+                  toolName: 'Read',
+                  toolUseId: 'dup_id',
+                  output: 'second',
+                  isError: false,
+                ),
+              ],
+            ),
+          ],
+          compaction: AgentContextViewNoCompaction(),
+          trigger: null,
+          redactions: {},
+          source: AgentContextViewSource(
+            kind: AgentContextViewSourceKind.native,
+            format: 'claude-jsonl',
+            version: null,
+          ),
+        );
+
+        final pairs = agentContextViewPairs(ctx);
+        expect(pairs.absorbedInto, isEmpty);
+        expect(pairs.resultOf, isEmpty);
+        expect(pairs.callOf, isEmpty);
+      },
+    );
+
+    test(
+      'unknown status.unavailable.reason maps to retryable readFailed banner',
+      () {
+        final parsed = parseAgentContextViewStatus({
+          'runtime': 'claude',
+          'computer': {'id': 'c1', 'name': 'kirby-mbp'},
+          'computerOwner': {'id': 'u1', 'name': 'Owner'},
+          'retainedSince': null,
+          'retentionDays': 30,
+          'state': 'unavailable',
+          'reason': 'future_daemon_reason',
+        });
+        expect(parsed, isA<AgentContextViewStatusUnavailable>());
+        final unavailable = parsed! as AgentContextViewStatusUnavailable;
+        expect(unavailable.reason, AgentContextViewStatusReason.unknown);
+        expect(unavailable.rawReason, 'future_daemon_reason');
+        expect(
+          agentContextViewBodyState(
+            AgentContextViewStatusEntryLoaded(unavailable),
+          ),
+          const AgentContextViewBodyBanner(
+            reason: AgentContextViewBannerReason.readFailed,
+            retry: true,
+          ),
+        );
+      },
+    );
+
+    test('unknown viewedBy outcome keeps the audit record', () {
+      final records = parseAgentContextViewRecords({
+        'views': [
+          {
+            'viewer': {'id': 'u1', 'name': 'Alice'},
+            'at': '2026-11-05T10:45:00.000Z',
+            'outcome': 'future_server_outcome',
+          },
+        ],
+      })!;
+      expect(records.length, 1);
+      expect(records.single.viewer?.name, 'Alice');
+      expect(records.single.outcome, AgentContextViewOutcome.unknown);
+    });
+
+    test('mid-list, multi-item, and nested task lists preserve literal source without bolding', () {
+      final midList = parseAgentContextViewMarkdown('- a\n- [x] **task**\n- b');
+      expect(midList.length, 1);
+      final list = midList.single as AgentContextViewMarkdownList;
+      expect(list.items.length, 3);
+      final midParagraph =
+          list.items[1].blocks.single as AgentContextViewMarkdownParagraph;
+      expect(midParagraph.children.length, 1);
+      expect(
+        (midParagraph.children.single as AgentContextViewMarkdownText).text,
+        '- [x] **task**',
+      );
+      expect(agentContextViewMarkdownLiterals('- a\n- [x] **task**\n- b'), [
+        'a',
+        '- [x] **task**',
+        'b',
+      ]);
+
+      // Multi-item task list.
+      expect(agentContextViewMarkdownLiterals('- [ ] **one**\n- [x] *two*'), [
+        '- [ ] **one**',
+        '- [x] *two*',
+      ]);
+
+      // Nested task list inside a regular item.
+      final nested = parseAgentContextViewMarkdown(
+        '- outer\n  - [x] **inner**\n  - normal',
+      );
+      final outerList = nested.single as AgentContextViewMarkdownList;
+      final innerList =
+          outerList.items.single.blocks[1] as AgentContextViewMarkdownList;
+      final innerTaskPara =
+          innerList.items[0].blocks.single as AgentContextViewMarkdownParagraph;
+      expect(
+        (innerTaskPara.children.single as AgentContextViewMarkdownText).text,
+        '- [x] **inner**',
+      );
+    });
+
+    test(
+      'inline math applies CJK prose guard while keeping command math raw',
+      () {
+        final cjkProse = parseAgentContextViewMarkdown('今天消费\$5元（详见*账单*\$说明）');
+        final para = cjkProse.single as AgentContextViewMarkdownParagraph;
+        expect(
+          para.children.any((n) => n is AgentContextViewMarkdownEmphasis),
+          isTrue,
+        );
+        expect(agentContextViewMarkdownLiterals('今天消费\$5元（详见*账单*\$说明）'), [
+          '今天消费\$5元（详见',
+          '账单',
+          '\$说明）',
+        ]);
+
+        // Math containing CJK + LaTeX command stays raw math.
+        final cjkCmd = parseAgentContextViewMarkdown(r'速度 $\text{速度}$ 快');
+        final cmdPara = cjkCmd.single as AgentContextViewMarkdownParagraph;
+        expect(
+          cmdPara.children.whereType<AgentContextViewMarkdownEmphasis>(),
+          isEmpty,
+        );
+        expect(agentContextViewMarkdownLiterals(r'速度 $\text{速度}$ 快'), [
+          '速度 ',
+          r'$\text{速度}$',
+          ' 快',
+        ]);
+      },
+    );
+
+    test(
+      'depth >= 3 blockquote and list fallbacks preserve original raw lines',
+      () {
+        const deepQuote = '> l1\n>> l2\n>>> l3\n>>>> **l4**';
+        final quoteLiterals = agentContextViewMarkdownLiterals(deepQuote);
+        expect(quoteLiterals, contains('>>>> **l4**'));
+
+        const deepList = '- l1\n  - l2\n    - l3\n      - **l4**\n      - l4b';
+        final listLiterals = agentContextViewMarkdownLiterals(deepList);
+        expect(listLiterals, contains('      - **l4**\n      - l4b'));
+      },
+    );
+
+    test('uppercase Www. autolinks and shared breakLongTokens budget', () {
+      final blocks = parseAgentContextViewMarkdown(
+        'Visit Www.example.com/docs',
+      );
+      final para = blocks.single as AgentContextViewMarkdownParagraph;
+      final link = para.children
+          .whereType<AgentContextViewMarkdownLink>()
+          .single;
+      expect(link.url, 'http://Www.example.com/docs');
+
+      // Shared 200-break document budget.
+      final budget = AgentContextViewBreakBudget(3);
+      final first = agentContextViewBreakLongTokens(
+        'https://example.com/one/two/three/four/five',
+        budget: budget,
+      );
+      expect(first.length, 4); // 3 breaks -> 4 parts
+      expect(budget.left, 0);
+      final second = agentContextViewBreakLongTokens(
+        'https://example.com/six/seven/eight/nine/ten',
+        budget: budget,
+      );
+      expect(second, ['https://example.com/six/seven/eight/nine/ten']);
+    });
   });
 }

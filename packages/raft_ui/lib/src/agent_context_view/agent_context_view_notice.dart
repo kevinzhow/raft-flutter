@@ -106,54 +106,53 @@ class RaftAgentContextViewRaftNotice extends StatelessWidget {
                   ),
                 ),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      agentContextViewFormatIcu(
-                        context,
-                        'Raft delivered {count, plural, one {# notice} other {# notices}}',
-                        {'count': delivery.notices},
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.scale(
-                        RaftTypeScale.callout,
-                        weight: FontWeight.w600,
-                        color: t.ui.foreground,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: RaftSpace.x6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        agentContextViewFormatIcu(
+                          context,
+                          'Raft delivered {count, plural, one {# notice} other {# notices}}',
+                          {'count': delivery.notices},
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.scale(
+                          t.desktop
+                              ? RaftTypeScale.headline
+                              : RaftTypeScale.body,
+                          weight: FontWeight.w600,
+                          color: t.ui.foreground,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: RaftSpace.x2),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: RaftSpace.x1_5,
-                    children: [
-                      for (final kind in kinds)
-                        RaftIcon(
-                          _glyphOf(kind),
-                          size: 16,
-                          color: t.ui.foregroundMuted,
-                        ),
-                    ],
-                  ),
-                ],
+                    const SizedBox(width: RaftSpace.x2),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: RaftSpace.x1_5,
+                      children: [
+                        for (final kind in kinds)
+                          RaftIcon(
+                            _glyphOf(kind),
+                            size: 16,
+                            color: t.ui.foregroundMuted,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          for (var i = 0; i < delivery.segments.length; i++)
-            DecoratedBox(
-              decoration: i == 0
-                  ? const BoxDecoration()
-                  : BoxDecoration(
-                      border: Border(
-                        top: BorderSide(
-                          color: hairline,
-                          width: RaftSpace.hairline,
-                        ),
-                      ),
-                    ),
-              child: _buildSegment(context, delivery.segments[i], i, pieces),
-            ),
+          for (var i = 0; i < delivery.segments.length; i++) ...[
+            if (i > 0)
+              SizedBox(
+                height: RaftSpace.hairline,
+                child: ColoredBox(color: hairline),
+              ),
+            _buildSegment(context, delivery.segments[i], i, pieces),
+          ],
         ],
       ),
     );
@@ -546,7 +545,7 @@ class _NoticeRow extends StatelessWidget {
       case final RaftInboxNoticeSegment inbox:
         for (final target in inbox.targets) {
           groups.add([
-            (raftTextZh(context, 'Conversation', '对话'), target.target),
+            (raftText(context, 'Conversation'), target.target),
             if (target.pending != null)
               (
                 raftTextKeyed(
