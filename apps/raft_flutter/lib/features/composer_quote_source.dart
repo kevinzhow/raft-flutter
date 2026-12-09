@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show ValueChanged;
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/quote_content.dart';
+import 'package:raft_ui/raft_ui.dart' show RaftComposerHandle;
 
 import '../data/source_time_formatter.dart' show sourceTimeNow;
 import '../data/workspace_controller.dart';
@@ -95,6 +97,24 @@ Object quoteScope(
   workspace.draftScope(thread: thread),
   thread ? workspace.threadChannelId : null,
 );
+
+ValueChanged<String> bindSelectionQuote(
+  RaftMessage source,
+  RaftComposerHandle composer, {
+  required Object? Function() owner,
+  required bool Function() allowed,
+  required bool Function() structured,
+}) {
+  final capturedOwner = owner();
+  return (selected) {
+    if (capturedOwner == null || capturedOwner != owner() || !allowed()) return;
+    if (structured() && raftQuoteShortId(source.id) != null) {
+      composer.quoteMessage(RaftQuoteReference(source.id, selected));
+    } else {
+      composer.quoteSelection(selected);
+    }
+  };
+}
 
 /// Thread replies use the thread channel. Its visible parent is the sole
 /// source outside that channel, as in Web's ThreadPanel.
