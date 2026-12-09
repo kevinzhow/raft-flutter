@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_client/system_proxy.dart';
 import 'package:test/test.dart';
+import 'package:web_socket/web_socket.dart' as ws;
 
 import 'support/dictation_loopback_tls.dart';
 
@@ -196,8 +198,10 @@ class _Fixtures {
     }
   }
 
+  void closePendingUpgrade() => _parkedUpgrade?.destroy();
+
   Future<void> close() async {
-    _parkedUpgrade?.destroy();
+    closePendingUpgrade();
     await Future.wait([
       for (final socket in sockets) socket.close(),
       api.close(force: true),
@@ -761,15 +765,55 @@ void main() {
       await expectLater(
         proxiedWebSocketConnector(wire.peerUri),
         throwsA(
-          isA<Exception>().having(
-            (error) =>
-                error.toString().contains('WebSocket handshake failed.') &&
-                !error.toString().contains('permit='),
-            'safe diagnostic',
-            isTrue,
+          isA<ws.WebSocketException>().having(
+            (error) => error.message,
+            'message',
+            'WebSocket handshake failed.',
           ),
         ),
       );
+    }),
+  );
+
+  test(
+    'a disconnect before upgrade headers reports a safe connector error',
+    () => run((wire, _) async {
+      wire.parkHandshake = true;
+      final outcome = expectLater(
+        proxiedWebSocketConnector(wire.peerUri),
+        throwsA(
+          isA<ws.WebSocketException>().having(
+            (error) => error.message,
+            'message',
+            'WebSocket handshake failed.',
+          ),
+        ),
+      );
+      await wire.pendingUpgrade.future.timeout(const Duration(seconds: 3));
+      wire.closePendingUpgrade();
+      await outcome;
+    }),
+  );
+
+  test(
+    'cancellation during upgrade reports a safe connector error',
+    () => run((wire, _) async {
+      wire.parkHandshake = true;
+      final cancellation = CancelToken();
+      final outcome = expectLater(
+        proxiedWebSocketConnector(wire.peerUri, cancellation: cancellation),
+        throwsA(
+          isA<ws.WebSocketException>().having(
+            (error) => error.message,
+            'message',
+            'WebSocket handshake cancelled.',
+          ),
+        ),
+      );
+      await wire.pendingUpgrade.future.timeout(const Duration(seconds: 3));
+      cancellation.cancel();
+      await outcome;
+      await wire.closedByClient.future.timeout(const Duration(seconds: 2));
     }),
   );
 
