@@ -21,6 +21,8 @@ class ReadWriteQueue {
   final Map<String, _Suppression> _suppressed = {};
   final _manualUnread = <String, Object>{};
   final Map<String, PendingUnreadReceipt> _receipts = {};
+  final _acknowledgedReads =
+      <String, ({String identity, int version, BigInt through})>{};
   int _epoch = 0;
 
   // Pending reads -----------------------------------------------------------
@@ -89,6 +91,46 @@ class ReadWriteQueue {
       Future.wait([
         for (final id in pendingIds) flush(id, (read) => send(id, read)),
       ]);
+
+  /// Source readAckLedger: only a versioned response to this receiver's
+  /// own read can suppress another POST within the same identity.
+  void rememberAcknowledgedRead(
+    String id,
+    String identity,
+    int seq,
+    int version,
+  ) {
+    if (seq <= 0 || version <= 0) return;
+    final prior = _acknowledgedReads[id];
+    if (prior != null &&
+        prior.identity == identity &&
+        prior.version > version) {
+      return;
+    }
+    _acknowledgedReads[id] = (
+      identity: identity,
+      version: version,
+      through: BigInt.from(seq),
+    );
+  }
+
+  BigInt? acknowledgedReadThrough(
+    String id,
+    String identity, {
+    required Map<String, dynamic>? accepted,
+  }) {
+    final ack = _acknowledgedReads[id];
+    if (ack == null || ack.identity != identity) return null;
+    final cursor = accepted?['maxReadSeq'],
+        version = accepted?['readStateVersion'];
+    if (cursor is int && version is int && version > ack.version) {
+      final through = BigInt.from(cursor);
+      if (through < ack.through) return through;
+    }
+    return ack.through;
+  }
+
+  void forgetAcknowledgedRead(String id) => _acknowledgedReads.remove(id);
 
   // Local read suppression --------------------------------------------------
 
@@ -161,6 +203,7 @@ class ReadWriteQueue {
     _suppressed.clear();
     _manualUnread.clear();
     _receipts.clear();
+    _acknowledgedReads.clear();
   }
 }
 
