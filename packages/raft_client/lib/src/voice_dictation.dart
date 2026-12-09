@@ -257,6 +257,7 @@ final class RaftDictationSession {
       final socket = await proxiedWebSocketConnector(
         grant.uri,
         connectTimeout: _handshakeLimit,
+        cancellation: _opening.cancelToken,
       );
       if (!_accepts()) {
         unawaited(_closeSocket(socket));
@@ -328,7 +329,6 @@ final class RaftDictationSession {
         uri.userInfo.isNotEmpty ||
         uri.hasFragment ||
         expiresAt == null ||
-        !expiresAt.isAfter(DateTime.now()) ||
         duration is! num ||
         !duration.isFinite ||
         duration <= 0 ||

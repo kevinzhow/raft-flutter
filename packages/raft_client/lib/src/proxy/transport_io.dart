@@ -54,12 +54,27 @@ Future<ws.WebSocket> proxiedWebSocketConnector(
   Map<String, String>? headers,
   SystemProxy? proxy,
   Duration? connectTimeout,
+  CancelToken? cancellation,
 }) async {
+  void checkCancellation() {
+    if (cancellation?.isCancelled == true) {
+      throw ws.WebSocketException('WebSocket handshake cancelled.');
+    }
+  }
+
+  checkCancellation();
   final service = proxy ?? SystemProxy.instance;
   await service.ready(
     uri.replace(scheme: uri.scheme == 'wss' ? 'https' : 'http'),
   );
+  checkCancellation();
   final client = service.createHttpClient();
+  var upgrading = true;
+  unawaited(
+    cancellation?.whenCancel.then((_) {
+      if (upgrading) client.close(force: true);
+    }),
+  );
   try {
     // ignore: raft_lints/avoid_unproxied_network_client -- The proxy hook itself: builds the Dio, its IOHttpClientAdapter and the socket.io WebSocket around SystemProxy.createHttpClient.
     final pending = io.WebSocket.connect(
@@ -71,6 +86,10 @@ Future<ws.WebSocket> proxiedWebSocketConnector(
     final socket = await (connectTimeout == null
         ? pending
         : pending.timeout(connectTimeout));
+    if (cancellation?.isCancelled == true) {
+      unawaited(socket.close().then<void>((_) {}, onError: (Object _) {}));
+      checkCancellation();
+    }
     // The socket owns its connection; the client only existed to dial it.
     unawaited(
       socket.done
@@ -78,12 +97,15 @@ Future<ws.WebSocket> proxiedWebSocketConnector(
           .whenComplete(() => client.close(force: true)),
     );
     return IOWebSocket.fromWebSocket(socket);
-  } on io.WebSocketException catch (error) {
+  } on io.WebSocketException {
     client.close(force: true);
-    throw ws.WebSocketException(error.message);
+    checkCancellation();
+    throw ws.WebSocketException('WebSocket handshake failed.');
   } catch (_) {
     client.close(force: true);
     rethrow;
+  } finally {
+    upgrading = false;
   }
 }
 
