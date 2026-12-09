@@ -169,6 +169,7 @@ void main() {
         }
         await f.flush(t);
         expect(timeline.hitTestable(), findsOneWidget);
+        expect(_reads(f), ['${companion ? seq + 1 : seq}']);
         f.adapter.calls.clear();
         RaftUserActivity.mark();
         final latest = companion ? seq + 2 : seq + 1;

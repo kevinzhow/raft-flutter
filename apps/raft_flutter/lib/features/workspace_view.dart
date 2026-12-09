@@ -1488,7 +1488,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
           onMessageTask: openMessageTaskSurface,
           onViewBilling: () => select('billing'),
           onOpenChannelSettings: channelSettings,
-          onChatRevealed: w.catchUpRevealedChat,
         );
         return ServerSetupGate(
           controller: w,
@@ -2868,7 +2867,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
                           onMessageTask: openMessageTaskSurface,
                           onViewBilling: () => select('billing'),
                           onOpenChannelSettings: channelSettings,
-                          onChatRevealed: w.catchUpRevealedChat,
                         ),
                 ),
         ),
