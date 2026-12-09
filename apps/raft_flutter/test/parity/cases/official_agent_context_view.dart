@@ -364,6 +364,9 @@ Widget _buildCase(ParityContext ctx) {
     formatShortDateTime: timeFmt.shortDateTime,
     onRetry: () {},
     onOpenComputer: isNewerFormat ? () {} : null,
+    // React's initial scrollToIndex runs on commit 1 with scrollMargin == 0 so
+    // center alignment clamps to scrollTop == 0 in >=1000px visual viewports.
+    autoScrollToTrigger: false,
   );
 
   if (isPhone) {

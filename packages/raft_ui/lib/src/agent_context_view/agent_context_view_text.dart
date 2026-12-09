@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' show Colors;
@@ -6,11 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
+import '../agent_info_list.dart';
 import '../avatar_content.dart';
 import '../design_primitives.dart';
 import '../icons.dart';
 import '../interaction.dart';
 import '../localization.dart';
+import '../panel_layout.dart';
 import '../raft/avatar.dart';
 import '../raft/button.dart';
 import '../raft/css_box.dart';
@@ -1268,35 +1271,20 @@ class _RaftAgentContextViewMarkdownState
           final fontSize = (style.fontSize ?? 14) * 0.875;
           final codeStyle = t
               .scale(RaftTypeScale.monoCode, mono: true, color: t.ui.foreground)
-              .copyWith(fontSize: fontSize, height: 1.3);
+              .copyWith(fontSize: fontSize, backgroundColor: t.ui.fillMuted);
+          // Match CSS inline `<code>` (no `/` break opportunity unless forced
+          // onto a new line): keep `/` glued with a word joiner while keeping
+          // plain `TextSpan` wrapping when a token exceeds a full line.
           final codeSpans = _buildLiteralSpans(
             context,
             code,
             codeStyle,
             cursor,
-            breakLongTokens: true,
+            breakLongTokens: false,
+            joinSlashes: true,
             recognizer: recognizer,
           );
-          out.add(
-            WidgetSpan(
-              alignment: PlaceholderAlignment.baseline,
-              baseline: TextBaseline.alphabetic,
-              child: Container(
-                // ds-allow: Web InlineCode appearance="message" `px-1 py-px`
-                padding: const EdgeInsets.symmetric(
-                  horizontal: RaftSpace.x1,
-                  vertical: 1,
-                ),
-                decoration: BoxDecoration(
-                  color: t.ui.fillMuted,
-                  borderRadius: BorderRadius.circular(RaftRadius.sticker),
-                ),
-                child: Text.rich(
-                  TextSpan(style: codeStyle, children: codeSpans),
-                ),
-              ),
-            ),
-          );
+          out.add(TextSpan(style: codeStyle, children: codeSpans));
         case AgentContextViewMarkdownLink(:final url, :final children):
           final linkColor = t.colors['foreground-link'] ?? t.ui.info;
           final linkStyle = style.copyWith(
@@ -1352,15 +1340,23 @@ class _RaftAgentContextViewMarkdownState
     return out;
   }
 
+  static String _joinSlashesShow(String text) =>
+      text.replaceAll('/', '/\u2060');
+
   List<InlineSpan> _buildLiteralSpans(
     BuildContext context,
     String literal,
     TextStyle style,
     _MatchCursor cursor, {
     required bool breakLongTokens,
+    bool joinSlashes = false,
     GestureRecognizer? recognizer,
   }) {
-    final show = breakLongTokens ? _insertSoftBreaks : _identityShow;
+    final show = breakLongTokens
+        ? _insertSoftBreaks
+        : joinSlashes
+        ? _joinSlashesShow
+        : _identityShow;
     final pattern = cursor.pattern;
     if (pattern == null) {
       return [
@@ -1413,3 +1409,120 @@ final class _MatchCursor {
 
 /// Transparent color helper avoiding raw Color literals.
 const Color agentContextViewTransparent = Colors.transparent;
+
+/// One term/details entry for [RaftAgentContextViewDescriptionList].
+class RaftAgentContextViewDescriptionItem {
+  const RaftAgentContextViewDescriptionItem({
+    required this.label,
+    required this.child,
+    this.measureText,
+    this.measureStyle,
+  });
+
+  final String label;
+  final Widget child;
+  final String? measureText;
+  final TextStyle? measureStyle;
+}
+
+/// Horizontal `DescriptionList` that implements `@botiverse/raft-ui`
+/// `labelsGoAbove` (`lib/label-value-fit.ts`): places terms beside values when
+/// `valueColumn >= 160` and every single-line value fits in `valueColumn`,
+/// otherwise stacks each term above its details (`data-stacked`, `mt-2`).
+class RaftAgentContextViewDescriptionList extends StatelessWidget {
+  const RaftAgentContextViewDescriptionList({super.key, required this.items});
+
+  final List<RaftAgentContextViewDescriptionItem> items;
+
+  static const double _minLabelColumn = 88;
+  static const double _maxLabelColumn = 160;
+  static const double _minValueColumn = 160;
+  static const double _columnGap = RaftSpace.x4;
+
+  bool _shouldStack(BuildContext context, double width) {
+    if (!width.isFinite || width <= 0) return false;
+    final termStyle = RaftInfoRow.termStyleOf(context);
+    final defaultValueStyle = RaftInfoRow.detailsStyleOf(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+
+    double measureOneLine(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    var labelColumn = _minLabelColumn;
+    for (final item in items) {
+      final natural = measureOneLine(item.label, termStyle);
+      labelColumn = math.max(labelColumn, math.min(natural, _maxLabelColumn));
+    }
+    final valueColumn = width - labelColumn - _columnGap;
+    if (valueColumn < _minValueColumn) return true;
+
+    for (final item in items) {
+      final text = item.measureText;
+      if (text == null || text.isEmpty) continue;
+      final natural = measureOneLine(
+        text,
+        item.measureStyle ?? defaultValueStyle,
+      );
+      if (natural - valueColumn > 0.5 && natural - width <= 0.5) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!_shouldStack(context, constraints.maxWidth)) {
+          return RaftInfoList(
+            children: [
+              for (final item in items)
+                RaftInfoRow(label: item.label, child: item.child),
+            ],
+          );
+        }
+        final termStyle = RaftInfoRow.termStyleOf(context);
+        final detailsStyle = RaftInfoRow.detailsStyleOf(context);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < items.length; i++)
+              Padding(
+                // Web `DescriptionList` grid has `gap-y-0.5` (2px) between
+                // every `<dt>`/`<dd>` track plus `mt-2` (8px) on every stacked
+                // item after the first -> 10px between items, 2px term->details.
+                padding: EdgeInsets.only(
+                  top: i == 0 ? 0 : RaftSpace.x2 + RaftSpace.half,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: RaftSpace.half,
+                  children: [
+                    Text(items[i].label, style: termStyle),
+                    DefaultTextStyle.merge(
+                      style: detailsStyle,
+                      child: items[i].child,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

@@ -620,7 +620,6 @@ class _RaftAgentContextViewToolbarState
             child: RaftInputGroup(
               fieldKey: const ValueKey('agent-context-view-search'),
               clearKey: const ValueKey('agent-context-view-search-clear'),
-              size: RaftInputGroupRecipeSize.md,
               controller: _controller,
               focusNode: _fieldFocus,
               leading: const RaftInputGroupAddon.icon(RaftGlyph.search),
@@ -735,6 +734,7 @@ class _RaftAgentContextViewToolbarState
                 value: widget.filter,
                 onChanged: widget.onFilter,
                 label: raftText(context, 'Show'),
+                visualHeight: t.desktop ? 34 : 32,
                 compact: !labelsFit,
                 items: [
                   for (final segment in segments)

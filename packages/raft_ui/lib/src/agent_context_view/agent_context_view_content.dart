@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 
-import '../agent_info_list.dart';
 import '../design_primitives.dart';
 import '../icons.dart';
 import '../localization.dart';
@@ -174,47 +173,66 @@ class RaftAgentContextViewFactsSection extends StatelessWidget {
       },
     );
 
+    final runtimeText = fmtRuntime(contextData.runtime);
+    final modelText = contextData.model ?? unknown;
+    final requestAtText = contextData.requestAt != null
+        ? fmtMedium(contextData.requestAt!)
+        : unknown;
+    final keptSinceText = retainedSince != null && retainedSince!.isNotEmpty
+        ? fmtCompact(retainedSince!)
+        : null;
+    final detailsStyle = RaftInfoRow.detailsStyleOf(context);
+
     return Padding(
       key: const ValueKey('agent-context-view-facts'),
       padding: EdgeInsets.symmetric(horizontal: inset, vertical: RaftSpace.x4),
-      child: RaftInfoList(
-        children: [
-          RaftInfoRow(
+      child: RaftAgentContextViewDescriptionList(
+        items: [
+          RaftAgentContextViewDescriptionItem(
             label: raftTextKeyed(
               context,
               'Runtime',
               'agentContextView.fact.runtime',
             ),
-            child: Text(fmtRuntime(contextData.runtime), style: monoStyle),
+            measureText: runtimeText,
+            measureStyle: monoStyle,
+            child: Text(runtimeText, style: monoStyle),
           ),
-          RaftInfoRow(
+          RaftAgentContextViewDescriptionItem(
             label: raftText(context, 'Model'),
-            child: Text(contextData.model ?? unknown, style: monoStyle),
+            measureText: modelText,
+            measureStyle: monoStyle,
+            child: Text(modelText, style: monoStyle),
           ),
-          RaftInfoRow(
+          RaftAgentContextViewDescriptionItem(
             label: raftText(context, 'Tokens'),
+            measureText: tokensLabel,
+            measureStyle: monoStyle,
             child: Text(tokensLabel, style: monoStyle),
           ),
-          RaftInfoRow(
+          RaftAgentContextViewDescriptionItem(
             label: raftText(context, 'Sent to the model'),
-            child: Text(
-              contextData.requestAt != null
-                  ? fmtMedium(contextData.requestAt!)
-                  : unknown,
-              style: monoStyle,
-            ),
+            measureText: requestAtText,
+            measureStyle: monoStyle,
+            child: Text(requestAtText, style: monoStyle),
           ),
-          RaftInfoRow(
+          RaftAgentContextViewDescriptionItem(
             label: raftText(context, 'Read from'),
+            measureText: readFromLabel,
+            measureStyle: monoStyle,
             child: Text(readFromLabel, style: monoStyle),
           ),
-          if (retainedSince != null && retainedSince!.isNotEmpty)
-            RaftInfoRow(
+          if (keptSinceText != null)
+            RaftAgentContextViewDescriptionItem(
               label: raftText(context, 'Contexts kept since'),
-              child: Text(fmtCompact(retainedSince!), style: monoStyle),
+              measureText: keptSinceText,
+              measureStyle: monoStyle,
+              child: Text(keptSinceText, style: monoStyle),
             ),
-          RaftInfoRow(
+          RaftAgentContextViewDescriptionItem(
             label: raftText(context, 'Contents'),
+            measureText: contentsSummary,
+            measureStyle: detailsStyle,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,34 +331,39 @@ class RaftAgentContextViewSectionHeader extends StatelessWidget {
                     ? Border.all(color: t.ui.foreground, width: RaftSpace.half)
                     : null,
               ),
-              child: Row(
-                children: [
-                  RaftIcon(
-                    open ? RaftGlyph.chevronDown : RaftGlyph.chevronRight,
-                    size: 16,
-                    color: t.ui.foreground,
-                  ),
-                  const SizedBox(width: RaftSpace.x2),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: t.scale(
-                        RaftTypeScale.callout,
-                        weight: FontWeight.w600,
-                        color: t.ui.foreground,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: RaftSpace.x6),
+                child: Row(
+                  children: [
+                    RaftIcon(
+                      open ? RaftGlyph.chevronDown : RaftGlyph.chevronRight,
+                      size: 16,
+                      color: t.ui.foreground,
+                    ),
+                    const SizedBox(width: RaftSpace.x2),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: t.scale(
+                          t.desktop
+                              ? RaftTypeScale.headline
+                              : RaftTypeScale.body,
+                          weight: FontWeight.w600,
+                          color: t.ui.foreground,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: RaftSpace.x2),
-                  Text(
-                    meta,
-                    style: t.scale(
-                      RaftTypeScale.monoMeta,
-                      mono: true,
-                      color: t.ui.foregroundMuted,
+                    const SizedBox(width: RaftSpace.x2),
+                    Text(
+                      meta,
+                      style: t.scale(
+                        RaftTypeScale.monoMeta,
+                        mono: true,
+                        color: t.ui.foregroundMuted,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
