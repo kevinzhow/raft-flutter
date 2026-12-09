@@ -489,6 +489,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     notifyListeners();
     return true;
   }
+
   /// Whether the session already owns this event's default-window refresh.
   /// Filtered and paged views still reconcile their own request shapes.
   bool _refreshes(RaftEvent event) {
@@ -1190,6 +1191,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
   bool _canHoldOmitted(Map<String, dynamic> row, {required bool unread}) {
     final thread = row['kind'] == 'thread';
+    // A followed thread uses its own attention, including under a muted parent.
     if (thread && row['isFollowing'] != true) return false;
     final id = thread ? row['parentChannelId'] : activityScopeId(row);
     if (id is! String || id.isEmpty) return false;
@@ -1205,7 +1207,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     } else if (!channel.joined ||
         channel.archived ||
         channel.json['deletedAt'] != null ||
-        channel.flag('activityMuted')) {
+        (!thread && channel.flag('activityMuted'))) {
       return false;
     }
     final capabilities = channel?.json['channelCapabilities'];

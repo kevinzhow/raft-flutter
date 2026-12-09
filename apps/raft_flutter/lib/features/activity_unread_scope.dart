@@ -43,7 +43,11 @@ class ActivityUnreadScope {
     final live = inbox?.liveUnreadOf(message);
     final listed = window.advance(
       message,
-      muted: (row) => isActivityMuted(row, workspace, authority),
+      // A followed thread's Activity advances independent of its parent's
+      // mute. Its displayed row still uses the parent's quiet styling.
+      muted: (row) =>
+          (row['kind'] != 'thread' || row['isFollowing'] != true) &&
+          isActivityMuted(row, workspace, authority),
       newestFirst: newestFirst,
       live: live,
     );
