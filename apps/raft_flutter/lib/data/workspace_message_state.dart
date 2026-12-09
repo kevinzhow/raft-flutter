@@ -35,6 +35,4 @@ class WorkspaceMessageState {
       hasMore = false;
   (MessageContextLoadError, (String?, String?))? contextFailure;
   final Map<String, Map<String, dynamic>> pageSummariesByChannel = {};
-  bool gapSyncing = false;
-  ({int generation, BigInt? through})? trailingGapSync;
 }
