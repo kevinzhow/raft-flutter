@@ -152,9 +152,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     )..bind(_workspace);
     if (!ownsSystemIntegration) {
       if (_isDesktop) _hookInput();
-      _appForeground = await isAppWindowActive(
-        platform: notifications.platform,
-      );
+      await _resolveInitialForeground();
       return;
     }
     tray.onHidden = () => _setAppForeground(false);
@@ -184,12 +182,8 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       receiveLink,
       onError: (_) {},
     );
-    if (_appForeground == null && _isDesktop) {
-      final active = await isAppWindowActive(platform: notifications.platform);
-      if (_closed) return;
-      // A lifecycle event received during the native read is newer evidence.
-      if (_appForeground == null) _setAppForeground(active);
-    }
+    await _resolveInitialForeground();
+    if (_closed) return;
     await notifications.initialize();
     for (final argument in initialArguments) {
       final uri = Uri.tryParse(argument);
@@ -1101,6 +1095,13 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     } else if (appForeground) {
       _workspace?.catchUpCompanionReadOnInput();
     }
+  }
+
+  Future<void> _resolveInitialForeground() async {
+    if (!_isDesktop || _appForeground != null) return;
+    final active = await isAppWindowActive(platform: notifications.platform);
+    // A lifecycle event received during the native read is newer evidence.
+    if (!_closed && _appForeground == null) _setAppForeground(active);
   }
 
   void _setAppForeground(bool active) {
