@@ -236,14 +236,20 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
       final code = SecondFactorFailure.of(error).code;
       setState(() {
         signInAgain = code == 'session_family_required';
-        browserFailure.raise(
-          raftText(context, switch (code) {
-            'not_enabled' || 'passkey_not_found' => "Passkey verification isn't available here. Use another way, or open Raft in a browser that has your passkey.",
-            'session_family_required' => "This sign-in can't be verified. Sign in again, then try once more.",
-            _ => 'Could not complete verification in the browser. Try again.',
-          }),
-          whileTrue: accepts,
-        );
+        browserFailure.raise(switch (code) {
+          'not_enabled' || 'passkey_not_found' => raftText(
+            context,
+            "Passkey verification isn't available here. Use another way, or open Raft in a browser that has your passkey.",
+          ),
+          'session_family_required' => raftText(
+            context,
+            "This sign-in can't be verified. Sign in again, then try once more.",
+          ),
+          _ => raftText(
+            context,
+            'Could not complete verification in the browser. Try again.',
+          ),
+        }, whileTrue: accepts);
       });
     } finally {
       if (mounted) setState(() => browser = null);
