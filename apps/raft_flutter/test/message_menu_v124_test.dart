@@ -301,6 +301,106 @@ void main() {
     });
   }
 
+  testWidgets('thread parent and reply quotes go to the mounted thread draft', (
+    t,
+  ) async {
+    final (w, a) = await channel(t);
+    const parentId = 'ca010203-0000-4000-8000-000000000001';
+    const replyId = 'b0010203-0000-4000-8000-000000000002';
+    const threadChannel = 'thread-c1';
+    final parent = {
+      ...message(parentId, 1, 'c1'),
+      'content': 'Parent source',
+      'senderId': 'alice',
+      'senderName': 'Alice',
+    };
+    a.routes['GET /messages/context/$parentId'] = (_) => {
+      'messages': [parent],
+    };
+    a.routes['GET /messages/channel/$threadChannel'] = (_) => {
+      'messages': [
+        {...message(replyId, 2, threadChannel), 'content': 'Thread reply'},
+      ],
+    };
+    Future<void> openResolvedThread() async {
+      await t.runAsync(
+        () => w.openThreadIdentity(
+          parentChannelId: 'c1',
+          parentMessageId: parentId,
+          initialThreadChannelId: threadChannel,
+          navigate: false,
+        ),
+      );
+    }
+
+    await openResolvedThread();
+    expect(w.threadIdentity?.parentMessageId, parentId);
+    expect(w.threadChannelId, threadChannel);
+    await mount(
+      t,
+      RaftConversationSurface(
+        role: RaftConversationSurfaceRole.threadTimeline,
+        child: RaftChatView(controller: w, thread: true),
+      ),
+    );
+
+    try {
+      await openMenu(t, 'Parent source');
+      expect(menuIds(t), contains('quote'));
+      await openResolvedThread();
+      await t.pumpAndSettle();
+      await pick(t, 'quote');
+      expect(w.drafts['thread:$parentId'] ?? '', isEmpty);
+      expect(find.byType(RaftComposerQuoteChip), findsNothing);
+
+      await openMenu(t, 'Parent source');
+      await pick(t, 'quote');
+      await openMenu(t, 'Thread reply');
+      expect(menuIds(t), contains('quote'));
+      await pick(t, 'quote');
+
+      expect(
+        t
+            .widgetList<RaftComposerQuoteChip>(
+              find.byType(RaftComposerQuoteChip),
+            )
+            .map((chip) => (chip.author, chip.excerpt)),
+        [('Alice', 'Parent source'), ('Bob', 'Thread reply')],
+      );
+      const quoted =
+          '> Parent source\n> msg=ca010203\n\n'
+          '> Thread reply\n> msg=b0010203';
+      expect(w.drafts['thread:$parentId'], quoted);
+      expect(w.drafts['c1'], isNull);
+      expect(w.drafts[threadChannel], isNull);
+
+      final sent = <(String, String)>[];
+      a.routes['POST /v2/messages'] = (request) {
+        final body = request.data as Map;
+        sent.add((body['channelId'] as String, body['content'] as String));
+        return {
+          'message': {
+            ...message('posted', 3, threadChannel),
+            'content': body['content'],
+          },
+        };
+      };
+      await t.enterText(find.byType(EditableText).last, 'Follow-up');
+      await t.pump();
+      await submitDraft(t);
+      expect(sent, [(threadChannel, '$quoted\n\nFollow-up')]);
+      expect(w.drafts['c1'], isNull);
+    } finally {
+      final contextMenu = find.byType(RaftMessageContextMenu);
+      if (contextMenu.evaluate().isNotEmpty) {
+        Navigator.of(t.element(contextMenu)).pop();
+        await t.pumpAndSettle();
+      }
+      await t.pumpWidget(const SizedBox());
+      await t.pump();
+    }
+  });
+
   testWidgets(
     'a channel row whose thread is followed marks that thread unread',
     (t) async {

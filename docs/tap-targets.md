@@ -202,6 +202,7 @@ same way (including "inert").
 | Chat main, touch | Tap on the row body | Nothing (SelectionArea owns the tap) | Opens the thread (`handleMobileTap`) | GAP (see below) |
 | Thread panel (chat route) | Avatar, `@mention` | Profile panel | `openProfile(..., "thread")` | OK (matrix) |
 | Thread panel | Reply actions, badge, inline card | Absent | `hideThreadActions` | SAME |
+| Resolved ordinary thread panel | Quote a reply or the displayed parent | Inserts an authoring chip into the thread draft and focuses its reply field | `quoteSelectedText` | `message_menu_v124_test` |
 | Activity channel / DM preview, desktop 1280 and foldable 816 | Inline thread card, replies badge, toolbar reply | `?thread=` written, nothing shown | Thread in column 4 | FIXED |
 | Activity channel / DM preview | Avatar, `@mention` | `?profile=` written, nothing shown | Profile in column 4 | FIXED |
 | Activity channel / DM preview | `#channel`, task chip, `#N`, reaction, attachment | As Chat main | same | OK (matrix) |
