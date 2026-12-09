@@ -459,8 +459,8 @@
           "sourceBindings": [
             {
               "file": "packages/raft_ui/lib/src/combobox_panel.dart",
-              "bytes": 28420,
-              "sha256": "eef06479aadad12931d916a58b8a4bd6cca7ec66dd6470770ad2ce605ad427dd"
+              "bytes": 29303,
+              "sha256": "71ee9bc3ac20bd8a6b9204337eec10b87c08d26f8ecb855134e0ac9b73e199e6"
             }
           ],
           "reason": "Public option/item data model; it does not extend Widget/State/RenderObject and is not a canonical rendering component. This source record grants no style exemption or visual acceptance."

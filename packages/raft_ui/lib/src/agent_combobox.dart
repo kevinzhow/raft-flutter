@@ -24,6 +24,9 @@ class RaftAgentCombobox extends StatefulWidget {
     this.customLabel,
     this.placeholder,
     this.invalid = false,
+    this.showInvalidBorder = true,
+    this.autoHighlight = false,
+    this.footer,
     this.enabled = true,
     this.semanticLabel,
     this.emptyLabel = 'No results',
@@ -44,7 +47,10 @@ class RaftAgentCombobox extends StatefulWidget {
   final ValueChanged<String>? onCustom;
   final String Function(String typed)? customLabel;
   final String? placeholder, semanticLabel;
-  final bool invalid, enabled;
+  final bool invalid, showInvalidBorder, autoHighlight, enabled;
+
+  /// Pinned below the scrollable list inside the popup (e.g. "Refresh list").
+  final Widget? footer;
 
   @override
   State<RaftAgentCombobox> createState() => _RaftAgentComboboxState();
@@ -64,9 +70,9 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
   bool open = false;
   double width = 0;
 
-  /// What the field shows while closed: the chosen row's name, else the value.
+  /// What the field shows while closed: the chosen row's name (including a
+  /// listed empty-string default like "Default"), else the raw value.
   String get selectedLabel {
-    if (widget.value.isEmpty) return '';
     for (final item in widget.items) {
       if (item.id == widget.value) return item.label;
     }
@@ -152,6 +158,7 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
                 anchorKey: anchorKey,
                 movement: Scrollable.maybeOf(context)?.position,
                 gap: 4,
+                snapToDevicePixels: true,
                 child: SizedBox(
                   width: width,
                   child: TapRegion(
@@ -169,6 +176,9 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
                             emptyLabel: widget.emptyLabel,
                             controller: panel,
                             currentId: widget.value,
+                            highlightFirst: widget.autoHighlight,
+                            footer: widget.footer,
+                            snapToDevicePixels: true,
                             enabled: widget.enabled,
                             items: widget.items,
                             onSelected: (id) {
@@ -213,7 +223,8 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
                 placeholder: open && label.isNotEmpty
                     ? label
                     : widget.placeholder,
-                invalid: widget.invalid,
+                invalid: widget.invalid && widget.showInvalidBorder,
+                focusRingFollowsInputModality: true,
                 enabled: widget.enabled,
                 onTap: openList,
                 onKeyEvent: keys,
@@ -231,9 +242,9 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
                       : null,
                   child: RaftIcon(
                     RaftGlyph.chevronDown,
-                    size: 14,
-                    strokeWidth: 1.5,
-                    color: t.muted,
+                    size: 18,
+                    strokeWidth: 2,
+                    color: t.colors['foreground-hint'] ?? t.muted,
                   ),
                 ),
               ),

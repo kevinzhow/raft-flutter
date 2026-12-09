@@ -25,6 +25,8 @@ String runtimeSourceStatusText(
     'no_models' => 'This Computer reported no available options.',
     'unsupported' => 'This Computer cannot list the options for this runtime.',
     'machine_offline' => 'This Computer is offline.',
+    'not_signed_in' => 'This runtime is not signed in on this Computer.',
+    'runtime_outdated' => "This runtime's command-line tool on this Computer is too old to list the options. Update it there.",
     _ => 'The options could not be loaded.',
   });
   return status == 'fallback'

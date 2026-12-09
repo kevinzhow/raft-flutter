@@ -41,7 +41,7 @@ import 'text_scaling.dart' show RaftScaled;
 class RaftField extends StatelessWidget {
   const RaftField({
     super.key,
-    required this.label,
+    this.label,
     required this.child,
     this.required = false,
     this.optional = false,
@@ -59,7 +59,7 @@ class RaftField extends StatelessWidget {
     this.hintBuilder,
   });
 
-  final String label;
+  final String? label;
   final Widget child;
   final bool required, optional;
   final String optionalLabel;
@@ -130,19 +130,21 @@ class RaftField extends StatelessWidget {
     );
     final base = DefaultTextStyle.of(context).style;
     final labelStyle = f.label.text(rt, base: base);
-    final labelText = Text.rich(
-      style: labelStyle,
-      raftLabelSpan(
-        context,
-        text: label,
-        style: labelStyle,
-        recipe: l,
-        tokens: rt,
-        required: required,
-        optional: optional,
-        optionalLabel: optionalLabel,
-      ),
-    );
+    final labelText = label == null
+        ? null
+        : Text.rich(
+            style: labelStyle,
+            raftLabelSpan(
+              context,
+              text: label!,
+              style: labelStyle,
+              recipe: l,
+              tokens: rt,
+              required: required,
+              optional: optional,
+              optionalLabel: optionalLabel,
+            ),
+          );
     final message = error ?? hint;
     final messageText = message == null
         ? null
@@ -193,8 +195,12 @@ class RaftField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: f.root.rowGap ?? 0,
       children: [
-        if (labelAccessory == null && labelAction == null)
-          labelText
+        if (labelText == null && labelAccessory == null && labelAction == null)
+          // Web StableField still mounts an empty `<FieldLabel>{undefined}</FieldLabel>`
+          // inside `flex-col gap-1.5`, preserving one `rowGap` above an option card.
+          const SizedBox.shrink()
+        else if (labelAccessory == null && labelAction == null)
+          labelText!
         else if ((reserveMessage || stableLabelAccessory) &&
             labelAccessory != null)
           // StableField: the accessory sits at the end of the label row without making the row taller than its
@@ -202,7 +208,7 @@ class RaftField extends StatelessWidget {
           Row(
             spacing: _tw * 2,
             children: [
-              Expanded(child: labelText),
+              Expanded(child: labelText ?? const SizedBox.shrink()),
               SizedBox(
                 height:
                     (_tw * 8 -
@@ -233,7 +239,7 @@ class RaftField extends StatelessWidget {
                 child: Row(
                   spacing: _tw,
                   children: [
-                    Flexible(child: labelText),
+                    if (labelText != null) Flexible(child: labelText),
                     ?labelAccessory,
                   ],
                 ),
