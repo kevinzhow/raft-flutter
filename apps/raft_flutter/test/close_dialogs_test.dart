@@ -954,6 +954,7 @@ void registerCloseDialogTests(TestPart part) {
     'runtime-sign-in-dialog',
     'runtime-pi-sign-in-dialog',
     'runtime-sign-out-dialog',
+    'account-device-approval',
     'runtime-install-dialog',
     'runtime-limit-reset-dialog',
     'runtime-provider-connect-dialog',

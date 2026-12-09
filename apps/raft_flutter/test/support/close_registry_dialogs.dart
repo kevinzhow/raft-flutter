@@ -424,6 +424,18 @@ const dialogSurfaces = <CloseSurface>[
     fix: 'account_signed_in_devices_test.dart covers Cancel and Escape while the scrim stays open',
   ),
   CloseSurface(
+    'account-device-approval',
+    kind: SurfaceKind.dialog,
+    webOutside: WebOutside.stays,
+    web: 'DeviceLoginPage.tsx is a standalone page, with no outside-press dismissal',
+    phone: {_x, _esc, _sys},
+    fold: {_x, _esc, _sys},
+    desktop: {_x, _esc, _sys},
+    files: ['lib/features/device_login_approval_dialog.dart'],
+    status: 'ok',
+    fix: 'The signed-in Account form uses the existing second-factor dialog dismissal behavior',
+  ),
+  CloseSurface(
     'sos-dialog',
     kind: SurfaceKind.dialog,
     webOutside: WebOutside.stays,

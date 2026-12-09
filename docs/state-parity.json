@@ -442,6 +442,50 @@
       ]
     },
     {
+      "id": "auth.device-login-approval",
+      "title": "Approve a device login from Account",
+      "webEntry": "packages/web/src/pages/DeviceLoginPage.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/device_login_approval_dialog.dart",
+      "states": [
+        {
+          "state": "empty",
+          "variant": "ready to enter a code",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "The native entry is a dialog in the signed-in Account page; Web uses a standalone page. Paired visual acceptance is pending."
+        },
+        {
+          "state": "loading",
+          "variant": "checking the typed code",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "The native dialog keeps the input and shows Checking…. Web shows the same progress copy on its page. Paired visual acceptance is pending."
+        },
+        {
+          "state": "error",
+          "variant": "a refused or expired code",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "The native dialog retains the refusal and allows the person to enter a different code. Paired visual acceptance is pending."
+        },
+        {
+          "state": "partial",
+          "variant": "reviewing a scoped grant or the second-factor prompt",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "A grant requires an explicit choice and a separate Approve press. Native uses the shared verification dialog and does not host the browser loopback route. Paired visual acceptance is pending."
+        }
+      ]
+    },
+    {
       "id": "auth.identity-setup",
       "title": "Account identity (profile) setup",
       "webEntry": "packages/web/src/components/auth/AccountIdentitySetupPage.tsx",
@@ -11125,6 +11169,60 @@
         "familyRefs": ["list_row"],
         "owner": "Account Settings",
         "reason": "Composes the names, server titles, Agent counts and reconnect help using the shared list rows."
+      },
+      "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#function:showDeviceLoginApproval": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "Account sign-in",
+        "reason": "Composes existing controls for the signed-in device code approval flow."
+      },
+      "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#class:DeviceLoginApprovalDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "banner", "button", "radio_group"],
+        "owner": "Account sign-in",
+        "reason": "Composes existing controls for the signed-in device code approval flow."
+      },
+      "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#class:_DeviceLoginApprovalDialogState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "banner", "button", "radio_group"],
+        "owner": "Account sign-in",
+        "reason": "Composes existing controls for the signed-in device code approval flow."
+      },
+      "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#method:DeviceLoginApprovalDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "Account sign-in",
+        "reason": "Composes existing controls for the signed-in device code approval flow."
+      },
+      "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#method:_DeviceLoginApprovalDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "banner", "button", "radio_group"],
+        "owner": "Account sign-in",
+        "reason": "Composes existing controls for the signed-in device code approval flow."
+      },
+      "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#method:_DeviceLoginApprovalDialogState.reviewDetails": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "banner", "radio_group"],
+        "owner": "Account sign-in",
+        "reason": "Composes existing controls for the signed-in device code approval flow."
+      },
+      "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#method:_DeviceLoginApprovalDialogState.grantChoices": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "radio_group"],
+        "owner": "Account sign-in",
+        "reason": "Composes existing controls for the signed-in device code approval flow."
+      },
+      "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#method:_DeviceLoginApprovalDialogState.verify": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "Account sign-in",
+        "reason": "Composes existing controls for the signed-in device code approval flow."
+      },
+      "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.showApproveDeviceLogin": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button"],
+        "owner": "Account sign-in",
+        "reason": "Composes existing controls for the signed-in device code approval flow."
       },
       "apps/raft_flutter/lib/features/account_signed_in_devices.dart#class:AccountSignedInDevices": {
         "role": "entry_composition",
@@ -63240,6 +63338,17 @@
         "declarationRefs": ["apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#function:showAccountDeviceSignOut"],
         "mountStatus": "source_reviewed",
         "reason": "Opened by the Account devices section for a selected device, all other devices or remaining approved connections."
+      },
+      "surface:apps/raft_flutter/lib/features/device_login_approval_dialog.dart#function:showDeviceLoginApproval": {
+        "owner": "Account sign-in",
+        "kind": "surface_factory",
+        "lifecycleScreenId": "auth.device-login-approval",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#function:showDeviceLoginApproval",
+          "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.showApproveDeviceLogin"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "The signed-in Account footer opens code review through the existing form presenter."
       },
       "surface:apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.reauthenticate": {
         "owner": "Account Settings",
