@@ -27,6 +27,7 @@ import 'add_members_dialog.dart';
 import 'agent_migration_start_dialog.dart';
 import 'agent_profile_rules.dart' show canViewAgentPrivateSurfaces;
 import 'app_setup.dart';
+import 'external_invite_action_card.dart';
 import 'integrations_views.dart'
     show integrationScopeCopy, integrationVisibleScopes;
 import 'managed_agent_launcher.dart';
@@ -235,6 +236,12 @@ class _MessageActionCardState extends State<MessageActionCard> {
     if (type == 'channel:create' && !w.can('createChannels')) {
       return 'You do not have permission to create channels.';
     }
+    if (type == 'channel:invite_external' && !w.can('federateChannels')) {
+      return raftText(
+        context,
+        'Only a Server owner or admin can invite people outside the server.',
+      );
+    }
     if (type == 'channel:add_member') {
       final target = w.channels
           .where((c) => c.id == action['channel'])
@@ -386,8 +393,9 @@ class _MessageActionCardState extends State<MessageActionCard> {
   Future<void> mark(
     Map<String, dynamic> result,
     String authority,
-    dynamic version,
-  ) async {
+    dynamic version, {
+    bool reportFailure = true,
+  }) async {
     // A created resource is retained even if synchronizing the card fails.
     try {
       await apply('mark-executed', {
@@ -395,7 +403,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
         'expectedConfirmationVersion': version,
       }, authority);
     } catch (_) {
-      if (current(authority)) {
+      if (reportFailure && current(authority)) {
         setState(
           () => raiseError(
             'The resource was created, but the action card could not be updated.',
@@ -1814,7 +1822,125 @@ class _MessageActionCardState extends State<MessageActionCard> {
 
   bool _sentCreateCard = false;
 
+  Widget? _externalInviteActions(BuildContext context) {
+    if (blocked != null || widget.exportMode || actionCardExpired(metadata)) {
+      return null;
+    }
+    if (metadata['state'] == 'reconfirm_required') {
+      return RaftButton(
+        label: raftText(context, 'Reconfirm'),
+        uiVariant: RaftButtonVariant.outline,
+        onPressed: busy ? null : confirm,
+      );
+    }
+    final addresses = action['addresses'];
+    if (addresses is! int || addresses < 0 || metadata['state'] != 'prepared') {
+      return null;
+    }
+    return Wrap(
+      spacing: RaftSpace.x2,
+      runSpacing: RaftSpace.x2,
+      children: [
+        RaftButton(
+          label: raftText(
+            context,
+            addresses == 0 ? 'Connect servers' : 'Invite people',
+          ),
+          uiVariant: RaftButtonVariant.outline,
+          onPressed: busy ? null : () => _runExternalInviteCard(decline: false),
+        ),
+        RaftButton(
+          label: raftText(context, 'Decline'),
+          uiVariant: RaftButtonVariant.outline,
+          onPressed: busy ? null : () => _runExternalInviteCard(decline: true),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _runExternalInviteCard({required bool decline}) async {
+    if (busy ||
+        blocked != null ||
+        metadata['state'] != 'prepared' ||
+        actionCardExpired(metadata)) {
+      return;
+    }
+    final channelId = cardString(action['channel']);
+    final addresses = action['addresses'];
+    if (channelId == null || addresses is! int || addresses < 0) return;
+    final authority = workspaceAuthority(w);
+    final message = widget.message;
+    final version = metadata['confirmationVersion'];
+    openingAuthority = authority;
+    openingVersion = version;
+    Future<void>? markRequest;
+    bool canAct() =>
+        current(authority) &&
+        widget.message.id == message.id &&
+        metadata['state'] == 'prepared' &&
+        metadata['confirmationVersion'] == version &&
+        !actionCardExpired(metadata);
+    setState(() {
+      busy = true;
+      errorNotice.clear();
+    });
+    try {
+      if (decline) {
+        await apply('close', null, authority);
+      } else {
+        await openExternalInviteActionCard(
+          context: context,
+          workspace: w,
+          messageId: message.id,
+          channelId: channelId,
+          addressCount: addresses,
+          canAct: canAct,
+          onRoute: (route) => ownedDialog = route,
+          onHandled: () {
+            if (markRequest != null || !canAct()) return;
+            markRequest = mark(
+              {
+                'kind': 'external-invites',
+                'channelId': channelId,
+                'addresses': addresses,
+              },
+              authority,
+              version,
+              reportFailure: false,
+            );
+          },
+        );
+        await markRequest;
+      }
+    } catch (error) {
+      if (error is RaftApiException &&
+          error.status == 409 &&
+          error.details['errorCode'] == 'ALREADY_EXECUTED' &&
+          error.details['metadata'] is Map) {
+        _acceptActionResponse(w, message, authority, {
+          'messageId': message.id,
+          'metadata': error.details['metadata'],
+        });
+      } else if (canAct()) {
+        setState(
+          () => raiseError(
+            userErrorText(error, fallback: 'Failed to execute action'),
+            authority,
+          ),
+        );
+      }
+    } finally {
+      ownedDialog = null;
+      openingAuthority = null;
+      openingVersion = null;
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Widget? _specTrailing(BuildContext context) {
+    if (type == 'channel:invite_external') {
+      return _externalInviteActions(context);
+    }
     if (metadata['state'] != 'executed') return _mcpPicker();
     final outcome = cardObject(metadata['seatOutcome']);
     if (!_sentCreateCard &&

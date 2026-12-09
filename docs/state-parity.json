@@ -1566,6 +1566,28 @@
             "components.conversation.action.mobile.*"
           ],
           "status": "covered"
+        },
+        {
+          "state": "error",
+          "variant": "external invite card closes before the addresses are read",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "The click-time address endpoint returns a generic unavailable notice. No paired Web 1.45 visual case is registered."
+        },
+        {
+          "state": "empty",
+          "variant": "external invite card requests connecting servers and no owned servers are eligible",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "The connection dialog shows an empty-state sentence and Cancel. No paired Web 1.45 visual case is registered."
         }
       ]
     },
@@ -52983,6 +53005,18 @@
         "owner": "channel member connection",
         "reason": "Opens the shared server connection dialog from the public invite form."
       },
+      "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#function:showActionServerConnectDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "external invite action card",
+        "reason": "Opens the shared server connection dialog for an authorized card."
+      },
+      "apps/raft_flutter/lib/features/message_action_card.dart#method:_MessageActionCardState._externalInviteActions": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "external invite action card",
+        "reason": "Composes the invite, connect and decline controls in the card frame."
+      },
       "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#method:_JointConnectDialogState._buildDialog": {
         "role": "entry_composition",
         "familyRefs": ["dialog", "button", "checkbox", "banner"],
@@ -63501,6 +63535,16 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "The public external-invite footer opens this connection form above the email draft."
+      },
+      "factory:apps/raft_flutter/lib/features/channel_joint_section_actions.dart#function:showActionServerConnectDialog": {
+        "owner": "external invite action card",
+        "kind": "surface_factory",
+        "lifecycleScreenId": "channel.connect-your-servers",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#function:showActionServerConnectDialog"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "An authorized card opens this form directly when no email addresses were supplied."
       },
       "factory:apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#function:showExternalInviteDialog": {
         "owner": "WP-EXT",

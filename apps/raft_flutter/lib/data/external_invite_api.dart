@@ -7,6 +7,10 @@ List<ExternalJson> externalRows(Object? value) => value is List
     : const [];
 String externalString(Object? value) => value is String ? value : '';
 
+bool externalConnectionSucceeded(ExternalJson result) =>
+    externalRows(result['servers'])
+        .any((row) => const {'connected', 'connecting'}.contains(row['state']));
+
 typedef ExternalInviteRequest = Future<dynamic> Function(
   String method,
   String path, {
@@ -29,6 +33,17 @@ class ExternalInviteApi {
       '/external-invites/${Uri.encodeComponent(token)}';
   String _approval(String id) =>
       '/server-connect-requests/${Uri.encodeComponent(id)}';
+
+  Future<List<String>> actionAddresses(String id) async {
+    final data = await _send(
+      'GET',
+      '/actions/${Uri.encodeComponent(id)}/external-invite-addresses',
+    );
+    return switch (data['emails']) {
+      final List emails => emails.whereType<String>().toList(),
+      _ => const [],
+    };
+  }
 
   Future<ExternalJson> previewLink(String token) =>
       _send('GET', '${_invite(token)}/preview');

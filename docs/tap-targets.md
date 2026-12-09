@@ -198,6 +198,7 @@ same way (including "inert").
 | Chat main | Plan / archived / joint-locked banner links | Billing page / channel settings | same | FIXED where the host passed nothing (task discussion: `() {}`); hidden now |
 | Channel members | Add member as a guest | Opens Connect your servers and its new server step | same | Back from the new server step returns to the connection choices. A completed connection closes the dialog. |
 | External invite dialog | Connect your servers in a public channel | Opens the connection dialog with the privacy consequence or permission notice | same | Back returns to the email draft and restores focus to the link. Successful connection closes both dialogs. |
+| External invite action card | Invite people, Connect servers or Decline | Opens the appropriate dialog or declines the card in place | same | Closing a dialog returns to the card. The card is marked handled after a successful invite or connection. |
 | Chat main, touch | Tap on the row body | Nothing (SelectionArea owns the tap) | Opens the thread (`handleMobileTap`) | GAP (see below) |
 | Thread panel (chat route) | Avatar, `@mention` | Profile panel | `openProfile(..., "thread")` | OK (matrix) |
 | Thread panel | Reply actions, badge, inline card | Absent | `hideThreadActions` | SAME |
