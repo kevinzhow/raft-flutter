@@ -535,7 +535,12 @@ void main() {
       'channel',
       {'externalFreezeAt': '2026-01-01T00:00:00Z'},
     ),
-    ('joint-locked channel', 'owner', 'joint', {'jointBillingLocked': true}),
+    (
+      'frozen joint channel',
+      'owner',
+      'joint',
+      {'externalFreezeAt': '2026-01-01T00:00:00Z'},
+    ),
     ('unjoined channel', 'owner', 'channel', {'joined': false}),
   ]) {
     testWidgets(
