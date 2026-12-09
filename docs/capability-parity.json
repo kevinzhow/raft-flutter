@@ -6642,6 +6642,126 @@
   },
   {
    "kind": "endpoint",
+   "id": "POST /servers/:id/computer-pairings",
+   "area": "agents-computers-runtimes",
+   "capability": "Prepare a one-use Add Computer command",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/server/src/routes/computerPairings.ts computerPairingCreateHandler | packages/web/src/features/computer/useComputerPairing.ts",
+   "gate": "Existing device-login surface, full sign-in and permission to add Computers. The coordinator checks the selected Computer install channel.",
+   "flutterEntry": "AddComputerDialog / ComputerPairing",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/computer_pairing.dart",
+     "needle": "Uri.encodeComponent(serverId)"
+    }
+   ],
+   "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
+   "impact": "",
+   "size": "L"
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /computer-pairings/status",
+   "area": "agents-computers-runtimes",
+   "capability": "Read the linked computer and its approval ticket",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/server/src/routes/computerPairings.ts post(\"/status\" | packages/web/src/features/computer/useComputerPairing.ts",
+   "gate": "Existing device-login surface, full sign-in and permission to add Computers. The coordinator checks the selected Computer install channel.",
+   "flutterEntry": "AddComputerDialog / ComputerPairing",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/computer_pairing.dart",
+     "needle": "$_path/status"
+    }
+   ],
+   "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
+   "impact": "",
+   "size": "L"
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /computer-pairings/renew",
+   "area": "agents-computers-runtimes",
+   "capability": "Renew a pairing while its Add Computer window is visible",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/server/src/routes/computerPairings.ts post(\"/renew\" | packages/web/src/features/computer/useComputerPairing.ts",
+   "gate": "Existing device-login surface, full sign-in and permission to add Computers. The coordinator checks the selected Computer install channel.",
+   "flutterEntry": "AddComputerDialog / ComputerPairing",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/computer_pairing.dart",
+     "needle": "$_path/renew"
+    }
+   ],
+   "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
+   "impact": "",
+   "size": "L"
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /computer-pairings/cancel",
+   "area": "agents-computers-runtimes",
+   "capability": "Cancel a pairing when its window closes or changes server",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/server/src/routes/computerPairings.ts post(\"/cancel\" | packages/web/src/features/computer/useComputerPairing.ts",
+   "gate": "Existing device-login surface, full sign-in and permission to add Computers. The coordinator checks the selected Computer install channel.",
+   "flutterEntry": "AddComputerDialog / ComputerPairing",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/computer_pairing.dart",
+     "needle": "$_path/cancel"
+    }
+   ],
+   "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
+   "impact": "",
+   "size": "L"
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /computer-pairings/approve",
+   "area": "agents-computers-runtimes",
+   "capability": "Explicitly approve or deny the linked Computer after review",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/server/src/routes/computerPairings.ts post(\"/approve\" | packages/web/src/features/computer/useComputerPairing.ts",
+   "gate": "Existing device-login surface, full sign-in and permission to add Computers. The coordinator checks the selected Computer install channel.",
+   "flutterEntry": "AddComputerDialog / ComputerPairing",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/computer_pairing.dart",
+     "needle": "$_path/approve"
+    }
+   ],
+   "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
+   "impact": "",
+   "size": "L"
+  },
+  {
+   "kind": "ui",
+   "id": "ui:computers.window-pairing",
+   "area": "agents-computers-runtimes",
+   "capability": "Open Computer approval directly from the window that issued the setup command",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/web/src/features/computer/useComputerPairing.ts | packages/web/src/features/computer/AddComputerCodeReview.tsx",
+   "gate": "Existing device-login surface, full sign-in and permission to add Computers. The coordinator checks the selected Computer install channel.",
+   "flutterEntry": "AddComputerDialog / ComputerPairing",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/computer_pairing.dart",
+     "needle": "computer_pairing:requested"
+    }
+   ],
+   "justification": "The eligible macOS/Linux one-paste Add Computer command carries the pairing. App fixtures and pinned server tests verify the protocol; installed Computer acceptance is open.",
+   "impact": "",
+   "size": "L"
+  },
+  {
+   "kind": "endpoint",
    "id": "POST /servers/:id/machines",
    "area": "agents-computers-runtimes",
    "capability": "Register a new computer (Add computer wizard: pick type, copy install/setup commands, wait for connection, name it)",

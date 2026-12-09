@@ -3,6 +3,8 @@
 /// pinned (the installer rejects the two together).
 const computerCdnBase = 'https://cdn.raft.build/computer';
 const stagingComputerChannel = 'alpha';
+final _computerPairingId = RegExp(r'^[A-Za-z0-9_-]{43}$');
+bool isComputerPairingId(String value) => _computerPairingId.hasMatch(value);
 
 /// COMPUTER_INSTALL_DOCS_URL: the "Install guide" link.
 const computerInstallDocsUrl =
@@ -154,6 +156,7 @@ class ComputerCommands {
     bool windows = false,
     String? machineId,
     String? version,
+    String? pairingId,
   }) {
     final s = slug.trim().replaceFirst(RegExp(r'^/+'), '');
     if (s.isEmpty) return null;
@@ -172,6 +175,13 @@ class ComputerCommands {
     final setupArgs =
         '${commandServerUrl != null ? ' --server-url $commandServerUrl' : ''}'
         '${machineId != null ? ' --machine $machineId' : ''}';
+    final pair =
+        machineId == null &&
+            _versionPin(version) == null &&
+            pairingId != null &&
+            isComputerPairingId(pairingId)
+        ? ' --pair=$pairingId'
+        : '';
     final staging = deployment == 'staging';
     String unixInstall() => computerInstallShellCommand(deployment, version);
     String windowsInstall() =>
@@ -217,7 +227,7 @@ class ComputerCommands {
       installAndSetup: windows
           ? null
           : computerInstallShellCommand(deployment, version, [
-              '--setup /$s$setupArgs',
+              '--setup /$s$setupArgs$pair',
             ]),
       status: 'raft-computer status',
       doctor: 'raft-computer doctor',

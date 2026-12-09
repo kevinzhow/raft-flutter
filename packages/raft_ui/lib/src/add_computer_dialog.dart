@@ -32,11 +32,24 @@ class RaftAddComputerDialog extends StatefulWidget {
     required this.done,
     this.connected,
     this.detectedRuntimes,
+    this.setupNotice,
+    this.setupOutcome,
+    this.setupReview,
+    this.setupReviewTitle,
+    this.setupReviewBusy = false,
   });
 
   /// Web `machine.detail.detectedRuntimes` row on the connected step (the
   /// runtime chips of the connected Computer); null or empty hides it.
   final Widget? detectedRuntimes;
+
+  /// A setup warning above the next command, or the pending linked request
+  /// that takes the command's place while the computer is being reviewed.
+  final Widget? setupNotice;
+  final Widget? setupOutcome;
+  final Widget? setupReview;
+  final String? setupReviewTitle;
+  final bool setupReviewBusy;
 
   /// (install, setup) for macOS/Linux or Windows; null without a slug.
   final (String, String)? Function(bool windows) commandsFor;
@@ -185,12 +198,19 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
     final t = RaftTokens.of(context);
     final sheet = RaftFormFrame.sheetOf(context);
     final framed = RaftFormFrame.framedOf(context);
-    final title = connectedStep ? 'Computer connected' : 'Connect computer';
+    final review = widget.setupReview;
+    final title = connectedStep
+        ? 'Computer connected'
+        : review == null
+        ? 'Connect computer'
+        : widget.setupReviewTitle ?? 'Connect computer';
     // Escape and the system back gesture leave through the same path as the
     // X: `cancel` releases an unconnected registration, `done` names the
     // connected Computer.
     void leave() {
-      if (!saving) unawaited(canFinish ? done() : cancel());
+      if (!saving && !widget.setupReviewBusy) {
+        unawaited(canFinish ? done() : cancel());
+      }
     }
 
     final commitButton = connectedStep
@@ -214,10 +234,10 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
       // Card `max-w-lg p-6`.
       maxWidth: 512,
       onClose: leave,
-      sheetCommit: commitButton,
+      sheetCommit: review == null ? commitButton : null,
       child: connectedStep
           ? _connectedStep(t, sheet: sheet, commitButton: commitButton)
-          : _waitingStep(t, sheet: sheet, commitButton: commitButton),
+          : review ?? _waitingStep(t, sheet: sheet, commitButton: commitButton),
     );
 
     return RaftDismissScope(
@@ -264,6 +284,10 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ..._errorBanner(),
+        if (widget.setupNotice case final notice?) ...[
+          notice,
+          const SizedBox(height: 12),
+        ],
         // `machine.add.ownComputerHint`: any machine of the person's own, a
         // cloud server too.
         Text(
@@ -288,6 +312,10 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
             platform == 'windows',
           ),
         ),
+        if (widget.setupOutcome case final outcome?) ...[
+          const SizedBox(height: 12),
+          outcome,
+        ],
         const SizedBox(height: 16),
         RaftBanner(
           status: RaftBannerRecipeStatus.info,

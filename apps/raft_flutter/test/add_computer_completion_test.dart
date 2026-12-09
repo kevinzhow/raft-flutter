@@ -16,6 +16,10 @@ Future<void> _settle(WidgetTester t) async {
   await t.pump(const Duration(milliseconds: 400));
 }
 
+bool _showsCommand(WidgetTester t, String part) => t
+    .widgetList<RaftCopyableCode>(find.byType(RaftCopyableCode))
+    .any((code) => code.command.contains(part));
+
 class _Client extends RaftClient {
   _Client()
     : super(
@@ -26,6 +30,78 @@ class _Client extends RaftClient {
     selectServer('s');
   }
   final stream = StreamController<RaftEvent>.broadcast(sync: true);
+  static final pairId = '-${'A' * 42}';
+  static final replacementId = 'B' * 43;
+  final pairingCalls = <(String, dynamic)>[];
+  bool pairingEnabled = false,
+      pairingUnavailable = false,
+      requestPaired = false;
+  int pairingCreates = 0;
+  Completer<void>? holdPairCreation;
+
+  @override
+  bool get signedIn => pairingEnabled || super.signedIn;
+
+  @override
+  Future<dynamic> requestForAccount(
+    String method,
+    String path, {
+    dynamic data,
+    bool waitOut429 = true,
+  }) async {
+    expect(method, 'POST');
+    expect(waitOut429, isFalse);
+    pairingCalls.add((path, data));
+    switch (path) {
+      case '/servers/s/computer-pairings':
+        if (pairingUnavailable) {
+          throw RaftApiException.response(
+            'Installer has no pairing support.',
+            status: 409,
+            body: {'code': 'computer_pairing_unavailable'},
+          );
+        }
+        pairingCreates++;
+        await holdPairCreation?.future;
+        return {
+          'pairingId': pairingCreates == 1 ? pairId : replacementId,
+          'pairingRef': 'pair-ref-$pairingCreates',
+          'serverId': 's',
+          'expiresAt': '2099-01-01T00:00:00Z',
+        };
+      case '/computer-pairings/status':
+        return {
+          'pairingRef': data['pairingId'] == pairId
+              ? 'pair-ref-1'
+              : 'pair-ref-2',
+          'serverId': 's',
+          'state': requestPaired && data['pairingId'] == pairId
+              ? 'requested'
+              : 'waiting',
+          if (requestPaired && data['pairingId'] == pairId)
+            'request': {
+              'userCode': 'ABCD-1234',
+              'approvalTicket': 'server-ticket',
+              'requestedAt': '2026-12-10T00:00:00Z',
+              'clientName': 'raft-computer',
+              'requester': {'ip': '192.0.2.1'},
+              'grant': {
+                'kind': 'computer_attach',
+                'machineName': 'workstation',
+                'hostname': 'workstation.local',
+                'os': 'Linux x64',
+              },
+            },
+        };
+      case '/computer-pairings/approve':
+        return {'ok': true, 'action': 'approved'};
+      case '/computer-pairings/cancel':
+      case '/computer-pairings/renew':
+        return {'ok': true};
+    }
+    throw StateError('Unexpected pairing request: $path');
+  }
+
   @override
   Stream<RaftEvent> get events => stream.stream;
 }
@@ -127,6 +203,133 @@ class _Fixture {
 }
 
 void main() {
+  testWidgets('the one-paste command opens the linked Add Computer approval', (
+    t,
+  ) async {
+    final f = _Fixture();
+    f.c.pairingEnabled = true;
+    await f.open(t, width: 390);
+    expect(f.c.pairingCalls, isNotEmpty);
+    expect(f.c.pairingCalls.first.$1, '/servers/s/computer-pairings');
+    expect(f.c.pairingCalls.first.$2, {'channel': 'main'});
+    final command = '--pair=${_Client.pairId}';
+    expect(_showsCommand(t, command), isTrue);
+
+    f.c.requestPaired = true;
+    f.c.stream.add(
+      const RaftEvent('computer_pairing:requested', {
+        'pairingRef': 'some-other-window',
+      }),
+    );
+    await _settle(t);
+    const review = ValueKey('add-computer-pairing-review');
+    expect(find.byKey(review), findsNothing);
+
+    f.c.stream.add(
+      const RaftEvent('computer_pairing:requested', {
+        'pairingRef': 'pair-ref-1',
+      }),
+    );
+    await _settle(t);
+    expect(find.byKey(review), findsOneWidget);
+    expect(find.text('workstation · workstation.local'), findsOneWidget);
+    expect(find.text('ABCD-1234'), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    expect(_showsCommand(t, command), isFalse);
+    expect(
+      f.c.pairingCalls.where((call) => call.$1.endsWith('/approve')),
+      isEmpty,
+    );
+
+    final approvalButton = find.byKey(
+      const ValueKey('add-computer-pairing-approve'),
+    );
+    await t.ensureVisible(approvalButton);
+    await t.tap(approvalButton);
+    await _settle(t);
+    final approval = f.c.pairingCalls.singleWhere(
+      (call) => call.$1.endsWith('/approve'),
+    );
+    expect(approval.$1, '/computer-pairings/approve');
+    expect(approval.$2, {
+      'pairingId': _Client.pairId,
+      'approve': true,
+      'approvalTicket': 'server-ticket',
+    });
+    expect(find.byKey(review), findsNothing);
+    expect(_showsCommand(t, command), isFalse);
+  });
+
+  testWidgets(
+    'conflict ends the old review and close cancels its replacement',
+    (t) async {
+      final f = _Fixture();
+      f.c.pairingEnabled = true;
+      await f.open(t);
+      const review = ValueKey('add-computer-pairing-review');
+      expect(find.byKey(review), findsNothing);
+      f.c.requestPaired = true;
+      await t.pump(const Duration(seconds: 10));
+      await _settle(t);
+      expect(find.byKey(review), findsOneWidget);
+
+      f.c.stream.add(
+        const RaftEvent('computer_pairing:voided', {
+          'pairingRef': 'pair-ref-1',
+          'reason': 'conflict',
+        }),
+      );
+      await _settle(t);
+      expect(find.byKey(review), findsNothing);
+      expect(
+        find.textContaining('This command was used more than once'),
+        findsOneWidget,
+      );
+      expect(_showsCommand(t, '--pair=${_Client.replacementId}'), isTrue);
+      expect(_showsCommand(t, '--pair=${_Client.pairId}'), isFalse);
+
+      await t.tap(find.widgetWithText(RaftButton, 'Cancel'));
+      await _settle(t);
+      final canceled = f.c.pairingCalls.singleWhere(
+        (call) => call.$1.endsWith('/cancel'),
+      );
+      expect(canceled.$1, '/computer-pairings/cancel');
+      expect(canceled.$2, {'pairingId': _Client.replacementId});
+      expect(
+        f.c.pairingCalls.where((call) => call.$1.endsWith('/approve')),
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets('unsupported pairing leaves the existing command', (t) async {
+    final f = _Fixture();
+    f.c.pairingEnabled = true;
+    f.c.pairingUnavailable = true;
+    await f.open(t);
+    expect(f.c.pairingCalls, hasLength(1));
+    expect(_showsCommand(t, 'sh -s -- --setup /fixture'), isTrue);
+    expect(_showsCommand(t, '--pair='), isFalse);
+  });
+
+  testWidgets('a create that finishes after close is canceled by its owner', (
+    t,
+  ) async {
+    final f = _Fixture();
+    f.c.pairingEnabled = true;
+    f.c.holdPairCreation = Completer<void>();
+    await f.open(t);
+    await t.tap(find.widgetWithText(RaftButton, 'Cancel'));
+    await _settle(t);
+    f.c.holdPairCreation!.complete();
+    await _settle(t);
+    expect(f.c.pairingCalls.map((call) => call.$1), [
+      '/servers/s/computer-pairings',
+      '/computer-pairings/cancel',
+    ]);
+    expect(f.c.pairingCalls.last.$2, {'pairingId': _Client.pairId});
+  });
+
   testWidgets('late computer details replace loading and prefill the name', (
     t,
   ) async {

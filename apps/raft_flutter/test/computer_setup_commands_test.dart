@@ -2,6 +2,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/computer_setup_commands.dart';
 
 void main() {
+  test('pairing is one shell token and only rides the unpinned one-paste installer', () {
+    final id = '-${'Z' * 42}';
+    ComputerCommands build({
+      String? raw,
+      String? version,
+      bool windows = false,
+      String deployment = 'production',
+    }) => ComputerCommands.build(
+      slug: 'work',
+      serverUrl: 'https://api.raft.build',
+      deployment: deployment,
+      windows: windows,
+      version: version,
+      pairingId: raw ?? id,
+    )!;
+    final paired = build();
+    expect(paired.installAndSetup, endsWith(' --setup /work --pair=$id'));
+    expect(paired.setup, 'raft-computer setup /work');
+    expect(paired.install, isNot(contains('--pair')));
+    expect(build(windows: true).installAndSetup, isNull);
+    expect(build(deployment: 'staging').installAndSetup, isNull);
+    expect(build(version: '1.25.7').installAndSetup, isNot(contains('--pair')));
+    expect(
+      build(raw: 'A;unexpected-argument').installAndSetup,
+      isNot(contains('--pair')),
+    );
+  });
+
   test('production preserves default Computer and custom server targeting', () {
     final production = ComputerSetupCommands.build(
       slug: '/work',
