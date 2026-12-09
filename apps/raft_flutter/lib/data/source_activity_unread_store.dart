@@ -1192,7 +1192,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   bool _canHoldOmitted(Map<String, dynamic> row, {required bool unread}) {
     final thread = row['kind'] == 'thread';
     // A followed thread uses its own attention, including under a muted parent.
-    if (thread && row['isFollowing'] != true) return false;
+    // The Unread endpoint omits isFollowing on its followed topic and task rows.
+    if (thread && row['isFollowing'] == false) return false;
     final id = thread ? row['parentChannelId'] : activityScopeId(row);
     if (id is! String || id.isEmpty) return false;
     final channel = [

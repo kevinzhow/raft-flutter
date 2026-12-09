@@ -230,20 +230,35 @@ void main() {
     }
   });
 
-  for (final parentMuted in [false, true]) {
+  for (final (kind, parentMuted, listedOnly) in [
+    for (final kind in ['thread', 'task'])
+      for (final parentMuted in [false, true]) (kind, parentMuted, false),
+    ('thread', true, true),
+  ]) {
     testWidgets(
-      'Unread revives a followed topic with parent mute $parentMuted',
+      listedOnly
+          ? 'Unread advances a listed thread whose muted parent serves no follow flag'
+          : 'Unread revives a $kind with no follow flag and parent mute $parentMuted',
       (t) async {
         final f = _fixture();
         SourceActivityUnreadStore.clock = t.binding.clock.now;
         addTearDown(() => SourceActivityUnreadStore.clock = DateTime.now);
         final initial = {
-          ...activityRow('thread'),
+          ...(activityRow('thread')..remove('isFollowing')),
+          'kind': kind,
           'threadChannelId': _target,
           'parentChannelId': _other,
           'parentChannelName': 'Topic parent',
           'parentChannelType': 'channel',
           'latestActivityPreview': 'Read this topic',
+          if (kind == 'task') ...{
+            'parentMessageId': null,
+            'parentMessagePreview': 'Task title',
+            'taskId': 'task-1',
+            'taskNumber': 1,
+            'taskTitle': 'Task title',
+            'taskStatus': 'todo',
+          },
         };
         final requests = <String?>[];
         var served = [initial];
@@ -268,14 +283,20 @@ void main() {
           uri: Uri.parse('/s/alpha/activity'),
           preferences: {'raft.activity.filter.a': 'unread'},
         );
-        void expectTopic(String preview, int unread) {
+        Map<String, dynamic> expectTopic(String preview, int unread) {
           final text = shown(preview).hitTestable();
           expect(text, findsOneWidget);
           final card = find.ancestor(
             of: text,
             matching: find.byType(ActivityCardRow),
           );
-          expect(t.widget<ActivityCardRow>(card).row['unreadCount'], unread);
+          final row = t.widget<ActivityCardRow>(card).row;
+          expect(row['unreadCount'], unread);
+          expect(row.containsKey('isFollowing'), isFalse);
+          if (kind == 'task') {
+            expect(row['conversationKind'], 'task');
+            expect(row['parentMessageId'], '');
+          }
           expect(
             find.descendant(
               of: card,
@@ -283,12 +304,43 @@ void main() {
             ),
             parentMuted ? findsOneWidget : findsNothing,
           );
+          return row;
+        }
+
+        void reply(String seq, String preview) {
+          final result = {
+            ..._message(seq, preview),
+            'conversationContext': {
+              'channelType': kind,
+              'parentChannelId': _other,
+              'parentChannelType': 'channel',
+              if (kind == 'thread') 'parentMessageId': 'parent',
+            },
+          };
+          if (kind == 'task') {
+            f.client.event('message:new', result);
+          } else {
+            f.client.event('thread:updated', {
+              'threadChannelId': _target,
+              'parentMessageId': 'parent',
+              'replyCount': int.parse(seq) - 2,
+              'lastReplyAt': '2026-10-10T01:00:02Z',
+              'latestReply': result,
+            });
+          }
         }
 
         try {
           f.client.event('rooms:joined', null);
           await f.flush(t);
           expectTopic('Read this topic', 2);
+
+          if (listedOnly) {
+            reply('6', 'Reply to the listed topic');
+            await f.flush(t);
+            expectTopic('Reply to the listed topic', 3);
+            return;
+          }
 
           served = [];
           f.client.event('read_state:updated', {
@@ -298,25 +350,14 @@ void main() {
             'readStateVersion': 2,
           });
           await f.flush(t);
-          expectTopic('Read this topic', 0);
-
-          void reply(String seq, String preview) {
-            f.client.event('thread:updated', {
-              'threadChannelId': _target,
-              'parentMessageId': 'parent',
-              'replyCount': int.parse(seq) - 2,
-              'lastReplyAt': '2026-10-10T01:00:02Z',
-              'latestReply': {
-                ..._message(seq, preview),
-                'conversationContext': {
-                  'channelType': 'thread',
-                  'parentChannelId': _other,
-                  'parentMessageId': 'parent',
-                  'parentChannelType': 'channel',
-                },
-              },
-            });
-          }
+          final retained = expectTopic('Read this topic', 0);
+          expect(
+            f.workspace(t).activityUnread.canReviveUnreadRow({
+              ...retained,
+              'isFollowing': false,
+            }),
+            isFalse,
+          );
 
           requests.clear();
           reply('6', 'First new topic reply');

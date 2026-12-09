@@ -46,7 +46,7 @@ class ActivityUnreadScope {
       // A followed thread's Activity advances independent of its parent's
       // mute. Its displayed row still uses the parent's quiet styling.
       muted: (row) =>
-          (row['kind'] != 'thread' || row['isFollowing'] != true) &&
+          (row['kind'] != 'thread' || row['isFollowing'] == false) &&
           isActivityMuted(row, workspace, authority),
       newestFirst: newestFirst,
       live: live,
