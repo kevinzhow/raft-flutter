@@ -8,6 +8,7 @@ import '../data/external_invite_api.dart';
 import '../data/external_invite_review.dart';
 import '../data/workspace_controller.dart';
 import 'external_invite_channel_dialog.dart';
+import 'icu_message.dart';
 import 'management_support.dart';
 import 'limit_notice.dart';
 import 'workspace_web_billing.dart';
@@ -161,38 +162,6 @@ class ChannelExternalInvites extends ChangeNotifier {
         channelSlots: _slotsLeft,
       );
       if (!context.mounted || result == null || !_live(epoch)) return;
-      final sent = externalRows(result['sent']).length;
-      final added = (result['added'] as List?)?.length ?? 0;
-      if (sent > 0) {
-        showRaftToast(
-          context,
-          raftFormat(
-            context,
-            sent == 1 ? 'Sent {count} invite' : 'Sent {count} invites',
-            {'count': sent},
-          ),
-          tone: RaftToastRecipeTone.success,
-        );
-      }
-      if (added > 0) {
-        showRaftToast(
-          context,
-          raftFormat(
-            context,
-            added == 1
-                ? 'Added {count} member to the channel'
-                : 'Added {count} members to the channel',
-            {'count': added},
-          ),
-          tone: RaftToastRecipeTone.success,
-        );
-      }
-      if (result['serversFailed'] == true) {
-        showRaftToast(
-          context,
-          "The invites were sent, but your servers weren't connected. Try connecting them again.",
-        );
-      }
       showExternalConnectionOutcomes(context, result, _workspace.servers);
       unawaited(_load());
     } finally {
@@ -385,22 +354,138 @@ void showExternalConnectionOutcomes(
   ExternalJson result,
   List<RaftRecord> servers,
 ) {
-  for (final row in externalRows(result['servers'])) {
-    final id = row['serverId'];
-    final name =
-        servers.where((server) => server.id == id).firstOrNull?.name ?? '';
-    final status = row['state'];
-    final copy = switch (status) {
-      'connected' => 'Connected {server}',
-      'connecting' => 'Connecting {target}',
-      _ => "{server} wasn't connected",
-    };
-    showRaftToast(
+  final sent = externalRows(result['sent']).length;
+  final added = switch (result['added']) {
+    final List rows => rows.length,
+    _ => 0,
+  };
+  final outcomes = externalRows(result['servers']);
+  final connected = outcomes.where((row) => row['state'] == 'connected').length;
+  final connecting = outcomes
+      .where((row) => row['state'] == 'connecting')
+      .length;
+  final serversFailed = result['serversFailed'] == true;
+  final summary = [
+    if (sent > 0)
+      raftFormat(
+        context,
+        sent == 1 ? 'Sent {count} invite' : 'Sent {count} invites',
+        {'count': sent},
+      ),
+    if (added > 0)
+      raftFormat(
+        context,
+        added == 1
+            ? 'Added {count} member to the channel'
+            : 'Added {count} members to the channel',
+        {'count': added},
+      ),
+    if (connected > 0)
+      icuText(
+        context,
+        '{count, plural, one {Connected # server} other {Connected # servers}}',
+        {'count': connected},
+      ),
+    if (connecting > 0)
+      icuText(
+        context,
+        '{count, plural, one {Connecting # server. This takes a few minutes.} other {Connecting # servers. This takes a few minutes.}}',
+        {'count': connecting},
+      ),
+    if (serversFailed)
+      raftText(
+        context,
+        "The invites were sent, but your servers weren't connected. Try connecting them again.",
+      ),
+  ];
+  final names = externalObject(result['serverNames']);
+  final refusals = [
+    if (!serversFailed)
+      for (final row in outcomes)
+        if (row['state'] == 'refused')
+          _externalConnectionRefusal(context, row, names, servers),
+  ];
+  if (summary.isEmpty && refusals.isEmpty) return;
+  final firstRefusal = refusals.firstOrNull;
+  final title = summary.firstOrNull ?? firstRefusal!.title;
+  final longReceipt =
+      refusals.length > 1 ||
+      (firstRefusal != null && firstRefusal.reason.length > 140);
+  final lines = [
+    ...summary.skip(1),
+    if (firstRefusal != null && summary.isNotEmpty) firstRefusal.title,
+    if (firstRefusal != null && !longReceipt) firstRefusal.reason,
+  ];
+  final navigator = longReceipt
+      ? Navigator.maybeOf(context, rootNavigator: true)
+      : null;
+  // Flutter's toast host displays one toast at a time. Keep both counts
+  // together and put long refusal lists in a scrollable Details dialog.
+  showRaftToast(
+    context,
+    title,
+    description: lines.isEmpty ? null : lines.join('\n'),
+    tone: serversFailed || refusals.isNotEmpty
+        ? RaftToastRecipeTone.error
+        : RaftToastRecipeTone.success,
+    actionLabel: navigator == null ? null : 'Details',
+    onAction: navigator == null
+        ? null
+        : () {
+            if (!navigator.mounted) return;
+            final context = navigator.context;
+            unawaited(
+              RaftConfirmDialog.show(
+                context,
+                RaftConfirmDialog(
+                  title: raftText(context, 'Details'),
+                  confirmLabel: raftText(context, 'Done'),
+                  showCancel: false,
+                  content: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final line in summary) Text(line),
+                      for (final refusal in refusals)
+                        Padding(
+                          padding: const EdgeInsets.only(top: RaftSpace.x2),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(refusal.title),
+                              Text(refusal.reason),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+  );
+}
+
+({String title, String reason}) _externalConnectionRefusal(
+  BuildContext context,
+  ExternalJson row,
+  ExternalJson names,
+  List<RaftRecord> servers,
+) {
+  final id = externalString(row['serverId']);
+  final name =
+      names[id] ??
+      servers.where((server) => server.id == id).firstOrNull?.name ??
+      id;
+  final status = row['status'];
+  return (
+    title: raftFormat(context, "{server} wasn't connected", {'server': name}),
+    reason: externalChannelFailure(
       context,
-      raftFormat(context, copy, {'server': name, 'target': name}),
-      tone: status == 'refused'
-          ? RaftToastRecipeTone.error
-          : RaftToastRecipeTone.success,
-    );
-  }
+      RaftApiException.response(
+        externalString(row['error']),
+        status: status is int ? status : null,
+        body: row,
+      ),
+    ),
+  );
 }
