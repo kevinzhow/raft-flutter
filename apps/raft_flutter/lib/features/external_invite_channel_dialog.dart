@@ -1,59 +1,45 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/external_invite_api.dart';
+import '../data/external_invite_review.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'external_invite_page_frame.dart';
+import 'icu_message.dart';
 import 'management_support.dart' show pageIdentity;
 import 'workspace_web_billing.dart';
 
 Future<ExternalJson?> showExternalInviteDialog(
   BuildContext context,
   WorkspaceController workspace,
-  RaftChannel channel,
-) => showRaftForm<ExternalJson>(
+  RaftChannel channel, {
+  ValueListenable<int?>? channelSlots,
+}) => showRaftForm<ExternalJson>(
   context,
   dismissible: false,
   dragDismissible: false,
   guardUnsaved: false,
-  builder: (_) => ExternalInviteForm._(workspace, channel),
+  builder: (_) => ExternalInviteForm._(workspace, channel, channelSlots),
 );
 
 String externalChannelFailure(BuildContext context, Object error) {
   if (error is RaftUserError) return raftText(context, userErrorText(error));
-  final copy = switch (externalErrorCode(error)) {
-    'daily_cap' => 'This server has sent as many external invites as it can today. Try again tomorrow.',
-    'free_external_limit' => 'On the Free plan, a server can share one channel with people outside it. Upgrade to Pro to invite people to more.',
-    'channel_full' => 'This channel is full. Withdraw an open invite or remove a guest to make room.',
-    'external_members_keep_private' => 'This channel has guests, guest servers or pending invites, so it has to stay private.',
-    'channel_membership_required' => 'Join this channel first. Inviting people outside the server makes it private, and only its members can do that.',
-    'make_private_required' =>
-      'Make the channel private before you invite people outside the server.',
-    'channel_archived' => 'This channel is archived.',
-    'channel_not_invitable' => 'People outside the server can be invited only to regular channels and external channels this server hosts.',
-    'forbidden' => 'Only server admins can invite people outside the server.',
-    'connecting' =>
-      "A server is being connected to this channel. Try again once it's done.",
-    'invite_not_pending' =>
-      'This invite was already accepted, withdrawn or has expired.',
-    'invalid_input' => 'Enter between 1 and {max} email addresses.',
-    'not_found' => "This channel can't take external invites right now.",
-    _ => switch (externalErrorStatus(error)) {
-      429 => 'This server has sent as many external invites as it can today. Try again tomorrow.',
-      404 => "This channel can't take external invites right now.",
-      403 => 'Only server admins can invite people outside the server.',
-      _ => 'Something went wrong. Try again.',
-    },
-  };
-  return raftFormat(context, copy, {'max': 20});
+  return raftRefusalSentence(error) ??
+      raftText(
+        context,
+        externalErrorStatus(error) == 429
+            ? 'Too many attempts. Wait a minute and try again.'
+            : 'Something went wrong. Try again.',
+      );
 }
 
 class ExternalInviteForm extends StatefulWidget {
-  const ExternalInviteForm._(this.workspace, this.channel)
+  const ExternalInviteForm._(this.workspace, this.channel, this.channelSlots)
     : createChannel = null,
       onCreateFailure = null,
       channelName = null,
@@ -74,10 +60,12 @@ class ExternalInviteForm extends StatefulWidget {
     required this.onBackToDetails,
     required this.onCompleted,
     required this.onBusyChanged,
-  }) : channel = null;
+  }) : channel = null,
+       channelSlots = null;
 
   final WorkspaceController workspace;
   final RaftChannel? channel;
+  final ValueListenable<int?>? channelSlots;
   final Future<RaftChannel> Function()? createChannel;
   final String? Function(Object)? onCreateFailure;
   final String? channelName;
@@ -100,7 +88,7 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
   final _selectedServers = <String>{};
   List<ExternalJson> _servers = const [];
   bool _busy = false;
-  ExternalJson? _preview;
+  ExternalInviteReview? _preview;
   final _serverSearch = TextEditingController();
   RaftUnsavedGuardState? _guard;
   Object? _error;
@@ -115,17 +103,21 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
   void initState() {
     super.initState();
     _scope = pageIdentity(widget.workspace);
+    widget.channelSlots?.addListener(_slotsChanged);
     _guard = RaftUnsavedGuard.maybeOf(context)?..watch(_draftChanged);
     unawaited(_readServers());
   }
 
   @override
   void dispose() {
+    widget.channelSlots?.removeListener(_slotsChanged);
     _guard?.unwatch(_draftChanged);
     _emails.dispose();
     _serverSearch.dispose();
     super.dispose();
   }
+
+  void _slotsChanged() => setState(() {});
 
   bool _draftChanged() =>
       !_busy &&
@@ -188,15 +180,20 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
       final preview = entries.isEmpty
           ? <String, dynamic>{}
           : await _api.previewEmails(_channel?.id, entries);
-      if (mounted) setState(() => _preview = preview);
+      if (!mounted) return;
+      _checkScope();
+      setState(
+        () => _preview = ExternalInviteReview(
+          preview,
+          widget.workspace.client.user?.string('email'),
+        ),
+      );
     });
   }
 
-  List<String> _addresses(String key) =>
-      (_preview?[key] as List?)?.whereType<String>().toList() ?? const [];
-
   Future<void> _send() => _perform(() async {
-    final addresses = [..._addresses('valid'), ..._addresses('alreadyMembers')];
+    final preview = _preview!;
+    final addresses = preview.recipients;
     if (_channel == null) {
       try {
         _channel = await widget.createChannel!();
@@ -220,6 +217,7 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
             channelId,
             addresses,
             makePrivate: _makePrivate,
+            connectInviteMemberEmails: preview.memberEmails,
           );
     _checkScope();
     if (_selectedServers.isNotEmpty) {
@@ -250,6 +248,7 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
         _checkScope();
       }
     }
+    _checkScope();
     _complete(result);
   });
 
@@ -269,17 +268,27 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
     String tr(String copy) => raftText(context, copy);
     String fmt(String copy, Map<String, Object> values) =>
         raftFormat(context, copy, values);
-    final review = _preview != null;
+    final preview = _preview;
+    final review = preview != null;
     final count = _entries.length;
-    final inviteCount = _addresses('valid').length;
-    final slots = _preview?['slotsLeft'] as int?;
-    final overSlots =
-        slots != null && inviteCount + _selectedServers.length > slots;
-    final hasActions =
-        inviteCount +
-            _addresses('alreadyMembers').length +
-            _selectedServers.length >
-        0;
+    final inviteCount = preview?.outsiderEmails.length ?? 0;
+    final recipients = preview?.recipients ?? const <String>[];
+    final notSent = preview?.notSent ?? const [];
+    final taking = inviteCount + _selectedServers.length;
+    final slots = preview?.slotsLeft;
+    final typedSlots = count == 0 || _scope != pageIdentity(widget.workspace)
+        ? null
+        : widget.channelSlots?.value;
+    final joint = _channel?.type == 'joint';
+    final typedHint = _slotsHint(
+      context,
+      typedSlots != null && typedSlots <= 20 ? typedSlots : null,
+      count + _selectedServers.length,
+      joint: joint,
+    );
+    final reviewHint = _slotsHint(context, slots, taking, joint: joint);
+    final overSlots = slots != null && taking > slots;
+    final hasActions = recipients.isNotEmpty || _selectedServers.isNotEmpty;
     final enabled =
         !_busy &&
         (review
@@ -288,14 +297,6 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
     final error = _error;
     final newChannelFlow = widget.createChannel != null;
     final creating = newChannelFlow && _channel == null;
-    const statuses = {
-      'valid': 'Will be invited',
-      'alreadyPending': 'Already invited · no new invite',
-      'alreadyMembers': "Already in {server} · added directly",
-      'alreadyInChannel': 'Already in this channel · no invite',
-      'duplicates': 'Listed more than once · one invite',
-      'invalid': 'Not a valid email · no invite',
-    };
     final card = RaftDialog.card(
       key: ValueKey(
         !newChannelFlow
@@ -363,7 +364,7 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_makePrivate)
+          if (_makePrivate && (!review || taking > 0))
             RaftAuthNote(
               tr(
                 'Inviting people from outside makes this channel private. Only its members will see it.',
@@ -401,6 +402,8 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
                 },
               ),
             ),
+            if (typedHint != null)
+              Semantics(liveRegion: true, child: RaftAuthNote(typedHint)),
             if (_servers.isNotEmpty) ...[
               RaftAuthNote(tr('Connect your servers')),
               RaftTextInput(
@@ -436,28 +439,25 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
             if (creating && widget.members != null)
               IgnorePointer(ignoring: _busy, child: widget.members),
           ] else ...[
-            if (inviteCount > 0)
+            if (recipients.isNotEmpty || notSent.isNotEmpty)
               RaftAuthNote(
                 fmt(
                   'The invite link works for {days} days. People can join as a guest, or connect their server to bring in their agents and teammates.',
                   {'days': 14},
                 ),
               ),
-            for (final row in statuses.entries)
-              for (final address in _addresses(row.key))
-                _ExternalReviewRow(
-                  address,
-                  fmt(row.value, {'server': _serverName}),
-                ),
-            for (final row in externalRows(_preview?['guestsElsewhere']))
-              _ExternalReviewRow(
-                externalString(row['email']),
-                row['channelName'] is String
-                    ? fmt("Guest in {channel} · can't be invited", {
-                        'channel': '#${row['channelName']}',
-                      })
-                    : tr("Guest in another channel · can't be invited"),
+            if (recipients.isNotEmpty) ...[
+              Semantics(
+                header: true,
+                child: RaftAuthNote(tr('Invited by email')),
               ),
+              for (final email in recipients) _ExternalReviewRow(email),
+            ],
+            if (notSent.isNotEmpty) ...[
+              Semantics(header: true, child: RaftAuthNote(tr('Not sent'))),
+              for (final row in notSent)
+                _ExternalReviewRow(row.email, tr(row.reason)),
+            ],
             for (final row in _servers)
               if (_selectedServers.contains(row['id']))
                 RaftAuthNote(
@@ -465,12 +465,11 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
                     'server': externalString(row['name']),
                   }),
                 ),
-            if (overSlots)
-              RaftErrorBanner(
-                tr(
-                  'This channel is full. Withdraw an open invite or remove a guest to make room.',
-                ),
-              ),
+            if (reviewHint != null)
+              if (overSlots || slots == 0)
+                RaftErrorBanner(reviewHint)
+              else
+                RaftAuthNote(reviewHint),
             if (!hasActions)
               RaftAuthNote(
                 tr('No one on this list can be invited. Go back to change it.'),
@@ -498,17 +497,51 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
   }
 }
 
-class _ExternalReviewRow extends StatelessWidget {
-  const _ExternalReviewRow(this.address, this.status);
+String? _slotsHint(
+  BuildContext context,
+  int? slots,
+  int taking, {
+  bool joint = false,
+}) {
+  if (slots == null) return null;
+  if (slots == 0) {
+    return raftText(
+      context,
+      joint
+          ? 'This channel is full. Withdraw an open invite, remove a guest or disconnect a server to make room.'
+          : 'This channel is full. Withdraw an open invite or remove a guest to make room.',
+    );
+  }
+  if (taking > slots) {
+    return icuText(
+      context,
+      'This channel has {room, plural, one {# slot} other {# slots}} left. Remove {count} to continue.',
+      {'room': slots, 'count': taking - slots},
+    );
+  }
+  if (taking == 0 || slots > 20) return null;
+  return taking == slots
+      ? raftText(context, 'This fills the channel.')
+      : raftFormat(context, 'You can invite {count} more.', {
+          'count': slots - taking,
+        });
+}
 
-  final String address, status;
+class _ExternalReviewRow extends StatelessWidget {
+  const _ExternalReviewRow(this.address, [this.status]);
+
+  final String address;
+  final String? status;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: RaftSpace.x1),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [Text(address), RaftAuthNote(status)],
+      children: [
+        Text(address),
+        if (status case final copy?) RaftAuthNote(copy),
+      ],
     ),
   );
 }
