@@ -74,6 +74,9 @@ class _Fixtures {
             'user': {'id': 'alice'},
           }),
         );
+      } else if (request.uri.path == '/api/auth/logout') {
+        expect(body, {'refreshToken': 'disposable-refresh'});
+        reply.statusCode = 204;
       } else {
         expect(request.headers.value('X-Server-Id'), 's1');
         expect(request.headers.value('Authorization'), _accountHeader);
@@ -609,6 +612,48 @@ void main() {
       expect(wire.controls.map((frame) => frame['deck']), ['start']);
     }),
   );
+
+  for (final (reason, invalidate)
+      in <(String, FutureOr<void> Function(RaftClient))>[
+        ('server change', (client) => client.selectServer('s2')),
+        ('logout', (client) => client.logout()),
+        ('client disposal', (client) => client.dispose()),
+      ]) {
+    test(
+      'idle dictation releases capture and its socket after $reason',
+      () => run((wire, client) async {
+        final captureReleased = Completer<void>();
+        final pcm = StreamController<Uint8List>(
+          onCancel: captureReleased.complete,
+        );
+        final ready = Completer<void>();
+        final session = client.startVoiceDictation(
+          currentConversation: () => true,
+          capture: () => pcm.stream,
+        );
+        addTearDown(() async {
+          await session.cancel();
+          await pcm.close();
+        });
+        final events = session.events.forEach((event) {
+          expect(event, isA<RaftDictationReady>());
+          ready.complete();
+        });
+        await ready.future;
+        expect(pcm.hasListener, isTrue);
+
+        await invalidate(client);
+        await Future.wait([
+          captureReleased.future,
+          session.closed,
+          events,
+          wire.closedByClient.future,
+        ]).timeout(const Duration(seconds: 2));
+        expect(await session.completionConfirmed, isFalse);
+        expect(wire.controls.map((frame) => frame['deck']), ['start']);
+      }),
+    );
+  }
 
   test(
     'permit URLs without TLS fail closed and release capture',
