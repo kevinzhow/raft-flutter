@@ -13151,7 +13151,7 @@
    "status": "covered",
    "webEntry": "Web v1.45 packages/web/src/features/thread/activityFilterMenu.ts / ThreadsInbox.tsx; packages/web/src/store/activityFilterPreference.ts (raft.activity.filter.<serverId>)",
    "gate": "none",
-   "flutterEntry": "activity_toolbar_mount.dart activityFilterBar -> raft_ui RaftActivityFilterBar (Filter menu, chip, Mark all read). activity_filter_choice.dart owns scopes, query and per-server preference. In the newest-first Unread view, ActivityUnreadScope can revive a retained read copy when a newer counting message arrives",
+   "flutterEntry": "activity_toolbar_mount.dart activityFilterBar -> raft_ui RaftActivityFilterBar (Filter menu, chip, Mark all read). activity_filter_choice.dart owns scopes, query and per-server preference. In the newest-first Unread view, ActivityUnreadScope can revive a retained read copy when a newer counting message arrives, including a followed topic under a muted parent. Mentions opens the historical mentions filter.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/activity_filter_choice.dart",
