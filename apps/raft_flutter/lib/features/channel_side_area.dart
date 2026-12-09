@@ -15,6 +15,8 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
+import 'agent_context_view_host.dart';
+import 'agent_context_view_store.dart';
 import 'channel_artifact_place.dart';
 import 'channel_browser_place.dart';
 import 'channel_files_media.dart';
@@ -152,6 +154,7 @@ RaftWorkspaceSideRow channelSideRow(
   final store = ChannelSideStore.of(w);
   final preview = WebPreviewStore.of(w);
   final details = ChannelDetailsStore.of(w);
+  final contextView = AgentContextViewStore.of(w);
   return (
     changes: Listenable.merge([
       store,
@@ -160,10 +163,17 @@ RaftWorkspaceSideRow channelSideRow(
       ChannelArtifactPlace.of(w),
       preview.platform.voiceOverState,
       details,
+      contextView,
       ChannelSideFlags.of(w),
     ]),
     widths: () {
-      final (open, _) = _openChannelSide(w, preview, details, profile: profile);
+      final (open, _) = _openChannelSide(
+        w,
+        preview,
+        details,
+        contextView,
+        profile: profile,
+      );
       var saved = 0.0;
       var floor = 0.0;
       for (final column in _visibleSideColumns(store, open)) {
@@ -185,7 +195,8 @@ bool _hostsChannelSideSection(
 (Set<ChannelSideSection>, WebPreviewPage?) _openChannelSide(
   WorkspaceController w,
   WebPreviewStore preview,
-  ChannelDetailsStore details, {
+  ChannelDetailsStore details,
+  AgentContextViewStore contextView, {
   required bool profile,
   bool detailPane = false,
 }) {
@@ -203,6 +214,7 @@ bool _hostsChannelSideSection(
       if (page != null || (here && ChannelSideCards.hasDesktopPlace(w)))
         ChannelSideSection.artifact,
       if (profile) ChannelSideSection.profile,
+      if (hosts && contextView.open != null) ChannelSideSection.context,
       if (hosts && details.channel != null) ChannelSideSection.details,
     },
     page,
@@ -423,6 +435,7 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
   late ChannelSideStore store;
   late WebPreviewStore preview;
   late ChannelDetailsStore details;
+  late AgentContextViewStore contextView;
   late ChannelFilesMedia media;
   final drag = ChannelSideDragController();
   final _chatKey = GlobalKey();
@@ -458,6 +471,7 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
     store.registerArea(this);
     preview = WebPreviewStore.of(w);
     details = ChannelDetailsStore.of(w);
+    contextView = AgentContextViewStore.of(w);
     media = ChannelFilesMedia(w);
     _previewChanges = Listenable.merge([
       w,
@@ -467,7 +481,12 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
       ChannelArtifactPlace.of(w),
       preview.platform.voiceOverState,
     ]);
-    listenable = Listenable.merge([_previewChanges, store, details]);
+    listenable = Listenable.merge([
+      _previewChanges,
+      store,
+      details,
+      contextView,
+    ]);
     previewOpenedAt = preview.openedAt;
     _browserPanes = ChannelBrowserPanes.of(w);
     _previewConversation = ChannelSideCards.conversation(w)?.id;
@@ -569,6 +588,7 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
             w,
             preview,
             details,
+            contextView,
             profile: widget.profile != null && !covered,
             detailPane: widget.detailPane,
           )
@@ -824,10 +844,21 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
                   leaveOpenTask(w, compact: compact);
                 } else if (!compact && topColumn != null) {
                   closeChannelSideSection(w, stack.topSectionOf(topColumn));
-                } else if (open.contains(ChannelSideSection.profile)) {
-                  w.closeProfile();
                 } else {
-                  ChannelSideCards.closeCovering(w);
+                  final top = topColumn != null
+                      ? stack.topSectionOf(topColumn)
+                      : null;
+                  if (top == ChannelSideSection.context) {
+                    contextView.close();
+                  } else if (top == ChannelSideSection.profile) {
+                    w.closeProfile();
+                  } else if (!ChannelSideCards.closeCovering(w)) {
+                    if (open.contains(ChannelSideSection.context)) {
+                      contextView.close();
+                    } else if (open.contains(ChannelSideSection.profile)) {
+                      w.closeProfile();
+                    }
+                  }
                 }
               },
               child: _column(
@@ -883,6 +914,7 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
     ChannelSideSection.tasks: raftText(context, 'Tasks'),
     ChannelSideSection.files: raftText(context, 'Files'),
     ChannelSideSection.details: raftText(context, 'Details'),
+    ChannelSideSection.context: raftText(context, 'Context'),
     ChannelSideSection.profile: raftText(context, 'Profile'),
     ChannelSideSection.thread: raftText(context, 'Thread'),
     if (ChannelSideCards.desktopPlaceInFront(w))
@@ -1097,6 +1129,36 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
                     : null,
               ),
         );
+      case ChannelSideSection.context:
+        final moves = movesOf?.call(section) ?? const [];
+        final expand = _expandAction(mode, section);
+        final expanded = _expanded == section;
+        return RaftPanelHeaderChrome(
+          moves: moves,
+          onBack: back,
+          actions: [
+            if (expand != null)
+              raftConversationHeaderToggle(
+                key: const Key('channel-context-expand'),
+                glyph: expanded ? RaftGlyph.minimize2 : RaftGlyph.maximize2,
+                label: raftText(context, expanded ? 'Restore' : 'Expand'),
+                pressed: expanded,
+                onPressed: expand,
+              ),
+          ],
+          child: AgentContextViewHost(
+            key: const ValueKey('agent-context-view-host'),
+            controller: w,
+            compact: compact,
+            headerWrapper: compact
+                ? null
+                : (context, header) => (widget.headWrapper ?? _wrapHead)(
+                    context,
+                    section,
+                    header,
+                  ),
+          ),
+        );
       case ChannelSideSection.details:
         // The details head is built deep inside RaftOverflowSheet; the chrome
         // is how this area hands it a Back (it draws one in place of its X).
@@ -1142,8 +1204,6 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
                       headWrapper: widget.headWrapper ?? _wrapHead,
                     ),
         );
-      default:
-        return const SizedBox.shrink();
     }
   }
 

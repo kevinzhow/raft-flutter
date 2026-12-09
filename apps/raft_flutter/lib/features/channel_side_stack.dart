@@ -13,6 +13,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../data/workspace_controller.dart';
+import 'agent_context_view_store.dart';
 import 'channel_details_host.dart';
 import 'channel_side_cards.dart';
 import 'channel_side_layout.dart';
@@ -36,13 +37,7 @@ void closeChannelSideSection(
     case ChannelSideSection.details:
       ChannelDetailsStore.of(w).close();
     case ChannelSideSection.context:
-      // Nothing opens the context view on its own yet: it is in the saved
-      // layout (v1.24) as a section that follows the profile, is carried with
-      // it and is never left alone in a column, and `_openChannelSide` never
-      // puts it in the open set. Until it has an opener, the profile it
-      // follows is what takes its column away; whoever gives it one gives it
-      // its own line here.
-      w.closeProfile();
+      AgentContextViewStore.of(w).close();
     case ChannelSideSection.profile:
       w.closeProfile();
     case ChannelSideSection.artifact:
