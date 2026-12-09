@@ -35,13 +35,15 @@ class ConversationReadRepository {
     required this._save,
     required this._changed,
     required this._prefetch,
+    bool Function(String)? hasGap,
     bool Function(String)? isDiskOnly,
     Set<String>? Function(String)? visibleIds,
     int Function()? generation,
     int Function(bool)? windowGeneration,
     bool Function()? isDisposed,
     this._refreshUnread,
-  }) : _isDiskOnly = isDiskOnly ?? _noReceiptWindow,
+  }) : _hasGap = hasGap ?? _noGap,
+       _isDiskOnly = isDiskOnly ?? _noReceiptWindow,
        _visibleIds = visibleIds ?? _noVisibleIds,
        _generation = generation ?? _zeroGeneration,
        _windowGeneration = windowGeneration ?? _zeroWindowGeneration,
@@ -59,7 +61,7 @@ class ConversationReadRepository {
   final Future<void> Function(String, String, dynamic) _save;
   final void Function() _changed;
   final Future<void> Function() _prefetch;
-  final bool Function(String) _isDiskOnly;
+  final bool Function(String) _hasGap, _isDiskOnly;
   final Set<String>? Function(String) _visibleIds;
   final int Function() _generation;
   final int Function(bool) _windowGeneration;
@@ -69,6 +71,7 @@ class ConversationReadRepository {
   // Existing snapshot-only callers remain valid. A receiver must supply
   // current window facts before receipt I/O is admitted.
   static bool _noReceiptWindow(String id) => true;
+  static bool _noGap(String id) => false;
   static Set<String>? _noVisibleIds(String id) => null;
   static int _zeroGeneration() => 0;
   static int _zeroWindowGeneration(bool thread) => 0;
@@ -363,6 +366,7 @@ class ConversationReadRepository {
       marks.accept(id, version, true);
     }
     unread = {...unread, id: count.toInt()};
+    if (count > 0) _servedReadActivity[id] = null;
     persistReadState();
     persistUnread();
     _changed();
@@ -509,6 +513,11 @@ class ConversationReadRepository {
   /// Latest activity from snapshots and live rows, including own messages.
   final Map<String, BigInt> latestActivity = {};
 
+  /// The activity bound for server and disk unread projections.
+  /// A null entry is a count or mention with no known bound. An absent entry
+  /// leaves the projection to sequenced live rows and their [latestActivity].
+  Map<String, BigInt?> _servedReadActivity = {};
+
   /// Web channelStore `channelActivity` (channelDomain.ts
   /// `touchChannelActivity`): the last-message stamp the sidebar's recency
   /// sort reads for a conversation.
@@ -547,9 +556,19 @@ class ConversationReadRepository {
     mentions = {};
     newFlags = {};
     latestActivity.clear();
+    _servedReadActivity.clear();
     channelActivity.clear();
     queue.reset();
     marks.reset();
+  }
+
+  /// Cached counts lack the activity that established their unread total.
+  void restoreCachedUnread(Map<String, int> counts) {
+    unread = counts;
+    _servedReadActivity = {
+      for (final entry in counts.entries)
+        if (entry.value > 0) entry.key: null,
+    };
   }
 
   void persistReadState() {
@@ -613,6 +632,7 @@ class ConversationReadRepository {
       }
     }
     if (mentioned) mentions = {...mentions, id};
+    if (seq == null) _servedReadActivity[id] = null;
     persistUnread();
     unawaited(_prefetch());
   }
@@ -704,15 +724,17 @@ class ConversationReadRepository {
     final changed = unread[id] != 0;
     if (changed) unread = {...unread, id: 0};
     clearMention(id);
+    _servedReadActivity[id] = through;
     marks.accept(id, version, false);
     if (changed || outcome == 'accepted') persistReadState();
     _changed();
     return true;
   }
 
-  void projectReadState(String id) {
+  void projectReadState(String id, {BigInt? acknowledgedThrough}) {
     final serverId = client.serverId, principal = client.user?.id;
-    if (serverId == null || principal == null || !unread.containsKey(id)) {
+    final currentCount = unread[id];
+    if (serverId == null || principal == null || currentCount == null) {
       return;
     }
     final state = _readState().state(serverId, principal, id);
@@ -731,6 +753,7 @@ class ConversationReadRepository {
     } else if (rows.isNotEmpty &&
         (latest == null || RaftMessage(rows.last).seq >= latest) &&
         !_isContext(id) &&
+        !_hasGap(id) &&
         !(id == _channelId() && _hasNewer()) &&
         RaftMessage(rows.first).seq <= maxRead) {
       final above = rows.where(
@@ -752,7 +775,29 @@ class ConversationReadRepository {
       named = above.any(_mentionsMember);
     }
     if (count == null) return;
-    if (unread[id] != count) unread = {...unread, id: count};
+    final servedActivity = _servedReadActivity[id];
+    final lowers = count < currentCount || !named && mentions.contains(id);
+    // A receipt for our own visible-window write can prove the entire known
+    // tail even when the summary carried no sequence.
+    final confirmedCurrentTail =
+        acknowledgedThrough != null &&
+        latest != null &&
+        acknowledgedThrough >= latest &&
+        maxRead >= latest;
+    if (lowers &&
+        !confirmedCurrentTail &&
+        (servedActivity == null
+            ? _servedReadActivity.containsKey(id)
+            : maxRead < servedActivity &&
+                  !rows.any(
+                    (row) => canonicalWireSeq(row['seq']) == servedActivity,
+                  ))) {
+      // A newer loaded tail does not prove we received the activity bound to
+      // the server's count. Sequence numbers are sparse within this scope.
+      return;
+    }
+    if (confirmedCurrentTail) _servedReadActivity[id] = maxRead;
+    if (currentCount != count) unread = {...unread, id: count};
     // The @ is answered whether or not the count moved: a read can pass the
     // last mention without changing a count that was already 0. A held @
     // holds the quiet new dot with it; the next snapshot replaces both.
@@ -771,6 +816,7 @@ class ConversationReadRepository {
     unread.remove(scope);
     clearMention(scope);
     latestActivity.remove(scope);
+    _servedReadActivity.remove(scope);
     channelActivity.remove(scope);
     queue
       ..dropReceipt(scope)
@@ -817,9 +863,15 @@ class ConversationReadRepository {
         final latest = activity is Map
             ? canonicalUint64(activity['seq'])
             : null;
-        if (latest != null && latest > (latestActivity[id] ?? BigInt.zero)) {
-          latestActivity[id] = latest;
-          queue.forgetSuppressionIfNewer(id, latest);
+        if (latest != null) {
+          final served = _servedReadActivity[id];
+          if (served == null || latest > served) {
+            _servedReadActivity[id] = latest;
+          }
+          if (latest > (latestActivity[id] ?? BigInt.zero)) {
+            latestActivity[id] = latest;
+            queue.forgetSuppressionIfNewer(id, latest);
+          }
         }
         projectReadState(id);
       }
@@ -872,11 +924,14 @@ class ConversationReadRepository {
         final next = <String, int>{};
         final nextMentions = <String>{};
         final nextNew = <String>{};
+        final nextServedReadActivity = <String, BigInt?>{};
         for (final e in counts.entries) {
           final id = e.key.toString(), entry = e.value;
           if (revoked.contains(id)) continue;
           if (entry is num) {
-            next[id] = queue.isSuppressed(id) ? 0 : entry.toInt();
+            final count = queue.isSuppressed(id) ? 0 : entry.toInt();
+            next[id] = count;
+            if (count > 0) nextServedReadActivity[id] = null;
             continue;
           }
           if (entry is! Map) continue;
@@ -902,8 +957,12 @@ class ConversationReadRepository {
           final latest = frontier is Map && frontier['latestActivity'] is Map
               ? canonicalUint64(frontier['latestActivity']['seq'])
               : null;
+          final servedActivity = outcome == 'corrupt'
+              ? _servedReadActivity[id]
+              : latest;
           if (latest != null) {
-            latestActivity[id] = latest;
+            final seen = latestActivity[id];
+            if (seen == null || latest > seen) latestActivity[id] = latest;
             // Activity past the read cursor lifts the 30 s floor.
             queue.forgetSuppressionIfNewer(id, latest);
           }
@@ -936,8 +995,13 @@ class ConversationReadRepository {
             next[id] = 0;
             continue;
           }
-          if (entry['hasMention'] == true && next[id]! > 0) {
-            nextMentions.add(id);
+          final hasMention = entry['hasMention'] == true && next[id]! > 0;
+          if (hasMention) nextMentions.add(id);
+          if (next[id]! > 0 &&
+              (outcome != 'corrupt' ||
+                  hasMention ||
+                  _servedReadActivity.containsKey(id))) {
+            nextServedReadActivity[id] = servedActivity;
           }
           if (entry['hasNew'] == true) nextNew.add(id);
         }
@@ -952,10 +1016,14 @@ class ConversationReadRepository {
             continue;
           }
           next[held.key] = held.value.unreadCount;
+          if (held.value.unreadCount > 0) {
+            nextServedReadActivity.putIfAbsent(held.key, () => null);
+          }
         }
         unread = next;
         mentions = nextMentions;
         newFlags = nextNew;
+        _servedReadActivity = nextServedReadActivity;
         persistReadState();
       }
       _changed();
@@ -975,6 +1043,7 @@ class ConversationReadRepository {
     final count = summary['unreadCount'];
     if (count is! int || count < 0 || unread[threadChannelId] == count) return;
     unread = {...unread, threadChannelId: count};
+    if (count > 0) _servedReadActivity[threadChannelId] = null;
     persistUnread();
   }
 
@@ -1122,6 +1191,7 @@ class ConversationReadRepository {
     final hadMentionOrNew = mentions.contains(id) || newFlags.contains(id);
     if (hadUnread) unread = {...unread, id: 0};
     clearMention(id);
+    _servedReadActivity[id] = seq;
     return hadUnread || hadMentionOrNew;
   }
 
@@ -1131,9 +1201,12 @@ class ConversationReadRepository {
     SourceReadAllIdentity identity,
   ) {
     final readGeneration = _readState().generation;
-    _consumeLocalReadAck(id, receipt, identity);
+    final outcome = _consumeLocalReadAck(id, receipt, identity);
+    final acknowledgedThrough = outcome != 'corrupt' && receipt is Map
+        ? canonicalWireSeq(receipt['maxReadSeq'])
+        : null;
     final before = unread[id] ?? 0;
-    projectReadState(id);
+    projectReadState(id, acknowledgedThrough: acknowledgedThrough);
     // Activity is a separate projection: its row can still be unread even
     // when this receiver's chat counter is already zero.
     if (_readState().generation != readGeneration ||
@@ -1219,6 +1292,7 @@ class ConversationReadRepository {
     if (seq != null) queue.rememberSuppression(scopeId, seq);
     if ((unread[scopeId] ?? 0) != 0) unread = {...unread, scopeId: 0};
     clearMention(scopeId);
+    _servedReadActivity.remove(scopeId);
     persistReadState();
     _changed();
     return true;

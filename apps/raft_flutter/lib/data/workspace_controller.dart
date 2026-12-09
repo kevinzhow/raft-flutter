@@ -147,6 +147,7 @@ class WorkspaceController extends ChangeNotifier
       save: (kind, id, value) => deviceStore.write(kind, id, value),
       changed: notifyListeners,
       prefetch: () => prefetchLikelyChannels(),
+      hasGap: (id) => LiveGapFill.of(_messages.ledger).owes(id),
       isDiskOnly: (id) => messageWindows.isDiskOnly(id),
       visibleIds: (id) => _messages.visibleIds[id],
       generation: () => _messages.ledger.generation,
@@ -1355,7 +1356,7 @@ class _WorkspaceSessionBindings
   void assignDms(List<RaftChannel> value) => w.dms = value;
   @override
   void assignUnread(Map<String, int> value) =>
-      w.conversationReads.unread = value;
+      w.conversationReads.restoreCachedUnread(value);
   @override
   void assignSidebarOrder(Map<String, dynamic> value) => w.sidebarOrder = value;
   @override

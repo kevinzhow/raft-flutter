@@ -693,8 +693,12 @@ void main() {
       }),
     );
     expect(w.readState.state('s1', 'alice', 'c2')?['readStateVersion'], 6);
-    expect(w.conversationReads.unread['c2'], 0);
+    // Web loadedReadStateProjection + #904: markUnread returns unreadCount=3
+    // without a latestActivity bound, so read_state:updated alone retains 3
+    // until refreshUnread retires the superseded receipt (v5 < v6).
+    expect(w.conversationReads.unread['c2'], 3);
     await w.refreshUnread();
+    expect(w.conversationReads.queue.receipt('c2'), isNull);
     expect(w.conversationReads.unread['c2'] ?? 0, 0);
   });
 

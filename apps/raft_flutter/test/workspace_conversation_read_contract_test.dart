@@ -45,8 +45,9 @@ Map<String, dynamic> _frontier(int read, int version, int latest) => {
 class _Cache implements WorkspaceCache {
   final writes = <String>[];
   final saved = <String, dynamic>{};
+  final restored = <String, dynamic>{};
   @override
-  Future<dynamic> read(o, p, s, String kind, String id) async => null;
+  Future<dynamic> read(o, p, s, String kind, String id) async => restored[kind];
   @override
   Future<void> write(o, p, s, String kind, String id, value) async {
     writes.add(kind);
@@ -455,6 +456,68 @@ void main() {
     expect(w.conversationReads.unread['c2'], 0);
     expect(w.conversationReads.mentions, isEmpty);
     expect(w.conversationReads.newFlags, isEmpty);
+  });
+
+  test('covering remote reads clear live unread after omitted and zero summary rows', () async {
+    final f = _Fixture(), w = f.root;
+    await w.selectChannel(w.channels.first, autoRead: false);
+    w.conversationReads.setTimelineAtBottom('c1', false);
+    f.client.unreadValue = {
+      'channels': {
+        'c2': {'unreadCount': 0},
+      },
+    };
+    await w.refreshUnread();
+    expect(w.conversationReads.unread, {'c2': 0});
+
+    const mentions = [
+      {'type': 'user', 'id': 'alice'},
+    ];
+    f.client.emit(
+      'message:new',
+      _message('open-mention', 'c1', 2, mentions: mentions),
+    );
+    f.client.emit('message:new', _message('open-tail', 'c1', 3));
+    f.client.emit(
+      'message:new',
+      _message('closed-mention', 'c2', 2, mentions: mentions),
+    );
+    expect(w.conversationReads.unread, {'c1': 2, 'c2': 1});
+    expect(w.conversationReads.mentions, {'c1', 'c2'});
+    expect(w.reads, isEmpty);
+
+    for (final (id, seq) in [('c1', 3), ('c2', 2)]) {
+      f.client.emit('read_state:updated', {
+        'serverId': 's1',
+        'scopeId': id,
+        'maxReadSeq': seq,
+        'readStateVersion': 1,
+      });
+    }
+    expect(w.conversationReads.unread, {'c1': 0, 'c2': 0});
+    expect(w.conversationReads.mentions, isEmpty);
+    expect(w.reads, isEmpty);
+  });
+
+  test('a restored positive count still needs proof of its activity', () async {
+    final f = _Fixture(), w = f.root;
+    f.client
+      ..restoredOffline = true
+      ..failUnread = true;
+    f.cache.restored['unread'] = {'c2': 4};
+    await w.selectServer(w.server!);
+    expect(w.conversationReads.unread['c2'], 4);
+
+    f.client.emit('message:new', _message('after-restore', 'c2', 10));
+    expect(w.conversationReads.unread['c2'], 5);
+    f.client.emit('read_state:updated', {
+      'serverId': 's1',
+      'scopeId': 'c2',
+      'maxReadSeq': 10,
+      'readStateVersion': 1,
+    });
+    expect(w.readState.state('s1', 'alice', 'c2')?['maxReadSeq'], 10);
+    expect(w.conversationReads.unread['c2'], 5);
   });
 
   test('A7 projection reset clears badges but the ledger resets in its own session phase', () {
