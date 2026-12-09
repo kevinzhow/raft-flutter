@@ -296,7 +296,7 @@
    "status": "covered",
    "webEntry": "socketBridge ensureMainLayoutSync / packages/web/src/store/syncChangesClient.ts SyncChangesSession (background)",
    "gate": "none",
-   "flutterEntry": "workspace_live_sync.dart + raft_sync SyncChangesSession; conversation changes re-read the inbox / unread / followed lists (contract fallback, no in-place patch yet)",
+   "flutterEntry": "workspace_live_sync.dart + raft_sync SyncChangesSession; a read-only channel or DM change with proven Activity and sidebar frontiers uses the shared read ledger and projects in place. Other conversation changes refresh the inbox, unread and followed lists.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/workspace_live_sync.dart",
@@ -305,6 +305,10 @@
     {
      "file": "packages/raft_sync/lib/src/sync_changes.dart",
      "needle": "class SyncChangesSession"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/workspace_live_sync.dart",
+     "needle": "_applyConversationRead("
     }
    ],
    "justification": "",

@@ -279,6 +279,44 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       ? [for (final row in _rows) Map<String, dynamic>.from(row)]
       : const [];
 
+  /// Can the shared read ledger repaint this channel's accepted and kept
+  /// Activity rows without fetching another window?
+  bool coversConversationRead(String id, BigInt seq, int version) {
+    bool hasUncoveredActivity(InboxWant? want) {
+      final latest = want?.seq;
+      return want?.channelId == id && (latest == null || latest > seq);
+    }
+
+    if (!hasAcceptedWindow ||
+        _convergence.pending.any(hasUncoveredActivity) ||
+        hasUncoveredActivity(_rowRereads[id]) ||
+        hasUncoveredActivity(_activeRowRereads[id])) {
+      return false;
+    }
+    var found = false;
+    for (final rows in [
+      _rows,
+      if (_window?['items'] case final List seed) seed.whereType<Map>(),
+    ]) {
+      for (final row in rows) {
+        if (activityScopeId(row) != id) continue;
+        found = true;
+        final frontier = row['readState'];
+        if ((row['kind'] != 'channel' && row['kind'] != 'dm') ||
+            frontier is! Map ||
+            frontier['kind'] != 'present' ||
+            frontier['markedUnread'] == true ||
+            frontier['readStateVersion'] is! int ||
+            (frontier['readStateVersion'] as int) > version ||
+            activityUnreadCountOwnsCursor(row, seq, version) ||
+            !readCoversActivityFrontiers(row, seq)) {
+          return false;
+        }
+      }
+    }
+    return found;
+  }
+
   /// Start the session's socket-driven work. Construction and borrowing only
   /// retain state; the session owner starts this at server selection or rooms.
   void start() {

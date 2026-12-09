@@ -534,7 +534,10 @@ class SyncChangesSession {
     if (!conversationSnapshots.every(plan.snapshots.contains)) {
       for (final MapEntry(key: id, value: state)
           in plan.conversations.entries) {
-        if (applyConversation?.call(id, state) ?? false) continue;
+        if (plan.channelScopes[id] != 'removed' &&
+            (applyConversation?.call(id, state) ?? false)) {
+          continue;
+        }
         for (final name in conversationSnapshots) {
           plan.snapshots.add(name);
           plan.reasons.putIfAbsent(name, () => SyncFetchReason.unpatchable);

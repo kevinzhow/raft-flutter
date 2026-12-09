@@ -193,11 +193,44 @@ class WorkspaceLiveSync {
     if (s.entityDirectory.started) s.entityDirectory.revalidateLive();
   }
 
+  bool _applyConversationRead(
+    WorkspaceSession s,
+    String id,
+    SyncConversationState state,
+  ) {
+    final read = state.read;
+    final channel = s.directory.channelById(id);
+    if (read == null ||
+        read.markedUnread ||
+        state.done != null ||
+        state.follow != null ||
+        channel == null ||
+        !channel.joined ||
+        (channel.type != 'channel' && channel.type != 'dm') ||
+        s.revocations.revokedChannels.contains(id)) {
+      return false;
+    }
+    if (s.activityUnreadIfBound?.coversConversationRead(
+          id,
+          BigInt.from(read.readSeq),
+          read.readStateVersion,
+        ) !=
+        true) {
+      return false;
+    }
+    return s.directory.applySyncFullRead(
+      id,
+      read.readSeq,
+      read.readStateVersion,
+    );
+  }
+
   SyncChangesSession _ensureSync(WorkspaceSession s) {
     final current = _sync;
     final server = client.serverId!;
     if (current != null && current.serverId == server) return current;
     current?.dispose();
+    final scope = _scope;
     final entities = s.entityDirectory;
     Future<void> refresh(WorkspaceEntityKind kind) =>
         entities.started ? entities.refresh(kind) : Future.value();
@@ -252,6 +285,10 @@ class WorkspaceLiveSync {
       },
       refreshChannel: (id) =>
           RaftClient.runFresh(() => s.directory.refreshChannel(id)),
+      applyConversation: (id, state) =>
+          s.context.disposed ||
+          _currentScope() != scope ||
+          _applyConversationRead(s, id, state),
       notifyChannelMembers: (id) {
         client.invalidateReadsForEvent(
           RaftEvent('channel:members-updated', {'channelId': id}),

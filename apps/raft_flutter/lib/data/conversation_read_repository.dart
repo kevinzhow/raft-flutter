@@ -565,6 +565,55 @@ class ConversationReadRepository {
     if (newFlags.contains(id)) newFlags = {...newFlags}..remove(id);
   }
 
+  /// Folds a read-only sync change whose Activity frontier is already proven.
+  /// A sidebar whose own latest activity is unknown still needs a snapshot.
+  bool applySyncFullRead(String id, int seq, int version) {
+    final serverId = client.serverId, principal = client.user?.id;
+    final latest = latestActivity[id], rows = _messages(id);
+    final through = BigInt.from(seq);
+    if (serverId == null ||
+        principal == null ||
+        !unread.containsKey(id) ||
+        latest == null ||
+        latest > through ||
+        rows.isNotEmpty && RaftMessage(rows.last).seq > through ||
+        marks.contains(id) ||
+        _toggles.isNotEmpty ||
+        queue.holdsManualUnread(id) ||
+        queue.receipt(id) != null) {
+      return false;
+    }
+    final ledger = _readState();
+    final prior = ledger.state(serverId, principal, id);
+    final oldVersion = prior?['readStateVersion'] as int?;
+    final oldSeq = prior?['maxReadSeq'] as int?;
+    if (oldVersion != null &&
+        oldSeq != null &&
+        (oldVersion > version ||
+            oldSeq > seq ||
+            oldVersion == version && oldSeq != seq)) {
+      return false;
+    }
+    final outcome = ledger.consumeUpdate(
+      {
+        'serverId': serverId,
+        'scopeId': id,
+        'maxReadSeq': seq,
+        'readStateVersion': version,
+      },
+      serverId: serverId,
+      principalId: principal,
+    );
+    if (outcome == 'corrupt') return false;
+    final changed = unread[id] != 0;
+    if (changed) unread = {...unread, id: 0};
+    clearMention(id);
+    marks.accept(id, version, false);
+    if (changed || outcome == 'accepted') persistReadState();
+    _changed();
+    return true;
+  }
+
   void projectReadState(String id) {
     final serverId = client.serverId, principal = client.user?.id;
     if (serverId == null || principal == null || !unread.containsKey(id)) {

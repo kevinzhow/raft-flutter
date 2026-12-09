@@ -1379,6 +1379,9 @@ class _WorkspaceSessionBindings
   void consumeMessageDisplayPrefs(dynamic payload) =>
       w._channels.consumeMessageDisplayPrefs(payload);
   @override
+  bool applySyncFullRead(String id, int seq, int version) =>
+      w.conversationReads.applySyncFullRead(id, seq, version);
+  @override
   void projectReadState(String id) => w._channels.projectReadState(id);
   @override
   void persistReadState() => w._channels.persistReadState();
