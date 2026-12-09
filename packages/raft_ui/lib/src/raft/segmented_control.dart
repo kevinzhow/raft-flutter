@@ -37,6 +37,7 @@ class RaftSegmentedItem extends StatelessWidget {
     this.focusNode,
     this.tooltip,
     this.iconsOnly = false,
+    this.compact = false,
   });
 
   final String label;
@@ -54,6 +55,11 @@ class RaftSegmentedItem extends StatelessWidget {
   final FocusNode? focusNode;
   final String? tooltip;
   final bool iconsOnly;
+
+  /// Hides the text label visually while keeping icon + count visible and
+  /// tightening horizontal padding to `px-2` (8px), matching Web `data-compact`
+  /// in `AgentContextViewToolbar.tsx`.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +121,11 @@ class RaftSegmentedItem extends StatelessWidget {
           ),
       width: iconsOnly ? height : null,
       height: height,
-      padding: iconsOnly ? EdgeInsets.zero : null,
+      padding: iconsOnly
+          ? EdgeInsets.zero
+          : compact
+          ? const EdgeInsets.symmetric(horizontal: 8)
+          : null,
       // A separate item's bounded Wrap still hugs its content. Container's
       // alignment would otherwise expand it to the whole available width.
       alignment: framed ? Alignment.center : null,
@@ -130,7 +140,7 @@ class RaftSegmentedItem extends StatelessWidget {
             icon(svg!.width!, ink)
           else if (glyph != null)
             RaftIcon(glyph!, size: svg!.width!, color: ink),
-          if (!iconsOnly)
+          if (!iconsOnly && !compact)
             Flexible(
               child: Text(
                 raftText(context, label),
@@ -145,7 +155,7 @@ class RaftSegmentedItem extends StatelessWidget {
             ),
           // Billing's product-owned note is preserved; the shared control's
           // own item, label and count styles come from its generated slots.
-          if (!iconsOnly && labelSuffix != null)
+          if (!iconsOnly && !compact && labelSuffix != null)
             Text(
               raftText(context, labelSuffix!),
               maxLines: 1,
@@ -328,12 +338,17 @@ class RaftSegmentedControl<T> extends StatefulWidget {
     this.shrinkFrame = false,
     this.expand = false,
     this.iconsOnly = false,
+    this.compact = false,
     this.inFitToolbar = false,
   });
 
   /// The fit toolbar's compact form uses square segments and keeps their
   /// labels accessible to assistive technology.
   final bool iconsOnly;
+
+  /// Compact mode keeps icon + count visible while hiding text labels and
+  /// tightening padding to `px-2` (Web `data-compact`).
+  final bool compact;
   final bool inFitToolbar;
 
   /// `className="w-full *:flex-1"`: the track fills its row, the segments share it equally.
@@ -468,6 +483,7 @@ class _RaftSegmentedControlState<T> extends State<RaftSegmentedControl<T>> {
           labelSuffix: item.labelSuffix,
           tooltip: item.tooltip,
           iconsOnly: widget.iconsOnly,
+          compact: widget.compact,
           checked: item.value == widget.value,
           height: widget.visualHeight,
           onPressed: _press(item),
