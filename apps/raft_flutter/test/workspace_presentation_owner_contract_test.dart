@@ -120,10 +120,14 @@ class _Workspace extends WorkspaceController {
   }
 
   @override
-  void setChatTabPresentation(Object owner, bool visible) {
+  void setChatTabPresentation(
+    Object owner,
+    bool visible, {
+    bool covered = false,
+  }) {
     dispatch.add('set-tab');
     beforeDispatch?.call('set-tab');
-    super.setChatTabPresentation(owner, visible);
+    super.setChatTabPresentation(owner, visible, covered: covered);
   }
 
   @override
@@ -239,6 +243,19 @@ void main() {
       expect(f.cache.writes, isEmpty);
     },
   );
+
+  test('covering the main chat keeps the visible thread eligible', () {
+    final w = _Fixture().root;
+    final previous = Object(), current = Object();
+    w.setChatTabPresentation(previous, true);
+    w.setChatTabPresentation(current, true, covered: true);
+    w.releaseChatTabPresentation(previous);
+    expect(w.messageDomain.messageWindow!.visible, isFalse);
+    expect(w.messageDomain.threadWindow!.visible, isTrue);
+
+    w.releaseChatTabPresentation(current);
+    expect(w.messageDomain.messageWindow!.visible, isTrue);
+  });
 
   for (final main in [true, false]) {
     for (final thread in [true, false]) {

@@ -4009,7 +4009,15 @@ class _WorkspaceViewState extends State<WorkspaceView>
           offstage: page != null,
           child: ExcludeFocus(
             excluding: page != null,
-            child: TickerMode(enabled: page == null, child: child),
+            child: TickerMode(
+              enabled: page == null,
+              child: Builder(
+                builder: (context) => RaftCoveredPane(
+                  covered: page != null || RaftCoveredPane.of(context),
+                  child: child,
+                ),
+              ),
+            ),
           ),
         ),
         if (page != null)

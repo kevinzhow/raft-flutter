@@ -32,7 +32,11 @@ abstract interface class WorkspacePresentationConversationPort {
 /// order without importing a controller or sharing receiver-local state.
 abstract interface class WorkspacePresentationSourcePort {
   String get navigationAuthority;
-  void setChatTabPresentation(Object owner, bool visible);
+  void setChatTabPresentation(
+    Object owner,
+    bool visible, {
+    bool covered = false,
+  });
   void releaseChatTabPresentation(Object owner);
   void setConversationPresentation(
     Object owner, {

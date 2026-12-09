@@ -369,7 +369,8 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
             ? (child: thread(), width: threadWidth)
             : null,
         child: RaftCoveredPane(
-          covered: folded && widget.profile != null,
+          covered:
+              (folded && widget.profile != null) || RaftCoveredPane.of(context),
           child: widget.content,
         ),
       ),

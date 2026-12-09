@@ -511,8 +511,11 @@ class WorkspaceController extends ChangeNotifier
   bool get _threadPresented => _presentation.threadPresented;
   bool get _chatTabPresented => _presentation.chatTabPresented;
   @override
-  void setChatTabPresentation(Object owner, bool visible) =>
-      _presentation.setChatTabPresentation(owner, visible);
+  void setChatTabPresentation(
+    Object owner,
+    bool visible, {
+    bool covered = false,
+  }) => _presentation.setChatTabPresentation(owner, visible, covered: covered);
   @override
   void releaseChatTabPresentation(Object owner) =>
       _presentation.releaseChatTabPresentation(owner);
