@@ -245,8 +245,10 @@ class RaftComposerQuoteChip extends StatelessWidget {
                       context,
                       'Press {key} again to remove',
                       {
-                        'key': (_) =>
-                            const WidgetSpan(child: RaftKbd('Backspace')),
+                        'key': (_) => const WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: RaftKbd('Backspace'),
+                        ),
                       },
                       values: {'key': '<key>Backspace</key>'},
                     ),
