@@ -13,7 +13,6 @@ const Map<String, String> zhCatalogDeviceLoginApproval = {
   "Can't be determined": "无法确定",
   "Choose an agent first.": "请先选择一个 Agent。",
   "Choose a server first.": "请先选择一个服务器。",
-  "Connection origin": "来自",
 
   "Computer approved": "计算机已批准",
 

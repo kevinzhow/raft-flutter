@@ -42,6 +42,7 @@ class RaftField extends StatelessWidget {
   const RaftField({
     super.key,
     this.label,
+    this.translateLabel = true,
     required this.child,
     this.required = false,
     this.optional = false,
@@ -60,6 +61,9 @@ class RaftField extends StatelessWidget {
   });
 
   final String? label;
+
+  /// False when [label] already comes from a context-specific translation.
+  final bool translateLabel;
   final Widget child;
   final bool required, optional;
   final String optionalLabel;
@@ -137,6 +141,7 @@ class RaftField extends StatelessWidget {
             raftLabelSpan(
               context,
               text: label!,
+              translateText: translateLabel,
               style: labelStyle,
               recipe: l,
               tokens: rt,
