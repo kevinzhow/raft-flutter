@@ -15917,7 +15917,7 @@
    "status": "covered",
    "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/externalInvites.ts connectOwnServers | packages/server/src/routes/channels.ts POST /:id/external-connect-servers",
    "gate": "Eligible channel and server owner/admin permissions. Public channels require the private change.",
-   "flutterEntry": "external_invite_channel_dialog.dart submits selected servers after confirmation and passes makePrivate for a public channel.",
+   "flutterEntry": "external_invite_channel_dialog.dart opens Connect your servers below the email draft. channel_joint_section_actions.dart confirms the privacy change and passes makePrivate when the host can federate.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/external_invite_api.dart",
@@ -15925,7 +15925,11 @@
     },
     {
      "file": "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart",
-     "needle": "_api.connectOwn("
+     "needle": "showPublicHostConnectDialog("
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/channel_joint_section_actions.dart",
+     "needle": "_api.connectOwn(id, selected, makePrivate: true)"
     }
    ],
    "justification": "",

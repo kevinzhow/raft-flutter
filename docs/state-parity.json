@@ -5486,6 +5486,17 @@
           "justification": "No paired v1.24 visual case is registered for this state."
         },
         {
+          "state": "error",
+          "variant": "public channel requires an owner or admin",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "The public-channel child dialog explains the privacy permission and blocks selection. Back returns to the email draft. No paired Web 1.45 visual case is registered."
+        },
+        {
           "state": "partial",
           "variant": "some servers connected and some refused",
           "web": "yes",
@@ -52834,11 +52845,17 @@
         "owner": "WP-EXT",
         "reason": "Composes existing Raft controls for external-channel actions."
       },
+      "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#function:showPublicHostConnectDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "channel member connection",
+        "reason": "Opens the shared server connection dialog from the public invite form."
+      },
       "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#method:_JointConnectDialogState._buildDialog": {
         "role": "entry_composition",
-        "familyRefs": ["button", "dialog", "checkbox", "banner"],
-        "owner": "WP-EXT",
-        "reason": "Composes existing Raft controls for external-channel actions."
+        "familyRefs": ["dialog", "button", "checkbox", "banner"],
+        "owner": "channel member connection",
+        "reason": "Composes existing controls for ownership checks, limits and connection outcomes."
       },
       "apps/raft_flutter/lib/features/channel_members.dart#local-function:CLASS:_ChannelMembersState/METHOD:build/FUNCTION:externalRow": {
         "role": "entry_composition",
@@ -63331,6 +63348,16 @@
           "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#function:showJointConnectDialog"
         ],
         "mountStatus": "source_reviewed"
+      },
+      "factory:apps/raft_flutter/lib/features/channel_joint_section_actions.dart#function:showPublicHostConnectDialog": {
+        "owner": "channel member connection",
+        "kind": "surface_factory",
+        "lifecycleScreenId": "channel.connect-your-servers",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#function:showPublicHostConnectDialog"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "The public external-invite footer opens this connection form above the email draft."
       },
       "factory:apps/raft_flutter/lib/features/external_invite_channel_dialog.dart#function:showExternalInviteDialog": {
         "owner": "WP-EXT",
