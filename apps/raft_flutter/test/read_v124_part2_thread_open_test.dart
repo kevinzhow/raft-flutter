@@ -19,17 +19,18 @@ void main() {
     api.routes['GET /messages/context/parent'] = (_) => {
       'messages': [row('parent', 'c1', 1)],
     };
+    final replies = [row('r1', 'thread-1', 1), row('r2', 'thread-1', 2)];
     api.routes['GET /messages/channel/thread-1'] = (_) => {
-      'messages': [row('r1', 'thread-1', 1), row('r2', 'thread-1', 2)],
+      'messages': replies,
       'hasMore': false,
     };
-    api.routes['POST /channels/thread-1/read'] = (_) => {
-      'maxReadSeq': 2,
-      'readStateVersion': 1,
+    final readCursors = <int>[];
+    api.routes['POST /channels/thread-1/read'] = (request) {
+      final seq = int.parse((request.data as Map)['seq'].toString());
+      readCursors.add(seq);
+      return {'maxReadSeq': seq, 'readStateVersion': readCursors.length};
     };
     api.routes['GET /channels/unread'] = (_) => {'channels': {}};
-    int reads() =>
-        api.calls.where((c) => c.path == '/channels/thread-1/read').length;
     Future<void> open() => w.openThreadIdentity(
       parentChannelId: 'c1',
       parentMessageId: 'parent',
@@ -39,18 +40,20 @@ void main() {
     w.navigation.navigate(w.location.withQuery({'thread': 'c1:parent'}));
     w.conversationReads.unread = {'thread-1': 2};
     await open();
-    for (var i = 0; i < 10; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    }
-    expect(reads(), 1, reason: 'opening reads the thread after its page');
-    // New replies arrive while the panel stays open (unread again), then the
-    // same thread is picked again.
-    w.conversationReads.unread = {'thread-1': 1};
+    expect(readCursors, [2], reason: 'opening reads through the visible tail');
+
+    // While the reader is above the tail, a new reply remains unread until
+    // they open the thread again and its newer page is shown.
+    final reply = row('r3', 'thread-1', 3)
+      ..['senderId'] = 'bob'
+      ..['senderType'] = 'user';
+    replies.add(reply);
+    w.conversationReads.setTimelineAtBottom('thread-1', false);
+    w.conversationReads.receiveUnread(reply);
+    expect(w.conversationReads.unread['thread-1'], 1);
+    expect(readCursors, [2]);
     await open();
-    for (var i = 0; i < 10; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    }
-    expect(reads(), 2, reason: 're-picking the open unread thread reads it');
+    expect(readCursors, [2, 3], reason: 're-picking reads the new reply');
     expect(w.conversationReads.unread['thread-1'] ?? 0, 0);
   });
 }
