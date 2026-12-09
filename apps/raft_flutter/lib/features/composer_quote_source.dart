@@ -34,7 +34,7 @@ bool canAuthorQuotes(
         _channelAcceptsQuotes(workspace, parent) &&
         !(isGuest(workspace) && guestDisallowedChannel(parent)) &&
         threadParentTakesReplies(parent) == true &&
-        !jointChannelReadOnly(parent.json, sourceTimeNow()) &&
+        !externalFreezeActive(parent.json, sourceTimeNow()) &&
         workspace.can('viewChannel', resource: parent);
   }
   final channel = workspace.channel;
@@ -72,6 +72,15 @@ bool canAuthorPlainSelection(WorkspaceController workspace, bool thread) {
       _mainComposerAcceptsQuotes(workspace, channel);
 }
 
+bool canQuoteSelectedText(
+  WorkspaceController workspace,
+  RaftMessage message,
+  bool thread,
+  bool structured,
+) => structured
+    ? _canQuoteSelectionSource(workspace, message, thread: thread)
+    : canAuthorPlainSelection(workspace, thread);
+
 /// Captures the recipient of a delayed quote action, including a new visit
 /// to the same thread and a pending thread that resolves under the same draft.
 Object quoteScope(
@@ -93,9 +102,18 @@ bool canQuoteSource(
   WorkspaceController workspace,
   RaftMessage message, {
   required bool thread,
+}) =>
+    raftQuoteShortId(message.id) != null &&
+    _canQuoteSelectionSource(workspace, message, thread: thread);
+
+bool _canQuoteSelectionSource(
+  WorkspaceController workspace,
+  RaftMessage message, {
+  required bool thread,
 }) {
   if (workspace.client.restoredOffline ||
-      raftQuoteShortId(message.id) == null ||
+      message.id.isEmpty ||
+      message.id.startsWith('optimistic-') ||
       message.retracted ||
       WorkspaceMessages.isPendingSend(message) ||
       message.string('messageType') == 'system' ||
@@ -127,7 +145,7 @@ bool currentThreadQuoteSource(
       message.id == source.id &&
       message.channelId == source.channelId &&
       message.content == source.content &&
-      canQuoteSource(workspace, message, thread: true),
+      _canQuoteSelectionSource(workspace, message, thread: true),
 );
 
 RaftMessage? quoteSourceOf(

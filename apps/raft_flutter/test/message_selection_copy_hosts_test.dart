@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/tap_target_registry.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/platform/app_window.dart';
@@ -373,9 +374,41 @@ void main() {
         '> $_selected\n\n',
         reason: "Quote puts the selection in this surface's composer",
       );
+      expect(c.w.drafts[c.w.draftScope(thread: !thread)] ?? '', isEmpty);
       await _end(t);
     }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
   }
+
+  testWidgets('archived channel selection still offers explicit Copy', (
+    t,
+  ) async {
+    const id = 'd15c0000-0000-4000-8000-000000000001';
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final copied = _clipboard(t);
+    final c = await mount(
+      t,
+      _host('chat-1280'),
+      channelSeed: [msg(id, 'c1', 1, _rich)],
+    );
+    final archived = RaftChannel({
+      ...c.w.channels.first.json,
+      'archivedAt': '2026-11-20T10:42:00.000Z',
+    });
+    c.w.channels = [archived, ...c.w.channels.skip(1)];
+    await t.runAsync(() => c.w.selectChannel(archived));
+    await flush(t);
+    await t.pumpAndSettle();
+    expect(c.w.channel?.archived, isTrue);
+    expect(find.byType(RaftComposer), findsNothing);
+    final mouse = await _mouse(t);
+    await _select(t, mouse, c.row(id));
+    expect(find.byKey(const Key('selection-shortcut-quote')), findsNothing);
+    final copy = find.byKey(const Key('selection-shortcut-copy')).hitTestable();
+    expect(copy, findsOneWidget);
+    await _click(t, mouse, copy);
+    expect(copied, [_selected]);
+    await _end(t);
+  }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
 
   testWidgets('chat-390: the thread page copies a long-press selection', (
     t,

@@ -319,9 +319,9 @@ void main() {
       await mount(t, RaftChatView(controller: w));
       try {
         final body = t.element(find.text(source));
-        final shortcut = RaftSelectionShortcutScope.maybeOf(body);
+        final shortcut = RaftSelectionShortcutScope.maybeOf(body)?.onQuote;
         expect(shortcut, isNotNull);
-        shortcut!.onQuote('Selected source');
+        shortcut!('Selected source');
         await t.pumpAndSettle();
         final chip = t.widget<RaftComposerQuoteChip>(
           find.byType(RaftComposerQuoteChip),
@@ -391,11 +391,10 @@ void main() {
       expect(w.draftRevision(thread: true), priorDraft);
       expect(t.widget<RaftComposer>(composer).structuredQuotes, isTrue);
       expect(parentBody, findsOneWidget);
-      final shortcut = RaftSelectionShortcutScope.maybeOf(
-        t.element(parentBody),
-      );
+      final shortcut = RaftSelectionShortcutScope.maybeOf(t.element(parentBody))
+          ?.onQuote;
       expect(shortcut, isNotNull);
-      shortcut!.onQuote(source);
+      shortcut!(source);
       await t.pumpAndSettle();
       expect(
         t
@@ -411,6 +410,52 @@ void main() {
       await submitDraft(t);
       expect(sent, [(threadId, '$quoted\n\nFollow-up')]);
       expect(w.drafts['thread:$parentId'] ?? '', isEmpty);
+    } finally {
+      await t.pumpWidget(const SizedBox());
+      await t.pump();
+    }
+  });
+
+  testWidgets('plain selection requires the current thread root or reply', (
+    t,
+  ) async {
+    final (w, a) = await channel(t);
+    const parent = 'legacy-parent';
+    const reply = 'legacy-reply';
+    const threadId = 'thread-c1';
+    final root = message(parent, 1, 'c1');
+    a.routes['GET /messages/context/$parent'] = (_) => {
+      'messages': [root],
+    };
+    a.routes['GET /messages/channel/$threadId'] = (_) => {
+      'messages': [message(reply, 2, threadId)],
+    };
+    await t.runAsync(
+      () => w.openThreadIdentity(
+        parentChannelId: 'c1',
+        parentMessageId: parent,
+        initialThreadChannelId: threadId,
+        navigate: false,
+      ),
+    );
+    await mount(t, threadView(w));
+    try {
+      ValueChanged<String> quote(String body) =>
+          RaftSelectionShortcutScope.maybeOf(t.element(find.text(body)))!
+              .onQuote!;
+      final rootQuote = quote('$parent body');
+      final replyQuote = quote('$reply body');
+      w.messageDomain.state.threadParent = RaftMessage({
+        ...root,
+        'content': 'Edited root',
+      });
+      rootQuote('Stale selection');
+      expect(w.drafts['thread:$parent'] ?? '', isEmpty);
+
+      replyQuote('Reply selection');
+      expect(w.drafts['thread:$parent'], '> Reply selection\n\n');
+      expect(w.drafts['c1'] ?? '', isEmpty);
+      expect(find.byType(RaftComposerQuoteChip), findsNothing);
     } finally {
       await t.pumpWidget(const SizedBox());
       await t.pump();
@@ -450,12 +495,12 @@ void main() {
       try {
         final stale = RaftSelectionShortcutScope.maybeOf(
           t.element(find.text('$first body')),
-        );
+        )?.onQuote;
         expect(stale, isNotNull);
 
         await open(second);
         await t.pumpAndSettle();
-        stale!.onQuote('Stale first-thread selection');
+        stale!('Stale first-thread selection');
         await t.pumpAndSettle();
         expect(w.drafts['thread:$first'] ?? '', isEmpty);
         expect(w.drafts['thread:$second'] ?? '', isEmpty);
@@ -463,7 +508,7 @@ void main() {
         expect(
           RaftSelectionShortcutScope.maybeOf(
             t.element(find.text('$second body')),
-          ),
+          )?.onQuote,
           isNull,
         );
       } finally {
@@ -542,7 +587,7 @@ void main() {
           expect(
             RaftSelectionShortcutScope.maybeOf(
               t.element(find.text('$reply body')),
-            ),
+            )?.onQuote,
             isNull,
           );
           expect(w.drafts['thread:$parent'] ?? '', isEmpty);

@@ -128,6 +128,7 @@ class _RaftSelectionAreaState extends State<RaftSelectionArea> {
     final overlay = Overlay.maybeOf(context);
     if (overlay == null) return;
     shortcut.text = selected;
+    final quote = shortcut.onQuote;
     final delegate = selection;
     final box = overlay.context.findRenderObject();
     final anchors =
@@ -140,13 +141,15 @@ class _RaftSelectionAreaState extends State<RaftSelectionArea> {
         groupId: SelectableRegion,
         child: RaftSelectionShortcutBar(
           anchors: anchors,
-          onQuote: () {
-            if (raftHasQuotableSelection(shortcut.text)) {
-              shortcut.onQuote(shortcut.text);
-            }
-            state.clearSelection();
-            hideShortcut();
-          },
+          onQuote: quote == null
+              ? null
+              : () {
+                  if (raftHasQuotableSelection(shortcut.text)) {
+                    quote(shortcut.text);
+                  }
+                  state.clearSelection();
+                  hideShortcut();
+                },
           onCopy: () {
             Clipboard.setData(ClipboardData(text: shortcut.text));
             state.clearSelection();
