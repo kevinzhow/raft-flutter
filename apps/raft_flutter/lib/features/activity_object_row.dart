@@ -9,7 +9,8 @@ import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/actor_directory.dart';
-import '../data/activity_object_rows.dart' show isArtifactActivityRow;
+import '../data/activity_object_rows.dart'
+    show activityObjectHomeChannelId, isArtifactActivityRow;
 import 'activity_inbox_row.dart';
 import 'activity_object_text.dart';
 import 'activity_row_host.dart';
@@ -84,11 +85,10 @@ class ActivityObjectRow extends StatelessWidget {
   ) {
     final w = host.controller;
     final parts = objectRowParts(context, row, name);
-    final loungeAgentId = switch (row['home']) {
-      {'kind': 'channel', 'channelId': final String id} =>
-        loungeAgentIdForChannel(w, id),
-      _ => null,
-    };
+    final channelId = activityObjectHomeChannelId(row);
+    final loungeAgentId = channelId == null
+        ? null
+        : loungeAgentIdForChannel(w, channelId);
     final home = loungeAgentId == null
         ? objectRowHome(row)
         : loungeTitleForAgent(context, host.agentFor(loungeAgentId));

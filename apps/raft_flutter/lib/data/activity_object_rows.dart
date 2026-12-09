@@ -11,6 +11,11 @@ bool isActivityObjectRow(Map row) => row['kind'] == 'object';
 bool isArtifactActivityRow(Map row) =>
     isActivityObjectRow(row) && row['objectKind'] == 'artifact';
 
+String? activityObjectHomeChannelId(Map row) => switch (row['home']) {
+  {'kind': 'channel', 'channelId': final String id} => id,
+  _ => null,
+};
+
 String? objectActivityChangedServer(RaftEvent event) {
   if (event.name != ActivityChangedEvent.name) return null;
   return switch (ActivityChangedEvent.read(event.payload)) {

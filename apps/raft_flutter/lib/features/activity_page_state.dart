@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:raft_client/raft_client.dart';
 
+import '../data/activity_filter_choice.dart';
 import '../data/activity_object_rows.dart';
+import '../data/workspace_controller.dart';
 import 'activity_counts_line.dart';
 import 'activity_scope_reload.dart';
 import 'activity_shown_rows.dart';
@@ -23,9 +26,39 @@ class ActivityPageState {
   /// The object (Artifact) counts of the accepted inbox window.
   ActivityObjectCounts objects = ActivityObjectCounts.none;
 
-  /// Pinned / Saved reload triggers.
-  final reload = ActivityScopeReload();
+  final _reload = ActivityScopeReload();
   final toAnswer = ActivityToAnswerState();
+
+  /// Pinned / Saved reload triggers.
+  bool needsScopeReload(ActivityFilterChoice choice, WorkspaceController w) =>
+      _reload.changed(
+        choice: choice,
+        pinned: w.sidebarOrder['pinned'],
+        savedRevision: w.savedRevision,
+      );
+
+  (List<RaftChannel>, List<RaftChannel>)? _loungeSources;
+  Map<(String, String), (String, String)> _loungeLinks = const {};
+
+  /// Lounge links can update in a directory reply with identical access facts.
+  /// Repaint the existing Activity rows when only those links change.
+  bool observeLoungeLinks(List<RaftChannel> channels, List<RaftChannel> dms) {
+    final sources = (channels, dms);
+    if (_loungeSources == sources) return false;
+    _loungeSources = sources;
+    final links = {
+      for (final channel in channels)
+        if (channel.loungeAgentId case final agent?)
+          ('channel', channel.id): (channel.id, agent),
+      for (final dm in dms)
+        if (dm.json case {'peerType': 'agent', 'peerId': final String agent})
+          if (dm.lounge case final lounge?)
+            ('dm', dm.id): (lounge.channelId, agent),
+    };
+    if (mapEquals(_loungeLinks, links)) return false;
+    _loungeLinks = links;
+    return true;
+  }
 
   /// Reconcile this mounted filter when the shared inbox next converges.
   String? omissionView;

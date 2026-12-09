@@ -9,6 +9,9 @@ import 'package:raft_flutter/features/activity_list_view.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'activity_object_row_test.dart' show objectRow;
+import 'support/activity_row_harness.dart' show threadRow;
+
 /// Server-side Activity rows: newest first, one per channel.
 Map<String, dynamic> channelRow(int i, {int unread = 0, int? seq}) => {
   'kind': 'channel',
@@ -234,6 +237,50 @@ void main() {
       await tester.pumpAndSettle();
       return tester.state(find.byType(ResourceView));
     }
+
+    testWidgets('an existing agent DM adds a Lounge to both Activity rows', (
+      tester,
+    ) async {
+      const slug = '_lounge-old-name-0001';
+      w.inbox = [
+        objectRow(home: {'kind': 'channel', 'channelId': 'ch0', 'label': slug}),
+        threadRow(
+          extra: const {
+            'conversationKind': 'task',
+            'taskTitle': 'Ship release checklist',
+            'taskNumber': 8,
+            'parentChannelId': 'ch0',
+            'parentChannelName': slug,
+          },
+        ),
+      ];
+      const dm = {
+        'id': 'dm-agent',
+        'type': 'dm',
+        'peerType': 'agent',
+        'peerId': 'a1',
+      };
+      w.dms = [RaftChannel(dm)];
+      await mount(tester);
+      List<String> homes(String value) => tester
+          .widgetList<RaftInboxItem>(find.byType(RaftInboxItem))
+          .map((row) => row.semanticLabel)
+          .where((label) => label.contains(value))
+          .toList();
+      expect(homes(slug), hasLength(2));
+      final queries = w.inboxQueries.length;
+
+      w.dms = [
+        RaftChannel({
+          ...dm,
+          'lounge': {'channelId': 'ch0'},
+        }),
+      ];
+      w.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(homes("Helper's Lounge"), hasLength(2));
+      expect(w.inboxQueries, hasLength(queries));
+    });
 
     testWidgets(
       '[$label] socket refresh keeps populated rows on screen while the reconcile is pending',
