@@ -2510,28 +2510,28 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   }
 
   bool get usesStructuredQuotes =>
-      supportsQuoteAuthoring(w, thread: widget.thread);
+      canAuthorQuotes(w, widget.thread, widget.hideThreadParent);
 
+  bool get quoteActionActive => presentationActive && !selection.active;
   bool canQuoteMessage(RaftMessage message) =>
       usesStructuredQuotes &&
-      presentationActive &&
-      !selection.active &&
-      canQuoteSource(w, message);
+      quoteActionActive &&
+      canQuoteSource(w, message, thread: widget.thread);
 
   ValueChanged<String> quoteSelectedText(RaftMessage message) {
-    final owner = (workspaceAuthority(w), bindingRevision, w.channel?.id);
-    bool current() =>
-        owner == (workspaceAuthority(w), bindingRevision, w.channel?.id);
+    Object scope() =>
+        quoteScope(w, bindingRevision, timelineGeneration, widget.thread);
+    final owner = scope();
     return (selected) {
-      if (!mounted || !presentationActive || !current()) return;
-      if (selection.active) return;
+      if (!mounted || !quoteActionActive || scope() != owner) return;
       final structured = usesStructuredQuotes;
-      if (!structured && !widget.thread && w.channel?.type == 'dm') return;
+      if (!structured && blocksPlainQuote(w, widget.thread)) return;
       if (!structured || raftQuoteShortId(message.id) == null) {
         composerHandle.quoteSelection(selected);
         return;
       }
-      if (canQuoteMessage(message)) {
+      if (canQuoteMessage(message) &&
+          (!widget.thread || currentThreadQuoteSource(w, rows, message))) {
         composerHandle.quoteMessage(RaftQuoteReference(message.id, selected));
       }
     };
@@ -2541,7 +2541,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     String messageId,
     String excerpt,
   ) {
-    final message = findQuoteSource(rows, messageId);
+    final message = quoteSourceOf(w, rows, messageId, thread: widget.thread);
     if (message == null) return null;
     return (
       author: messageSenderName(context, message),
