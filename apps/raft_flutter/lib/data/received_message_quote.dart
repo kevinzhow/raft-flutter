@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/quote_content.dart';
 
@@ -11,9 +13,10 @@ typedef ReceivedQuoteAuthority = (MessageWindowAuthority, int);
 
 /// One presented server row. Viewer data is absent from the underlying JSON.
 class _ReceivedQuoteCarrier extends RaftMessage {
-  _ReceivedQuoteCarrier(super.value, this.scope, this.quotes);
+  _ReceivedQuoteCarrier(super.value, this.scope, this.quotes, {this.liveRead});
   final ReceivedQuoteAuthority scope;
   final Map<int, ReceivedMessageQuote> quotes;
+  final Object? liveRead;
 }
 
 /// A message or passage quote verified for the viewer by the channel page.
@@ -215,6 +218,114 @@ bool supportsReceivedQuoteTail(RaftChannel? channel) =>
     channel.joined &&
     const {'channel', 'private', 'joint'}.contains(channel.type);
 
+/// Admit viewer-scoped metadata for a live row without putting it in the
+/// ledger or on disk. An identical socket redelivery carries the same read.
+void hydrateLiveReceivedQuote(
+  WorkspaceMessages m,
+  String channelId,
+  String messageId,
+  Map<String, dynamic>? previous,
+) {
+  final row = m.ledger.message(channelId, messageId);
+  if (row == null || row['deletedAt'] != null) return;
+  final body = row['content'];
+  if (body is! String || !body.contains('msg=')) return;
+
+  final scope = receivedQuoteAuthority(m, channelId);
+  if (scope == null ||
+      !_retainsReceivedQuote(m, channelId, messageId) ||
+      !_presentsReceivedQuoteChannel(m, channelId)) {
+    return;
+  }
+  final windows = m.messageWindows;
+  if (previous != null) {
+    final prior = windows.presented(previous);
+    if (prior is _ReceivedQuoteCarrier &&
+        prior.liveRead != null &&
+        prior.scope == scope &&
+        _carrierVersion(previous) == _carrierVersion(row)) {
+      windows.presented(
+        row,
+        _ReceivedQuoteCarrier(
+          row,
+          scope,
+          prior.quotes,
+          liveRead: prior.liveRead,
+        ),
+      );
+    }
+    return;
+  }
+  if (messageId.length != 36 ||
+      raftQuoteShortId(messageId) == null ||
+      RaftQuoteDraft.parse(body).quoteCount == 0) {
+    return;
+  }
+  final pending = _ReceivedQuoteCarrier(
+    row,
+    scope,
+    const {},
+    liveRead: Object(),
+  );
+  windows.presented(row, pending);
+  unawaited(_resolveLiveReceivedQuote(m, pending));
+}
+
+Future<void> _resolveLiveReceivedQuote(
+  WorkspaceMessages m,
+  _ReceivedQuoteCarrier pending,
+) async {
+  final channelId = pending.channelId, messageId = pending.id;
+  final dynamic response;
+  try {
+    response = await m.transport.client.get(
+      '/messages/${Uri.encodeComponent(messageId)}/resolved-quotes',
+    );
+  } on RaftApiException {
+    // A failed viewer read leaves the original plain blockquote in place.
+    return;
+  }
+  if (response case {'resolvedQuotes': final Map wire} when wire.isNotEmpty) {
+    final windows = m.messageWindows;
+    final row = m.ledger.message(channelId, messageId);
+    if (row == null ||
+        _carrierVersion(row) != _carrierVersion(pending.json) ||
+        receivedQuoteAuthority(m, channelId) != pending.scope ||
+        !_retainsReceivedQuote(m, channelId, messageId) ||
+        !_presentsReceivedQuoteChannel(m, channelId)) {
+      return;
+    }
+    final current = windows.presented(row);
+    if (current is! _ReceivedQuoteCarrier ||
+        current.liveRead != pending.liveRead) {
+      return;
+    }
+    final quotes = ReceivedMessageQuote.read(pending.content, wire);
+    if (quotes.isEmpty) return;
+    windows.presented(
+      row,
+      _ReceivedQuoteCarrier(
+        row,
+        pending.scope,
+        quotes,
+        liveRead: pending.liveRead,
+      ),
+    );
+    m.context.changed();
+  }
+}
+
+bool _presentsReceivedQuoteChannel(WorkspaceMessages m, String id) =>
+    m.presentation.presentationActive &&
+    m.windowLayout((channelId: id, parentMessageId: null)).$2;
+
+bool _retainsReceivedQuote(WorkspaceMessages m, String id, String messageId) {
+  final windows = m.messageWindows;
+  return windows.containsVisible(id, messageId) &&
+      windows.retainsContextRows(id) &&
+      !windows.isDiskOnly(id);
+}
+
 ReceivedQuoteAuthority? receivedQuoteAuthority(WorkspaceMessages m, String id) {
   final channel = m.presentation.channel;
   if (m.source != null ||
@@ -241,9 +352,7 @@ Map<int, ReceivedMessageQuote> receivedQuotes(
   final windows = m.messageWindows;
   return row != null &&
           identical(windows.presented(row), carrier) &&
-          windows.containsVisible(id, carrier.id) &&
-          windows.retainsContextRows(id) &&
-          !windows.isDiskOnly(id) &&
+          _retainsReceivedQuote(m, id, carrier.id) &&
           carrier.scope == receivedQuoteAuthority(m, id)
       ? carrier.quotes
       : const {};
@@ -261,8 +370,7 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
   if (scope == null) return ReceivedQuoteJump.stale;
   bool visible() =>
       receivedQuoteAuthority(m, id) == scope &&
-      m.presentation.presentationActive &&
-      m.windowLayout((channelId: id, parentMessageId: null)).$2;
+      _presentsReceivedQuoteChannel(m, id);
   bool verified() =>
       identical(receivedQuotes(m, carrier)[quote.blockIndex], quote);
   if (!visible() || !verified()) return ReceivedQuoteJump.stale;
