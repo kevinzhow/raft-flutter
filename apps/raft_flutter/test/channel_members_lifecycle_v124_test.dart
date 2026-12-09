@@ -277,7 +277,12 @@ void main() {
         expect(find.text('Same room guest'), findsOneWidget);
         expect(find.text('Other room guest'), findsNothing);
         expect(find.text('Unbound guest'), findsNothing);
+        await t.tap(find.text('Same room guest'));
+        await t.pumpAndSettle();
+        expect(find.text('Add Selected (1)'), findsOneWidget);
         await show('joint');
+        expect(find.text('human:same'), findsNothing);
+        expect(find.text('Add Selected (1)'), findsNothing);
         expect(find.text('Bob'), findsOneWidget);
         expect(find.text('Same room guest'), findsNothing);
         expect(find.text('Other room guest'), findsNothing);

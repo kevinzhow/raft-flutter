@@ -146,6 +146,9 @@ String agentContextViewFormatList(BuildContext context, List<String> items) {
     return '${items.sublist(0, items.length - 1).join('、')}和${items.last}';
   }
   if (lang == 'ja') return items.join('、');
+  if (lang == 'ko') {
+    return '${items.sublist(0, items.length - 1).join(', ')} 및 ${items.last}';
+  }
   if (lang == 'es') {
     if (items.length == 2) return '${items[0]} y ${items[1]}';
     return '${items.sublist(0, items.length - 1).join(', ')} y ${items.last}';
