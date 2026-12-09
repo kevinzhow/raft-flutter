@@ -297,6 +297,65 @@ void main() {
   }
 
   testWidgets(
+    'companion input on channel settings does not read the hidden timeline',
+    (t) async {
+      final content = NativeContentCoordinator(ownsSystemIntegration: false);
+      final fixture = await _mountReadWindow(t, 630, content: content);
+      try {
+        fixture.adapter.routes['GET /servers/b/sidebar-order'] = (_) => {
+          'pinned': [],
+        };
+        fixture.adapter.routes['GET /channels/cb/message-display-settings'] = (
+          _,
+        ) => {'collapseLongMessages': true};
+        fixture.adapter.routes['GET /channels/cb/notification-settings'] = (
+          _,
+        ) => {'activityMuted': false};
+        final workspace = fixture.workspace(t);
+        final conversation = workspace.location;
+        await _arrive(fixture, t, 61);
+        expect(paintedMessage(t, 'read-61'), isNotNull);
+        expect(_postedReadSequences(fixture), isEmpty);
+
+        workspace.navigation.navigate(
+          conversation.withQuery({'channelPage': 'settings:cb'}),
+        );
+        workspace.notifyListeners();
+        await fixture.flush(t);
+        expect(workspace.location.channelPage?.channelId, 'cb');
+        expect(
+          find.byKey(const ValueKey('channel-settings-cb')),
+          findsOneWidget,
+        );
+        expect(
+          find
+              .text('Conversation message 61', findRichText: true)
+              .hitTestable(),
+          findsNothing,
+        );
+        await t.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+        await fixture.flush(t);
+        expect(_postedReadSequences(fixture), isEmpty);
+        expect(workspace.conversationReads.unread['cb'], 1);
+
+        workspace.navigation.navigate(conversation);
+        workspace.notifyListeners();
+        await fixture.flush(t);
+        expect(paintedMessage(t, 'read-61'), isNotNull);
+        await t.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+        await fixture.flush(t);
+        expect(_postedReadSequences(fixture), ['61']);
+      } finally {
+        await fixture.close(t);
+        await content.dockUnread.dispose();
+        await fixture.content.dispose();
+        content.notifications.dispose();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets(
     'a companion retains a manual unread mark across refocus and input',
     (t) async {
       final fixture = await _mountReadWindow(t, 1280);

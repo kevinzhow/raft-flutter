@@ -62,6 +62,7 @@ extension WorkspaceMainConversation on WorkspacePresentationReadPort {
   bool showsMainConversation(String id) =>
       mainPresented &&
       chatTabPresented &&
+      location.channelPage == null &&
       !(mobileNavigation && location.thread != null) &&
       ownsMainConversation(id);
 
