@@ -57,6 +57,32 @@ void main() {
     }
   });
 
+  test(
+    'an observed start keeps the fence until a new non-blocking job appears',
+    () {
+      const observation = ConversionObservation(
+        token: 'start',
+        kind: 'start',
+        baselineJobId: 'job',
+        baselineJobStatus: 'running',
+        previousCommandId: null,
+      );
+      final active = {...job('running'), 'blocksSending': false};
+      expect(
+        channelConversionBlocksSending({
+          'conversionJob': active,
+        }, observation: observation),
+        isTrue,
+      );
+      expect(
+        channelConversionBlocksSending({
+          'conversionJob': {...active, 'id': 'new-job'},
+        }, observation: observation),
+        isFalse,
+      );
+    },
+  );
+
   test('only restored failure or terminal jobs release their write fence', () {
     expect(
       channelConversionBlocksSending({
