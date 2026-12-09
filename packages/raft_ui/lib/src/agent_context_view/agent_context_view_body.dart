@@ -214,18 +214,18 @@ class RaftAgentContextViewMessagePreview extends StatelessWidget {
   const RaftAgentContextViewMessagePreview({
     super.key,
     required this.view,
-    this.avatarBuilder,
+    this.buildAvatar,
     this.formatMessageTime,
   });
 
   final OpenAgentContextView view;
-  final AgentContextViewAvatarBuilder? avatarBuilder;
+  final AgentContextViewAvatarBuilder? buildAvatar;
   final AgentContextViewTimeFormatter? formatMessageTime;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final buildAvatar = avatarBuilder ?? agentContextViewDefaultAvatar;
+    final renderAvatar = buildAvatar ?? agentContextViewDefaultAvatar;
     final fmtTime =
         formatMessageTime ?? agentContextViewDefaultFormatMessageTime;
     final channelLabel = view.channelLabel;
@@ -254,7 +254,7 @@ class RaftAgentContextViewMessagePreview extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          buildAvatar(
+          renderAvatar(
             context,
             isAgent: true,
             name: view.agentName,
@@ -333,13 +333,15 @@ class RaftAgentContextViewMessagePreview extends StatelessWidget {
 /// Back action, 35px agent avatar, `"Context"` + optional Verified badge +
 /// `{agent} · {time}`, and optional Copy raw (`Braces`) action.
 class RaftAgentContextViewPhoneHeader extends StatelessWidget {
+  static final _metaTokenRe = RegExp(r'\{(agent|time)\}');
+
   const RaftAgentContextViewPhoneHeader({
     super.key,
     required this.view,
     required this.onBack,
     this.verifiedSource,
     this.onCopyRaw,
-    this.avatarBuilder,
+    this.buildAvatar,
     this.formatMessageTime,
   });
 
@@ -347,13 +349,13 @@ class RaftAgentContextViewPhoneHeader extends StatelessWidget {
   final VoidCallback onBack;
   final AgentContextViewSourceKind? verifiedSource;
   final VoidCallback? onCopyRaw;
-  final AgentContextViewAvatarBuilder? avatarBuilder;
+  final AgentContextViewAvatarBuilder? buildAvatar;
   final AgentContextViewTimeFormatter? formatMessageTime;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final buildAvatar = avatarBuilder ?? agentContextViewDefaultAvatar;
+    final renderAvatar = buildAvatar ?? agentContextViewDefaultAvatar;
     final fmtTime =
         formatMessageTime ?? agentContextViewDefaultFormatMessageTime;
     final metaStyle = t.scale(
@@ -380,7 +382,7 @@ class RaftAgentContextViewPhoneHeader extends StatelessWidget {
       onBack: onBack,
       backKey: const ValueKey('agent-context-view-back'),
       backTooltip: raftTextKeyed(context, 'Back', 'agentContextView.back'),
-      iconSlot: buildAvatar(
+      iconSlot: renderAvatar(
         context,
         isAgent: true,
         name: view.agentName,
@@ -414,9 +416,8 @@ class RaftAgentContextViewPhoneHeader extends StatelessWidget {
     required TextStyle monoStyle,
   }) {
     final spans = <InlineSpan>[];
-    final tokenRe = RegExp(r'\{(agent|time)\}');
     var cursor = 0;
-    for (final match in tokenRe.allMatches(template)) {
+    for (final match in _metaTokenRe.allMatches(template)) {
       if (match.start > cursor) {
         spans.add(
           TextSpan(
@@ -452,7 +453,7 @@ class RaftAgentContextViewBody extends StatefulWidget {
     this.viewedBy,
     this.currentUserId,
     this.runtimeDisplayName,
-    this.avatarBuilder,
+    this.buildAvatar,
     this.formatMessageTime,
     this.formatMediumDateTime,
     this.formatCompactDate,
@@ -471,7 +472,7 @@ class RaftAgentContextViewBody extends StatefulWidget {
   final List<AgentContextViewRecord>? viewedBy;
   final String? currentUserId;
   final String Function(String runtime)? runtimeDisplayName;
-  final AgentContextViewAvatarBuilder? avatarBuilder;
+  final AgentContextViewAvatarBuilder? buildAvatar;
   final AgentContextViewTimeFormatter? formatMessageTime;
   final AgentContextViewTimeFormatter? formatMediumDateTime;
   final AgentContextViewTimeFormatter? formatCompactDate;
@@ -879,7 +880,7 @@ class _RaftAgentContextViewBodyState extends State<RaftAgentContextViewBody> {
                   agentName: widget.view.agentName,
                   agentAvatarUrl: widget.view.agentAvatarUrl,
                   sent: sent,
-                  avatarBuilder: widget.avatarBuilder,
+                  buildAvatar: widget.buildAvatar,
                   formatMessageTime: widget.formatMessageTime,
                   onCopyText: widget.onCopyText,
                   onOpenUrl: widget.onOpenUrl,
@@ -912,7 +913,7 @@ class _RaftAgentContextViewBodyState extends State<RaftAgentContextViewBody> {
       SliverToBoxAdapter(
         child: RaftAgentContextViewMessagePreview(
           view: widget.view,
-          avatarBuilder: widget.avatarBuilder,
+          buildAvatar: widget.buildAvatar,
           formatMessageTime: widget.formatMessageTime,
         ),
       ),
@@ -1026,7 +1027,7 @@ class _RaftAgentContextViewBodyState extends State<RaftAgentContextViewBody> {
           child: RaftAgentContextViewViewedBy(
             views: widget.viewedBy!,
             currentUserId: widget.currentUserId,
-            avatarBuilder: widget.avatarBuilder,
+            buildAvatar: widget.buildAvatar,
             formatShortDateTime: widget.formatShortDateTime,
           ),
         ),

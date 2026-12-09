@@ -569,7 +569,7 @@ class RaftAgentContextViewContent extends StatefulWidget {
     this.sentContent,
     this.sentAt,
     this.runtimeDisplayName,
-    this.avatarBuilder,
+    this.buildAvatar,
     this.formatMessageTime,
     this.formatMediumDateTime,
     this.formatCompactDate,
@@ -587,7 +587,7 @@ class RaftAgentContextViewContent extends StatefulWidget {
   final String? sentContent;
   final String? sentAt;
   final String Function(String runtime)? runtimeDisplayName;
-  final AgentContextViewAvatarBuilder? avatarBuilder;
+  final AgentContextViewAvatarBuilder? buildAvatar;
   final AgentContextViewTimeFormatter? formatMessageTime;
   final AgentContextViewTimeFormatter? formatMediumDateTime;
   final AgentContextViewTimeFormatter? formatCompactDate;
@@ -698,7 +698,7 @@ class _RaftAgentContextViewContentState
               agentName: widget.agentName,
               agentAvatarUrl: widget.agentAvatarUrl,
               sent: sent,
-              avatarBuilder: widget.avatarBuilder,
+              buildAvatar: widget.buildAvatar,
               formatMessageTime: widget.formatMessageTime,
               onCopyText: widget.onCopyText,
               onOpenUrl: widget.onOpenUrl,

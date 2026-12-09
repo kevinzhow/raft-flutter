@@ -63895,6 +63895,24 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "With worker_v1 on, the Agent detail Activity tab's Workers view mounts this list for the selected agent; a launch opens its timeline in place."
+      },
+      "surface:apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState._copyRaw": {
+        "owner": "W45-15-15",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Copy raw request action in AgentContextViewHost shows the shared success or error toast; covered by test/agent_context_view_integration_test.dart.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState._copyRaw"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState._openUrl": {
+        "owner": "W45-15-15",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Opening an external URL from AgentContextViewHost shows the shared error toast if launching fails; covered by test/agent_context_view_integration_test.dart.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/agent_context_view_host.dart#method:_AgentContextViewHostState._openUrl"
+        ]
       }
     },
     "requirements": {

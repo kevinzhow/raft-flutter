@@ -47,16 +47,15 @@ final class AgentContextViewPartSearch {
 }
 
 /// Optional avatar builder for agents and humans across Agent Context View.
-typedef AgentContextViewAvatarBuilder =
-    Widget Function(
-      BuildContext context, {
-      required bool isAgent,
-      required String name,
-      String? id,
-      String? avatarUrl,
-      required RaftAvatarSize size,
-      bool humanPlaceholder,
-    });
+typedef AgentContextViewAvatarBuilder = Widget Function(
+  BuildContext context, {
+  required bool isAgent,
+  required String name,
+  String? id,
+  String? avatarUrl,
+  required RaftAvatarSize size,
+  bool humanPlaceholder,
+});
 
 /// Formats an ISO-8601 timestamp for display.
 typedef AgentContextViewTimeFormatter = String Function(String isoTime);

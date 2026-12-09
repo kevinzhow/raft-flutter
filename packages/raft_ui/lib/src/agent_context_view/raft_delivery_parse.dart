@@ -83,9 +83,9 @@ String _foldAgentOneLineText(String text) =>
 /// Normalizes an external display name (`agentMessageText.ts`).
 String normalizeAgentExternalSenderDisplayName(String displayName) {
   final kept = unorm.nfkc(
-    _foldAgentOneLineText(
-      unorm.nfkc(displayName),
-    ).replaceAll(_externalInvisibleRe, '').replaceAll(_externalReservedRe, ''),
+    _foldAgentOneLineText(unorm.nfkc(displayName))
+        .replaceAll(_externalInvisibleRe, '')
+        .replaceAll(_externalReservedRe, ''),
   );
   final folded = _foldAgentOneLineText(kept);
   final capped = String.fromCharCodes(

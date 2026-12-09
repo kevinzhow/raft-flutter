@@ -18,6 +18,12 @@ import 'agent_context_view_filter.dart';
 import 'agent_context_view_model.dart';
 import 'agent_context_view_text.dart';
 
+final _termWidthCache =
+    raftTextMetricsCache<
+      (String, TextStyle, TextDirection, TextScaler),
+      double
+    >();
+
 /// The sent message preview attached to [RaftAgentContextViewSendStep].
 @immutable
 final class AgentContextViewSentMessage {
@@ -260,14 +266,21 @@ class _ToolArguments extends StatelessWidget {
         entry.keyStart,
         math.min(entry.keyStart + entry.key.length, end),
       );
-      final painter = TextPainter(
-        text: TextSpan(text: label, style: termStyle),
-        textDirection: direction,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      widest = math.max(widest, painter.width);
-      painter.dispose();
+      final width = _termWidthCache.putIfAbsent(
+        (label, termStyle, direction, scaler),
+        () {
+          final painter = TextPainter(
+            text: TextSpan(text: label, style: termStyle),
+            textDirection: direction,
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          final measured = painter.width;
+          painter.dispose();
+          return measured;
+        },
+      );
+      widest = math.max(widest, width);
     }
     final termWidth = widest.clamp(88.0, 160.0);
 
@@ -545,10 +558,10 @@ class RaftAgentContextViewToolStep extends StatelessWidget {
         : raftText(context, 'no result');
 
     final radius = BorderRadius.vertical(
-      top: joinTop ? Radius.zero : Radius.circular(RaftScale.radius['lg']!),
+      top: joinTop ? Radius.zero : const Radius.circular(RaftRadius.control),
       bottom: joinBottom
           ? Radius.zero
-          : Radius.circular(RaftScale.radius['lg']!),
+          : const Radius.circular(RaftRadius.control),
     );
     final borderSide = BorderSide(color: hairline, width: RaftSpace.hairline);
 
@@ -829,7 +842,7 @@ class RaftAgentContextViewSendStep extends StatelessWidget {
     required this.inputOpen,
     required this.onToggleInput,
     this.search,
-    this.avatarBuilder,
+    this.buildAvatar,
     this.formatMessageTime,
     this.onCopyText,
     this.onOpenUrl,
@@ -847,7 +860,7 @@ class RaftAgentContextViewSendStep extends StatelessWidget {
   final bool inputOpen;
   final VoidCallback onToggleInput;
   final AgentContextViewPartSearch? search;
-  final AgentContextViewAvatarBuilder? avatarBuilder;
+  final AgentContextViewAvatarBuilder? buildAvatar;
   final AgentContextViewTimeFormatter? formatMessageTime;
   final ValueChanged<String>? onCopyText;
   final ValueChanged<String>? onOpenUrl;
@@ -864,7 +877,7 @@ class RaftAgentContextViewSendStep extends StatelessWidget {
             'step': step,
           });
     final indexLabel = raftFormat(context, '#{index}', {'index': index});
-    final buildAvatar = avatarBuilder ?? agentContextViewDefaultAvatar;
+    final renderAvatar = buildAvatar ?? agentContextViewDefaultAvatar;
     final fmtTime =
         formatMessageTime ?? agentContextViewDefaultFormatMessageTime;
 
@@ -876,7 +889,9 @@ class RaftAgentContextViewSendStep extends StatelessWidget {
         padding: const EdgeInsets.all(RaftSpace.x2),
         decoration: BoxDecoration(
           color: t.ui['info-soft'],
-          borderRadius: BorderRadius.circular(RaftScale.radius['xl']!),
+          borderRadius: BorderRadius.circular(
+            RaftScale.radius['xl'] ?? RaftRadius.container,
+          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -916,7 +931,7 @@ class RaftAgentContextViewSendStep extends StatelessWidget {
             Container(
               decoration: BoxDecoration(
                 color: t.ui.layerCanvas,
-                borderRadius: BorderRadius.circular(RaftScale.radius['lg']!),
+                borderRadius: BorderRadius.circular(RaftRadius.control),
                 border: Border.all(
                   color: t.ui.foreground,
                   width: RaftSpace.half,
@@ -992,7 +1007,7 @@ class RaftAgentContextViewSendStep extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          buildAvatar(
+                          renderAvatar(
                             context,
                             isAgent: true,
                             name: agentName,

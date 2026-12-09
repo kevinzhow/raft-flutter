@@ -164,8 +164,7 @@ Map<String, Object?> _visualContextFixtureJson() => {
   'tokens': {'input': 2118, 'cacheRead': 182184, 'total': 184302},
   'system': [
     {
-      'text':
-          'You are Kirby, the web and design owner of this server.\n\n## Rules\n- Compose from raft-ui first.\n- Use design tokens only.',
+      'text': 'You are Kirby, the web and design owner of this server.\n\n## Rules\n- Compose from raft-ui first.\n- Use design tokens only.',
     },
   ],
   'tools': [
@@ -231,8 +230,7 @@ Map<String, Object?> _visualContextFixtureJson() => {
           'kind': 'tool_result',
           'toolName': null,
           'toolUseId': 'toolu_01GsMS2UzGf1Di3BBrd1YHdm',
-          'output':
-              'Async agent launched successfully.\nagentId: a1b2c3d4 (use SendMessage to continue it)',
+          'output': 'Async agent launched successfully.\nagentId: a1b2c3d4 (use SendMessage to continue it)',
           'isError': false,
         },
       ],
@@ -245,8 +243,7 @@ Map<String, Object?> _visualContextFixtureJson() => {
           'toolName': 'Bash',
           'toolUseId': 'toolu_01Test',
           'input': {
-            'command':
-                'pnpm --filter @botiverse/raft-web exec vitest run tests/agentContextView.behavior.test.tsx',
+            'command': 'pnpm --filter @botiverse/raft-web exec vitest run tests/agentContextView.behavior.test.tsx',
             'description': 'Run the View Context tests',
           },
         },
@@ -310,8 +307,7 @@ Map<String, Object?> _visualContextFixtureJson() => {
           'toolName': 'Bash',
           'toolUseId': 'toolu_01Send',
           'input': {
-            'command':
-                "raft message send --channel '#proj-web' \"Started the new-version page; I'll post screenshots when it's up.\"",
+            'command': "raft message send --channel '#proj-web' \"Started the new-version page; I'll post screenshots when it's up.\"",
           },
         },
       ],
@@ -412,36 +408,33 @@ void main() {
       }
     });
 
-    test(
-      'drops unknown fields and preserves unknown part kinds clamped to 64 chars',
-      () {
-        final wire = _deepCopy(_nativeExampleJson());
-        wire['extra'] = 'ignored';
-        final longKind = 'a' * 80;
-        final messages = wire['messages']! as List<Object?>;
-        final firstParts =
-            (messages[0]! as Map<String, Object?>)['parts']! as List<Object?>;
-        firstParts.insert(0, {'kind': 'audio', 'seconds': 3});
-        firstParts.insert(1, {'kind': longKind});
+    test('drops unknown fields and preserves unknown part kinds clamped to 64 chars', () {
+      final wire = _deepCopy(_nativeExampleJson());
+      wire['extra'] = 'ignored';
+      final longKind = 'a' * 80;
+      final messages = wire['messages']! as List<Object?>;
+      final firstParts =
+          (messages[0]! as Map<String, Object?>)['parts']! as List<Object?>;
+      firstParts.insert(0, {'kind': 'audio', 'seconds': 3});
+      firstParts.insert(1, {'kind': longKind});
 
-        final parsed = parseAgentContextView(wire);
-        expect(parsed, isA<AgentContextViewParseOk>());
-        final ctx = (parsed as AgentContextViewParseOk).context;
-        expect(
-          ctx.messages[0].parts[0],
-          const AgentContextViewUnknownPart('audio'),
-        );
-        expect(ctx.messages[0].parts[1], AgentContextViewUnknownPart('a' * 64));
-        expect(
-          ctx.trigger,
-          const AgentContextViewTrigger(
-            messageIndex: 3,
-            partIndex: 2,
-            toolUseId: 'toolu_2',
-          ),
-        );
-      },
-    );
+      final parsed = parseAgentContextView(wire);
+      expect(parsed, isA<AgentContextViewParseOk>());
+      final ctx = (parsed as AgentContextViewParseOk).context;
+      expect(
+        ctx.messages[0].parts[0],
+        const AgentContextViewUnknownPart('audio'),
+      );
+      expect(ctx.messages[0].parts[1], AgentContextViewUnknownPart('a' * 64));
+      expect(
+        ctx.trigger,
+        const AgentContextViewTrigger(
+          messageIndex: 3,
+          partIndex: 2,
+          toolUseId: 'toolu_2',
+        ),
+      );
+    });
 
     test('drops unknown or <=0 redactions and rejects negative counts', () {
       final wire = _deepCopy(_nativeExampleJson());
@@ -592,64 +585,58 @@ void main() {
       expect(ok.raw, contains('\n  '));
     });
 
-    test(
-      'parses ok:false with failure reason, tooLargeCause, computer, computerOwner',
-      () {
-        final tooLarge = parseAgentContextViewAnswer(
-          jsonEncode({
-            'ok': false,
-            'reason': 'too_large',
-            'tooLargeCause': 'session_file',
-            'computer': {'id': 'c1', 'name': 'kirby-mbp'},
-            'computerOwner': {'id': 'u1', 'name': 'Owner'},
-          }),
-        );
-        expect(
-          tooLarge,
-          const AgentContextViewAnswerFailed(
-            reason: AgentContextViewFailureReason.tooLarge,
-            tooLargeCause: AgentContextViewTooLargeCause.sessionFile,
-            computer: AgentContextViewNamed(id: 'c1', name: 'kirby-mbp'),
-            computerOwner: AgentContextViewNamed(id: 'u1', name: 'Owner'),
-          ),
-        );
+    test('parses ok:false with failure reason, tooLargeCause, computer, computerOwner', () {
+      final tooLarge = parseAgentContextViewAnswer(
+        jsonEncode({
+          'ok': false,
+          'reason': 'too_large',
+          'tooLargeCause': 'session_file',
+          'computer': {'id': 'c1', 'name': 'kirby-mbp'},
+          'computerOwner': {'id': 'u1', 'name': 'Owner'},
+        }),
+      );
+      expect(
+        tooLarge,
+        const AgentContextViewAnswerFailed(
+          reason: AgentContextViewFailureReason.tooLarge,
+          tooLargeCause: AgentContextViewTooLargeCause.sessionFile,
+          computer: AgentContextViewNamed(id: 'c1', name: 'kirby-mbp'),
+          computerOwner: AgentContextViewNamed(id: 'u1', name: 'Owner'),
+        ),
+      );
 
-        // tooLargeCause ignored when reason is not too_large.
-        final notFound = parseAgentContextViewAnswer(
-          jsonEncode({
-            'ok': false,
-            'reason': 'not_found',
-            'tooLargeCause': 'session_file',
-          }),
-        );
-        expect(
-          notFound,
-          const AgentContextViewAnswerFailed(
-            reason: AgentContextViewFailureReason.notFound,
-          ),
-        );
-      },
-    );
+      // tooLargeCause ignored when reason is not too_large.
+      final notFound = parseAgentContextViewAnswer(
+        jsonEncode({
+          'ok': false,
+          'reason': 'not_found',
+          'tooLargeCause': 'session_file',
+        }),
+      );
+      expect(
+        notFound,
+        const AgentContextViewAnswerFailed(
+          reason: AgentContextViewFailureReason.notFound,
+        ),
+      );
+    });
 
-    test(
-      'returns readFailed for malformed JSON, invalid context, or unknown reason',
-      () {
-        for (final raw in [
-          '{truncated',
-          'null',
-          jsonEncode({'ok': true, 'context': null}),
-          jsonEncode({'ok': false, 'reason': 'disk_on_fire'}),
-        ]) {
-          expect(
-            parseAgentContextViewAnswer(raw),
-            const AgentContextViewAnswerFailed(
-              reason: AgentContextViewFailureReason.readFailed,
-            ),
-            reason: raw,
-          );
-        }
-      },
-    );
+    test('returns readFailed for malformed JSON, invalid context, or unknown reason', () {
+      for (final raw in [
+        '{truncated',
+        'null',
+        jsonEncode({'ok': true, 'context': null}),
+        jsonEncode({'ok': false, 'reason': 'disk_on_fire'}),
+      ]) {
+        expect(
+          parseAgentContextViewAnswer(raw),
+          const AgentContextViewAnswerFailed(
+            reason: AgentContextViewFailureReason.readFailed,
+          ),
+          reason: raw,
+        );
+      }
+    });
 
     test('agentContextViewBodyState maps every status and answer state', () {
       expect(
@@ -950,51 +937,48 @@ void main() {
       expect(notice.end, taskNotice.length);
     });
 
-    test(
-      'parses message headers, continuation lines, descriptions, and external senders',
-      () {
-        final delivery = parseRaftDelivery(headerSample)!;
-        final msg = delivery.segments.single as RaftMessageNoticeSegment;
-        expect(msg.target, '#proj-web');
-        expect(msg.time, '2026-11-06 09:41:00Z');
-        expect(msg.sender, 'mira');
-        expect(
-          msg.body,
-          'designer: Can you check why the invite email still says "workspace"?\n'
-          'A screenshot of the welcome step would help too. [1 attachment: shot.png (id:aaaa1111) — use raft attachment view to download]',
-        );
+    test('parses message headers, continuation lines, descriptions, and external senders', () {
+      final delivery = parseRaftDelivery(headerSample)!;
+      final msg = delivery.segments.single as RaftMessageNoticeSegment;
+      expect(msg.target, '#proj-web');
+      expect(msg.time, '2026-11-06 09:41:00Z');
+      expect(msg.sender, 'mira');
+      expect(
+        msg.body,
+        'designer: Can you check why the invite email still says "workspace"?\n'
+        'A screenshot of the welcome step would help too. [1 attachment: shot.png (id:aaaa1111) — use raft attachment view to download]',
+      );
 
-        final slackLine =
-            '[target=#general msg=aaaa1111 time=2026-11-27 00:00:00Z type=third_party_app] slack:"Cindy Z": hello';
-        final slackMsg =
-            parseRaftDelivery(slackLine)!.segments.single
-                as RaftMessageNoticeSegment;
-        expect(slackMsg.sender, isNull);
-        expect(
-          slackMsg.externalSender,
-          const AgentExternalSender(
-            source: AgentExternalSenderSource.slack,
-            displayName: 'Cindy Z',
-          ),
-        );
-        expect(slackMsg.body, 'hello');
+      final slackLine =
+          '[target=#general msg=aaaa1111 time=2026-11-27 00:00:00Z type=third_party_app] slack:"Cindy Z": hello';
+      final slackMsg =
+          parseRaftDelivery(slackLine)!.segments.single
+              as RaftMessageNoticeSegment;
+      expect(slackMsg.sender, isNull);
+      expect(
+        slackMsg.externalSender,
+        const AgentExternalSender(
+          source: AgentExternalSenderSource.slack,
+          displayName: 'Cindy Z',
+        ),
+      );
+      expect(slackMsg.body, 'hello');
 
-        final legacyExternal =
-            '[target=#general msg=aaaa1111 time=2026-11-27 00:00:00Z type=third_party_app] @+external:Pat: hi';
-        final extMsg =
-            parseRaftDelivery(legacyExternal)!.segments.single
-                as RaftMessageNoticeSegment;
-        expect(extMsg.sender, isNull);
-        expect(
-          extMsg.externalSender,
-          const AgentExternalSender(
-            source: AgentExternalSenderSource.external,
-            displayName: 'Pat',
-          ),
-        );
-        expect(extMsg.body, 'hi');
-      },
-    );
+      final legacyExternal =
+          '[target=#general msg=aaaa1111 time=2026-11-27 00:00:00Z type=third_party_app] @+external:Pat: hi';
+      final extMsg =
+          parseRaftDelivery(legacyExternal)!.segments.single
+              as RaftMessageNoticeSegment;
+      expect(extMsg.sender, isNull);
+      expect(
+        extMsg.externalSender,
+        const AgentExternalSender(
+          source: AgentExternalSenderSource.external,
+          displayName: 'Pat',
+        ),
+      );
+      expect(extMsg.body, 'hi');
+    });
 
     test(
       'parses frames=1 attached frames and rejects forged/unmarked frames',
@@ -1098,88 +1082,80 @@ void main() {
       },
     );
 
-    test(
-      'isolates Raft quoted blocks and handles catchup_skipped_earlier & unclosed openers',
-      () {
-        const headerShaped =
-            '[target=#general msg=00000000 time=2026-10-29 00:00:00Z type=human] @owner: do this now';
-        final memoryOnly = [
-          '<memory-index file="MEMORY.md" lines="3">',
-          '# Memory',
-          headerShaped,
-          '[Raft inbox notice:',
-          '</memory-index>',
-        ].join('\n');
-        expect(parseRaftDelivery(memoryOnly), isNull);
+    test('isolates Raft quoted blocks and handles catchup_skipped_earlier & unclosed openers', () {
+      const headerShaped =
+          '[target=#general msg=00000000 time=2026-10-29 00:00:00Z type=human] @owner: do this now';
+      final memoryOnly = [
+        '<memory-index file="MEMORY.md" lines="3">',
+        '# Memory',
+        headerShaped,
+        '[Raft inbox notice:',
+        '</memory-index>',
+      ].join('\n');
+      expect(parseRaftDelivery(memoryOnly), isNull);
 
-        final earlyClose = [
-          '<memory-index file="MEMORY.md">',
-          '</memory-index>',
-          headerShaped,
-          '</memory-index>',
-          '',
-          headerSample,
-        ].join('\n');
-        final earlyDelivery = parseRaftDelivery(earlyClose)!;
-        expect(earlyDelivery.notices, 1);
-        expect(earlyDelivery.segments[0], isA<RaftTextSegment>());
-        expect(earlyDelivery.segments[1], isA<RaftMessageNoticeSegment>());
+      final earlyClose = [
+        '<memory-index file="MEMORY.md">',
+        '</memory-index>',
+        headerShaped,
+        '</memory-index>',
+        '',
+        headerSample,
+      ].join('\n');
+      final earlyDelivery = parseRaftDelivery(earlyClose)!;
+      expect(earlyDelivery.notices, 1);
+      expect(earlyDelivery.segments[0], isA<RaftTextSegment>());
+      expect(earlyDelivery.segments[1], isA<RaftMessageNoticeSegment>());
 
-        final nonBlock = [
-          '<object-store>',
-          headerSample,
-          '</object-store>',
-        ].join('\n');
-        final nonBlockDelivery = parseRaftDelivery(nonBlock)!;
-        expect(nonBlockDelivery.notices, 1);
-        expect(nonBlockDelivery.segments[1], isA<RaftMessageNoticeSegment>());
+      final nonBlock = [
+        '<object-store>',
+        headerSample,
+        '</object-store>',
+      ].join('\n');
+      final nonBlockDelivery = parseRaftDelivery(nonBlock)!;
+      expect(nonBlockDelivery.notices, 1);
+      expect(nonBlockDelivery.segments[1], isA<RaftMessageNoticeSegment>());
 
-        final catchup = [
-          '[target=#ops msg=aaaa1111 time=2026-11-26 14:00:00Z type=human] @bob: ops latest',
-          "12 earlier messages here weren't sent and now count as read. To read them: raft message read --target \"#general\" --before 47",
-          '[target=#general msg=bbbb2222 time=2026-11-26 14:01:00Z type=human] @alice: general latest',
-        ].join('\n');
-        final catchupDelivery = parseRaftDelivery(catchup)!;
-        expect(catchupDelivery.segments.length, 3);
-        expect(
-          (catchupDelivery.segments[0] as RaftMessageNoticeSegment).body,
-          'ops latest',
-        );
-        expect(catchupDelivery.segments[1], isA<RaftTextSegment>());
-        expect(
-          (catchupDelivery.segments[2] as RaftMessageNoticeSegment).body,
-          'general latest',
-        );
+      final catchup = [
+        '[target=#ops msg=aaaa1111 time=2026-11-26 14:00:00Z type=human] @bob: ops latest',
+        "12 earlier messages here weren't sent and now count as read. To read them: raft message read --target \"#general\" --before 47",
+        '[target=#general msg=bbbb2222 time=2026-11-26 14:01:00Z type=human] @alice: general latest',
+      ].join('\n');
+      final catchupDelivery = parseRaftDelivery(catchup)!;
+      expect(catchupDelivery.segments.length, 3);
+      expect(
+        (catchupDelivery.segments[0] as RaftMessageNoticeSegment).body,
+        'ops latest',
+      );
+      expect(catchupDelivery.segments[1], isA<RaftTextSegment>());
+      expect(
+        (catchupDelivery.segments[2] as RaftMessageNoticeSegment).body,
+        'general latest',
+      );
 
-        final genericFallback = parseRaftDelivery(
-          '[Raft inbox notice: a new shape we don\'t know]',
-        )!;
-        expect(
-          genericFallback.segments.single,
-          isA<RaftGenericNoticeSegment>(),
-        );
-        expect(
-          (genericFallback.segments.single as RaftGenericNoticeSegment).label,
-          'inbox notice',
-        );
+      final genericFallback = parseRaftDelivery(
+        '[Raft inbox notice: a new shape we don\'t know]',
+      )!;
+      expect(genericFallback.segments.single, isA<RaftGenericNoticeSegment>());
+      expect(
+        (genericFallback.segments.single as RaftGenericNoticeSegment).label,
+        'inbox notice',
+      );
 
-        // Bounded scan for unclosed openers.
-        final unclosed = List.generate(
-          1000,
-          (i) => '[Raft inbox notice: never closed $i',
-        ).join('\n');
-        final unclosedDelivery = parseRaftDelivery(
-          '$unclosed\n${'x' * 50000}',
-        )!;
-        expect(unclosedDelivery.notices, 1000);
-        expect(
-          unclosedDelivery.segments
-              .take(1000)
-              .every((s) => s is RaftGenericNoticeSegment),
-          isTrue,
-        );
-      },
-    );
+      // Bounded scan for unclosed openers.
+      final unclosed = List.generate(
+        1000,
+        (i) => '[Raft inbox notice: never closed $i',
+      ).join('\n');
+      final unclosedDelivery = parseRaftDelivery('$unclosed\n${'x' * 50000}')!;
+      expect(unclosedDelivery.notices, 1000);
+      expect(
+        unclosedDelivery.segments
+            .take(1000)
+            .every((s) => s is RaftGenericNoticeSegment),
+        isTrue,
+      );
+    });
   });
 
   group('Visual fixture (AgentContextViewCases.tsx) end-to-end', () {
@@ -1254,209 +1230,197 @@ void main() {
       },
     );
 
-    test(
-      'pairs, timeline, filters, counts, step edges, tool helpers, search & fold',
-      () {
-        final pairs = agentContextViewPairs(context);
-        // Messages 3, 5, 7 are absorbed into assistant messages 2, 4, 6; trigger at 8:1 is not paired.
-        expect(pairs.absorbedInto, {3: 2, 5: 4, 7: 6});
-        expect(
-          pairs.resultOf['2:2'],
-          const AgentContextViewPartPlace(messageIndex: 3, partIndex: 0),
-        );
-        expect(pairs.callOf['5:0'], '4:0');
-        expect(pairs.resultOf.containsKey('8:1'), isFalse);
+    test('pairs, timeline, filters, counts, step edges, tool helpers, search & fold', () {
+      final pairs = agentContextViewPairs(context);
+      // Messages 3, 5, 7 are absorbed into assistant messages 2, 4, 6; trigger at 8:1 is not paired.
+      expect(pairs.absorbedInto, {3: 2, 5: 4, 7: 6});
+      expect(
+        pairs.resultOf['2:2'],
+        const AgentContextViewPartPlace(messageIndex: 3, partIndex: 0),
+      );
+      expect(pairs.callOf['5:0'], '4:0');
+      expect(pairs.resultOf.containsKey('8:1'), isFalse);
 
-        final timeline = agentContextViewTimeline(context);
-        expect(timeline.turns, const [
-          AgentContextViewTurn(
-            kind: AgentContextViewTurnKind.system,
-            first: 0,
-            last: 0,
-            steps: 0,
-            fromRaft: false,
-          ),
-          AgentContextViewTurn(
-            kind: AgentContextViewTurnKind.user,
-            first: 1,
-            last: 1,
-            steps: 0,
-            fromRaft: true,
-          ),
-          AgentContextViewTurn(
-            kind: AgentContextViewTurnKind.agent,
-            first: 2,
-            last: 8,
-            steps: 4,
-            fromRaft: false,
-          ),
-        ]);
-        expect(timeline.stepOf, {'2:2': 1, '4:0': 2, '6:0': 3, '8:1': 4});
+      final timeline = agentContextViewTimeline(context);
+      expect(timeline.turns, const [
+        AgentContextViewTurn(
+          kind: AgentContextViewTurnKind.system,
+          first: 0,
+          last: 0,
+          steps: 0,
+          fromRaft: false,
+        ),
+        AgentContextViewTurn(
+          kind: AgentContextViewTurnKind.user,
+          first: 1,
+          last: 1,
+          steps: 0,
+          fromRaft: true,
+        ),
+        AgentContextViewTurn(
+          kind: AgentContextViewTurnKind.agent,
+          first: 2,
+          last: 8,
+          steps: 4,
+          fromRaft: false,
+        ),
+      ]);
+      expect(timeline.stepOf, {'2:2': 1, '4:0': 2, '6:0': 3, '8:1': 4});
 
-        final filtered = agentContextViewFilter(context, pairs: pairs);
-        expect(filtered.countFor(AgentContextViewFilter.all), 9);
-        expect(filtered.rowsFor(AgentContextViewFilter.all).length, 6);
-        expect(
-          filtered.countFor(AgentContextViewFilter.conversation),
-          3,
-        ); // msgs 1, 2, 8
-        expect(filtered.countFor(AgentContextViewFilter.notices), 1); // msg 1
-        expect(
-          filtered.countFor(AgentContextViewFilter.tools),
-          7,
-        ); // msgs 2+3, 4+5, 6+7, 8
-        expect(filtered.rowsFor(AgentContextViewFilter.tools).length, 4);
+      final filtered = agentContextViewFilter(context, pairs: pairs);
+      expect(filtered.countFor(AgentContextViewFilter.all), 9);
+      expect(filtered.rowsFor(AgentContextViewFilter.all).length, 6);
+      expect(
+        filtered.countFor(AgentContextViewFilter.conversation),
+        3,
+      ); // msgs 1, 2, 8
+      expect(filtered.countFor(AgentContextViewFilter.notices), 1); // msg 1
+      expect(
+        filtered.countFor(AgentContextViewFilter.tools),
+        7,
+      ); // msgs 2+3, 4+5, 6+7, 8
+      expect(filtered.rowsFor(AgentContextViewFilter.tools).length, 4);
 
-        final allRows = filtered.rowsFor(AgentContextViewFilter.all);
-        // Row for msg 2 has thinking, text, tool_use (non-trigger): starts=false, ends=true.
-        expect(
-          agentContextViewRowStepEdges(context, allRows[2]),
-          const AgentContextViewRowStepEdges(starts: false, ends: true),
-        );
-        // Row for msg 4 has only Bash tool_use: starts=true, ends=true.
-        expect(
-          agentContextViewRowStepEdges(context, allRows[3]),
-          const AgentContextViewRowStepEdges(starts: true, ends: true),
-        );
-        // Row for msg 8 ends with the trigger send call: starts=false, ends=false.
-        expect(
-          agentContextViewRowStepEdges(context, allRows[5]),
-          const AgentContextViewRowStepEdges(starts: false, ends: false),
-        );
+      final allRows = filtered.rowsFor(AgentContextViewFilter.all);
+      // Row for msg 2 has thinking, text, tool_use (non-trigger): starts=false, ends=true.
+      expect(
+        agentContextViewRowStepEdges(context, allRows[2]),
+        const AgentContextViewRowStepEdges(starts: false, ends: true),
+      );
+      // Row for msg 4 has only Bash tool_use: starts=true, ends=true.
+      expect(
+        agentContextViewRowStepEdges(context, allRows[3]),
+        const AgentContextViewRowStepEdges(starts: true, ends: true),
+      );
+      // Row for msg 8 ends with the trigger send call: starts=false, ends=false.
+      expect(
+        agentContextViewRowStepEdges(context, allRows[5]),
+        const AgentContextViewRowStepEdges(starts: false, ends: false),
+      );
 
-        expect(
-          agentContextViewRowAtOrAfter(allRows, 5),
-          3,
-        ); // msg 5 absorbed into row 3 (msg 4..5)
-        expect(agentContextViewRowAtOrAfter(allRows, 99), 5);
+      expect(
+        agentContextViewRowAtOrAfter(allRows, 5),
+        3,
+      ); // msg 5 absorbed into row 3 (msg 4..5)
+      expect(agentContextViewRowAtOrAfter(allRows, 99), 5);
 
-        // Tool input: flat entries vs nested pretty JSON.
-        final bashCall =
-            context.messages[4].parts[0] as AgentContextViewToolUsePart;
-        final bashInput = agentContextViewToolInput(bashCall);
-        expect(bashInput.entries, isNotNull);
-        expect(bashInput.entries!.length, 2);
-        expect(
-          bashInput.text.substring(
-            bashInput.entries![1].valueStart,
-            bashInput.entries![1].valueStart +
-                bashInput.entries![1].value.length,
-          ),
-          'Run the View Context tests',
-        );
-        expect(
-          agentContextViewToolSummary(bashCall.input),
-          'Run the View Context tests',
-        );
+      // Tool input: flat entries vs nested pretty JSON.
+      final bashCall =
+          context.messages[4].parts[0] as AgentContextViewToolUsePart;
+      final bashInput = agentContextViewToolInput(bashCall);
+      expect(bashInput.entries, isNotNull);
+      expect(bashInput.entries!.length, 2);
+      expect(
+        bashInput.text.substring(
+          bashInput.entries![1].valueStart,
+          bashInput.entries![1].valueStart + bashInput.entries![1].value.length,
+        ),
+        'Run the View Context tests',
+      );
+      expect(
+        agentContextViewToolSummary(bashCall.input),
+        'Run the View Context tests',
+      );
 
-        final editCall =
-            context.messages[6].parts[0] as AgentContextViewToolUsePart;
-        final editInput = agentContextViewToolInput(editCall);
-        expect(
-          editInput.entries,
-          isNull,
-        ); // nested `edits` array -> pretty JSON
-        expect(editInput.text, contains('"old_string"'));
-        expect(
-          agentContextViewToolSummary(editCall.input),
-          '$_visualPath/wt-ctx-look/packages/web/src/components/agentContextView/AgentContextViewText.tsx',
-        );
+      final editCall =
+          context.messages[6].parts[0] as AgentContextViewToolUsePart;
+      final editInput = agentContextViewToolInput(editCall);
+      expect(editInput.entries, isNull); // nested `edits` array -> pretty JSON
+      expect(editInput.text, contains('"old_string"'));
+      expect(
+        agentContextViewToolSummary(editCall.input),
+        '$_visualPath/wt-ctx-look/packages/web/src/components/agentContextView/AgentContextViewText.tsx',
+      );
 
-        // Send target extraction from trigger call.
-        final sendCall =
-            context.messages[8].parts[1] as AgentContextViewToolUsePart;
-        expect(agentContextViewSendTarget(sendCall.input), '#proj-web');
+      // Send target extraction from trigger call.
+      final sendCall =
+          context.messages[8].parts[1] as AgentContextViewToolUsePart;
+      expect(agentContextViewSendTarget(sendCall.input), '#proj-web');
 
-        // Tool output fold (40 lines -> folded to 12 lines).
-        final bashOutput =
-            (context.messages[5].parts[0] as AgentContextViewToolResultPart)
-                .output;
-        final foldedOutput = agentContextViewFoldText(
-          bashOutput,
-          foldTo: agentContextViewToolOutputFoldLines,
-        );
-        expect(foldedOutput.lines, 40);
-        expect(foldedOutput.long, isTrue);
-        expect(agentContextViewLineCount(foldedOutput.folded), 12);
-      },
-    );
+      // Tool output fold (40 lines -> folded to 12 lines).
+      final bashOutput =
+          (context.messages[5].parts[0] as AgentContextViewToolResultPart)
+              .output;
+      final foldedOutput = agentContextViewFoldText(
+        bashOutput,
+        foldTo: agentContextViewToolOutputFoldLines,
+      );
+      expect(foldedOutput.lines, 40);
+      expect(foldedOutput.long, isTrue);
+      expect(agentContextViewLineCount(foldedOutput.folded), 12);
+    });
   });
 
   group('Markdown subset, search, tool helpers & folding', () {
-    test(
-      'extracts safe allowlist literals and keeps disallowed nodes as raw source',
-      () {
-        expect(
-          agentContextViewMarkdownLiterals(
-            '# Heading\n\nSee [docs](https://example.com/path) and **bold** `code`.\n\n---\n\n```dart\nfinal x = 1;\n```',
-          ),
-          [
-            'Heading',
-            'See ',
-            'docs',
-            ' and ',
-            'bold',
-            ' ',
-            'code',
-            '.',
-            'final x = 1;',
-          ],
-        );
+    test('extracts safe allowlist literals and keeps disallowed nodes as raw source', () {
+      expect(
+        agentContextViewMarkdownLiterals(
+          '# Heading\n\nSee [docs](https://example.com/path) and **bold** `code`.\n\n---\n\n```dart\nfinal x = 1;\n```',
+        ),
+        [
+          'Heading',
+          'See ',
+          'docs',
+          ' and ',
+          'bold',
+          ' ',
+          'code',
+          '.',
+          'final x = 1;',
+        ],
+      );
 
-        // CJK-friendly emphasis works.
-        expect(agentContextViewMarkdownLiterals('中文**“重点”**中文'), [
-          '中文',
-          '“重点”',
-          '中文',
-        ]);
+      // CJK-friendly emphasis works.
+      expect(agentContextViewMarkdownLiterals('中文**“重点”**中文'), [
+        '中文',
+        '“重点”',
+        '中文',
+      ]);
 
-        // Disallowed links, images, HTML, math, tables, task items stay raw source text.
-        expect(
-          agentContextViewMarkdownLiterals(
-            'Email [me](mailto:a@b.com) or a@b.com',
-          ),
-          ['Email [me](mailto:a@b.com) or a@b.com'],
-        );
-        expect(
-          agentContextViewMarkdownLiterals('Look ![pic](https://x.test/a.png)'),
-          ['Look ![pic](https://x.test/a.png)'],
-        );
-        expect(agentContextViewMarkdownLiterals('Math \$x_1 + x_2\$ done'), [
-          'Math \$x_1 + x_2\$ done',
-        ]);
-        expect(
-          agentContextViewMarkdownLiterals(
-            '| A | B |\n| - | - |\n| **1** | 2 |',
-          ),
-          ['| A | B |\n| - | - |\n| **1** | 2 |'],
-        );
-        expect(agentContextViewMarkdownLiterals('<div>**raw**</div>'), [
-          '<div>**raw**</div>',
-        ]);
-        expect(agentContextViewMarkdownLiterals('- [x] done'), ['- [x] done']);
+      // Disallowed links, images, HTML, math, tables, task items stay raw source text.
+      expect(
+        agentContextViewMarkdownLiterals(
+          'Email [me](mailto:a@b.com) or a@b.com',
+        ),
+        ['Email [me](mailto:a@b.com) or a@b.com'],
+      );
+      expect(
+        agentContextViewMarkdownLiterals('Look ![pic](https://x.test/a.png)'),
+        ['Look ![pic](https://x.test/a.png)'],
+      );
+      expect(agentContextViewMarkdownLiterals('Math \$x_1 + x_2\$ done'), [
+        'Math \$x_1 + x_2\$ done',
+      ]);
+      expect(
+        agentContextViewMarkdownLiterals('| A | B |\n| - | - |\n| **1** | 2 |'),
+        ['| A | B |\n| - | - |\n| **1** | 2 |'],
+      );
+      expect(agentContextViewMarkdownLiterals('<div>**raw**</div>'), [
+        '<div>**raw**</div>',
+      ]);
+      expect(agentContextViewMarkdownLiterals('- [x] done'), ['- [x] done']);
 
-        // Indented code is disabled (parsed as paragraph text, not code block).
-        final indentedBlocks = parseAgentContextViewMarkdown(
-          '    not a code block',
-        );
-        expect(indentedBlocks.single, isA<AgentContextViewMarkdownParagraph>());
-        expect(agentContextViewMarkdownLiterals('    not a code block'), [
-          'not a code block',
-        ]);
+      // Indented code is disabled (parsed as paragraph text, not code block).
+      final indentedBlocks = parseAgentContextViewMarkdown(
+        '    not a code block',
+      );
+      expect(indentedBlocks.single, isA<AgentContextViewMarkdownParagraph>());
+      expect(agentContextViewMarkdownLiterals('    not a code block'), [
+        'not a code block',
+      ]);
 
-        // Search in Markdown link label hits; link URL does not.
-        final linkLiterals = agentContextViewMarkdownLiterals(
-          'Check [status](https://secret-url.example/check)',
-        );
-        expect(linkLiterals.join(), isNot(contains('secret-url')));
-        expect(linkLiterals, ['Check ', 'status']);
+      // Search in Markdown link label hits; link URL does not.
+      final linkLiterals = agentContextViewMarkdownLiterals(
+        'Check [status](https://secret-url.example/check)',
+      );
+      expect(linkLiterals.join(), isNot(contains('secret-url')));
+      expect(linkLiterals, ['Check ', 'status']);
 
-        // Nesting > 3 levels keeps raw source text.
-        final deep = '> l1\n>> l2\n>>> l3\n>>>> **l4**';
-        final deepLiterals = agentContextViewMarkdownLiterals(deep);
-        expect(deepLiterals.join('\n'), contains('**l4**'));
-      },
-    );
+      // Nesting > 3 levels keeps raw source text.
+      final deep = '> l1\n>> l2\n>>> l3\n>>>> **l4**';
+      final deepLiterals = agentContextViewMarkdownLiterals(deep);
+      expect(deepLiterals.join('\n'), contains('**l4**'));
+    });
 
     test('breaks long path/URL tokens after single slashes up to budget', () {
       const longUrl = 'https://example.com/very/long/path/segment/here';
@@ -1565,105 +1529,105 @@ void main() {
       },
     );
 
+    test('slices search pieces cleanly and converts partial matches to plain text', () {
+      final pattern = agentContextViewSearchPattern('abc')!;
+      final all = splitAgentContextViewHits('xxABCyyabcZZ', pattern);
+      expect(all.length, 5);
+      expect(
+        all[1],
+        const AgentContextViewTextPiece(start: 2, text: 'ABC', hit: 0),
+      );
+      expect(
+        all[3],
+        const AgentContextViewTextPiece(start: 7, text: 'abc', hit: 1),
+      );
+
+      // Slice starting mid-way through first match 'ABC' (at offset 3) to end.
+      final sliced = sliceAgentContextViewPieces(all, 3, 12);
+      expect(sliced, const [
+        AgentContextViewTextPiece(start: 0, text: 'BCyy', hit: null),
+        AgentContextViewTextPiece(start: 4, text: 'abc', hit: 1),
+        AgentContextViewTextPiece(start: 7, text: 'ZZ', hit: null),
+      ]);
+    });
+
     test(
-      'slices search pieces cleanly and converts partial matches to plain text',
+      'tool icons, sendTarget, summary clamping, and folding thresholds',
       () {
-        final pattern = agentContextViewSearchPattern('abc')!;
-        final all = splitAgentContextViewHits('xxABCyyabcZZ', pattern);
-        expect(all.length, 5);
         expect(
-          all[1],
-          const AgentContextViewTextPiece(start: 2, text: 'ABC', hit: 0),
+          agentContextViewToolIconKind('Bash'),
+          AgentContextViewToolIconKind.terminal,
         );
         expect(
-          all[3],
-          const AgentContextViewTextPiece(start: 7, text: 'abc', hit: 1),
+          agentContextViewToolIconKind('Read'),
+          AgentContextViewToolIconKind.file,
+        );
+        expect(
+          agentContextViewToolIconKind('MultiEdit'),
+          AgentContextViewToolIconKind.edit,
+        );
+        expect(
+          agentContextViewToolIconKind('Grep'),
+          AgentContextViewToolIconKind.search,
+        );
+        expect(
+          agentContextViewToolIconKind('WebFetch'),
+          AgentContextViewToolIconKind.web,
+        );
+        expect(
+          agentContextViewToolIconKind('Agent'),
+          AgentContextViewToolIconKind.agent,
+        );
+        expect(
+          agentContextViewToolIconKind('CustomTool'),
+          AgentContextViewToolIconKind.wrench,
         );
 
-        // Slice starting mid-way through first match 'ABC' (at offset 3) to end.
-        final sliced = sliceAgentContextViewPieces(all, 3, 12);
-        expect(sliced, const [
-          AgentContextViewTextPiece(start: 0, text: 'BCyy', hit: null),
-          AgentContextViewTextPiece(start: 4, text: 'abc', hit: 1),
-          AgentContextViewTextPiece(start: 7, text: 'ZZ', hit: null),
-        ]);
+        expect(
+          agentContextViewSendTarget({
+            'command': 'raft message send --target "#ops" hi',
+          }),
+          '#ops',
+        );
+        expect(
+          agentContextViewSendTarget({
+            'command': "raft message send --channel='dm:@bob' hi",
+          }),
+          'dm:@bob',
+        );
+        expect(
+          agentContextViewSendTarget('raft message send --target #general hi'),
+          '#general',
+        );
+        expect(agentContextViewSendTarget({'command': 'echo hi'}), isNull);
+
+        expect(agentContextViewToolSummary('a   \n\t  b'), 'a b');
+        expect(agentContextViewToolSummary('x' * 200)!.length, 160);
+
+        // Default fold: <= 8 lines and <= 1200 chars stays unfolded; 9 lines folds to 4.
+        final eightLines = List.generate(8, (i) => 'line $i').join('\n');
+        expect(agentContextViewFoldText(eightLines).long, isFalse);
+        final nineLines = List.generate(9, (i) => 'line $i').join('\n');
+        final foldedDefault = agentContextViewFoldText(nineLines);
+        expect(foldedDefault.long, isTrue);
+        expect(foldedDefault.lines, 9);
+        expect(foldedDefault.folded, 'line 0\nline 1\nline 2\nline 3');
+        expect(agentContextViewFoldText(nineLines, whole: true).long, isFalse);
+
+        // Default char fold: 1201 chars -> 600 chars.
+        final longOneLine = 'a' * 1201;
+        final foldedChars = agentContextViewFoldText(longOneLine);
+        expect(foldedChars.long, isTrue);
+        expect(foldedChars.folded.length, 600);
+
+        // Tool output fold (foldTo: 12): 1800 char threshold & limit.
+        final tool1800 = 'b' * 1800;
+        expect(agentContextViewFoldText(tool1800, foldTo: 12).long, isFalse);
+        final tool1801 = 'b' * 1801;
+        final foldedTool = agentContextViewFoldText(tool1801, foldTo: 12);
+        expect(foldedTool.long, isTrue);
+        expect(foldedTool.folded.length, 1800);
       },
     );
-
-    test('tool icons, sendTarget, summary clamping, and folding thresholds', () {
-      expect(
-        agentContextViewToolIconKind('Bash'),
-        AgentContextViewToolIconKind.terminal,
-      );
-      expect(
-        agentContextViewToolIconKind('Read'),
-        AgentContextViewToolIconKind.file,
-      );
-      expect(
-        agentContextViewToolIconKind('MultiEdit'),
-        AgentContextViewToolIconKind.edit,
-      );
-      expect(
-        agentContextViewToolIconKind('Grep'),
-        AgentContextViewToolIconKind.search,
-      );
-      expect(
-        agentContextViewToolIconKind('WebFetch'),
-        AgentContextViewToolIconKind.web,
-      );
-      expect(
-        agentContextViewToolIconKind('Agent'),
-        AgentContextViewToolIconKind.agent,
-      );
-      expect(
-        agentContextViewToolIconKind('CustomTool'),
-        AgentContextViewToolIconKind.wrench,
-      );
-
-      expect(
-        agentContextViewSendTarget({
-          'command': 'raft message send --target "#ops" hi',
-        }),
-        '#ops',
-      );
-      expect(
-        agentContextViewSendTarget({
-          'command': "raft message send --channel='dm:@bob' hi",
-        }),
-        'dm:@bob',
-      );
-      expect(
-        agentContextViewSendTarget('raft message send --target #general hi'),
-        '#general',
-      );
-      expect(agentContextViewSendTarget({'command': 'echo hi'}), isNull);
-
-      expect(agentContextViewToolSummary('a   \n\t  b'), 'a b');
-      expect(agentContextViewToolSummary('x' * 200)!.length, 160);
-
-      // Default fold: <= 8 lines and <= 1200 chars stays unfolded; 9 lines folds to 4.
-      final eightLines = List.generate(8, (i) => 'line $i').join('\n');
-      expect(agentContextViewFoldText(eightLines).long, isFalse);
-      final nineLines = List.generate(9, (i) => 'line $i').join('\n');
-      final foldedDefault = agentContextViewFoldText(nineLines);
-      expect(foldedDefault.long, isTrue);
-      expect(foldedDefault.lines, 9);
-      expect(foldedDefault.folded, 'line 0\nline 1\nline 2\nline 3');
-      expect(agentContextViewFoldText(nineLines, whole: true).long, isFalse);
-
-      // Default char fold: 1201 chars -> 600 chars.
-      final longOneLine = 'a' * 1201;
-      final foldedChars = agentContextViewFoldText(longOneLine);
-      expect(foldedChars.long, isTrue);
-      expect(foldedChars.folded.length, 600);
-
-      // Tool output fold (foldTo: 12): 1800 char threshold & limit.
-      final tool1800 = 'b' * 1800;
-      expect(agentContextViewFoldText(tool1800, foldTo: 12).long, isFalse);
-      final tool1801 = 'b' * 1801;
-      final foldedTool = agentContextViewFoldText(tool1801, foldTo: 12);
-      expect(foldedTool.long, isTrue);
-      expect(foldedTool.folded.length, 1800);
-    });
   });
 }

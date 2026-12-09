@@ -54,13 +54,13 @@ class RaftAgentContextViewViewedBy extends StatelessWidget {
     super.key,
     required this.views,
     this.currentUserId,
-    this.avatarBuilder,
+    this.buildAvatar,
     this.formatShortDateTime,
   });
 
   final List<AgentContextViewRecord> views;
   final String? currentUserId;
-  final AgentContextViewAvatarBuilder? avatarBuilder;
+  final AgentContextViewAvatarBuilder? buildAvatar;
   final AgentContextViewTimeFormatter? formatShortDateTime;
 
   @override
@@ -68,7 +68,7 @@ class RaftAgentContextViewViewedBy extends StatelessWidget {
     if (views.isEmpty) return const SizedBox.shrink();
     final t = RaftTokens.of(context);
     final inset = agentContextViewSurfaceInset(context);
-    final buildAvatar = avatarBuilder ?? agentContextViewDefaultAvatar;
+    final renderAvatar = buildAvatar ?? agentContextViewDefaultAvatar;
     final fmtTime =
         formatShortDateTime ?? agentContextViewDefaultFormatShortDateTime;
 
@@ -112,7 +112,7 @@ class RaftAgentContextViewViewedBy extends StatelessWidget {
                       views[i].viewer != null &&
                       currentUserId != null &&
                       views[i].viewer!.id == currentUserId,
-                  buildAvatar: buildAvatar,
+                  buildAvatar: renderAvatar,
                   formatTime: fmtTime,
                 ),
             ],

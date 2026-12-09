@@ -12,7 +12,6 @@ import '../raft/button.dart';
 import '../raft/segmented_control.dart';
 import '../raft/ui_tokens.dart';
 import '../recipes/badge.g.dart';
-import '../recipes/input_group.g.dart';
 import '../space.dart';
 import '../theme.dart';
 import '../tokens/tokens.dart';
@@ -99,8 +98,10 @@ final class AgentContextViewFolds {
 }
 
 /// Callback for toggling a fold bucket.
-typedef AgentContextViewToggleFold =
-    void Function(AgentContextViewFoldKind kind, String key);
+typedef AgentContextViewToggleFold = void Function(
+  AgentContextViewFoldKind kind,
+  String key,
+);
 
 /// Scroll request issued by search, filter switches, jumps, or initial mount.
 @immutable
@@ -772,7 +773,8 @@ class _RaftAgentContextViewToolbarState
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= RaftScale.container['3xl']!;
+          final wide =
+              constraints.maxWidth >= (RaftScale.container['3xl'] ?? 768.0);
           if (wide) {
             return Row(
               children: [
@@ -819,7 +821,7 @@ class RaftAgentContextViewMessageRow extends StatelessWidget {
     required this.onToggle,
     this.pattern,
     this.activeMatch,
-    this.avatarBuilder,
+    this.buildAvatar,
     this.formatMessageTime,
     this.onCopyText,
     this.onOpenUrl,
@@ -847,7 +849,7 @@ class RaftAgentContextViewMessageRow extends StatelessWidget {
   final AgentContextViewToggleFold onToggle;
   final RegExp? pattern;
   final AgentContextViewMatch? activeMatch;
-  final AgentContextViewAvatarBuilder? avatarBuilder;
+  final AgentContextViewAvatarBuilder? buildAvatar;
   final AgentContextViewTimeFormatter? formatMessageTime;
   final ValueChanged<String>? onCopyText;
   final ValueChanged<String>? onOpenUrl;
@@ -905,7 +907,7 @@ class RaftAgentContextViewMessageRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final margin = agentContextViewColumnMargin(context);
-    final buildAvatar = avatarBuilder ?? agentContextViewDefaultAvatar;
+    final renderAvatar = buildAvatar ?? agentContextViewDefaultAvatar;
 
     final items = <_RowItem>[];
     final paired = <String>{};
@@ -935,7 +937,7 @@ class RaftAgentContextViewMessageRow extends StatelessWidget {
               inputOpen: folds.text.contains(key),
               onToggleInput: () => onToggle(AgentContextViewFoldKind.text, key),
               search: _searchFor(index, partIndex),
-              avatarBuilder: avatarBuilder,
+              buildAvatar: buildAvatar,
               formatMessageTime: formatMessageTime,
               onCopyText: onCopyText,
               onOpenUrl: onOpenUrl,
@@ -1093,7 +1095,7 @@ class RaftAgentContextViewMessageRow extends StatelessWidget {
             padding: const EdgeInsets.only(top: RaftSpace.x2),
             child: Center(
               child: turnKind == AgentContextViewTurnKind.agent
-                  ? buildAvatar(
+                  ? renderAvatar(
                       context,
                       isAgent: true,
                       name: agentName,
@@ -1419,7 +1421,7 @@ Widget buildAgentContextViewMessageRowItem({
   required String agentName,
   required String? agentAvatarUrl,
   required AgentContextViewSentMessage? sent,
-  AgentContextViewAvatarBuilder? avatarBuilder,
+  AgentContextViewAvatarBuilder? buildAvatar,
   AgentContextViewTimeFormatter? formatMessageTime,
   ValueChanged<String>? onCopyText,
   ValueChanged<String>? onOpenUrl,
@@ -1474,7 +1476,7 @@ Widget buildAgentContextViewMessageRowItem({
       onToggle: controller.toggleFold,
       pattern: controller.search?.pattern,
       activeMatch: activeMatch?.row == rowIndex ? activeMatch : null,
-      avatarBuilder: avatarBuilder,
+      buildAvatar: buildAvatar,
       formatMessageTime: formatMessageTime,
       onCopyText: onCopyText,
       onOpenUrl: onOpenUrl,
@@ -1499,7 +1501,7 @@ class RaftAgentContextViewMessageList extends StatefulWidget {
     this.controller,
     this.scrollController,
     this.autoScrollToTrigger = true,
-    this.avatarBuilder,
+    this.buildAvatar,
     this.formatMessageTime,
     this.onCopyText,
     this.onOpenUrl,
@@ -1512,7 +1514,7 @@ class RaftAgentContextViewMessageList extends StatefulWidget {
   final AgentContextViewMessagesController? controller;
   final ScrollController? scrollController;
   final bool autoScrollToTrigger;
-  final AgentContextViewAvatarBuilder? avatarBuilder;
+  final AgentContextViewAvatarBuilder? buildAvatar;
   final AgentContextViewTimeFormatter? formatMessageTime;
   final ValueChanged<String>? onCopyText;
   final ValueChanged<String>? onOpenUrl;
@@ -1625,7 +1627,7 @@ class _RaftAgentContextViewMessageListState
                   agentName: widget.agentName,
                   agentAvatarUrl: widget.agentAvatarUrl,
                   sent: widget.sent,
-                  avatarBuilder: widget.avatarBuilder,
+                  buildAvatar: widget.buildAvatar,
                   formatMessageTime: widget.formatMessageTime,
                   onCopyText: widget.onCopyText,
                   onOpenUrl: widget.onOpenUrl,
