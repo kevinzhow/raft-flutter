@@ -25,8 +25,9 @@ Future<ExternalJson?> showExternalInviteDialog(
   WorkspaceController workspace,
   RaftChannel channel, {
   List<String> initialEmails = const [],
-  VoidCallback? onConnected,
+  Future<void> Function(Route<dynamic>?)? onConnected,
   bool Function()? canAct,
+  bool Function(Route<dynamic>?)? canRetry,
   ValueChanged<Route<dynamic>?>? onRoute,
   ValueListenable<int?>? channelSlots,
 }) => showRaftForm<ExternalJson>(
@@ -41,7 +42,9 @@ Future<ExternalJson?> showExternalInviteDialog(
       channel,
       initialEmails,
       canAct,
+      canRetry,
       onConnected,
+      onRoute,
       channelSlots,
     );
   },
@@ -64,7 +67,9 @@ class ExternalInviteForm extends StatefulWidget {
     this.channel,
     this.initialEmails,
     this.canAct,
+    this.canRetry,
     this.onConnected,
+    this.onRoute,
     this.channelSlots,
   ) : createChannel = null,
       onCreateFailure = null,
@@ -89,14 +94,18 @@ class ExternalInviteForm extends StatefulWidget {
   }) : channel = null,
        initialEmails = const [],
        canAct = null,
+       canRetry = null,
        onConnected = null,
+       onRoute = null,
        channelSlots = null;
 
   final WorkspaceController workspace;
   final RaftChannel? channel;
   final List<String> initialEmails;
   final bool Function()? canAct;
-  final VoidCallback? onConnected;
+  final bool Function(Route<dynamic>?)? canRetry;
+  final Future<void> Function(Route<dynamic>?)? onConnected;
+  final ValueChanged<Route<dynamic>?>? onRoute;
   final ValueListenable<int?>? channelSlots;
   final Future<RaftChannel> Function()? createChannel;
   final String? Function(Object)? onCreateFailure;
@@ -271,7 +280,9 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
             if (_selectedServers.contains(row['id']))
               externalString(row['id']): externalString(row['name']),
         };
-        if (externalConnectionSucceeded(connected)) widget.onConnected?.call();
+        if (externalConnectionSucceeded(connected)) {
+          unawaited(widget.onConnected?.call(null));
+        }
       } catch (_) {
         result['serversFailed'] = true;
       }
@@ -322,6 +333,8 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
               _servers,
               onConnected: widget.onConnected,
               canAct: widget.canAct,
+              canRetry: widget.canRetry,
+              onRoute: widget.onRoute,
             )
           : await showActionServerConnectDialog(
               context,
@@ -329,13 +342,19 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
               channel,
               onConnected: widget.onConnected,
               canAct: widget.canAct,
+              canRetry: widget.canRetry,
+              onRoute: widget.onRoute,
               backToEmails: true,
             );
       if (!mounted || pageIdentity(widget.workspace) != _scope) return;
-      if (result == null) {
-        _connectFocus.requestFocus();
-      } else {
+      if (result != null) {
         _complete(result);
+      } else if (widget.canAct?.call() == false) {
+        if (ModalRoute.of(context)?.isCurrent == true) {
+          Navigator.of(context).pop();
+        }
+      } else {
+        _connectFocus.requestFocus();
       }
     } finally {
       _connectOpen = false;

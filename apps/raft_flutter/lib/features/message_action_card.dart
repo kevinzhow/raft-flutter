@@ -28,10 +28,11 @@ import 'agent_migration_start_dialog.dart';
 import 'agent_profile_rules.dart' show canViewAgentPrivateSurfaces;
 import 'app_setup.dart';
 import 'external_invite_action_card.dart';
+import 'external_invite_channel_members.dart' show externalInvitable;
 import 'integrations_views.dart'
     show integrationScopeCopy, integrationVisibleScopes;
 import 'managed_agent_launcher.dart';
-import 'management_support.dart' show managementLaunch;
+import 'management_support.dart' show managementLaunch, pageIdentity;
 import 'message_card_read.dart' show publicCardUrl;
 import 'private_route_guard.dart';
 import 'second_factor_step_up.dart';
@@ -113,6 +114,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
 
   dynamic openingVersion;
   Route<dynamic>? ownedDialog;
+  ({bool Function() current, VoidCallback close})? _inviteOpening;
 
   Map<String, dynamic> get metadata {
     final latest = [
@@ -288,10 +290,17 @@ class _MessageActionCardState extends State<MessageActionCard> {
         jsonEncode(widget.message.json['actionMetadata'])) {
       responseMetadata = null;
     }
+    _closeStaleInvite();
+  }
+
+  void _closeStaleInvite() {
+    final opening = _inviteOpening;
+    if (opening != null && !opening.current()) opening.close();
   }
 
   void changed() {
     if (!mounted) return;
+    _closeStaleInvite();
     if (openingAuthority != null &&
         (openingAuthority != workspaceAuthority(w) ||
             blocked != null ||
@@ -311,6 +320,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
   void dispose() {
     w.removeListener(changed);
     w.services.entityDirectory.removeListener(changed);
+    _inviteOpening?.close();
     final stale = ownedDialog;
     if (stale != null && stale.isActive) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1278,7 +1288,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
     };
   }
 
-  String? _closedQuestionBy(CardJson snapshot) {
+  String? _closedByName(CardJson snapshot) {
     final closedBy = cardObject(snapshot['closedBy']);
     final userId = cardString(closedBy['userId']);
     final member = userId == null
@@ -1868,18 +1878,140 @@ class _MessageActionCardState extends State<MessageActionCard> {
     final channelId = cardString(action['channel']);
     final addresses = action['addresses'];
     if (channelId == null || addresses is! int || addresses < 0) return;
-    final authority = workspaceAuthority(w);
+    final workspace = w;
+    final authority = workspaceAuthority(workspace);
+    final serverScope = pageIdentity(workspace);
+    final openingChannel = workspace.channel?.id;
     final message = widget.message;
+    final viewer = workspace.client.user?.id;
     final version = metadata['confirmationVersion'];
-    openingAuthority = authority;
-    openingVersion = version;
-    Future<void>? markRequest;
+    final routes = <Route<dynamic>>{};
+    Route<dynamic>? submittedRoute;
+    (String, Object?)? acceptedExecution;
+    var markRequested = false, marking = false;
+    var dismissed = false, removalQueued = false;
+
+    RaftChannel? targetChannel() =>
+        workspace.channels.where((row) => row.id == channelId).firstOrNull;
+    final joinedAtOpen = targetChannel()?.joined == true;
+
+    bool scopeCurrent() {
+      if (!mounted ||
+          dismissed ||
+          !identical(workspace, w) ||
+          serverScope != pageIdentity(workspace) ||
+          openingChannel != workspace.channel?.id ||
+          blocked != null ||
+          widget.message.id != message.id ||
+          type != 'channel:invite_external' ||
+          action['channel'] != channelId ||
+          action['addresses'] != addresses ||
+          actionCardExpired(metadata)) {
+        return false;
+      }
+      if (!routes.any((route) => route.isActive)) return true;
+      final channel = targetChannel();
+      return channel != null &&
+          (!joinedAtOpen || channel.joined) &&
+          externalInvitable(workspace, channel) &&
+          (channel.type == 'joint' &&
+                  channel.json['channelCapabilities'] == null ||
+              workspace.can('federateChannels', resource: channel));
+    }
+
     bool canAct() =>
-        current(authority) &&
-        widget.message.id == message.id &&
+        scopeCurrent() &&
         metadata['state'] == 'prepared' &&
-        metadata['confirmationVersion'] == version &&
-        !actionCardExpired(metadata);
+        metadata['confirmationVersion'] == version;
+
+    (String, Object?)? localExecution(CardJson candidate) {
+      final result = cardObject(candidate['result']);
+      final at = cardString(candidate['executedAt']);
+      final committedVersion = candidate['confirmationVersion'];
+      if (candidate['state'] != 'executed' ||
+          viewer == null ||
+          candidate['executedByUserId'] != viewer ||
+          at == null ||
+          committedVersion != null && committedVersion != version ||
+          result['kind'] != 'external-invites' ||
+          result['channelId'] != channelId ||
+          result['addresses'] != addresses) {
+        return null;
+      }
+      return (at, committedVersion);
+    }
+
+    bool canRetry(Route<dynamic>? route) =>
+        scopeCurrent() &&
+        route != null &&
+        identical(route, submittedRoute) &&
+        route.isCurrent &&
+        acceptedExecution != null &&
+        acceptedExecution == localExecution(metadata);
+
+    bool keepCurrent() {
+      if (canAct()) return true;
+      final executed = localExecution(metadata);
+      // The server can broadcast its committed card before the HTTP receipt.
+      // Keep the route visible in that window without allowing another write.
+      return scopeCurrent() &&
+          submittedRoute?.isActive == true &&
+          executed != null &&
+          (executed == acceptedExecution ||
+              marking && acceptedExecution == null);
+    }
+
+    void dismiss() {
+      dismissed = true;
+      if (removalQueued || !routes.any((route) => route.isActive)) return;
+      removalQueued = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        removalQueued = false;
+        for (final route in routes.toList().reversed) {
+          if (route.isActive) route.navigator?.removeRoute(route);
+        }
+      });
+      // ignore: raft_lints/avoid_unreviewed_idle_work -- One frame removes routes invalidated by a scope or receipt change.
+      WidgetsBinding.instance.scheduleFrame();
+    }
+
+    Future<void> markHandled(Route<dynamic>? route) async {
+      if (markRequested || !canAct()) return;
+      markRequested = marking = true;
+      submittedRoute = route;
+      try {
+        final receipt = await workspace.client.request(
+          'POST',
+          '/actions/${message.id}/mark-executed',
+          data: {
+            'result': {
+              'kind': 'external-invites',
+              'channelId': channelId,
+              'addresses': addresses,
+            },
+            'expectedConfirmationVersion': version,
+          },
+        );
+        if (scopeCurrent() &&
+            receipt is Map &&
+            receipt['messageId'] == message.id) {
+          acceptedExecution = localExecution(cardObject(receipt['metadata']));
+          _acceptActionResponse(
+            workspace,
+            message,
+            workspaceAuthority(workspace),
+            receipt,
+          );
+        }
+      } catch (_) {
+        // The connection is retained if the card's own receipt cannot sync.
+      } finally {
+        marking = false;
+        if (mounted) _closeStaleInvite();
+      }
+    }
+
+    _inviteOpening = (current: keepCurrent, close: dismiss);
     setState(() {
       busy = true;
       errorNotice.clear();
@@ -1890,27 +2022,19 @@ class _MessageActionCardState extends State<MessageActionCard> {
       } else {
         await openExternalInviteActionCard(
           context: context,
-          workspace: w,
+          workspace: workspace,
           messageId: message.id,
           channelId: channelId,
           addressCount: addresses,
           canAct: canAct,
-          onRoute: (route) => ownedDialog = route,
-          onHandled: () {
-            if (markRequest != null || !canAct()) return;
-            markRequest = mark(
-              {
-                'kind': 'external-invites',
-                'channelId': channelId,
-                'addresses': addresses,
-              },
-              authority,
-              version,
-              reportFailure: false,
-            );
+          canRetry: canRetry,
+          onRoute: (route) {
+            if (route == null) return;
+            routes.add(route);
+            if (!keepCurrent()) dismiss();
           },
+          onHandled: markHandled,
         );
-        await markRequest;
       }
     } catch (error) {
       if (error is RaftApiException &&
@@ -1930,9 +2054,8 @@ class _MessageActionCardState extends State<MessageActionCard> {
         );
       }
     } finally {
-      ownedDialog = null;
-      openingAuthority = null;
-      openingVersion = null;
+      dismiss();
+      _inviteOpening = null;
       if (mounted) setState(() => busy = false);
     }
   }
@@ -2106,7 +2229,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
                 buttonLabel: question.button.props['label'],
               ),
         onCloseQuestion: _questionCloseAction(cardMetadata),
-        closedByName: _closedQuestionBy(cardMetadata),
+        closedByName: _closedByName(cardMetadata),
         busy: busy,
         error: error,
         trailing: _specTrailing(context),

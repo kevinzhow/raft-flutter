@@ -274,8 +274,9 @@ Future<ExternalJson?> showPublicHostConnectDialog(
   List<ExternalJson> servers, {
   bool backToEmails = true,
   bool sayWhenEmpty = false,
-  VoidCallback? onConnected,
+  Future<void> Function(Route<dynamic>?)? onConnected,
   bool Function()? canAct,
+  bool Function(Route<dynamic>?)? canRetry,
   ValueChanged<Route<dynamic>?>? onRoute,
 }) {
   final rows = publicHostConnectRows(workspace, channel, servers);
@@ -298,6 +299,7 @@ Future<ExternalJson?> showPublicHostConnectDialog(
         sayWhenEmpty: sayWhenEmpty,
         onConnected: onConnected,
         canAct: canAct,
+        canRetry: canRetry,
       );
     },
   );
@@ -308,8 +310,9 @@ Future<ExternalJson?> showActionServerConnectDialog(
   WorkspaceController workspace,
   RaftChannel channel, {
   bool backToEmails = false,
-  VoidCallback? onConnected,
+  Future<void> Function(Route<dynamic>?)? onConnected,
   bool Function()? canAct,
+  bool Function(Route<dynamic>?)? canRetry,
   ValueChanged<Route<dynamic>?>? onRoute,
 }) {
   return showRaftForm<ExternalJson>(
@@ -327,6 +330,7 @@ Future<ExternalJson?> showActionServerConnectDialog(
         sayWhenEmpty: !backToEmails,
         onConnected: onConnected,
         canAct: canAct,
+        canRetry: canRetry,
       );
     },
   );
@@ -343,6 +347,7 @@ class _JointConnectDialog extends StatefulWidget {
     this.sayWhenEmpty = false,
     this.onConnected,
     this.canAct,
+    this.canRetry,
   });
 
   final WorkspaceController workspace;
@@ -351,8 +356,9 @@ class _JointConnectDialog extends StatefulWidget {
   final bool guestEntry;
   final Map<String, ExternalJson>? publicHostLimits;
   final bool backToEmails, sayWhenEmpty;
-  final VoidCallback? onConnected;
+  final Future<void> Function(Route<dynamic>?)? onConnected;
   final bool Function()? canAct;
+  final bool Function(Route<dynamic>?)? canRetry;
 
   @override
   State<_JointConnectDialog> createState() => _JointConnectDialogState();
@@ -371,7 +377,11 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
   bool get _publicHost => widget.publicHostLimits != null;
   bool get _cardEntry => widget.canAct != null;
   bool get _canConnect {
-    if (!_currentScope || widget.canAct?.call() == false) return false;
+    if (!_currentScope ||
+        widget.canAct?.call() == false &&
+            widget.canRetry?.call(ModalRoute.of(context)) != true) {
+      return false;
+    }
     if (!widget.guestEntry && !_publicHost && !_cardEntry) return true;
     final channel = _currentChannel;
     if (channel == null) return false;
@@ -401,6 +411,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
   bool _selectable(JointConnectRow row) =>
       row.eligible &&
       !_done.contains(row.server.id) &&
+      (_retryTargets?.contains(row.server.id) ?? true) &&
       _limits[row.server.id]?['atLimit'] != true;
 
   List<String> _eligibleSelection(List<JointConnectRow> rows) {
@@ -409,6 +420,7 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
   }
 
   final _selected = <String>{}, _done = <String>{};
+  Set<String>? _retryTargets;
   Map<String, ExternalJson> _limits = const {};
   bool _busy = false, _closed = false;
   List<String> _lines = const [];
@@ -465,9 +477,22 @@ class _JointConnectDialogState extends State<_JointConnectDialog> {
           .where((row) => row['state'] != 'refused')
           .toList();
       if (successes.isNotEmpty) unawaited(_refresh());
-      if (externalConnectionSucceeded(result)) widget.onConnected?.call();
-      if (refused.isEmpty ||
-          refused.every((row) => row['code'] == 'already_connected')) {
+      final pending = refused.where(
+        (row) => row['code'] != 'already_connected',
+      );
+      final onConnected = widget.onConnected;
+      if (onConnected != null && externalConnectionSucceeded(result)) {
+        _retryTargets = {
+          for (final row in pending) externalString(row['serverId']),
+        }..retainAll(selected);
+        await onConnected(ModalRoute.of(context));
+        if (!mounted ||
+            !_currentScope ||
+            ModalRoute.of(context)?.isCurrent != true) {
+          return;
+        }
+      }
+      if (pending.isEmpty) {
         Navigator.of(context).pop(result);
       } else {
         setState(() {
