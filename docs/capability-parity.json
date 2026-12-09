@@ -13181,7 +13181,7 @@
    "status": "partial",
    "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/store/resumeActivityReread.ts installResumeActivityReread",
    "gate": "Linux logind or a normal foreground lifecycle transition; a visible, signed-in workspace owns the wake refresh.",
-   "flutterEntry": "Linux logind feeds LiveSessionRecovery for visible workspaces; workspace_session.dart reuses the existing Activity freshness and in-flight guard.",
+   "flutterEntry": "Linux logind feeds LiveSessionRecovery for the visible main workspace; workspace_session.dart reuses the existing Activity freshness and in-flight guard.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/platform/linux_system_wakes.dart",
@@ -13196,7 +13196,7 @@
      "needle": "Future<void> refreshOnResume()"
     }
    ],
-   "justification": "Flutter also refreshes on a foreground lifecycle transition. Native system-wake signals without a lifecycle transition are wired only on Linux with logind. Browser freeze, cache restore and hidden-time floors are Web behavior.",
+   "justification": "Flutter also refreshes on a foreground lifecycle transition. Native system-wake signals without a lifecycle transition are wired for the main Linux workspace with logind. Secondary desktop windows still use foreground recovery. Browser freeze, cache restore and hidden-time floors are Web behavior.",
    "impact": "On another desktop, Activity may wait for a focus change or server event after an unattended wake.",
    "size": "M"
   },
