@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/channel_conversion_observations.dart';
 import '../data/workspace_controller.dart';
 import 'channel_joint_section_actions.dart';
 
@@ -33,22 +34,20 @@ List<Map<String, dynamic>> jointServerRows(RaftChannel channel) {
   ];
 }
 
-bool _conversionUnsettled(RaftChannel channel) {
-  try {
-    final receipt = ChannelConversionSnapshot.from(channel.json);
-    return receipt.active || receipt.job['status'] == 'failed';
-  } on FormatException {
-    return true;
-  }
-}
-
 Widget? privateChannelConnectRow(
   BuildContext context,
   WorkspaceController workspace,
   RaftChannel channel, {
   required bool disabled,
 }) {
-  if (channel.type != 'private' || _conversionUnsettled(channel)) return null;
+  if (channel.type != 'private' ||
+      channelConversionUnsettled(
+        workspace.client,
+        workspace.server?.id,
+        channel,
+      )) {
+    return null;
+  }
   final choices = jointConnectRows(workspace, channel);
   if (!choices.any((row) => row.eligible)) return null;
   return RaftListRow(
@@ -94,7 +93,11 @@ class ChannelJointSection extends StatelessWidget {
           .firstOrNull;
       if (channel == null ||
           channel.type != 'joint' ||
-          _conversionUnsettled(channel)) {
+          channelConversionUnsettled(
+            controller.client,
+            controller.server?.id,
+            channel,
+          )) {
         return const SizedBox.shrink();
       }
       final choices = jointConnectRows(controller, channel);

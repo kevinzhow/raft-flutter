@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/features/channel_conversion_section.dart';
 import 'package:raft_flutter/features/conversation_panel.dart';
 import 'package:raft_ui/raft_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/joint_channel_fixture.dart' show fixture, host;
 
@@ -34,6 +36,74 @@ Future<void> flush(WidgetTester t) async {
 }
 
 void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await DevicePreferences.load();
+  });
+  tearDown(DevicePreferences.reset);
+
+  testWidgets('a lost retry still fences sending in a restarted workspace', (
+    t,
+  ) async {
+    final (original, api) = (await t.runAsync(fixture))!;
+    addTearDown(original.dispose);
+    final restored = channel(
+      job: {
+        ...job('failed'),
+        'blocksSending': false,
+        'progress': {'rollbackState': 'restored'},
+      },
+    );
+    original.channel = RaftChannel(restored);
+    original.channels = [original.channel!];
+    api.routes['GET /channels/c1'] = (_) => restored;
+    const retry = 'POST /channels/conversion-jobs/j1/retry';
+    api.routes[retry] = (_) => {'error': 'Temporary connection failure'};
+    api.statuses[retry] = 500;
+    await t.pumpWidget(
+      host(ChannelConversionSection(controller: original, channelId: 'c1')),
+    );
+    await flush(t);
+    expect(original.conversationPaused, isFalse);
+    await t.tap(find.text('Retry'));
+    await flush(t);
+    final commandId =
+        (api.calls.singleWhere((call) => call.path.endsWith('/retry')).data
+            as Map)['commandId'];
+    await t.pumpWidget(const SizedBox());
+
+    DevicePreferences.reset();
+    await t.runAsync(() async {
+      await (await DevicePreferences.load())!.reload();
+    });
+    final (reopened, freshApi) = (await t.runAsync(fixture))!;
+    addTearDown(reopened.dispose);
+    reopened.channel = RaftChannel(restored);
+    reopened.channels = [reopened.channel!];
+    freshApi.routes['GET /channels/c1'] = (_) => restored;
+    expect(reopened.conversationPaused, isTrue);
+    expect(await reopened.send('keep this draft'), isFalse);
+    expect(freshApi.calls.where((c) => c.path.endsWith('/messages')), isEmpty);
+
+    final canceled = channel(
+      job: {...job('canceled'), 'blocksSending': false},
+      command: {
+        'kind': 'retry',
+        'status': 'completed',
+        'jobId': 'j1',
+        'id': commandId,
+      },
+    );
+    freshApi.routes['GET /channels/c1'] = (_) => canceled;
+    await t.pumpWidget(
+      host(ChannelConversionSection(controller: reopened, channelId: 'c1')),
+    );
+    await flush(t);
+    expect(reopened.conversationPaused, isFalse);
+    expect(freshApi.calls.where((c) => c.path.endsWith('/retry')), isEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('conversation follows online conversion without a feature flag', (
     t,
   ) async {
@@ -129,7 +199,8 @@ void main() {
     final pending = ConversionObservation(
       token: 'next',
       kind: 'start',
-      baseline: old,
+      baselineJobId: old.job['id'] as String?,
+      baselineJobStatus: old.job['status'] as String?,
       previousCommandId: 'previous',
     );
     expect(pending.settles(old), false);

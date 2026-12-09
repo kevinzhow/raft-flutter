@@ -1619,7 +1619,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       presentationActive &&
       !w.client.restoredOffline &&
       w.client.user != null &&
-      !w.conversationPaused &&
+      !w.conversationPausedFor(thread: widget.thread) &&
       w.channel?.archived != true &&
       w.channel?.json['readOnlyReason'] == null &&
       // A read-only task discussion (a historical joint task) takes no
@@ -3194,7 +3194,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     bindAgentCollapse(this, w, scope);
     return RaftSelectionShortcutScope(
       onQuote: composerHandle.quoteSelection,
-      child: buildLiveView(context),
+      child: ListenableBuilder(
+        listenable: w.channelConversionChanges,
+        builder: (context, _) => buildLiveView(context),
+      ),
     );
   }
 
@@ -3480,7 +3483,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                           onChanged:
                               presentationActive &&
                                   currentComposer() &&
-                                  !w.conversationPaused &&
+                                  !w.conversationPausedFor(thread: thread) &&
                                   w.channel?.archived != true
                               ? (checked) => setState(() {
                                   taskChoiceRevision++;
@@ -3514,13 +3517,14 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                     ),
                 submitTooltip: offline
                     ? workspaceOfflineMessagesReason(context)
-                    : w.conversationPaused
+                    : w.conversationPausedFor(thread: thread)
                     ? raftText(context, 'Channel conversion in progress')
                     : composerSendBlockTitle(
                         context,
                         w.uploads(thread: thread),
                       ),
-                onSendBlocked: offline || w.conversationPaused
+                onSendBlocked:
+                    offline || w.conversationPausedFor(thread: thread)
                     ? null
                     : () => raiseComposerSendBlockNotice(
                         context,
@@ -3542,7 +3546,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                         : w.channel?.archived != true),
                 canSend:
                     !offline &&
-                    !w.conversationPaused &&
+                    !w.conversationPausedFor(thread: thread) &&
                     !w.sharedBlocked(thread: thread) &&
                     w.uploadsReady(thread: thread),
                 loadSuggestions: () => composerDirectory.suggestions,

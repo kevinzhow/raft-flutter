@@ -16,7 +16,7 @@ abstract interface class WorkspaceEditorEntrypoints {
   Map<String, List<Map<String, dynamic>>> get pendingMentionActions;
   Map<String, ComposerSendWarnings> get sendWarnings;
   Map<String, String?> get shareHolds;
-  bool get conversationPaused;
+  bool sendPaused(bool thread);
   String? draftScope({bool thread = false});
   void saveDraft(String text, {bool thread = false});
   List<UploadDraft> uploads({bool thread = false});

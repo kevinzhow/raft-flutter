@@ -317,7 +317,7 @@ class _Fixture extends Fake
   Map<String, List<Map<String, dynamic>>> get pendingMentionActions =>
       virtualMentions ?? owner.pendingMentionActions;
   @override
-  bool get conversationPaused => paused ?? owner.conversationPaused;
+  bool sendPaused(bool thread) => paused ?? owner.sendPaused(thread);
   @override
   String? draftScope({bool thread = false}) => thread
       ? owner.draftScope(thread: true)
