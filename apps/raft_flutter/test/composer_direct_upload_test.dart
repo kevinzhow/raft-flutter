@@ -1,6 +1,8 @@
 // The composer side of direct uploads: a draft owns its session across
 // retries, removing it abandons the session, a non-retryable failure offers
 // no retry, and unfinished uploads of the channel show in the banner.
+import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,13 +10,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/attachment_direct_upload.dart';
+import 'package:raft_flutter/data/attachment_photo_resize.dart';
+import 'package:raft_flutter/data/shared_draft_attachment.dart';
 import 'package:raft_flutter/data/upload_failure.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/data/workspace_upload_route.dart';
 import 'package:raft_flutter/features/recoverable_uploads_banner.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 const _id = '22222222-2222-4222-8222-222222222222';
 const _session = '/attachments/upload-sessions/$_id';
+const _photoBytes = 3 * 1024 * 1024;
 
 class _Client extends RaftClient {
   _Client()
@@ -73,7 +79,7 @@ class _Client extends RaftClient {
   }
 }
 
-Map<String, Object?> _created() => {
+Map<String, Object?> _created({String mime = 'text/plain'}) => {
   'uploadId': _id,
   'attachmentId': 'att',
   'state': 'pending',
@@ -81,9 +87,62 @@ Map<String, Object?> _created() => {
   'upload': {
     'method': 'PUT',
     'url': 'https://storage.invalid/key',
-    'headers': {'Content-Type': 'text/plain', 'If-None-Match': '*'},
+    'headers': {'Content-Type': mime, 'If-None-Match': '*'},
   },
 };
+
+Uint8List _jpegFixture({bool zeroDimensions = false}) {
+  final encoded = image.encodeJpg(image.Image(width: 2800, height: 40));
+  if (zeroDimensions) {
+    // SOF0 has two-byte dimensions after its precision byte.
+    var sof = 0;
+    while (encoded[sof] != 0xff || encoded[sof + 1] != 0xc0) {
+      sof++;
+    }
+    encoded.fillRange(sof + 5, sof + 9, 0);
+  }
+  return Uint8List(_photoBytes)..setAll(0, encoded);
+}
+
+Uint8List _largeWebp(image.Image fixture) {
+  final encoded = image.encodeWebP(fixture);
+  // A valid ignored RIFF chunk makes the fixture reach the on-wire size gate.
+  final original = Uint8List(_photoBytes)
+    ..setAll(0, encoded)
+    ..setAll(encoded.length, 'JUNK'.codeUnits);
+  ByteData.sublistView(original)
+    ..setUint32(4, original.length - 8, Endian.little)
+    ..setUint32(
+      encoded.length + 4,
+      original.length - encoded.length - 8,
+      Endian.little,
+    );
+  return original;
+}
+
+UploadDraft _sharedPhoto(Stream<List<int>> Function() openRead) =>
+    UploadDraft.shared(
+      SharedDraftAttachment(
+        reference: const {'token': 'fixture', 'file': 'photo'},
+        filename: 'photo.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: _photoBytes,
+        openRead: openRead,
+        release: () async {},
+      ),
+      key: 0,
+    );
+
+RaftApiException _missingObject() => RaftApiException.response(
+  'x',
+  status: 404,
+  body: {
+    'code': 'UPLOAD_OBJECT_NOT_FOUND',
+    'message': 'x',
+    'retryable': true,
+    'error': 'x',
+  },
+);
 
 Map<String, Object?> _completed() => {
   'uploadId': _id,
@@ -97,11 +156,13 @@ void main() {
   var putStatus = 200;
   final puts = <String>[];
   final uploaded = <Uint8List>[];
+  final putMetadata = <(int, String?)>[];
 
   setUp(() {
     putStatus = 200;
     puts.clear();
     uploaded.clear();
+    putMetadata.clear();
     DirectAttachmentUploader.debugPut =
         ({
           required url,
@@ -112,6 +173,7 @@ void main() {
           required onProgress,
         }) async {
           puts.add(url);
+          putMetadata.add((length, headers['Content-Type']));
           final bytes = BytesBuilder(copy: false);
           await for (final chunk in body) {
             bytes.add(chunk);
@@ -411,18 +473,16 @@ void main() {
 
   test('a large still WebP keeps its media type after resizing', () async {
     client.capabilities['maxBytes'] = 8 << 20;
-    final encoded = image.encodeWebP(image.Image(width: 2800, height: 40));
-    // A valid ignored RIFF chunk makes the fixture hit the on-wire size gate.
-    final original = Uint8List(3 * 1024 * 1024)
-      ..setAll(0, encoded)
-      ..setAll(encoded.length, 'JUNK'.codeUnits);
-    ByteData.sublistView(original)
-      ..setUint32(4, original.length - 8, Endian.little)
-      ..setUint32(
-        encoded.length + 4,
-        original.length - encoded.length - 8,
-        Endian.little,
-      );
+    final photo = image.Image(width: 2800, height: 40, numChannels: 4);
+    for (final pixel in photo) {
+      pixel.r = 255;
+      pixel.a = pixel.x < 900
+          ? 0
+          : pixel.x < 1800
+          ? 128
+          : 255;
+    }
+    final original = _largeWebp(photo);
     client
       ..on('POST /attachments/upload-sessions', _created)
       ..on('POST $_session/complete', _completed);
@@ -431,9 +491,56 @@ void main() {
 
     final encodedUpload = uploaded.single;
     expect(encodedUpload.length, lessThan(original.length * .7));
-    expect(image.decodeWebP(encodedUpload)!.width, 2560);
+    final decoded = image.decodeWebP(encodedUpload)!;
+    expect(decoded.width, 2560);
+    expect(decoded.getPixel(400, 0).a, 0);
+    expect(decoded.getPixel(1200, 0).a, inInclusiveRange(120, 136));
+    expect(decoded.getPixel(2400, 0).a, 255);
     final session = client.bodies['POST /attachments/upload-sessions'] as Map;
     expect(session['mimeType'], 'image/webp');
+  });
+
+  test('a large animated WebP uploads all original frames', () async {
+    client.capabilities['maxBytes'] = 8 << 20;
+    final animation = image.Image(width: 80, height: 40)..frameDuration = 80;
+    animation.addFrame(image.Image(width: 80, height: 40)..frameDuration = 90);
+    final original = _largeWebp(animation);
+    final info = image.WebPDecoder().startDecode(original)!;
+    expect(info.hasAnimation, isTrue);
+    expect(info.numFrames, 2);
+    client
+      ..on(
+        'POST /attachments/upload-sessions',
+        () => _created(mime: 'image/webp'),
+      )
+      ..on('POST $_session/complete', _completed);
+
+    await w.attachUpload('animated.webp', original);
+
+    expect(uploaded.single, original);
+    expect(putMetadata.single, (original.length, 'image/webp'));
+  });
+
+  test('a JPEG without sufficient savings uploads unchanged', () async {
+    client.capabilities['maxBytes'] = 16 << 20;
+    final random = Random(7);
+    final photo = image.Image(width: 2500, height: 2200);
+    for (final pixel in photo) {
+      final rgb = random.nextInt(1 << 24);
+      pixel
+        ..r = rgb >> 16
+        ..g = (rgb >> 8) & 255
+        ..b = rgb & 255;
+    }
+    final original = image.encodeJpg(photo, quality: 85);
+    expect(original.length, greaterThanOrEqualTo(_photoBytes));
+    client
+      ..on('POST /attachments/upload-sessions', _created)
+      ..on('POST $_session/complete', _completed);
+
+    await w.attachUpload('busy.jpg', original);
+
+    expect(uploaded.single, original);
   });
 
   test('an undecodable large photo uploads the original bytes', () async {
@@ -444,6 +551,171 @@ void main() {
       ..on('POST $_session/complete', _completed);
     await w.attachUpload('bad.webp', original);
     expect(uploaded.single, original);
+  });
+
+  test('a zero-dimension JPEG uploads the original bytes', () async {
+    client.capabilities['maxBytes'] = 8 << 20;
+    final original = _jpegFixture(zeroDimensions: true);
+    final info = image.JpegDecoder().startDecode(original)!;
+    expect((info.width, info.height), (0, 0));
+    client
+      ..on('POST /attachments/upload-sessions', _created)
+      ..on('POST $_session/complete', _completed);
+    await w.attachUpload('photo.jpg', original);
+    expect(uploaded.single.length, original.length);
+    expect(uploaded.single, original);
+  });
+
+  test(
+    'a canceled queued preparation skips capabilities and its timer',
+    () async {
+      final waitingTimers = <Timer>[];
+      await runZoned(
+        () async {
+          final held = Completer<List<int>>();
+          final reading = Completer<void>();
+          final busy = _sharedPhoto(() {
+            reading.complete();
+            return Stream.fromFuture(held.future);
+          });
+          final busyPreparation = prepareAttachmentPhoto(busy, busy.mimeType)!;
+          final queued = _sharedPhoto(
+            () => throw StateError('unexpected read'),
+          );
+          await reading.future;
+          final pending = uploadDraft(client, 'channel', queued, (_, _) {});
+          queued.cancel.cancel();
+          try {
+            await expectLater(
+              pending,
+              throwsA(
+                isA<AttachmentUploadClientError>().having(
+                  (error) => error.code,
+                  'code',
+                  'UPLOAD_CANCELED',
+                ),
+              ),
+            );
+            expect(
+              (
+                client.requests.length,
+                directUploadOf(queued).clientRequestId,
+                waitingTimers.where((timer) => timer.isActive).length,
+              ),
+              (0, null, 0),
+            );
+          } finally {
+            held.complete(const []);
+            await busyPreparation;
+          }
+        },
+        zoneSpecification: ZoneSpecification(
+          createTimer: (_, parent, zone, delay, callback) {
+            final timer = parent.createTimer(zone, delay, callback);
+            if (delay == const Duration(seconds: 60)) waitingTimers.add(timer);
+            return timer;
+          },
+        ),
+      );
+    },
+  );
+
+  for (final alreadyCanceled in [false, true]) {
+    test(
+      'a ${alreadyCanceled ? 'previously canceled' : 'canceled active'} photo can prepare again',
+      () async {
+        final original = _jpegFixture();
+        final held = Completer<List<int>>();
+        final reading = Completer<void>();
+        var reads = 0;
+        final draft = _sharedPhoto(() {
+          reads++;
+          if (!alreadyCanceled && reads == 1) {
+            reading.complete();
+            return Stream.fromFuture(held.future);
+          }
+          return Stream.value(original);
+        });
+        client
+          ..capabilities['maxBytes'] = 8 << 20
+          ..on('POST /attachments/upload-sessions', _created)
+          ..on('POST $_session/complete', _completed);
+        if (alreadyCanceled) draft.cancel.cancel();
+        final canceled = expectLater(
+          uploadDraft(client, 'channel', draft, (_, _) {}),
+          throwsA(
+            isA<AttachmentUploadClientError>().having(
+              (error) => error.code,
+              'code',
+              'UPLOAD_CANCELED',
+            ),
+          ),
+        );
+        if (!alreadyCanceled) {
+          await reading.future;
+          draft.cancel.cancel();
+          held.complete(original);
+        }
+        await canceled;
+        draft.cancel = UploadCancellation();
+        await uploadDraft(client, 'channel', draft, (_, _) {});
+
+        expect(reads, alreadyCanceled ? 1 : 2);
+        expect(uploaded.single.length, lessThan(original.length * .7));
+        expect(image.decodeJpg(uploaded.single)!.width, 2560);
+      },
+    );
+  }
+
+  test('a failed PUT retry preserves prepared bytes and metadata', () async {
+    client.capabilities['maxBytes'] = 8 << 20;
+    final original = _jpegFixture();
+    var reads = 0;
+    final draft = _sharedPhoto(() {
+      reads++;
+      return Stream.value(original);
+    });
+    putStatus = 503;
+    client
+      ..on(
+        'POST /attachments/upload-sessions',
+        () => _created(mime: 'image/jpeg'),
+      )
+      ..on('GET $_session', () => {'uploadId': _id, 'state': 'pending'})
+      ..on('POST $_session/complete', () {
+        if (uploaded.length < 2) throw _missingObject();
+        return _completed();
+      });
+    await expectLater(
+      uploadDraft(client, 'channel', draft, (_, _) {}),
+      throwsA(
+        isA<AttachmentUploadClientError>().having(
+          (error) => error.code,
+          'code',
+          'UPLOAD_OBJECT_PUT_UNCERTAIN',
+        ),
+      ),
+    );
+    final firstSession =
+        client.bodies['POST /attachments/upload-sessions'] as Map;
+    final sent = uploaded.single;
+    expect(sent.length, lessThan(original.length * .7));
+
+    draft.cancel.cancel();
+    draft.cancel = UploadCancellation();
+    putStatus = 200;
+    await uploadDraft(client, 'channel', draft, (_, _) {});
+
+    expect(reads, 1);
+    expect(uploaded, [sent, sent]);
+    expect(putMetadata, [
+      (sent.length, 'image/jpeg'),
+      (sent.length, 'image/jpeg'),
+    ]);
+    expect(client.bodies['POST /attachments/upload-sessions'], firstSession);
+    expect(firstSession['filename'], 'photo.jpg');
+    expect(firstSession['sizeBytes'], sent.length);
+    expect(firstSession['mimeType'], 'image/jpeg');
   });
 
   test(

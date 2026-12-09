@@ -26,35 +26,51 @@ Future<Uint8List?>? prepareAttachmentPhoto(UploadDraft draft, String mimeType) {
       (mimeType != 'image/jpeg' && mimeType != 'image/webp')) {
     return null;
   }
-  return _prepared[draft] ??= _enqueue(draft, mimeType);
+  final cached = _prepared[draft];
+  if (cached != null) return cached;
+  final result = Completer<Uint8List?>();
+  // Cancellation may run synchronously during registration.
+  _prepared[draft] = result.future;
+  _enqueue(draft, mimeType, result);
+  return result.future;
 }
 
-Future<Uint8List?> _enqueue(UploadDraft draft, String mimeType) {
-  final result = Completer<Uint8List?>();
+void _enqueue(
+  UploadDraft draft,
+  String mimeType,
+  Completer<Uint8List?> result,
+) {
+  late final Timer waiting;
+  Timer? working;
   void finish(Uint8List? value) {
-    if (!result.isCompleted) result.complete(value);
+    if (result.isCompleted) return;
+    waiting.cancel();
+    working?.cancel();
+    result.complete(value);
   }
 
-  final waiting = Timer(_queueTimeout, () => finish(null));
-  final cancellation = draft.cancel;
-  cancellation.whenCancelled(() => finish(null));
+  waiting = Timer(_queueTimeout, () => finish(null));
+  draft.cancel.whenCancelled(() {
+    // A completed preparation has already fixed the payload for retries.
+    if (result.isCompleted) return;
+    if (identical(_prepared[draft], result.future)) _prepared[draft] = null;
+    finish(null);
+  });
   _queue = _queue.then((_) async {
     waiting.cancel();
     if (result.isCompleted) return;
-    final working = Timer(_resizeTimeout, () => finish(null));
+    working = Timer(_resizeTimeout, () => finish(null));
     try {
       final bytes = await _read(draft);
       if (result.isCompleted || bytes == null) return;
       final prepared = await _encodeAwayFromUi(bytes, mimeType);
       finish(prepared);
     } catch (_) {
-      finish(null);
+      // A read or codec failure falls back to the original payload.
     } finally {
-      working.cancel();
       finish(null);
     }
   });
-  return result.future;
 }
 
 Future<Uint8List?> _read(UploadDraft draft) async {
@@ -80,12 +96,14 @@ Uint8List? _resize(Uint8List bytes, String mimeType) {
       : image.JpegDecoder();
   final info = decoder.startDecode(bytes);
   if (info == null ||
+      info.width <= 0 ||
+      info.height <= 0 ||
       info.width * info.height > _maxPixels ||
       info is image.WebPInfo && info.hasAnimation) {
     return null;
   }
   final decoded = decoder.decodeFrame(0);
-  if (decoded == null) return null;
+  if (decoded == null || decoded.width <= 0 || decoded.height <= 0) return null;
   final oriented = image.bakeOrientation(decoded);
   final largest = oriented.width > oriented.height
       ? oriented.width
@@ -103,5 +121,7 @@ Uint8List? _resize(Uint8List bytes, String mimeType) {
   final encoded = webp
       ? image.encodeWebP(scaled, lossless: false, quality: 85)
       : image.encodeJpg(scaled, quality: 85);
-  return encoded.length * 10 < bytes.length * 7 ? encoded : null;
+  return encoded.isNotEmpty && encoded.length * 10 < bytes.length * 7
+      ? encoded
+      : null;
 }
