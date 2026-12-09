@@ -2424,7 +2424,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       if (widget.section == 'activity' && value is Map) {
         value = activityFollowState.window(value);
         value = activityDoneState.window(
-          value,
+          sharedInbox?.withoutRemotelyDone(value) ?? value,
           widget.clock?.call() ?? DateTime.now(),
           selectedChannelId: advanced.channelId,
         );

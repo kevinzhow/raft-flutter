@@ -2354,6 +2354,30 @@
    "size": ""
   },
   {
+   "kind": "ui",
+   "id": "ui:notifications.activity-remote-done",
+   "area": "notifications",
+   "capability": "Apply Activity Done and Undo from another device",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/web/src/store/inboxDoneEvent.ts | activity_done:updated",
+   "gate": "A same-server conversation in the accepted first Activity page",
+   "flutterEntry": "source_activity_unread_store.dart applies a covered Done to the Activity first page and badge; activity_done_state.dart holds it through stale responses and releases the hold on Undo",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/activity_done_state.dart",
+     "needle": "'activity_done:updated'"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/source_activity_unread_store.dart",
+     "needle": "void _receiveRemoteDone"
+    }
+   ],
+   "justification": "The accepted All page drops a covered conversation in place and preserves joint conversations and newer activity. The next authoritative read can restore a row after Undo.",
+   "impact": "Undo still needs targeted row insertion. Object activity and immediate updates to filtered or paged windows remain open.",
+   "size": "M"
+  },
+  {
    "kind": "endpoint",
    "id": "POST /channels/threads/follow",
    "area": "threads",

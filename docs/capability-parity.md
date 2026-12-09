@@ -7,12 +7,12 @@ Pixel parity, field parity (`docs/field-parity.md`) and the page inventory (`doc
 
 ## Summary
 
-Total capabilities: 892 (432 endpoint/network keys, 460 client-side).
+Total capabilities: 893 (432 endpoint/network keys, 461 client-side).
 
 | Status | Count |
 | --- | ---: |
 | ✅ covered | 714 |
-| ⚠️ partial | 37 |
+| ⚠️ partial | 38 |
 | ❌ missing | 1 |
 | ➖ na | 140 |
 
@@ -30,7 +30,7 @@ Total capabilities: 892 (432 endpoint/network keys, 460 client-side).
 | Tasks | 41 | 0 | 0 | 6 |
 | Files and attachments | 25 | 3 | 0 | 2 |
 | Search | 19 | 0 | 0 | 2 |
-| Notifications | 30 | 5 | 0 | 9 |
+| Notifications | 30 | 6 | 0 | 9 |
 | Account and profile | 59 | 1 | 0 | 14 |
 | Onboarding and auth | 37 | 1 | 0 | 22 |
 | Joint channels | 14 | 2 | 0 | 4 |
@@ -721,6 +721,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ✅ | Composer-adjacent banner asking to enable browser/desktop notifications ('Enable', dismiss, Settings > Notifications) | `ui:messages.composer-notification-activation-banner` | packages/web/src/components/message/NotificationActivationBanner.tsx \| NotificationActivationBanner[gate: Native macOS/iOS/Android first permission; eligible joined channel or DM composer] | features/notification_activation_banner.dart; explicit native opt-in | Native OS permission is requested only by the Enable action. Dismissal lasts for the app session with a three-second Settings confirmation. Refusal is persisted; foreground/focus reconciles system changes. Windows/Linux have no prompt and no banner. |
 | ✅ | Activity as one RaftInboxItem list: day groups with a sticky heading, 2px between rows, one row for conversations and Artifacts | `ui:notifications.activity-conversation-list` | packages/web/src/features/thread/ThreadsInbox.tsx InboxRow layout="list"[gate: none] | resource_view.dart activityList -> activity_list_view.dart ActivityListView -> activity_card_row.dart ActivityCardRow -> activity_inbox_row.dart ActivityInboxRow (RaftInboxItem) |  |
 | ✅ | 'N new updates' pill when new rows arrive while scrolled down; click scrolls to top | `ui:notifications.activity-new-updates-pill` | packages/web/src/features/thread/ThreadsInbox.tsx thread.newUpdates button | resource_view.dart '{count} new updates' pill |  |
+| ⚠️ | Apply Activity Done and Undo from another device | `ui:notifications.activity-remote-done` | packages/web/src/store/inboxDoneEvent.ts \| activity_done:updated[gate: A same-server conversation in the accepted first Activity page] | source_activity_unread_store.dart applies a covered Done to the Activity first page and badge; activity_done_state.dart holds it through stale responses and releases the hold on Undo | Impact: Undo still needs targeted row insertion. Object activity and immediate updates to filtered or paged windows remain open. The accepted All page drops a covered conversation in place and preserves joint conversations and newer activity. The next authoritative read can restore a row after Undo. Size M |
 | ✅ | Activity row context menu: Mark as Read/Unread, Done, Follow/Unfollow (threads); hover Done / Restore button; mention_action rows offer Mark as Unread and local Done | `ui:notifications.activity-row-menu` | packages/web/src/components/thread/InboxContextMenu.tsx + packages/web/src/features/thread/ThreadsInbox.tsx conversation-card-actions[gate: thread follow only on thread rows] | activity_context_menu.dart buildActivityContextMenu (Read/Unread, Mark as Done, Unfollow/Follow, Mute/Unmute Activity); the row button and swipe in activity_inbox_row.dart / activity_swipe_actions.dart; Done and Unfollow through activity_undo.dart |  |
 | ➖ | Activity search box (Ctrl/Cmd+F in the sidebar variant) and sort Newest / Oldest | `ui:notifications.activity-search-sort` | packages/web/src/features/thread/ThreadsInbox.tsx search input + sort Select |  | N/A: Web v1.24 removed the Activity search box and the sort control; the app removed them too. |
 | ✅ | Activity Filter menu: All / Unread / Mentions, Pinned / Saved, then Tasks / Artifacts. The chip clears the choice kept per server | `ui:notifications.activity-views-and-filters` | Web v1.45 packages/web/src/features/thread/activityFilterMenu.ts / ThreadsInbox.tsx; packages/web/src/store/activityFilterPreference.ts (raft.activity.filter.<serverId>)[gate: none] | activity_toolbar_mount.dart activityFilterBar -> raft_ui RaftActivityFilterBar (Filter menu, chip, Mark all read). activity_filter_choice.dart owns scopes, query and per-server preference. In the newest-first Unread view, ActivityUnreadScope can revive a retained read copy when a newer counting message arrives |  |
