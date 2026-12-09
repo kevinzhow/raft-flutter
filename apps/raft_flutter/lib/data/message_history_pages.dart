@@ -264,8 +264,7 @@ class MessageHistoryPages {
     // response. Neither may borrow the client's settled response cache.
     final sharedFreshTail =
         w.source == null &&
-        channel?.joined == true &&
-        channel?.type == 'channel' &&
+        supportsReceivedQuoteTail(channel) &&
         !thread &&
         before == null &&
         after == null &&

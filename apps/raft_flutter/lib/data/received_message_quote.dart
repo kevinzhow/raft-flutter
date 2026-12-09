@@ -166,12 +166,16 @@ class ReceivedQuoteTail {
   }
 }
 
+bool supportsReceivedQuoteTail(RaftChannel? channel) =>
+    channel != null &&
+    channel.joined &&
+    const {'channel', 'private', 'joint'}.contains(channel.type);
+
 ReceivedQuoteAuthority? receivedQuoteAuthority(WorkspaceMessages m, String id) {
   final channel = m.presentation.channel;
   if (m.source != null ||
       channel?.id != id ||
-      channel?.type != 'channel' ||
-      channel?.joined != true) {
+      !supportsReceivedQuoteTail(channel)) {
     return null;
   }
   final authority = m.windowAuthorityFor((
