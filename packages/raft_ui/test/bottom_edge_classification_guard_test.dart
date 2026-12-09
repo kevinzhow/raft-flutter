@@ -23,7 +23,10 @@ const _interior = {
   'RaftExternalSetupFooter':
       'The create-external-agent dialog frame owns its insets.',
   'RaftDialogFooter': 'The dialog presentation frame owns its insets.',
-  'RaftCardFooter': 'The footer slot sits inside a RaftCard; the card is never a screen edge.',
+  'RaftCardFooter':
+      'The footer slot sits inside a RaftCard; the card is never a screen edge.',
+  'RaftAgentComboboxRefreshFooter':
+      'The footer sits inside a combobox popup; the anchored popup owns viewport bounds.',
 };
 
 Directory _sourceDirectory() {
