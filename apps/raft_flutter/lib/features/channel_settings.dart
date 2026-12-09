@@ -16,7 +16,8 @@ import 'channel_conversion_section.dart';
 import 'channel_details_slack.dart';
 import 'channel_form_fields.dart';
 import 'channel_joint_section.dart';
-import 'channel_joint_section_actions.dart' show jointHostExternal;
+import 'channel_joint_section_actions.dart'
+    show guestMemberConnectAvailable, jointHostExternal, showGuestMemberConnect;
 import 'channel_members.dart';
 import 'channel_settings_strip.dart';
 import 'channel_section_select.dart';
@@ -1759,6 +1760,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     final humans = members.where((m) => m['actorType'] != 'agent').toList();
     final agents = members.where((m) => m['actorType'] == 'agent').toList();
     final canAdd = cap('addChannelMembers') && !c.archived;
+    final guestConnect = !canAdd && guestMemberConnectAvailable(w, c);
     final loadingMembers = !known.contains('members');
     return RaftMembersStrip(
       details: widget.details,
@@ -1779,7 +1781,12 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           slackStripMember(context, m, origin: origin, extent: extent),
       ],
       onOpen: openMembers,
-      onAdd: canAdd ? () => openMembers(add: true) : null,
+      onAdd: canAdd
+          ? () => openMembers(add: true)
+          : guestConnect
+          ? () => showGuestMemberConnect(context, w, c)
+          : null,
+      addLabel: guestConnect ? 'Connect your servers' : 'Add member',
     );
   }
 
