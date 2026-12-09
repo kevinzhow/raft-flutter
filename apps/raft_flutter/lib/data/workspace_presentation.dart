@@ -66,20 +66,10 @@ class WorkspacePresentation {
 
   /// Channel tabs and folded panels are independent presentation owners.
   /// Neither loaded data nor an offstage retained editor admits a read receipt.
-  void setChatTabPresentation(
-    Object owner,
-    bool visible, {
-    bool covered = false,
-  }) {
-    _conversationPresentation.setTab(owner, visible, covered: covered);
-    if (presentationSource != null) {
-      if (presentationActive) {
-        presentationSource!.setChatTabPresentation(
-          owner,
-          visible,
-          covered: covered,
-        );
-      }
+  void setChatTabPresentation(Object owner, bool tab, {bool covered = false}) {
+    _conversationPresentation.setTab(owner, tab, covered: covered);
+    if (presentationActive) {
+      presentationSource?.setChatTabPresentation(owner, tab, covered: covered);
     }
   }
 

@@ -333,18 +333,9 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
         fit: StackFit.expand,
         children: [
           Positioned.fill(
-            child: Offstage(
-              offstage: visible,
-              child: ExcludeFocus(
-                excluding: visible,
-                child: TickerMode(
-                  enabled: !visible,
-                  child: RaftCoveredPane(
-                    covered: visible || RaftCoveredPane.of(context),
-                    child: widget.childBuilder(0, null),
-                  ),
-                ),
-              ),
+            child: RaftCoveredPane.offstage(
+              covered: visible,
+              child: widget.childBuilder(0, null),
             ),
           ),
           if (visible)
