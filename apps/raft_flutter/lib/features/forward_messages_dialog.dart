@@ -7,6 +7,7 @@ import 'package:raft_client/raft_client.dart';
 
 import '../data/workspace_controller.dart';
 import 'forward_composer_page.dart';
+import 'guest_shell.dart' show isGuest;
 
 /// The retry keeps the exact server idempotency payload, including destinations.
 /// Successful destinations are reported separately from failed destinations.
@@ -85,6 +86,7 @@ Future<bool> forwardMessages(
   WorkspaceController controller,
   List<RaftMessage> messages,
 ) async {
+  if (isGuest(controller)) return false;
   if (messages.isEmpty || messages.length > 20) {
     throw const RaftApiException('Forward between 1 and 20 messages.');
   }

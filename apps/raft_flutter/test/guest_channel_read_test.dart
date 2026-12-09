@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/chat_view.dart';
+import 'package:raft_flutter/features/forward_messages_dialog.dart';
 import 'package:raft_flutter/features/message_hover_toolbar.dart';
 import 'package:raft_flutter/features/message_menu_targets.dart';
 import 'package:raft_flutter/features/message_selection.dart';
@@ -160,6 +161,16 @@ void main() {
           active: true,
         );
         expect(targets.forward, expectForward);
+        if (!expectForward) {
+          expect(
+            await forwardMessages(
+              tester.element(find.byType(RaftChatView)),
+              w,
+              [message],
+            ),
+            isFalse,
+          );
+        }
 
         final rowFinder = find.byKey(const ValueKey('message-m1'));
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
