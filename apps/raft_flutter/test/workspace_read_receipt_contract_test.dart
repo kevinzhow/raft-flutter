@@ -6,7 +6,7 @@ import 'package:raft_flutter/data/user_activity.dart';
 import 'package:raft_flutter/data/workspace_cache.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/data/workspace_message_windows.dart';
-import 'package:raft_flutter/features/marked_unread_sync.dart';
+import 'package:raft_flutter/features/sidebar_thread_unread.dart';
 
 RaftChannel _channel(String id) =>
     RaftChannel({'id': id, 'name': id, 'serverId': 's1', 'joined': true});
@@ -62,6 +62,7 @@ class _Client extends RaftClient {
   Completer<dynamic>? pendingRead;
   Completer<Map<String, dynamic>>? pendingPage;
   bool failRead = false;
+  bool failReadAll = false;
   int readVersion = 1;
   dynamic unreadValue = {
     'channels': {'c1': 7},
@@ -109,6 +110,11 @@ class _Client extends RaftClient {
   }) {
     if (method == 'POST' && path.endsWith('/read-all')) {
       calls.add('POST:$path');
+      if (failReadAll) {
+        return Future.error(
+          const RaftApiException('fixture read all failed', status: 500),
+        );
+      }
       return Future.value({'ok': true, 'seq': 5, 'readStateVersion': 1});
     }
     return super.request(
@@ -245,6 +251,21 @@ class _Fixture {
     root.section = 'chat';
     root.messageWindows.channelGeneration++;
   }
+
+  void readState(int version, {bool bulk = false}) {
+    final scope = {
+      'scopeId': 'c1',
+      'maxReadSeq': 5,
+      'readStateVersion': version,
+      'markedUnread': true,
+    };
+    client.bus.add(
+      RaftEvent(bulk ? 'read_state:updated_bulk' : 'read_state:updated', {
+        'serverId': 's1',
+        if (bulk) 'scopes': [scope] else ...scope,
+      }),
+    );
+  }
 }
 
 void main() {
@@ -360,12 +381,91 @@ void main() {
     expect(f.client.reads, 2);
   });
 
+  test('a failed conversation read-all cannot reuse a pre-mark ACK', () async {
+    final f = _Fixture(ownsClient: true), w = f.root;
+    await w.markRead('c1');
+    SidebarRowReads.of(w, w.channel!);
+    f.readState(2);
+    expect(w.conversationReads.marks.contains('c1'), isTrue);
+    f.client.failReadAll = true;
+    await expectLater(
+      w.conversationReads.markAllRead('c1'),
+      throwsA(isA<RaftApiException>().having((e) => e.status, 'status', 500)),
+    );
+    expect(f.client.calls, contains('POST:/channels/c1/read-all'));
+    expect(w.conversationReads.marks.contains('c1'), isFalse);
+    await w.markRead('c1');
+    expect(f.client.reads, 2);
+  });
+
+  test('a failed Activity bulk read-all cannot reuse a pre-mark ACK', () async {
+    final f = _Fixture(ownsClient: true), w = f.root;
+    await w.markRead('c1');
+    SidebarRowReads.of(w, w.channel!);
+    f.readState(2, bulk: true);
+    expect(w.conversationReads.marks.contains('c1'), isTrue);
+
+    const path = '/channels/inbox/read-all';
+    f.client.failReadAll = true;
+    // The Activity command clears the marks before this request.
+    w.conversationReads.writeGoingOut(path);
+    await expectLater(
+      w.command('POST', path),
+      throwsA(isA<RaftApiException>().having((e) => e.status, 'status', 500)),
+    );
+    expect(f.client.calls, contains('POST:$path'));
+    expect(w.conversationReads.marks.contains('c1'), isFalse);
+    await w.markRead('c1');
+    expect(f.client.reads, 2);
+  });
+
+  test(
+    'a session with no sidebar or Activity accepts a realtime mark',
+    () async {
+      final f = _Fixture(ownsClient: true), w = f.root;
+      await w.markRead('c1');
+      f.readState(2);
+      final visible = w.conversationReads.marks.contains('c1');
+      await w.markRead('c1');
+      expect(f.client.reads, 2);
+      expect(visible, isTrue);
+    },
+  );
+
+  test(
+    'superseded, corrupt, and revoked realtime marks cannot retire an ACK',
+    () async {
+      final f = _Fixture(ownsClient: true), w = f.root;
+      f.client.readVersion = 10;
+      await w.markRead('c1');
+      f.readState(9);
+      f.client.bus.add(
+        const RaftEvent('read_state:updated_bulk', {
+          'serverId': 's1',
+          'scopes': [
+            {
+              'scopeId': 'c1',
+              'maxReadSeq': '5',
+              'readStateVersion': 11,
+              'markedUnread': true,
+            },
+          ],
+        }),
+      );
+      expect(w.conversationReads.marks.contains('c1'), isFalse);
+      await w.markRead('c1');
+      expect(f.client.reads, 1);
+      w.sessionScope.revokeChannel('c1');
+      f.readState(12, bulk: true);
+      expect(w.conversationReads.marks.contains('c1'), isFalse);
+    },
+  );
+
   for (final fullRead in [false, true]) {
     test(
       'a confirmed ${fullRead ? 'read-all' : 'visible read'} suppresses a later equal POST, then a newer unread mark requires it',
       () async {
         final f = _Fixture(ownsClient: true), w = f.root;
-        MarkedUnreadSync.of(w);
         if (fullRead) {
           await w.conversationReads.markAllRead('c1');
           expect(f.client.calls, contains('POST:/channels/c1/read-all'));

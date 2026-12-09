@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/mark_unread_outcome.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
-import 'package:raft_flutter/features/marked_unread_sync.dart';
 import 'package:raft_flutter/features/sidebar_thread_unread.dart';
 
 /// Web v1.24 marked-unread (store/markedUnreadStore.ts, readStateSync.ts):
@@ -275,10 +274,37 @@ void main() {
     expect(marked(), isFalse);
   });
 
+  test(
+    'a borrowed presentation projects only the source-accepted marks',
+    () async {
+      final c = _Client();
+      final source = await _open(c);
+      final borrowed = WorkspaceController(
+        c,
+        presentationSource: source,
+        ownsClient: false,
+      )..server = source.server;
+      addTearDown(borrowed.dispose);
+
+      _readState(c, 9);
+      _readState(c, 8, marked: true);
+      expect(borrowed.conversationReads.marks.contains('c'), isFalse);
+      // Same-version true upgrades the mark without touching the cursor.
+      _readState(c, 9, marked: true);
+      expect(source.conversationReads.marks.contains('c'), isTrue);
+      expect(borrowed.conversationReads.marks.contains('c'), isTrue);
+      _readState(c, 10);
+      expect(borrowed.conversationReads.marks.contains('c'), isFalse);
+      expect(
+        source.readState.state('s', 'alice', 'c')?['readStateVersion'],
+        10,
+      );
+    },
+  );
+
   test('[BP-READ-030] read_state:updated carries the mark; a later read without it clears it, a stale one is ignored', () async {
     final c = _Client();
     final w = await _open(c);
-    MarkedUnreadSync.of(w);
     var notified = 0;
     w.addListener(() => notified++);
     _readState(c, 9, marked: true);

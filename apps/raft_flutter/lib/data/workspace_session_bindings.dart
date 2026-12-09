@@ -52,6 +52,7 @@ abstract interface class WorkspaceSessionChannels
   void channelRealtime(String name, dynamic payload);
   void consumeNotificationPrefs(dynamic payload);
   void consumeMessageDisplayPrefs(dynamic payload);
+  bool acceptReadStateMark(String id, int version, bool markedUnread);
   bool applySyncFullRead(String id, int seq, int version);
   void projectReadState(String id);
   void persistReadState();

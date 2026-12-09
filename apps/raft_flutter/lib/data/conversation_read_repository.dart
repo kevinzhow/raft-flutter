@@ -97,7 +97,7 @@ class ConversationReadRepository {
     // Source markRead: the read-all going out reads the mark.
     if (holdsOpenThreadUnread(id)) releaseOpenThreadUnread();
     queue.forgetManualUnread(id);
-    if (marks.clearForRead(id)) _changed();
+    if (_clearMarkForRead(id)) _changed();
     final receipt = await SourceReadAllTransport.of(client)
         .readAll(id, identity: captured);
     if (_isDisposed() ||
@@ -468,9 +468,27 @@ class ConversationReadRepository {
   /// Conversations marked unread with no count (Web markedUnreadStore).
   final marks = MarkedUnreadFlags();
 
-  /// Folds a live `read_state:updated` fact's mark; repaints on a change.
-  void acceptMark(String scopeId, int version, bool markedUnread) {
-    if (marks.accept(scopeId, version, markedUnread)) _changed();
+  /// Projects a mark admitted by the session's read-state ledger.
+  bool acceptMark(
+    String scopeId,
+    int version,
+    bool markedUnread, {
+    bool notify = true,
+  }) {
+    final changed = marks.accept(scopeId, version, markedUnread);
+    if (markedUnread &&
+        marks.stateFor(scopeId) == (version: version, marked: true)) {
+      queue.forgetAcknowledgedRead(scopeId);
+    }
+    if (changed && notify) _changed();
+    return changed;
+  }
+
+  bool _clearMarkForRead(String id) {
+    if (!marks.clearForRead(id)) return false;
+    // A failed write must not make the pre-mark acknowledgement reusable.
+    queue.forgetAcknowledgedRead(id);
+    return true;
   }
 
   /// Web `clearAllMarkedUnreadForRead`: Mark all read is going out, so every
@@ -480,6 +498,9 @@ class ConversationReadRepository {
   }
 
   void clearAllMarksForRead() {
+    for (final id in marks.marked) {
+      queue.forgetAcknowledgedRead(id);
+    }
     if (marks.clearAllForRead()) _changed();
   }
 
@@ -1042,7 +1063,7 @@ class ConversationReadRepository {
         client.serverId == read.serverId;
     if (!same() || _revokedChannels().contains(id)) return true;
     // Source flushPendingRead: the read write going out reads the mark.
-    if (marks.clearForRead(id)) _changed();
+    if (_clearMarkForRead(id)) _changed();
     final dynamic receipt;
     try {
       receipt = await client.post(
