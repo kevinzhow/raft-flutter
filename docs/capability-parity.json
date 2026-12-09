@@ -1587,7 +1587,7 @@
    "status": "partial",
    "webEntry": "Web 1.45 (8a89bcc6) | packages/web/src/store/companionMessageAutoRead.ts findFocusedCompanionChatOwner | packages/web/src/store/chatReadOwnerRegistry.ts | packages/web/src/store/autoReadActivity.ts attachAutoReadDocument",
    "gate": "Mounted authorized conversation in a foreground desktop object window at the latest end. Live arrivals require recent input in the owning window.",
-   "flutterEntry": "NativeContentCoordinator updates workspace foreground. WorkspacePresentation and the existing per-window conversation read repository apply latest-end and input checks.",
+   "flutterEntry": "NativeContentCoordinator updates workspace foreground and observes explicit input in the companion. WorkspacePresentation and the per-window conversation read repository apply latest-end and input checks.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/workspace_presentation.dart",
@@ -1602,12 +1602,16 @@
      "needle": "scrolledAway.readsLiveArrival"
     },
     {
+     "file": "apps/raft_flutter/lib/platform/content_coordinator.dart",
+     "needle": "catchUpCompanionReadOnInput"
+    },
+    {
      "file": "apps/raft_flutter/lib/data/workspace_domain_ports.dart",
      "needle": "bool ownsManualUnread"
     }
    ],
-   "justification": "Foreground catch-up respects the owning timeline's position across main, secondary and companion windows. On desktop, live arrivals require recent input at every layout width. Native handhelds retain the no-input policy. A chat companion holds a manual unread mark while it owns the conversation.",
-   "impact": "An input event without another arrival does not yet catch up unread messages. Foreground catch-up in a thread with newer messages outside its displayed window needs separate alignment.",
+   "justification": "Foreground catch-up respects the owning timeline's position across main, secondary and companion windows. On desktop, live arrivals require recent input at every layout width. The next explicit input can catch up an idle live arrival still in view in a chat companion. Native handhelds retain the no-input policy. A chat companion holds a manual unread mark while it owns the conversation.",
+   "impact": "Input catch-up for main and secondary server windows and foreground catch-up for a thread with newer messages outside its displayed window need separate alignment.",
    "size": "M"
   },
   {

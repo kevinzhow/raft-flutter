@@ -151,6 +151,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       systemWakes: ownsSystemIntegration ? systemWakes : null,
     )..bind(_workspace);
     if (!ownsSystemIntegration) {
+      if (_isDesktop) _hookInput();
       _appForeground = await isAppWindowActive(
         platform: notifications.platform,
       );
@@ -1085,13 +1086,21 @@ class NativeContentCoordinator with WidgetsBindingObserver {
 
   void _pointer(PointerEvent event) {
     if (event is PointerDownEvent || event is PointerScrollEvent) {
-      presence.input();
+      _input();
     }
   }
 
   bool _key(KeyEvent event) {
-    if (event is KeyDownEvent) presence.input();
+    if (event is KeyDownEvent) _input();
     return false;
+  }
+
+  void _input() {
+    if (ownsSystemIntegration) {
+      presence.input();
+    } else if (appForeground) {
+      _workspace?.catchUpCompanionReadOnInput();
+    }
   }
 
   void _setAppForeground(bool active) {
