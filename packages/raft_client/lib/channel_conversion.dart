@@ -150,9 +150,9 @@ bool channelConversionBlocksSending(
     if (state.status != 'pending') {
       if (blocksSending is bool ? blocksSending : active) return true;
       if (observation == null || observation.settles(state)) return false;
-      return !(active &&
-          blocksSending == false &&
-          job['id'] == observation.baselineJobId);
+      final sameJob = job['id'] == observation.baselineJobId;
+      final admittedJob = observation.kind == 'start' ? !sameJob : sameJob;
+      return !(active && blocksSending == false && admittedJob);
     }
 
     // Retrying or canceling the current non-blocking job preserves writes.
