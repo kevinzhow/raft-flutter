@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/dictation_contact_hints.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/composer_slot.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -30,6 +31,50 @@ class _FlagClient extends RaftClient {
 }
 
 void main() {
+  test(
+    'dictation hints use visible conversation names in the active server',
+    () {
+      final client = _FlagClient();
+      final workspace = WorkspaceController(client, ownsClient: false)
+        ..server = RaftRecord({'id': 'server', 'role': 'owner'});
+      addTearDown(() async {
+        workspace.dispose();
+        await client.dispose();
+      });
+      RaftChannel channel(String id, Map<String, dynamic> fields) =>
+          RaftChannel({
+            'id': id,
+            'serverId': 'server',
+            'joined': true,
+            'name': '#$id',
+            ...fields,
+          });
+      workspace.channels = [
+        channel('older', {'lastMessageAt': '2026-01-01T01:00:00Z'}),
+        channel('newer', {'lastMessageAt': '2026-01-01T02:00:00Z'}),
+        channel('hidden', {'joined': false, 'type': 'private'}),
+        channel('archived', {'archivedAt': '2026-01-01T03:00:00Z'}),
+        channel('other', {'serverId': 'other'}),
+      ];
+      workspace.dms = [
+        channel('peer', {
+          'type': 'dm',
+          'peerDisplayName': 'Peer Display',
+          'peerName': 'peer',
+        }),
+      ];
+      expect(dictationContactHints(workspace), [
+        'Peer Display',
+        'peer',
+        'newer',
+        'older',
+      ]);
+      expect(client.requests, isEmpty);
+      client.selectServer('other');
+      expect(dictationContactHints(workspace), isEmpty);
+    },
+  );
+
   testWidgets('the joined Android composer requests permission only on tap', (
     tester,
   ) async {

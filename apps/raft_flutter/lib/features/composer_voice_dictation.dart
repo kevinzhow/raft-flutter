@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/dictation_contact_hints.dart';
 import '../data/workspace_controller.dart';
 import '../platform/android_dictation_capture.dart';
 import 'server_rollout_flags.dart';
@@ -124,6 +125,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
         flushCapture: _capture.flush,
         channelId: widget.channelId,
         language: language,
+        contactHints: dictationContactHints(widget.workspace),
       );
       _session = session;
       _finalized = _read(session, edit);
