@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/quote_content.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
+import 'agent_context_view_store.dart';
+import 'agent_lounge.dart' show isLoungeChannel, loungeTitle;
 import 'external_sender.dart';
 import 'forward_messages_dialog.dart';
 import 'guest_shell.dart' show isGuest;
@@ -21,6 +25,7 @@ class MessageMenuTargets {
     required this.dm,
     required this.forward,
     required this.selectText,
+    required this.viewContext,
   });
 
   /// [threadPanel]: the row is in a thread panel (its parent or a reply).
@@ -42,6 +47,15 @@ class MessageMenuTargets {
         (parentTile ? w.threadChannelId : null);
     final parent = w.messageDomain.state.threadParent?.id;
     final channel = w.channel;
+    final hostChannel = _hostChannelFor(w, channel);
+    final viewContext = _viewContextTarget(
+      context,
+      w,
+      message,
+      channel: channel,
+      hostChannel: hostChannel,
+      threadPanel: threadPanel,
+    );
     return MessageMenuTargets._(
       threadChannelId: own is String ? own : null,
       // In a thread panel every row offers the thread's own Mark as Unread
@@ -64,6 +78,76 @@ class MessageMenuTargets {
           RaftInteraction.of(context).touch &&
           message.string('messageType') != 'system' &&
           message.content.trim().isNotEmpty,
+      viewContext: viewContext,
+    );
+  }
+
+  static RaftChannel? _hostChannelFor(
+    WorkspaceController w,
+    RaftChannel? channel,
+  ) {
+    if (channel == null || channel.type != 'thread') return channel;
+    final parentChannelId = channel.string('parentChannelId');
+    if (parentChannelId.isEmpty) return channel;
+    return w.channels.where((c) => c.id == parentChannelId).firstOrNull ??
+        channel;
+  }
+
+  static bool _isJointChannel(RaftChannel? channel) {
+    if (channel == null) return false;
+    if (channel.type == 'joint') return true;
+    if (channel.json['isJoint'] == true) return true;
+    final jointServerId = channel.json['jointServerId'];
+    return jointServerId is String && jointServerId.isNotEmpty;
+  }
+
+  static OpenAgentContextView? _viewContextTarget(
+    BuildContext context,
+    WorkspaceController w,
+    RaftMessage message, {
+    required RaftChannel? channel,
+    required RaftChannel? hostChannel,
+    required bool threadPanel,
+  }) {
+    if (message.string('senderType') != 'agent' ||
+        message.senderId.isEmpty ||
+        channel == null ||
+        _isJointChannel(hostChannel)) {
+      return null;
+    }
+    final targetHost = hostChannel ?? channel;
+    final hostChannelId =
+        targetHost.type == 'thread' &&
+            targetHost.string('parentChannelId').isNotEmpty
+        ? targetHost.string('parentChannelId')
+        : targetHost.id;
+    final conversationId = threadPanel
+        ? (w.threadChannelId ?? channel.id)
+        : channel.id;
+    final lounge = isLoungeChannel(targetHost);
+    final String? channelLabel;
+    if (lounge) {
+      channelLabel = loungeTitle(context, w, targetHost);
+    } else if (targetHost.type == 'dm' || targetHost.name.isEmpty) {
+      channelLabel = null;
+    } else {
+      channelLabel = targetHost.name;
+    }
+    final agentRow = w.services.entityDirectory.agent(message.senderId);
+    final agentAvatarUrl =
+        (agentRow?['avatarUrl'] as String?) ??
+        (message.json['senderAvatarUrl'] as String?);
+    return OpenAgentContextView(
+      agentId: message.senderId,
+      messageId: message.id,
+      agentName: message.author,
+      agentAvatarUrl: agentAvatarUrl,
+      content: message.content,
+      createdAt: message.string('createdAt'),
+      conversationId: conversationId,
+      hostChannelId: hostChannelId,
+      channelLabel: channelLabel,
+      isLounge: lounge,
     );
   }
 
@@ -71,6 +155,9 @@ class MessageMenuTargets {
   final String? threadChannelId;
   final String? markThread, markConversation;
   final bool dm, forward, selectText;
+
+  /// Non-null when this agent message is eligible for Agent Context View.
+  final OpenAgentContextView? viewContext;
 
   /// Runs [choice] when it is one of these entries. Mark as Unread is one
   /// `POST /channels/{id}/unread` and a count reload, as Web's; a failure
@@ -93,6 +180,13 @@ class MessageMenuTargets {
         return w.conversationReads.markOpenThreadUnread(unread);
       }
       return w.conversationReads.markUnread(unread).catchError((_) {});
+    }
+    if (choice == 'view-context') {
+      final view = viewContext;
+      if (view != null) {
+        unawaited(AgentContextViewStore.of(w).openFor(view));
+      }
+      return;
     }
     if (choice == 'forward' && isGuest(w)) return;
     await switch (choice) {
