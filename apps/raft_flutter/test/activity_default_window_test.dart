@@ -10,8 +10,31 @@ import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'activity_incremental_refresh_test.dart'
-    show ActivityWorkspace, activityFixture, channelRow, shown, skeleton;
+    show
+        ActivityClient,
+        ActivityWorkspace,
+        activityFixture,
+        channelRow,
+        shown,
+        skeleton;
 import 'support/app_services_fixture.dart';
+
+void _remoteDone(
+  ActivityWorkspace workspace,
+  String id,
+  String? position, {
+  String server = 's1',
+  String kind = 'channel',
+  bool done = true,
+}) {
+  (workspace.client as ActivityClient).emit('activity_done:updated', {
+    'serverId': server,
+    'rowKind': kind,
+    'rowId': id,
+    'done': done,
+    'position': position,
+  });
+}
 
 void main() {
   Future<(ActivityWorkspace, SourceActivityUnreadStore, dynamic)> mountOwned(
@@ -53,6 +76,93 @@ void main() {
     await tester.pumpAndSettle();
     return (workspace, store, tester.state(find.byType(ResourceView)));
   }
+
+  testWidgets(
+    'remote Done drops one held row and fences a stale inbox answer',
+    (tester) async {
+      final (workspace, store, state) = await mountOwned(tester);
+      const covered = '9007199254740993';
+      workspace.inbox = [
+        {...channelRow(3, unread: 2), 'latestActivitySeq': covered},
+        channelRow(4, unread: 1),
+      ];
+      await state.load();
+      await tester.pumpAndSettle();
+      expect(shown('Preview 3'), findsOneWidget);
+      expect(store.totalUnreadCount, 3);
+      final reads = workspace.inboxQueries.length;
+
+      _remoteDone(workspace, 'ch3', covered);
+      _remoteDone(workspace, 'ch3', covered);
+      await tester.pumpAndSettle();
+      expect(shown('Preview 3'), findsNothing);
+      expect(shown('Preview 4'), findsOneWidget);
+      expect(store.totalUnreadCount, 1);
+      expect(workspace.inboxQueries, hasLength(reads));
+
+      await state.load(keep: true);
+      await tester.pumpAndSettle();
+      expect(shown('Preview 3'), findsNothing);
+      expect(store.totalUnreadCount, 1);
+
+      workspace.inbox[0]['latestActivitySeq'] = '9007199254740994';
+      await state.load(keep: true);
+      await tester.pumpAndSettle();
+      expect(shown('Preview 3'), findsOneWidget);
+      expect(store.totalUnreadCount, 3);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'remote Done respects sequence, joint domain and server identity',
+    (tester) async {
+      final (workspace, store, state) = await mountOwned(tester);
+      workspace.inbox = [
+        channelRow(3, unread: 2, seq: 30),
+        {...channelRow(4, unread: 1, seq: 10), 'channelType': 'joint'},
+        channelRow(5, unread: 1, seq: 1),
+      ];
+      await state.load();
+      await tester.pumpAndSettle();
+      final reads = workspace.inboxQueries.length;
+
+      _remoteDone(workspace, 'ch3', '29');
+      _remoteDone(workspace, 'ch4', null);
+      _remoteDone(workspace, 'ch5', '8', server: 'other');
+      _remoteDone(workspace, 'ch5', '01');
+      await tester.pumpAndSettle();
+
+      expect(shown('Preview 3'), findsOneWidget);
+      expect(shown('Preview 4'), findsOneWidget);
+      expect(shown('Preview 5'), findsOneWidget);
+      expect(store.totalUnreadCount, 4);
+      expect(workspace.inboxQueries, hasLength(reads));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('remote Undo lets the next inbox answer restore the held row', (
+    tester,
+  ) async {
+    final (workspace, store, state) = await mountOwned(tester);
+    workspace.inbox = [channelRow(3, unread: 2, seq: 30)];
+    await state.load();
+    await tester.pumpAndSettle();
+    _remoteDone(workspace, 'ch3', '30');
+    await tester.pumpAndSettle();
+    expect(shown('Preview 3'), findsNothing);
+    final reads = workspace.inboxQueries.length;
+
+    _remoteDone(workspace, 'ch3', null, kind: 'dm', done: false);
+    await tester.pumpAndSettle();
+    expect(workspace.inboxQueries, hasLength(reads));
+    await state.load(keep: true);
+    await tester.pumpAndSettle();
+    expect(shown('Preview 3'), findsOneWidget);
+    expect(store.totalUnreadCount, 2);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('a disposed session cannot recreate its Activity store', (
     tester,

@@ -11,6 +11,7 @@ import 'package:raft_sync/raft_sync.dart'
         canonicalWireSeq,
         ReadStateLedger;
 
+import 'activity_done_state.dart';
 import 'activity_object_rows.dart';
 import 'device_preferences.dart';
 import 'inbox_background_refresh.dart';
@@ -109,6 +110,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   Timer? _rowRereadTimer;
   int _rowRereadEpoch = 0;
   final _inPlace = InboxInPlaceUnread();
+  final _remoteDone = RemoteActivityDoneHolds();
   final _live = <String, LiveUnread>{};
   late final _background = InboxBackgroundRefresh(
     read: () => unawaited(refresh()),
@@ -349,6 +351,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         payload['serverId'] != workspace.client.serverId) {
       return;
     }
+    if (event.name == RemoteActivityDone.name) {
+      _receiveRemoteDone(payload);
+      return;
+    }
     if (changesAuthority(event.name) && _convergence.hasPending) {
       final id = payload is Map ? payload['channelId'] ?? payload['id'] : null;
       final affected = <String?>{
@@ -373,6 +379,42 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _handleEvent(event);
     if (!_disposed && _pageEvent(event)) _pageEvents.add(event);
   }
+
+  /// The Done event applies to the canonical first page only. The Undo event
+  /// releases its hold so the next authoritative answer can list it again.
+  void _receiveRemoteDone(Object? payload) {
+    final done = RemoteActivityDone.read(payload, workspace.client.serverId);
+    if (done == null || !hasAcceptedWindow) return;
+    if (!done.done) {
+      _remoteDone.release(done);
+      return;
+    }
+    final window = _window;
+    final items = window?['items'];
+    if (window == null || items is! List) return;
+    final row = items.whereType<Map>().where(done.covers).firstOrNull;
+    if (row == null ||
+        _rows.any(
+          (r) => RemoteActivityDone.keyOf(r) == done.key && !done.covers(r),
+        )) {
+      return;
+    }
+    _remoteDone.remember(done, row, clock());
+    final unread = _rows
+        .where(done.covers)
+        .fold<int>(0, (sum, row) => sum + _count(row['unreadCount']));
+    _rows = _rows.where((row) => !done.covers(row)).toList();
+    _served = _served.where((row) => !done.covers(row)).toList();
+    _total = (_total! - unread).clamp(0, 1 << 53);
+    _window = {
+      ...ActivityDoneState.withoutRows(window, done.covers),
+      'totalUnreadCount': _total,
+    };
+    _windowSerial = ++_serials;
+    notifyListeners();
+  }
+
+  Map withoutRemotelyDone(Map value) => _remoteDone.window(value, clock());
 
   /// Whether the session already owns this event's default-window refresh.
   /// Filtered and paged views still reconcile their own request shapes.
@@ -455,6 +497,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _background.cancel();
     _cancelRowRereads();
     _inPlace.reset();
+    _remoteDone.clear();
     _live.clear();
     for (final timer in _settling.values) {
       timer.cancel();
@@ -750,14 +793,17 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   }
 
   void _rereadWindowFor(Iterable<InboxWant> wants) {
+    var needed = false;
     for (final want in wants) {
+      if (_remoteDone.holdsReread(want.channelId, want.seq, clock())) continue;
+      needed = true;
       _convergence.expect(
         want.channelId,
         seq: want.seq?.toString(),
         messageId: want.messageId,
       );
     }
-    _background.request();
+    if (needed) _background.request();
   }
 
   /// A row answer never supplies page metadata. Keep the loaded window and
@@ -1125,8 +1171,9 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         authorityEpoch != null && authorityEpoch != _authorityEpoch) {
       return;
     }
-    final rawRows = window['items'];
-    if (rawRows is! List) return;
+    if (window['items'] is! List) return;
+    window = withoutRemotelyDone(window);
+    final rawRows = window['items'] as List;
     final served = rawRows
         .whereType<Map>()
         .map(Map<String, dynamic>.from)

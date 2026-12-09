@@ -102,18 +102,25 @@ class ActivityDoneState {
       _markers.clear();
       _until = null;
     }
+    return withoutRows(value, (row) {
+      final id = key(row);
+      if (id == null) return false;
+      if (_markers.containsKey(id) && _markers[id] == marker(row)) return true;
+      _markers.remove(id);
+      return false;
+    }, selectedChannelId: selectedChannelId);
+  }
+
+  static Map<String, dynamic> withoutRows(
+    Map value,
+    bool Function(Map<String, dynamic>) removedRow, {
+    String? selectedChannelId,
+  }) {
     final kept = <Map<String, dynamic>>[], removed = <Map<String, dynamic>>[];
     for (final entry
         in (value['items'] as List? ?? const []).whereType<Map>()) {
-      final row = Map<String, dynamic>.from(entry), id = key(entry);
-      if (id != null &&
-          _markers.containsKey(id) &&
-          _markers[id] == marker(entry)) {
-        removed.add(row);
-      } else {
-        if (id != null) _markers.remove(id);
-        kept.add(row);
-      }
+      final row = Map<String, dynamic>.from(entry);
+      (removedRow(row) ? removed : kept).add(row);
     }
     final unread = removed.fold<int>(
       0,
@@ -146,5 +153,107 @@ class ActivityDoneState {
           selectedChannelId,
         ),
     };
+  }
+}
+
+/// A same-server Activity Done event for a conversation. Object activity has
+/// separate counters and its own restore path.
+class RemoteActivityDone {
+  const RemoteActivityDone._(this.key, this.done, this.position);
+
+  static const name = 'activity_done:updated';
+  final String key;
+  final bool done;
+  final BigInt? position;
+
+  static RemoteActivityDone? read(Object? value, String? serverId) {
+    if (value is! Map ||
+        serverId == null ||
+        serverId.isEmpty ||
+        value['serverId'] != serverId ||
+        !value.containsKey('position')) {
+      return null;
+    }
+    final key = _conversationKey(value['rowKind'], value['rowId']);
+    final done = value['done'];
+    final raw = value['position'];
+    final position = canonicalUint64(raw);
+    if (key == null ||
+        done is! bool ||
+        raw != null && (position == null || position == BigInt.zero || !done)) {
+      return null;
+    }
+    return RemoteActivityDone._(key, done, position);
+  }
+
+  static String? _conversationKey(Object? kind, Object? id) {
+    if (id is! String || id.isEmpty) return null;
+    return switch (kind) {
+      'channel' || 'dm' => 'channel:$id',
+      'thread' || 'task' => 'thread:$id',
+      _ => null,
+    };
+  }
+
+  static bool _thread(Map row) =>
+      row['kind'] == 'thread' || row['kind'] == 'task';
+
+  static String? keyOf(Map row) => _conversationKey(
+    row['kind'],
+    row[_thread(row) ? 'threadChannelId' : 'channelId'],
+  );
+
+  // Joint display and storage positions are different sequence domains.
+  static bool _joint(Map row) =>
+      row[_thread(row) ? 'parentChannelType' : 'channelType'] == 'joint';
+
+  bool covers(Map row) {
+    if (keyOf(row) != key || _joint(row)) return false;
+    final limit = position;
+    final latest = canonicalUint64(row['latestActivitySeq']);
+    return limit == null || latest != null && latest <= limit;
+  }
+}
+
+/// Remote holds belong to the session's accepted window. They cannot disarm
+/// an in-flight Done that the mounted page itself owns.
+class RemoteActivityDoneHolds {
+  final _held = <String, ({BigInt through, DateTime until})>{};
+
+  void clear() => _held.clear();
+
+  void release(RemoteActivityDone event) => _held.remove(event.key);
+
+  bool holdsReread(String id, BigInt? seq, DateTime now) {
+    final hold = _held['channel:$id'] ?? _held['thread:$id'];
+    return hold != null &&
+        !now.isAfter(hold.until) &&
+        (seq == null || seq <= hold.through);
+  }
+
+  void remember(RemoteActivityDone event, Map row, DateTime now) {
+    // Null covers the listed row. Remember only its observed position so a
+    // subsequent new message can reopen it.
+    final through = event.position ?? canonicalUint64(row['latestActivitySeq']);
+    if (through == null) return;
+    _held[event.key] = (
+      through: through,
+      until: now.add(const Duration(seconds: 90)),
+    );
+  }
+
+  Map window(Map value, DateTime now, {String? selectedChannelId}) {
+    _held.removeWhere((_, hold) => now.isAfter(hold.until));
+    if (_held.isEmpty) return value;
+    return ActivityDoneState.withoutRows(value, (row) {
+      final key = RemoteActivityDone.keyOf(row);
+      final hold = _held[key];
+      if (hold == null || RemoteActivityDone._joint(row)) return false;
+      final latest = canonicalUint64(row['latestActivitySeq']);
+      if (latest == null) return false;
+      if (latest <= hold.through) return true;
+      _held.remove(key);
+      return false;
+    }, selectedChannelId: selectedChannelId);
   }
 }
