@@ -88,15 +88,12 @@ void main() {
     // shared canGuestPostToChannel).
     expect(find.byType(RaftComposer), findsOneWidget);
     expect(find.byType(RaftChannelBannerFooter), findsNothing);
-    // And reacts there (Web channelDomain.ts canReactInChannel: a channel
-    // it joined, a Guest in its own channel too).
     expect(
       tester
           .widget<RaftMessageTile>(find.byType(RaftMessageTile))
           .onReactionAdd,
       isNotNull,
     );
-    // Defense-in-depth: a Guest never reacts in a DM (shared canGuestReadChannel).
     w.channel = RaftChannel({'id': 'c1', 'type': 'dm'});
     w.notifyListeners();
     await tester.pump();

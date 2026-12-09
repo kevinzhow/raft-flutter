@@ -83,8 +83,9 @@ enum ServerSelectionStage {
 
 /// Futures start in the original order; the caller retains both await points.
 class ServerSelection {
-  ServerSelection(this.server);
+  ServerSelection(this.server, {required this.markChannelListsLoaded});
   final RaftRecord server;
+  final void Function() markChannelListsLoaded;
   late final Future<void> restoredEntities, restoredTranslations;
 }
 
@@ -113,10 +114,10 @@ class ServerRevocation {
 /// listener exception, defers work, or coalesces separate commands.
 class SessionScope {
   SessionScope(this.binding, {required bool ownsMedia}) {
-    onReset(
-      ServerResetStage.projection,
-      (_) => binding.resetServerProjection(),
-    );
+    onReset(ServerResetStage.projection, (_) {
+      channelListsServerId = null;
+      binding.resetServerProjection();
+    });
     onReset(ServerResetStage.windows, (event) {
       binding.messageWindows.channelGeneration++;
       binding.messageWindows.threadGeneration++;
@@ -278,6 +279,7 @@ class SessionScope {
   }
 
   final SessionScopeBinding binding;
+  String? channelListsServerId;
   final revokedChannels = <String>{}, revokedServers = <String>{};
   final _resetHandlers = <ServerResetStage, List<void Function(ServerReset)>>{};
   final _revokeHandlers =
@@ -330,7 +332,10 @@ class SessionScope {
   }
 
   ServerSelection selectServer(RaftRecord next) {
-    final event = ServerSelection(next);
+    final event = ServerSelection(
+      next,
+      markChannelListsLoaded: () => channelListsServerId = next.id,
+    );
     final handlers = [
       for (final stage in ServerSelectionStage.values)
         ...?_selectionHandlers[stage],

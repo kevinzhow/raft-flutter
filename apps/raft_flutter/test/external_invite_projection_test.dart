@@ -53,8 +53,6 @@ void main() {
         'joined': false,
       });
       expect(channelFooterKind(workspace, now), ChannelFooterKind.none);
-      // Defense-in-depth (shared canGuestReadChannel): a Guest never gets a
-      // composer or Lounge banner on a DM, an Agent Lounge, or a deleted channel.
       for (final row in [
         {'id': 'dm1', 'type': 'dm'},
         {'id': 'l1', 'type': 'channel', 'loungeAgentId': 'a1', 'canPost': true},

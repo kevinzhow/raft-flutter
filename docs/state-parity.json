@@ -15072,6 +15072,22 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/guest_shell.dart#class:GuestRoot": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-15",
+        "reason": "Web v1.45 GuestNoChannel (W45-15-09): composes RaftEmptyState and RaftButton on a Guest's server root when it has no readable channel; no local styling."
+      },
+      "apps/raft_flutter/lib/features/guest_shell.dart#method:GuestRoot.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-15",
+        "reason": "Web v1.45 GuestNoChannel (W45-15-09): composes RaftEmptyState and RaftButton on a Guest's server root when it has no readable channel; no local styling."
+      },
       "apps/raft_flutter/lib/features/human_login_scope.dart#class:HumanLoginScope": {
         "role": "unresolved",
         "familyRefs": [],
