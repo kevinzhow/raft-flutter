@@ -24,9 +24,9 @@ class ConversationReadRepository {
     required this._revokedChannels,
     required this._channelId,
     required this._threadChannelId,
-    required this._mobileNavigation,
+    required this._allowsIdleLiveRead,
     required this._mayMarkRead,
-    required this._showsMainConversation,
+    required this._ownsManualUnread,
     required this._markRead,
     required this._channelRows,
     required this._messages,
@@ -53,8 +53,8 @@ class ConversationReadRepository {
   final ReadStateLedger Function() _readState;
   final Set<String> Function() _revokedChannels;
   final String? Function() _channelId, _threadChannelId;
-  final bool Function() _mobileNavigation, _hasNewer;
-  final bool Function(String) _mayMarkRead, _showsMainConversation, _isContext;
+  final bool Function() _allowsIdleLiveRead, _hasNewer;
+  final bool Function(String) _mayMarkRead, _ownsManualUnread, _isContext;
   final Future<void> Function(String) _markRead;
   final List<RaftChannel> Function() _channelRows;
   final List<Map<String, dynamic>> Function(String) _messages;
@@ -219,7 +219,7 @@ class ConversationReadRepository {
       marks.contains(id) || _holdsAutoRead(id);
 
   void releaseManualUnreadWhenLeft() =>
-      queue.retainManualUnreadWhere(_showsMainConversation);
+      queue.retainManualUnreadWhere(_ownsManualUnread);
 
   void releaseOpenThreadUnread() => _openThreadUnread = null;
 
@@ -289,9 +289,7 @@ class ConversationReadRepository {
       ..forgetAcknowledgedRead(id)
       ..forgetPending(id)
       ..forgetSuppression(id);
-    final hold = _showsMainConversation(id)
-        ? queue.rememberManualUnread(id)
-        : null;
+    final hold = _ownsManualUnread(id) ? queue.rememberManualUnread(id) : null;
     if (hold == null) queue.forgetManualUnread(id);
     var keepHold = false;
     try {
@@ -645,7 +643,7 @@ class ConversationReadRepository {
     if ((id == _channelId() || id == _threadChannelId()) &&
         _mayMarkRead(id) &&
         !_holdsAutoRead(id) &&
-        scrolledAway.readsLiveArrival(id, _mobileNavigation())) {
+        scrolledAway.readsLiveArrival(id, _allowsIdleLiveRead())) {
       unawaited(_markRead(id));
       return;
     }
@@ -706,7 +704,7 @@ class ConversationReadRepository {
         !((id == _channelId() || id == _threadChannelId()) &&
             _mayMarkRead(id) &&
             !_holdsAutoRead(id) &&
-            scrolledAway.readsLiveArrival(id, _mobileNavigation())) &&
+            scrolledAway.readsLiveArrival(id, _allowsIdleLiveRead())) &&
         !(seq != null &&
             cursor != null &&
             BigInt.from(cursor['maxReadSeq']) >= seq);

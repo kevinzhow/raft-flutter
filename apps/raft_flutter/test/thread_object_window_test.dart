@@ -1192,6 +1192,44 @@ void main() {
       }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
     }
 
+    testWidgets(
+      'a thread window keeps its thread hold without owning the parent unread mark',
+      (t) async {
+        final thread = ThreadWindowFixture(
+          'cb:mb',
+          '/s/beta/channel/cb?thread=cb%3Amb',
+          server: 'b',
+        );
+        final (f, close) = await mountRoot(t, thread);
+        try {
+          final w = f.workspace(t);
+          expect(w.navigation.objectWindow, isTrue);
+          expect(w.channel?.id, 'cb');
+          expect(w.threadChannelId, 'tb');
+          for (final id in ['cb', 'tb']) {
+            f.adapter.routes['POST /channels/$id/unread'] = (_) => {
+              'outcome': 'marked',
+              'unreadCount': 0,
+              'maxReadSeq': 1,
+              'readStateVersion': 2,
+            };
+          }
+          final reads = w.conversationReads;
+          await t.runAsync(() async {
+            await reads.markUnread('cb');
+            await reads.markOpenThreadUnread('tb');
+          });
+          await f.flush(t);
+          expect(reads.marks.contains('cb'), isTrue);
+          expect(reads.queue.holdsManualUnread('cb'), isFalse);
+          expect(reads.holdsOpenThreadUnread('tb'), isTrue);
+        } finally {
+          await close();
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
     testWidgets('a thread window stays on its thread on Cmd+[', (t) async {
       final thread = ThreadWindowFixture(
         'cb:mb',

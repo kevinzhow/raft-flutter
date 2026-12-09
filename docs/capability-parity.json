@@ -1532,7 +1532,7 @@
    "area": "messages",
    "capability": "Automatic reads follow a foreground desktop companion's own conversation and scroll position",
    "background": false,
-   "status": "covered",
+   "status": "partial",
    "webEntry": "Web 1.45 (8a89bcc6) | packages/web/src/store/companionMessageAutoRead.ts findFocusedCompanionChatOwner | packages/web/src/store/chatReadOwnerRegistry.ts | packages/web/src/store/autoReadActivity.ts attachAutoReadDocument",
    "gate": "Mounted authorized conversation in a foreground desktop object window at the latest end. Live arrivals require recent input in the owning window.",
    "flutterEntry": "NativeContentCoordinator updates workspace foreground. WorkspacePresentation and the existing per-window conversation read repository apply latest-end and input checks.",
@@ -1543,16 +1543,20 @@
     },
     {
      "file": "apps/raft_flutter/lib/data/workspace_controller.dart",
-     "needle": "this.mobileNavigation && !_presentation.navigation.objectWindow"
+     "needle": "allowsIdleLiveRead:"
     },
     {
      "file": "apps/raft_flutter/lib/data/conversation_read_repository.dart",
      "needle": "scrolledAway.readsLiveArrival"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/workspace_domain_ports.dart",
+     "needle": "bool ownsManualUnread"
     }
    ],
-   "justification": "The main window and handheld views keep their own foreground and input rules. Native evidence covers Linux channel companion windows on Wayland.",
-   "impact": "",
-   "size": ""
+   "justification": "Foreground catch-up respects the owning timeline's position across main, secondary and companion windows. On desktop, live arrivals require recent input at every layout width. Native handhelds retain the no-input policy. A chat companion holds a manual unread mark while it owns the conversation.",
+   "impact": "An input event without another arrival does not yet catch up unread messages. Foreground catch-up in a thread with newer messages outside its displayed window needs separate alignment.",
+   "size": "M"
   },
   {
    "kind": "ui",

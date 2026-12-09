@@ -6,6 +6,8 @@ import 'package:raft_flutter/data/thread_search.dart';
 import 'package:raft_flutter/data/user_activity.dart';
 import 'package:raft_flutter/data/workspace_message_windows.dart';
 
+import 'workspace_navigation.dart';
+
 /// Preserve raw-client calls and overridable query/command calls separately.
 abstract interface class WorkspaceTransportPort {
   RaftClient get client;
@@ -76,6 +78,21 @@ extension WorkspaceMainConversation on WorkspacePresentationReadPort {
             (content?.kind == RaftContentKind.channel ||
                 content?.kind == RaftContentKind.dm) &&
             content?.id == id);
+  }
+
+  /// Retain a manual unread mark while this window owns the conversation.
+  /// A thread-only companion does not own its parent conversation.
+  bool ownsManualUnread(String id, WorkspaceNavigation navigation) {
+    if (!ownsMainConversation(id)) return false;
+    if (!navigation.objectWindow) return true;
+    final current = location;
+    return navigation.showsHere(
+      RaftLocation.at(
+        serverSlug: current.serverSlug,
+        route: current.route,
+        entityId: id,
+      ),
+    );
   }
 }
 

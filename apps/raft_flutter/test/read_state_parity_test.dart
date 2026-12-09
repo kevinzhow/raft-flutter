@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -243,6 +244,8 @@ void main() {
   });
 
   test('[BP-READ-015] phone: a live append at the bottom is read with no pointer activity (owner decision 2026-10-12)', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final c = _Client();
     final w = await _mobile(c);
     addTearDown(() async {
@@ -261,6 +264,8 @@ void main() {
   });
 
   test('[BP-READ-016] phone: a live append while scrolled above the bottom stays unread', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final c = _Client();
     final w = await _mobile(c);
     addTearDown(() async {
@@ -278,7 +283,9 @@ void main() {
     expect(w.conversationReads.unread['c'], 1);
   });
 
-  test('desktop: a live append without recent activity stays unread (Web 1 s gate)', () async {
+  test('desktop: a live append without recent activity stays unread', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final c = _Client();
     final w = WorkspaceController(c);
     addTearDown(() async {
@@ -304,6 +311,8 @@ void main() {
   });
 
   test('[BP-READ-016] desktop: a live append while scrolled above the bottom stays unread even with recent activity', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final c = _Client();
     final w = WorkspaceController(c);
     addTearDown(() async {
@@ -893,6 +902,7 @@ void main() {
       expect(w.conversationReads.unread['c'], 0);
       await tester.pumpWidget(const SizedBox());
     },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
 
   for (final (dark) in [(false)]) {

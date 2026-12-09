@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/user_activity.dart';
@@ -819,7 +820,12 @@ void main() {
     'desktop-recent',
   ]) {
     test('B6 live arrival honors $policy timeline policy', () async {
-      final f = _Fixture(mobile: policy.startsWith('phone')), w = f.root;
+      final phone = policy.startsWith('phone');
+      debugDefaultTargetPlatformOverride = phone
+          ? TargetPlatform.android
+          : TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final f = _Fixture(mobile: phone), w = f.root;
       w.conversationReads.setTimelineAtBottom('c1', policy != 'phone-away');
       if (policy == 'desktop-recent') RaftUserActivity.mark();
       f.client.bus.add(RaftEvent('message:new', _row('m6', 6)));
