@@ -14,7 +14,9 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/cause_notice.dart';
 import '../data/second_factor_last_method.dart';
+import '../platform/native_passkey_step_up.dart';
 import 'account_security_answer.dart';
 
 /// What the dialog says the step-up is for (Web `StepUpReason`,
@@ -69,18 +71,26 @@ Future<T> withSecondFactorStepUp<T>(
   RaftClient client,
   Future<T> Function() request, {
   StepUpReason reason = StepUpReason.other,
+  bool Function()? accepts,
 }) async {
+  final generation = client.authenticationGeneration;
+  bool current() =>
+      client.authenticationGeneration == generation &&
+      (accepts?.call() ?? true);
   try {
     return await request();
   } catch (error) {
     final methods = stepUpRequiredMethods(error);
     if (methods == null || !context.mounted) rethrow;
+    if (!current()) throw const SecondFactorStepUpCancelled();
     await (_inFlight ??= _stepUp(
       context,
       client,
       methods,
       reason,
+      current,
     ).whenComplete(() => _inFlight = null));
+    if (!current()) throw const SecondFactorStepUpCancelled();
     return request();
   }
 }
@@ -93,6 +103,7 @@ Future<void> _stepUp(
   RaftClient client,
   List<SecondFactorMethod> listed,
   StepUpReason reason,
+  bool Function() accepts,
 ) async {
   final verified = await showVerifyItsYou(
     context,
@@ -103,6 +114,12 @@ Future<void> _stepUp(
         reason == StepUpReason.appAccess ||
         reason == StepUpReason.signOutDevice,
     onSignInAgain: () => unawaited(client.logout()),
+    acceptsBrowser:
+        reason == StepUpReason.signOutDevice &&
+            supportsNativePasskeyStepUp &&
+            listed.contains(SecondFactorMethod.passkey)
+        ? accepts
+        : null,
     onAnswer: (answer) async {
       try {
         await client.stepUpSecondFactor(
@@ -120,9 +137,9 @@ Future<void> _stepUp(
 }
 
 /// Web VerifyItsYouDialog: a code or a backup code among the `methods` the
-/// server listed (this client has no passkeys: a listed passkey alone says
-/// so), the others as links. [onAnswer] sends it; what it refuses stays in
-/// the dialog. True once [onAnswer] passed, false when closed.
+/// server listed, the others as links. An eligible lost-device request can
+/// verify an earlier passkey in the browser. [onAnswer] sends a typed code.
+/// Refusals stay in the dialog. Returns true when verified, false when closed.
 Future<bool> showVerifyItsYou(
   BuildContext context,
   RaftClient client, {
@@ -131,6 +148,7 @@ Future<bool> showVerifyItsYou(
   required Future<void> Function(StepUpAnswer answer) onAnswer,
   VoidCallback? onSignInAgain,
   bool centered = false,
+  bool Function()? acceptsBrowser,
 }) async {
   var signInAgain = false;
   final verified = await showRaftForm<bool>(
@@ -152,6 +170,7 @@ Future<bool> showVerifyItsYou(
       description: description,
       onAnswer: onAnswer,
       onSignInAgain: onSignInAgain == null ? null : () => signInAgain = true,
+      acceptsBrowser: acceptsBrowser,
     ),
   );
   if (signInAgain) onSignInAgain?.call();
@@ -165,12 +184,14 @@ class _VerifyItsYouDialog extends StatefulWidget {
     required this.description,
     required this.onAnswer,
     this.onSignInAgain,
+    this.acceptsBrowser,
   });
   final RaftClient client;
   final List<SecondFactorMethod> methods;
   final String description;
   final Future<void> Function(StepUpAnswer answer) onAnswer;
   final VoidCallback? onSignInAgain;
+  final bool Function()? acceptsBrowser;
 
   @override
   State<_VerifyItsYouDialog> createState() => _VerifyItsYouDialogState();
@@ -182,10 +203,56 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
 
   /// 403 `session_family_required`: the banner offers Sign in again.
   bool signInAgain = false;
+  NativePasskeyStepUp? browser;
+  final browserFailure = CauseNotice();
+
+  @override
+  void dispose() {
+    browser?.cancel();
+    super.dispose();
+  }
+
+  Future<void> verifyInBrowser() async {
+    final accepts = widget.acceptsBrowser;
+    if (browser != null || accepts == null || !accepts()) return;
+    final attempt = NativePasskeyStepUp();
+    setState(() {
+      browser = attempt;
+      browserFailure.clear();
+      signInAgain = false;
+    });
+    try {
+      final verified = await attempt.verifyLostDevice(
+        widget.client,
+        accepts: () =>
+            mounted && accepts() && ModalRoute.of(context)?.isCurrent == true,
+      );
+      if (verified && mounted && ModalRoute.of(context)?.isCurrent == true) {
+        rememberSecondFactorMethod(SecondFactorMethod.passkey);
+        Navigator.of(context).pop(true);
+      }
+    } catch (error) {
+      if (!mounted || !accepts()) return;
+      final code = SecondFactorFailure.of(error).code;
+      setState(() {
+        signInAgain = code == 'session_family_required';
+        browserFailure.raise(
+          raftText(context, switch (code) {
+            'not_enabled' || 'passkey_not_found' => "Passkey verification isn't available here. Use another way, or open Raft in a browser that has your passkey.",
+            'session_family_required' => "This sign-in can't be verified. Sign in again, then try once more.",
+            _ => 'Could not complete verification in the browser. Try again.',
+          }),
+          whileTrue: accepts,
+        );
+      });
+    } finally {
+      if (mounted) setState(() => browser = null);
+    }
+  }
 
   Future<void> answer(Map<String, String> values) async {
     final current = method;
-    if (current == null) return;
+    if (current == null || browser != null) return;
     final entered = normalizeSecondFactorCode(values[current.wire] ?? '');
     final backup = current == SecondFactorMethod.backupCode;
     if (signInAgain) setState(() => signInAgain = false);
@@ -226,6 +293,7 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
   @override
   Widget build(BuildContext context) {
     final current = method;
+    final canVerifyInBrowser = widget.acceptsBrowser?.call() ?? false;
     final others = [
       for (final other in widget.methods)
         if (other != current) other,
@@ -238,7 +306,7 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
       introduction: RaftDialogDescription(widget.description),
       dialogSize: RaftDialogSize.sm,
       submitLabel: 'Verify',
-      submitEnabled: current != null,
+      submitEnabled: current != null && browser == null,
       // Web `disabled={!normalizeEnteredCode(value)}`.
       submitWhenFilled: true,
       fields: [
@@ -251,7 +319,7 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (current == null)
+          if (current == null && !canVerifyInBrowser)
             RaftBanner(
               status: RaftBannerRecipeStatus.warning,
               description: raftText(
@@ -259,7 +327,19 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
                 "This browser can't use passkeys. Use another way, or open Raft in a browser that has your passkey.",
               ),
             ),
-          if (others.isNotEmpty)
+          if (browserFailure.message case final failure?)
+            RaftBanner(
+              status: RaftBannerRecipeStatus.warning,
+              description: failure,
+            ),
+          if (browser != null)
+            RaftDialogDescription(
+              raftText(
+                context,
+                'Finish verifying in your browser, then return to Raft.',
+              ),
+            ),
+          if (others.isNotEmpty || canVerifyInBrowser && browser == null)
             Wrap(
               // Web `flex flex-wrap gap-x-4 gap-y-1`.
               spacing: RaftSpace.x4,
@@ -276,10 +356,21 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
                           ? 'Use a backup code'
                           : 'Use authenticator code',
                     ),
-                    onPressed: () => setState(() {
-                      method = other;
-                      signInAgain = false;
-                    }),
+                    onPressed: browser != null
+                        ? null
+                        : () => setState(() {
+                            method = other;
+                            signInAgain = false;
+                            browserFailure.clear();
+                          }),
+                  ),
+                if (canVerifyInBrowser && browser == null)
+                  RaftTextLink(
+                    key: const ValueKey('step-up-use-earlier-passkey'),
+                    variant: RaftTextLinkVariant.muted,
+                    scale: RaftTypeScale.subhead,
+                    label: raftText(context, 'Use an earlier passkey'),
+                    onPressed: verifyInBrowser,
                   ),
               ],
             ),

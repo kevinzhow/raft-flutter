@@ -164,7 +164,7 @@ final class ShareInboxWriter {
   // Match the ordinary app's pre-staging credential-link rejection. These
   // values must never be written to the durable extension inbox.
   static func unsafeText(_ text: String) -> Bool {
-    if text.range(of: "raft://oauth(?:/|\\?|$)", options: [.regularExpression, .caseInsensitive]) != nil { return true }
+    if text.range(of: "raft://(?:oauth|login/callback)(?:/|\\?|$)", options: [.regularExpression, .caseInsensitive]) != nil { return true }
     let regex = try! NSRegularExpression(pattern: "https?://[^\\s]+")
     let sensitive = try! NSRegularExpression(pattern: "^(token|access_token|refresh_token|signature|x-amz-.+|oauth_code)$", options: .caseInsensitive)
     for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {

@@ -1,5 +1,8 @@
 bool unsafeSharedText(String text) {
-  if (RegExp(r'raft://oauth(?:/|\?|$)', caseSensitive: false).hasMatch(text)) {
+  if (RegExp(
+    r'raft://(?:oauth|login/callback)(?:/|\?|$)',
+    caseSensitive: false,
+  ).hasMatch(text)) {
     return true;
   }
   for (final match in RegExp(r'https?://[^\s]+').allMatches(text)) {

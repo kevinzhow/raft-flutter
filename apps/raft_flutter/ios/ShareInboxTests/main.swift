@@ -64,7 +64,7 @@ rejected { try bounds.addFile(oversized, filename: "large", mimeType: "applicati
 for _ in 0..<9 { try bounds.addFile(source, filename: "x", mimeType: "image/png") }
 rejected { try bounds.addFile(source, filename: "tenth", mimeType: "image/png") }
 bounds.cancel()
-for text in [String(repeating: "x", count: 65537), "raft://oauth/callback?code=x", "https://u:p@example.test/", "https://example.test/a?X-Amz-Signature=secret"] {
+for text in [String(repeating: "x", count: 65537), "raft://oauth/callback?code=x", "raft://login/callback?code=x", "https://u:p@example.test/", "https://example.test/a?X-Amz-Signature=secret"] {
  let unsafe = try ShareInboxWriter(root: inbox)
  rejected { _ = try unsafe.commit(text: text) }
  unsafe.cancel()

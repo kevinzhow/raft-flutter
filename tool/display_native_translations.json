@@ -86,5 +86,29 @@
     "ko": "이 요청을 시작한 기기나 프로그램으로 돌아가세요.",
     "ja": "このリクエストを開始したデバイスやプログラムに戻ってください。",
     "zh-tw": "返回發起此請求的裝置或程式。"
+  },
+  "Finish verifying in your browser, then return to Raft.": {
+    "es": "Completa la verificación en el navegador y vuelve a Raft.",
+    "pt-br": "Conclua a verificação no navegador e volte ao Raft.",
+    "ru": "Завершите проверку в браузере, затем вернитесь в Raft.",
+    "ko": "브라우저에서 확인을 마친 뒤 Raft로 돌아오세요.",
+    "ja": "ブラウザーで確認を完了してから Raft に戻ってください。",
+    "zh-tw": "在瀏覽器中完成驗證，再返回 Raft。"
+  },
+  "Passkey verification isn't available here. Use another way, or open Raft in a browser that has your passkey.": {
+    "es": "No se puede verificar con una llave de acceso aquí. Prueba otro método o abre Raft en un navegador que tenga tu llave de acceso.",
+    "pt-br": "Não é possível verificar com uma chave de acesso aqui. Use outro método ou abra o Raft em um navegador que tenha a sua chave.",
+    "ru": "Здесь нельзя пройти проверку с ключом доступа. Используйте другой способ или откройте Raft в браузере с вашим ключом доступа.",
+    "ko": "여기서는 패스키로 확인할 수 없어요. 다른 방법을 사용하거나 패스키가 있는 브라우저에서 Raft를 열어 주세요.",
+    "ja": "ここではパスキーで確認できません。別の方法を使うか、パスキーがあるブラウザーで Raft を開いてください。",
+    "zh-tw": "這裡無法使用通行密鑰驗證。請換一種方式，或在有你通行密鑰的瀏覽器中開啟 Raft。"
+  },
+  "Could not complete verification in the browser. Try again.": {
+    "es": "No se pudo completar la verificación en el navegador. Inténtalo de nuevo.",
+    "pt-br": "Não foi possível concluir a verificação no navegador. Tente novamente.",
+    "ru": "Не удалось завершить проверку в браузере. Попробуйте ещё раз.",
+    "ko": "브라우저에서 확인을 완료하지 못했어요. 다시 시도해 주세요.",
+    "ja": "ブラウザーで確認を完了できませんでした。もう一度お試しください。",
+    "zh-tw": "未能在瀏覽器中完成驗證。請重試。"
   }
 }

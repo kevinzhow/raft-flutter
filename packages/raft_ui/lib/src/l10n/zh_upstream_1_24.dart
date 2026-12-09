@@ -31,6 +31,14 @@ const Map<String, String> zhCatalogUpstream124 = <String, String>{
   "Sign-in failed": "登录失败",
   // Step-up for sensitive actions (settings.twoStep.*, VerifyItsYouDialog).
   "Verify it's you": "确认是你本人",
+  // Web v1.45 earlier passkey and the native return.
+  "Use an earlier passkey": "用之前的通行密钥",
+  "Finish verifying in your browser, then return to Raft.":
+      "在浏览器中完成验证，再返回 Raft。",
+  "Passkey verification isn't available here. Use another way, or open Raft in a browser that has your passkey.":
+      "这里无法使用通行密钥验证。请换一种方式，或在有你通行密钥的浏览器中打开 Raft。",
+  "Could not complete verification in the browser. Try again.":
+      "未能在浏览器中完成验证。请重试。",
   "Changing how you sign in needs a fresh second step. It lasts 10 minutes.":
       "更改登录方式前需要重新验证一次，10 分钟内有效。",
   "This action needs your second step first.": "执行这个操作前，需要先通过第二步验证。",

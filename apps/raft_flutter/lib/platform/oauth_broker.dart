@@ -32,7 +32,7 @@ class OAuthHandoff {
   final String code, verifier;
 }
 
-String _randomProof() {
+String oauthCodeVerifier() {
   final random = Random.secure();
   return base64Url
       .encode(List.generate(32, (_) => random.nextInt(256)))
@@ -114,7 +114,7 @@ class NativeOAuthBroker {
     final completion = _completion!.future;
     unawaited(completion.then<void>((_) {}, onError: (Object e) {}));
     _provider = provider;
-    final verifier = _randomProof();
+    final verifier = oauthCodeVerifier();
     try {
       if (_android) {
         returnUri = Uri.parse('raft://oauth/callback');
@@ -132,7 +132,7 @@ class NativeOAuthBroker {
           },
         );
       } else {
-        _nonce = _randomProof();
+        _nonce = oauthCodeVerifier();
         _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
         returnUri = Uri.parse(
           'http://127.0.0.1:${_server!.port}/auth/done#state=$_nonce',
