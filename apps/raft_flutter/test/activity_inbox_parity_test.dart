@@ -72,12 +72,28 @@ void main() {
     addTearDown(client.dispose);
     addTearDown(workspace.dispose);
     workspace.inbox = [_waitingTaskRow(), dayRow(1)];
-    await mountActivity(tester, workspace, desktop);
+    await mountActivity(
+      tester,
+      workspace,
+      const ListEnv('310×844 Android', Size(310, 844), TargetPlatform.android),
+    );
 
     final task = find.byKey(const ValueKey('activity-thread-th0'));
     final bounds = tester.getRect(task);
     final reads = workspace.inboxQueries.length;
-    expect(find.text('Waiting on you'), findsOneWidget);
+    expect(
+      tester
+          .widget<RaftInboxItem>(find.byType(RaftInboxItem).first)
+          .semanticLabel,
+      contains('Waiting on you'),
+    );
+    await tester.longPress(
+      find.byKey(const ValueKey('conversation-card-task-badge')),
+    );
+    await tester.pumpAndSettle();
+    final tooltip = find.byKey(const ValueKey('raft-tooltip-surface'));
+    expect(tooltip, findsOneWidget);
+    expect(find.textContaining('Read the draft'), findsOneWidget);
     client.emit('task:updated', {
       'task': {
         'id': 'task-1',
@@ -88,9 +104,16 @@ void main() {
         'claimedByName': 'Someone else',
       },
     });
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(tooltip, findsNothing);
+    expect(find.textContaining('Read the draft'), findsNothing);
     expect(find.text('Waiting on you'), findsNothing);
-    expect(find.text('In progress'), findsOneWidget);
+    expect(
+      tester
+          .widget<RaftInboxItemStatus>(find.byType(RaftInboxItemStatus))
+          .label,
+      'In progress',
+    );
     expect(
       find.textContaining('A reply is ready', findRichText: true),
       findsOneWidget,

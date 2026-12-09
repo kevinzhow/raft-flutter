@@ -120,6 +120,21 @@ class ActivityReconcile {
   final int unreadDelta;
 }
 
+/// Task handoffs are current server state, independent of the reply frontier.
+Map<String, dynamic> withServedTaskWaiting(
+  Map<String, dynamic> kept,
+  Map<String, dynamic> served,
+) {
+  final waiting = served['waiting'];
+  if (kept['conversationKind'] != 'task' ||
+      rowDeepEquals(kept['waiting'], waiting)) {
+    return kept;
+  }
+  final next = {...kept}..remove('waiting');
+  if (waiting != null) next['waiting'] = waiting;
+  return next;
+}
+
 /// Source loadInbox background reset: keep newer locally received activity
 /// (preserveNewerThreadActivity), keep the already loaded tail of the
 /// unfiltered window (preserveLoadedInboxTail), de-duplicate by item key and
@@ -157,12 +172,17 @@ ActivityReconcile reconcileActivityWindow({
     }
     // The response predates activity this client already presented.
     unreadDelta += _count(existing['unreadCount']) - _count(row['unreadCount']);
-    (newestFirst ? newer : refreshed).add(existing);
+    (newestFirst ? newer : refreshed).add(withServedTaskWaiting(existing, row));
   }
   if (newer.isNotEmpty) {
     // Keep the presented order of newer local rows ahead of the stale window
     // instead of moving them back down to their served position.
-    newer.sort((a, b) => current.indexOf(a).compareTo(current.indexOf(b)));
+    final currentOrder = {
+      for (final (index, key) in currentByKey.keys.indexed) key: index,
+    };
+    newer.sort(
+      (a, b) => currentOrder[keyOf(a)]!.compareTo(currentOrder[keyOf(b)]!),
+    );
     refreshed.insertAll(0, newer);
   }
   final seen = <String>{};

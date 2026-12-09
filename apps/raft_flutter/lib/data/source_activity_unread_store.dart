@@ -20,6 +20,7 @@ import 'raft_api_gateway.dart';
 import 'resource_row_reconcile.dart';
 import 'source_read_all_transport.dart';
 import 'task_conversation_row.dart';
+import 'task_waiting_on_you.dart';
 
 /// Accepted session facts and notifications consumed by the inbox projection.
 abstract interface class ActivityUnreadAuthority implements Listenable {
@@ -426,6 +427,9 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return;
     }
     _readThrough(event);
+    if (event.name == 'task:updated' && payload is Map) {
+      _requestTaskWaitingRows(payload);
+    }
     if (!_refreshes(event)) return;
     final message = _eventMessage(event);
     final id =
@@ -625,9 +629,40 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     return type == 'channel' || type == 'private' || type == 'dm';
   }
 
+  void _requestTaskWaitingRows(Map payload) {
+    if (!hasAcceptedWindow || !_rolloutOn(taskWaitingFlagKey)) return;
+    final viewer = workspace.client.user?.id;
+    for (final task in activityTaskEvents(payload)) {
+      final taskId = task['id'];
+      if (taskId is! String || !taskWaitsOnViewer(task, viewer)) continue;
+      final row = _rows
+          .where(
+            (row) =>
+                row['kind'] == 'thread' &&
+                row['conversationKind'] == 'task' &&
+                row['taskId'] == taskId,
+          )
+          .firstOrNull;
+      if (row == null) continue;
+      final id = activityScopeId(row);
+      if (id == null) continue;
+      final waiting = TaskWaitingOnYou.fromRow(row);
+      final claimedAt = DateTime.tryParse('${task['claimedAt']}');
+      if (waiting != null &&
+          claimedAt?.isAfter(DateTime.parse(waiting.since)) != true) {
+        continue;
+      }
+      if (_canReadOnlyRow(id)) {
+        _requestRowReread(id);
+      } else {
+        _background.request();
+      }
+    }
+  }
+
   /// Web's row read waits for the server read model, batching scopes asked
   /// for during the delay. The window stays live until the answer arrives.
-  void _requestRowReread(String id, Map message) {
+  void _requestRowReread(String id, [Map message = const {}]) {
     final seq = InboxConvergence.seqOf(message['seq']);
     final waitingSeq = _rowRereads[id]?.seq;
     if (waitingSeq == null || seq != null && seq > waitingSeq) {

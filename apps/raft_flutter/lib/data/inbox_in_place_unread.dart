@@ -324,11 +324,14 @@ class InboxInPlaceUnread {
           }
           // The row as the live message left it, over the served frontier
           // and with any locally updated unread fields.
-          final next = {
+          final retained = {
             ...here,
             if (row.containsKey('readState')) 'readState': row['readState'],
             if (!local.hasUnread) ...inPlaceUnreadOf(row),
           };
+          final next = localWindow
+              ? retained
+              : withServedTaskWaiting(retained, row);
           delta += _count(next['unreadCount']) - _count(row['unreadCount']);
           kept.add(next);
           return next;

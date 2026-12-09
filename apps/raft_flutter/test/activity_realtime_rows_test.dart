@@ -105,7 +105,7 @@ class _RowRereadClient extends RaftClient {
     bool acceptServerExit = false,
     Duration? receiveTimeout,
   }) async {
-    expect((method, path), ('GET', '/channels/inbox'));
+    expectSync((method, path), ('GET', '/channels/inbox'));
     return readInbox(query?['ids'] as String?);
   }
 
@@ -320,6 +320,74 @@ void main() {
       }
       await f.close(t);
     }
+  });
+
+  testWidgets('a newly assigned listed task rereads just its Activity row', (
+    t,
+  ) async {
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(DevicePreferences.reset);
+    SourceActivityUnreadStore.clock = t.binding.clock.now;
+    addTearDown(() => SourceActivityUnreadStore.clock = DateTime.now);
+    await t.runAsync(DevicePreferences.load);
+    final requests = <String>[];
+    final visible = {
+      'kind': 'thread',
+      'conversationKind': 'task',
+      'taskId': 'task-1',
+      'taskStatus': 'todo',
+      'threadChannelId': _target,
+      'parentChannelId': _other,
+      'parentChannelType': 'channel',
+      'isFollowing': true,
+      'latestActivitySeq': '5',
+      'unreadCount': 0,
+    };
+    final waiting = {'since': '2026-12-10T01:00:00Z', 'via': 'assign'};
+    final client = _RowRereadClient((ids) {
+      requests.add(ids ?? 'list');
+      return _window([
+        ids == null ? visible : {...visible, 'waiting': waiting},
+      ]);
+    });
+    FeatureFlagMemory.write(
+      [client.origin, 'alice', 'a', 'owner'],
+      {_flag: true, 'task_waiting_on_you_v0': true},
+    );
+    final w = WorkspaceController(client)
+      ..server = RaftRecord({'id': 'a', 'slug': 'alpha', 'role': 'owner'})
+      ..channels = [
+        RaftChannel({'id': _other, 'type': 'channel', 'joined': true}),
+      ]
+      ..loading = false
+      ..section = 'chat';
+    final store = w.activityUnread;
+    addTearDown(() async {
+      w.dispose();
+      await client.dispose();
+    });
+    store.addListener(() {});
+    await store.refresh();
+    expect(store.acceptedRows.single['taskId'], 'task-1');
+    client.ingress.add(
+      const RaftEvent('task:updated', {
+        'serverId': 'a',
+        'task': {
+          'id': 'task-1',
+          'status': 'todo',
+          'claimedByType': 'user',
+          'claimedById': 'alice',
+        },
+      }),
+    );
+    await t.pump();
+    await t.pump(const Duration(seconds: 2));
+    expect(requests, ['list', _target]);
+    final row = store.acceptedRows.single;
+    expect(row['waiting'], waiting);
+    expect(row['latestActivitySeq'], '5');
+    expect(store.totalUnreadCount, 0);
   });
 
   testWidgets('reattaching Activity pays for a scheduled row reread', (
