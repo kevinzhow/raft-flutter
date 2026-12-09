@@ -206,10 +206,8 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView>
     final ended = closed || declined || expired || withdrawn || !known;
     final status = done
         ? 'Done'
-        : closed
+        : closed || declined
         ? 'Closed'
-        : declined
-        ? 'Declined'
         : expired
         ? 'Expired'
         : withdrawn
@@ -244,7 +242,7 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView>
         .where((text) => text.isNotEmpty && !title.contains(text))
         .firstOrNull;
     final by = declined
-        ? cardString(closer['handle']) ?? raftText(context, 'Someone')
+        ? widget.closedByName ?? raftText(context, 'Someone')
         : cardString(metadata['executedByUserName']);
     final at = DateTime.tryParse(
       '${metadata['expiresAt'] ?? action['expiresAt']}',

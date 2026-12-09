@@ -20,8 +20,9 @@ Future<void> openExternalInviteActionCard({
   required String channelId,
   required int addressCount,
   required bool Function() canAct,
+  required bool Function(Route<dynamic>?) canRetry,
   required ValueChanged<Route<dynamic>?> onRoute,
-  required VoidCallback onHandled,
+  required Future<void> Function(Route<dynamic>?) onHandled,
 }) async {
   final api = ExternalInviteApi(workspace.command);
   final List<String> addresses;
@@ -52,6 +53,7 @@ Future<void> openExternalInviteActionCard({
         backToEmails: false,
         sayWhenEmpty: true,
         canAct: canAct,
+        canRetry: canRetry,
         onConnected: onHandled,
         onRoute: onRoute,
       );
@@ -61,6 +63,7 @@ Future<void> openExternalInviteActionCard({
         workspace,
         channel,
         canAct: canAct,
+        canRetry: canRetry,
         onConnected: onHandled,
         onRoute: onRoute,
       );
@@ -73,6 +76,7 @@ Future<void> openExternalInviteActionCard({
     channel,
     initialEmails: addresses,
     canAct: canAct,
+    canRetry: canRetry,
     onConnected: onHandled,
     onRoute: onRoute,
   );
@@ -80,6 +84,6 @@ Future<void> openExternalInviteActionCard({
       (externalRows(result['sent']).isNotEmpty ||
           externalConnectionSucceeded(result) ||
           result['added'] is List && (result['added'] as List).isNotEmpty)) {
-    onHandled();
+    await onHandled(null);
   }
 }
