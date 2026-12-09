@@ -194,8 +194,7 @@ void main() {
             expect(find.byKey(const Key('mobile-tab-settings')), findsNothing);
           }
           for (final path in [
-            if (!guest) '/s/alpha/channel/ca',
-            '/s/alpha/dm/dm-peer',
+            if (!guest) ...['/s/alpha/channel/ca', '/s/alpha/dm/dm-peer'],
             '/s/alpha/search?q=needle&open=channel:ca&msg=ma',
             '/s/alpha/activity?open=channel:ca&msg=ma',
             // Pushed from the server tab (v1.24), not tab roots.
