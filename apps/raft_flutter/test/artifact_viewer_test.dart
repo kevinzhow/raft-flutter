@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -929,8 +930,31 @@ void main() {
       ),
     );
     await t.tap(find.byKey(const Key('go')));
-    await frames(t, 25);
+    await frames(t, 5);
     expect(done, isFalse, reason: 'waiting for the person');
+    expect(t.widget<RaftButton>(loginButton).onPressed, isNull);
+    await t.tap(loginButton, warnIfMissed: false);
+    expect(api.authorizations, isEmpty);
+    await t.pump(const Duration(seconds: 1));
+    expect(t.widget<RaftButton>(loginButton).onPressed, isNotNull);
+
+    // A window-activating press must not be able to use the callback from
+    // before the focus event, even before Flutter rebuilds the disabled UI.
+    final previous = t.widget<RaftButton>(loginButton).onPressed!;
+    t.binding.handleViewFocusChanged(
+      ViewFocusEvent(
+        viewId: t.view.viewId,
+        state: ViewFocusState.focused,
+        direction: ViewFocusDirection.undefined,
+      ),
+    );
+    previous();
+    await t.pump();
+    expect(t.widget<RaftButton>(loginButton).onPressed, isNull);
+    await t.pump(const Duration(milliseconds: 999));
+    expect(t.widget<RaftButton>(loginButton).onPressed, isNull);
+    expect(api.authorizations, isEmpty);
+    await t.pump(const Duration(milliseconds: 1));
     await t.tap(loginButton);
     await frames(t, 25);
     expect(done, isTrue);

@@ -6,11 +6,13 @@ import 'package:flutter/services.dart';
 import '../platform/oauth_broker.dart';
 import '../platform/local_network_access.dart';
 import '../platform/app_services.dart';
+import '../platform/content_links.dart';
 import '../platform/system_bars.dart';
 
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/password_disconnect_preview.dart';
 import '../data/second_factor_last_method.dart';
 import '../data/server_error_code.dart';
 import '../data/source_time_formatter.dart';
@@ -18,8 +20,12 @@ import '../data/user_error.dart';
 import 'account_security_recovery.dart';
 import 'auth_account_link.dart';
 import 'auth_provider_count.dart';
+import 'auth_reset_disconnect_notice.dart';
 import 'management_support.dart';
 import 'social_sign_in_failure.dart';
+
+// The server issues 32 random bytes as hex. Do not preview partial typing.
+final _completeResetCode = RegExp(r'^[0-9a-f]{64}$', caseSensitive: false);
 
 bool isValidAuthEmail(String value) =>
     RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim());
@@ -566,15 +572,53 @@ class _AuthState extends State<AuthView> {
     super.dispose();
   }
 
-  Future<dynamic> anonymous(String path, Map<String, dynamic> data) async {
+  String get resetCode {
+    if (widget.resetToken case final code?) return code;
+    final input = token.text.trim();
+    final uri = Uri.tryParse(input);
+    if (uri == null || !uri.hasScheme) return input;
+    final origin = base.text.trim();
+    if (authOriginError(origin) != null ||
+        !['http', 'https'].contains(uri.scheme) ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        (uri.origin != Uri.parse(origin).origin &&
+            uri.origin != ContentLinks.originFor(origin).origin)) {
+      return '';
+    }
+    return uri.queryParameters['reset'] ?? uri.queryParameters['token'] ?? '';
+  }
+
+  Widget? resetDisconnectNotice() {
+    if (mode != 'reset') return null;
+    final code = resetCode;
+    final origin = base.text.trim();
+    if (authOriginError(origin) != null ||
+        code.isEmpty ||
+        (widget.resetToken == null && !_completeResetCode.hasMatch(code))) {
+      return null;
+    }
+    return AuthResetDisconnectNotice(
+      scope: (origin: origin, token: code),
+      load: () async => parseResetDisconnectPreview(
+        await anonymous('/auth/reset-password/disconnect-preview', {
+          'token': code,
+        }, requestPermission: false),
+      ),
+    );
+  }
+
+  Future<dynamic> anonymous(
+    String path,
+    Map<String, dynamic> data, {
+    bool requestPermission = true,
+  }) async {
+    final origin = base.text.trim();
     final client =
-        widget.anonymousClientFactory?.call(base.text.trim()) ??
-        RaftClient(
-          origin: base.text.trim(),
-          sessionStore: MemorySessionStore(),
-        );
+        widget.anonymousClientFactory?.call(origin) ??
+        RaftClient(origin: origin, sessionStore: MemorySessionStore());
     try {
-      await networkAccess.ensure(base.text.trim(), request: true);
+      await networkAccess.ensure(origin, request: requestPermission);
       if (!mounted) return null;
       return await client.request('POST', path, data: data, authorized: false);
     } finally {
@@ -589,9 +633,7 @@ class _AuthState extends State<AuthView> {
     String? email, pass, conf, tok;
     if (mode != 'reset' && !isValidAuthEmail(this.email.text)) {
       email = 'Invalid email format';
-    } else if (mode == 'reset' &&
-        widget.resetToken == null &&
-        token.text.trim().isEmpty) {
+    } else if (mode == 'reset' && resetCode.isEmpty) {
       tok = 'Enter a password reset link or code.';
     } else if (mode == 'login' && password.text.isEmpty) {
       pass = 'Password is required';
@@ -673,10 +715,7 @@ class _AuthState extends State<AuthView> {
             });
           }
         case 'reset':
-          final code = widget.resetToken ?? authLinkToken(token.text.trim());
-          if (code.isEmpty) {
-            throw const RaftUserError('Enter a password reset link or code.');
-          }
+          final code = resetCode;
           await anonymous('/auth/reset-password', {
             'token': code,
             'password': password.text,
@@ -972,6 +1011,7 @@ class _AuthState extends State<AuthView> {
                 onRestart: busy ? null : restartLink,
               ),
         notice: notice ?? (widget.purpose == null ? null : tr(widget.purpose!)),
+        resetDisconnectNotice: resetDisconnectNotice(),
         emailError: emailError == null ? null : tr(emailError!),
         tokenError: tokenError == null ? null : tr(tokenError!),
         passwordError: passwordError == null ? null : tr(passwordError!),
@@ -1000,9 +1040,7 @@ class _AuthState extends State<AuthView> {
                 obscureText: true,
                 invalid: tokenError != null,
                 semanticLabel: tr('Password reset link or code'),
-                onChanged: (_) {
-                  if (tokenError != null) setState(() => tokenError = null);
-                },
+                onChanged: (_) => setState(() => tokenError = null),
                 onSubmitted: submitFromField,
               ),
         passwordField: mode == 'forgot'

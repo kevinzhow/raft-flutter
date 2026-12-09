@@ -1242,6 +1242,7 @@ class RaftAuthPage extends StatelessWidget {
     this.confirmError,
     this.banner,
     this.notice,
+    this.resetDisconnectNotice,
     this.accepted = false,
     this.onAccepted,
     this.onSubmit,
@@ -1272,6 +1273,7 @@ class RaftAuthPage extends StatelessWidget {
   final Widget? emailField, tokenField, passwordField, confirmField;
   final String? emailError, tokenError, passwordError, confirmError;
   final String? banner, notice;
+  final Widget? resetDisconnectNotice;
   final ValueChanged<bool>? onAccepted;
   final VoidCallback? onSubmit;
   final Key? submitKey;
@@ -1360,13 +1362,15 @@ class RaftAuthPage extends StatelessWidget {
           if (mode == RaftAuthMode.reset)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: RaftAuthBanner(
-                key: const Key('reset-device-login-notice'),
-                text: tr(
-                  "Setting a new password signs you out everywhere. Computers and agent credentials set up through a device login (Raft Computer, the raft CLI) stop working too, so you'll need to log in on them again.",
-                ),
-                info: true,
-              ),
+              child:
+                  resetDisconnectNotice ??
+                  RaftAuthBanner(
+                    key: const Key('reset-device-login-notice'),
+                    text: tr(
+                      "Setting a new password signs you out everywhere. Computers and agent credentials set up through a device login (Raft Computer, the raft CLI) stop working too, so you'll need to log in on them again.",
+                    ),
+                    info: true,
+                  ),
             ),
           // <form className="space-y-4">
           if (emailField != null && form)

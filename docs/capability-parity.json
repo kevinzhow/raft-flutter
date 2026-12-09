@@ -9752,7 +9752,7 @@
    "webEntry": "packages/web/src/pages/HumanLoginSetupPage.tsx and packages/web/src/features/login-with-raft/AccountLoginPanel.tsx (GET /oauth/clients/lookup, POST /oauth/authorize/human or /oauth/authorize/account, marketplace install)",
    "gate": "Signed in; a link to an artifact that asks for Login with Raft",
    "flutterEntry": "artifact_viewer.dart ArtifactViewer.onNavigationRequest -> human_login_sheet.dart showHumanLoginSheet (the three setup paths on the app's Raft Web origin)",
-   "justification": "The artifact WebView intercepts the Raft setup path and legacy aliases, then renders native consent. Client lookup selects account or server mode. Account consent calls /oauth/authorize/account. Server consent calls /oauth/authorize/human and can first install with the displayed scopes, groups, gated prompt revision, and bot choice. Find a Server admin opens Members. The callback opens in the WebView. Setup links opened in other apps continue to use Web.",
+   "justification": "The artifact WebView intercepts the Raft setup path and legacy aliases, then renders native consent. Client lookup selects account or server mode. Account consent calls /oauth/authorize/account. Server consent calls /oauth/authorize/human and can first install with the displayed scopes, groups, gated prompt revision, and bot choice. Find a Server admin opens Members. The callback opens in the WebView. Approving is disabled for one second after the action becomes available and after the Flutter view or app regains focus. Setup links opened in other apps continue to use Web.",
    "impact": "The native sheet leaves sign-out in Account. It presents server status as row badges and omits Web's homepage card link.",
    "size": "S",
    "flutterRefs": [
@@ -9775,6 +9775,10 @@
     {
      "file": "apps/raft_flutter/lib/features/human_login_sheet.dart",
      "needle": "class HumanLoginSheet"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/human_login_approve_button.dart",
+     "needle": "class HumanLoginApproveButton"
     },
     {
      "file": "apps/raft_flutter/lib/features/human_login.dart",
@@ -14986,6 +14990,30 @@
    "justification": "",
    "impact": "",
    "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /auth/reset-password/disconnect-preview",
+   "area": "onboarding-auth",
+   "capability": "Preview the Computers a password reset would disconnect before setting the new password.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/auth/ResetPasswordPage.tsx and packages/web/src/components/auth/disconnectPreviewApi.ts",
+   "gate": "A complete reset token for the selected origin. The token authorizes only the preview and reset.",
+   "flutterEntry": "auth_view.dart loads the unsigned preview for the pasted reset link or complete code. AuthResetDisconnectNotice presents named Computers or withheld totals.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/auth_view.dart",
+     "needle": "'/auth/reset-password/disconnect-preview'"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart",
+     "needle": "class AuthResetDisconnectNotice"
+    }
+   ],
+   "justification": "The general warning remains available when the preview cannot be read. The preview does not submit or delay the reset.",
+   "impact": "The native reset form accepts the emailed link or code through its existing I Have a Reset Link entry.",
+   "size": "S"
   },
   {
    "kind": "endpoint",

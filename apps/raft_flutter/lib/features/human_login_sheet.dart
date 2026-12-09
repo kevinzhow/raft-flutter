@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/app_install_expectation.dart';
 import 'human_login.dart';
+import 'human_login_approve_button.dart';
 import 'human_login_servers.dart';
 import 'second_factor_step_up.dart';
 
@@ -407,13 +408,7 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
             },
           ),
         if (primaryLabel != null)
-          RaftButton(
-            key: const ValueKey('human-login-continue'),
-            label: tr(primaryLabel),
-            tone: RaftButtonRecipeVariant.accent,
-            size: RaftButtonRecipeSize.md,
-            onPressed: primary,
-          ),
+          HumanLoginApproveButton(label: tr(primaryLabel), onPressed: primary),
       ],
     );
     const contentKey = ValueKey('human-login-content');

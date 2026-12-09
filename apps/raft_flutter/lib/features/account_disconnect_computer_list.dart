@@ -4,6 +4,9 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/password_disconnect_preview.dart';
 import 'icu_message.dart';
 
+const computerReconnectNotice =
+    'To reconnect a Computer, run raft-computer setup --machine on it and approve the sign-in with an owner or admin account: its page under Computers shows the exact command, and its agents come back with it.';
+
 /// The named Computer rows shared by password changes and lost-device sign-out.
 class AccountDisconnectComputerList extends StatelessWidget {
   const AccountDisconnectComputerList({
@@ -56,13 +59,7 @@ class AccountDisconnectComputerList extends StatelessWidget {
               ),
           ],
         ),
-        Text(
-          raftText(
-            context,
-            'To reconnect a Computer, run raft-computer setup --machine on it and approve the sign-in with an owner or admin account: its page under Computers shows the exact command, and its agents come back with it.',
-          ),
-          style: style,
-        ),
+        Text(raftText(context, computerReconnectNotice), style: style),
       ],
     );
   }

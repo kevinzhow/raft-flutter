@@ -1,6 +1,8 @@
 // Web 1.45.0 Settings > Account and auth.disconnectPreview messages.
 const Map<String, String> zhCatalogPasswordDisconnectPreview = {
   "Changing your password signs you out everywhere.": "修改密码会让你在所有设备上退出登录。",
+  "Setting a new password signs you out everywhere.": "设置新密码会让你在所有设备上退出登录。",
+  "{computers, plural, one {# Computer} other {# Computers}}{agents, plural, =0 {} one { with # agent} other { with # agents}} will go offline. You can see which after signing in.": "{computers} 台计算机{agents, plural, =0 {} other {（上面共 # 个 Agent）}}会离线。登录后可以查看具体是哪些。",
   "This will disconnect:": "这会断开：",
   "{server} · {agents, plural, =0 {No agents on it} one {# agent stops} other {# agents stop}}":
       "{server} · {agents, plural, =0 {上面没有 Agent} other {# 个 Agent 会停止运行}}",

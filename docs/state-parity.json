@@ -13359,6 +13359,42 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart#class:AuthResetDisconnectNotice": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "list_row"],
+        "owner": "Account sign-in",
+        "reason": "Mounts the reset-preview notice inside the signed-out form."
+      },
+      "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart#class:_AuthResetDisconnectNoticeState": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "list_row"],
+        "owner": "Account sign-in",
+        "reason": "Keeps a preview scoped to the selected server and reset link."
+      },
+      "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart#method:AuthResetDisconnectNotice.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "list_row"],
+        "owner": "Account sign-in",
+        "reason": "Creates the mounted reset preview state."
+      },
+      "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart#method:_AuthResetDisconnectNoticeState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "list_row"],
+        "owner": "Account sign-in",
+        "reason": "Composes the shared Banner and named Computer rows or withheld totals."
+      },
+      "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart#method:_AuthResetDisconnectNoticeState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "list_row"],
+        "owner": "Account sign-in",
+        "reason": "Replaces the preview read when its server or link changes."
+      },
+      "apps/raft_flutter/lib/features/auth_view.dart#method:_AuthState.resetDisconnectNotice": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "list_row"],
+        "owner": "Account sign-in",
+        "reason": "Mounts the reset preview only for the active reset form and complete code."
+      },
       "apps/raft_flutter/lib/features/auth_view.dart#class:AuthView": {
         "role": "entry_composition",
         "familyRefs": [
@@ -15278,6 +15314,36 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/human_login_approve_button.dart#class:HumanLoginApproveButton": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "Account sign-in",
+        "reason": "Mounts the native in-app login sheet approval action."
+      },
+      "apps/raft_flutter/lib/features/human_login_approve_button.dart#class:_HumanLoginApproveButtonState": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "Account sign-in",
+        "reason": "Owns approval availability across readiness and view focus changes."
+      },
+      "apps/raft_flutter/lib/features/human_login_approve_button.dart#method:HumanLoginApproveButton.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "Account sign-in",
+        "reason": "Creates the mounted approval delay state."
+      },
+      "apps/raft_flutter/lib/features/human_login_approve_button.dart#method:_HumanLoginApproveButtonState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "Account sign-in",
+        "reason": "Delegates rendering and disabled semantics to the shared Button."
+      },
+      "apps/raft_flutter/lib/features/human_login_approve_button.dart#method:_HumanLoginApproveButtonState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "Account sign-in",
+        "reason": "Restarts the delay when the shared Button can be pressed again."
       },
       "apps/raft_flutter/lib/features/human_login_sheet.dart#class:HumanLoginSheet": {
         "role": "unresolved",

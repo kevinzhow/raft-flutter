@@ -82,6 +82,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Loading…'), findsNothing);
     expect(primary, findsOneWidget);
+    expect(tester.widget<RaftButton>(primary).onPressed, isNull);
     await tester.tap(find.byKey(const ValueKey('human-login-cancel')));
     await tester.pumpAndSettle();
   });
@@ -276,6 +277,7 @@ void main() {
         expect(api.authorizations, isEmpty);
 
         await tester.ensureVisible(primary);
+        await tester.pump(const Duration(seconds: 1));
         await tester.tap(primary);
         await tester.pumpAndSettle();
 
