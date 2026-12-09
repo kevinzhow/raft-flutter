@@ -14,8 +14,10 @@ import 'localization.dart';
 import 'markdown_editing.dart';
 import 'message_body.dart';
 import 'presentation.dart';
+import 'raft/button.dart';
 import 'sheet.dart';
 import 'recipes/button_variants.g.dart';
+import 'separator.dart';
 import 'settings_layout.dart' show RaftSpace;
 import 'text_scaling.dart' show RaftScaled;
 import 'tap_slop.dart';
@@ -129,49 +131,143 @@ abstract final class RaftComposerExpandedLayout {
   static const toolFace = RaftMetrics.buttonSm;
 }
 
+typedef _ComposerFormatTool = (
+  RaftGlyph glyph,
+  String tooltip,
+  TextEditingValue Function(TextEditingValue) edit,
+);
+
 /// The Markdown toolbar: only styles the message renderer draws. Each button
 /// edits the draft through [RaftMarkdownFormat] and leaves the editor focused.
 class RaftComposerFormatToolbar extends StatelessWidget {
   const RaftComposerFormatToolbar({
     super.key,
     required this.controller,
+    this.editorFocus,
+    this.menuSide = RaftDropdownSide.bottom,
     this.preview,
     this.onPreview,
   });
   final TextEditingController controller;
+  final FocusNode? editorFocus;
+  final RaftDropdownSide menuSide;
 
   /// Desktop only: whether the preview pane is showing, and its toggle.
   final bool? preview;
   final VoidCallback? onPreview;
 
+  // ComposerFormatBar folds the block group below its 30rem container query.
+  static const _compactWidth = 30 * 16.0;
+
+  bool get _composing {
+    final range = controller.value.composing;
+    return range.isValid && !range.isCollapsed;
+  }
+
   void _apply(TextEditingValue Function(TextEditingValue) op) {
-    final v = controller.value;
     // An IME composition is the input method's until it commits.
-    if (v.composing.isValid && !v.composing.isCollapsed) return;
-    controller.value = op(v);
+    if (_composing) return;
+    controller.value = op(controller.value);
   }
 
   @override
   Widget build(BuildContext context) {
-    final line = _ruleColor(RaftTokens.of(context));
-    Widget sep() => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x1_5),
+    const gap = SizedBox(width: RaftSpace.half);
+    const separator = Padding(
+      padding: EdgeInsets.symmetric(horizontal: RaftSpace.x1),
       child: SizedBox(
-        width: 1,
         height: RaftSpace.x4,
-        child: ColoredBox(color: line),
+        child: RaftSeparator(axis: Axis.vertical),
       ),
     );
-    Widget b(
-      RaftGlyph glyph,
-      String tooltip,
-      TextEditingValue Function(TextEditingValue) op,
-    ) => RaftComposerToolButton(
-      glyph: glyph,
-      tooltip: tooltip,
-      onPressed: () => _apply(op),
+    final text = <_ComposerFormatTool>[
+      (RaftGlyph.bold, 'Bold', (v) => RaftMarkdownFormat.wrap(v, '**')),
+      (RaftGlyph.italic, 'Italic', (v) => RaftMarkdownFormat.wrap(v, '*')),
+      (
+        RaftGlyph.strikethrough,
+        'Strikethrough',
+        (v) => RaftMarkdownFormat.wrap(v, '~~'),
+      ),
+    ];
+    final _ComposerFormatTool code = (
+      RaftGlyph.code,
+      'Inline Code',
+      (v) => RaftMarkdownFormat.wrap(v, '`', placeholder: 'code'),
     );
-    const gap = SizedBox(width: RaftSpace.half);
+    final link = (RaftGlyph.link, 'Link', RaftMarkdownFormat.link);
+
+    final _ComposerFormatTool numbered = (
+      RaftGlyph.listOrdered,
+      'Numbered List',
+      (v) => RaftMarkdownFormat.linePrefix(v, '1. ', ordered: true),
+    );
+    final _ComposerFormatTool bulleted = (
+      RaftGlyph.list,
+      'Bulleted List',
+      (v) => RaftMarkdownFormat.linePrefix(v, '- '),
+    );
+    final _ComposerFormatTool quote = (
+      RaftGlyph.textQuote,
+      'Quote',
+      (v) => RaftMarkdownFormat.linePrefix(v, '> '),
+    );
+    final codeBlock = (
+      RaftGlyph.terminal,
+      'Code Block',
+      RaftMarkdownFormat.codeBlock,
+    );
+
+    final heading = (RaftGlyph.heading, 'Heading', RaftMarkdownFormat.heading);
+    final _ComposerFormatTool tasks = (
+      RaftGlyph.listChecks,
+      'Task List',
+      (v) => RaftMarkdownFormat.linePrefix(v, '- [ ] '),
+    );
+    final _ComposerFormatTool table = (
+      RaftGlyph.table,
+      'Table',
+      (v) => RaftMarkdownFormat.insert(v, RaftMarkdownFormat.table),
+    );
+    final _ComposerFormatTool divider = (
+      RaftGlyph.minus,
+      'Divider',
+      (v) => RaftMarkdownFormat.insert(v, RaftMarkdownFormat.rule),
+    );
+    final _ComposerFormatTool mention = (
+      RaftGlyph.atSign,
+      'Mention',
+      (v) => RaftMarkdownFormat.trigger(v, '@'),
+    );
+    final _ComposerFormatTool channel = (
+      RaftGlyph.hash,
+      'Channel or Task',
+      (v) => RaftMarkdownFormat.trigger(v, '#'),
+    );
+
+    List<Widget> group(List<_ComposerFormatTool> tools) => [
+      for (final (index, (glyph, tooltip, edit)) in tools.indexed) ...[
+        if (index > 0) gap,
+        RaftComposerToolButton(
+          glyph: glyph,
+          tooltip: tooltip,
+          onPressed: () => _apply(edit),
+        ),
+      ],
+    ];
+    RaftMenuEntry entry(_ComposerFormatTool tool) {
+      final (glyph, tooltip, edit) = tool;
+      return RaftMenuEntry(
+        glyph: glyph,
+        label: raftText(context, tooltip),
+        onPressed: () {
+          _apply(edit);
+          final focus = editorFocus;
+          if (focus != null && focus.context != null) focus.requestFocus();
+        },
+      );
+    }
+
+    final moreLabel = raftText(context, 'More formatting');
     return Semantics(
       container: true,
       label: raftText(context, 'Formatting'),
@@ -183,102 +279,81 @@ class RaftComposerFormatToolbar extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    b(
-                      RaftGlyph.bold,
-                      'Bold',
-                      (v) => RaftMarkdownFormat.wrap(v, '**'),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < _compactWidth) {
+                    return Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ...group(text),
+                        separator,
+                        ...group([code, link]),
+                        separator,
+                        RaftDropdownMenu(
+                          label: moreLabel,
+                          side: menuSide,
+                          enabled: !_composing,
+                          triggerBuilder: (_, focus, open) => RaftButton(
+                            key: const ValueKey('composer-format-more'),
+                            glyph: RaftGlyph.ellipsis,
+                            tooltip: moreLabel,
+                            semanticLabel: moreLabel,
+                            uiVariant: RaftButtonVariant.ghost,
+                            uiSize: RaftButtonSize.iconMd,
+                            focusNode: focus,
+                            focusOnPointer: false,
+                            onPressed: open,
+                          ),
+                          entries: [
+                            for (final tool in [
+                              numbered,
+                              bulleted,
+                              quote,
+                              codeBlock,
+                            ])
+                              entry(tool),
+                            const RaftMenuEntry.separator(),
+                            for (final tool in [
+                              heading,
+                              tasks,
+                              table,
+                              divider,
+                              mention,
+                              channel,
+                            ])
+                              entry(tool),
+                          ],
+                        ),
+                      ],
+                    );
+                  }
+                  final wideSeparator = Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: RaftSpace.x1_5,
                     ),
-                    gap,
-                    b(
-                      RaftGlyph.italic,
-                      'Italic',
-                      (v) => RaftMarkdownFormat.wrap(v, '*'),
-                    ),
-                    gap,
-                    b(
-                      RaftGlyph.strikethrough,
-                      'Strikethrough',
-                      (v) => RaftMarkdownFormat.wrap(v, '~~'),
-                    ),
-                    sep(),
-                    b(RaftGlyph.heading, 'Heading', RaftMarkdownFormat.heading),
-                    gap,
-                    b(
-                      RaftGlyph.textQuote,
-                      'Quote',
-                      (v) => RaftMarkdownFormat.linePrefix(v, '> '),
-                    ),
-                    gap,
-                    b(
-                      RaftGlyph.list,
-                      'Bulleted List',
-                      (v) => RaftMarkdownFormat.linePrefix(v, '- '),
-                    ),
-                    gap,
-                    b(
-                      RaftGlyph.listOrdered,
-                      'Numbered List',
-                      (v) => RaftMarkdownFormat.linePrefix(
-                        v,
-                        '1. ',
-                        ordered: true,
+                    child: SizedBox(
+                      width: 1,
+                      height: RaftSpace.x4,
+                      child: ColoredBox(
+                        color: _ruleColor(RaftTokens.of(context)),
                       ),
                     ),
-                    gap,
-                    b(
-                      RaftGlyph.listChecks,
-                      'Task List',
-                      (v) => RaftMarkdownFormat.linePrefix(v, '- [ ] '),
+                  );
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        ...group(text),
+                        wideSeparator,
+                        ...group([heading, quote, bulleted, numbered, tasks]),
+                        wideSeparator,
+                        ...group([code, codeBlock, link, table, divider]),
+                        wideSeparator,
+                        ...group([mention, channel]),
+                      ],
                     ),
-                    sep(),
-                    b(
-                      RaftGlyph.code,
-                      'Inline Code',
-                      (v) =>
-                          RaftMarkdownFormat.wrap(v, '`', placeholder: 'code'),
-                    ),
-                    gap,
-                    b(
-                      RaftGlyph.terminal,
-                      'Code Block',
-                      RaftMarkdownFormat.codeBlock,
-                    ),
-                    gap,
-                    b(RaftGlyph.link, 'Link', RaftMarkdownFormat.link),
-                    gap,
-                    b(
-                      RaftGlyph.table,
-                      'Table',
-                      (v) => RaftMarkdownFormat.insert(
-                        v,
-                        RaftMarkdownFormat.table,
-                      ),
-                    ),
-                    gap,
-                    b(
-                      RaftGlyph.minus,
-                      'Divider',
-                      (v) =>
-                          RaftMarkdownFormat.insert(v, RaftMarkdownFormat.rule),
-                    ),
-                    sep(),
-                    b(
-                      RaftGlyph.atSign,
-                      'Mention',
-                      (v) => RaftMarkdownFormat.trigger(v, '@'),
-                    ),
-                    gap,
-                    b(
-                      RaftGlyph.hash,
-                      'Channel or Task',
-                      (v) => RaftMarkdownFormat.trigger(v, '#'),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
             if (preview != null) ...[
@@ -336,6 +411,7 @@ class RaftComposerExpandedView extends StatefulWidget {
     required this.title,
     required this.controller,
     required this.editor,
+    this.editorFocus,
     required this.footer,
     required this.onCollapse,
     this.attachments,
@@ -348,6 +424,7 @@ class RaftComposerExpandedView extends StatefulWidget {
 
   /// The composer's text field, built for the expanded editor.
   final Widget editor;
+  final FocusNode? editorFocus;
 
   /// Builds the action row (attach, task, send) for the given recipe.
   final Widget Function(RaftComposerRecipe recipe) footer;
@@ -423,6 +500,8 @@ class _RaftComposerExpandedViewState extends State<RaftComposerExpandedView> {
     );
     final toolbar = RaftComposerFormatToolbar(
       controller: widget.controller,
+      editorFocus: widget.editorFocus,
+      menuSide: phone ? RaftDropdownSide.top : RaftDropdownSide.bottom,
       preview: phone ? null : sidePreview,
       onPreview: phone
           ? null

@@ -34,6 +34,44 @@ Rect _tool(WidgetTester t, String tooltip) => t.getRect(
 );
 
 void main() {
+  testWidgets('a narrow composer opens its block tools from More formatting', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(false));
+    await tester.tap(find.byKey(const ValueKey('composer-expand')));
+    await tester.pumpAndSettle();
+
+    try {
+      final editor = tester.widget<EditableText>(find.byType(EditableText));
+      editor.controller.selection = const TextSelection(
+        baseOffset: 4,
+        extentOffset: 7,
+      );
+      expect(editor.focusNode.hasFocus, isTrue);
+      final more = find.byKey(const ValueKey('composer-format-more'));
+      expect(more.hitTestable(), findsOneWidget);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(find.text('Numbered List').hitTestable(), findsOneWidget);
+      expect(find.text('Bulleted List').hitTestable(), findsOneWidget);
+      expect(find.text('Code Block').hitTestable(), findsOneWidget);
+      final quote = find.text('Quote').hitTestable();
+      expect(quote, findsOneWidget);
+      await tester.tap(quote);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Quote'), findsNothing);
+      expect(editor.controller.text, 'one\n> two\nthree\n**four**');
+      expect(editor.focusNode.hasFocus, isTrue);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    }
+  });
+
   for (final dark in raftThemeMatrix([false, true])) {
     final theme = dark ? 'dark' : 'light';
 

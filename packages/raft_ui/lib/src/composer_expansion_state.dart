@@ -88,6 +88,7 @@ extension _RaftComposerExpansion on _RaftComposerState {
         form: form,
         title: widget.hint,
         controller: controller,
+        editorFocus: expandedFocus,
         previewText: quoteDraft == null
             ? null
             : inlineQuoteFallbackMarkdown(draftText),
