@@ -60,7 +60,8 @@ class _ChannelMemberConnectNewServerState
       _slugIssue.raise(switch (slug) {
         '' => 'Enter a slug.',
         _ when slug.length < 5 => 'Use at least {count} characters.',
-        _ when !RegExp(r'^[a-z][a-z0-9-]*$').hasMatch(slug) => 'Start with a letter, and use only lowercase letters, numbers and hyphens.',
+        _ when !RegExp(r'^[a-z][a-z0-9-]*$').hasMatch(slug) =>
+          'Start with a letter, and use only lowercase letters, numbers and hyphens.',
         _ => null,
       });
       _busy = !_nameIssue.isActive && !_slugIssue.isActive;
@@ -124,21 +125,23 @@ class _ChannelMemberConnectNewServerState
   @override
   Widget build(BuildContext context) {
     final enabled = !_busy && _createdName == null && widget.canCreate();
+    final description = raftFormat(
+      context,
+      "You'll own the new server, and it will connect to {channel} in {server}.",
+      {'channel': '#${widget.channel.name}', 'server': widget.hostName},
+    );
     return PopScope(
       canPop: !_busy,
       child: RaftDialog.card(
         key: const ValueKey('member-connect-new-server'),
         title: raftText(context, 'Create a new server'),
-        description: raftFormat(
-          context,
-          "You'll own the new server, and it will connect to {channel} in {server}.",
-          {'channel': '#${widget.channel.name}', 'server': widget.hostName},
-        ),
+        description: description,
         onClose: () => Navigator.of(context).maybePop(),
         closeEnabled: !_busy,
         actions: Wrap(
           spacing: RaftSpace.x2,
           children: [
+            if (RaftFormFrame.sheetOf(context)) RaftAuthNote(description),
             RaftButton(
               label: raftText(context, 'Back'),
               tone: RaftButtonRecipeVariant.ghost,

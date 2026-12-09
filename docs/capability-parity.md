@@ -7,11 +7,11 @@ Pixel parity, field parity (`docs/field-parity.md`) and the page inventory (`doc
 
 ## Summary
 
-Total capabilities: 902 (438 endpoint/network keys, 464 client-side).
+Total capabilities: 903 (439 endpoint/network keys, 464 client-side).
 
 | Status | Count |
 | --- | ---: |
-| ✅ covered | 717 |
+| ✅ covered | 718 |
 | ⚠️ partial | 49 |
 | ❌ missing | 1 |
 | ➖ na | 135 |
@@ -33,7 +33,7 @@ Total capabilities: 902 (438 endpoint/network keys, 464 client-side).
 | Notifications | 30 | 7 | 0 | 9 |
 | Account and profile | 59 | 1 | 0 | 14 |
 | Onboarding and auth | 38 | 4 | 0 | 19 |
-| Joint channels | 14 | 2 | 0 | 4 |
+| Joint channels | 15 | 2 | 0 | 4 |
 | Public and guest | 19 | 1 | 0 | 4 |
 | Global UI and cross-cutting | 48 | 4 | 0 | 33 |
 
@@ -906,6 +906,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ✅ | List the other servers an owner/admin may connect from the External invite flow. | `GET /channels/external-connect-servers` | Web 1.45.0 (8a89bcc6) \| packages/web/src/components/channel/externalInvites.ts useOwnConnectableServers \| packages/server/src/routes/channels.ts GET /external-connect-servers[gate: Current server owner/admin. The server filters other eligible owned or administered servers.] | external_invite_channel_dialog.dart loads choices for the External invite flow. |  |
 | ✅ | Resolve senders of another server in joint channels (Web v1.24) (bg) | `POST /actors/resolve` | packages/web/src/store/localTables/actorResolve.ts requestActors (background, from message / inbox / task rows)[gate: none] | actor_directory.dart ActorDirectory (batching, asked once per scope, off on 403/404); the rows that read it are WP-MSG / WP-INBOX / WP-TASK2 |  |
 | ✅ | Connect a server the channel member owns or administers from the private or External channel settings. | `POST /channels/:id/connect-my-servers` | Web 1.45.0 (8a89bcc6) \| packages/web/src/components/channel/ConnectYourServersDialog.tsx and memberConnect.ts \| packages/server/src/routes/channels.ts POST /:id/connect-my-servers[gate: Channel membership and owner/admin of each destination server. The server checks availability and limits.] | channel_joint_section_actions.dart submits eligible choices, refreshes after success and reports per-server refusals. |  |
+| ✅ | Create a new server and connect it from the guest member entry. | `POST /channels/:id/connect-new-server` | Web 1.45.0 (8a89bcc6) \| packages/web/src/components/channel/ConnectNewServerForm.tsx and memberConnect.ts \| packages/server/src/routes/channels.ts POST /:id/connect-new-server[gate: A guest bound to the private or completed External host channel. The server checks membership, connected computers and destination limits.] | channel_members.dart opens Connect your servers from the guest member entry. channel_member_connect_new_server.dart creates and connects or keeps an already-created server when the connection is refused. |  |
 | ➖ | Start a new conversion to a joint channel | `POST /channels/:id/convert-to-joint` | packages/web/src/store/channelStore.ts \| Retired in Web v1.24. Existing conversions continue under external_channels_v1.[gate: Unavailable for new conversions in v1.24.] | The former conversion start action has been removed. | N/A: WP-PIN handoff retires initiation. Existing uploads and conversion recovery remain available. |
 | ✅ | Disconnect this participant server from an External channel. | `POST /channels/:id/disconnect` | Web 1.45.0 (8a89bcc6) \| packages/web/src/features/channel/EditChannelDialog.tsx handleDisconnectJointChannel and hostCannotDisconnect \| packages/server/src/routes/channels.ts POST /:id/disconnect[gate: deleteChannels on the active participant copy. Host uses Archive.] | channel_settings.dart disconnectFromPanel confirms, refreshes channels, closes the settings surface and selects the fallback channel. | The External host has no self-disconnect action. Removing another server uses POST /channels/:id/joint-servers/:id/disconnect. |
 | ✅ | Connect owned or administered servers directly, with per-server results and an optional public-to-private change. | `POST /channels/:id/external-connect-servers` | Web 1.45.0 (8a89bcc6) \| packages/web/src/components/channel/externalInvites.ts connectOwnServers \| packages/server/src/routes/channels.ts POST /:id/external-connect-servers[gate: Eligible channel and server owner/admin permissions. Public channels require the private change.] | external_invite_channel_dialog.dart submits selected servers after confirmation and passes makePrivate for a public channel. |  |

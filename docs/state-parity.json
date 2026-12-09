@@ -5504,7 +5504,7 @@
     {
       "id": "channel.connect-your-servers",
       "title": "Connect your servers",
-      "webEntry": "packages/web/src/components/channel/ConnectYourServersDialog.tsx (v1.24.0)",
+      "webEntry": "packages/web/src/components/channel/ConnectYourServersDialog.tsx (Web 1.45.0)",
       "flutterEntry": "apps/raft_flutter/lib/features/channel_joint_section_actions.dart",
       "states": [
         {
@@ -5539,6 +5539,17 @@
           "gapKind": "case-missing",
           "size": "S",
           "justification": "No paired v1.24 visual case is registered for this state."
+        },
+        {
+          "state": "partial",
+          "variant": "new guest server created but its connection refused",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "ConnectNewServerForm and the guest creation step keep the new server and explain the connection refusal. No paired Web 1.45 visual case is registered."
         }
       ]
     },

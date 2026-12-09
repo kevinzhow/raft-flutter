@@ -196,6 +196,7 @@ same way (including "inert").
 | Chat main | Reaction chip | Toggles the reaction | same | OK (matrix) |
 | Chat main | Attachment chip | Preview dialog / lightbox | same | OK (matrix) |
 | Chat main | Plan / archived / joint-locked banner links | Billing page / channel settings | same | FIXED where the host passed nothing (task discussion: `() {}`); hidden now |
+| Channel members | Add member as a guest | Opens Connect your servers and its new server step | same | Back from the new server step returns to the connection choices. A completed connection closes the dialog. |
 | Chat main, touch | Tap on the row body | Nothing (SelectionArea owns the tap) | Opens the thread (`handleMobileTap`) | GAP (see below) |
 | Thread panel (chat route) | Avatar, `@mention` | Profile panel | `openProfile(..., "thread")` | OK (matrix) |
 | Thread panel | Reply actions, badge, inline card | Absent | `hideThreadActions` | SAME |

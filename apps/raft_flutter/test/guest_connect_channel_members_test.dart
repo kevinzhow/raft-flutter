@@ -4,19 +4,24 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/channel_members.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import 'support/joint_channel_fixture.dart' show fixture, host;
+import 'support/joint_channel_fixture.dart' show fixture;
 
 void main() {
-  for (final refusedAfterCreate in [false, true]) {
+  for (final (size, platform, refusedAfterCreate) in [
+    (const Size(856, 944), TargetPlatform.android, false),
+    (const Size(944, 856), TargetPlatform.android, false),
+    (const Size(390, 844), TargetPlatform.linux, false),
+    (const Size(390, 844), TargetPlatform.linux, true),
+  ]) {
     testWidgets(
-      'guest creates and connects from the member entry (partial: $refusedAfterCreate)',
+      'guest creates and connects from the member entry ($size, $platform, partial: $refusedAfterCreate)',
       (tester) async {
         final (workspace, api) = (await tester.runAsync(
           () => fixture('guest'),
         ))!;
         addTearDown(workspace.dispose);
         tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = const Size(856, 944);
+        tester.view.physicalSize = size;
         addTearDown(tester.view.reset);
         final channel = RaftChannel({
           'id': 'c1',
@@ -66,12 +71,15 @@ void main() {
         };
 
         await tester.pumpWidget(
-          host(
-            RaftToastHost(
-              child: ChannelMembers(
-                controller: workspace,
-                channel: channel,
-                page: true,
+          MaterialApp(
+            theme: raftTheme().copyWith(platform: platform),
+            home: Scaffold(
+              body: RaftToastHost(
+                child: ChannelMembers(
+                  controller: workspace,
+                  channel: channel,
+                  page: true,
+                ),
               ),
             ),
           ),
