@@ -228,6 +228,11 @@ class _ExternalInviteFormState extends State<ExternalInviteForm> {
           makePrivate: _makePrivate,
         );
         result['servers'] = connected['servers'];
+        result['serverNames'] = {
+          for (final row in _servers)
+            if (_selectedServers.contains(row['id']))
+              externalString(row['id']): externalString(row['name']),
+        };
       } catch (_) {
         result['serversFailed'] = true;
       }

@@ -15,7 +15,8 @@ import 'search_ranking.dart';
 import '../data/workspace_entity_directory.dart';
 import 'channel_form_fields.dart';
 import 'external_invite_channel_dialog.dart' show ExternalInviteForm;
-import 'external_invite_channel_members.dart' show showExternalChannelLimit;
+import 'external_invite_channel_members.dart'
+    show showExternalChannelLimit, showExternalConnectionOutcomes;
 import 'management_support.dart' show managementMap, pageIdentity;
 
 typedef ArchivedChannelNameCollision = ({
@@ -708,12 +709,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
 
   void _completeExternal(ExternalJson result) {
     if (!mounted || pageIdentity(w) != authority) return;
-    if (result['serversFailed'] == true) {
-      showRaftToast(
-        context,
-        "The invites were sent, but your servers weren't connected. Try connecting them again.",
-      );
-    }
+    showExternalConnectionOutcomes(context, result, w.servers);
     Navigator.of(context).pop();
   }
 
