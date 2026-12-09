@@ -3,6 +3,8 @@
 const Map<String, String> zhCatalogAttachmentTransfer = <String, String>{
   'Original image': '原图',
   'This file needs to be uploaded again.': '此文件需要重新上传。',
+  'An attachment is no longer available. Upload it again or remove it, then send.':
+      '有附件已不可用。请重新上传或移除后再发送。',
   'Download failed': '下载失败',
   'Download failed · tap to retry': '下载失败 · 点按重试',
   // #398 background downloads: Web desktop.download.* (zh-cn.ts).

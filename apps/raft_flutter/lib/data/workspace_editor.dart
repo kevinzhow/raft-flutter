@@ -8,7 +8,7 @@ import 'cause_notice.dart';
 import 'composer_visit_state.dart';
 import 'draft_attachment_discard.dart';
 import 'shared_draft_attachment.dart';
-import 'user_error.dart';
+import 'upload_failure.dart';
 import 'workspace_composer.dart';
 import 'workspace_domain_ports.dart';
 import 'workspace_editor_entrypoints.dart';
@@ -261,9 +261,9 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
     final scope = entrypoints.draftScope(thread: thread);
     return scope == null
         ? null
-        : (presentationSource?._composerNotices ?? _composerNotices).messageFor(
-            scope,
-          );
+        : composerReuploadNotice(entrypoints.uploads(thread: thread)) ??
+              (presentationSource?._composerNotices ?? _composerNotices)
+                  .messageFor(scope);
   }
 
   void setComposerError(
@@ -520,13 +520,7 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
           entrypoints.sendWarnings.remove(scope);
         },
         failed: (cause) {
-          presentationWrites.assignError(
-            userErrorText(
-              cause,
-              fallback: 'Failed to send message',
-              where: 'send message',
-            ),
-          );
+          presentationWrites.assignError(composerSendFailureText(cause));
           context.changed();
         },
         received: (sent) {

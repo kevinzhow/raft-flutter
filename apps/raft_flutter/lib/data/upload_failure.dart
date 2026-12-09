@@ -61,6 +61,30 @@ const _deadAttachmentCodes = {
   'attachment_canceled',
 };
 
+const _reuploadRequired = 'This file needs to be uploaded again.';
+const _reuploadBeforeSending =
+    'An attachment is no longer available. Upload it again or remove it, then send.';
+
+bool _isDeadAttachmentSendError(Object? failure) =>
+    failure is RaftApiException && _deadAttachmentCodes.contains(failure.code);
+
+/// A dead attachment uses the composer notice, never the raw API message.
+String? composerSendFailureText(Object failure) =>
+    _isDeadAttachmentSendError(failure)
+    ? null
+    : userErrorText(
+        failure,
+        fallback: 'Failed to send message',
+        where: 'send message',
+      );
+
+/// Reduce the banner from this conversation's files. Once the last dead
+/// attachment starts Retry or is removed, the banner ends with its cause.
+String? composerReuploadNotice(List<UploadDraft> files) =>
+    files.any((file) => file.error == _reuploadRequired)
+    ? _reuploadBeforeSending
+    : null;
+
 /// Restore only the uploads from this failed attempt, before files the user
 /// attached while the send was in flight.
 void restoreRejectedUploads(
@@ -77,13 +101,12 @@ void restoreRejectedUploads(
 /// A refused ID is unusable. Preserve the file for Retry, but make the next
 /// transfer create a new session.
 void _markAttachmentsForReupload(List<UploadDraft> files, Object? failure) {
-  if (failure is! RaftApiException ||
-      !_deadAttachmentCodes.contains(failure.code)) {
+  if (failure is! RaftApiException || !_isDeadAttachmentSendError(failure)) {
     return;
   }
   // The linking response names an ID in its error sentence when it knows
   // which file failed. Without one, any selected ID may be the dead one.
-  final uploaded = files.where((file) => file.id != null).toList();
+  final uploaded = files.where((file) => file.id?.isNotEmpty ?? false).toList();
   final named = uploaded
       .where((file) => failure.message.contains(file.id!))
       .toList();
@@ -92,7 +115,7 @@ void _markAttachmentsForReupload(List<UploadDraft> files, Object? failure) {
       ..id = null
       ..metadata = null
       ..progress = 0
-      ..error = 'This file needs to be uploaded again.'
+      ..error = _reuploadRequired
       ..canRetry = file.local != null || file.bytes.isNotEmpty;
     _states[file] = null;
   }

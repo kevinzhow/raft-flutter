@@ -211,6 +211,11 @@ void main() {
       expect(w.drafts['channel'], 'draft');
       expect(draft.id, isNull);
       expect(draft.error, 'This file needs to be uploaded again.');
+      expect(w.error, isNull);
+      expect(
+        w.composerErrorFor(),
+        'An attachment is no longer available. Upload it again or remove it, then send.',
+      );
       expect(w.uploads().last.id, validAttachment);
       expect(await w.send('draft'), isFalse);
       expect(client.requests.where((request) => request == send), hasLength(1));
@@ -218,6 +223,7 @@ void main() {
       await w.retryUpload(draft);
       expect(draft.id, freshAttachment);
       expect(draft.error, isNull);
+      expect(w.composerErrorFor(), isNull);
       expect(
         (client.bodies[create] as Map)['clientRequestId'],
         isNot(rejectedRequest),
@@ -230,6 +236,58 @@ void main() {
       ]);
     },
   );
+
+  test('an unnamed refusal marks all and removal ends the notice', () async {
+    const send = 'POST /v2/messages';
+    client
+      ..on('POST /attachments/upload-sessions', _created)
+      ..on('POST $_session/complete', _completed)
+      ..on(
+        'POST /attachments/upload',
+        () => {
+          'attachments': [
+            {'id': 'small-id'},
+          ],
+        },
+      )
+      ..on(
+        send,
+        () => throw const RaftApiException('Try again later.', status: 503),
+      )
+      ..on(
+        send,
+        () => throw RaftApiException.response(
+          'Some files could not be linked.',
+          status: 409,
+          body: {
+            'code': 'attachment_not_linked',
+            'error': 'Some files could not be linked.',
+          },
+        ),
+      )
+      ..on(
+        send,
+        () => {'id': 'sent', 'channelId': 'channel', 'content': 'draft'},
+      );
+
+    await w.attachUpload('big.txt', bytes());
+    await w.attachUpload('small.txt', bytes(2));
+    expect(await w.send('draft'), isFalse);
+    expect(w.uploads().map((file) => file.id), ['att', 'small-id']);
+    expect(w.composerErrorFor(), isNull);
+    expect(await w.send('draft'), isFalse);
+    expect(w.uploads().map((file) => file.id), [null, null]);
+    expect(w.error, isNull);
+    await w.removeUpload(w.uploads().first);
+    expect(w.composerErrorFor(), isNotNull);
+    await w.removeUpload(w.uploads().single);
+    expect(w.composerErrorFor(), isNull);
+    expect(
+      client.requests.where((request) => request.startsWith('DELETE ')),
+      isEmpty,
+    );
+    expect(await w.send('draft'), isTrue);
+  });
 
   test('a file under the threshold keeps using the multipart route', () async {
     client.capabilities = {
