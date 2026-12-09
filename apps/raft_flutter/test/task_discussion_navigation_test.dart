@@ -506,7 +506,108 @@ void main() {
     );
   }
 
-  testWidgets('a read-only task reply offers no quote action', (t) async {
+  testWidgets('R2 Follow then a live reply enables task quotes before typing', (
+    t,
+  ) async {
+    const taskId = 'task-1';
+    const discussion = 'task-conv-live';
+    const replyId = 'a6020406-0000-4000-8000-000000000001';
+    const source = 'Live reply after Follow';
+    const quoted = '> $source\n> msg=a6020406';
+    final f = _fixture();
+    final task = {...v2Task, 'channelId': 'ca', 'conversationChannelId': null};
+    var ensures = 0;
+    final followed = <String>[];
+    final sent = <(String, String)>[];
+    f.overrides.addAll({
+      'GET /tasks/$taskId': (_) => {'task': task},
+      'GET /tasks/channel/ca': (_) => {
+        'tasks': [task],
+      },
+      'GET /tasks/channel/ca/number/8': (_) => {'task': task},
+      'POST /tasks/$taskId/conversation': (_) {
+        ensures++;
+        return {'conversationChannelId': discussion};
+      },
+      'POST /channels/threads/follow': (request) {
+        followed.add((request.data as Map)['threadChannelId'] as String);
+        return {};
+      },
+      'GET /messages/channel/$discussion': (_) => {'messages': []},
+      'POST /channels/$discussion/read': (_) => {},
+      'POST /channels/$discussion/read-all': (_) => {},
+      'POST /v2/messages': (request) {
+        final body = request.data as Map;
+        sent.add((body['channelId'] as String, body['content'] as String));
+        return {
+          'message': {
+            ...row('posted-task-reply', discussion, 2),
+            'content': body['content'],
+          },
+        };
+      },
+    });
+    try {
+      await f.mount(
+        t,
+        'light',
+        1440,
+        uri: Uri.parse('/s/alpha/channel/ca?task=ca:task:$taskId'),
+      );
+      final workspace = t.widget<RaftChatView>(_timeline).controller;
+      final composer = _in(_timeline, find.byType(RaftComposer));
+      final before = workspace.draftRevision(thread: true);
+      expect(workspace.threadChannelId, isNull);
+      expect(t.widget<RaftComposer>(composer).structuredQuotes, isFalse);
+      expect(ensures, 0);
+
+      await _tap(t, f, find.byKey(const ValueKey('task-overflow-trigger')));
+      await _tap(t, f, _text('Follow task'));
+      expect(workspace.threadChannelId, discussion);
+      expect(ensures, 1);
+      expect(followed, [discussion]);
+      expect(f.client.joinedChannels, contains(discussion));
+
+      f.client.event('message:new', {
+        ...row(replyId, discussion, 1),
+        'serverId': 'a',
+        'content': source,
+        'senderId': 'bob',
+        'senderType': 'user',
+        'senderName': 'Bob',
+        'conversationContext': {
+          'channelType': 'task',
+          'taskId': taskId,
+          'parentChannelId': 'ca',
+        },
+      });
+      await f.flush(t);
+      expect(workspace.draftRevision(thread: true), before);
+      await _openReplyMenu(t, f, source);
+      await _tap(t, f, find.byKey(const ValueKey('message-menu-quote')));
+      final quoteChip = _in(composer, find.byType(RaftComposerQuoteChip));
+      expect(quoteChip, findsOneWidget);
+      final chip = t.widget<RaftComposerQuoteChip>(quoteChip);
+      expect((chip.author, chip.excerpt), ('Bob', source));
+      expect(workspace.drafts['thread:task:$taskId'], quoted);
+      expect(workspace.drafts['ca'], isNull);
+
+      await t.enterText(
+        _in(composer, find.byType(EditableText)).last,
+        'Follow-up',
+      );
+      await f.flush(t);
+      await _tap(t, f, _in(composer, find.byKey(const Key('composer-submit'))));
+      expect(sent, [(discussion, '$quoted\n\nFollow-up')]);
+      expect(workspace.drafts['thread:task:$taskId'] ?? '', isEmpty);
+    } finally {
+      final menu = find.byType(RaftMessageContextMenu);
+      if (menu.evaluate().isNotEmpty) Navigator.of(t.element(menu)).pop();
+      await f.close(t);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('R2 a read-only task reply offers no quote action', (t) async {
     final f = _fixture(firstReplyId: 'a6020406', readOnly: true);
     try {
       await _openActivityTask(t, f);
@@ -518,6 +619,8 @@ void main() {
       expect(find.byType(RaftMessageContextMenu), findsOneWidget);
       expect(find.byKey(const ValueKey('message-menu-quote')), findsNothing);
       expect(_in(_timeline, find.byType(RaftComposer)), findsNothing);
+      final reply = _in(_timeline, _text('Bob task discussion reply'));
+      expect(RaftSelectionShortcutScope.maybeOf(t.element(reply)), isNull);
     } finally {
       final menu = find.byType(RaftMessageContextMenu);
       if (menu.evaluate().isNotEmpty) Navigator.of(t.element(menu)).pop();
