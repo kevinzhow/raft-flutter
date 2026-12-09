@@ -364,7 +364,9 @@ class _ChannelDetailsIdentityState extends State<_ChannelDetailsIdentity> {
         final identity = Row(
           children: [
             RaftIconTile(
-              glyph: widget.badge == 'Private'
+              glyph: widget.badge == 'External'
+                  ? RaftGlyph.usersRound
+                  : widget.badge == 'Private'
                   ? RaftGlyph.lock
                   : widget.badge == 'Direct message'
                   ? RaftGlyph.user
@@ -392,7 +394,7 @@ class _ChannelDetailsIdentityState extends State<_ChannelDetailsIdentity> {
         );
         return Padding(
           key: const ValueKey('channel-details-identity'),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -810,6 +812,7 @@ class RaftOverflowActions extends StatelessWidget {
               RaftListRow(
                 key: action.id == null ? null : ValueKey<String>(action.id!),
                 variant: RaftListRowVariant.plain,
+                action: true,
                 tone: action.danger
                     ? RaftListRowTone.danger
                     : action.warning
@@ -1167,22 +1170,25 @@ class RaftMembersStrip extends StatelessWidget {
         child: RaftListRowGroup(
           key: const Key('channel-overflow-members-card'),
           children: [
-            RaftListRow(
+            RaftInteractive(
               key: const ValueKey('channel-overflow-members-entry'),
-              variant: RaftListRowVariant.plain,
               onPressed: onOpen,
-              children: [
-                RaftListRowBody(
-                  children: [
-                    RaftListRowTitle(
-                      raftText(context, heading),
-                      key: const Key('channel-overflow-members-heading'),
-                    ),
-                  ],
-                ),
-                Flexible(child: RaftListRowValue(summary)),
-                const RaftListRowChevron(),
-              ],
+              builder: (context, _) => RaftListRow(
+                variant: RaftListRowVariant.plain,
+                interactive: false,
+                children: [
+                  RaftListRowBody(
+                    children: [
+                      RaftListRowTitle(
+                        raftText(context, heading),
+                        key: const Key('channel-overflow-members-heading'),
+                      ),
+                    ],
+                  ),
+                  Flexible(child: RaftListRowValue(summary)),
+                  const RaftListRowChevron(),
+                ],
+              ),
             ),
             RaftListRow(
               variant: RaftListRowVariant.plain,

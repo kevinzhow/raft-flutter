@@ -139,6 +139,16 @@ class RaftMountedAvatarRecipe {
       tokens.ui.presence(presence.light.name);
 }
 
+double _personPlaceholderIcon(RaftAvatarSize size) => switch (size) {
+  RaftAvatarSize.xl => 48,
+  RaftAvatarSize.lg => 24,
+  RaftAvatarSize.md => 16,
+  RaftAvatarSize.sm => 14,
+  RaftAvatarSize.xs => 12,
+  RaftAvatarSize.xxs => 10,
+  RaftAvatarSize.xxxs => 9,
+};
+
 /// Fallback for the leaf's existing uploaded -> Gravatar -> placeholder chain.
 /// A person with a name shows initials (`MC`), without one the placeholder icon; an agent shows its first
 /// letter. Neither path resolves identity or URLs. [gravatar] is kept for call sites: the explicit
@@ -150,42 +160,34 @@ class RaftMountedAvatarFallback extends StatelessWidget {
     this.identity = RaftMountedAvatarIdentity.human,
     this.gravatar = false,
     this.initials = '',
+    this.extent,
   });
   final RaftMountedAvatarContext avatarContext;
   final RaftMountedAvatarIdentity identity;
   final bool gravatar;
   final String initials;
+  final double? extent;
   @override
   Widget build(BuildContext context) {
-    final r = RaftMountedAvatarRecipe(
-      RaftTokens.of(context),
-      avatarContext,
-      identity,
-    );
+    final t = RaftTokens.of(context);
+    final r = RaftMountedAvatarRecipe(t, avatarContext, identity);
+    final size = RaftAvatarSize.nearest(extent ?? r.extent);
     if (identity == RaftMountedAvatarIdentity.human &&
         (r.messageRow ||
             r.previewMini ||
             (r.sidebarList &&
-                r.tokens.option(
-                      'avatar.sidebarHumanFallback',
-                      or: 'identity',
-                    ) ==
-                    'user'))) {
+                t.option('avatar.sidebarHumanFallback', or: 'identity') ==
+                    'user') ||
+            t.option('avatar.humanFallback', or: 'initials') == 'icon')) {
+      final iconSize = r.sidebarList && extent == null
+          ? r.placeholderExtent
+          : _personPlaceholderIcon(size);
       return Center(
-        child: RaftIcon(
-          RaftGlyph.user,
-          size: r.placeholderExtent,
-          color: RaftTokens.of(context).ui.stickerInk,
-        ),
+        child: RaftIcon(RaftGlyph.user, size: iconSize, color: t.ui.stickerInk),
       );
     }
-    final size = r.avatarSize;
     final text = switch (identity) {
-      RaftMountedAvatarIdentity.human =>
-        RaftTokens.of(context).option('avatar.humanFallback', or: 'initials') ==
-                'icon'
-            ? ''
-            : raftAvatarInitials(initials),
+      RaftMountedAvatarIdentity.human => raftAvatarInitials(initials),
       RaftMountedAvatarIdentity.agent => raftAvatarInitials(initials, max: 1),
       RaftMountedAvatarIdentity.server =>
         initials.trim().isEmpty ? 'S' : raftAvatarInitials(initials, max: 1),
@@ -267,6 +269,7 @@ class RaftMountedAvatarFrame extends StatelessWidget {
             avatarContext: avatarContext,
             identity: identity,
             initials: name,
+            extent: extent,
           ),
     );
     if (muted) frame = Opacity(opacity: .6, child: frame);
