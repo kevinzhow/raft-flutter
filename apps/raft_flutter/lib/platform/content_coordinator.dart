@@ -3,11 +3,16 @@ import 'dart:convert';
 import 'dart:io' show stderr;
 
 import 'package:flutter/widgets.dart'
-    show WidgetsBinding, WidgetsBindingObserver, AppLifecycleState;
+    show AppLifecycleState, Offset, WidgetsBinding, WidgetsBindingObserver;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/gestures.dart'
-    show GestureBinding, PointerDownEvent, PointerEvent, PointerScrollEvent;
+    show
+        GestureBinding,
+        PointerDownEvent,
+        PointerEvent,
+        PointerPanZoomUpdateEvent,
+        PointerScrollEvent;
 import 'package:flutter/services.dart';
 
 import 'package:app_links/app_links.dart';
@@ -1081,6 +1086,15 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   void _pointer(PointerEvent event) {
     if (event is PointerDownEvent || event is PointerScrollEvent) {
       _input();
+    } else if (!ownsSystemIntegration &&
+        appForeground &&
+        event is PointerPanZoomUpdateEvent &&
+        event.panDelta != Offset.zero) {
+      final workspace = _workspace;
+      final id = workspace?.channel?.id;
+      if (workspace == null || id == null) return;
+      workspace.conversationReads.recordCompanionReadActivity(id);
+      workspace.catchUpCompanionReadOnInput();
     }
   }
 
