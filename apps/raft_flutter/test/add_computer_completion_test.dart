@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
@@ -36,6 +37,9 @@ class _Client extends RaftClient {
   bool pairingEnabled = false,
       pairingUnavailable = false,
       requestPaired = false;
+  String? pairingMachineName = 'workstation';
+  String? pairingHostname = 'workstation.local';
+  int approvalFailures = 0;
   int pairingCreates = 0;
   Completer<void>? holdPairCreation;
 
@@ -87,13 +91,17 @@ class _Client extends RaftClient {
               'requester': {'ip': '192.0.2.1'},
               'grant': {
                 'kind': 'computer_attach',
-                'machineName': 'workstation',
-                'hostname': 'workstation.local',
+                'machineName': pairingMachineName,
+                'hostname': pairingHostname,
                 'os': 'Linux x64',
               },
             },
         };
       case '/computer-pairings/approve':
+        if (approvalFailures > 0) {
+          approvalFailures--;
+          throw RaftApiException.response('Service unavailable', status: 503);
+        }
         return {'ok': true, 'action': 'approved'};
       case '/computer-pairings/cancel':
       case '/computer-pairings/renew':
@@ -160,9 +168,11 @@ class _Fixture {
     WidgetTester t, {
     bool dark = false,
     double width = 1280,
+    double height = 900,
+    Locale locale = const Locale('en'),
     ValueChanged<String>? onOpen,
   }) async {
-    t.view.physicalSize = Size(width, 900);
+    t.view.physicalSize = Size(width, height);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     addTearDown(() async {
@@ -175,7 +185,10 @@ class _Fixture {
     await w.entityDirectory.preload();
     await t.pumpWidget(
       MaterialApp(
-        theme: raftTheme(dark: dark),
+        locale: locale,
+        supportedLocales: [locale],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: raftTheme(dark: dark, locale: locale),
         home: Builder(
           builder: (context) => Scaffold(
             body: Center(
@@ -199,10 +212,138 @@ class _Fixture {
     await _settle(t);
   }
 
+  Future<void> requestPairingReview(WidgetTester t) async {
+    c.requestPaired = true;
+    c.stream.add(
+      const RaftEvent('computer_pairing:requested', {
+        'pairingRef': 'pair-ref-1',
+      }),
+    );
+    await _settle(t);
+  }
+
   int get computerReads => w.reads.where((p) => p.endsWith('/machines')).length;
 }
 
 void main() {
+  final review = find.byKey(const ValueKey('add-computer-pairing-review'));
+  final approve = find.byKey(const ValueKey('add-computer-pairing-approve'));
+  final deny = find.byKey(const ValueKey('add-computer-pairing-deny'));
+
+  for (final (locale, labels) in const [
+    (Locale('en'), ['Computer', 'OS', 'Server', 'Code', 'From']),
+    (Locale('zh', 'CN'), ['计算机', 'OS', '服务器', '代码', '来自']),
+    (Locale('zh', 'TW'), ['電腦', '作業系統', '伺服器', '驗證碼', '來自']),
+    (Locale('ko'), ['컴퓨터', 'OS', '서버', '코드', '접속 위치']),
+    (Locale('ja'), ['コンピューター', 'OS', 'サーバー', 'コード', '接続元']),
+    (Locale('ru'), ['Компьютер', 'ОС', 'Сервер', 'Код', 'Откуда']),
+    (
+      Locale('es'),
+      ['Computadora', 'Sistema operativo', 'Servidor', 'Código', 'Desde'],
+    ),
+    (Locale('pt', 'BR'), ['Computador', 'SO', 'Servidor', 'Código', 'De']),
+  ]) {
+    testWidgets('pairing review renders localized facts ($locale)', (t) async {
+      final f = _Fixture()..c.pairingEnabled = true;
+      await f.open(t, locale: locale);
+      await f.requestPairingReview(t);
+      for (final label in labels) {
+        expect(
+          find.descendant(of: review, matching: find.text(label)),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('workstation · workstation.local'), findsOneWidget);
+      expect(find.text('192.0.2.1'), findsOneWidget);
+    });
+  }
+
+  testWidgets('unnamed pairing can still be reviewed and approved', (t) async {
+    final f = _Fixture();
+    f.c
+      ..pairingEnabled = true
+      ..pairingMachineName = null
+      ..pairingHostname = null;
+    await f.open(t, locale: const Locale('zh', 'TW'));
+    await f.requestPairingReview(t);
+
+    expect(
+      find.descendant(of: review, matching: find.text('未提供')),
+      findsOneWidget,
+    );
+    expect(deny.hitTestable(), findsOneWidget);
+    await t.tap(approve);
+    await _settle(t);
+    expect(
+      f.c.pairingCalls.singleWhere((call) => call.$1.endsWith('/approve')).$2,
+      {
+        'pairingId': _Client.pairId,
+        'approve': true,
+        'approvalTicket': 'server-ticket',
+      },
+    );
+  });
+
+  for (final (width, height, dark, locale, refusalLabel) in const [
+    (390.0, 844.0, false, Locale('en'), 'Device login could not be approved.'),
+    (390.0, 844.0, true, Locale('zh', 'CN'), '无法批准设备登录。'),
+    (1280.0, 900.0, false, Locale('en'), 'Device login could not be approved.'),
+  ]) {
+    testWidgets(
+      'pairing refusal stays readable beside retry ($width, $locale)',
+      (t) async {
+        final f = _Fixture();
+        f.c
+          ..pairingEnabled = true
+          ..approvalFailures = 1;
+        await f.open(
+          t,
+          width: width,
+          height: height,
+          dark: dark,
+          locale: locale,
+        );
+        await f.requestPairingReview(t);
+        await t.ensureVisible(approve);
+        await _settle(t);
+        expect(approve.hitTestable(), findsOneWidget);
+        await t.tap(approve);
+        await _settle(t);
+
+        final refusal = find.descendant(
+          of: review,
+          matching: find.text(refusalLabel),
+        );
+        final banner = find.ancestor(
+          of: refusal,
+          matching: find.byType(RaftBanner),
+        );
+        final rows = find.descendant(
+          of: review,
+          matching: find.byType(RaftKeyValueRow),
+        );
+        expect(refusal.hitTestable(), findsOneWidget);
+        expect(approve.hitTestable(), findsOneWidget);
+        expect(deny.hitTestable(), findsOneWidget);
+        expect([
+          for (var i = 1; i < rows.evaluate().length; i++)
+            t.getTopLeft(rows.at(i)).dy - t.getBottomLeft(rows.at(i - 1)).dy,
+        ], everyElement(closeTo(12, .1)));
+        expect(
+          t.getTopLeft(banner).dy - t.getBottomLeft(rows.last).dy,
+          closeTo(16, .1),
+        );
+        await t.tap(approve);
+        await _settle(t);
+        expect(
+          f.c.pairingCalls.where((call) => call.$1.endsWith('/approve')),
+          hasLength(2),
+        );
+        expect(review, findsNothing);
+      },
+    );
+  }
+
   testWidgets('the one-paste command opens the linked Add Computer approval', (
     t,
   ) async {

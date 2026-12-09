@@ -57,6 +57,7 @@ class _AddComputerDialogState extends State<AddComputerDialog> {
   bool answeringPairing = false;
   ComputerPairing? pairing;
   final pairingFailure = CauseNotice();
+  final _pairingActions = GlobalKey();
   RaftForegroundPeriodic? poll;
   late final Object openedAuthority;
   Object get authority => (
@@ -181,6 +182,16 @@ class _AddComputerDialogState extends State<AddComputerDialog> {
                 ),
           whileTrue: () => flow.review?.sameRequest(review) ?? false,
         );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final actions = _pairingActions.currentContext;
+          if (!current || !pairingFailure.isActive || actions == null) return;
+          unawaited(
+            Scrollable.ensureVisible(
+              actions,
+              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+            ),
+          );
+        });
         flow.readStatus();
       }
     } finally {
@@ -344,54 +355,99 @@ class _AddComputerDialogState extends State<AddComputerDialog> {
                 ),
         ),
         const SizedBox(height: RaftSpace.x4),
-        RaftKeyValueRow(label: 'Computer', value: review.computer),
-        if (review.platform.isNotEmpty)
-          RaftKeyValueRow(label: 'OS', value: review.platform),
-        RaftKeyValueRow(
-          label: 'Server',
-          value: '$serverName /$serverSlug'.trim(),
-        ),
-        RaftKeyValueRow(label: 'Code', value: review.code, mono: true),
-        if (review.clientName case final program?)
-          RaftKeyValueRow(
-            label: raftTextZh(context, "Program", "程序"),
-            value: program,
-          ),
-        if (review.source case final source?)
-          RaftKeyValueRow(
-            label: raftTextZh(context, "From", "来自"),
-            value: source,
-          ),
-        RaftKeyValueRow(
-          label: raftTextZh(context, "Started at", "发起时间"),
-          value: secondFactorDateTime(context, w.client, review.requestedAt),
-        ),
-        if (pairingFailure.message case final failure?)
-          RaftBanner(
-            status: RaftBannerRecipeStatus.warning,
-            description: failure,
-          ),
-        const SizedBox(height: RaftSpace.x4),
-        Wrap(
-          alignment: WrapAlignment.end,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: RaftSpace.x3,
-          runSpacing: RaftSpace.x2,
           children: [
-            RaftButton(
-              key: const ValueKey('add-computer-pairing-deny'),
-              label: 'Deny',
-              uiVariant: RaftButtonVariant.ghost,
-              disabled: answeringPairing,
-              onPressed: () => _answerPairing(review, false),
+            RaftKeyValueRow(
+              label: raftText(context, 'Computer'),
+              value:
+                  review.computer ??
+                  raftTextKeyed(
+                    context,
+                    'Not given',
+                    'pages.deviceLogin.programNotGiven',
+                    simplifiedChinese: '未提供',
+                  ),
             ),
-            RaftButton(
-              key: const ValueKey('add-computer-pairing-approve'),
-              label: review.migrates
-                  ? raftTextZh(context, "Move it over", "迁移过来")
-                  : raftTextZh(context, "Add to server", "添加到服务器"),
-              uiVariant: RaftButtonVariant.primary,
-              disabled: answeringPairing,
-              onPressed: () => _answerPairing(review, true),
+            if (review.platform.isNotEmpty)
+              RaftKeyValueRow(
+                label: raftText(context, 'OS'),
+                value: review.platform,
+              ),
+            RaftKeyValueRow(
+              label: raftText(context, 'Server'),
+              value: '$serverName /$serverSlug'.trim(),
+            ),
+            RaftKeyValueRow(
+              label: raftTextKeyed(
+                context,
+                'Code',
+                'pages.deviceLogin.codeLabel',
+              ),
+              value: review.code,
+              mono: true,
+            ),
+            if (review.clientName case final program?)
+              RaftKeyValueRow(
+                label: raftTextZh(context, "Program", "程序"),
+                value: program,
+              ),
+            if (review.source case final source?)
+              RaftKeyValueRow(
+                label: raftTextKeyed(
+                  context,
+                  'From',
+                  'pages.deviceLogin.fromLabel',
+                  simplifiedChinese: '来自',
+                ),
+                value: source,
+              ),
+            RaftKeyValueRow(
+              label: raftTextZh(context, "Started at", "发起时间"),
+              value: secondFactorDateTime(
+                context,
+                w.client,
+                review.requestedAt,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: RaftSpace.x4),
+        Column(
+          key: _pairingActions,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: RaftSpace.x4,
+          children: [
+            if (pairingFailure.message case final failure?)
+              RaftBanner(
+                status: RaftBannerRecipeStatus.warning,
+                description: failure,
+              ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: RaftSpace.x3,
+              runSpacing: RaftSpace.x2,
+              children: [
+                RaftButton(
+                  key: const ValueKey('add-computer-pairing-deny'),
+                  label: 'Deny',
+                  uiVariant: RaftButtonVariant.ghost,
+                  disabled: answeringPairing,
+                  onPressed: () => _answerPairing(review, false),
+                ),
+                RaftButton(
+                  key: const ValueKey('add-computer-pairing-approve'),
+                  label: review.migrates
+                      ? raftTextZh(context, "Move it over", "迁移过来")
+                      : raftTextZh(context, "Add to server", "添加到服务器"),
+                  uiVariant: RaftButtonVariant.primary,
+                  disabled: answeringPairing,
+                  onPressed: () => _answerPairing(review, true),
+                ),
+              ],
             ),
           ],
         ),

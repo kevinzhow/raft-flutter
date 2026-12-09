@@ -23,8 +23,8 @@ class ComputerPairingReview {
     required this.ticket,
   });
 
-  final String code, computer, platform, pairingRef, ticket;
-  final String? source, clientName;
+  final String code, platform, pairingRef, ticket;
+  final String? computer, source, clientName;
   final DateTime requestedAt;
   final bool migrates;
 
@@ -44,14 +44,15 @@ class ComputerPairingReview {
       final computer = _name(grant['machineName']);
       final hostname = _name(grant['hostname']);
       if (requestedAt != null &&
-          (kind == 'computer_attach' || kind == 'computer_migrate') &&
-          (computer != null || hostname != null)) {
+          (kind == 'computer_attach' || kind == 'computer_migrate')) {
         return ComputerPairingReview._(
           code: code,
-          computer: [
-            ?computer,
-            if (hostname != null && hostname != computer) hostname,
-          ].join(' · '),
+          computer: _name(
+            [
+              ?computer,
+              if (hostname != null && hostname != computer) hostname,
+            ].join(' · '),
+          ),
           platform: _name(grant['os']) ?? '',
           migrates: kind == 'computer_migrate',
           requestedAt: requestedAt,
