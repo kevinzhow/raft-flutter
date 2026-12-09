@@ -11,6 +11,7 @@ import '../data/workspace_controller.dart';
 import 'account_device_sign_out_dialog.dart';
 import 'account_security_answer.dart';
 import 'account_security_dialogs.dart';
+import 'device_login_approval_dialog.dart';
 import 'icu_message.dart';
 import 'resource_cards.dart';
 import 'settings_anchor.dart';
@@ -173,6 +174,24 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
     await load();
   }
 
+  Future<void> showApproveDeviceLogin() async {
+    final account = authority;
+    if (deviceDialogOpen || account.$4 == null) return;
+    bool accepts() => mounted && authority == account;
+    deviceDialogOpen = true;
+    try {
+      final approved = await showDeviceLoginApproval(
+        context,
+        client: account.$1,
+        accepts: accepts,
+        accountChanges: widget.controller,
+      );
+      if (approved == true && accepts()) await load();
+    } finally {
+      deviceDialogOpen = false;
+    }
+  }
+
   void openComputers() {
     final workspace = widget.controller;
     workspace.navigation.navigate(
@@ -223,6 +242,12 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
       runSpacing: RaftSpace.x3,
       children: [
         note,
+        RaftButton(
+          key: const ValueKey('signed-in-devices-approve'),
+          label: raftText(context, deviceApprovalTitle),
+          tone: RaftButtonRecipeVariant.outline,
+          onPressed: showApproveDeviceLogin,
+        ),
         if (others || leftovers)
           RaftButton(
             key: const ValueKey('signed-in-devices-sign-out-others'),

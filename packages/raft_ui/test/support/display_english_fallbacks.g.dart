@@ -910,6 +910,7 @@ const _sharedEnglishFallbacks = <String>{
   "Nothing completed yet",
   "Nothing ended yet",
   "Nothing in progress",
+  "Nothing was given access to your account.",
   "Notification settings could not be loaded on this device.",
   "Notification settings could not be loaded.",
   "Notification settings could not be saved on this device.",
@@ -1137,6 +1138,7 @@ const _sharedEnglishFallbacks = <String>{
   "Retry Upload",
   "Retry keeps the same messages, note and destinations. Confirmed destinations will not be duplicated.",
   "Return to Channel",
+  "Return to the device or program where you started this request.",
   "Reveal Credential",
   "Review Invitation",
   "Review Permissions",
@@ -2176,6 +2178,7 @@ const displayEnglishFallbacks = <String, Set<String>>{
     "{positive} positive · {negative} negative · {mixed} mixed · {unscored} unscored",
     "{sources} channels · history continues in background; checks for new messages every {count} minutes",
     "{used} uses",
+    "“{name}”",
   },
   "pt-br": {
     ..._sharedEnglishFallbacks,

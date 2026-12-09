@@ -9859,14 +9859,23 @@
    "area": "integrations-apps-mcp",
    "capability": "Approve a CLI/device login code at /login/device (enter user code, Approve, use another account)",
    "background": false,
-   "status": "na",
+   "status": "partial",
    "webEntry": "packages/web/src/pages/DeviceLoginPage.tsx | pages/DeviceLoginPage -> POST /auth/device/approve",
-   "gate": "Signed-in user",
-   "flutterEntry": "",
-   "flutterRefs": [],
-   "justification": "Intentional difference (owner decision Kevin, 2026-10-21): the native app signs in through its own native login flows (auth_view.dart / oauth_broker.dart), so it does not host this browser-hosted device / CLI login approval page (/login/device).",
-   "impact": "",
-   "size": ""
+   "gate": "Signed in to the account approving an explicitly entered device code.",
+   "flutterEntry": "Settings > Account > Signed-in devices opens the native code review and approval dialog.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/account_signed_in_devices.dart",
+     "needle": "showDeviceLoginApproval("
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/device_login_approval_dialog.dart",
+     "needle": "class DeviceLoginApprovalDialog"
+    }
+   ],
+   "justification": "The native account can review, approve or deny a manually entered device code. The browser still owns the /login/device loopback callback and /login/app approval.",
+   "impact": "CLI login links for a local callback still finish in the browser. Native passkey-only verification also uses the browser.",
+   "size": "M"
   },
   {
    "kind": "ui",
@@ -14856,16 +14865,21 @@
    "kind": "endpoint",
    "id": "POST /auth/device/approve",
    "area": "onboarding-auth",
-   "capability": "Approve a CLI/device-code login by typing the device code",
+   "capability": "Approve or deny a device login after reviewing its code, request details and any chosen grant",
    "background": false,
-   "status": "na",
+   "status": "partial",
    "webEntry": "packages/web/src/pages/DeviceLoginPage.tsx | DeviceLoginPage (/login/device): device code field + 'Approve' + 'Use another account'",
-   "gate": "signed-in user",
-   "flutterEntry": "",
-   "flutterRefs": [],
-   "justification": "Intentional difference (owner decision Kevin, 2026-10-21): the native app signs in through its own native login flows (auth_view.dart / oauth_broker.dart), so it does not host this browser-hosted device / CLI login approval page (/login/device).",
-   "impact": "",
-   "size": ""
+   "gate": "Signed in to the account approving an explicitly entered device code.",
+   "flutterEntry": "device_login_approval.dart resolveDeviceLogin through requestForAccount.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/device_login_approval.dart",
+     "needle": "'/auth/device/approve'"
+    }
+   ],
+   "justification": "The endpoint is used from the native manual-code form. A CLI loopback request is reviewed in the browser.",
+   "impact": "CLI login links for a local callback still finish in the browser. Native passkey-only verification also uses the browser.",
+   "size": "M"
   },
   {
    "kind": "endpoint",
@@ -15378,16 +15392,25 @@
    "kind": "ui",
    "id": "ui:global-ui.routes-device-login",
    "area": "onboarding-auth",
-   "capability": "Approve a device/CLI login by entering or opening /login/device?user_code=...",
+   "capability": "Approve a device or CLI login by entering a device code or opening its local loopback request link.",
    "background": false,
-   "status": "na",
+   "status": "partial",
    "webEntry": "packages/web/src/App.tsx route /login/device -> packages/web/src/pages/DeviceLoginPage.tsx (POST /auth/device/approve)",
-   "gate": "",
-   "flutterEntry": "",
-   "justification": "Intentional difference (owner decision Kevin, 2026-10-21): the native app signs in through its own native login flows (auth_view.dart / oauth_broker.dart), so it does not host this browser-hosted device / CLI login approval page (/login/device).",
-   "impact": "",
-   "size": "",
-   "flutterRefs": []
+   "gate": "Signed in to the account approving an explicitly entered device code.",
+   "flutterEntry": "Settings > Account > Signed-in devices opens the native code review and approval dialog.",
+   "justification": "The native account can review, approve or deny a manually entered device code. The browser still owns the /login/device loopback callback and /login/app approval.",
+   "impact": "CLI login links for a local callback still finish in the browser. Native passkey-only verification also uses the browser.",
+   "size": "M",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/account_signed_in_devices.dart",
+     "needle": "showDeviceLoginApproval("
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/device_login_approval_dialog.dart",
+     "needle": "class DeviceLoginApprovalDialog"
+    }
+   ]
   },
   {
    "kind": "ui",
@@ -15395,14 +15418,23 @@
    "area": "onboarding-auth",
    "capability": "Browser pages /login/device and /login/app (approve CLI device code or native app login)",
    "background": false,
-   "status": "na",
+   "status": "partial",
    "webEntry": "packages/web/src/pages/DeviceLoginPage.tsx | DeviceLoginPage, AppLoginPage",
-   "gate": "signed in in browser",
-   "flutterEntry": "",
-   "flutterRefs": [],
-   "justification": "Intentional difference (owner decision Kevin, 2026-10-21): the native app signs in through its own native login flows (auth_view.dart / oauth_broker.dart), so it does not host this browser-hosted device-code and app-login approval pages (/login/device, /login/app).",
-   "impact": "",
-   "size": ""
+   "gate": "Signed in to the account approving an explicitly entered device code.",
+   "flutterEntry": "Settings > Account > Signed-in devices opens the native code review and approval dialog.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/account_signed_in_devices.dart",
+     "needle": "showDeviceLoginApproval("
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/device_login_approval_dialog.dart",
+     "needle": "class DeviceLoginApprovalDialog"
+    }
+   ],
+   "justification": "The native account can review, approve or deny a manually entered device code. The browser still owns the /login/device loopback callback and /login/app approval.",
+   "impact": "CLI login links for a local callback still finish in the browser. Native passkey-only verification also uses the browser.",
+   "size": "M"
   },
   {
    "kind": "ui",
@@ -19739,16 +19771,21 @@
    "kind": "endpoint",
    "id": "POST /auth/device/describe",
    "area": "agents-computers-runtimes",
-   "capability": "POST /auth/device/describe",
+   "capability": "Review the request named by a manually entered device code",
    "background": false,
-   "status": "na",
+   "status": "partial",
    "webEntry": "packages/web/src/components/machine/localComputer/useLocalComputerHost.ts | packages/web/src/pages/DeviceLoginPage.tsx",
-   "gate": "",
-   "flutterEntry": "",
-   "flutterRefs": [],
-   "justification": "2026-11-29. Kevin 2654e77c. The local Raft Computer flow uses the Electron bridge.",
-   "impact": "",
-   "size": ""
+   "gate": "Signed in to the account approving an explicitly entered device code.",
+   "flutterEntry": "device_login_approval.dart describeDeviceLogin through requestForAccount.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/device_login_approval.dart",
+     "needle": "'/auth/device/describe'"
+    }
+   ],
+   "justification": "The endpoint is used from the native manual-code form. A CLI loopback request is reviewed in the browser.",
+   "impact": "CLI login links for a local callback still finish in the browser. Native passkey-only verification also uses the browser.",
+   "size": "M"
   },
   {
    "kind": "endpoint",

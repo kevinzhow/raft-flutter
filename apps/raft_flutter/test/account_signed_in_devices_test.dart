@@ -46,6 +46,8 @@ class _Transport implements HttpClientAdapter {
   final previews = <RequestOptions>[];
   final revokes = <RequestOptions>[];
   final proofSequence = <RequestOptions>[];
+  final approvalCalls = <RequestOptions>[];
+  bool legacyApproval = false;
   var failNextList = false;
   var previewAvailable = true;
   var requireProof = false;
@@ -140,6 +142,40 @@ class _Transport implements HttpClientAdapter {
         proofSequence.add(options);
         secondFactorVerified = true;
         return json({});
+      case ('GET', '/auth/second-factor/status'):
+        return json({'enabled': false});
+      case ('POST', '/auth/device/describe'):
+        approvalCalls.add(options);
+        return json({
+          'userCode': 'ABCD-EFGH',
+          'clientName': 'CLI Client',
+          'requestedAt': '2026-11-30T09:00:00.000Z',
+          'requester': {'ip': null, 'location': 'Osaka'},
+          'approvalTicket': 'fixture-ticket',
+          if (!legacyApproval)
+            'grant': {
+              'kind': 'agent_key',
+              'machineName': 'Workstation',
+              'requestedAgentId': 'not-for-approval',
+              'agents': [
+                {
+                  'id': 'approved-agent',
+                  'name': 'Pilot',
+                  'serverName': 'Studio',
+                },
+              ],
+            },
+        });
+      case ('POST', '/auth/device/approve'):
+        approvalCalls.add(options);
+        final approved = (options.data as Map)['approve'] == true;
+        if (approved && requireProof && !secondFactorVerified) {
+          return json({
+            'code': 'second_factor_step_up_required',
+            'methods': ['totp'],
+          }, 403);
+        }
+        return json({'ok': true, 'action': approved ? 'approved' : 'denied'});
       case ('POST', '/me/sessions/revoke-others'):
         revokes.add(options);
         final revoked = sessions.length - 1;
@@ -222,6 +258,88 @@ void main() {
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'device code approval reviews the grant and preserves the choice through verification',
+    (tester) async {
+      final transport = await mount(
+        tester,
+        size: const Size(1280, 944),
+        interaction: RaftInteraction.pointerMode,
+        requireProof: true,
+      );
+      final entry = find.byKey(const ValueKey('signed-in-devices-approve'));
+      final code = find.byKey(const ValueKey('device-approval-code'));
+      final check = find.byKey(const ValueKey('device-approval-check'));
+      final approve = find.byKey(const ValueKey('device-approval-confirm'));
+      await tap(tester, entry);
+      await tester.enterText(
+        code,
+        'https://fixture.invalid/login/device?user_code=ABCD-EFGH',
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<RaftButton>(check).onPressed, isNull);
+      expect(transport.approvalCalls, isEmpty);
+
+      await tester.enterText(code, ' abcd-efgh ');
+      await tester.pumpAndSettle();
+      await tap(tester, check);
+      final describe = transport.approvalCalls.single;
+      _expectAccountRequest(describe, 'POST', '/auth/device/describe');
+      expect(describe.data, {'userCode': 'ABCD-EFGH'});
+      expect(find.text('Pilot'), findsOneWidget);
+      expect(find.text('Osaka'), findsOneWidget);
+      expect(tester.widget<RaftButton>(approve).onPressed, isNull);
+
+      await tap(tester, find.text('Pilot'));
+      await tap(tester, approve);
+      expect(find.text("Verify it's you"), findsOneWidget);
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('step-up-totp')),
+          matching: find.byType(EditableText),
+        ),
+        '123456',
+      );
+      await tap(tester, find.text('Verify'));
+      expect(transport.approvalCalls, hasLength(3));
+      for (final request in transport.approvalCalls.skip(1)) {
+        _expectAccountRequest(request, 'POST', '/auth/device/approve');
+        expect(request.data, {
+          'userCode': 'ABCD-EFGH',
+          'approve': true,
+          'approvalTicket': 'fixture-ticket',
+          'agentId': 'approved-agent',
+        });
+      }
+      expect(transport.secondFactorVerified, isTrue);
+      expect(find.text('Key approved'), findsOneWidget);
+    },
+  );
+
+  testWidgets('device code can be rejected without giving a session', (
+    tester,
+  ) async {
+    final transport = await mount(
+      tester,
+      size: const Size(856, 944),
+      interaction: RaftInteraction.touchMode,
+    );
+    transport.legacyApproval = true;
+    await tap(tester, find.byKey(const ValueKey('signed-in-devices-approve')));
+    await tester.enterText(
+      find.byKey(const ValueKey('device-approval-code')),
+      'ABCD-EFGH',
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, find.byKey(const ValueKey('device-approval-check')));
+    await tap(tester, find.byKey(const ValueKey('device-approval-deny')));
+    expect(transport.approvalCalls.last.data, {
+      'userCode': 'ABCD-EFGH',
+      'approve': false,
+    });
+    expect(find.text('Device login denied'), findsOneWidget);
+  });
 
   testWidgets('the account list signs out one other device and refreshes', (
     tester,
