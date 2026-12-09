@@ -255,7 +255,78 @@ Widget _host(
   );
 }
 
+Future<void> _loadBrutalFonts() async {
+  for (final (family, file) in const [
+    ('packages/raft_ui/SpaceGrotesk', 'SpaceGrotesk.ttf'),
+    ('packages/raft_ui/SpaceMono', 'SpaceMono.ttf'),
+  ]) {
+    ByteData data;
+    try {
+      data = await rootBundle.load('packages/raft_ui/assets/fonts/$file');
+    } on FlutterError {
+      data = await rootBundle.load('assets/fonts/$file');
+    }
+    await (FontLoader(family)..addFont(Future.value(data))).load();
+  }
+}
+
 void main() {
+  testWidgets('sent message metadata fits the phone header when possible', (
+    tester,
+  ) async {
+    await tester.runAsync(_loadBrutalFonts);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    });
+    for (final (name, time, locale) in [
+      ('Kirby', 'Yesterday 11:59 PM', const Locale('en')),
+      ('柯比', '2025年12月31日 23:59', const Locale('zh')),
+      ('研究分析智能体助手', '23:59', const Locale('zh')),
+    ]) {
+      await tester.pumpWidget(
+        _host(
+          Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: 311,
+              child: RaftAgentContextViewSendStep(
+                call: const AgentContextViewToolUsePart(
+                  toolName: 'Bash',
+                  toolUseId: 'send',
+                  input: {'command': 'raft message send'},
+                ),
+                step: 1,
+                index: 1,
+                sent: const AgentContextViewSentMessage(
+                  content: 'Sent message preview',
+                  createdAt: '2025-12-31T23:59:00Z',
+                ),
+                agentName: name,
+                agentAvatarUrl: null,
+                open: false,
+                onToggle: () {},
+                inputOpen: false,
+                onToggleInput: () {},
+                formatMessageTime: (_) => time,
+              ),
+            ),
+          ),
+          tester: tester,
+          width: 390,
+          height: 844,
+          locale: locale,
+        ),
+      );
+      final sender = tester.renderObject<RenderParagraph>(find.text(name));
+      final timestamp = tester.renderObject<RenderParagraph>(find.text(time));
+      expect((sender.parent! as RenderFlex).size.width, 220);
+      expect(sender.didExceedMaxLines, isFalse, reason: name);
+      expect(timestamp.didExceedMaxLines, isFalse, reason: time);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('loading state shows PanelNotice spinner and skeletons', (
     tester,
   ) async {
@@ -813,20 +884,7 @@ void main() {
   testWidgets(
     'Markdown heading->list spacing is 4dp and inline code wraps cleanly at phone and desktop widths',
     (tester) async {
-      await tester.runAsync(() async {
-        for (final (family, file) in const [
-          ('packages/raft_ui/SpaceGrotesk', 'SpaceGrotesk.ttf'),
-          ('packages/raft_ui/SpaceMono', 'SpaceMono.ttf'),
-        ]) {
-          ByteData data;
-          try {
-            data = await rootBundle.load('packages/raft_ui/assets/fonts/$file');
-          } on FlutterError {
-            data = await rootBundle.load('assets/fonts/$file');
-          }
-          await (FontLoader(family)..addFont(Future.value(data))).load();
-        }
-      });
+      await tester.runAsync(_loadBrutalFonts);
 
       const source =
           '# Environment update\n'
