@@ -52,6 +52,7 @@ class _Transport implements HttpClientAdapter {
   final approvalCalls = <RequestOptions>[];
   String approvalServerName = 'Studio';
   String? approvalRefusal;
+  List<Map<String, String>>? approvalServers;
   final approvalProofs = <RequestOptions>[];
   List<String> approvalMethods = const [];
   String? approvalProofError;
@@ -185,7 +186,13 @@ class _Transport implements HttpClientAdapter {
           'requestedAt': '2026-11-30T09:00:00.000Z',
           'requester': {'ip': null, 'location': 'Osaka'},
           'approvalTicket': 'fixture-ticket',
-          if (!legacyApproval)
+          if (approvalServers case final servers?)
+            'grant': {
+              'kind': 'computer_attach',
+              'machineName': 'Workstation',
+              'servers': servers,
+            }
+          else if (!legacyApproval)
             'grant': {
               'kind': 'agent_key',
               'machineName': 'Workstation',
@@ -391,6 +398,57 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
   }
+
+  testWidgets(
+    'scrolled phone approval reveals a refused server and can retry',
+    (tester) async {
+      final transport = await mount(
+        tester,
+        size: const Size(390, 844),
+        interaction: RaftInteraction.touchMode,
+        locale: const Locale('zh'),
+      );
+      transport
+        ..approvalServers = [
+          for (var i = 1; i <= 5; i++)
+            {'id': 'server-$i', 'name': 'Server $i', 'slug': 'server-$i'},
+        ]
+        ..approvalRefusal = 'grant_selection_not_allowed';
+      await reviewDeviceCode(tester);
+      await tester.pumpAndSettle();
+
+      final lastServer = find.text('Server 5');
+      final scrollable = find
+          .ancestor(of: lastServer, matching: find.byType(Scrollable))
+          .first;
+      await tester.drag(scrollable, const Offset(0, -420));
+      await tester.pumpAndSettle();
+      expect(
+        tester.state<ScrollableState>(scrollable).position.pixels,
+        greaterThan(0),
+      );
+      expect(lastServer.hitTestable(), findsOneWidget);
+      await tester.tap(lastServer);
+      await tester.pumpAndSettle();
+      await tester.tap(approvalConfirm);
+      await tester.pumpAndSettle();
+
+      expect(transport.approvalCalls.last.data['serverId'], 'server-5');
+      expect(transport.grantsIssued, 0);
+      expect(
+        find.text('你不能向这个服务器添加计算机。请选择其他服务器。').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.widget<RaftButton>(approvalConfirm).onPressed, isNull);
+
+      transport.approvalRefusal = null;
+      await tap(tester, find.text('Server 4'));
+      await tap(tester, approvalConfirm);
+      expect(transport.approvalCalls.last.data['serverId'], 'server-4');
+      expect(transport.grantsIssued, 1);
+      expect(find.text('返回你发起此请求的设备或程序。').hitTestable(), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'device code with passkey-only proof can be reviewed and denied without granting access',

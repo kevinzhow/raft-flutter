@@ -64,6 +64,7 @@ enum _Submission { describe, approve, deny, verify }
 class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
   final input = TextEditingController();
   final failure = CauseNotice();
+  final _failureBanner = GlobalKey();
   ManualDeviceLoginRequest? review;
   String? selected;
   _Submission? submitting;
@@ -161,8 +162,10 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
     } catch (error) {
       if (!active) return;
       final reason = SecondFactorFailure.of(error).code;
-      if (reason == 'grant_selection_required' ||
-          reason == 'grant_selection_not_allowed') {
+      final needsChoice =
+          reason == 'grant_selection_required' ||
+          reason == 'grant_selection_not_allowed';
+      if (needsChoice) {
         setState(() => selected = null);
       } else {
         reset(clearCode: false);
@@ -173,6 +176,18 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
             ? 'Device login could not be approved.'
             : 'Device login could not be denied.',
       );
+      if (needsChoice) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final banner = _failureBanner.currentContext;
+          if (!active || banner == null) return;
+          unawaited(
+            Scrollable.ensureVisible(
+              banner,
+              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+            ),
+          );
+        });
+      }
     } finally {
       if (active) setState(() => submitting = null);
     }
@@ -278,7 +293,8 @@ class _DeviceLoginApprovalDialogState extends State<DeviceLoginApprovalDialog> {
           RaftDialogDescription.literal(
             raftFormat(context, 'Signed in as {name}', {'name': name}),
           ),
-        if (done == null && status != null) secondFactorBanner(status),
+        if (done == null && status != null)
+          secondFactorBanner(status, key: _failureBanner),
         if (done == false)
           const RaftDialogDescription(
             'Nothing was given access to your account.',
