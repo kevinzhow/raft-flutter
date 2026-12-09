@@ -155,15 +155,23 @@ Map<String, dynamic>? clearedByReadThrough(
   int? unreadCount,
 }) {
   if (markedUnread || (unreadCount ?? 0) > 0) return null;
-  if (row['kind'] == 'mention_action') return null;
+  if (!readCoversActivityFrontiers(row, maxReadSeq)) return null;
+  return clearActivityUnreadFields(row);
+}
+
+/// Both the server's readable frontier and any newer displayed message must
+/// be covered before a server read can clear this row.
+bool readCoversActivityFrontiers(Map row, BigInt maxReadSeq) {
+  if (row['kind'] == 'mention_action') return false;
   final frontier = row['readState'];
   final latest = frontier is Map && frontier['latestActivity'] is Map
       ? canonicalUint64((frontier['latestActivity'] as Map)['seq'])
       : null;
   final display = canonicalUint64(row['latestActivitySeq']);
-  if (latest == null || display == null) return null;
-  if (latest > maxReadSeq || display > maxReadSeq) return null;
-  return clearActivityUnreadFields(row);
+  return latest != null &&
+      display != null &&
+      latest <= maxReadSeq &&
+      display <= maxReadSeq;
 }
 
 /// Clears a row's unread count and message markers once the caller knows
