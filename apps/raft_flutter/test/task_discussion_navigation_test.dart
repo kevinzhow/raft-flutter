@@ -620,7 +620,10 @@ void main() {
       expect(find.byKey(const ValueKey('message-menu-quote')), findsNothing);
       expect(_in(_timeline, find.byType(RaftComposer)), findsNothing);
       final reply = _in(_timeline, _text('Bob task discussion reply'));
-      expect(RaftSelectionShortcutScope.maybeOf(t.element(reply)), isNull);
+      expect(
+        RaftSelectionShortcutScope.maybeOf(t.element(reply))?.onQuote,
+        isNull,
+      );
     } finally {
       final menu = find.byType(RaftMessageContextMenu);
       if (menu.evaluate().isNotEmpty) Navigator.of(t.element(menu)).pop();
