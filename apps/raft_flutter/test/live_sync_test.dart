@@ -139,6 +139,38 @@ void main() {
       expect(c.shown, containsAllInOrder(['m100', 'm101', 'm102']));
     });
 
+    for (final lounge in [true, false]) {
+      test('room join catches up the open Lounge only ($lounge)', () async {
+        final c = _Case();
+        addTearDown(c.close);
+        if (lounge) {
+          final record = {
+            ...c.w.channels.single.json,
+            'loungeAgentId': 'agent-lounge',
+          };
+          c.client.channelRecord = record;
+          c.w.channels = [RaftChannel(record)];
+        }
+        await c.seed();
+        c.server.add(101);
+        c.client.incoming.add(
+          const RaftEvent('channel:joined', {'channelId': 'another'}),
+        );
+        await c.settle();
+        expect(c.client.wire, isEmpty);
+        c.client.incoming.add(
+          const RaftEvent('channel:joined', {'channelId': 'chat'}),
+        );
+        await c.settle();
+        expect(c.client.wire, lounge ? ['sync 100'] : isEmpty);
+        if (lounge) {
+          expect(c.shown, containsAllInOrder(['m100', 'm101']));
+        } else {
+          expect(c.shown, isNot(contains('m101')));
+        }
+      });
+    }
+
     test('a contiguous live row reads nothing', () async {
       final c = _Case();
       addTearDown(c.close);

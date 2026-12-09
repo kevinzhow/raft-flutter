@@ -422,6 +422,14 @@ class WorkspaceSession
       roomsJoined();
       mutated = true;
     }
+    if (event.payload case {'channelId': final String id}
+        when event.name == 'channel:joined' &&
+            channel?.id == id &&
+            channel?.loungeAgentId != null) {
+      // A message may have landed after the Lounge history was read and
+      // before this socket joined its on-demand room.
+      unawaited(messages.syncVisibleScopes());
+    }
     if (event.name == 'rooms:join_failed') {
       _heartbeats.failed();
       mutated = true;
