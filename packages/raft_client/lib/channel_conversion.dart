@@ -78,6 +78,12 @@ class ChannelConversionSnapshot {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+    'status': status,
+    'command': command,
+    'job': job,
+  };
+
   bool get canCancel =>
       ['pending', 'running', 'failed'].contains(job['status']) &&
       (job['canCancel'] == true ||
@@ -88,15 +94,15 @@ class ChannelConversionSnapshot {
 }
 
 class ConversionObservation {
-  ConversionObservation({
+  const ConversionObservation({
     required this.token,
     required this.kind,
-    required this.baseline,
+    required this.baselineJobId,
+    required this.baselineJobStatus,
     required this.previousCommandId,
   });
   final String token, kind;
-  final ChannelConversionSnapshot baseline;
-  final String? previousCommandId;
+  final String? baselineJobId, baselineJobStatus, previousCommandId;
   bool settles(ChannelConversionSnapshot next) {
     if (next.command['id'] == token) {
       if (next.command['status'] == 'failed') return true;
@@ -105,12 +111,11 @@ class ConversionObservation {
           (next.command['jobId'] == null ||
               next.command['jobId'] == next.job['id']);
     }
-    final sameJob =
-        baseline.job['id'] != null && baseline.job['id'] == next.job['id'];
+    final sameJob = baselineJobId != null && baselineJobId == next.job['id'];
     if (kind == 'cancel' && sameJob && next.job['status'] == 'canceled') {
       return true;
     }
-    if (sameJob && baseline.job['status'] != next.job['status']) return true;
+    if (sameJob && baselineJobStatus != next.job['status']) return true;
     final laterCommand =
         next.command.isNotEmpty && next.command['id'] != previousCommandId;
     return laterCommand &&
@@ -129,7 +134,10 @@ String conversionCommandIdentity() {
 }
 
 /// The durable server fence remains authoritative even if rollout is disabled.
-bool channelConversionBlocksSending(Map<String, dynamic> channel) {
+bool channelConversionBlocksSending(
+  Map<String, dynamic> channel, {
+  ConversionObservation? observation,
+}) {
   try {
     final state = ChannelConversionSnapshot.from(channel);
     final job = state.job;
@@ -140,7 +148,11 @@ bool channelConversionBlocksSending(Map<String, dynamic> channel) {
             _map(job['progress'])['rollbackState'] == 'restored');
     final blocksSending = job['blocksSending'];
     if (state.status != 'pending') {
-      return blocksSending is bool ? blocksSending : active;
+      if (blocksSending is bool ? blocksSending : active) return true;
+      if (observation == null || observation.settles(state)) return false;
+      return !(active &&
+          blocksSending == false &&
+          job['id'] == observation.baselineJobId);
     }
 
     // Retrying or canceling the current non-blocking job preserves writes.

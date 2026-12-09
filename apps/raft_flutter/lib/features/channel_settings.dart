@@ -9,6 +9,7 @@ import 'notification_level_menu.dart';
 import '../data/channel_roster_invalidations.dart';
 import '../data/resource_snapshot_cache.dart' show stableValue;
 import '../data/user_error.dart';
+import '../data/channel_conversion_observations.dart';
 import '../data/workspace_controller.dart';
 import 'channel_announcement_settings.dart';
 import 'channel_conversion_section.dart';
@@ -166,10 +167,25 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   /// Server flags that decide which sections exist. Unknown only on the
   /// first settings visit under this server identity (true cold load).
   bool flagsKnown = false;
+  late bool _conversionInProgress;
+
+  bool _readConversionInProgress() =>
+      channelConversionUnsettled(w.client, w.server?.id, channel);
+
+  void _conversionChanged() {
+    final next = _readConversionInProgress();
+    if (next == _conversionInProgress) return;
+    setState(() => _conversionInProgress = next);
+  }
 
   @override
   void initState() {
     super.initState();
+    if (drawer) {
+      _conversionInProgress = _readConversionInProgress();
+      w.addListener(_conversionChanged);
+      w.channelConversionChanges.addListener(_conversionChanged);
+    }
     // Revisit: this channel's accepted preferences render at once and
     // revalidate quietly. The pin state is also on the workspace sidebar.
     final snapshot = readPageSnapshot(w, snapshotKey);
@@ -230,6 +246,10 @@ class _ChannelSettingsState extends State<ChannelSettings> {
 
   @override
   void dispose() {
+    if (drawer) {
+      w.removeListener(_conversionChanged);
+      w.channelConversionChanges.removeListener(_conversionChanged);
+    }
     ChannelRosterInvalidations.of(w.client).removeListener(rosterInvalidated);
     name.removeListener(draftChanged);
     description.removeListener(draftChanged);

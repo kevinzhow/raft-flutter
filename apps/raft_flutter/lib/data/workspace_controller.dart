@@ -24,6 +24,7 @@ import 'thread_unread_hint.dart';
 import 'workspace_services.dart';
 import 'session_scope.dart';
 import 'channel_revocation.dart';
+import 'channel_conversion_observations.dart';
 import 'channel_repository.dart';
 import 'panel_caches.dart';
 import 'source_channel_files_store.dart';
@@ -571,6 +572,23 @@ class WorkspaceController extends ChangeNotifier
   ValueListenable<int> draftChanges({bool thread = false}) =>
       _editor.draftChanges(thread: thread);
 
+  ValueListenable<int> get channelConversionChanges =>
+      presentationSource?.channelConversionChanges ??
+      services.channelConversionChanges;
+
+  ChannelConversionObservations channelConversionObservations(
+    String channelId,
+  ) =>
+      presentationSource?.channelConversionObservations(channelId) ??
+      ChannelConversionObservations.forChannel(
+        client,
+        server?.id,
+        channelId,
+        onChanged: () {
+          if (!_disposed) services.channelConversionChanges.value++;
+        },
+      );
+
   Object messageHistoryTicket(String id) => _messages.messageHistoryTicket(id);
 
   StreamSubscription<RaftEvent> get subscription => _session.subscription;
@@ -637,7 +655,13 @@ class WorkspaceController extends ChangeNotifier
 
   String? draftScope({bool thread = false}) =>
       _editor.draftScope(thread: thread);
-  bool get conversationPaused => _editor.conversationPaused;
+  bool get conversationPaused => conversationPausedFor(thread: false);
+  bool conversationPausedFor({required bool thread}) =>
+      channelConversionSendingPaused(
+        client,
+        server?.id,
+        thread ? messageDomain.threadSourceChannel : channel,
+      );
   List<UploadDraft> uploads({bool thread = false}) =>
       _editor.uploads(thread: thread);
   bool uploadsReady({bool thread = false}) =>
@@ -1763,7 +1787,7 @@ class _WorkspaceMessageBindings extends _WorkspaceSessionBindings
   @override
   Map<String, String?> get shareHolds => w.shareHolds;
   @override
-  bool get conversationPaused => w.conversationPaused;
+  bool sendPaused(bool thread) => w.conversationPausedFor(thread: thread);
   @override
   void saveDraft(String text, {bool thread = false}) =>
       w.saveDraft(text, thread: thread);

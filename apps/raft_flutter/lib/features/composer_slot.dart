@@ -128,7 +128,7 @@ class _ComposerSlotState extends State<ComposerSlot> {
       w.messageDomain.threadParentMessageId,
       source?.joined,
       source?.archived,
-      w.conversationPaused,
+      w.conversationPausedFor(thread: thread),
       w.sharedBlocked(thread: thread),
       !thread && w.can('viewChannel', resource: channel),
     );

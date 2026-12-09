@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/channel_conversion_observations.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'management_support.dart';
 import 'channel_conversion_strip.dart';
 
-final _observations = Expando<Map<String, ConversionObservation>>();
 const _observationWindow = Duration(seconds: 10);
 
 class ChannelConversionSection extends StatefulWidget {
@@ -69,11 +69,9 @@ class _ConversionSectionState
     return true;
   }
 
-  String get scopeKey =>
-      '${w.client.generation}|${w.client.user?.id}|${w.server?.id}|${w.server?.string('role')}|${widget.channelId}';
-  Map<String, ConversionObservation> get observations =>
-      _observations[w.client] ??= {};
-  ConversionObservation? get pending => observations[scopeKey];
+  ChannelConversionObservations get observations =>
+      w.channelConversionObservations(widget.channelId);
+  ConversionObservation? get pending => observations.pending;
   DateTime? warningDeadline;
   bool get uncertain => warningDeadline != null;
   DateTime get now => WidgetsBinding.instance.samplingClock.now();
@@ -269,9 +267,19 @@ class _ConversionSectionState
       uploads = active
           .where((u) => !canceledUploads.contains(u['uploadId']))
           .toList();
-      final observation = widget.uploadsOnly ? null : pending;
+      final store = observations;
+      final observation = widget.uploadsOnly ? null : store.pending;
       if (observation != null && observation.settles(fresh)) {
-        observations.remove(scopeKey);
+        final acceptedRow = currentChannel!;
+        w.putSharedChannelRow(
+          RaftChannel({...acceptedRow.json, 'conversionState': fresh.toJson()}),
+        );
+        await store.finish(observation);
+        if (!accepts(generation, request) ||
+            sequence != revision ||
+            !same(source)) {
+          return;
+        }
       }
       snapshot = fresh;
       clearWarning();
@@ -282,9 +290,6 @@ class _ConversionSectionState
           accepts(generation, request)) {
         if (e is FormatException ||
             e is RaftApiException && [401, 403, 404].contains(e.status)) {
-          if (!widget.uploadsOnly && e is RaftApiException) {
-            observations.remove(scopeKey);
-          }
           clearData();
           saveSnapshot();
         } else if (!widget.uploadsOnly) {
@@ -367,7 +372,7 @@ class _ConversionSectionState
   }
 
   Future<void> command(String kind) async {
-    final source = authority, key = scopeKey;
+    final source = authority, store = observations;
     if (!same(source) || pending != null) return;
     final jobId = snapshot.job['id'];
     if (kind == 'retry' && snapshot.job['status'] != 'failed') return;
@@ -376,10 +381,25 @@ class _ConversionSectionState
     final observation = ConversionObservation(
       token: conversionCommandIdentity(),
       kind: kind,
-      baseline: snapshot,
+      baselineJobId: jobId as String,
+      baselineJobStatus: snapshot.job['status'] as String,
       previousCommandId: snapshot.command['id'],
     );
-    observations[key] = observation;
+    if (!await store.begin(observation)) {
+      if (same(source)) {
+        setState(() {
+          error = raftText(
+            context,
+            'Failed to convert channel to joint channel',
+          );
+        });
+      }
+      return;
+    }
+    if (!same(source)) {
+      await store.finish(observation);
+      return;
+    }
     revision++;
     poll?.cancel();
     final path = '/channels/conversion-jobs/$jobId/$kind';
@@ -387,26 +407,35 @@ class _ConversionSectionState
       final result = managementMap(
         await w.client.post(path, data: {'commandId': observation.token}),
       );
-      if (!same(source) || observations[key] != observation) return;
+      if (!same(source) || store.pending?.token != observation.token) return;
       final receipt = ChannelConversionSnapshot.from(result);
       if (receipt.status == 'idle') {
         throw const FormatException('Conversion receipt was incomplete.');
       }
       revision++;
-      if (receipt.status != 'pending') observations.remove(key);
+      if (observation.settles(receipt)) {
+        final row = currentChannel!;
+        w.putSharedChannelRow(
+          RaftChannel({...row.json, 'conversionState': receipt.toJson()}),
+        );
+        await store.finish(observation);
+        if (!same(source)) return;
+      }
       snapshot = receipt;
       clearWarning();
     } catch (e) {
-      if (!same(source) || observations[key] != observation) return;
+      if (!same(source) || store.pending?.token != observation.token) return;
       if (e is RaftApiException && e.details['conversionJob'] is Map) {
         snapshot = ChannelConversionSnapshot.from({
           'conversionJob': e.details['conversionJob'],
         });
-        observations.remove(key);
+        await store.finish(observation);
+        if (!same(source)) return;
         error = conversionError(e);
       } else if (e is RaftApiException &&
           [400, 401, 403, 404, 409].contains(e.status)) {
-        observations.remove(key);
+        await store.finish(observation);
+        if (!same(source)) return;
         error = conversionError(e);
         if ([401, 403, 404].contains(e.status)) {
           clearData();

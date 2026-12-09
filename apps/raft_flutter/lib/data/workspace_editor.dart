@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
 import 'cause_notice.dart';
+import 'channel_conversion_observations.dart';
 import 'composer_visit_state.dart';
 import 'draft_attachment_discard.dart';
 import 'shared_draft_attachment.dart';
@@ -76,8 +77,6 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
   String? get _presentationAuthority => presentation.presentationAuthority;
   String? get threadParentMessageId => windows.threadParentMessageId;
   String? get threadChannelId => windows.threadChannelId;
-  int get channelGeneration => windows.windowGeneration(false);
-  int get threadGeneration => windows.windowGeneration(true);
   bool get hasNewer => windows.hasNewer;
   List<RaftChannel> get channels => directory.channels;
   List<RaftChannel> get dms => directory.dms;
@@ -241,8 +240,8 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
       : channel?.id;
 
   @override
-  bool get conversationPaused =>
-      channel != null && channelConversionBlocksSending(channel!.json);
+  bool sendPaused(bool thread) =>
+      channelConversionSendingPaused(client, server?.id, channel);
 
   @override
   List<UploadDraft> uploads({bool thread = false}) =>
@@ -450,7 +449,7 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
     void Function(int window)? onWindowRefreshed,
   }) async {
     if (client.restoredOffline) return false;
-    if (entrypoints.conversationPaused) {
+    if (entrypoints.sendPaused(thread)) {
       presentationWrites.assignError('Channel conversion in progress');
       context.changed();
       return false;
@@ -462,15 +461,15 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
     if (intendedScope == null) return false;
     final scope = intendedScope, intendedChannel = channel?.id;
     final intendedParent = threadParentMessageId, role = server?.string('role');
-    var window = thread ? threadGeneration : channelGeneration;
+    var window = windows.windowGeneration(thread);
     bool current() =>
         !_disposed &&
         scope == entrypoints.draftScope(thread: thread) &&
         intendedChannel == channel?.id &&
         (!thread || intendedParent == threadParentMessageId) &&
-        window == (thread ? threadGeneration : channelGeneration) &&
+        window == windows.windowGeneration(thread) &&
         role == server?.string('role') &&
-        !entrypoints.conversationPaused;
+        !entrypoints.sendPaused(thread);
     final selectedMentions = [
       for (final mention in mentions ?? <Map<String, dynamic>>[])
         Map<String, dynamic>.unmodifiable({
@@ -505,7 +504,7 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
         prepare: () async {
           if (!thread && hasNewer && channel != null) {
             final refreshing = selectChannel(channel!);
-            window = channelGeneration;
+            window = windows.windowGeneration(false);
             await refreshing;
             if (!current()) return null;
             onWindowRefreshed?.call(window);

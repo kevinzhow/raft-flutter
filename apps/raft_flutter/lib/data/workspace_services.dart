@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
 import 'announcement_store.dart';
@@ -108,6 +109,7 @@ class WorkspaceServices {
   final WorkspaceServiceAuthority? source;
   final bool Function() isDisposed;
   final bool ownsEntityDirectory, ownsFollowedThreads;
+  final channelConversionChanges = ValueNotifier(0);
   final String? Function() _panelIdentity;
   final String? Function(String channelId) _channelFilesAuthority;
   late final WorkspaceEntityDirectory entityDirectory;
@@ -231,6 +233,7 @@ class WorkspaceServices {
   // Teardown stays in its existing phases around media and socket cleanup.
   // None of these methods constructs a lazy notifier or disposes source stores.
   void disposeOwnedStores() {
+    channelConversionChanges.dispose();
     liveConnection?.dispose();
     if (ownsEntityDirectory) entityDirectory.dispose();
     if (ownsFollowedThreads) followedThreads.dispose();

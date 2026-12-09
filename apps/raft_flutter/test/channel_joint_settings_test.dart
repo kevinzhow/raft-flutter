@@ -267,6 +267,41 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a pending conversion hides Connect until the receipt settles', (
+    t,
+  ) async {
+    final private = {...jointChannel(), 'type': 'private', 'jointServers': []};
+    final (w, api) = await mount(
+      t,
+      {
+        ...private,
+        'conversionState': {
+          'status': 'pending',
+          'command': {
+            'id': 'start-command',
+            'kind': 'start',
+            'status': 'pending',
+          },
+        },
+      },
+      servers: [
+        RaftRecord({
+          'id': 's4',
+          'name': 'Studio',
+          'slug': 'studio',
+          'role': 'admin',
+        }),
+      ],
+    );
+    final connect = key('channel-settings-other-servers-connect');
+    expect(connect, findsNothing);
+    api.routes['GET /channels/c1'] = (_) => private;
+    await t.runAsync(() => w.refreshChannel('c1'));
+    await t.pumpAndSettle();
+    expect(connect, findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a clean joint drawer closes straight from the scrim', (t) async {
     await mount(t, jointChannel());
     await t.tap(key('channel-overflow-scrim'));

@@ -1623,12 +1623,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       presentationActive &&
       !w.client.restoredOffline &&
       w.client.user != null &&
-      !w.conversationPaused &&
+      !w.conversationPausedFor(thread: widget.thread) &&
       w.channel?.archived != true &&
       w.channel?.json['readOnlyReason'] == null &&
       !externalFreezeActive(externalFreezeChannel, sourceTimeNow()) &&
-      // A read-only task discussion (a historical joint task) takes no
-      // reactions either (Web AuthenticatedThreadPanel `canReactToThread`).
+      // Read-only task discussions also disable reactions.
       taskDiscussionComposer(widget.threadParentSlot) == null &&
       !(isGuest(w) && guestDisallowedChannel(w.channel)) &&
       // Web canReactInChannel: a DM, a thread, or a channel joined (a Guest
@@ -3173,7 +3172,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       onQuote: composerHandle.quoteSelection,
       child: ExternalFreezeBoundary(
         deadline: externalFreezeDeadline(externalFreezeChannel),
-        builder: buildLiveView,
+        builder: (context) => ListenableBuilder(
+          listenable: w.channelConversionChanges,
+          builder: (context, _) => buildLiveView(context),
+        ),
       ),
     );
   }
@@ -3461,7 +3463,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                           onChanged:
                               presentationActive &&
                                   currentComposer() &&
-                                  !w.conversationPaused &&
+                                  !w.conversationPausedFor(thread: thread) &&
                                   w.channel?.archived != true
                               ? (checked) => setState(() {
                                   taskChoiceRevision++;
@@ -3495,13 +3497,14 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                     ),
                 submitTooltip: offline
                     ? workspaceOfflineMessagesReason(context)
-                    : w.conversationPaused
+                    : w.conversationPausedFor(thread: thread)
                     ? raftText(context, 'Channel conversion in progress')
                     : composerSendBlockTitle(
                         context,
                         w.uploads(thread: thread),
                       ),
-                onSendBlocked: offline || w.conversationPaused
+                onSendBlocked:
+                    offline || w.conversationPausedFor(thread: thread)
                     ? null
                     : () => raiseComposerSendBlockNotice(
                         context,
@@ -3523,7 +3526,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                         : w.channel?.archived != true),
                 canSend:
                     !offline &&
-                    !w.conversationPaused &&
+                    !w.conversationPausedFor(thread: thread) &&
                     !w.sharedBlocked(thread: thread) &&
                     w.uploadsReady(thread: thread),
                 loadSuggestions: () => composerDirectory.suggestions,
