@@ -28,6 +28,9 @@ class MarkedUnreadFlags {
   /// The scope's current version and mark, for fencing an in-flight snapshot.
   ({int version, bool marked})? stateFor(String scopeId) => _states[scopeId];
 
+  /// Request-time marks for list rows whose scope IDs arrive in the response.
+  Map<String, ({int version, bool marked})> snapshot() => Map.of(_states);
+
   /// Folds one versioned read-state fact for [scopeId]. Returns whether the
   /// shown flag changed.
   bool accept(String scopeId, int version, bool markedUnread) {

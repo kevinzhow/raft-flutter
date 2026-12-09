@@ -119,6 +119,7 @@ class ConversationReadRepository {
     final identity = SourceReadAllIdentity.capture(client);
     final ledger = _readState();
     final generationAtRequest = ledger.generation;
+    final marksAtRequest = marks.snapshot();
     return (rows) {
       if (_isDisposed() || !identity.current(client)) return;
       final server = identity.serverId!, principal = identity.principalId!;
@@ -132,12 +133,21 @@ class ConversationReadRepository {
             frontier is! Map) {
           continue;
         }
+        final prior = ledger.state(server, principal, id);
         final outcome = ledger.consumeSnapshot(
           frontier,
           serverId: server,
           principalId: principal,
           scopeId: id,
           generationAtRequest: generationAtRequest,
+        );
+        _acceptSnapshotMark(
+          id,
+          frontier,
+          outcome,
+          prior: prior,
+          generationAtRequest: generationAtRequest,
+          markAtRequest: marksAtRequest[id],
         );
         if (outcome != 'accepted') continue;
         final activity = frontier['latestActivity'];
@@ -772,20 +782,14 @@ class ConversationReadRepository {
         scopeId: id,
         generationAtRequest: generationAtRequest,
       );
-      // Like the shared Web adapter, equal versions may upgrade the mark
-      // only when the accepted cursor and the local mark have both held.
-      final upgradesSameVersion =
-          outcome == 'stale' &&
-          prior != null &&
-          (prior['generation'] as int) <= generationAtRequest &&
-          frontier['readStateVersion'] == prior['readStateVersion'] &&
-          frontier['markedUnread'] == true;
-      final markChanged =
-          marks.stateFor(id) == markAtRequest &&
-          (outcome == 'accepted' ||
-              outcome == 'cleared' ||
-              upgradesSameVersion) &&
-          marks.acceptFrontier(id, frontier);
+      final markChanged = _acceptSnapshotMark(
+        id,
+        frontier,
+        outcome,
+        prior: prior,
+        generationAtRequest: generationAtRequest,
+        markAtRequest: markAtRequest,
+      );
       if (outcome == 'accepted') {
         final activity = frontier['latestActivity'];
         final latest = activity is Map
@@ -801,6 +805,29 @@ class ConversationReadRepository {
       if (cursorChanged) persistReadState();
       return cursorChanged || markChanged;
     };
+  }
+
+  bool _acceptSnapshotMark(
+    String id,
+    Map frontier,
+    String outcome, {
+    required Map<String, dynamic>? prior,
+    required int generationAtRequest,
+    required ({int version, bool marked})? markAtRequest,
+  }) {
+    if (marks.stateFor(id) != markAtRequest) return false;
+    // The ledger also calls an equal-version snapshot stale. Only that
+    // accepted cursor can lend its version to a mark upgrade.
+    final upgradesSameVersion =
+        outcome == 'stale' &&
+        prior != null &&
+        (prior['generation'] as int) <= generationAtRequest &&
+        frontier['readStateVersion'] == prior['readStateVersion'] &&
+        frontier['markedUnread'] == true;
+    return (outcome == 'accepted' ||
+            outcome == 'cleared' ||
+            upgradesSameVersion) &&
+        marks.acceptFrontier(id, frontier);
   }
 
   Future<void> refreshUnread() async {
