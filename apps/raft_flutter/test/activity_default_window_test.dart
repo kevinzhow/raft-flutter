@@ -38,8 +38,9 @@ void _remoteDone(
 
 void main() {
   Future<(ActivityWorkspace, SourceActivityUnreadStore, dynamic)> mountOwned(
-    WidgetTester tester,
-  ) async {
+    WidgetTester tester, {
+    void Function(int?)? onUnreadAccepted,
+  }) async {
     final (_, workspace) = (await tester.runAsync(() async {
       final fixture = activityFixture();
       await fixture.$1.login('fixture', 'fixture');
@@ -58,6 +59,7 @@ void main() {
             controller: workspace,
             section: 'activity',
             onMessage: (_, _) async {},
+            onActivityUnreadAccepted: onUnreadAccepted,
             onActivityWindowAccepted:
                 (window, {firstPage = false, local = false}) {
                   if (window != null) {
@@ -76,6 +78,75 @@ void main() {
     await tester.pumpAndSettle();
     return (workspace, store, tester.state(find.byType(ResourceView)));
   }
+
+  testWidgets(
+    'remote Done does not move a first-page row into the retained tail',
+    (tester) async {
+      final (workspace, store, state) = await mountOwned(tester);
+      workspace.inbox[0] = channelRow(0, unread: 1, seq: 10);
+      await state.load();
+      await state.load(append: true);
+      await tester.pumpAndSettle();
+      expect(state.rows, hasLength(60));
+      expect(state.rows.first['channelId'], 'ch0');
+      _remoteDone(workspace, 'ch0', '10');
+      await tester.pumpAndSettle();
+      final rows = (state.rows as List).cast<Map>();
+      expect(rows.map((row) => row['channelId']), [
+        for (var i = 1; i < 60; i++) 'ch$i',
+      ]);
+      expect(store.totalUnreadCount, 2);
+    },
+  );
+
+  testWidgets('remote Done drops a read row kept in the Unread visit', (
+    tester,
+  ) async {
+    final (workspace, store, state) = await mountOwned(tester);
+    final covered = channelRow(3, unread: 2, seq: 30);
+    final other = channelRow(4, unread: 1, seq: 40);
+    workspace.inbox = [covered, other];
+    await state.load();
+    state.filter = 'unread';
+    await state.load();
+    await tester.pumpAndSettle();
+    state.activityUnreadSnapshots.noteRead(['channel:ch3']);
+    workspace.inbox = [other];
+    await state.load(keep: true);
+    await tester.pumpAndSettle();
+    expect(state.activityUnreadSnapshots.current.kept, contains('channel:ch3'));
+    expect(shown('Preview 3'), findsOneWidget);
+
+    _remoteDone(workspace, 'ch3', '30');
+    await tester.pumpAndSettle();
+    expect(store.totalUnreadCount, 1);
+    expect(shown('Preview 3'), findsNothing);
+    await state.load(keep: true);
+    await tester.pumpAndSettle();
+    expect(shown('Preview 3'), findsNothing);
+    expect(shown('Preview 4'), findsOneWidget);
+  });
+
+  testWidgets('stale Activity facets cannot restore the remote Done total', (
+    tester,
+  ) async {
+    final totals = <int?>[];
+    final (workspace, store, state) = await mountOwned(
+      tester,
+      onUnreadAccepted: totals.add,
+    );
+    workspace.inbox = [
+      channelRow(3, unread: 2, seq: 30),
+      channelRow(4, unread: 1, seq: 40),
+    ];
+    await state.load();
+    _remoteDone(workspace, 'ch3', '30');
+    await tester.pumpAndSettle();
+    expect(store.totalUnreadCount, 1);
+    totals.clear();
+    await state.loadActivityFacets(state.authority);
+    expect(totals, [1]);
+  });
 
   testWidgets(
     'remote Done drops one held row and fences a stale inbox answer',
