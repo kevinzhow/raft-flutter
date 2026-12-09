@@ -1039,12 +1039,16 @@ class RaftAgentContextViewSendStep extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(width: RaftSpace.x1_5),
-                                    Text(
-                                      fmtTime(sent!.createdAt),
-                                      style: t.scale(
-                                        RaftTypeScale.monoMeta,
-                                        mono: true,
-                                        color: t.ui.foregroundHint,
+                                    Flexible(
+                                      child: Text(
+                                        fmtTime(sent!.createdAt),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: t.scale(
+                                          RaftTypeScale.monoMeta,
+                                          mono: true,
+                                          color: t.ui.foregroundHint,
+                                        ),
                                       ),
                                     ),
                                   ],
