@@ -159,9 +159,7 @@ Widget? externalFreezeNotice(
   VoidCallback? onViewBilling,
 ) {
   final channel = w.channel;
-  if (channel == null ||
-      channel.archived ||
-      isGuest(w) && guestDisallowedChannel(channel)) {
+  if (channel == null || channelFooterKind(w, now) != ChannelFooterKind.composer) {
     return null;
   }
   final deadline = externalFreezeDeadline(channel.json);
