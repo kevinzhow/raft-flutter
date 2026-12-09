@@ -3,7 +3,6 @@ import 'package:raft_client/raft_client.dart' show RaftChannel;
 
 import '../data/thread_unread_by_parent.dart';
 import '../data/workspace_controller.dart';
-import 'marked_unread_sync.dart';
 
 /// What a sidebar channel row asks about followed-thread unread: the roll-up of
 /// the followed-thread list (Web 1.24 ChannelRow.tsx:63
@@ -17,8 +16,6 @@ class SidebarThreadUnread extends ChangeNotifier {
   SidebarThreadUnread._(this.w) {
     w.followedThreads.addListener(_threadsChanged);
     w.services.disposeWithSession(dispose);
-    // The sidebar paints the marked-unread dot from the same presentation.
-    MarkedUnreadSync.of(w);
     _ensureThreads();
     _byParent = groupThreadUnreadByParent(w.followedThreads.threads);
   }

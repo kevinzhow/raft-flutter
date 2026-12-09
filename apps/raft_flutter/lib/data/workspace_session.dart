@@ -133,7 +133,7 @@ class WorkspaceSession
   void attachSubscription(void Function(RaftEvent) receive) {
     subscription = entries.sessionSource == null
         ? client.events.listen(receive)
-        : const Stream<RaftEvent>.empty().listen((_) {});
+        : subscribeReadStateProjection(this);
   }
 
   WorkspaceEntityScope? entityScope() {
@@ -382,6 +382,7 @@ class WorkspaceSession
     }
     ensureSyncIdentity();
     if (!ownsClient &&
+        !isReadStateEvent(event) &&
         !const {
           'message:new',
           'message:updated',
