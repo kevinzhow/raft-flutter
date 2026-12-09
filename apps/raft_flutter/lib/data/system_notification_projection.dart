@@ -49,7 +49,6 @@ class SystemNotice {
 
 List<SystemNotice> projectSystemNotifications({
   required Map<String, dynamic>? server,
-  required List<Map<String, dynamic>> channels,
   required List<Map<String, dynamic>> machines,
   required List<Map<String, dynamic>> agents,
   required bool machinesReady,
@@ -91,36 +90,6 @@ List<SystemNotice> projectSystemNotifications({
         fingerprint: 'plan-downgrade:${expired ? 'expired' : 'grace'}:0:0:0',
       ),
     );
-  }
-  if (['owner', 'admin'].contains(server['role'])) {
-    for (final channel in channels) {
-      if (channel['type'] != 'joint' || channel['archivedAt'] != null) continue;
-      final raw = channel['jointOverLimitGraceEndsAt'];
-      if (raw is! String || raw.isEmpty) continue;
-      final deadline = DateTime.tryParse(raw);
-      final locked =
-          channel['jointBillingLocked'] == true ||
-          deadline != null && !now.isBefore(deadline);
-      notices.add(
-        SystemNotice(
-          id: 'joint-over-limit:${channel['id']}',
-          parameters: {
-            'locked': locked,
-            'channel': channel['name'],
-            'deadline': raw,
-          },
-          kind: locked ? SystemNoticeKind.error : SystemNoticeKind.warning,
-          title:
-              '#${channel['name']} ${locked ? 'is read-only' : 'will become read-only'}',
-          body: locked
-              ? 'This Joint Channel is read-only because it has more than 2 free servers. It becomes writable again when one server’s admin upgrades or a free server leaves.'
-              : 'This Joint Channel has more than 2 free servers and becomes read-only on $raw. To keep it writable, one server’s admin needs to upgrade, or a free server needs to leave.',
-          destination: SystemNoticeDestination.billing,
-          fingerprint:
-              'joint-over-limit:${channel['id']}:$raw:${locked ? 'locked' : 'grace'}',
-        ),
-      );
-    }
   }
   if (canViewMachines && machinesReady) {
     final problems = machines

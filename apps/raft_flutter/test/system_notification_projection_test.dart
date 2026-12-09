@@ -7,14 +7,12 @@ void main() {
     Map<String, dynamic>? server,
     List<Map<String, dynamic>> machines = const [],
     List<Map<String, dynamic>> agents = const [],
-    List<Map<String, dynamic>> channels = const [],
     bool ready = true,
     bool allowed = true,
     bool mobile = true,
     int feedback = 0,
   }) => projectSystemNotifications(
     server: server ?? {'id': 's', 'role': 'owner'},
-    channels: channels,
     machines: machines,
     agents: agents,
     machinesReady: ready,
@@ -33,14 +31,6 @@ void main() {
           'plan': 'free',
           'planDowngradedAt': '2026-10-06T00:00:00Z',
         },
-        channels: [
-          {
-            'id': 'joint',
-            'type': 'joint',
-            'name': 'design',
-            'jointOverLimitGraceEndsAt': '2026-10-07T00:00:00Z',
-          },
-        ],
         machines: [
           {
             'id': 'old',
@@ -53,23 +43,15 @@ void main() {
       );
       expect(entries.map((e) => e.id), [
         'plan-downgrade',
-        'joint-over-limit:joint',
         'machine-offline',
         'feedback-replies',
       ]);
       expect(entries.first.fingerprint, 'plan-downgrade:grace:0:0:0');
       expect(entries.first.body, contains('5 days'));
-      expect(entries[1].kind, SystemNoticeKind.error);
       expect(entries.last.fingerprint, isNull);
     },
   );
-  test('role, archive, readiness and permission each fail closed', () {
-    final channel = {
-      'id': 'private',
-      'type': 'joint',
-      'name': 'Private',
-      'jointOverLimitGraceEndsAt': '2026-10-09T00:00:00Z',
-    };
+  test('machine notices honor readiness and permission', () {
     final machine = {
       'id': 'computer',
       'name': 'Private computer',
@@ -79,22 +61,12 @@ void main() {
     expect(
       project(
         server: {'id': 's', 'role': 'member'},
-        channels: [channel],
         machines: [machine],
         allowed: false,
       ),
       isEmpty,
     );
-    expect(
-      project(
-        channels: [
-          {...channel, 'archivedAt': '2026-10-01'},
-        ],
-        machines: [machine],
-        ready: false,
-      ),
-      isEmpty,
-    );
+    expect(project(machines: [machine], ready: false), isEmpty);
   });
   test('upgrade outranks offline and version changes resurface attention', () {
     final machines = [

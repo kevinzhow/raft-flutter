@@ -79,7 +79,6 @@ void main() {
               w,
               DateTime.utc(2026, 10, 24),
               onOpenChannelSettings: null,
-              onViewBilling: null,
               onJoin: () async {},
             );
             return footer ?? const SizedBox();
@@ -110,7 +109,6 @@ void main() {
             w,
             DateTime.utc(2026, 10, 24),
             onOpenChannelSettings: null,
-            onViewBilling: null,
             onJoin: () async {},
           );
           return const SizedBox();

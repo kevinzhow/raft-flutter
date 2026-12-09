@@ -54,13 +54,20 @@ Uri webBillingUri({
   required String coordinator,
   required String? slug,
   String? gate,
+  DateTime? freezeAt,
 }) {
   final origin = ContentLinks.originFor(coordinator);
   final path = slug == null || slug.isEmpty ? '/' : '/s/$slug/settings/billing';
   return origin.replace(
     path: path,
     queryParameters: gate != null && WebBillingGate.all.contains(gate)
-        ? {'upgrade': gate, 'upgradeCanceled': '1'}
+        ? {
+            'upgrade': gate,
+            'upgradeCanceled': '1',
+            if (freezeAt != null &&
+                gate == WebBillingGate.externalChannelFrozen)
+              'upgradeFreezeAt': freezeAt.toUtc().toIso8601String(),
+          }
         : null,
     fragment: null,
   );
@@ -79,10 +86,16 @@ Future<bool> openWebBilling({
   required String coordinator,
   required String? slug,
   String? gate,
+  DateTime? freezeAt,
 }) async {
   try {
     return await webBillingLauncher(
-      webBillingUri(coordinator: coordinator, slug: slug, gate: gate),
+      webBillingUri(
+        coordinator: coordinator,
+        slug: slug,
+        gate: gate,
+        freezeAt: freezeAt,
+      ),
     );
   } on Object {
     return false;

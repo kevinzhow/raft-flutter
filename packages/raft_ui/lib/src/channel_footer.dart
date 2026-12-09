@@ -1,7 +1,7 @@
 // Web ChatPanel footer recipes (components/message/ChatPanel.tsx, the
 // `ConversationPanelFooter` chain): the bordered footer frame shared by the
-// archived notice, the read-only banners and the Join CTA, and the joint
-// over-limit grace banner above the composer. The app decides which one shows.
+// archived notice, the read-only banners and the Join CTA, and the external-channel
+// freeze notice above the composer. The app decides which one shows.
 
 import 'package:flutter/material.dart';
 
@@ -37,19 +37,34 @@ EdgeInsets _footerPadding(BuildContext context, BoxDecoration decoration) =>
         .add(decoration.padding)
         .resolve(Directionality.of(context));
 
-/// The joint over-limit grace banner (`px-3 pt-3` host) above the footer.
-class RaftChannelGraceBanner extends StatelessWidget {
-  const RaftChannelGraceBanner({super.key, required this.message});
-  final String message;
+/// The upcoming external-channel freeze, shown above the writable composer.
+class RaftChannelFreezeNotice extends StatelessWidget {
+  const RaftChannelFreezeNotice({
+    super.key,
+    required this.message,
+    required this.linkLabel,
+    required this.onLink,
+  });
+  final String message, linkLabel;
+  final VoidCallback onLink;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    return Container(
-      key: const ValueKey('joint-over-limit-grace-banner'),
-      decoration: _footerDecoration(t),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      child: RaftBanner(textAlign: TextAlign.center, description: message),
+    return ColoredBox(
+      key: const ValueKey('external-freeze-notice-banner'),
+      color: t.colors['layer-canvas'] ?? t.panel,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: RaftBanner(
+          description: message,
+          action: RaftTextLink(
+            label: raftText(context, linkLabel),
+            variant: RaftTextLinkVariant.strong,
+            onPressed: onLink,
+          ),
+        ),
+      ),
     );
   }
 }

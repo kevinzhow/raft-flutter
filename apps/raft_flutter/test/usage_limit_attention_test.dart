@@ -47,7 +47,6 @@ SystemNotificationContext scope(String name, {bool owner = true}) =>
       origin: 'https://public.invalid',
       principal: 'alice',
       server: {'id': 's', 'role': owner ? 'owner' : 'member'},
-      channels: [],
       canViewMachines: true,
       canViewAgents: true,
       mobile: false,

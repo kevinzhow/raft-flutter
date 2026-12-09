@@ -22,7 +22,6 @@ SystemNotificationContext _context() => const SystemNotificationContext(
   origin: 'https://public.invalid',
   principal: 'alice',
   server: {'id': 'srv-1', 'role': 'member'},
-  channels: [],
   canViewMachines: false,
   canViewAgents: false,
   mobile: true,

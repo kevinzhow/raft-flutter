@@ -26,7 +26,6 @@ SystemNotificationContext scope(
   origin: 'https://public.invalid',
   principal: user,
   server: server ? {'id': 's', 'role': allowed ? 'owner' : 'member'} : null,
-  channels: [],
   canViewMachines: allowed,
   canViewAgents: allowed,
   mobile: true,

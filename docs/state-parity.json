@@ -23976,7 +23976,7 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
-      "packages/raft_ui/lib/src/channel_footer.dart#class:RaftChannelGraceBanner": {
+      "packages/raft_ui/lib/src/channel_footer.dart#class:RaftChannelFreezeNotice": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -24000,7 +24000,7 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/channel_footer.dart#method:RaftChannelGraceBanner.build": {
+      "packages/raft_ui/lib/src/channel_footer.dart#method:RaftChannelFreezeNotice.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -52599,6 +52599,44 @@
         "familyRefs": [],
         "owner": "WP-EXT",
         "reason": "Composes existing Raft controls for external-channel actions."
+      },
+      "apps/raft_flutter/lib/features/channel_footer_widgets.dart#function:externalFreezeNotice": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "WP-EXT",
+        "reason": "Composes the upcoming deadline warning using the shared Raft banner and link."
+      },
+      "apps/raft_flutter/lib/features/channel_footer_widgets.dart#class:ExternalFreezeBoundary": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-EXT",
+        "reason": "Refreshes the existing conversation at the deadline without drawing controls."
+      },
+      "apps/raft_flutter/lib/features/channel_footer_widgets.dart#class:_ExternalFreezeBoundaryState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-EXT",
+        "reason": "Refreshes the existing conversation at the deadline without drawing controls."
+      },
+      "apps/raft_flutter/lib/features/channel_footer_widgets.dart#method:ExternalFreezeBoundary.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-EXT",
+        "reason": "Refreshes the existing conversation at the deadline without drawing controls."
+      },
+      "apps/raft_flutter/lib/features/channel_footer_widgets.dart#method:_ExternalFreezeBoundaryState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-EXT",
+        "reason": "Refreshes the existing conversation at the deadline without drawing controls."
+      },
+      "apps/raft_flutter/lib/features/channel_footer_widgets.dart#method:_ExternalFreezeBoundaryState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-EXT",
+        "reason": "Delegates to the existing conversation renderer."
       },
       "apps/raft_flutter/lib/features/channel_footer_widgets.dart#function:_externalFrozenFooter": {
         "role": "entry_composition",

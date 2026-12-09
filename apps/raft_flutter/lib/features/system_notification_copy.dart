@@ -235,30 +235,6 @@ SystemNotificationCopy systemNotificationCopy(
       }),
     );
   }
-  if (notice.id.startsWith('joint-over-limit:')) {
-    if (!_dateSymbolsReady) {
-      unawaited(initializeDateFormatting());
-      _dateSymbolsReady = true;
-    }
-    final raw = '${p['deadline'] ?? ''}';
-    final date = DateTime.tryParse(raw)?.toLocal();
-    final deadline = date == null
-        ? raw
-        : '${DateFormat.yMMMd(locale).format(date)} ${DateFormat.jm(locale).format(date)}';
-    final locked = p['locked'] == true;
-    return SystemNotificationCopy(
-      format(
-        locked ? '#{channel} is read-only' : '#{channel} will become read-only',
-        {'channel': p['channel']},
-      ),
-      format(
-        locked
-            ? "This Joint Channel is read-only because it has more than 2 free servers. It becomes writable again when one server's admin upgrades or a free server leaves."
-            : "This Joint Channel has more than 2 free servers and becomes read-only on {deadline}. To keep it writable, one server's admin needs to upgrade, or a free server needs to leave.",
-        {'deadline': deadline},
-      ),
-    );
-  }
   // Unknown projections retain original copy, never lookup interpolated data.
   return SystemNotificationCopy(notice.title, notice.body);
 }

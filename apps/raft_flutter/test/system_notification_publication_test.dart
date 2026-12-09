@@ -17,7 +17,6 @@ SystemNotificationContext _context({
   origin: 'https://example.invalid',
   principal: 'alice',
   server: server ?? {'id': 'server', 'role': 'owner', 'plan': 'pro'},
-  channels: const [],
   canViewMachines: true,
   canViewAgents: true,
   mobile: false,

@@ -28,7 +28,6 @@ class _ServerReadProbe extends MapBase<String, dynamic> {
 List<SystemNotice> _project(Map<String, dynamic> server, DateTime now) =>
     projectSystemNotifications(
       server: server,
-      channels: const [],
       machines: const [],
       agents: const [],
       machinesReady: true,

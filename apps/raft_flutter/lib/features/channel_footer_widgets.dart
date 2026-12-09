@@ -1,10 +1,13 @@
 // The widget a regular channel conversation shows instead of its composer
 // (Web ChatPanel `ConversationPanelFooter` chain; the state is decided in
 // channel_footer_states.dart, the footer widgets live in raft_ui).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart' show RaftChannel;
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
 import 'agent_lounge.dart' show isLoungeChannel;
 import 'channel_footer_states.dart';
@@ -20,7 +23,6 @@ Widget? channelFooterReplacement(
   WorkspaceController w,
   DateTime now, {
   required VoidCallback? onOpenChannelSettings,
-  required VoidCallback? onViewBilling,
   required Future<void> Function() onJoin,
 }) {
   final channel = w.channel;
@@ -43,11 +45,6 @@ Widget? channelFooterReplacement(
           : onOpenChannelSettings,
     ),
     ChannelFooterKind.externalFrozen => _externalFrozenFooter(context, w),
-    ChannelFooterKind.jointLocked => RaftChannelBannerFooter(
-      message: "This Joint Channel is read-only because it has more than 2 free servers. It becomes writable again when one server's admin upgrades or a free server leaves.",
-      linkLabel: onViewBilling == null ? null : 'View billing',
-      onLink: onViewBilling,
-    ),
     ChannelFooterKind.join => RaftChannelJoinFooter(
       channelName: channel.name,
       onJoin: onJoin,
@@ -74,7 +71,6 @@ Widget? threadFooterReplacement(
   WorkspaceController w,
   DateTime now, {
   required bool selectionActive,
-  required VoidCallback? onViewBilling,
   required Future<void> Function() onJoin,
 }) {
   final parent = w.messageDomain.threadSourceChannel;
@@ -88,13 +84,6 @@ Widget? threadFooterReplacement(
   if (externalFreezeActive(parent.json, now)) {
     return _externalFrozenFooter(context, w);
   }
-  if (jointChannelReadOnly(parent.json, now)) {
-    return RaftChannelBannerFooter(
-      message: "This Joint Channel is read-only because it has more than 2 free servers. It becomes writable again when one server's admin upgrades or a free server leaves.",
-      linkLabel: onViewBilling == null ? null : 'View billing',
-      onLink: onViewBilling,
-    );
-  }
   if (joined) return null;
   if (replies == null) return const RaftChannelReadOnlyComposer();
   // A Guest replies in its own channel's threads like a member; it never
@@ -104,6 +93,91 @@ Widget? threadFooterReplacement(
     channelName: parent.name,
     label: 'Join channel to reply',
     onJoin: onJoin,
+  );
+}
+
+/// Repaints the conversation once at the projected freeze time.
+class ExternalFreezeBoundary extends StatefulWidget {
+  const ExternalFreezeBoundary({
+    super.key,
+    required this.deadline,
+    required this.builder,
+  });
+
+  final DateTime? deadline;
+  final WidgetBuilder builder;
+
+  @override
+  State<ExternalFreezeBoundary> createState() => _ExternalFreezeBoundaryState();
+}
+
+class _ExternalFreezeBoundaryState extends State<ExternalFreezeBoundary> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(ExternalFreezeBoundary oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.deadline != oldWidget.deadline) _schedule();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    final remaining = widget.deadline?.difference(sourceTimeNow());
+    if (remaining != null && remaining > Duration.zero) {
+      _timer = Timer(remaining, () => setState(() {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
+}
+
+/// Web ExternalFreezeNotice, above the still-writable channel composer.
+Widget? externalFreezeNotice(
+  BuildContext context,
+  WorkspaceController w,
+  DateTime now,
+  SourceTimeFormatter time,
+  VoidCallback? onViewBilling,
+) {
+  final channel = w.channel;
+  if (channel == null || channel.archived) return null;
+  final deadline = externalFreezeDeadline(channel.json);
+  if (deadline == null || !deadline.isAfter(now)) return null;
+  final plan = w.server?.string('plan') ?? '';
+  final paid = plan.isNotEmpty && plan != 'free';
+  final label = paid
+      ? 'View billing'
+      : w.server?.string('role') == 'owner'
+      ? 'Upgrade to Pro'
+      : 'Ask owner';
+  return RaftChannelFreezeNotice(
+    message: raftFormat(
+      context,
+      "This server is on the Free plan and shares more than one channel with people outside it. From {deadline}, it can't post in them. To keep posting, upgrade, or leave all but one of those channels.",
+      {'deadline': time.mediumDateTime(deadline, followPreference: false)},
+    ),
+    linkLabel: label,
+    onLink: paid && onViewBilling != null
+        ? onViewBilling
+        : () => openWebBillingOrToast(
+            context,
+            w,
+            gate: WebBillingGate.externalChannelFrozen,
+            freezeAt: deadline,
+          ),
   );
 }
 

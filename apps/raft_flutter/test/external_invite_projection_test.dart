@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/channel_footer_states.dart';
+import 'package:raft_flutter/features/forward_composer_page.dart'
+    show forwardRecentTargets;
 import 'package:raft_flutter/features/external_mentions.dart';
 
 import 'support/joint_channel_fixture.dart' show fixture;
@@ -79,9 +81,23 @@ void main() {
     },
   );
 
+  test(
+    'retired joint limit does not hide an otherwise forwardable channel',
+    () {
+      final channel = RaftChannel({
+        'id': 'c',
+        'type': 'joint',
+        'joined': true,
+        'jointBillingLocked': true,
+        'jointOverLimitGraceEndsAt': '2026-10-01T00:00:00Z',
+      });
+      expect(forwardRecentTargets([channel], []), [channel]);
+    },
+  );
+
   test('external freeze can lock a private channel at its deadline', () {
     final row = {'type': 'private', 'externalFreezeAt': '2026-11-18T00:00:00Z'};
-    expect(jointChannelReadOnly(row, DateTime.utc(2026, 11, 17)), isFalse);
-    expect(jointChannelReadOnly(row, DateTime.utc(2026, 11, 18)), isTrue);
+    expect(externalFreezeActive(row, DateTime.utc(2026, 11, 17)), isFalse);
+    expect(externalFreezeActive(row, DateTime.utc(2026, 11, 18)), isTrue);
   });
 }

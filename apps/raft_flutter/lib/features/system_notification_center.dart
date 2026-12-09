@@ -230,7 +230,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
       origin: w.client.origin,
       principal: w.client.user?.id ?? '',
       server: w.client.user == null ? null : w.server?.json,
-      channels: [for (final c in w.channels) Map.of(c.json)],
       canViewMachines: w.can('viewMachines'),
       canViewAgents: w.can('viewAgents'),
       mobile: widget.mobile,

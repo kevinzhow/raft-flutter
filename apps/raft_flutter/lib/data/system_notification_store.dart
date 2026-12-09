@@ -27,7 +27,6 @@ class SystemNotificationContext {
     required this.origin,
     required this.principal,
     required this.server,
-    required this.channels,
     required this.canViewMachines,
     required this.canViewAgents,
     required this.mobile,
@@ -39,7 +38,6 @@ class SystemNotificationContext {
   final bool managesMachines;
   final String scope, origin, principal;
   final Map<String, dynamic>? server;
-  final List<Map<String, dynamic>> channels;
   final bool canViewMachines, canViewAgents, mobile;
   String? get storageKey => server == null
       ? null
@@ -198,7 +196,6 @@ class SystemNotificationStore extends ChangeNotifier {
             ),
           ...projectSystemNotifications(
             server: c.server,
-            channels: c.channels,
             machines: shared?.machines ?? _machines,
             agents: shared?.agents ?? _agents,
             machinesReady: shared?.ready ?? _machineReady,
