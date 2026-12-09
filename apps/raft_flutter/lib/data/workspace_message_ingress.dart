@@ -4,6 +4,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart';
 
 import 'message_gap_sync.dart';
+import 'received_message_quote.dart';
 import 'task_discussion_read.dart';
 import 'thread_reply_updates.dart';
 import 'workspace_message_windows.dart';
@@ -141,10 +142,10 @@ bool consumeWorkspaceMessageEvent(
       return false;
     }
     presentation.confirmMessageSend(row);
-    final duplicate =
-        row['channelId'] is String &&
-        row['id'] is String &&
-        ledger.contains(row['channelId'], row['id']);
+    final messageId = row['id'];
+    final previous = channelId is String && messageId is String
+        ? ledger.message(channelId, messageId)
+        : null;
     if (event.name == 'message:updated') {
       presentation.storeMessage(row, updateOnly: true);
       if (!ledger.ingestUpdate(row, expectedGeneration: ledger.generation)) {
@@ -190,6 +191,12 @@ bool consumeWorkspaceMessageEvent(
         }
       }
       windows.reveal(liveWindowWrite, id, [row['id']]);
+      if (event.name == 'message:new' &&
+          channelId is String &&
+          channelId == presentation.channel?.id &&
+          messageId is String) {
+        hydrateLiveReceivedQuote(messages, channelId, messageId, previous);
+      }
       presentation.saveMessageWindow(
         id,
         thread: id == presentation.threadChannelId,
@@ -203,7 +210,7 @@ bool consumeWorkspaceMessageEvent(
     }
     // Source messageStore: counts move per event; only a first delivery
     // counts, and an edit never does.
-    if (event.name == 'message:new' && !duplicate) {
+    if (event.name == 'message:new' && previous == null) {
       presentation.receiveMessageUnread(row);
     }
     return true;
