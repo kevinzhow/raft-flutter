@@ -29,7 +29,6 @@ class ConversationPanel extends StatefulWidget {
     this.onMessageTask,
     this.onViewBilling,
     this.onOpenChannelSettings,
-    this.onChatRevealed,
     this.hideHeader = false,
   });
   final WorkspaceController controller;
@@ -37,9 +36,6 @@ class ConversationPanel extends StatefulWidget {
   /// Forwarded to the timeline's history-limit banner link.
   final VoidCallback? onViewBilling;
   final VoidCallback? onOpenChannelSettings;
-
-  /// A covering pane has released this same mounted conversation.
-  final ValueChanged<String>? onChatRevealed;
 
   /// Source workspace ChatPanel hides both its channel header and tab controls.
   /// Its URI-selected task/files body and retained editor still belong to it.
@@ -130,12 +126,7 @@ class _ConversationPanelState extends State<ConversationPanel> {
     final visible = showingChatTab && !covered;
     w.setChatTabPresentation(this, showingChatTab, covered: covered);
     if (!visible) _pendingReveal = null;
-    if (!wasCovered ||
-        !visible ||
-        channelId == null ||
-        widget.onChatRevealed == null) {
-      return;
-    }
+    if (!wasCovered || !visible || channelId == null) return;
 
     final owner = w;
     final visit = scope;
@@ -151,7 +142,7 @@ class _ConversationPanelState extends State<ConversationPanel> {
           owner.navigationRevision == navigation &&
           owner.channel?.id == channelId &&
           !routeCovered()) {
-        widget.onChatRevealed?.call(channelId);
+        owner.catchUpRevealedChat(channelId);
       }
     });
   }
