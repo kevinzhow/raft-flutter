@@ -53497,6 +53497,14 @@
           "banner"
         ]
       },
+      "apps/raft_flutter/lib/features/action_card_form.dart#function:actionCardQuestionUndo": {
+        "owner": "WP-ACTION",
+        "role": "entry_composition",
+        "familyRefs": [
+          "button",
+          "card"
+        ]
+      },
       "apps/raft_flutter/lib/features/action_card_form.dart#method:_ActionCardFormViewState.build": {
         "owner": "WP-ACTION",
         "role": "entry_composition",
@@ -53657,6 +53665,14 @@
           "button",
           "card",
           "banner"
+        ]
+      },
+      "apps/raft_flutter/lib/features/action_card_spec_view.dart#method:_ActionCardSpecViewState._questionCloseControl": {
+        "owner": "WP-ACTION",
+        "role": "entry_composition",
+        "familyRefs": [
+          "button",
+          "card"
         ]
       },
       "apps/raft_flutter/lib/features/action_card_spec_view.dart#method:_ActionCardSpecViewState.build": {

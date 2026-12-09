@@ -254,9 +254,14 @@ Map<String, dynamic> _errorDetails(Map? body, int? status) {
             if (value.containsKey(key)) key: value[key],
         }
       : {};
+  final alreadyExecuted =
+      status == 409 && body?['errorCode'] == 'ALREADY_EXECUTED';
+  final completedCard = body?['metadata'];
   dynamic selected(String key) {
     final value = body![key];
-    if (key == 'errorCode') return value == 'FORM_INVALID' ? value : null;
+    if (key == 'errorCode') {
+      return value == 'FORM_INVALID' || alreadyExecuted ? value : null;
+    }
     if (const {
       'targetServerSlug',
       'invitee',
@@ -418,6 +423,11 @@ Map<String, dynamic> _errorDetails(Map? body, int? status) {
   return Map<String, dynamic>.unmodifiable({
     for (final key in keys)
       if (body?.containsKey(key) == true) key: freeze(selected(key)),
+    if (alreadyExecuted &&
+        completedCard is Map &&
+        completedCard['kind'] == 'action-card' &&
+        completedCard['state'] == 'executed')
+      'metadata': freeze(completedCard),
     if (status == 404 &&
         body?['code'] == 'history_limited' &&
         body?['canonicalTarget'] is Map)

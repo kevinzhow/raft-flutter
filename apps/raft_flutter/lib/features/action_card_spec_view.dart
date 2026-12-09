@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'action_card_form.dart'
+    show actionCardQuestionUndo, questionActionUndoDuration;
 import 'action_card_spec.dart';
 import 'integrations_views.dart' show integrationScopeCopy;
 import 'resource_cards.dart' show resourceRelativeTime;
@@ -33,6 +37,8 @@ class ActionCardSpecView extends StatefulWidget {
     this.inlineQuestionFields = const {},
     this.canOpenFeedbackTicket = false,
     this.completedOnCurrentPlan,
+    this.onCloseQuestion,
+    this.closedByName,
   });
 
   final ActionCardSpec spec;
@@ -46,16 +52,26 @@ class ActionCardSpecView extends StatefulWidget {
   final String? blocked, error;
   final bool busy;
   final bool canOpenFeedbackTicket;
-  final Widget? inlineForm, trailing;
+  final Widget Function(bool allowSubmit)? inlineForm;
+  final Widget? trailing;
   final String? hiddenButton, completedOnCurrentPlan;
   final Set<String> inlineQuestionFields;
+  final Future<void> Function()? onCloseQuestion;
+  final String? closedByName;
 
   @override
   State<ActionCardSpecView> createState() => _ActionCardSpecViewState();
 }
 
-class _ActionCardSpecViewState extends State<ActionCardSpecView> {
+class _ActionCardSpecViewState extends State<ActionCardSpecView>
+    with WidgetsBindingObserver {
   bool? _expanded;
+  ({Timer timer, Future<void> Function() send})? _pendingClose;
+  bool _sendingClose = false;
+  final _closeFocus = FocusNode();
+  final _undoCloseFocus = FocusNode();
+
+  bool get _closeBusy => _pendingClose != null || _sendingClose;
 
   @override
   void didUpdateWidget(covariant ActionCardSpecView oldWidget) {
@@ -64,6 +80,99 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView> {
         widget.completedOnCurrentPlan != oldWidget.completedOnCurrentPlan) {
       _expanded = null;
     }
+    if (widget.metadata['state'] != 'prepared' ||
+        widget.metadata['confirmationVersion'] !=
+            oldWidget.metadata['confirmationVersion']) {
+      _takePendingClose();
+    }
+  }
+
+  void _startClose() {
+    final send = widget.onCloseQuestion;
+    if (send == null || _closeBusy || widget.busy) return;
+    final focusUndo = _closeFocus.hasFocus;
+    WidgetsBinding.instance.addObserver(this);
+    setState(() {
+      _pendingClose = (
+        timer: Timer(questionActionUndoDuration, _flushClose),
+        send: send,
+      );
+    });
+    if (focusUndo) _undoCloseFocus.requestFocus();
+  }
+
+  Future<void> Function()? _takePendingClose() {
+    final pending = _pendingClose;
+    if (pending == null) return null;
+    _pendingClose = null;
+    pending.timer.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    return pending.send;
+  }
+
+  void _undoClose() {
+    if (_takePendingClose() == null) return;
+    setState(() {});
+    _closeFocus.requestFocus();
+  }
+
+  void _flushClose() {
+    final send = _takePendingClose();
+    if (send == null) return;
+    setState(() => _sendingClose = true);
+    unawaited(_sendClose(send));
+  }
+
+  Future<void> _sendClose(Future<void> Function() send) async {
+    try {
+      await send();
+    } finally {
+      if (mounted) setState(() => _sendingClose = false);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _flushClose();
+    }
+  }
+
+  @override
+  void dispose() {
+    final send = _takePendingClose();
+    if (send != null) {
+      // ignore: raft_lints/avoid_unreviewed_idle_work -- Sends the one pending close after the widget tree unlocks.
+      unawaited(Future<void>.microtask(send));
+    }
+    _undoCloseFocus.dispose();
+    _closeFocus.dispose();
+    super.dispose();
+  }
+
+  Widget? _questionCloseControl(BuildContext context) {
+    if (widget.onCloseQuestion == null) return null;
+    if (_pendingClose == null) {
+      final label = raftText(context, 'Close');
+      return RaftButton(
+        key: const ValueKey('action-card-question-close'),
+        glyph: RaftGlyph.x,
+        uiVariant: RaftButtonVariant.ghost,
+        uiSize: RaftButtonSize.iconSm,
+        focusNode: _closeFocus,
+        foreground: RaftTokens.of(context).ui.foregroundMuted,
+        tooltip: label,
+        semanticLabel: label,
+        onPressed: widget.busy || _sendingClose ? null : _startClose,
+      );
+    }
+    return actionCardQuestionUndo(
+      context,
+      label: 'Closed',
+      focusNode: _undoCloseFocus,
+      onUndo: _undoClose,
+    );
   }
 
   @override
@@ -74,6 +183,11 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView> {
         actionCardCopy(context, value, widget.entityName);
     final state = metadata['state'];
     final expired = actionCardExpired(metadata);
+    final question = cardObject(metadata['action'])['type'] == 'question:ask';
+    final closed =
+        question &&
+        (state == 'closed' ||
+            state == 'expired' && metadata['closedBy'] is Map);
     final done = state == 'executed' || widget.completedOnCurrentPlan != null;
     final withdrawn = state == 'withdrawn';
     final known = const {
@@ -84,9 +198,11 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView> {
       'frozen',
       'reconfirm_required',
     }.contains(state);
-    final ended = expired || withdrawn || !known;
+    final ended = closed || expired || withdrawn || !known;
     final status = done
         ? 'Done'
+        : closed
+        ? 'Closed'
         : expired
         ? 'Expired'
         : withdrawn
@@ -121,13 +237,16 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView> {
         .where((text) => text.isNotEmpty && !title.contains(text))
         .firstOrNull;
     final by = cardString(metadata['executedByUserName']);
-    final question = cardObject(metadata['action'])['type'] == 'question:ask';
     final at = DateTime.tryParse(
       '${metadata['expiresAt'] ?? cardObject(metadata['action'])['expiresAt']}',
     );
     final committedAt = DateTime.tryParse('${metadata['executedAt']}');
     final description = done
         ? widget.completedOnCurrentPlan
+        : closed
+        ? raftFormat(context, '{person} closed this question.', {
+            'person': widget.closedByName ?? raftText(context, 'Someone'),
+          })
         : expired && at != null
         ? raftFormat(
             context,
@@ -201,13 +320,14 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView> {
       onToggle: status == null || widget.onPress == null
           ? null
           : () => setState(() => _expanded = !expanded),
+      headerTrailing: _questionCloseControl(context),
       body: content.column([
         if (serverName != null)
           content.notice(
             raftFormat(context, 'Runs on {server}', {'server': serverName}),
           ),
         ...body.sections(context, content),
-        if (!done && !ended) ?widget.inlineForm,
+        if (!done && !ended) ?widget.inlineForm?.call(!_closeBusy),
         if (done && result != null)
           ...ActionCardSpecTree(
             root: result,
@@ -217,7 +337,7 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView> {
             button: (context, node) => _button(context, node, result: true),
           ).sections(context, content),
         ?widget.trailing,
-        if (!done && widget.error != null)
+        if (!done && !_closeBusy && widget.error != null)
           RaftErrorBanner(widget.error ?? '', small: true),
       ]),
     );
@@ -253,7 +373,8 @@ class _ActionCardSpecViewState extends State<ActionCardSpecView> {
         ? null
         : actionCardCopy(context, props['disabledReason'], widget.entityName);
     final disabled =
-        reason != null || (mutates && (widget.busy || state == 'frozen'));
+        reason != null ||
+        (mutates && (widget.busy || _closeBusy || state == 'frozen'));
     return RaftButton(
       key: ValueKey('action-card-button-${node.id}'),
       label: fallback

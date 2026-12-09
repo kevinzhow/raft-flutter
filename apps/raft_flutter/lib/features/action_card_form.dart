@@ -196,6 +196,41 @@ class ActionCardForm {
       cardString(cardObject(cardObject(value)['text'])['en']) != null;
 }
 
+const questionActionUndoDuration = Duration(milliseconds: 1500);
+
+Widget actionCardQuestionUndo(
+  BuildContext context, {
+  required String label,
+  required VoidCallback onUndo,
+  FocusNode? focusNode,
+}) {
+  final tokens = RaftTokens.of(context);
+  final style = tokens.scale(
+    RaftTypeScale.callout,
+    color: tokens.ui.foregroundMuted,
+  );
+  return Wrap(
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Semantics(
+        liveRegion: true,
+        child: RaftCssText(raftText(context, label), style: style),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x1),
+        child: ExcludeSemantics(child: RaftCssText('·', style: style)),
+      ),
+      RaftButton(
+        label: 'Undo',
+        uiVariant: RaftButtonVariant.ghost,
+        uiSize: RaftButtonSize.sm,
+        focusNode: focusNode,
+        onPressed: onUndo,
+      ),
+    ],
+  );
+}
+
 class ActionCardFormView extends StatefulWidget {
   const ActionCardFormView({
     super.key,
@@ -353,7 +388,7 @@ class _ActionCardFormViewState extends State<ActionCardFormView>
     };
     if (widget.question) {
       setState(() => _pending = values);
-      _undo = Timer(const Duration(milliseconds: 1500), _flush);
+      _undo = Timer(questionActionUndoDuration, _flush);
     } else {
       unawaited(_send(values));
     }
@@ -459,11 +494,6 @@ class _ActionCardFormViewState extends State<ActionCardFormView>
         _form.spec['submitLabel'];
     final interactive = widget.enabled && !_busy && !_succeeded;
     final pending = _pending != null;
-    final tokens = RaftTokens.of(context);
-    final submittedStyle = tokens.scale(
-      RaftTypeScale.callout,
-      color: tokens.ui.foregroundMuted,
-    );
     final controls = Wrap(
       alignment: widget.inline && pending
           ? WrapAlignment.start
@@ -473,29 +503,10 @@ class _ActionCardFormViewState extends State<ActionCardFormView>
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (pending)
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Semantics(
-                liveRegion: true,
-                child: RaftCssText(
-                  raftText(context, 'Submitted'),
-                  style: submittedStyle,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x1),
-                child: ExcludeSemantics(
-                  child: RaftCssText('·', style: submittedStyle),
-                ),
-              ),
-              RaftButton(
-                label: 'Undo',
-                uiVariant: RaftButtonVariant.ghost,
-                uiSize: RaftButtonSize.sm,
-                onPressed: _cancelPending,
-              ),
-            ],
+          actionCardQuestionUndo(
+            context,
+            label: 'Submitted',
+            onUndo: _cancelPending,
           )
         else ...[
           if (!widget.inline)

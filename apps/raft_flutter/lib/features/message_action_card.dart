@@ -1111,6 +1111,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
   Widget _formView(
     ActionCardForm cardForm, {
     bool inline = false,
+    bool allowSubmit = true,
     Object? buttonLabel,
     Key? key,
   }) {
@@ -1121,6 +1122,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
     final version = before['confirmationVersion'];
     final question = type == 'question:ask';
     final enabled =
+        allowSubmit &&
         !widget.exportMode &&
         blocked == null &&
         before['state'] == 'prepared' &&
@@ -1174,6 +1176,109 @@ class _MessageActionCardState extends State<MessageActionCard> {
         if (keepDraft) drafts.remove(draftKey);
       },
     );
+  }
+
+  Future<void> Function()? _questionCloseAction(CardJson snapshot) {
+    if (widget.exportMode ||
+        snapshot['answererCanClose'] != true ||
+        cardObject(snapshot['action'])['type'] != 'question:ask' ||
+        snapshot['state'] != 'prepared' ||
+        actionCardExpired(snapshot) ||
+        blocked != null) {
+      return null;
+    }
+    final workspace = w;
+    final message = widget.message;
+    final host = carrier;
+    final serverId = workspace.server?.id;
+    if (host == null || serverId == null) return null;
+    final scope = channelSearchPageAuthority(workspace);
+    final version = snapshot['confirmationVersion'];
+    bool inScope() =>
+        !workspace.services.isDisposed() &&
+        channelSearchPageAuthority(workspace) == scope;
+    return () async {
+      if (!inScope()) return;
+      // A committed close survives navigation away from the card. Recheck
+      // the originating conversation, not the newly selected conversation.
+      final selected = workspace.channel;
+      final channel =
+          workspace.channelById(host.id) ??
+          (selected?.id == host.id ? selected : null);
+      final role = workspace.server?.string('role');
+      if (channel == null ||
+          channel.archived ||
+          !channel.joined &&
+              (role == 'guest' ||
+                  channel.type != 'dm' && role != 'owner' && role != 'admin')) {
+        return;
+      }
+      final stored = workspace.messageDomain.ledger
+          .messages(message.channelId)
+          .where((row) => row['id'] == message.id)
+          .firstOrNull;
+      final visible = mounted && widget.message.id == message.id;
+      final latest = visible
+          ? metadata
+          : stored == null
+          ? snapshot
+          : cardObject(stored['actionMetadata']);
+      if (latest['state'] != 'prepared' ||
+          latest['confirmationVersion'] != version ||
+          latest['answererCanClose'] != true ||
+          actionCardReadOnlyInServer(latest, serverId) ||
+          actionCardExpired(latest)) {
+        return;
+      }
+      if (visible) setState(errorNotice.clear);
+      Object? result;
+      try {
+        result = await workspace.client.postForServer(
+          serverId,
+          '/actions/${message.id}/close',
+        );
+      } catch (failure) {
+        if (failure is RaftApiException &&
+            failure.status == 409 &&
+            failure.details['errorCode'] == 'ALREADY_EXECUTED' &&
+            failure.details['metadata'] is Map) {
+          result = {
+            'messageId': message.id,
+            'metadata': failure.details['metadata'],
+          };
+        } else if (mounted && widget.message.id == message.id && inScope()) {
+          setState(
+            () => raiseError(
+              userErrorText(
+                failure,
+                fallback: 'Failed to execute action',
+                where: 'close question card',
+              ),
+              workspaceAuthority(workspace),
+            ),
+          );
+        }
+      }
+      if (result != null && inScope()) {
+        _acceptActionResponse(
+          workspace,
+          message,
+          workspaceAuthority(workspace),
+          result,
+        );
+      }
+    };
+  }
+
+  String? _closedQuestionBy(CardJson snapshot) {
+    final closedBy = cardObject(snapshot['closedBy']);
+    final userId = cardString(closedBy['userId']);
+    final member = userId == null
+        ? null
+        : w.services.entityDirectory.member(userId);
+    return cardString(member?['displayName']) ??
+        cardString(member?['name']) ??
+        cardString(closedBy['handle']);
   }
 
   ({ActionCardElement button, ActionCardForm form})? _inlineQuestion(
@@ -1838,12 +1943,13 @@ class _MessageActionCardState extends State<MessageActionCard> {
   Widget build(BuildContext context) {
     final card = spec;
     if (card != null) {
+      final cardMetadata = metadata;
       final question = _inlineQuestion(card);
       final plan = w.server?.string('plan');
       return ActionCardSpecView(
         key: ValueKey('action-card-spec-${widget.message.id}'),
         spec: card,
-        metadata: metadata,
+        metadata: cardMetadata,
         entityName: _entityName,
         hasEntity: _hasCardEntity,
         formatTimestamp: _timeFormatter(context).messageTime,
@@ -1863,15 +1969,18 @@ class _MessageActionCardState extends State<MessageActionCard> {
         canOpenFeedbackTicket: _feedbackTicketLocation != null,
         inlineForm: question == null
             ? null
-            : _formView(
+            : (allowSubmit) => _formView(
                 question.form,
                 key: ValueKey((
                   question.form.id,
                   metadata['confirmationVersion'],
                 )),
                 inline: true,
+                allowSubmit: allowSubmit,
                 buttonLabel: question.button.props['label'],
               ),
+        onCloseQuestion: _questionCloseAction(cardMetadata),
+        closedByName: _closedQuestionBy(cardMetadata),
         busy: busy,
         error: error,
         trailing: _specTrailing(context),
