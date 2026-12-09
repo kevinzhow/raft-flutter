@@ -2031,15 +2031,15 @@
     },
     {
      "file": "packages/raft_ui/lib/src/composer_quote_fields.dart",
-     "needle": "void insertReplyBetweenQuotes"
+     "needle": "bool handleQuoteKey"
     },
     {
      "file": "apps/raft_flutter/lib/data/workspace_sends.dart",
      "needle": "raftMergeFailedQuoteDraft"
     }
    ],
-   "justification": "Channel quotes support insertion at the caret, whole-message actions, draft restoration, reply slots and retries through the normal message submission path.",
-   "impact": "Composer quote jumps, other composer hosts and some quote keyboard interactions need separate alignment.",
+   "justification": "Channel quotes support insertion at the caret, whole-message actions, draft restoration, reply slots and retries through the normal message submission path. Backspace arms and removes a quote or collapses an empty reply slot. Arrow keys move between text fields and open an intro above the first quote.",
+   "impact": "Composer quote jumps and other composer hosts need separate alignment.",
    "size": "M"
   },
   {

@@ -178,6 +178,44 @@ final class RaftQuoteDraft {
     );
   }
 
+  /// Open an empty intro when the draft begins with a quote.
+  RaftQuoteDraft insertIntro() => parts.first is RaftQuoteReference
+      ? RaftQuoteDraft._([const RaftQuoteText(''), ...parts])
+      : this;
+
+  int? adjacentTextPart(int partIndex, {required bool forward}) {
+    final step = forward ? 1 : -1;
+    for (
+      var index = partIndex + step;
+      index >= 0 && index < parts.length;
+      index += step
+    ) {
+      if (parts[index] is RaftQuoteText) return index;
+    }
+    return null;
+  }
+
+  /// Collapse an empty field while keeping its surrounding quotes. Prefer the
+  /// previous text field's end, then the next field's start.
+  ({RaftQuoteDraft draft, int partIndex, int offset}) collapseEmptyText(
+    int partIndex,
+  ) {
+    final part = parts[partIndex];
+    if (partIndex == parts.length - 1 ||
+        part is! RaftQuoteText ||
+        part.text.isNotEmpty) {
+      throw ArgumentError.value(partIndex, 'partIndex', 'Must be an empty gap');
+    }
+    final previous = adjacentTextPart(partIndex, forward: false);
+    return (
+      draft: RaftQuoteDraft._(parts.toList()..removeAt(partIndex)),
+      partIndex: previous ?? adjacentTextPart(partIndex, forward: true)! - 1,
+      offset: previous == null
+          ? 0
+          : (parts[previous] as RaftQuoteText).text.length,
+    );
+  }
+
   /// Remove a quote and join neighboring text parts. The caret returns to
   /// their seam or another surviving text part.
   ({RaftQuoteDraft draft, int partIndex, int offset}) removeQuote(

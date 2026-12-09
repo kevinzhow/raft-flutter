@@ -7,6 +7,7 @@ import 'design_primitives.dart'
     show RaftInteractionState, RaftInteractive, RaftLayoutMetrics, RaftMetrics;
 import 'icons.dart';
 import 'interaction.dart';
+import 'kbd.dart';
 import 'localization.dart';
 import 'panel_layout.dart' show RaftCssText;
 import 'raft/button.dart';
@@ -26,6 +27,7 @@ class RaftComposerQuoteChip extends StatelessWidget {
     this.author,
     this.avatar,
     this.partial = false,
+    this.armedForRemoval = false,
     this.onRemove,
     this.onFocusBelow,
     this.onOpen,
@@ -34,7 +36,7 @@ class RaftComposerQuoteChip extends StatelessWidget {
   final String excerpt;
   final String? author;
   final Widget? avatar;
-  final bool partial;
+  final bool partial, armedForRemoval;
   final VoidCallback? onRemove, onFocusBelow, onOpen;
 
   // Web 1.45 quoteChipModel.ts, QuoteChipContent and ComposerQuoteBlocks.
@@ -82,7 +84,9 @@ class RaftComposerQuoteChip extends StatelessWidget {
         physicalHeight: actionSize,
         visualWidth: actionSize,
         padding: EdgeInsets.zero,
-        foreground: t.ui.foregroundHint,
+        foreground: armedForRemoval && glyph == RaftGlyph.x
+            ? t.ui.dangerStrong
+            : t.ui.foregroundHint,
         focusOnPointer: false,
         focusRing: true,
         expandTouchTarget: false,
@@ -98,7 +102,7 @@ class RaftComposerQuoteChip extends StatelessWidget {
           : button;
     }
 
-    return TextFieldTapRegion(
+    final chip = TextFieldTapRegion(
       child: LayoutBuilder(
         builder: (context, constraints) {
           final maxWidth = math.min(
@@ -124,8 +128,14 @@ class RaftComposerQuoteChip extends StatelessWidget {
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: state.hovered ? t.ui['fill-strong'] : t.ui.fillMuted,
-                border: state.focusVisible
+                color: armedForRemoval
+                    ? t.ui['danger-soft']
+                    : state.hovered
+                    ? t.ui['fill-strong']
+                    : t.ui.fillMuted,
+                border: armedForRemoval
+                    ? Border.all(color: t.ui.dangerStrong)
+                    : state.focusVisible
                     ? Border.all(color: t.ink, width: RaftSpace.half)
                     : null,
                 borderRadius: t.corner(
@@ -217,6 +227,38 @@ class RaftComposerQuoteChip extends StatelessWidget {
           );
         },
       ),
+    );
+    if (!armedForRemoval) return chip;
+
+    const warning = 'Press {key} again to remove';
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: RaftSpace.x2,
+      runSpacing: RaftSpace.x1,
+      children: [
+        chip,
+        Semantics(
+          container: true,
+          liveRegion: true,
+          excludeSemantics: true,
+          label: raftFormat(context, warning, {'key': 'Backspace'}),
+          child: Text.rich(
+            TextSpan(
+              children: raftRichText(
+                context,
+                'Press {key} again to remove',
+                {'key': (_) => const WidgetSpan(child: RaftKbd('Backspace'))},
+                values: {'key': '<key>Backspace</key>'},
+              ),
+            ),
+            style: t.scale(
+              RaftTypeScale.caption,
+              weight: FontWeight.w500,
+              color: t.ui.dangerStrong,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

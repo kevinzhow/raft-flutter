@@ -2507,6 +2507,7 @@ class _RaftComposerState extends State<RaftComposer> {
   final focusVisibility = RaftFocusVisible.shared;
   final quoteFields = <int, _RaftComposerQuoteField>{};
   RaftQuoteDraft? quoteDraft;
+  RaftQuoteReference? armedQuote;
   int activeQuoteIndex = 0;
 
   _RaftComposerQuoteField? get activeQuoteField =>
@@ -2918,6 +2919,7 @@ class _RaftComposerState extends State<RaftComposer> {
     if (event.logicalKey == LogicalKeyboardKey.escape && composing) {
       return KeyEventResult.skipRemainingHandlers;
     }
+    if (handleQuoteKey(event)) return KeyEventResult.handled;
     if (undoMention(event)) return KeyEventResult.handled;
     final suggested = suggestionKey(node, event);
     if (suggested == KeyEventResult.handled) return suggested;

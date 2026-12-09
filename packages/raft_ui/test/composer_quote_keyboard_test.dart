@@ -1,0 +1,184 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+const _firstQuote = '> First quote\n> msg=00000001';
+const _secondQuote = '> Second quote\n> msg=00000002';
+const _warning = 'Press Backspace again to remove';
+final _quotes = find.byType(RaftComposerQuoteChip);
+final _fields = find.byType(EditableText);
+
+Future<void> _mount(
+  WidgetTester tester,
+  String draft,
+  Size size,
+  TargetPlatform platform,
+) async {
+  await tester.binding.setSurfaceSize(size);
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: raftTheme().copyWith(platform: platform),
+      home: Scaffold(
+        body: Column(
+          children: [
+            const Spacer(),
+            RaftComposer(
+              initialDraft: draft,
+              structuredQuotes: true,
+              onSend: (_) async => true,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+EditableText _field(WidgetTester tester, Finder finder) =>
+    tester.widget<EditableText>(finder);
+
+Future<void> _setCaret(WidgetTester tester, Finder finder, int offset) async {
+  await tester.showKeyboard(finder);
+  final editor = _field(tester, finder).controller;
+  editor.selection = TextSelection.collapsed(offset: offset);
+  await tester.pump();
+}
+
+Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pumpAndSettle();
+}
+
+void _hasCaret(WidgetTester tester, Finder finder, int offset) {
+  final editor = _field(tester, finder);
+  expect(editor.focusNode.hasFocus, isTrue);
+  expect(editor.controller.selection, TextSelection.collapsed(offset: offset));
+}
+
+void main() {
+  for (final (size, platform) in const [
+    (Size(390, 844), TargetPlatform.linux),
+    (Size(856, 944), TargetPlatform.android),
+    (Size(944, 856), TargetPlatform.android),
+  ]) {
+    group('${size.width.toInt()}×${size.height.toInt()} $platform', () {
+      testWidgets('Backspace arms, then removes the preceding quote', (
+        tester,
+      ) async {
+        await _mount(tester, 'Intro\n\n$_firstQuote\n\nReply', size, platform);
+        await _setCaret(tester, _fields.last, 0);
+        expect(_quotes, findsOneWidget);
+        await _press(tester, LogicalKeyboardKey.backspace);
+        expect(_quotes, findsOneWidget);
+        expect(find.bySemanticsLabel(_warning), findsOneWidget);
+        await _press(tester, LogicalKeyboardKey.backspace);
+        expect(_quotes, findsNothing);
+        expect(_fields, findsOneWidget);
+        expect(_field(tester, _fields).controller.text, 'Intro\nReply');
+        _hasCaret(tester, _fields, 5);
+      });
+
+      testWidgets('arrows open an intro and navigate between text fields', (
+        tester,
+      ) async {
+        await _mount(tester, '$_firstQuote\n\nReply', size, platform);
+        await _setCaret(tester, _fields, 0);
+        await _press(tester, LogicalKeyboardKey.arrowUp);
+        expect(_fields, findsNWidgets(2));
+        _hasCaret(tester, _fields.first, 0);
+        tester.testTextInput.enterText('Intro');
+        await tester.pump();
+        await _press(tester, LogicalKeyboardKey.arrowDown);
+        _hasCaret(tester, _fields.last, 0);
+        await _press(tester, LogicalKeyboardKey.arrowUp);
+        _hasCaret(tester, _fields.first, 5);
+        expect(_quotes, findsOneWidget);
+      });
+    });
+  }
+
+  testWidgets('Backspace collapses an empty interleaved field only', (
+    tester,
+  ) async {
+    await _mount(
+      tester,
+      'Intro\n\n$_firstQuote\n\n$_secondQuote\n\nReply',
+      const Size(390, 844),
+      TargetPlatform.linux,
+    );
+    await tester.tap(find.bySemanticsLabel('Insert reply below'));
+    await tester.pumpAndSettle();
+    expect(_fields, findsNWidgets(3));
+    _hasCaret(tester, _fields.at(1), 0);
+    await _press(tester, LogicalKeyboardKey.backspace);
+    expect(_fields, findsNWidgets(2));
+    expect(_quotes, findsNWidgets(2));
+    expect(find.bySemanticsLabel(_warning), findsNothing);
+    _hasCaret(tester, _fields.first, 5);
+  });
+
+  testWidgets('arrow focus scrolls past ten stacked quotes', (tester) async {
+    final draft = [
+      'Intro',
+      for (var i = 0; i < 10; i++) '> Quote $i\n> msg=0000000$i',
+      'Reply',
+    ].join('\n\n');
+    await _mount(tester, draft, const Size(390, 844), TargetPlatform.linux);
+    await _setCaret(tester, _fields.first, 5);
+    expect(_fields.last.hitTestable(), findsNothing);
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    _hasCaret(tester, _fields.last, 0);
+    expect(_fields.last.hitTestable(), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    _hasCaret(tester, _fields.first, 5);
+    expect(_fields.first.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('held, modified, ranged and composing keys keep normal editing', (
+    tester,
+  ) async {
+    await _mount(
+      tester,
+      '$_firstQuote\n\nReply',
+      const Size(390, 844),
+      TargetPlatform.linux,
+    );
+    await _setCaret(tester, _fields, 0);
+    final editor = _field(tester, _fields).controller;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await _press(tester, LogicalKeyboardKey.backspace);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    expect(find.bySemanticsLabel(_warning), findsNothing);
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'あReply',
+        selection: TextSelection.collapsed(offset: 0),
+        composing: TextRange(start: 0, end: 1),
+      ),
+    );
+    await tester.pump();
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    expect(_fields, findsOneWidget);
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'Reply',
+        selection: TextSelection(baseOffset: 0, extentOffset: 1),
+      ),
+    );
+    await tester.pump();
+    await _press(tester, LogicalKeyboardKey.backspace);
+    expect(editor.text, 'eply');
+    expect(find.bySemanticsLabel(_warning), findsNothing);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.backspace);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.backspace);
+    await tester.pumpAndSettle();
+    expect(_quotes, findsOneWidget);
+    expect(find.bySemanticsLabel(_warning), findsOneWidget);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.backspace);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(find.bySemanticsLabel(_warning), findsNothing);
+    _hasCaret(tester, _fields, 1);
+  });
+}
