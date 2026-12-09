@@ -119,6 +119,9 @@ void main() {
   for (final initialStatus in [
     'open',
     'partial',
+    'private passage',
+    'joint passage',
+    'joint revoked',
     'loaded',
     'missing',
     'denied',
@@ -128,7 +131,12 @@ void main() {
     'stale server',
     'wide thread',
   ]) {
-    final partial = initialStatus == 'partial';
+    final type = switch (initialStatus) {
+      'private passage' => 'private',
+      'joint passage' || 'joint revoked' => 'joint',
+      _ => 'channel',
+    };
+    final partial = initialStatus == 'partial' || type != 'channel';
     final available =
         partial || initialStatus == 'open' || initialStatus == 'wide thread';
 
@@ -136,11 +144,22 @@ void main() {
       switch (initialStatus) {
         'open' => 'verified channel quote opens its original message',
         'partial' => 'verified channel excerpt opens its original message',
+        'private passage' =>
+          'verified private channel passage opens its original',
+        'joint passage' =>
+          'verified joint channel passage opens its local original',
+        'joint revoked' =>
+          'revoking the joint channel drops the current quote proof',
         'wide thread' => 'channel quote preserves the mounted wide thread',
         _ => 'mounted quote handles $initialStatus source',
       },
       (t) async {
         final (w, api) = await pageFixture(t);
+        if (type != 'channel') {
+          final channel = RaftChannel({...w.channels.first.json, 'type': type});
+          w.channels = [channel];
+          w.channel = channel;
+        }
         const quoted = '0b0b0b0b-0000-4000-8000-000000000002';
         const carrier = 'aaaaaaaa-0000-4000-8000-000000000003';
         const excerpt = 'Release gates are green';
@@ -201,11 +220,12 @@ void main() {
             'messages': [
               {...row(quoted, 'c1', 2), 'content': originalBody},
             ],
-            'canonicalTarget': {
-              'kind': status == 'thread' ? 'thread' : 'channel',
-              'channelId': status == 'foreign' ? 'c2' : 'c1',
-              'messageId': quoted,
-            },
+            if (type != 'joint')
+              'canonicalTarget': {
+                'kind': status == 'thread' ? 'thread' : 'channel',
+                'channelId': status == 'foreign' ? 'c2' : 'c1',
+                'messageId': quoted,
+              },
           };
         };
 
@@ -243,6 +263,17 @@ void main() {
             'Quote from Bob: $chipExcerpt. Go to the quoted message',
           );
           expect(action.hitTestable(), findsOneWidget);
+          if (status == 'joint revoked') {
+            api.routes['GET /channels/c1'] = (_) => (403, {'error': 'Denied'});
+            await t.runAsync(() => w.refreshChannel('c1'));
+            await t.pumpAndSettle();
+            expect(action, findsNothing);
+            expect(
+              api.calls.where((r) => r.path == '/messages/context/$quoted'),
+              isEmpty,
+            );
+            return;
+          }
           final before = w.location;
           Future<void> jump(int count) async {
             await t.tap(action.hitTestable());

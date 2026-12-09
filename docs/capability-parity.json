@@ -2054,7 +2054,7 @@
    "background": false,
    "status": "partial",
    "webEntry": "packages/web/src/components/message/QuoteReplyPreview.tsx",
-   "gate": "Joined channel with a quote verified by its fresh tail response",
+   "gate": "Joined public, private or joint channel with a quote verified by its fresh tail response",
    "flutterEntry": "received_quote_prose.dart renders a chip and received_message_quote.dart reveals the original with its canonical ID",
    "flutterRefs": [
     {
@@ -2066,7 +2066,7 @@
      "needle": "Future<ReceivedQuoteJump> jumpToReceivedQuote"
     }
    ],
-   "justification": "The current channel window renders whole-message and passage quotes verified by the server. Passage chips start with an ellipsis. Both reveal the original message and handle unavailable targets in the same channel.",
+   "justification": "The current channel window renders whole-message and passage quotes verified by the server. Passage chips start with an ellipsis. Both reveal the original message in the current viewer’s channel, including the local projection of a joint channel. Unavailable targets stay in place.",
    "impact": "Inline passage highlighting, DM, thread and task hosts, older and live arrivals, hydration, and trace IDs need separate alignment. Avatars require a source message already known to the window.",
    "size": "M"
   },
