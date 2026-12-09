@@ -2715,50 +2715,22 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// Web ChatPanel footer chain (channel_footer_states.dart): the replacement
-  /// for the composer (null = show the composer) and the joint over-limit grace
-  /// banner above it.
-  (Widget?, Widget?) channelFooterWidgets() {
-    final channel = w.channel;
-    if (channel == null) return (null, null);
-    final now = sourceTimeNow();
-    Widget? grace;
-    final ends = channel.archived
-        ? null
-        : jointChannelGraceEndsAt(channel.json, now);
-    if (ends != null) {
-      grace = RaftChannelGraceBanner(
-        message: raftFormat(
-          context,
-          "This Joint Channel has more than 2 free servers and becomes read-only on {deadline}. To keep it writable, one server's admin needs to upgrade, or a free server needs to leave.",
-          {
-            'deadline': timeFormatter.mediumDateTime(
-              ends,
-              followPreference: false,
-            ),
-          },
-        ),
-      );
-    }
-    final footer = channelFooterReplacement(
+  (Widget?, Widget?) channelFooterWidgets(DateTime now) => (
+    channelFooterReplacement(
       context,
       w,
       now,
       onOpenChannelSettings: widget.onOpenChannelSettings,
-      onViewBilling: widget.onViewBilling,
       onJoin: _messages.joinOpenChannel,
-    );
-    return (footer, grace);
-  }
+    ),
+    externalFreezeNotice(context, w, now, timeFormatter, widget.onViewBilling),
+  );
 
-  /// Web ThreadPanel footer chain: the joint locked banners and
-  /// the "Join channel to reply" CTA replace the composer (null = composer).
-  Widget? threadFooterWidget() => threadFooterReplacement(
+  Widget? threadFooterWidget(DateTime now) => threadFooterReplacement(
     context,
     w,
-    sourceTimeNow(),
+    now,
     selectionActive: selection.active,
-    onViewBilling: widget.onViewBilling,
     onJoin: _messages.joinThreadParentChannel,
   );
 
@@ -3194,7 +3166,13 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     bindAgentCollapse(this, w, scope);
     return RaftSelectionShortcutScope(
       onQuote: composerHandle.quoteSelection,
-      child: buildLiveView(context),
+      child: ExternalFreezeBoundary(
+        deadline: externalFreezeDeadline(
+          (widget.thread ? _messages.threadSourceChannel : w.channel)?.json ??
+              const {},
+        ),
+        builder: buildLiveView,
+      ),
     );
   }
 
@@ -3251,13 +3229,14 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       loadingLabel: raftText(context, 'Loading thread…'),
       parent: threadParentTile(),
     );
-    final (channelFooter, channelGraceBanner) = thread
+    final now = sourceTimeNow();
+    final (channelFooter, channelFreezeNotice) = thread
         ? (
             taskDiscussionComposer(widget.threadParentSlot) ??
-                threadFooterWidget(),
+                threadFooterWidget(now),
             null,
           )
-        : channelFooterWidgets();
+        : channelFooterWidgets(now);
     final aboveChannelComposer =
         !thread && channelFooter == null && !selection.active;
     final aboveCompactThreadComposer =
@@ -3390,7 +3369,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
               ],
             ),
           ),
-          ?channelGraceBanner,
+          ?channelFreezeNotice,
           if (selection.active)
             CallbackShortcuts(
               bindings: {

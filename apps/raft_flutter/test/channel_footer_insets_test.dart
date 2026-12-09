@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/source_time_formatter.dart';
 import 'package:raft_flutter/features/chat_view.dart';
+import 'package:raft_flutter/platform/web_billing.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
 
@@ -20,6 +22,51 @@ Finder get _join => find.descendant(
 );
 
 void main() {
+  testWidgets('the upcoming freeze switches to read-only without a reload', (
+    t,
+  ) async {
+    final oldClock = sourceTimeNow;
+    final oldLauncher = webBillingLauncher;
+    addTearDown(() {
+      sourceTimeNow = oldClock;
+      webBillingLauncher = oldLauncher;
+    });
+    sourceTimeNow = t.binding.clock.now;
+    Uri? billing;
+    webBillingLauncher = (url) async {
+      billing = url;
+      return true;
+    };
+    final deadline = sourceTimeNow().add(const Duration(seconds: 10));
+    await FooterInsetFixture.mount(
+      t,
+      size: const Size(856, 944),
+      platform: TargetPlatform.android,
+      inset: 32,
+      pack: raftThemePackId,
+      dark: false,
+      state: FooterState.externalFrozen,
+      workspace: false,
+      freezeAt: deadline.toUtc().toIso8601String(),
+    );
+    final warning = find.byKey(const ValueKey('external-freeze-notice-banner'));
+    expect(warning, findsOneWidget);
+    expect(find.byType(RaftComposer), findsOneWidget);
+    await t.tap(
+      find.descendant(of: warning, matching: find.text('Upgrade to Pro')),
+    );
+    expect(billing?.queryParameters['upgrade'], 'external_channel_frozen');
+    expect(
+      billing?.queryParameters['upgradeFreezeAt'],
+      deadline.toUtc().toIso8601String(),
+    );
+    await t.pump(const Duration(seconds: 10));
+    await t.pumpAndSettle();
+    expect(warning, findsNothing);
+    expect(find.byType(RaftChannelBannerFooter), findsOneWidget);
+    expect(find.byType(RaftComposer), findsNothing);
+  });
+
   for (final (pack, dark) in raftThemeMatrix(
     _themes,
     dark: (theme) => theme.$2,
@@ -92,8 +139,8 @@ void main() {
     for (final (state, message) in [
       (FooterState.archived, 'This channel is archived.'),
       (
-        FooterState.jointLocked,
-        'This Joint Channel is read-only because it has more than 2 free servers. It becomes writable again when one server\'s admin upgrades or a free server leaves.',
+        FooterState.externalFrozen,
+        'Free allows 1 external channel. Upgrade, or leave the extra channels, to post again.',
       ),
     ]) {
       testWidgets('$pack/$dark mounted $state notice clears the system bar', (
@@ -111,7 +158,7 @@ void main() {
           state: state,
           workspace: false,
         );
-        final notice = find.text(message, findRichText: true);
+        final notice = find.textContaining(message, findRichText: true);
         expect(notice, findsOneWidget);
         expect(find.byType(RaftComposer), findsNothing);
         expect(

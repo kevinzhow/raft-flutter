@@ -21,11 +21,11 @@ enum FooterState {
   /// A Guest looking at a channel it is not in.
   guestOutside,
   archived,
-  jointLocked,
+  externalFrozen,
 }
 
 class FooterInsetClient extends RaftClient {
-  FooterInsetClient(this.state)
+  FooterInsetClient(this.state, this.freezeAt)
     : super(
         origin: 'https://footer-inset.invalid',
         sessionStore: MemorySessionStore(),
@@ -35,6 +35,7 @@ class FooterInsetClient extends RaftClient {
   }
 
   final FooterState state;
+  final String? freezeAt;
   final stream = StreamController<RaftEvent>.broadcast(sync: true);
   var joined = false;
   var joinRequests = 0;
@@ -43,11 +44,12 @@ class FooterInsetClient extends RaftClient {
     'id': 'c',
     'serverId': 's',
     'name': 'design',
-    'type': state == FooterState.jointLocked ? 'joint' : 'channel',
+    'type': state == FooterState.externalFrozen ? 'joint' : 'channel',
     'joined':
         !{FooterState.join, FooterState.guestOutside}.contains(state) || joined,
     if (state == FooterState.archived) 'archivedAt': '2026-10-01T00:00:00Z',
-    if (state == FooterState.jointLocked) 'jointBillingLocked': true,
+    if (state == FooterState.externalFrozen)
+      'externalFreezeAt': freezeAt ?? '2026-10-01T00:00:00Z',
   });
 
   Map<String, dynamic> message(String id, String channel) => {
@@ -148,6 +150,7 @@ class FooterInsetFixture {
     FooterState state = FooterState.join,
     bool thread = false,
     bool workspace = true,
+    String? freezeAt,
   }) async {
     SharedPreferences.setMockInitialValues({});
     DevicePreferences.reset();
@@ -158,13 +161,17 @@ class FooterInsetFixture {
       ..viewPadding = FakeViewPadding(bottom: inset);
     addTearDown(t.view.reset);
     addTearDown(DevicePreferences.reset);
-    final client = FooterInsetClient(state);
+    final client = FooterInsetClient(state, freezeAt);
     final w = WorkspaceController(client)
       ..server = RaftRecord({
         'id': 's',
         'name': 'Fixture',
+        'slug': 'fixture',
+        if (state == FooterState.externalFrozen) 'plan': 'free',
         'role': {FooterState.guest, FooterState.guestOutside}.contains(state)
             ? 'guest'
+            : state == FooterState.externalFrozen
+            ? 'owner'
             : 'member',
       })
       ..channels = [client.row]

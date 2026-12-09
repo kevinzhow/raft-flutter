@@ -14,7 +14,7 @@ import '../data/source_time_formatter.dart';
 import '../data/cause_notice.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
-import 'channel_footer_states.dart' show jointChannelReadOnly;
+import 'channel_footer_states.dart' show externalFreezeActive;
 import 'forward_messages_dialog.dart';
 import 'forward_conversation_targets.dart';
 import 'forward_warnings.dart';
@@ -144,8 +144,7 @@ List<RaftChannel> forwardRecentTargets(
   bool forwardable(RaftChannel c) {
     if (c.archived || c.type == 'thread') return false;
     if (c.type == 'dm') return true;
-    // canForwardToTarget: a read-only (locked) Joint Channel takes no forward.
-    if (jointChannelReadOnly(c.json, now)) return false;
+    if (externalFreezeActive(c.json, now)) return false;
     return c.joined;
   }
 

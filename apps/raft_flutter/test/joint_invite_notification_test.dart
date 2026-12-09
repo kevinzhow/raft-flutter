@@ -298,7 +298,6 @@ void main() {
         origin: 'o',
         principal: 'alice',
         server: w.server!.json,
-        channels: const [],
         canViewMachines: false,
         canViewAgents: false,
         mobile: true,

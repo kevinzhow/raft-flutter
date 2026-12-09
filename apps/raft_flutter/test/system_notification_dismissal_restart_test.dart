@@ -24,7 +24,6 @@ SystemNotificationContext _scope({String server = 's'}) =>
       origin: 'https://public.invalid',
       principal: 'alice',
       server: {'id': server, 'role': 'owner'},
-      channels: [],
       canViewMachines: true,
       canViewAgents: true,
       mobile: true,

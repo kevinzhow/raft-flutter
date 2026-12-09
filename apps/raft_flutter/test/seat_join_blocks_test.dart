@@ -41,7 +41,6 @@ SystemNotificationContext scope(
   origin: 'https://public.invalid',
   principal: 'alice',
   server: {'id': server, 'name': 'Acme', 'role': role},
-  channels: [],
   canViewMachines: true,
   canViewAgents: true,
   mobile: false,
