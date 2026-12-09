@@ -6,6 +6,8 @@
 // member's shell stays as it was.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/channel_access_loss.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/channel_artifact_place.dart';
@@ -342,5 +344,128 @@ void main() {
       expect(find.byKey(serverPageKey('saved')), findsNothing);
       await f.close(t);
     });
+  });
+
+  // Web NoConversation.tsx + guestShell.ts `useGuestUnreadableRedirect`:
+  // a Guest reads only the conversations in its lists, so an unreadable
+  // channel, DM, or channel-scoped search redirects to its bound channel (or
+  // server root / GuestNoChannel when it has none). Being removed while open
+  // (`isLost`) stays on the lost page with Open Settings.
+  group('unreadable redirect', () {
+    for (final width in [1280.0, 390.0]) {
+      for (final path in ['/s/alpha/channel/other', '/s/alpha/dm/d1']) {
+        testWidgets(
+          'a guest opening $path at ${width.toInt()}px redirects to its bound '
+          'channel',
+          (t) async {
+            final f = await _mount(
+              t,
+              role: 'guest',
+              width: width,
+              uri: path,
+              setup: (f) {
+                f.overrides['GET /channels/other'] = (_) => {
+                  'error': 'Access denied',
+                };
+                f.adapter.statuses['GET /channels/other'] = 403;
+                f.overrides['GET /channels/d1'] = (_) => {
+                  'error': 'Access denied',
+                };
+                f.adapter.statuses['GET /channels/d1'] = 403;
+              },
+            );
+            expect(_path(t, f), '/s/alpha/channel/ca');
+            expect(find.text('Select a channel'), findsNothing);
+            expect(
+              find.byKey(const ValueKey('conversation-unavailable')),
+              findsNothing,
+            );
+            if (width < 768) expect(find.byKey(_bar), findsOneWidget);
+            await f.close(t);
+          },
+        );
+      }
+
+      testWidgets('a guest with no channels opening an unreadable channel at '
+          '${width.toInt()}px lands on GuestNoChannel', (t) async {
+        final f = await _mount(
+          t,
+          role: 'guest',
+          width: width,
+          uri: '/s/alpha/channel/archived',
+          setup: (f) {
+            f.overrides['GET /channels'] = (_) => [];
+            f.overrides['GET /channels/archived'] = (_) => {
+              'error': 'Access denied',
+            };
+            f.adapter.statuses['GET /channels/archived'] = 403;
+          },
+        );
+        expect(_path(t, f), '/s/alpha');
+        expect(find.byKey(_noChannel), findsOneWidget);
+        expect(find.text('Select a channel'), findsNothing);
+        if (width < 768) expect(find.byKey(_bar), findsOneWidget);
+        await f.close(t);
+      });
+    }
+
+    testWidgets(
+      'a guest on channel-scoped search redirects when unreadable and stays '
+      'for its own channel',
+      (t) async {
+        var f = await _mount(
+          t,
+          role: 'guest',
+          width: 1280,
+          uri: '/s/alpha/search?channelId=other',
+        );
+        expect(_path(t, f), '/s/alpha/channel/ca');
+        await f.close(t);
+
+        f = await _mount(
+          t,
+          role: 'guest',
+          width: 1280,
+          uri: '/s/alpha/search?channelId=ca',
+        );
+        expect(
+          f.router(t).currentConfiguration.toString(),
+          '/s/alpha/search?channelId=ca',
+        );
+        await f.close(t);
+      },
+    );
+
+    testWidgets(
+      'a guest removed from its open channel stays on the access-lost page '
+      'with Open Settings',
+      (t) async {
+        final f = await _mount(
+          t,
+          role: 'guest',
+          width: 1280,
+          uri: '/s/alpha/channel/ca',
+        );
+        final w = f.workspace(t);
+        ChannelAccessLoss.of(w.client).noteReadError(
+          'ca',
+          RaftApiException.response(
+            'Access denied',
+            status: 403,
+            body: const {'error': 'Access denied'},
+          ),
+        );
+        w.channels = [];
+        w.notifyListeners();
+        await _settle(t, f);
+        expect(_path(t, f), '/s/alpha/channel/ca');
+        expect(
+          find.byKey(const ValueKey('channel-access-lost')),
+          findsOneWidget,
+        );
+        expect(find.text('Open Settings'), findsOneWidget);
+        await f.close(t);
+      },
+    );
   });
 }

@@ -6,6 +6,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/workspace_controller.dart';
 import 'external_sender.dart';
 import 'forward_messages_dialog.dart';
+import 'guest_shell.dart' show isGuest;
 import 'message_select_text_sheet.dart';
 
 /// The message menu entries that act beyond the row itself (Web v1.24
@@ -58,7 +59,7 @@ class MessageMenuTargets {
           ? null
           : channel.id,
       dm: channel?.type == 'dm',
-      forward: active && messageForwardable(message),
+      forward: active && !isGuest(w) && messageForwardable(message),
       selectText:
           RaftInteraction.of(context).touch &&
           message.string('messageType') != 'system' &&
@@ -93,6 +94,7 @@ class MessageMenuTargets {
       }
       return w.conversationReads.markUnread(unread).catchError((_) {});
     }
+    if (choice == 'forward' && isGuest(w)) return;
     await switch (choice) {
       'forward' => forwardMessages(context, w, [message]),
       'select-text' => showMessageSelectTextSheet(

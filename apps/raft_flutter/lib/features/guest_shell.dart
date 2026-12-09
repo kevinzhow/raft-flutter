@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/channel_access_loss.dart';
 import '../data/raft_location.dart';
 import '../data/raft_navigation_history.dart';
 import '../data/workspace_controller.dart';
@@ -42,34 +43,91 @@ RaftLocation? guestHomeOf(WorkspaceController w) {
 }
 
 /// Opens a Guest's Home ([WorkspaceNavigation.guestHome] on a phone, or
-/// [home]) in place of the server's root; false when there is none.
+/// [home]) in place of the server's root; with [fallbackToRoot] and no home,
+/// lands on the server's root so [GuestRoot] shows [GuestNoChannel]. False
+/// when nothing changed.
 bool openGuestHome(
   WorkspaceController w, {
   RaftNavigationKind kind = RaftNavigationKind.push,
   RaftLocation? home,
+  bool fallbackToRoot = false,
 }) {
   home ??= w.navigation.guestHome;
-  if (home == null || home.serverSlug != w.location.serverSlug) return false;
-  w.navigation.navigate(home, kind: kind);
-  // The server's root only held the channel for its draft: open it.
-  restoreAcceptedConversation(w, home, routeChanged: true);
+  final target =
+      home ??
+      (fallbackToRoot
+          ? RaftLocation.at(
+              serverSlug: w.location.serverSlug,
+              route: RaftRoute.home,
+            )
+          : null);
+  if (target == null ||
+      target.serverSlug != w.location.serverSlug ||
+      w.navigation.redirects(target)) {
+    return false;
+  }
+  if (target.route == RaftRoute.home) w.channel = null;
+  w.navigation.navigate(target, kind: kind);
+  if (target.route != RaftRoute.home) {
+    // The server's root only held the channel for its draft: open it.
+    restoreAcceptedConversation(w, target, routeChanged: true);
+  }
   // perf-allow: the location is the workspace's own state; the Home tab's page changes with it
   w.notifyListeners();
   return true;
 }
 
-/// A Guest's phone on its server's root (a cold start, a server switch, Back
-/// to it) goes into its channel, replacing the root (Web DefaultRoute). A
-/// thread or profile open over the root keeps it until it is closed.
-void redirectGuestRoot(State host, WorkspaceController w) {
+/// Whether [location] points at a conversation (channel, DM, or channel-scoped
+/// search) that a Guest cannot read once its channel lists have loaded (Web
+/// guestShell.ts `useGuestUnreadableRedirect`, NoConversation.tsx). A channel
+/// the Guest was removed from while open (`isLost`) stays on its lost page.
+bool guestUnreadableLocation(WorkspaceController w, RaftLocation location) {
+  if (!isGuest(w) || !w.channelListsLoaded) return false;
+  final owner = w.presentationSource ?? w;
+  final failure = owner.navigation.messageLinkFailure;
+  if (failure != null &&
+      failure.authority == owner.navigationAuthority &&
+      failure.revision == owner.navigationRevision) {
+    return false;
+  }
+  final id = switch (location.route) {
+    RaftRoute.channel || RaftRoute.dm => location.entityId,
+    RaftRoute.search => location.query('channelId'),
+    _ => null,
+  };
+  if (id == null || id.isEmpty) return false;
+  if (ChannelAccessLoss.of(w.client).isLost(id)) return false;
+  return !w.channels.any((c) => c.id == id) && !w.dms.any((c) => c.id == id);
+}
+
+/// Replaces a Guest's server root (on a phone) or an unreadable conversation
+/// or channel-scoped search (at any width) with its bound channel, or the
+/// server's root when it has none (Web DefaultRoute, NoConversation,
+/// `useGuestUnreadableRedirect`).
+void redirectGuestLocation(
+  State host,
+  WorkspaceController w, {
+  VoidCallback? onRedirect,
+}) {
   bool onRoot() =>
       w.navigation.guestHome != null &&
       w.location.route == RaftRoute.home &&
       !w.location.hasOverlay;
-  if (!onRoot()) return;
+  final root = onRoot();
+  final unreadable = !root && guestUnreadableLocation(w, w.location);
+  if (!root && !unreadable) return;
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (host.mounted && onRoot()) {
+    if (!host.mounted) return;
+    if (onRoot()) {
       openGuestHome(w, kind: RaftNavigationKind.replace);
+    } else if (guestUnreadableLocation(w, w.location) &&
+        openGuestHome(
+          w,
+          kind: RaftNavigationKind.replace,
+          home: guestHomeOf(w),
+          fallbackToRoot: true,
+        )) {
+      onRedirect?.call();
     }
   });
 }
@@ -134,7 +192,9 @@ class GuestRoot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (guestHomeOf(w) != null || !w.channelListsLoaded) {
+    if (guestHomeOf(w) != null ||
+        !w.channelListsLoaded ||
+        guestUnreadableLocation(w, w.location)) {
       return const SizedBox.expand(key: Key('guest-root-pending'));
     }
     return Center(

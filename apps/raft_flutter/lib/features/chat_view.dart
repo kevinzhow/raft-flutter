@@ -618,7 +618,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     VoidCallback guard(VoidCallback callback) => () {
       if (current()) callback();
     };
+    final guest = isGuest(w);
     final canForward =
+        !guest &&
         owner.selected.length <= 20 &&
         owner.selected.every((r) => ordinary(r.message));
     return RaftSelectionToolbar(
@@ -626,19 +628,13 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       total: owner.available.length,
       onExit: guard(owner.exit),
       onSelectAll: widget.thread ? guard(owner.selectAll) : null,
-      onCopyMarkdown: guard(() {
-        copySelection();
-      }),
-      onCopyLinks: guard(() {
-        copySelectionLinks();
-      }),
-      onPreview: guard(() {
-        previewSelection();
-      }),
-      onForward: guard(() {
-        forwardSelection();
-      }),
-      forwardDisabledReason: w.client.restoredOffline
+      onCopyMarkdown: guard(copySelection),
+      onCopyLinks: guard(copySelectionLinks),
+      onPreview: guard(previewSelection),
+      onForward: guest ? null : guard(forwardSelection),
+      forwardDisabledReason: guest
+          ? null
+          : w.client.restoredOffline
           ? workspaceOfflineMessagesReason(context)
           : canForward
           ? null
@@ -717,6 +713,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
 
   bool ordinary(RaftMessage m) => messageForwardable(m);
   Future<void> forwardSelection() async {
+    if (isGuest(w)) return;
     final messages = selection.selected.map((r) => r.message).toList();
     if (w.client.restoredOffline ||
         capturingSelection ||
@@ -2092,6 +2089,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             : null,
         onForward:
             presentationActive &&
+                !isGuest(w) &&
                 !w.client.restoredOffline &&
                 messageForwardable(message)
             ? () => forwardMessages(context, w, [message])
