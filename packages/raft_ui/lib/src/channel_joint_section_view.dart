@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 
-import 'dialog_card.dart' show RaftTextSteps, raftCssTextStyle;
+import 'design_primitives.dart';
+import 'hover_region.dart';
 import 'icons.dart';
 import 'indicators.dart';
+import 'interaction.dart';
+import 'list_items.dart' show RaftSectionHeader;
 import 'localization.dart';
-import 'separator.dart';
+import 'raft/button.dart';
+import 'raft/list_row.dart';
+import 'raft/ui_tokens.dart';
+import 'space.dart';
 import 'theme.dart';
-import 'tooltip.dart';
+import 'tokens/tokens.dart';
 
 /// One connected (or pending) server of a joint channel.
 @immutable
@@ -43,48 +49,137 @@ class RaftChannelJointSectionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final hairline = t.colors['line-muted']!;
-    // v1.21.23 `SectionEyebrow tone="muted"`: a small muted sentence-case
-    // heading (the uppercase eyebrow went with the old themes).
-    final eyebrow = raftCssTextStyle(
-      family: t.bodyFont,
-      step: RaftTextSteps.sm,
-      weight: FontWeight.w500,
-      color: t.colors['foreground-muted'],
-    );
-    final hint = t.colors['foreground-hint'];
     final rule = raftFormat(
       context,
       'An external channel holds up to {max} servers and guests together, including the server that hosts it.',
       {'max': maxServers},
     );
-    Widget rowFor(RaftJointServerRow server) => Padding(
-      key: ValueKey('channel-settings-joint-server-row:${server.slug}'),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
+    return Padding(
+      key: const ValueKey('channel-settings-joint-section'),
+      padding: const EdgeInsets.only(top: RaftSpace.x6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: RaftSpace.x3,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          RaftSectionHeader(
+            icon: RaftIcon(
+              RaftGlyph.server,
+              size: 16,
+              color: t.ui.foregroundMuted,
+            ),
+            label: raftText(context, 'Connected servers'),
+            action: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: RaftSpace.x1,
               children: [
-                Text(
-                  server.name.isEmpty ? server.slug : server.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: raftCssTextStyle(
-                    family: t.bodyFont,
-                    step: RaftTextSteps.sm,
-                    weight: FontWeight.w600,
-                    color: t.strong,
+                SizedBox(
+                  width: 32,
+                  height: 26,
+                  child: OverflowBox(
+                    maxHeight: 34,
+                    child: RaftButton(
+                      key: const ValueKey(
+                        'channel-settings-joint-servers-rule',
+                      ),
+                      glyph: RaftGlyph.info,
+                      glyphSize: 16,
+                      uiVariant: RaftButtonVariant.ghost,
+                      uiSize: RaftButtonSize.iconMd,
+                      foreground: t.ui.foregroundHint,
+                      tooltip: rule,
+                      semanticLabel: rule,
+                      onPressed: () {},
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
+                ?headerAction,
+              ],
+            ),
+          ),
+          if (servers.isNotEmpty)
+            RaftListRowGroup(
+              key: const ValueKey('channel-settings-joint-servers'),
+              children: [
+                for (var i = 0; i < servers.length; i++)
+                  _JointServerRow(server: servers[i], topRule: i > 0),
+              ],
+            )
+          else
+            Text(
+              raftText(
+                context,
+                "Server details aren't available yet. Try again in a moment.",
+              ),
+              style: t.scale(RaftTypeScale.callout, color: t.ui.foregroundHint),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _JointServerRow extends StatefulWidget {
+  const _JointServerRow({required this.server, required this.topRule});
+
+  final RaftJointServerRow server;
+  final bool topRule;
+
+  @override
+  State<_JointServerRow> createState() => _JointServerRowState();
+}
+
+class _JointServerRowState extends State<_JointServerRow> {
+  bool hovered = false;
+  bool focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final server = widget.server;
+    final alwaysReveal =
+        RaftInteraction.of(context).touch ||
+        MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint;
+    final revealAction = alwaysReveal || hovered || focused;
+    final title = server.name.isEmpty ? server.slug : server.name;
+    return RaftHoverRegion(
+      onEnter: (_) => setState(() => hovered = true),
+      onExit: (_) => setState(() => hovered = false),
+      child: Focus(
+        skipTraversal: true,
+        onFocusChange: (value) {
+          if (focused != value) setState(() => focused = value);
+        },
+        child: RaftListRow(
+          key: ValueKey('channel-settings-joint-server-row:${server.slug}'),
+          variant: RaftListRowVariant.plain,
+          interactive: false,
+          topRule: widget.topRule,
+          children: [
+            RaftListRowBody(
+              children: [
+                RaftListRowTop(
+                  children: [
+                    RaftListRowTitle(title, localize: false),
+                    if (server.role == 'host')
+                      RaftBadge(
+                        key: const ValueKey(
+                          'channel-settings-joint-server-host',
+                        ),
+                        label: raftText(context, 'Host'),
+                        appearance: RaftBadgeRecipeAppearance.outline,
+                      ),
+                  ],
+                ),
                 Text.rich(
                   TextSpan(
                     children: [
                       TextSpan(
                         text: server.slug,
-                        style: TextStyle(fontFamily: t.monoFont),
+                        style: t.scale(
+                          RaftTypeScale.monoMeta,
+                          mono: true,
+                          color: t.ui.foregroundMuted,
+                        ),
                       ),
                       if (server.isCurrent)
                         TextSpan(
@@ -94,98 +189,43 @@ class RaftChannelJointSectionView extends StatelessWidget {
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: raftCssTextStyle(
-                    family: t.bodyFont,
-                    step: RaftTextSteps.xs,
-                    color: hint,
+                  style: t.scale(
+                    RaftTypeScale.callout,
+                    color: t.ui.foregroundMuted,
+                  ),
+                  strutStyle: StrutStyle.fromTextStyle(
+                    t.scale(RaftTypeScale.callout, color: t.ui.foregroundMuted),
+                    forceStrutHeight: true,
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          if (server.role == 'host')
-            RaftBadge(
-              label: raftText(context, 'Host'),
-              appearance: RaftBadgeRecipeAppearance.outline,
-            ),
-          if (!server.active)
-            RaftBadge(
-              key: const ValueKey('channel-settings-joint-server-status'),
-              label: raftText(context, 'pending'),
-              appearance: RaftBadgeRecipeAppearance.soft,
-              variant: RaftBadgeRecipeVariant.warning,
-            ),
-          ?server.action,
-        ],
-      ),
-    );
-    return Container(
-      key: const ValueKey('channel-settings-joint-section'),
-      margin: const EdgeInsets.only(top: 20),
-      padding: const EdgeInsets.only(bottom: 20),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: hairline)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Flexible(
-                child: Text(
-                  raftText(context, 'Connected servers'),
-                  style: eyebrow,
-                ),
-              ),
-              const SizedBox(width: 6),
-              RaftTooltip(
-                message: rule,
-                child: Semantics(
-                  label: rule,
-                  child: SizedBox(
-                    key: const ValueKey('channel-settings-joint-servers-rule'),
-                    width: 24,
-                    height: 24,
-                    child: Center(
-                      child: RaftIcon(RaftGlyph.info, size: 16, color: hint),
-                    ),
-                  ),
-                ),
-              ),
-              if (headerAction case final action?) ...[const Spacer(), action],
-            ],
-          ),
-          if (servers.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Column(
-                key: const ValueKey('channel-settings-joint-servers'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            if (!server.active || server.action != null)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: RaftSpace.x2,
                 children: [
-                  for (var i = 0; i < servers.length; i++) ...[
-                    if (i > 0) RaftSeparator(thickness: 1, color: hairline),
-                    rowFor(servers[i]),
-                  ],
+                  if (!server.active)
+                    RaftBadge(
+                      key: const ValueKey(
+                        'channel-settings-joint-server-status',
+                      ),
+                      label: raftText(context, 'pending'),
+                      appearance: RaftBadgeRecipeAppearance.soft,
+                      variant: RaftBadgeRecipeVariant.warning,
+                    ),
+                  if (server.action case final action?)
+                    Visibility(
+                      visible: revealAction,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: action,
+                    ),
                 ],
               ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                raftText(
-                  context,
-                  "Server details aren't available yet. Try again in a moment.",
-                ),
-                style: raftCssTextStyle(
-                  family: t.bodyFont,
-                  step: RaftTextSteps.sm,
-                  color: hint,
-                ),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

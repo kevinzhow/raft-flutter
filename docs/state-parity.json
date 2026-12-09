@@ -24094,6 +24094,30 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "packages/raft_ui/lib/src/channel_joint_section_view.dart#class:_JointServerRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-04",
+        "reason": "Connected server row inside RaftListRowGroup with pointer hover and focus-within reveal for the disconnect action."
+      },
+      "packages/raft_ui/lib/src/channel_joint_section_view.dart#class:_JointServerRowState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-04",
+        "reason": "Tracks pointer hover and keyboard focus-within state for _JointServerRow action visibility."
+      },
+      "packages/raft_ui/lib/src/channel_joint_section_view.dart#method:_JointServerRow.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-04",
+        "reason": "Creates _JointServerRowState for hover and focus-within tracking."
+      },
+      "packages/raft_ui/lib/src/channel_joint_section_view.dart#method:_JointServerRowState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-15-04",
+        "reason": "Composes plain RaftListRow with Host/pending badges and hover-revealed disconnect action."
+      },
       "packages/raft_ui/lib/src/channel_members_view.dart#class:RaftChannelMembersModal": {
         "role": "unresolved",
         "familyRefs": [],
@@ -52911,12 +52935,6 @@
         "owner": "WP-EXT",
         "reason": "Composes existing Raft controls for external-channel actions."
       },
-      "packages/raft_ui/lib/src/channel_joint_section_view.dart#local-function:CLASS:RaftChannelJointSectionView/METHOD:build/FUNCTION:rowFor": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
-      },
       "apps/raft_flutter/lib/features/chat_navigation.dart#class:ChatNavigationScope": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -68207,6 +68225,16 @@
         "applicability": "unknown",
         "owner": "WP-DS5 data-display family",
         "reason": "Resolved state atom use added with the WP-DS5 data-display alignment (raft-ui 0.95.3); look/input/real-entry applicability remains unreviewed."
+      },
+      "packages/raft_ui/lib/src/raft/list_row.dart#method:RaftListRow._recipeBody|state:group/list-row:data-action": {
+        "applicability": "required",
+        "owner": "W45-15-04",
+        "reason": "Propagates group/list-row:data-action so RaftListRowIcon resolves the 18px action icon rule."
+      },
+      "packages/raft_ui/lib/src/raft/list_row.dart#method:RaftListRow._recipeBody|state:group/list-row:data-interactive": {
+        "applicability": "required",
+        "owner": "W45-15-04",
+        "reason": "Propagates group/list-row:data-interactive so RaftListRowIcon resolves interactive action and risk-tone icon sizing."
       },
       "packages/raft_ui/lib/src/raft/list_row.dart#method:RaftListRowSkeleton.build|state:nth-child(3n)": {
         "applicability": "unknown",

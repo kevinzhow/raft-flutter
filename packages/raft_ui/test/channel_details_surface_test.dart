@@ -100,6 +100,29 @@ void main() {
       expect(find.text('Details'), findsNothing);
       expect(find.byKey(const Key('channel-details-close')), findsNothing);
       expect(find.byKey(const Key('channel-overflow-back')), findsNothing);
+
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              child: RaftOverflowSheet(
+                details: true,
+                title: '#partners',
+                badge: 'External',
+                onClose: () {},
+                children: const [],
+              ),
+            ),
+          ),
+        ),
+      );
+      final tileIcon = find.descendant(
+        of: find.byType(RaftIconTile),
+        matching: find.byType(RaftIcon),
+      );
+      expect(t.widget<RaftIcon>(tileIcon).glyph, RaftGlyph.usersRound);
     },
   );
 }

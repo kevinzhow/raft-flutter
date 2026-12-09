@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/src/components.dart';
+import 'package:raft_ui/src/icons.dart';
 import 'package:raft_ui/src/mounted_avatar_recipe.dart';
 import 'package:raft_ui/src/raft/raft.dart';
 import 'package:raft_ui/src/theme.dart';
@@ -147,10 +148,14 @@ void main() {
           tester.element(find.byType(RaftMountedAvatarFrame)),
         );
         if (t.option('avatar.humanFallback', or: 'initials') == 'icon') {
-          // v1.21.23 AvatarSlot: a person without a picture is the Gravatar
-          // fallback, the person glyph (the Raft look).
+          // Web AvatarSlot + PersonAvatar: a person without a stored photo draws
+          // Lucide User sized by PERSON_PLACEHOLDER_ICON (md: 16).
           expect(find.text('PH'), findsNothing);
-          expect(find.byType(RaftAvatarPlaceholder), findsOneWidget);
+          expect(find.byType(RaftAvatarPlaceholder), findsNothing);
+          final icon = tester.widget<RaftIcon>(find.byType(RaftIcon));
+          expect(icon.glyph, RaftGlyph.user);
+          expect(icon.size, 16);
+          expect(icon.color, t.ui.stickerInk);
         } else {
           expect(find.text('PH'), findsOneWidget);
           expect(find.byType(RaftAvatarPlaceholder), findsNothing);
@@ -169,12 +174,18 @@ void main() {
               dark,
             ),
           );
-          // The explicit humanPlaceholder branch and the nested Gravatar fallback draw the same icon (md: 18).
-          final placeholder = tester.widget<RaftAvatarPlaceholder>(
-            find.byType(RaftAvatarPlaceholder),
-          );
-          expect(placeholder.size.icon, 18);
-          expect(placeholder.color, isNull);
+          if (t.option('avatar.humanFallback', or: 'initials') == 'icon') {
+            final icon = tester.widget<RaftIcon>(find.byType(RaftIcon));
+            expect(icon.glyph, RaftGlyph.user);
+            expect(icon.size, 16);
+            expect(icon.color, t.ui.stickerInk);
+          } else {
+            final placeholder = tester.widget<RaftAvatarPlaceholder>(
+              find.byType(RaftAvatarPlaceholder),
+            );
+            expect(placeholder.size.icon, 18);
+            expect(placeholder.color, isNull);
+          }
         }
       },
     );
@@ -317,4 +328,33 @@ void main() {
     expect(tester.getSize(find.byType(RaftAvatar)), const Size.square(20));
     expect(find.byType(RaftMountedAvatarFrame), findsOneWidget);
   });
+
+  testWidgets(
+    'mounted frame propagates extent override to human User placeholder size',
+    (tester) async {
+      for (final (context, extent, expectedIcon) in [
+        (RaftMountedAvatarContext.membersRow, 35.0, 16.0),
+        (RaftMountedAvatarContext.panelHeader, 27.0, 14.0),
+        (RaftMountedAvatarContext.panelHeader, 51.0, 24.0),
+        (RaftMountedAvatarContext.panelHeader, 99.0, 48.0),
+        (RaftMountedAvatarContext.compactList, null, 12.0),
+        (RaftMountedAvatarContext.sidebarList, null, 10.0),
+        (RaftMountedAvatarContext.previewMini, null, 9.0),
+      ]) {
+        await tester.pumpWidget(
+          host(
+            RaftMountedAvatarFrame(
+              name: 'Public human',
+              avatarContext: context,
+              extent: extent,
+            ),
+            false,
+          ),
+        );
+        final icon = tester.widget<RaftIcon>(find.byType(RaftIcon));
+        expect(icon.glyph, RaftGlyph.user);
+        expect(icon.size, expectedIcon);
+      }
+    },
+  );
 }

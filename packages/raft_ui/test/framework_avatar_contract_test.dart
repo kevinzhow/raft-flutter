@@ -46,13 +46,13 @@ void main() {
             expect(glyph, findsOneWidget);
             expect(t.widget<RaftIcon>(glyph).glyph, RaftGlyph.user);
             expect(t.widget<RaftIcon>(glyph).size, 10);
-            expect(
-              find.descendant(
-                of: find.byKey(const ValueKey('panel')),
-                matching: find.byType(RaftAvatarPlaceholder),
-              ),
-              findsOneWidget,
+            final panelGlyph = find.descendant(
+              of: find.byKey(const ValueKey('panel')),
+              matching: find.byType(RaftIcon),
             );
+            expect(panelGlyph, findsOneWidget);
+            expect(t.widget<RaftIcon>(panelGlyph).glyph, RaftGlyph.user);
+            expect(t.widget<RaftIcon>(panelGlyph).size, 16);
             expect(t.takeException(), isNull);
           }
         }

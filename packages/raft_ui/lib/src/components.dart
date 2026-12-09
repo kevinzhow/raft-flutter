@@ -228,6 +228,7 @@ class RaftAvatar extends StatelessWidget {
         avatarContext: mountedRole,
         identity: identity,
         initials: name,
+        extent: uiSize?.extent,
       );
       final mounted = RaftMountedAvatarFrame(
         name: name,

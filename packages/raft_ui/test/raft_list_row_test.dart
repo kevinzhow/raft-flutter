@@ -391,5 +391,64 @@ void main() {
         greaterThan(20),
       );
     });
+
+    testWidgets('$mode action rows use 18px icons across a RaftListRowGroup', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          dark,
+          RaftListRowGroup(
+            children: [
+              RaftListRow(
+                key: const ValueKey('standard-row'),
+                variant: RaftListRowVariant.plain,
+                onPressed: () {},
+                children: const [
+                  RaftListRowIcon(RaftGlyph.search),
+                  RaftListRowBody(children: [RaftListRowTitle('Search')]),
+                ],
+              ),
+              RaftListRow(
+                key: const ValueKey('action-row-1'),
+                variant: RaftListRowVariant.plain,
+                action: true,
+                onPressed: () {},
+                children: const [
+                  RaftListRowIcon(RaftGlyph.archive),
+                  RaftListRowBody(
+                    children: [RaftListRowTitle('Archive channel')],
+                  ),
+                ],
+              ),
+              RaftListRow(
+                key: const ValueKey('action-row-2'),
+                variant: RaftListRowVariant.plain,
+                action: true,
+                tone: RaftListRowTone.danger,
+                onPressed: () {},
+                children: const [
+                  RaftListRowIcon(RaftGlyph.trash2),
+                  RaftListRowBody(
+                    children: [RaftListRowTitle('Delete channel')],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      double iconSize(String key) => tester
+          .widget<RaftIcon>(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(RaftIcon),
+            ),
+          )
+          .size;
+      expect(iconSize('standard-row'), 20);
+      expect(iconSize('action-row-1'), 18);
+      expect(iconSize('action-row-2'), 18);
+    });
   }
 }

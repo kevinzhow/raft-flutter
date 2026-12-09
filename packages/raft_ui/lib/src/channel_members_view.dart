@@ -1022,17 +1022,10 @@ class _MemberSectionState extends State<_MemberSection> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final fg = t.colors['foreground-icon']!;
-    final title = raftCssTextStyle(
-      family: t.headingFont,
-      step: RaftTextSteps.xs,
-      weight: FontWeight.w500,
-      color: fg,
-    ).copyWith(letterSpacing: 0);
-    final count = raftCssTextStyle(
-      family: t.bodyFont,
-      step: RaftTextSteps.xs,
-      weight: FontWeight.w500,
+    final fg = t.ui.foregroundHint;
+    final title = t.scale(
+      RaftTypeScale.footnote,
+      weight: FontWeight.w700,
       color: fg,
     );
     final reduce = MediaQuery.disableAnimationsOf(context);
@@ -1040,16 +1033,12 @@ class _MemberSectionState extends State<_MemberSection> {
         !RaftInteraction.of(context).touch &&
         MediaQuery.sizeOf(context).width >= RaftLayoutMetrics.desktopBreakpoint;
     final countStyle = trailingChevron
-        ? t.scale(
-            RaftTypeScale.monoMeta,
-            mono: true,
-            color: t.ui.foregroundMuted,
-          )
-        : count;
+        ? t.scale(RaftTypeScale.monoMeta, mono: true, color: fg)
+        : t.scale(RaftTypeScale.footnote, weight: FontWeight.w500, color: fg);
     final chevron = AnimatedRotation(
       turns: open ? .25 : 0,
       duration: reduce ? Duration.zero : const Duration(milliseconds: 150),
-      child: RaftIcon(RaftGlyph.chevronRight, size: 12, color: fg),
+      child: RaftIcon(RaftGlyph.chevronRight, size: 14, color: fg),
     );
     final header = RaftMinHeightBox(
       height: 32,
@@ -1070,34 +1059,34 @@ class _MemberSectionState extends State<_MemberSection> {
                   if (!trailingChevron) ...[
                     SizedBox.square(
                       dimension: 18,
-                      child: Center(
-                        child: Opacity(opacity: .55, child: chevron),
-                      ),
+                      child: Center(child: chevron),
                     ),
                     const SizedBox(width: 6),
                   ] else
                     const SizedBox(width: 24, height: 18),
-                  Flexible(
-                    child: Text(
-                      widget.label,
-                      maxLines: RaftScaled.grows(context) ? null : 1,
-                      overflow: RaftScaled.grows(context)
-                          ? TextOverflow.clip
-                          : TextOverflow.ellipsis,
-                      style: title,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            maxLines: RaftScaled.grows(context) ? null : 1,
+                            overflow: RaftScaled.grows(context)
+                                ? TextOverflow.clip
+                                : TextOverflow.ellipsis,
+                            style: title,
+                          ),
+                        ),
+                        // `{" · "}{count}` inside a flex item: the leading space collapses.
+                        Text(' · ${widget.count}', style: countStyle),
+                      ],
                     ),
                   ),
-                  // `{" · "}{count}` inside a flex item: the leading space collapses.
-                  Text(' · ${widget.count}', style: countStyle),
-                  if (trailingChevron) ...[
-                    const Spacer(),
+                  if (trailingChevron)
                     SizedBox.square(
                       dimension: 24,
-                      child: Center(
-                        child: Opacity(opacity: .55, child: chevron),
-                      ),
+                      child: Center(child: chevron),
                     ),
-                  ],
                 ],
               ),
             ),

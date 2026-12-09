@@ -192,6 +192,7 @@ class RaftListRow extends StatelessWidget {
     this.selected = false,
     this.located = false,
     this.interactive = true,
+    this.action = false,
     this.disabled = false,
     this.expanded,
     this.onPressed,
@@ -210,6 +211,9 @@ class RaftListRow extends StatelessWidget {
 
   /// `interactive={false}`: no hover wash, no button.
   final bool interactive;
+
+  /// `action`: marks a row whose leading icon uses the 18px action icon size.
+  final bool action;
   final bool disabled;
   final bool? expanded;
   final VoidCallback? onPressed;
@@ -237,6 +241,7 @@ class RaftListRow extends StatelessWidget {
     selected: selected,
     located: located,
     interactive: interactive,
+    action: action,
     disabled: disabled,
     expanded: expanded,
     onPressed: onPressed,
@@ -265,6 +270,8 @@ class RaftListRow extends StatelessWidget {
       extra: {
         // ListRow's pointer density also applies below the desktop breakpoint.
         if (!touch) 'pointer-fine',
+        if (interactive) 'group/list-row:data-interactive',
+        if (action) 'group/list-row:data-action',
         if (selected) 'data-selected',
         if (tone != RaftListRowTone.normal) 'data-tone=${tone.name}',
         if (tone != RaftListRowTone.normal)
