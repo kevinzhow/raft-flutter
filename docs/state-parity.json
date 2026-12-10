@@ -1206,6 +1206,47 @@
       ]
     },
     {
+      "id": "chat.composer-dictation-feedback",
+      "title": "Composer dictation feedback",
+      "webEntry": "packages/web/src/features/composer/ComposerVoiceDictationNotice.tsx",
+      "flutterEntry": "packages/raft_ui/lib/src/composer_dictation_feedback.dart",
+      "states": [
+        {
+          "state": "partial",
+          "variant": "completed dictation prompt, report form and acknowledgement",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "The completed Android composer mounts the report card after confirmation. The shared parity suite has no bound visual case for the prompt, form or acknowledgement."
+        },
+        {
+          "state": "loading",
+          "variant": "report submitting",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "Both clients keep the inline form open during submission. The shared parity suite has no bound submitting case."
+        },
+        {
+          "state": "error",
+          "variant": "report refused",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "Both clients retain the inline form and offer an explicit retry. The shared parity suite has no bound refusal case."
+        }
+      ]
+    },
+    {
       "id": "chat.composer-attachments",
       "title": "Composer attachments",
       "webEntry": "packages/web/src/components/message/MessageInput.tsx",
@@ -14357,6 +14398,12 @@
         "owner": "chat composer",
         "reason": "Records the refusal for the active composer attempt."
       },
+      "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState._feedbackStrip": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "checkbox"],
+        "owner": "chat composer",
+        "reason": "Mounts the report form for the accepted Android session and fences submission to its current composer."
+      },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState.build": {
         "role": "entry_composition",
         "familyRefs": ["button", "banner"],
@@ -25710,6 +25757,30 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/composer_dictation_feedback.dart#class:RaftComposerDictationFeedback": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "checkbox"],
+        "owner": "chat composer",
+        "reason": "Composes shared controls into the inline report for an ended dictation."
+      },
+      "packages/raft_ui/lib/src/composer_dictation_feedback.dart#class:_RaftComposerDictationFeedbackState": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "checkbox"],
+        "owner": "chat composer",
+        "reason": "Maintains local form choices and the explicit submitting and saved states."
+      },
+      "packages/raft_ui/lib/src/composer_dictation_feedback.dart#method:RaftComposerDictationFeedback.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "chat composer",
+        "reason": "Creates the local report form state."
+      },
+      "packages/raft_ui/lib/src/composer_dictation_feedback.dart#method:_RaftComposerDictationFeedbackState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "checkbox"],
+        "owner": "chat composer",
+        "reason": "Uses shared button, checkbox and text input controls for the inline report."
       },
       "packages/raft_ui/lib/src/composer_dictation_edit.dart#method:extension(_RaftComposerState).buildDictationField": {
         "role": "entry_composition",
