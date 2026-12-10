@@ -177,6 +177,7 @@ class _Recorder {
   final calls = <String>[];
   final permission = Completer<bool>();
   Future<void>? holdCancellation;
+  bool denyNextRequest = false;
   Completer<Uint8List?>? _reading;
 
   void emit(Uint8List frame) => _reading!.complete(frame);
@@ -187,6 +188,10 @@ class _Recorder {
       case 'available':
         return true;
       case 'requestPermission':
+        if (denyNextRequest) {
+          denyNextRequest = false;
+          return false;
+        }
         return permission.future;
       case 'start':
         return 'recording';
@@ -808,6 +813,87 @@ void main() {
       );
       expect(wire.controls.map((frame) => frame['deck']), ['start']);
     }),
+    variant: android,
+  );
+
+  const notice = ValueKey('composer-dictation-notice');
+  testWidgets(
+    'denied microphone notice dismisses and a new attempt can record',
+    (tester) => _withComposer(tester, (wire, _, recorder) async {
+      final banner = find.byKey(notice);
+      final field = find.byType(EditableText);
+      await tester.tap(field);
+      await tester.pump();
+      final original = tester.widget<EditableText>(field);
+      final selection = original.controller.selection;
+      expect(original.focusNode.hasFocus, isTrue);
+      expect(banner, findsNothing);
+      recorder.denyNextRequest = true;
+      await tester.tap(find.byKey(_mic));
+      await tester.pumpAndSettle();
+
+      expect(banner, findsOneWidget);
+      expect(
+        tester.widget<RaftBanner>(banner).description,
+        "Raft can't use your microphone. Allow microphone access in your system settings, then try again.",
+      );
+      expect(wire.permits, 0);
+      expect(recorder.calls, ['available', 'requestPermission']);
+      expect(find.text('Keep'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Dismiss dictation notice'));
+      await tester.pumpAndSettle();
+      expect(banner, findsNothing);
+      final current = tester.widget<EditableText>(field);
+      expect(current.controller, same(original.controller));
+      expect(current.focusNode, same(original.focusNode));
+      expect(current.focusNode.hasFocus, isTrue);
+      expect(current.controller.selection, selection);
+
+      recorder.permission.complete(true);
+      wire.releasePermit.complete();
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(tester, () => wire.controls.isNotEmpty);
+      expect(wire.controls.single['deck'], 'start');
+      expect(banner, findsNothing);
+      expect(
+        recorder.calls.where((call) => call == 'requestPermission'),
+        hasLength(2),
+      );
+    }, size: const Size(390, 844)),
+    variant: android,
+  );
+  testWidgets(
+    'a stream refusal is actionable until the mic retries',
+    (tester) => _withComposer(tester, (wire, _, recorder) async {
+      recorder.permission.complete(true);
+      wire.releasePermit.complete();
+      final banner = find.byKey(notice);
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(tester, () => wire.controls.isNotEmpty);
+      expect(banner, findsNothing);
+      await tester.runAsync(() async {
+        wire.sockets.single.add('{"deck":"error","code":"connection_lost"}');
+      });
+      await _until(tester, () => recorder.calls.contains('cancel'));
+
+      expect(banner, findsOneWidget);
+      expect(
+        tester.widget<RaftBanner>(banner).description,
+        'The dictation connection dropped. Tap the microphone to try again.',
+      );
+      expect(find.text('Keep'), findsOneWidget);
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(tester, () => wire.controls.length == 2);
+      expect(wire.controls.map((frame) => frame['deck']), ['start', 'start']);
+      expect(banner, findsNothing);
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(
+        tester,
+        () => find.text('Keep fixture words').evaluate().isNotEmpty,
+      );
+      expect(banner, findsNothing);
+    }, size: const Size(390, 844)),
     variant: android,
   );
 

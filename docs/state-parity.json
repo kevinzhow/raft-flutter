@@ -14318,9 +14318,9 @@
       },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#class:ComposerVoiceDictation": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": ["button", "banner"],
         "owner": "chat composer",
-        "reason": "Mounts the existing composer action and toast in the Android dictation path."
+        "reason": "Mounts the shared composer action and banner in the Android dictation path."
       },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#class:_ComposerVoiceDictationState": {
         "role": "entry_composition",
@@ -14343,13 +14343,13 @@
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "chat composer",
-        "reason": "Presents refusal through the existing toast host."
+        "reason": "Records the refusal for the active composer attempt."
       },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState.build": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": ["button", "banner"],
         "owner": "chat composer",
-        "reason": "Uses the shared composer action with the appropriate microphone affordance."
+        "reason": "Uses the shared composer action and the dismissible warning banner above the draft."
       },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState.didUpdateWidget": {
         "role": "entry_composition",
@@ -59648,14 +59648,14 @@
       }
     },
     "entries": {
-      "surface:apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState._notice": {
+      "surface:apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState.build": {
         "owner": "chat composer",
-        "kind": "toast",
+        "kind": "banner",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState._notice"
+          "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState.build"
         ],
         "mountStatus": "source_reviewed",
-        "reason": "The Android dictation control reports microphone and service refusals through the shared toast."
+        "reason": "The Android dictation control reports microphone and service refusals through the shared banner. Dismiss or tap the microphone to start the next attempt."
       },
       "surface:apps/raft_flutter/lib/features/received_quote_prose.dart#function:_jump": {
         "owner": "conversation timeline",

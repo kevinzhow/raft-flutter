@@ -68,6 +68,7 @@ void main() {
               pending: false,
               cancel: () {},
               preview: null,
+              notice: null,
               prepare: () {
                 preparations++;
                 return prepare.future;
@@ -130,6 +131,7 @@ void main() {
                 pending: false,
                 cancel: () {},
                 preview: null,
+                notice: null,
                 prepare: () => prepare.future,
               ),
               onSend: (text) async {

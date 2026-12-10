@@ -2384,6 +2384,7 @@ typedef RaftComposerDictation = ({
   FutureOr<bool> Function()? prepare,
   RaftComposerDictationPreview? Function()? preview,
   VoidCallback cancel,
+  Widget? notice,
 });
 
 class RaftComposer extends StatefulWidget {
@@ -3768,6 +3769,10 @@ class _RaftComposerState extends State<RaftComposer> {
                         child: widget.attachments!,
                       ),
                       const SizedBox(height: 8),
+                    ],
+                    if (widget.dictation?.notice case final notice?) ...[
+                      notice,
+                      const SizedBox(height: RaftSpace.x2),
                     ],
                     Focus(
                       onFocusChange: (value) {

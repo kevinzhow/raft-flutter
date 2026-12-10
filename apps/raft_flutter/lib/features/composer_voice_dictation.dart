@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/cause_notice.dart';
 import '../data/workspace_controller.dart';
 import '../platform/android_dictation_capture.dart';
 import 'dictation_contact_hints.dart';
@@ -54,6 +55,18 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   static const _holdThreshold = Duration(milliseconds: 350);
 
   final _capture = AndroidDictationCapture();
+  late final _dictationNotice = CauseNotice(
+    scope: () {
+      final workspace = widget.workspace;
+      final client = workspace.client;
+      return (
+        client,
+        client.generation,
+        client.authenticationGeneration,
+        workspace.channel?.id,
+      );
+    },
+  );
   _DictationRollout? _rollout;
   late final AppLifecycleListener _lifecycle;
   RaftDictationSession? _session;
@@ -130,7 +143,10 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   void _onRollout() {
-    if (_rollout?.enabled != true) _cancel(refresh: false);
+    if (_rollout?.enabled != true) {
+      _cancel(refresh: false);
+      _dictationNotice.clear();
+    }
     if (mounted) setState(() {});
   }
 
@@ -259,7 +275,10 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
         client.authenticationGeneration == authentication &&
         edit.isCurrent;
     final language = Localizations.maybeLocaleOf(context)?.languageCode;
-    setState(() => _permission = true);
+    setState(() {
+      _dictationNotice.clear();
+      _permission = true;
+    });
     try {
       final allowed = await _capture.requestPermission();
       if (_discardOpening || !current()) return;
@@ -324,6 +343,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
           'voice_dictation_disabled' =>
             "Voice dictation isn't enabled for this server.",
           'busy' => 'Voice dictation is busy right now. Try again in a moment.',
+          'connection_lost' => 'The dictation connection dropped. Tap the microphone to try again.',
           _ =>
             "Voice dictation isn't available right now. Try again in a moment.",
         });
@@ -348,7 +368,14 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   void _notice(String message) {
-    if (mounted) showRaftToast(context, raftText(context, message));
+    if (mounted) {
+      setState(
+        () => _dictationNotice.raise(
+          message,
+          whileTrue: () => _active && !_discardOpening,
+        ),
+      );
+    }
   }
 
   Future<bool> _finish(RaftDictationSession session) {
@@ -385,10 +412,12 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
         prepare: null,
         cancel: _cancel,
         preview: null,
+        notice: null,
       ));
     }
     final snapshot = _snapshot;
     final recording = _session != null && !_discardOpening;
+    final notice = _dictationNotice.message;
     return widget.builder(context, (
       action: RaftComposerAction(
         key: const ValueKey('composer-dictation'),
@@ -413,6 +442,17 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
                     snapshot.event.stableLength,
                     cancel: _cancel,
                   ),
+      notice: notice == null
+          ? null
+          : RaftBanner(
+              key: const ValueKey('composer-dictation-notice'),
+              status: RaftBannerRecipeStatus.warning,
+              size: RaftBannerRecipeSize.sm,
+              glyph: RaftGlyph.triangleAlert,
+              description: raftText(context, notice),
+              closeLabel: raftText(context, 'Dismiss dictation notice'),
+              onClose: () => setState(_dictationNotice.clear),
+            ),
     ));
   }
 }
