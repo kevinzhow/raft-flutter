@@ -957,6 +957,7 @@ void main() {
     'submit busy',
   ]) {
     testWidgets('v2 quota survives $transition', (tester) async {
+      const draft = 'First line\nSecond line\nThird line';
       final restriction = ValueNotifier<_DictationRestriction?>(null);
       addTearDown(restriction.dispose);
       final oldClock = sourceTimeNow;
@@ -987,7 +988,8 @@ void main() {
               await tester.pumpAndSettle();
             case 'submit busy':
               restriction.value = _DictationRestriction.busy;
-              await tester.pumpAndSettle();
+              await tester.pump();
+              await tester.pump();
               expect(
                 tester
                     .widget<RaftComposer>(find.byType(RaftComposer))
@@ -995,7 +997,8 @@ void main() {
                 isTrue,
               );
               restriction.value = null;
-              await tester.pumpAndSettle();
+              await tester.pump();
+              await tester.pump();
             default:
               for (final state in [
                 AppLifecycleState.inactive,
@@ -1013,11 +1016,18 @@ void main() {
           expect(banner, findsOneWidget);
           expect(tester.widget<RaftBanner>(banner).description, message);
           expect(tester.widget<RaftComposerAction>(mic).onPressed, isNull);
-          expect(find.text('Keep'), findsOneWidget);
+          expect(
+            tester
+                .widget<EditableText>(find.byType(EditableText))
+                .controller
+                .text,
+            draft,
+          );
           expect(wire.permits, 1);
         },
         size: const Size(390, 844),
         restriction: restriction,
+        initialDraft: draft,
       );
     }, variant: android);
   }
