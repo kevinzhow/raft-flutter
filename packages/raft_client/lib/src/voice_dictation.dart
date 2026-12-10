@@ -176,7 +176,9 @@ final class RaftDictationSession {
   /// Whether the speech service acknowledged completion. A timeout, lost
   /// connection or cancelled capture cannot confirm the last provisional text.
   Future<bool> get completionConfirmed => _closed.future;
-  bool get _scopeIsCurrent =>
+  bool get _scopeIsCurrent => _authorityIsCurrent && _currentConversation();
+
+  bool get _authorityIsCurrent =>
       !_client._closed &&
       _client.signedIn &&
       _server?.isNotEmpty == true &&
@@ -184,8 +186,7 @@ final class RaftDictationSession {
       _client.serverId == _server &&
       _client.user?.id == _principal &&
       _client.authenticationGeneration == _authentication &&
-      _client.generation == _workspace &&
-      _currentConversation();
+      _client.generation == _workspace;
 
   bool _accepts() {
     if (_settled) return false;
@@ -619,20 +620,34 @@ final class RaftDictationSession {
     }
   }
 
-  /// Explicit bad-case feedback for the permit this session actually opened.
-  /// The caller must have the internal sample feature enabled and must receive
-  /// affirmative consent before any sample can be sent. No audio is attached.
-  Future<void> submitBadCaseFeedback({
+  /// Explicit bad-case feedback for this completed session's own permit.
+  ///
+  /// The caller supplies the current feedback flag, loaded config for this
+  /// client, and current feedback target. The feedback target can outlive the
+  /// live editor selection, but cannot cross an account or server change.
+  /// A null config, privacy mode, disabled flag, or unconfirmed session returns
+  /// false without submitting. A transcript needs separate [consent].
+  Future<bool> submitBadCaseFeedback({
     required bool feedbackEnabled,
+    required RaftClientConfig? deploymentConfig,
+    required bool Function() feedbackTargetIsCurrent,
     bool consent = false,
     RaftDictationSample? sample,
     List<RaftDictationFeedbackTag> tags = const [],
     String? note,
   }) async {
-    if (!feedbackEnabled) return;
-    if (!_scopeIsCurrent) throw const RaftApiException.staleScope();
+    if (!feedbackEnabled || deploymentConfig?.privacyMode != false)
+      return false;
     final id = _permit?.sessionId;
-    if (!_ready || id == null) return;
+    if (!_ready ||
+        id == null ||
+        !_closed.isCompleted ||
+        !await completionConfirmed) {
+      return false;
+    }
+
+    bool current() => _authorityIsCurrent && feedbackTargetIsCurrent();
+    if (!current()) throw const RaftApiException.staleScope();
 
     final trimmedNote = note?.trim();
     if ((trimmedNote?.length ?? 0) > 300 ||
@@ -663,6 +678,7 @@ final class RaftDictationSession {
       waitOut429: false,
       receiveTimeout: _handshakeLimit,
     );
-    if (!_scopeIsCurrent) throw const RaftApiException.staleScope();
+    if (!current()) throw const RaftApiException.staleScope();
+    return true;
   }
 }
