@@ -3720,6 +3720,9 @@ class _RaftInteractiveState extends State<RaftInteractive>
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,
+              // The raw-pointer owner activates this control. Keep the tap in
+              // its gesture arena so the surrounding composer cannot claim it.
+              onTap: widget.activateOnPointerTap ? null : () {},
               onTapDown: pointerTap
                   ? (details) {
                       if (widget.focusOnPointer) node.requestFocus();

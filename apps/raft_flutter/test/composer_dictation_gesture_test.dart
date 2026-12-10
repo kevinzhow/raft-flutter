@@ -271,6 +271,8 @@ void main() {
       (tester) => _withComposer(tester, (wire, _, recorder) async {
         if (!preReady) wire.releasePermit.complete();
         recorder.permission.complete(true);
+        final editor = tester.widget<EditableText>(find.byType(EditableText));
+        expect(editor.focusNode.hasFocus, isFalse);
         final position = tester.getCenter(find.byKey(_mic));
         final gesture = (await tester.runAsync(
           () => tester.startGesture(position),
@@ -296,6 +298,7 @@ void main() {
           () => gesture.up(timeStamp: const Duration(milliseconds: 350)),
         );
         await tester.pump();
+        expect(editor.focusNode.hasFocus, isFalse);
         expect(recorder.calls.where((call) => call == 'flush'), hasLength(1));
         if (preReady) {
           expect(wire.controls, isEmpty);
