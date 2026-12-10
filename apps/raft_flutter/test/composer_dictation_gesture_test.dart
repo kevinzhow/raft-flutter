@@ -556,6 +556,23 @@ void main() {
           );
           expect(recorder.calls, isNot(contains('cancel')));
           if (recording) {
+            const spoken = 'expanded provisional phrase';
+            await tester.runAsync(() async {
+              wire.sockets.single.add(
+                jsonEncode({'deck': 'text', 'text': spoken, 'stable_len': 8}),
+              );
+            });
+            final preview = find.descendant(
+              of: expanded,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is RichText &&
+                    widget.text.toPlainText().contains(spoken),
+              ),
+            );
+            await _until(tester, () => preview.evaluate().isNotEmpty);
+            expect(preview, findsOneWidget);
+            expect(editor.controller.text, draft);
             unawaited(
               showDialog<void>(
                 context: tester.element(expandedEditor),
@@ -683,7 +700,10 @@ void main() {
       );
       expect(editor.controller.value, original);
       expect(drafts, isEmpty);
-      expect(find.text('Keep ni heard tail', findRichText: true), findsOneWidget);
+      expect(
+        find.text('Keep ni heard tail', findRichText: true),
+        findsOneWidget,
+      );
 
       await _imeInput(tester, 'Keep niho tail', 9);
       await _imeInput(tester, 'Keep 日本 tail', 7, composing: false);
