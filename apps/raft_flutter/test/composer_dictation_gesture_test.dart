@@ -176,6 +176,8 @@ class _Recorder {
   final permission = Completer<bool>();
   Completer<Uint8List?>? _reading;
 
+  void emit(Uint8List frame) => _reading!.complete(frame);
+
   Future<Object?> handle(MethodCall call) async {
     calls.add(call.method);
     switch (call.method) {
@@ -497,6 +499,10 @@ void main() {
         recorder.permission.complete(true);
         await tester.runAsync(() => tester.tap(find.byKey(_mic)));
         await _until(tester, () => wire.controls.isNotEmpty);
+        await tester.runAsync(
+          () async => recorder.emit(Uint8List.fromList([1, 0])),
+        );
+        await _until(tester, () => wire.pcm.isNotEmpty);
         final editor = tester.widget<EditableText>(find.byType(EditableText));
         restriction.value = blocked;
         await tester.pump();
