@@ -8,7 +8,7 @@ import 'hover_region.dart';
 
 import 'text_selection_toolbar.dart';
 
-import 'dart:async' show FutureOr, unawaited;
+import 'dart:async' show FutureOr, scheduleMicrotask, unawaited;
 
 import 'control_typography.dart';
 import 'composer_composing_text.dart';
@@ -2306,7 +2306,7 @@ class _RaftForceTaskSendIntent extends Intent {
 /// Only the current mounted editor can accept an insertion, and offstage,
 /// disabled, IME-composing and busy editors reject it without moving focus.
 class RaftComposerHandle {
-  Object? _owner;
+  _RaftComposerState? _owner;
   bool Function(RaftComposerSuggestion)? _insert;
   bool Function(String)? _quote;
   bool Function(RaftQuoteReference)? _quoteMessage;
@@ -2332,6 +2332,16 @@ class RaftComposerHandle {
   /// Captures a selection in the current mounted editor for a dictation run.
   RaftComposerDictationEdit? beginDictation() => _dictation?.call();
 
+  /// Whether the editor's active expansion is current. Null uses the inline
+  /// editor's route.
+  bool? get expansionIsCurrent {
+    final route = _owner?.expandedRoute;
+    return route != null && route.isActive ? route.isCurrent : null;
+  }
+
+  /// Observes a mounted editor's expansion becoming covered or current.
+  Listenable? get expansionPresentation => _owner?.expandedPresentation;
+
   /// Quotes selected message text (Web `emitSelectedTextQuote`).
   void quoteSelection(String selected) {
     if (raftHasQuotableSelection(selected)) {
@@ -2340,7 +2350,7 @@ class RaftComposerHandle {
   }
 
   void _bind(
-    Object owner,
+    _RaftComposerState owner,
     bool Function(RaftComposerSuggestion) insert,
     bool Function(String) quote,
     bool Function(RaftQuoteReference) quoteMessage,
@@ -2355,7 +2365,7 @@ class RaftComposerHandle {
     _dictation = dictation;
   }
 
-  void _release(Object owner) {
+  void _release(_RaftComposerState owner) {
     if (!identical(owner, _owner)) return;
     _owner = null;
     _insert = null;
@@ -2546,6 +2556,7 @@ class _RaftComposerState extends State<RaftComposer> {
   final expandedLink = LayerLink();
   final expandedPortal = OverlayPortalController();
   final expandedChanges = ValueNotifier<int>(0);
+  final expandedPresentation = ValueNotifier(false);
   bool expandedRefreshQueued = false;
   Future<void>? expansion;
   Route<void>? expandedRoute;
@@ -3236,6 +3247,7 @@ class _RaftComposerState extends State<RaftComposer> {
     plainExpandedFocus.dispose();
     plainUndoHistory.dispose();
     expandedChanges.dispose();
+    expandedPresentation.dispose();
     suggestionScroll.dispose();
     super.dispose();
   }

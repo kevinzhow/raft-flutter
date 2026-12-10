@@ -170,6 +170,7 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
     required RaftSurfaceForm initialForm,
     String? label,
     RouteSettings? settings,
+    VoidCallback? onNextRouteChanged,
     bool dismissible = true,
     bool dragDismissible = true,
     bool? initialContentSheetPointerDismissal,
@@ -192,6 +193,7 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
          initialForm: initialForm,
          label: label,
          settings: settings,
+         onNextRouteChanged: onNextRouteChanged,
          dismissible: dismissible,
          dragDismissible: dragDismissible,
          initialContentSheetPointerDismissal:
@@ -217,6 +219,7 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
     required RaftSurfaceForm initialForm,
     String? label,
     super.settings,
+    required VoidCallback? onNextRouteChanged,
     required bool dismissible,
     required this.dragDismissible,
     required bool? initialContentSheetPointerDismissal,
@@ -231,7 +234,8 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
     required this.drawerMaxSize,
     required this.sideWidth,
     required bool reduceMotion,
-  }) : assert(drawerMaxSize == null || drawerMaxSize > sheetInitialSize),
+  }) : _onNextRouteChanged = onNextRouteChanged,
+       assert(drawerMaxSize == null || drawerMaxSize > sheetInitialSize),
        assert(
          initialContentSheetPointerDismissal == null ||
              policy.fitSheetToContent,
@@ -266,6 +270,20 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
        ) {
     _sheetBuilder.target = _buildSheet;
     _contentSheetPointerDismissal?.addListener(changedInternalState);
+  }
+
+  final VoidCallback? _onNextRouteChanged;
+
+  @override
+  void didChangeNext(Route<dynamic>? nextRoute) {
+    super.didChangeNext(nextRoute);
+    _onNextRouteChanged?.call();
+  }
+
+  @override
+  void didPopNext(Route<dynamic> nextRoute) {
+    super.didPopNext(nextRoute);
+    _onNextRouteChanged?.call();
   }
 
   // The sheet is the raft-ui Drawer (own surface, 240/180ms `ease-slide`) and
@@ -815,6 +833,7 @@ RaftPresentedRoute<T> raftPresentedRoute<T>(
   required Widget Function(BuildContext context, RaftSurfaceForm form) content,
   String? label,
   RouteSettings? routeSettings,
+  VoidCallback? onNextRouteChanged,
   bool dismissible = true,
   bool dragDismissible = true,
   bool? initialContentSheetPointerDismissal,
@@ -840,6 +859,7 @@ RaftPresentedRoute<T> raftPresentedRoute<T>(
     reduceMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
     label: label,
     settings: routeSettings,
+    onNextRouteChanged: onNextRouteChanged,
     dismissible: dismissible,
     dragDismissible: dragDismissible,
     initialContentSheetPointerDismissal: initialContentSheetPointerDismissal,

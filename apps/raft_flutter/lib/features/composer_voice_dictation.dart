@@ -64,30 +64,57 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   bool _discardOpening = false;
   bool _permission = false;
   bool _finishing = false;
-  bool _presented = false;
+  bool _visible = false;
+  ModalRoute<dynamic>? _callerRoute;
+  Listenable? _expansionPresentation;
+
+  bool get _presented =>
+      _visible &&
+      (widget.handle.expansionIsCurrent ?? _callerRoute?.isCurrent ?? true);
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onPause: _cancel);
+    _watchMountedExpansion();
     unawaited(_checkMicrophone());
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final presented =
-        Visibility.of(context) &&
-        TickerMode.valuesOf(context).enabled &&
-        (ModalRoute.isCurrentOf(context) ?? true);
-    if (_presented && !presented) _cancel();
-    _presented = presented;
+    _visible = Visibility.of(context) && TickerMode.valuesOf(context).enabled;
+    _callerRoute = ModalRoute.of(context);
+    _watchExpansion();
+    if (!_presented) _cancel();
   }
 
   @override
   void didUpdateWidget(covariant ComposerVoiceDictation oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _watchExpansion();
+    if (!identical(widget.handle, oldWidget.handle)) _watchMountedExpansion();
     if (!_active) _cancel();
+  }
+
+  void _watchMountedExpansion() {
+    // The child binds the handle after this parent first mounts.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _watchExpansion();
+    });
+  }
+
+  void _watchExpansion() {
+    final changes = widget.handle.expansionPresentation;
+    if (identical(changes, _expansionPresentation)) return;
+    _expansionPresentation?.removeListener(_onExpansionChanged);
+    _expansionPresentation = changes?..addListener(_onExpansionChanged);
+  }
+
+  void _onExpansionChanged() {
+    if (!mounted) return;
+    if (!_presented) _cancel();
+    setState(() {});
   }
 
   Future<void> _checkMicrophone() async {
@@ -323,6 +350,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   void dispose() {
     _cancel();
     _lifecycle.dispose();
+    _expansionPresentation?.removeListener(_onExpansionChanged);
     _rollout?.removeListener(_onRollout);
     super.dispose();
   }

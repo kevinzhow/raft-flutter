@@ -210,6 +210,8 @@ Future<void> _withComposer(
   WidgetTester tester,
   Future<void> Function(_Wire, _Client, _Recorder) body, {
   Size size = const Size(856, 944),
+  String draft = 'Keep',
+  bool nestedRoute = false,
   ValueNotifier<_DictationRestriction?>? restriction,
   ValueChanged<String>? onDraftChanged,
   Future<bool> Function(String)? onSend,
@@ -257,7 +259,7 @@ Future<void> _withComposer(
       handoff: (handle: handle, active: () => true),
       builder: (context, voice) => RaftComposer(
         handle: handle,
-        initialDraft: 'Keep',
+        initialDraft: draft,
         enabled: blocked != _DictationRestriction.offline,
         submitBusy: blocked == _DictationRestriction.busy,
         dictation: voice,
@@ -271,17 +273,23 @@ Future<void> _withComposer(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   try {
+    final home = Scaffold(
+      body: restriction == null
+          ? composer(null)
+          : ValueListenableBuilder(
+              valueListenable: restriction,
+              builder: (_, value, _) => composer(value),
+            ),
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: raftTheme(),
-        home: Scaffold(
-          body: restriction == null
-              ? composer(null)
-              : ValueListenableBuilder(
-                  valueListenable: restriction,
-                  builder: (_, value, _) => composer(value),
-                ),
-        ),
+        home: nestedRoute
+            ? Navigator(
+                onGenerateRoute: (_) =>
+                    MaterialPageRoute<void>(builder: (_) => home),
+              )
+            : home,
       ),
     );
     await tester.pumpAndSettle();
@@ -357,6 +365,102 @@ void main() {
       expect(find.byKey(_mic), findsOneWidget);
     }, size: const Size(390, 844));
   }, variant: android);
+
+  for (final (recording, nestedRoute) in [
+    (false, false),
+    (true, false),
+    (true, true),
+  ]) {
+    testWidgets('ordinary composer expansion preserves the '
+        '${recording ? 'recording' : 'idle microphone'}'
+        '${nestedRoute ? ' in a nested navigator' : ''}', (tester) async {
+      const draft = 'First line\nSecond line\nThird line';
+      await _withComposer(
+        tester,
+        (wire, _, recorder) async {
+          final editor = tester.widget<EditableText>(find.byType(EditableText));
+          if (recording) {
+            wire.releasePermit.complete();
+            recorder.permission.complete(true);
+            await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+            await _until(
+              tester,
+              () =>
+                  recorder.calls.contains('read') &&
+                  wire.controls.any((control) => control['deck'] == 'start'),
+            );
+            expect(wire.permits, 1);
+          }
+
+          final expand = find.byKey(const ValueKey('composer-expand'));
+          expect(expand.hitTestable(), findsOneWidget);
+          await tester.tap(expand.hitTestable());
+          await tester.pumpAndSettle();
+
+          final expanded = find.byType(RaftComposerExpandedView);
+          expect(expanded, findsOneWidget);
+          final expandedEditor = find.descendant(
+            of: expanded,
+            matching: find.byType(EditableText),
+          );
+          expect(
+            tester.widget<EditableText>(expandedEditor).controller,
+            same(editor.controller),
+          );
+          expect(editor.controller.text, draft);
+          final expandedMic = find.descendant(
+            of: expanded,
+            matching: find.byKey(_mic),
+          );
+          expect(
+            expandedMic.hitTestable(),
+            findsOneWidget,
+            reason: 'the active composer route owns the same microphone',
+          );
+          expect(
+            tester.widget<RaftComposerAction>(expandedMic).tooltip,
+            recording ? 'Stop voice dictation' : 'Start voice dictation',
+          );
+          expect(
+            recorder.calls.where((call) => call == 'start'),
+            hasLength(recording ? 1 : 0),
+          );
+          expect(recorder.calls, isNot(contains('cancel')));
+          if (recording) {
+            unawaited(
+              showDialog<void>(
+                context: tester.element(expandedEditor),
+                builder: (_) =>
+                    const AlertDialog(content: Text('Another route')),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.text('Another route'), findsOneWidget);
+            await _until(tester, () => recorder.calls.contains('cancel'));
+            expect(
+              recorder.calls.where((call) => call == 'cancel'),
+              hasLength(1),
+            );
+            expect(recorder.calls, isNot(contains('flush')));
+            expect(editor.controller.text, draft);
+            tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+            await _until(
+              tester,
+              () =>
+                  expandedMic.hitTestable().evaluate().isNotEmpty &&
+                  tester.widget<RaftComposerAction>(expandedMic).tooltip ==
+                      'Start voice dictation',
+            );
+            expect(wire.permits, 1);
+            expect(wire.controls.map((control) => control['deck']), ['start']);
+          }
+        },
+        size: const Size(390, 844),
+        draft: draft,
+        nestedRoute: nestedRoute,
+      );
+    }, variant: android);
+  }
 
   for (final blocked in _DictationRestriction.values) {
     testWidgets('${blocked.name} cancels an active microphone', (tester) async {

@@ -39,10 +39,17 @@ extension _RaftComposerExpansion on _RaftComposerState {
     // One route for every layout: the presentation primitive picks the form
     // (dialog or bottom sheet) from the live window width, so the editor stays
     // open and keeps its state when the window crosses the breakpoint.
-    final route = raftPresentedRoute<void>(
+    late final RaftPresentedRoute<void> route;
+    void reportPresentation() => scheduleMicrotask(() {
+      if (mounted && identical(expandedRoute, route)) {
+        expandedPresentation.value = route.isCurrent;
+      }
+    });
+    route = raftPresentedRoute<void>(
       context,
       policy: RaftPresentationPolicy.editor,
       label: raftText(context, 'Collapse editor'),
+      onNextRouteChanged: reportPresentation,
       dialogMaxWidth: RaftComposerExpandedView.dialogMaxWidth,
       dialogMaxHeight: RaftComposerExpandedView.dialogMaxHeight,
       dialogFillsHeight: true,
@@ -58,6 +65,7 @@ extension _RaftComposerExpansion on _RaftComposerState {
     // exactly one EditableText is attached to the draft.
     expansion = route.completed.whenComplete(_expandedClosed);
     unawaited(Navigator.of(context, rootNavigator: true).push(route));
+    reportPresentation();
     rebuild();
     // The expanded field's popup portal mounts with the route: switch the
     // popup over once it is built.
@@ -146,6 +154,7 @@ extension _RaftComposerExpansion on _RaftComposerState {
     expansion = null;
     expandedRoute = null;
     if (!mounted) return;
+    expandedPresentation.value = false;
     // The expanded field is gone: a composition it held has no input
     // connection any more, and a stale range would block Send and Expand.
     if (composing) controller.clearComposing();
