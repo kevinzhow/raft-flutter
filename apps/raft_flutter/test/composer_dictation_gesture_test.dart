@@ -526,6 +526,90 @@ void main() {
   }
 
   testWidgets(
+    'dictation feedback can submit from the owned expanded phone editor',
+    (tester) {
+      const draft = 'First line\nSecond line\nThird line';
+      return _withComposer(
+        tester,
+        (wire, _, recorder) async {
+          wire.releasePermit.complete();
+          recorder.permission.complete(true);
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(tester, () => wire.controls.isNotEmpty);
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(
+            tester,
+            () => find.text('Report issue').evaluate().isNotEmpty,
+          );
+
+          await tester.tap(find.byKey(const ValueKey('composer-expand')));
+          await tester.pumpAndSettle();
+          final sheet = find.byType(RaftComposerExpandedView);
+          expect(
+            tester.widget<RaftComposerExpandedView>(sheet).form,
+            RaftSurfaceForm.sheet,
+          );
+          final editor = find.descendant(
+            of: sheet,
+            matching: find.byType(EditableText),
+          );
+          final controller = tester.widget<EditableText>(editor).controller;
+          final draftBeforeReport = controller.value;
+          expect(draftBeforeReport.text, '$draft fixture words');
+          await tester.showKeyboard(editor);
+          tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+          await tester.pumpAndSettle();
+
+          final report = find.descendant(
+            of: sheet,
+            matching: find.text('Report issue'),
+          );
+          expect(report.hitTestable(), findsOneWidget);
+          expect(
+            find.text('Report issue', skipOffstage: false),
+            findsOneWidget,
+          );
+          await tester.tap(report);
+          await tester.pumpAndSettle();
+          final note = find.byKey(
+            const ValueKey('composer-dictation-feedback-note'),
+          );
+          expect(note.hitTestable(), findsOneWidget);
+          await tester.enterText(note, 'Report from expanded editor');
+          await tester.pumpAndSettle();
+          expect(tester.testTextInput.isVisible, isTrue);
+          expect(wire.feedbackReports, isEmpty);
+
+          final submit = find.descendant(
+            of: sheet,
+            matching: find.text('Submit'),
+          );
+          expect(submit.hitTestable(), findsOneWidget);
+          expect(tester.getRect(submit).bottom, lessThanOrEqualTo(544));
+          await tester.runAsync(() => tester.tap(submit));
+          await _until(
+            tester,
+            () => find.text('Thanks for the feedback.').evaluate().isNotEmpty,
+          );
+          expect(wire.feedbackReports, [
+            {
+              'sessionId': 'fixture-feedback-session',
+              'rating': 'bad',
+              'note': 'Report from expanded editor',
+            },
+          ]);
+          expect(controller.value, draftBeforeReport);
+          expect(tester.takeException(), isNull);
+        },
+        configure: (wire) => wire.feedbackEnabled = true,
+        size: const Size(390, 844),
+        initialDraft: draft,
+      );
+    },
+    variant: android,
+  );
+
+  testWidgets(
     'dictation feedback stays hidden while privacy is unknown or on',
     (tester) {
       final release = Completer<void>();
