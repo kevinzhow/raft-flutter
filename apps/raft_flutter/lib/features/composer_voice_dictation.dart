@@ -64,12 +64,30 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   bool _discardOpening = false;
   bool _permission = false;
   bool _finishing = false;
+  bool _presented = false;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onPause: _cancel);
     unawaited(_checkMicrophone());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final presented =
+        Visibility.of(context) &&
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.isCurrentOf(context) ?? true);
+    if (_presented && !presented) _cancel();
+    _presented = presented;
+  }
+
+  @override
+  void didUpdateWidget(covariant ComposerVoiceDictation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_active) _cancel();
   }
 
   Future<void> _checkMicrophone() async {
@@ -88,12 +106,19 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     if (mounted) setState(() {});
   }
 
-  bool get _active =>
-      mounted &&
-      widget.active() &&
-      _rollout?.enabled == true &&
-      widget.workspace.channel?.id == widget.channelId &&
-      ComposerVoiceDictation.supports(widget.workspace, false);
+  bool get _active {
+    final workspace = widget.workspace;
+    return mounted &&
+        _presented &&
+        widget.active() &&
+        _rollout?.enabled == true &&
+        workspace.channel?.id == widget.channelId &&
+        ComposerVoiceDictation.supports(workspace, false) &&
+        !workspace.client.restoredOffline &&
+        !workspace.conversationPausedFor(thread: false) &&
+        !workspace.sharedBlocked(thread: false) &&
+        workspace.channel?.json['readOnlyReason'] == null;
+  }
 
   void _cancel() {
     _discardOpening = true;
@@ -182,6 +207,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     final authentication = client.authenticationGeneration;
     bool current() =>
         _active &&
+        !_discardOpening &&
         identical(client, widget.workspace.client) &&
         client.generation == generation &&
         client.authenticationGeneration == authentication &&
@@ -317,6 +343,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
             ),
             pending: _snapshot?.text.trim().isNotEmpty ?? false,
             prepare: _prepare,
+            cancel: _cancel,
           )
         : null,
   );

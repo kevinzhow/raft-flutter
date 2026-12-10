@@ -2371,6 +2371,7 @@ typedef RaftComposerDictation = ({
   Widget action,
   bool pending,
   FutureOr<bool> Function() prepare,
+  VoidCallback cancel,
 });
 
 class RaftComposer extends StatefulWidget {
@@ -3018,6 +3019,10 @@ class _RaftComposerState extends State<RaftComposer> {
   @override
   void didUpdateWidget(covariant RaftComposer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if ((!widget.enabled && oldWidget.enabled) ||
+        (widget.submitBusy && !oldWidget.submitBusy)) {
+      (widget.dictation ?? oldWidget.dictation)?.cancel();
+    }
     if (oldWidget.suggestionsChanged != widget.suggestionsChanged) {
       oldWidget.suggestionsChanged?.removeListener(refreshSuggestions);
       widget.suggestionsChanged?.addListener(refreshSuggestions);

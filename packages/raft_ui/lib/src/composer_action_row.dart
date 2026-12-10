@@ -86,7 +86,7 @@ class RaftComposerActionRow extends StatelessWidget {
           ),
           SizedBox(width: recipe.metaGap),
         ],
-        if (dictationAction case final action?) ...[
+        if (dictationAction case final action? when enabled && !busy) ...[
           action,
           SizedBox(width: recipe.actionGap),
         ],

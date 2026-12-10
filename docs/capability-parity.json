@@ -1310,7 +1310,7 @@
    "background": false,
    "status": "partial",
    "webEntry": "packages/web/src/features/composer/MessageInput.tsx | ComposerVoiceDictationControls",
-   "gate": "Android microphone available, joined channel, non-guest viewer, server voice_dictation_v1 enabled",
+   "gate": "Android microphone available, visible writable joined channel, non-guest viewer, server voice_dictation_v1 enabled",
    "flutterEntry": "ComposerVoiceDictation, AndroidDictationCapture and the scoped RaftClient v2 session",
    "flutterRefs": [
     {

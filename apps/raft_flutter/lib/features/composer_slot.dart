@@ -127,6 +127,7 @@ class _ComposerSlotState extends State<ComposerSlot> {
       channel?.id,
       channel?.type,
       channel?.archived,
+      channel?.json['readOnlyReason'],
       w.messageDomain.threadParentMessageId,
       source?.joined,
       source?.archived,

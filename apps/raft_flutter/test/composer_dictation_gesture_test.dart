@@ -48,6 +48,22 @@ class _Client extends RaftClient {
   }
 }
 
+enum _DictationRestriction { readOnly, paused, shared, offline, busy }
+
+class _RestrictedWorkspace extends WorkspaceController {
+  _RestrictedWorkspace(RaftClient client) : super(client, ownsClient: false);
+
+  _DictationRestriction? restriction;
+
+  @override
+  bool conversationPausedFor({required bool thread}) =>
+      restriction == _DictationRestriction.paused;
+
+  @override
+  bool sharedBlocked({bool thread = false}) =>
+      restriction == _DictationRestriction.shared;
+}
+
 class _PermitApi implements HttpClientAdapter {
   _PermitApi(this.wire);
   final _Wire wire;
@@ -194,6 +210,7 @@ Future<void> _withComposer(
   WidgetTester tester,
   Future<void> Function(_Wire, _Client, _Recorder) body, {
   Size size = const Size(856, 944),
+  ValueNotifier<_DictationRestriction?>? restriction,
 }) async {
   final overrides = HttpOverrides.current;
   final proxy = SystemProxy.instance;
@@ -218,10 +235,34 @@ Future<void> _withComposer(
   final recorder = _Recorder();
   final messenger = tester.binding.defaultBinaryMessenger;
   messenger.setMockMethodCallHandler(_bridge, recorder.handle);
-  final workspace = WorkspaceController(client, ownsClient: false)
+  final workspace = _RestrictedWorkspace(client)
     ..server = RaftRecord({'id': 'server', 'role': 'member'})
     ..channel = RaftChannel({'id': _channel, 'joined': true});
   final handle = RaftComposerHandle();
+
+  Widget composer(_DictationRestriction? blocked) {
+    workspace.restriction = blocked;
+    client.restoredOffline = blocked == _DictationRestriction.offline;
+    workspace.channel = RaftChannel({
+      'id': _channel,
+      'joined': true,
+      if (blocked == _DictationRestriction.readOnly)
+        'readOnlyReason': 'fixture-read-only',
+    });
+    return ComposerSlot(
+      controller: workspace,
+      thread: false,
+      handoff: (handle: handle, active: () => true),
+      builder: (context, voice) => RaftComposer(
+        handle: handle,
+        initialDraft: 'Keep',
+        enabled: blocked != _DictationRestriction.offline,
+        submitBusy: blocked == _DictationRestriction.busy,
+        dictation: voice,
+        onSend: (draft) async => false,
+      ),
+    );
+  }
 
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -231,17 +272,12 @@ Future<void> _withComposer(
       MaterialApp(
         theme: raftTheme(),
         home: Scaffold(
-          body: ComposerSlot(
-            controller: workspace,
-            thread: false,
-            handoff: (handle: handle, active: () => true),
-            builder: (context, voice) => RaftComposer(
-              handle: handle,
-              initialDraft: 'Keep',
-              dictation: voice,
-              onSend: (draft) async => false,
-            ),
-          ),
+          body: restriction == null
+              ? composer(null)
+              : ValueListenableBuilder(
+                  valueListenable: restriction,
+                  builder: (_, value, _) => composer(value),
+                ),
         ),
       ),
     );
@@ -265,6 +301,65 @@ Future<void> _withComposer(
 
 void main() {
   final android = TargetPlatformVariant.only(TargetPlatform.android);
+  testWidgets('a route covering chat cancels a live microphone', (tester) {
+    return _withComposer(tester, (wire, _, recorder) async {
+      wire.releasePermit.complete();
+      recorder.permission.complete(true);
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(tester, () => wire.controls.isNotEmpty);
+      final editor = tester.widget<EditableText>(find.byType(EditableText));
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute(
+            builder: (_) => const Scaffold(body: Text('Covering route')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Covering route'), findsOneWidget);
+      await _until(tester, () => recorder.calls.contains('cancel'));
+      expect(recorder.calls.where((call) => call == 'cancel'), hasLength(1));
+      expect(recorder.calls, isNot(contains('flush')));
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller,
+        same(editor.controller),
+      );
+      expect(editor.controller.text, 'Keep');
+      expect(find.byKey(_mic), findsOneWidget);
+    }, size: const Size(390, 844));
+  }, variant: android);
+
+  for (final blocked in _DictationRestriction.values) {
+    testWidgets('${blocked.name} cancels an active microphone', (tester) async {
+      final restriction = ValueNotifier<_DictationRestriction?>(null);
+      addTearDown(restriction.dispose);
+      await _withComposer(tester, (wire, _, recorder) async {
+        wire.releasePermit.complete();
+        recorder.permission.complete(true);
+        await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+        await _until(tester, () => wire.controls.isNotEmpty);
+        final editor = tester.widget<EditableText>(find.byType(EditableText));
+        restriction.value = blocked;
+        await tester.pump();
+        expect(find.byKey(_mic), findsNothing);
+        await _until(tester, () => recorder.calls.contains('cancel'));
+        expect(recorder.calls.where((call) => call == 'cancel'), hasLength(1));
+        expect(recorder.calls, isNot(contains('flush')));
+        expect(
+          tester.widget<EditableText>(find.byType(EditableText)).controller,
+          same(editor.controller),
+        );
+        expect(editor.controller.text, 'Keep');
+        restriction.value = null;
+        await tester.pumpAndSettle();
+        expect(find.byKey(_mic), findsOneWidget);
+      }, restriction: restriction);
+    }, variant: android);
+  }
+
   for (final preReady in [true, false]) {
     testWidgets(
       'hold sends one start and stop, release before ready: $preReady',

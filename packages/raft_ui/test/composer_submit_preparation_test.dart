@@ -66,6 +66,7 @@ void main() {
             dictation: (
               action: const SizedBox(),
               pending: false,
+              cancel: () {},
               prepare: () {
                 preparations++;
                 return prepare.future;
@@ -126,6 +127,7 @@ void main() {
               dictation: (
                 action: const SizedBox(),
                 pending: false,
+                cancel: () {},
                 prepare: () => prepare.future,
               ),
               onSend: (text) async {
