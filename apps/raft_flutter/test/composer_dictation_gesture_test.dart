@@ -729,6 +729,13 @@ void main() {
 
         await tester.runAsync(() => tester.tap(find.byKey(_mic)));
         await _until(tester, () => wire.controls.isNotEmpty);
+        await tester.runAsync(() async {
+          wire.sockets.single.add(
+            '{"deck":"text","text":"heard words","stable_len":5}',
+          );
+        });
+        final projection = find.text('hello heard words', findRichText: true);
+        await _until(tester, () => projection.evaluate().isNotEmpty);
         expect(editor.controller.value, initial);
         await tester.runAsync(() => tester.tap(find.byKey(_mic)));
         await _until(tester, () => _dictationIdle(tester));
