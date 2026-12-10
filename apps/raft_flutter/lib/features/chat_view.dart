@@ -3271,6 +3271,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         composeAuthority == workspaceAuthority(w) &&
         composeWindow ==
             (thread ? _messages.threadGeneration : _messages.channelGeneration);
+    bool presentedComposer() => presentationActive && currentComposer();
     final onlyOne = raftFormat(context, '[{count} attachment]', {'count': 1});
     final manyBody = raftText(context, '[{count} attachments]');
     final composerHint = thread
@@ -3283,7 +3284,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       List<Map<String, dynamic>> mentions, {
       bool forceTask = false,
     }) async {
-      if (!presentationActive || !currentComposer()) return false;
+      if (!presentedComposer()) return false;
       if (w.client.restoredOffline) {
         showRaftToast(context, workspaceOfflineMessagesReason(context));
         return false;
@@ -3410,8 +3411,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                 frame: (_, composer, enabled) => ComposerFileDropTarget(
                   controller: w,
                   thread: thread,
-                  active: () =>
-                      enabled && presentationActive && currentComposer(),
+                  active: () => enabled && presentedComposer(),
                   child: composer,
                 ),
                 pasteAttachmentsAvailable: ClipboardAttachments.available,
@@ -3419,14 +3419,14 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                   context,
                   w,
                   thread: thread,
-                  active: () => presentationActive && currentComposer(),
+                  active: presentedComposer,
                 ),
                 onContentInserted: (content) => insertComposerContent(
                   context,
                   w,
                   content,
                   thread: thread,
-                  active: () => presentationActive && currentComposer(),
+                  active: presentedComposer,
                 ),
                 clearOnSubmit: true,
                 dictation: voice,
@@ -3438,8 +3438,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                     (thread || w.section == 'chat' || w.section == 'home') &&
                     RaftDensityScope.of(context) == RaftDensity.desktop,
                 canAutofocus: () =>
-                    presentationActive &&
-                    currentComposer() &&
+                    presentedComposer() &&
                     w.client.user != null &&
                     w.can('viewChannel', resource: w.channel),
                 handle: composerHandle,
@@ -3462,8 +3461,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                           checked: alsoCreateTask,
                           label: raftText(context, 'As task'),
                           onChanged:
-                              presentationActive &&
-                                  currentComposer() &&
+                              presentedComposer() &&
                                   !w.conversationPausedFor(thread: thread) &&
                                   w.channel?.archived != true
                               ? (checked) => setState(() {
@@ -3475,10 +3473,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                       )
                     : null,
                 onAttach: () {
-                  if (presentationActive && currentComposer()) attach();
+                  if (presentedComposer()) attach();
                 },
                 onImagePick: () {
-                  if (presentationActive && currentComposer()) {
+                  if (presentedComposer()) {
                     attach(mediaOnly: true);
                   }
                 },
@@ -3533,7 +3531,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                 loadSuggestions: () => composerDirectory.suggestions,
                 suggestionsChanged: composerDirectory.suggestionChanges,
                 onSuggestionsRequested: (prefix) {
-                  if (presentationActive && currentComposer()) {
+                  if (presentedComposer()) {
                     composerDirectory.request(prefix);
                   }
                 },
