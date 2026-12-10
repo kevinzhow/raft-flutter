@@ -172,15 +172,18 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   void _cancel({bool refresh = true}) {
-    final hadNotice = _dictationNotice.isActive;
-    _dictationNotice.clear();
-    if (_discardOpening && !hadNotice) return;
-    _discardOpening = true;
-    _snapshot = null;
-    _clearPress();
+    final hadNotice = !_quotaBlocked && _dictationNotice.isActive;
+    if (hadNotice) _dictationNotice.clear();
     final session = _session;
-    if (session != null) unawaited(session.cancel());
-    if (!refresh || !mounted || (session == null && !hadNotice)) return;
+    if (!_discardOpening && (session != null || _permission)) {
+      _discardOpening = true;
+      _snapshot = null;
+      _clearPress();
+      if (session != null) unawaited(session.cancel());
+    } else if (!hadNotice) {
+      return;
+    }
+    if (!refresh || !mounted) return;
     // The child composer can revoke ownership while rebuilding its editor.
     // The draft and snapshot are already retired before this visual refresh.
     if (SchedulerBinding.instance.schedulerPhase ==
@@ -434,7 +437,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       );
     }
     _quota = (scope: _noticeScope(), reset: reset, tooltip: tooltip);
-    _notice(message);
+    _notice(message, quota: true);
     _scheduleQuotaReset();
   }
 
@@ -459,12 +462,12 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     _dictationNotice.clear();
   }
 
-  void _notice(String message) {
+  void _notice(String message, {bool quota = false}) {
     if (mounted) {
       setState(
         () => _dictationNotice.raise(
           message,
-          whileTrue: () => _active && !_discardOpening,
+          whileTrue: quota ? null : () => _active && !_discardOpening,
         ),
       );
     }
