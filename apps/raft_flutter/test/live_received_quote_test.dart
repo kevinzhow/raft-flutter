@@ -281,7 +281,7 @@ class _Fixture {
     'senderId': 'other-person',
     'content': '> $_excerpt\n> msg=0b0b0b0b\n\n$_reply',
   };
-  final action = find.bySemanticsLabel(
+  Finder get action => find.bySemanticsLabel(
     'Quote from Bob: …$_excerpt. Go to the quoted message',
   );
   Iterable<RequestOptions> get requests =>
