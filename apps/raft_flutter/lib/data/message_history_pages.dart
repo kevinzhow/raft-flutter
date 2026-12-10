@@ -259,8 +259,8 @@ class MessageHistoryPages {
     );
     final channel = w.presentation.channel?.id == id
         ? w.presentation.channel
-        : w.channels.channels.where((channel) => channel.id == id).firstOrNull;
-    // A joined-channel prefetch and its foreground reader can share a wire
+        : w.channels.channelById(id);
+    // A conversation prefetch and its foreground reader can share a wire
     // response. Neither may borrow the client's settled response cache.
     final sharedFreshTail =
         w.source == null &&
