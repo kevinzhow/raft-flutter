@@ -273,7 +273,7 @@ final class RaftDictationSession {
       _deadline = Timer(_handshakeLimit, _connectionLost);
       _sendStart();
     } on RaftApiException catch (error) {
-      if (_accepts()) _terminate(failure: error);
+      if (_accepts()) _terminate(failure: _permitFailure(error));
     } on FormatException {
       if (_accepts()) {
         _terminate(
@@ -283,8 +283,43 @@ final class RaftDictationSession {
         );
       }
     } catch (_) {
-      _connectionLost();
+      if (_permit != null) {
+        _connectionLost();
+      } else if (_accepts()) {
+        _terminate(
+          failure: const RaftApiException('Voice dictation could not start.'),
+        );
+      }
     }
+  }
+
+  static RaftApiException _permitFailure(RaftApiException error) {
+    if (error.staleScope) return error;
+    final code = switch (error.code) {
+      'voice_dictation_disabled' ||
+      'dictation_rate_limited' ||
+      'dictation_quota_exceeded' ||
+      'voice_dictation_unavailable' ||
+      'invalid_request' ||
+      'quota_exceeded' ||
+      'rate_limited' => null,
+      _ when error.connectionFailure => 'connection_lost',
+      _ when error.status == 404 => 'voice_dictation_disabled',
+      _ when error.status == 429 => 'dictation_rate_limited',
+      _ => null,
+    };
+    if (code == null) return error;
+    return RaftApiException.response(
+      error.message,
+      status: error.status,
+      body: {
+        ...error.details,
+        if (error.structured) 'error': error.message,
+        'code': code,
+      },
+      retryAfter: error.retryAfter,
+      connectionFailure: error.connectionFailure,
+    );
   }
 
   /// Set the gesture mode once for a deferred session.
@@ -481,8 +516,10 @@ final class RaftDictationSession {
       _terminate(
         failure: _stopping
             ? null
-            : const RaftApiException(
+            : RaftApiException.response(
                 'The voice dictation connection was interrupted.',
+                body: const {'code': 'connection_lost'},
+                connectionFailure: true,
               ),
       );
     }

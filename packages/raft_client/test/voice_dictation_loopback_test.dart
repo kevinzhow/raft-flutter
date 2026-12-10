@@ -37,6 +37,8 @@ class _Fixtures {
   Future<void>? holdReady;
   DateTime? permitExpiry;
   var response = 201;
+  var plainPermitError = false;
+  var dropPermitConnection = false;
   var allowInsecurePermit = false;
   var parkHandshake = false;
   var refuseHandshake = false;
@@ -86,8 +88,17 @@ class _Fixtures {
           permitRequests.add(Map<String, dynamic>.from(body as Map));
           if (!requested.isCompleted) requested.complete();
           await holdPermit;
+          if (dropPermitConnection) {
+            final socket = await reply.detachSocket(writeHeaders: false);
+            socket.destroy();
+            return;
+          }
           reply.statusCode = response;
-          if (response == 429) {
+          if (plainPermitError) {
+            reply.headers.contentType = ContentType.text;
+            if (response == 429) reply.headers.set('Retry-After', '60');
+            reply.write('Fixture permit refused');
+          } else if (response == 429) {
             reply.headers.set('Retry-After', '60');
             reply.write(
               jsonEncode({
@@ -539,10 +550,46 @@ void main() {
     );
   }
 
+  for (final (status, plain, code) in [
+    (429, false, 'dictation_rate_limited'),
+    (429, true, 'dictation_rate_limited'),
+    (404, true, 'voice_dictation_disabled'),
+  ]) {
+    test(
+      'permit refusal $status (plain=$plain) releases capture without WSS',
+      () => run((wire, client) async {
+        wire.response = status;
+        wire.plainPermitError = plain;
+        final pcm = StreamController<Uint8List>();
+        final session = client.startVoiceDictation(
+          currentConversation: () => true,
+          capture: () => pcm.stream,
+        );
+        await expectLater(
+          session.events,
+          emitsInOrder([
+            emitsError(
+              isA<RaftApiException>()
+                  .having((e) => e.code, 'code', code)
+                  .having((e) => e.status, 'status', status)
+                  .having((e) => e.structured, 'structured', !plain),
+            ),
+            emitsDone,
+          ]),
+        );
+        await session.closed;
+        expect(pcm.hasListener, isFalse);
+        await pcm.close();
+        expect(wire.permitRequests, hasLength(1));
+        expect(wire.sockets, isEmpty);
+      }),
+    );
+  }
+
   test(
-    'permit refusal releases capture and reaches the caller once without WSS',
+    'permit connection drops before response use the connection reason',
     () => run((wire, client) async {
-      wire.response = 429;
+      wire.dropPermitConnection = true;
       final pcm = StreamController<Uint8List>();
       final session = client.startVoiceDictation(
         currentConversation: () => true,
@@ -553,8 +600,8 @@ void main() {
         emitsInOrder([
           emitsError(
             isA<RaftApiException>()
-                .having((e) => e.code, 'code', 'dictation_rate_limited')
-                .having((e) => e.status, 'status', 429),
+                .having((e) => e.code, 'code', 'connection_lost')
+                .having((e) => e.status, 'status', isNull),
           ),
           emitsDone,
         ]),

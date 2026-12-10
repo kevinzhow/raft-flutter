@@ -53,6 +53,7 @@ class RaftApiException implements Exception {
   const RaftApiException(this.message, {this.status, this.retryAfter})
     : details = const {},
       structured = false,
+      connectionFailure = false,
       staleScope = false;
 
   /// The request was fenced because the account or workspace it was started
@@ -65,17 +66,22 @@ class RaftApiException implements Exception {
        retryAfter = null,
        details = const {},
        structured = false,
+       connectionFailure = false,
        staleScope = true;
   RaftApiException.response(
     this.message, {
     this.status,
     Map? body,
     this.retryAfter,
+    this.connectionFailure = false,
   }) : details = _errorDetails(body, status),
        structured = body != null && body['error'] is String,
        staleScope = false;
 
   final bool staleScope;
+
+  /// The transport reported a connection failure, disconnect, or timeout.
+  final bool connectionFailure;
 
   /// The server (or this client's own pacing) answered 429: the request was
   /// not processed and may be repeated after [retryAfter].
@@ -2628,6 +2634,16 @@ class RaftClient {
         status: status,
         body: body is Map ? body : null,
         retryAfter: retryAfter,
+        connectionFailure:
+            e.response == null &&
+            switch (e.type) {
+              DioExceptionType.connectionError ||
+              DioExceptionType.connectionTimeout ||
+              DioExceptionType.sendTimeout ||
+              DioExceptionType.receiveTimeout ||
+              DioExceptionType.badCertificate => true,
+              _ => false,
+            },
       );
     }
   }

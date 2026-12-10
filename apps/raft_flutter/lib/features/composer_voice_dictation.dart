@@ -143,10 +143,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   void _onRollout() {
-    if (_rollout?.enabled != true) {
-      _cancel(refresh: false);
-      _dictationNotice.clear();
-    }
+    if (_rollout?.enabled != true) _cancel(refresh: false);
     if (mounted) setState(() {});
   }
 
@@ -165,14 +162,15 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   void _cancel({bool refresh = true}) {
-    if (_discardOpening) return;
+    final hadNotice = _dictationNotice.isActive;
+    _dictationNotice.clear();
+    if (_discardOpening && !hadNotice) return;
     _discardOpening = true;
     _snapshot = null;
     _clearPress();
     final session = _session;
-    if (session == null) return;
-    unawaited(session.cancel());
-    if (!refresh || !mounted) return;
+    if (session != null) unawaited(session.cancel());
+    if (!refresh || !mounted || (session == null && !hadNotice)) return;
     // The child composer can revoke ownership while rebuilding its editor.
     // The draft and snapshot are already retired before this visual refresh.
     if (SchedulerBinding.instance.schedulerPhase ==

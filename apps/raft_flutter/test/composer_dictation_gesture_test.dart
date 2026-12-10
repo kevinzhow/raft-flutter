@@ -93,6 +93,21 @@ class _PermitApi implements HttpClientAdapter {
       case '/api/voice/dictation/permits':
         wire.permits++;
         await wire.releasePermit.future;
+        if (wire.dropPermitConnection) {
+          throw DioException.connectionError(
+            requestOptions: options,
+            reason: 'Fixture disconnected before the response.',
+          );
+        }
+        if (wire.plainPermitStatus case final status?) {
+          return ResponseBody.fromString(
+            'Fixture permit refused',
+            status,
+            headers: {
+              Headers.contentTypeHeader: ['text/plain'],
+            },
+          );
+        }
         body = {
           'permit': 'fixture-permit',
           'url': wire.peerUrl,
@@ -130,6 +145,8 @@ class _Wire {
   final pcm = <int>[];
   final sockets = <WebSocket>[];
   var permits = 0;
+  int? plainPermitStatus;
+  bool dropPermitConnection = false;
   bool finishOnStop = true;
 
   String get peerUrl => 'wss://127.0.0.1:${_server.port}/peer';
@@ -202,7 +219,7 @@ class _Recorder {
         return Uint8List.fromList([2, 0]);
       case 'cancel':
         await holdCancellation;
-        _reading?.complete(null);
+        if (_reading?.isCompleted == false) _reading!.complete(null);
         return null;
       default:
         throw StateError('Unexpected capture request ${call.method}');
@@ -899,6 +916,178 @@ void main() {
     }, size: const Size(390, 844)),
     variant: android,
   );
+
+  testWidgets(
+    'an actual peer close uses the connection notice and retires its draft',
+    (tester) => _withComposer(tester, (wire, _, recorder) async {
+      recorder.permission.complete(true);
+      wire.releasePermit.complete();
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(tester, () => wire.controls.isNotEmpty);
+      await tester.runAsync(() async {
+        wire.sockets.single.add(
+          '{"deck":"text","text":"unconfirmed words","stable_len":17}',
+        );
+      });
+      await _until(
+        tester,
+        () => find
+            .text('Keep unconfirmed words', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+      );
+      await tester.runAsync(
+        () => wire.sockets.single.close(WebSocketStatus.goingAway),
+      );
+      await _until(
+        tester,
+        () => recorder.calls.contains('cancel') && _dictationIdle(tester),
+      );
+      expect(
+        tester.widget<RaftBanner>(find.byKey(notice)).description,
+        'The dictation connection dropped. Tap the microphone to try again.',
+      );
+      expect(find.text('Keep'), findsOneWidget);
+      expect(
+        find.text('Keep unconfirmed words', findRichText: true),
+        findsNothing,
+      );
+      expect(wire.controls.map((frame) => frame['deck']), ['start']);
+    }),
+    variant: android,
+  );
+
+  for (final (status, expected) in [
+    (
+      HttpStatus.tooManyRequests,
+      'Too many dictation starts in a row. Wait a moment, then try again.',
+    ),
+    (HttpStatus.notFound, "Voice dictation isn't enabled for this server."),
+  ]) {
+    testWidgets(
+      'plain permit $status gets its scoped warning without opening a socket',
+      (tester) => _withComposer(tester, (wire, _, recorder) async {
+        wire.plainPermitStatus = status;
+        recorder.permission.complete(true);
+        wire.releasePermit.complete();
+        await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+        await _until(
+          tester,
+          () => recorder.calls.contains('cancel') && _dictationIdle(tester),
+        );
+        expect(
+          tester.widget<RaftBanner>(find.byKey(notice)).description,
+          expected,
+        );
+        expect(wire.permits, 1);
+        expect(wire.sockets, isEmpty);
+        expect(find.text('Keep'), findsOneWidget);
+      }),
+      variant: android,
+    );
+  }
+
+  testWidgets(
+    'a permit connection error gets the connection notice before WSS',
+    (tester) => _withComposer(tester, (wire, _, recorder) async {
+      wire.dropPermitConnection = true;
+      recorder.permission.complete(true);
+      wire.releasePermit.complete();
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(
+        tester,
+        () => recorder.calls.contains('cancel') && _dictationIdle(tester),
+      );
+      expect(
+        tester.widget<RaftBanner>(find.byKey(notice)).description,
+        'The dictation connection dropped. Tap the microphone to try again.',
+      );
+      expect(wire.permits, 1);
+      expect(wire.sockets, isEmpty);
+      expect(find.text('Keep'), findsOneWidget);
+    }),
+    variant: android,
+  );
+
+  testWidgets(
+    'invalid microphone PCM keeps the generic notice',
+    (tester) => _withComposer(tester, (wire, _, recorder) async {
+      recorder.permission.complete(true);
+      wire.releasePermit.complete();
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(
+        tester,
+        () => wire.controls.isNotEmpty && recorder._reading != null,
+      );
+      recorder._reading!.complete(Uint8List.fromList([1]));
+      await _until(
+        tester,
+        () => recorder.calls.contains('cancel') && _dictationIdle(tester),
+      );
+      expect(
+        tester.widget<RaftBanner>(find.byKey(notice)).description,
+        "Voice dictation isn't available right now. Try again in a moment.",
+      );
+      expect(find.text('Keep'), findsOneWidget);
+    }),
+    variant: android,
+  );
+
+  testWidgets(
+    'an idle warning is retired when the app returns from Settings',
+    (tester) => _withComposer(tester, (wire, _, recorder) async {
+      recorder.denyNextRequest = true;
+      await tester.tap(find.byKey(_mic));
+      await tester.pumpAndSettle();
+      final banner = find.byKey(notice);
+      expect(banner, findsOneWidget);
+      expect(wire.permits, 0);
+
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+      }
+      expect(banner, findsNothing);
+      expect(find.text('Keep'), findsOneWidget);
+      expect(wire.permits, 0);
+    }),
+    variant: android,
+  );
+
+  testWidgets('an idle warning is retired while the composer is submit busy', (
+    tester,
+  ) async {
+    final blocked = ValueNotifier<_DictationRestriction?>(null);
+    addTearDown(blocked.dispose);
+    await _withComposer(tester, (wire, _, recorder) async {
+      recorder.denyNextRequest = true;
+      await tester.tap(find.byKey(_mic));
+      await tester.pumpAndSettle();
+      final banner = find.byKey(notice);
+      expect(banner, findsOneWidget);
+      expect(wire.permits, 0);
+
+      blocked.value = _DictationRestriction.busy;
+      await tester.pump();
+      await tester.pump();
+      expect(
+        tester.widget<RaftComposer>(find.byType(RaftComposer)).submitBusy,
+        isTrue,
+      );
+      expect(banner, findsNothing);
+      blocked.value = null;
+      await tester.pumpAndSettle();
+      expect(banner, findsNothing);
+      expect(find.text('Keep'), findsOneWidget);
+    }, restriction: blocked);
+  }, variant: android);
 
   for (final next in [
     'tap to edit',
