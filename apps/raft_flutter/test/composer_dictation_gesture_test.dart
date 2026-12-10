@@ -149,6 +149,16 @@ class _PermitApi implements HttpClientAdapter {
         wire.feedbackReports.add(
           Map<String, Object?>.from(options.data as Map),
         );
+        if (wire.feedbackFailures > 0) {
+          wire.feedbackFailures--;
+          return ResponseBody.fromString(
+            '{"code":"voice_feedback_unavailable","error":"Try again."}',
+            HttpStatus.serviceUnavailable,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        }
         return ResponseBody.fromString('', HttpStatus.noContent);
       default:
         return ResponseBody.fromString('{}', HttpStatus.notFound);
@@ -179,6 +189,7 @@ class _Wire {
   int? plainPermitStatus;
   bool dropPermitConnection = false;
   var configReads = 0;
+  var feedbackFailures = 0;
   bool feedbackEnabled = false;
   bool privacyMode = false;
   Future<void>? holdConfig;
@@ -470,31 +481,44 @@ void main() {
           );
           expect(wire.feedbackReports, isEmpty);
           await tester.runAsync(() => tester.tap(find.text('Submit')));
+          if (!consent) {
+            await _until(
+              tester,
+              () => find
+                  .text("Couldn't send feedback. Try again.")
+                  .evaluate()
+                  .isNotEmpty,
+            );
+            expect(wire.feedbackReports, hasLength(1));
+            await tester.runAsync(() => tester.tap(find.text('Submit')));
+          }
           await _until(
             tester,
             () => find.text('Thanks for the feedback.').evaluate().isNotEmpty,
           );
-          expect(wire.feedbackReports, [
-            {
-              'sessionId': 'fixture-feedback-session',
-              'rating': 'bad',
-              'tags': ['wrong_word'],
-              'note': 'report note',
-              if (consent)
-                'sample': {
-                  'consent': true,
-                  'raw': 'raw fixture',
-                  'refined': 'fixture words',
-                },
-            },
-          ]);
+          final report = {
+            'sessionId': 'fixture-feedback-session',
+            'rating': 'bad',
+            'tags': ['wrong_word'],
+            'note': 'report note',
+            if (consent)
+              'sample': {
+                'consent': true,
+                'raw': 'raw fixture',
+                'refined': 'fixture words',
+              },
+          };
+          expect(wire.feedbackReports, [report, if (!consent) report]);
           await tester.tap(find.bySemanticsLabel('Dismiss feedback prompt'));
           await tester.pumpAndSettle();
           expect(find.text('Report issue'), findsNothing);
           expect(find.text('Thanks for the feedback.'), findsNothing);
           expect(find.text('Keep fixture words'), findsOneWidget);
         },
-        configure: (wire) => wire.feedbackEnabled = true,
+        configure: (wire) {
+          wire.feedbackEnabled = true;
+          wire.feedbackFailures = consent ? 0 : 1;
+        },
         size: const Size(390, 844),
       ),
       variant: android,
@@ -525,6 +549,25 @@ void main() {
             release.complete();
           }
           await tester.pumpAndSettle();
+          expect(find.text('Report issue'), findsNothing);
+
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(
+            tester,
+            () =>
+                wire.controls
+                    .where((frame) => frame['deck'] == 'start')
+                    .length ==
+                2,
+          );
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(
+            tester,
+            () => find
+                .text('Keep fixture words fixture words')
+                .evaluate()
+                .isNotEmpty,
+          );
           expect(find.text('Report issue'), findsNothing);
           expect(wire.feedbackReports, isEmpty);
         },
