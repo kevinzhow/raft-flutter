@@ -122,6 +122,10 @@ class _ConversationPanelState extends State<ConversationPanel> {
   void _presentChat(bool covered, String? channelId) {
     final wasCovered = _covered;
     _covered = covered;
+    if (channelId != w.channel?.id) {
+      _pendingReveal = null;
+      return;
+    }
     final showingChatTab = tab == RaftConversationTabId.chat;
     final visible = showingChatTab && !covered;
     w.setChatTabPresentation(this, showingChatTab, covered: covered);
@@ -187,7 +191,6 @@ class _ConversationPanelState extends State<ConversationPanel> {
         !(insideChannelSideArea(context) &&
             ChannelSideCards.conversation(w) != null);
     if (!hasTabs) tab = RaftConversationTabId.chat;
-    _presentChat(RaftCoveredPane.of(context), channel?.id);
     final order = <RaftConversationTabId>[];
     for (final value in w.sidebarOrder['channelPanelTabOrder'] as List? ?? []) {
       for (final id in RaftConversationTabId.values) {
@@ -201,7 +204,7 @@ class _ConversationPanelState extends State<ConversationPanel> {
     // raft-ui ConversationPanelContent is `bg-layer-canvas` (the panel role);
     // in dark the Tasks and Files pages are transparent over it.
     final surface = tokens.colors['layer-conversation-tab-page']!;
-    return Column(
+    final content = Column(
       children: [
         if (hasTabs && !widget.hideHeader)
           RaftConversationTabs(
@@ -321,6 +324,14 @@ class _ConversationPanelState extends State<ConversationPanel> {
           ),
         ),
       ],
+    );
+    // A cover change updates read admission while retaining the built chat.
+    // The outgoing phone page shares a controller with the incoming page.
+    return Builder(
+      builder: (context) {
+        _presentChat(RaftCoveredPane.of(context), channel?.id);
+        return content;
+      },
     );
   }
 }
