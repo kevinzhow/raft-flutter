@@ -181,78 +181,102 @@ void main() {
     );
   }
 
-  test('foreground excerpt joins prefetch and keeps viewer proof off disk', () async {
-    final cache = _ObservedCache();
-    final (w, api) = await fixture('owner', cache: cache);
-    addTearDown(() async {
-      w.dispose();
-      await cache.close();
-    });
-    w.loading = false;
-    w.messageDomain.ledger.switchServer('s1');
-    final target = RaftChannel({'id': 'c2', 'name': 'two', 'joined': true});
-    w.channels = [...w.channels, target];
-    w.conversationReads.unread = {'c2': 2};
-    const quoted = '0b0b0b0b-0000-4000-8000-000000000002';
-    const carrier = 'aaaaaaaa-0000-4000-8000-000000000003';
-    const excerpt = 'Release gates are green';
-    const path = '/messages/channel/c2';
-    final started = Completer<void>();
-    final release = Completer<Map<String, dynamic>>();
-    api.routes['GET $path'] = (_) {
-      if (!started.isCompleted) started.complete();
-      return release.future;
-    };
+  for (final type in ['channel', 'dm']) {
+    test(
+      'foreground $type excerpt joins prefetch and keeps viewer proof off disk',
+      () async {
+        final cache = _ObservedCache();
+        final (w, api) = await fixture('owner', cache: cache);
+        addTearDown(() async {
+          w.dispose();
+          await cache.close();
+        });
+        w.loading = false;
+        w.messageDomain.ledger.switchServer('s1');
+        final target = RaftChannel({
+          'id': 'c2',
+          'name': 'two',
+          'type': type,
+          if (type == 'channel') 'joined': true,
+        });
+        if (type == 'dm') {
+          w.dms = [target];
+        } else {
+          w.channels = [...w.channels, target];
+        }
+        w.conversationReads.unread = {'c2': 2};
+        const quoted = '0b0b0b0b-0000-4000-8000-000000000002';
+        const carrier = 'aaaaaaaa-0000-4000-8000-000000000003';
+        const excerpt = 'Release gates are green';
+        const path = '/messages/channel/c2';
+        final started = Completer<void>();
+        final release = Completer<Map<String, dynamic>>();
+        api.routes['GET $path'] = (_) {
+          if (!started.isCompleted) started.complete();
+          return release.future;
+        };
 
-    final prefetch = w.prefetchLikelyChannels();
-    await started.future.timeout(const Duration(seconds: 5));
-    final opening = w.selectChannel(target, autoRead: false);
-    try {
-      await cache.messageHistory.reads.joined.future.timeout(
-        const Duration(seconds: 5),
-      );
-      expect(w.messageDomain.state.channelLoading, isTrue);
-    } finally {
-      release.complete({
-        'messages': [
-          {
-            ...row(quoted, 'c2', 2),
-            'content': 'QA report. $excerpt. Ship today.',
-          },
-          {
-            ...row(carrier, 'c2', 3),
-            'content': '> $excerpt\n> msg=0b0b0b0b\n\nShip today.',
-            'resolvedQuotes': {
-              '0': {
-                'messageId': quoted,
-                'shortId': '0b0b0b0b',
-                'author': {'name': 'Bob', 'type': 'user'},
-                'createdAt': '2026-11-20T10:42:00.000Z',
-                'isPartial': true,
+        expect(w.channel?.id, isNot(target.id));
+        final prefetch = w.prefetchLikelyChannels();
+        await started.future.timeout(const Duration(seconds: 5));
+        final opening = w.selectChannel(target, autoRead: false);
+        try {
+          await cache.messageHistory.reads.joined.future.timeout(
+            const Duration(seconds: 5),
+          );
+          expect(w.messageDomain.state.channelLoading, isTrue);
+        } finally {
+          release.complete({
+            'messages': [
+              {
+                ...row(quoted, 'c2', 2),
+                'content': 'QA report. $excerpt. Ship today.',
               },
-            },
-          },
-        ],
-      });
-      await Future.wait([prefetch, opening])
-          .timeout(const Duration(seconds: 5));
-    }
+              {
+                ...row(carrier, 'c2', 3),
+                'content': '> $excerpt\n> msg=0b0b0b0b\n\nShip today.',
+                'resolvedQuotes': {
+                  '0': {
+                    'messageId': quoted,
+                    'shortId': '0b0b0b0b',
+                    'author': {'name': 'Bob', 'type': 'user'},
+                    'createdAt': '2026-11-20T10:42:00.000Z',
+                    'isPartial': true,
+                  },
+                },
+              },
+            ],
+          });
+          await Future.wait([prefetch, opening])
+              .timeout(const Duration(seconds: 5));
+        }
 
-    expect(api.calls.where((r) => r.path == path), hasLength(1));
-    final presented = w.messageDomain.messages.singleWhere(
-      (m) => m.id == carrier,
+        expect(api.calls.where((r) => r.path == path), hasLength(1));
+        final presented = w.messageDomain.messages.singleWhere(
+          (m) => m.id == carrier,
+        );
+        final saved = await cache
+            .customSelect(
+              "SELECT payload FROM raft_history_rows WHERE message_id = '$carrier'",
+            )
+            .getSingle();
+        expect(
+          receivedQuotes(
+            w.messageDomain,
+            presented,
+          ).values.map((q) => q.messageId),
+          [quoted],
+        );
+        expect(presented.json, isNot(contains('resolvedQuotes')));
+        final canonical = w.messageDomain.ledger.message(target.id, carrier);
+        expect(canonical?['content'], contains('Ship today.'));
+        expect(canonical, isNot(contains('resolvedQuotes')));
+        expect(saved.read<String>('payload'), contains('Ship today.'));
+        expect(
+          saved.read<String>('payload'),
+          isNot(contains('resolvedQuotes')),
+        );
+      },
     );
-    final saved = await cache
-        .customSelect(
-          "SELECT payload FROM raft_history_rows WHERE message_id = '$carrier'",
-        )
-        .getSingle();
-    expect(
-      receivedQuotes(w.messageDomain, presented).values.map((q) => q.messageId),
-      [quoted],
-    );
-    expect(presented.json, isNot(contains('resolvedQuotes')));
-    expect(saved.read<String>('payload'), contains('Ship today.'));
-    expect(saved.read<String>('payload'), isNot(contains('resolvedQuotes')));
-  });
+  }
 }
