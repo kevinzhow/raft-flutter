@@ -200,6 +200,22 @@ extension on _RaftComposerState {
     return edit;
   }
 
+  RaftComposerDictationPreview? dictationPreviewFor(
+    BuildContext context,
+    TextEditingController fieldController,
+  ) {
+    final project = widget.dictation?.preview;
+    if (project == null ||
+        Theme.of(context).platform != TargetPlatform.android) {
+      return null;
+    }
+    // Reanchor the latest snapshot if the initial native composition ended.
+    final preview = project();
+    return preview != null && preview._belongsTo(fieldController)
+        ? preview
+        : null;
+  }
+
   Widget buildDictationField(
     BuildContext context,
     RaftComposerRecipe recipe,
@@ -212,12 +228,7 @@ extension on _RaftComposerState {
         Theme.of(context).platform != TargetPlatform.android) {
       return field;
     }
-    // A native composing edit can settle without another provider frame.
-    // Resolve the last snapshot against the editor's current held caret.
-    final draft = dictation.preview?.call();
-    final preview = draft != null && draft._belongsTo(fieldController)
-        ? draft
-        : null;
+    final preview = dictationPreviewFor(context, fieldController);
     return Stack(
       fit: StackFit.passthrough,
       children: [
@@ -230,20 +241,20 @@ extension on _RaftComposerState {
           child: field,
         ),
         if (preview != null)
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              preview._cancel();
-              fieldFocus.requestFocus();
-            },
-            child: SingleChildScrollView(
-              primary: false,
-              child: RaftCssLineBox(
-                style: recipe.editorText,
-                textScaler: MediaQuery.textScalerOf(context),
-                child: Text.rich(
-                  preview._span(recipe.tokens.colors['foreground-hint']!),
+          SizedBox(
+            width: double.infinity,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => focusEditor(editorFocus: fieldFocus),
+              child: SingleChildScrollView(
+                primary: false,
+                child: RaftCssLineBox(
                   style: recipe.editorText,
+                  textScaler: MediaQuery.textScalerOf(context),
+                  child: Text.rich(
+                    preview._span(recipe.tokens.colors['foreground-hint']!),
+                    style: recipe.editorText,
+                  ),
                 ),
               ),
             ),

@@ -784,7 +784,13 @@ void main() {
     variant: android,
   );
 
-  for (final next in ['tap to edit', 'type', 'send']) {
+  for (final next in [
+    'tap to edit',
+    'tap blank editor',
+    'tap shell',
+    'type',
+    'send',
+  ]) {
     testWidgets(
       'provisional dictation stays outside the draft until Done ($next)',
       (tester) async {
@@ -797,7 +803,7 @@ void main() {
             wire.releasePermit.complete();
             recorder.permission.complete(true);
             final field = find.byType(EditableText);
-            if (next == 'type') {
+            if (next == 'type' || next == 'tap to edit') {
               await tester.tap(field);
               await tester.pump();
             }
@@ -806,17 +812,25 @@ void main() {
             drafts.clear();
             final editor = tester.widget<EditableText>(field);
             final original = editor.controller.value;
-            const provisional = 'Keep provisional phrase';
+            final shortPreview =
+                next == 'tap blank editor' || next == 'tap shell';
+            final spoken = shortPreview ? 'Hi' : 'provisional phrase';
+            final provisional = 'Keep $spoken';
             await tester.runAsync(() async {
               wire.sockets.single.add(
-                '{"deck":"text","text":"provisional phrase","stable_len":11}',
+                jsonEncode({
+                  'deck': 'text',
+                  'text': spoken,
+                  'stable_len': shortPreview ? 0 : 11,
+                }),
               );
             });
             final preview = find.text(provisional, findRichText: true);
             await _until(tester, () => preview.evaluate().isNotEmpty);
             TextStyle? phraseStyle;
             tester.widget<RichText>(preview).text.visitChildren((span) {
-              if (span is TextSpan && span.text == 'phrase') {
+              if (span is TextSpan &&
+                  span.text == (shortPreview ? 'Hi' : 'phrase')) {
                 phraseStyle = span.style;
               }
               return true;
@@ -852,11 +866,54 @@ void main() {
               hasLength(1),
             );
 
-            if (next == 'tap to edit') {
-              await tester.runAsync(() => tester.tap(preview));
-              await _until(tester, () => preview.evaluate().isEmpty);
-              expect(find.byType(EditableText).hitTestable(), findsOneWidget);
+            if (next.startsWith('tap')) {
+              final slot = tester.getRect(
+                find.byKey(const ValueKey('composer-editor-slot')),
+              );
+              final text = tester.getRect(preview);
+              final point = switch (next) {
+                'tap blank editor' => Offset(slot.right - 16, slot.center.dy),
+                'tap shell' => Offset(slot.center.dx, slot.bottom + 1),
+                _ => Offset(text.left + 8, text.center.dy),
+              };
+              final previewTapArea = tester.getRect(
+                find.ancestor(
+                  of: preview,
+                  matching: find.byWidgetPredicate(
+                    (widget) =>
+                        widget is GestureDetector &&
+                        widget.child is SingleChildScrollView,
+                  ),
+                ),
+              );
+              int cancels() =>
+                  recorder.calls.where((call) => call == 'cancel').length;
+              if (next == 'tap to edit') {
+                expect(editor.focusNode.hasFocus, isTrue);
+                tester.testTextInput.hide();
+                expect(tester.testTextInput.isVisible, isFalse);
+              }
+              await tester.runAsync(() => tester.tapAt(point));
+              await _until(
+                tester,
+                () => preview.evaluate().isEmpty && cancels() > 0,
+                reason: () =>
+                    'Tap at $point, preview visible: ${preview.evaluate().isNotEmpty}, '
+                    'editor focus: ${editor.focusNode.hasFocus}, cancels: ${cancels()}',
+              );
+              expect(previewTapArea.contains(point), next != 'tap shell');
+              final revealed = find.byType(EditableText).hitTestable();
+              expect(revealed, findsOneWidget);
+              expect(
+                tester.widget<EditableText>(revealed).controller,
+                same(editor.controller),
+              );
+              expect(editor.focusNode.hasFocus, isTrue);
+              if (next == 'tap to edit') {
+                expect(tester.testTextInput.isVisible, isTrue);
+              }
               expect(editor.controller.text, 'Keep');
+              expect(cancels(), 1);
               expect(drafts, everyElement('Keep'));
               expect(sent, isEmpty);
               return;

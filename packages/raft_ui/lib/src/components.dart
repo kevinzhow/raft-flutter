@@ -3089,23 +3089,22 @@ class _RaftComposerState extends State<RaftComposer> {
     field.findAncestorStateOfType<EditableTextState>()?.hideToolbar();
   }
 
-  /// A tap on the composer's blank space: focus the editor with the caret
-  /// at the end, or, when it already has focus but the soft keyboard was
-  /// dismissed (Android Back), bring the keyboard back.
-  void focusEditor() {
-    if (focus.hasFocus) {
+  /// Focuses the draft from a shell or preview tap. Leaving a preview keeps
+  /// its caret. If Android Back dismissed the keyboard, restores it.
+  void focusEditor({FocusNode? editorFocus}) {
+    final target = editorFocus ?? focus;
+    final preview = dictationPreviewFor(context, controller);
+    preview?._cancel();
+    if (target.hasFocus) {
       SystemChannels.textInput.invokeMethod<void>('TextInput.show');
       return;
     }
-    // Moving the caret would end a composition that is still running.
-    if (composing) {
-      focus.requestFocus();
-      return;
+    if (preview == null && !composing) {
+      controller.selection = TextSelection.collapsed(
+        offset: controller.text.length,
+      );
     }
-    controller.selection = TextSelection.collapsed(
-      offset: controller.text.length,
-    );
-    focus.requestFocus();
+    target.requestFocus();
   }
 
   Future<void> send({bool forceTask = false}) async {
