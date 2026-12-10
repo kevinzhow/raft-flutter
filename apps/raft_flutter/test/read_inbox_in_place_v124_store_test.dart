@@ -177,6 +177,8 @@ Map<String, dynamic> _shown(_Fixture f, String channel) =>
     f.store.acceptedRows.firstWhere((row) => row['channelId'] == channel);
 
 void main() {
+  // These cases assert unread Activity state while the selected chat is idle.
+  const idleDesktop = TargetPlatformVariant({TargetPlatform.linux});
   tearDown(
     () => TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(
       AppLifecycleState.resumed,
@@ -205,7 +207,7 @@ void main() {
       await _elapse(tester, const Duration(milliseconds: 200));
       expect(_inbox(f.api).length, reads, reason: 'inside the 2.5 s window');
       f.store.dispose();
-    });
+    }, variant: idleDesktop);
 
     testWidgets('[BP-READ-042] a message of a read row sets the first unread '
         'id; a mention sets hasMention', (tester) async {
@@ -227,7 +229,7 @@ void main() {
       expect(row['hasMention'], isTrue);
       expect(row['firstMentionMessageId'], 'm7');
       f.store.dispose();
-    });
+    }, variant: idleDesktop);
 
     testWidgets('[BP-READ-042] the person\'s own message and a repeat do not '
         'count', (tester) async {
@@ -240,7 +242,7 @@ void main() {
       f.client.ingress.add(RaftEvent('message:new', _message(8)));
       expect(f.store.totalUnreadCount, 3, reason: 'counted once');
       f.store.dispose();
-    });
+    }, variant: idleDesktop);
 
     testWidgets('[BP-READ-042] a message that comes late counts once', (
       tester,
@@ -252,7 +254,7 @@ void main() {
       expect(_shown(f, 'c1')['unreadCount'], 4);
       expect(_shown(f, 'c1')['latestActivitySeq'], '8');
       f.store.dispose();
-    });
+    }, variant: idleDesktop);
 
     testWidgets(
       '[BP-READ-042] a thread reply patches its followed thread row',
@@ -429,7 +431,7 @@ void main() {
       await _drain(tester);
       expect(f.store.totalUnreadCount, 1);
       f.store.dispose();
-    });
+    }, variant: idleDesktop);
   });
 
   group('realtime re-read', () {
@@ -477,7 +479,7 @@ void main() {
       await _drain(tester);
       expect(_inbox(f.api).length, before + 1);
       f.store.dispose();
-    });
+    }, variant: idleDesktop);
   });
 
   group('timers follow the surfaces', () {
@@ -503,7 +505,7 @@ void main() {
       await _drain(tester);
       expect(_inbox(f.api).length, before + 2, reason: 'a surface pays it');
       f.store.dispose();
-    });
+    }, variant: idleDesktop);
   });
 
   group('persisted read', () {
@@ -618,6 +620,6 @@ void main() {
       );
       expect(_shown(f, 'c1')['unreadCount'], 3, reason: 'm7 is past the read');
       f.store.dispose();
-    });
+    }, variant: idleDesktop);
   });
 }
