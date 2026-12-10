@@ -950,6 +950,78 @@ void main() {
     );
   }
 
+  for (final transition in [
+    'pause with reset',
+    'pause without reset',
+    'expand and collapse',
+    'submit busy',
+  ]) {
+    testWidgets('v2 quota survives $transition', (tester) async {
+      final restriction = ValueNotifier<_DictationRestriction?>(null);
+      addTearDown(restriction.dispose);
+      final oldClock = sourceTimeNow;
+      sourceTimeNow = () => DateTime.utc(2030, 1, 1, 10);
+      addTearDown(() => sourceTimeNow = oldClock);
+      await _withComposer(
+        tester,
+        (wire, _, recorder) async {
+          wire.denyQuota = true;
+          wire.quotaReset = transition == 'pause without reset'
+              ? ''
+              : '2030-01-01T11:00:00Z';
+          wire.releasePermit.complete();
+          recorder.permission.complete(true);
+          final banner = find.byKey(notice);
+          final mic = find.byKey(_mic);
+          await tester.runAsync(() => tester.tap(mic));
+          await _until(tester, () => banner.evaluate().isNotEmpty);
+          final message = tester.widget<RaftBanner>(banner).description;
+          expect(tester.widget<RaftComposerAction>(mic).onPressed, isNull);
+
+          switch (transition) {
+            case 'expand and collapse':
+              await tester.tap(find.byKey(const ValueKey('composer-expand')));
+              await tester.pumpAndSettle();
+              expect(find.byType(RaftComposerExpandedView), findsOneWidget);
+              tester.state<NavigatorState>(find.byType(Navigator)).pop();
+              await tester.pumpAndSettle();
+            case 'submit busy':
+              restriction.value = _DictationRestriction.busy;
+              await tester.pumpAndSettle();
+              expect(
+                tester
+                    .widget<RaftComposer>(find.byType(RaftComposer))
+                    .submitBusy,
+                isTrue,
+              );
+              restriction.value = null;
+              await tester.pumpAndSettle();
+            default:
+              for (final state in [
+                AppLifecycleState.inactive,
+                AppLifecycleState.hidden,
+                AppLifecycleState.paused,
+                AppLifecycleState.hidden,
+                AppLifecycleState.inactive,
+                AppLifecycleState.resumed,
+              ]) {
+                tester.binding.handleAppLifecycleStateChanged(state);
+                await tester.pump();
+              }
+          }
+
+          expect(banner, findsOneWidget);
+          expect(tester.widget<RaftBanner>(banner).description, message);
+          expect(tester.widget<RaftComposerAction>(mic).onPressed, isNull);
+          expect(find.text('Keep'), findsOneWidget);
+          expect(wire.permits, 1);
+        },
+        size: const Size(390, 844),
+        restriction: restriction,
+      );
+    }, variant: android);
+  }
+
   testWidgets(
     'denied microphone notice is dismissible in the expanded phone editor',
     (tester) => _withComposer(
