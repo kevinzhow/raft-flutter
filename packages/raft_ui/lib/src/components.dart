@@ -3858,7 +3858,9 @@ class _RaftComposerState extends State<RaftComposer> {
                                   onImagePick: widget.onImagePick,
                                   onAttach: widget.onAttach,
                                   taskAction: widget.taskAction,
-                                  dictationAction: sendReadyDictation?.action,
+                                  dictationAction: expanded
+                                      ? null
+                                      : sendReadyDictation?.action,
                                   hint: raftComposerSendKeyHint(
                                     context,
                                     hasDraft:
