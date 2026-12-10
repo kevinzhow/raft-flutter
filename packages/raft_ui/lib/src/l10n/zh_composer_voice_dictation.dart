@@ -8,6 +8,13 @@ const Map<String, String> zhCatalogComposerVoiceDictation = {
       '语音输入暂时不可用，请稍后再试。',
   "Today's voice dictation limit is reached. Try again tomorrow.":
       '今天的语音输入额度已用完，明天再试。',
+  "Today's voice dictation limit is reached. Back at {time}.":
+      '今天的语音输入额度已用完，{time} 恢复。',
+  "Today's voice dictation limit is reached. Back tomorrow at {time}.":
+      '今天的语音输入额度已用完，明天 {time} 恢复。',
+  'Back at {time}.': '{time} 恢复',
+  'Back tomorrow at {time}.': '明天 {time} 恢复',
+  'Try again tomorrow.': '明天再试',
   'Too many dictation starts in a row. Wait a moment, then try again.':
       '语音输入启动太频繁，请稍等片刻后再试。',
   "Voice dictation isn't enabled for this server.": '当前 Server 未开启语音输入。',

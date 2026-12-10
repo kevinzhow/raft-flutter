@@ -8,8 +8,10 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/cause_notice.dart';
+import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
 import '../platform/android_dictation_capture.dart';
+import 'activity_row_time.dart' show activityRowFormatter;
 import 'dictation_contact_hints.dart';
 import 'server_rollout_flags.dart';
 
@@ -55,18 +57,9 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   static const _holdThreshold = Duration(milliseconds: 350);
 
   final _capture = AndroidDictationCapture();
-  late final _dictationNotice = CauseNotice(
-    scope: () {
-      final workspace = widget.workspace;
-      final client = workspace.client;
-      return (
-        client,
-        client.generation,
-        client.authenticationGeneration,
-        workspace.channel?.id,
-      );
-    },
-  );
+  late final _dictationNotice = CauseNotice(scope: _noticeScope);
+  ({Object scope, DateTime? reset, String tooltip})? _quota;
+  Timer? _quotaResetTimer;
   _DictationRollout? _rollout;
   late final AppLifecycleListener _lifecycle;
   RaftDictationSession? _session;
@@ -86,10 +79,24 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       _visible &&
       (widget.handle.expansionIsCurrent ?? _callerRoute?.isCurrent ?? true);
 
+  Object _noticeScope() {
+    final workspace = widget.workspace;
+    final client = workspace.client;
+    return (
+      client,
+      client.generation,
+      client.authenticationGeneration,
+      workspace.channel?.id,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onPause: _cancel);
+    _lifecycle = AppLifecycleListener(
+      onPause: _cancel,
+      onResume: _scheduleQuotaReset,
+    );
     _watchMountedExpansion();
     unawaited(_checkMicrophone());
   }
@@ -143,7 +150,10 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   void _onRollout() {
-    if (_rollout?.enabled != true) _cancel(refresh: false);
+    if (_rollout?.enabled != true) {
+      _cancel(refresh: false);
+      _clearNoticeAndQuota();
+    }
     if (mounted) setState(() {});
   }
 
@@ -240,6 +250,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
 
   bool get _canActivate =>
       _active &&
+      !_quotaBlocked &&
       !_permission &&
       !_finishing &&
       !(_discardOpening && _session != null);
@@ -274,7 +285,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
         edit.isCurrent;
     final language = Localizations.maybeLocaleOf(context)?.languageCode;
     setState(() {
-      _dictationNotice.clear();
+      _clearNoticeAndQuota();
       _permission = true;
     });
     try {
@@ -318,6 +329,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     bool Function() current,
   ) async {
     final stopWatching = edit.cancelOnEdit(_cancel);
+    DateTime? permitReset;
     try {
       await for (final event in session.events) {
         if (!current()) {
@@ -326,6 +338,8 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
         }
         if (event is RaftDictationSnapshot) {
           setState(() => _snapshot = (event: event, edit: edit));
+        } else if (event is RaftDictationReady) {
+          permitReset = DateTime.tryParse(event.quota.resetsAt);
         }
       }
       final confirmed = await session.completionConfirmed;
@@ -334,9 +348,12 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       return edit.insert(snapshot.event.text);
     } on RaftApiException catch (error) {
       if (current()) {
+        if (error.code == 'quota_exceeded' ||
+            error.code == 'dictation_quota_exceeded') {
+          _quotaFailure(error, permitReset);
+          return false;
+        }
         _notice(switch (error.code) {
-          'quota_exceeded' || 'dictation_quota_exceeded' =>
-            "Today's voice dictation limit is reached. Try again tomorrow.",
           'rate_limited' || 'dictation_rate_limited' => 'Too many dictation starts in a row. Wait a moment, then try again.',
           'voice_dictation_disabled' =>
             "Voice dictation isn't enabled for this server.",
@@ -363,6 +380,83 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
         unawaited(session.cancel());
       }
     }
+  }
+
+  bool get _quotaBlocked {
+    final quota = _quota;
+    if (quota == null || quota.scope != _noticeScope()) return false;
+    final reset = quota.reset;
+    return reset == null
+        ? _dictationNotice.isActive
+        : sourceTimeNow().isBefore(reset);
+  }
+
+  void _quotaFailure(RaftApiException error, DateTime? permitReset) {
+    final details = error.details['details'];
+    final rawReset = details is Map ? details['resetsAt'] : null;
+    final reset =
+        (rawReset is String ? DateTime.tryParse(rawReset) : null) ??
+        permitReset;
+    final now = sourceTimeNow();
+    const fallback =
+        "Today's voice dictation limit is reached. Try again tomorrow.";
+    if (reset != null && !now.isBefore(reset)) {
+      _notice(fallback);
+      return;
+    }
+    final String message, tooltip;
+    if (reset == null) {
+      message = fallback;
+      tooltip = 'Try again tomorrow.';
+    } else {
+      final formatter = activityRowFormatter(
+        context,
+        widget.workspace.client.user?.json,
+      );
+      final today = formatter.wallTime(now);
+      final day = formatter.wallTime(reset);
+      final tomorrow = DateTime.utc(today.year, today.month, today.day + 1);
+      final isTomorrow = DateTime.utc(day.year, day.month, day.day) == tomorrow;
+      final time = formatter.effectiveTimeFormat == SourceTimeFormat.twelveHour
+          ? formatter.rowClock(reset)
+          : formatter.clock(reset);
+      message = raftFormat(
+        context,
+        isTomorrow
+            ? "Today's voice dictation limit is reached. Back tomorrow at {time}."
+            : "Today's voice dictation limit is reached. Back at {time}.",
+        {'time': time},
+      );
+      tooltip = raftFormat(
+        context,
+        isTomorrow ? 'Back tomorrow at {time}.' : 'Back at {time}.',
+        {'time': time},
+      );
+    }
+    _quota = (scope: _noticeScope(), reset: reset, tooltip: tooltip);
+    _notice(message);
+    _scheduleQuotaReset();
+  }
+
+  void _scheduleQuotaReset() {
+    _quotaResetTimer?.cancel();
+    _quotaResetTimer = null;
+    final quota = _quota;
+    final reset = quota?.reset;
+    if (reset == null || quota?.scope != _noticeScope()) return;
+    final remaining = reset.difference(sourceTimeNow());
+    if (remaining > Duration.zero) {
+      _quotaResetTimer = Timer(remaining, _scheduleQuotaReset);
+    } else if (mounted) {
+      setState(_clearNoticeAndQuota);
+    }
+  }
+
+  void _clearNoticeAndQuota() {
+    _quotaResetTimer?.cancel();
+    _quotaResetTimer = null;
+    _quota = null;
+    _dictationNotice.clear();
   }
 
   void _notice(String message) {
@@ -395,6 +489,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   @override
   void dispose() {
     _cancel(refresh: false);
+    _quotaResetTimer?.cancel();
     _lifecycle.dispose();
     _expansionPresentation?.removeListener(_onExpansionChanged);
     _rollout?.removeListener(_onRollout);
@@ -420,7 +515,11 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       action: RaftComposerAction(
         key: const ValueKey('composer-dictation'),
         glyph: recording ? RaftGlyph.micOff : RaftGlyph.mic,
-        tooltip: recording ? 'Stop voice dictation' : 'Start voice dictation',
+        tooltip: _quotaBlocked
+            ? _quota!.tooltip
+            : recording
+            ? 'Stop voice dictation'
+            : 'Start voice dictation',
         onPressed: _canActivate ? _toggle : null,
         pointerActivation: (
           down: _pointerDown,

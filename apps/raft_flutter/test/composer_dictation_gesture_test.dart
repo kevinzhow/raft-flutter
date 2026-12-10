@@ -11,6 +11,7 @@ import 'package:flutter/services.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_client/system_proxy.dart';
+import 'package:raft_flutter/data/source_time_formatter.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/composer_slot.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -83,6 +84,7 @@ class _PermitApi implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     final Map<String, Object> body;
+    var status = HttpStatus.ok;
     switch (options.uri.path) {
       case '/api/auth/login':
         body = {
@@ -108,24 +110,38 @@ class _PermitApi implements HttpClientAdapter {
             },
           );
         }
-        body = {
-          'permit': 'fixture-permit',
-          'url': wire.peerUrl,
-          'expiresAt': '2030-01-01T00:00:00Z',
-          'maxDurationSeconds': 30,
-          'quota': {
-            'usedSeconds': 0,
-            'limitSeconds': 60,
-            'remainingSeconds': 60,
-            'resetsAt': '2030-01-02T00:00:00Z',
-          },
-        };
+        if (wire.denyQuota) {
+          status = HttpStatus.tooManyRequests;
+          body = {
+            'code': 'dictation_quota_exceeded',
+            'error': 'Daily voice dictation limit reached.',
+            'retryAfterSeconds': 6,
+            'details': {
+              'usedSeconds': 60,
+              'limitSeconds': 60,
+              'resetsAt': wire.quotaReset,
+            },
+          };
+        } else {
+          body = {
+            'permit': 'fixture-permit',
+            'url': wire.peerUrl,
+            'expiresAt': '2030-01-01T00:00:00Z',
+            'maxDurationSeconds': 30,
+            'quota': {
+              'usedSeconds': 0,
+              'limitSeconds': 60,
+              'remainingSeconds': 60,
+              'resetsAt': wire.quotaReset,
+            },
+          };
+        }
       default:
         return ResponseBody.fromString('{}', HttpStatus.notFound);
     }
     return ResponseBody.fromString(
       jsonEncode(body),
-      HttpStatus.ok,
+      status,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       },
@@ -148,6 +164,8 @@ class _Wire {
   int? plainPermitStatus;
   bool dropPermitConnection = false;
   bool finishOnStop = true;
+  bool denyQuota = false;
+  String quotaReset = '2030-01-02T00:00:00Z';
 
   String get peerUrl => 'wss://127.0.0.1:${_server.port}/peer';
 
@@ -834,6 +852,104 @@ void main() {
   );
 
   const notice = ValueKey('composer-dictation-notice');
+  for (final midstream in [false, true]) {
+    testWidgets(
+      '${midstream ? 'stream' : 'v2 permit'} quota keeps Send usable and restores mic at reset',
+      (tester) async {
+        final oldClock = sourceTimeNow;
+        addTearDown(() => sourceTimeNow = oldClock);
+        final sent = <String>[];
+        await _withComposer(
+          tester,
+          (wire, client, recorder) async {
+            client.user = RaftRecord({
+              ...client.user!.json,
+              'preferredTimezone': 'UTC',
+              'preferredTimeFormat': '24h',
+            });
+            // The real socket delivers callbacks in the runAsync zone, where
+            // deadline timers run on the wall clock even in a widget test.
+            final start = DateTime.now();
+            final now = midstream
+                ? DateTime.utc(2030, 1, 1, 23, 59, 56)
+                : DateTime.utc(2030, 1, 1, 10);
+            sourceTimeNow = () => now.add(DateTime.now().difference(start));
+            final reset = now.add(const Duration(seconds: 6));
+            wire.quotaReset = reset.toIso8601String();
+            wire.denyQuota = !midstream;
+            wire.releasePermit.complete();
+            recorder.permission.complete(true);
+            final banner = find.byKey(notice);
+            final mic = find.byKey(_mic);
+            final field = find.byType(EditableText);
+            await tester.runAsync(() => tester.tap(mic));
+            if (midstream) {
+              await _until(tester, () => wire.controls.isNotEmpty);
+              await tester.runAsync(() async {
+                wire.sockets.single.add(
+                  '{"deck":"text","text":"unsent words","stable_len":0}',
+                );
+                wire.sockets.single.add('{"deck":"error","code":"E_QUOTA"}');
+              });
+            }
+            await _until(tester, () => banner.evaluate().isNotEmpty);
+            final resetCopy = midstream
+                ? 'Back tomorrow at 00:00.'
+                : 'Back at 10:00.';
+            expect(
+              tester.widget<RaftBanner>(banner).description,
+              "Today's voice dictation limit is reached. $resetCopy",
+            );
+            expect(tester.widget<RaftComposerAction>(mic).onPressed, isNull);
+            expect(tester.widget<RaftComposerAction>(mic).tooltip, resetCopy);
+            expect(tester.widget<EditableText>(field).controller.text, 'Keep');
+            if (!midstream) {
+              await tester.tap(
+                find.bySemanticsLabel('Dismiss dictation notice'),
+              );
+              await tester.pump();
+              expect(banner, findsNothing);
+              expect(tester.widget<RaftComposerAction>(mic).onPressed, isNull);
+            }
+            await tester.tap(mic, warnIfMissed: false);
+            await tester.tap(find.byKey(const ValueKey('composer-submit')));
+            await tester.pump();
+            expect(sent, ['Keep']);
+            expect(wire.permits, 1);
+            expect(
+              recorder.calls.where((call) => call == 'requestPermission'),
+              hasLength(1),
+            );
+
+            await tester.runAsync(
+              () => Future<void>.delayed(reset.difference(sourceTimeNow())),
+            );
+            await _until(
+              tester,
+              () => tester.widget<RaftComposerAction>(mic).onPressed != null,
+            );
+            expect(banner, findsNothing);
+            expect(tester.widget<RaftComposerAction>(mic).onPressed, isNotNull);
+            wire.denyQuota = false;
+            await tester.runAsync(() => tester.tap(mic));
+            await _until(
+              tester,
+              () => wire.controls.length == (midstream ? 2 : 1),
+            );
+            expect(wire.permits, 2);
+            expect(tester.widget<EditableText>(field).controller.text, 'Keep');
+          },
+          size: const Size(390, 844),
+          onSend: (draft) async {
+            sent.add(draft);
+            return false;
+          },
+        );
+      },
+      variant: android,
+    );
+  }
+
   testWidgets(
     'denied microphone notice is dismissible in the expanded phone editor',
     (tester) => _withComposer(

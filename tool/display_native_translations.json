@@ -151,6 +151,46 @@
     "ja": "本日の音声入力の上限に達しました。明日またお試しください。",
     "zh-tw": "今天的語音輸入額度已用完，請明天再試。"
   },
+  "Today's voice dictation limit is reached. Back at {time}.": {
+    "es": "Has alcanzado el límite diario de dictado por voz. Volverá a estar disponible a las {time}.",
+    "pt-br": "O limite diário de ditado por voz foi atingido. O ditado estará disponível novamente às {time}.",
+    "ru": "Дневной лимит голосового ввода исчерпан. Голосовой ввод снова будет доступен в {time}.",
+    "ko": "오늘의 음성 입력 한도에 도달했어요. {time}에 다시 사용할 수 있어요.",
+    "ja": "本日の音声入力の上限に達しました。{time}から再び使えます。",
+    "zh-tw": "今天的語音輸入額度已用完，{time} 恢復。"
+  },
+  "Today's voice dictation limit is reached. Back tomorrow at {time}.": {
+    "es": "Has alcanzado el límite diario de dictado por voz. Volverá a estar disponible mañana a las {time}.",
+    "pt-br": "O limite diário de ditado por voz foi atingido. O ditado estará disponível novamente amanhã às {time}.",
+    "ru": "Дневной лимит голосового ввода исчерпан. Голосовой ввод снова будет доступен завтра в {time}.",
+    "ko": "오늘의 음성 입력 한도에 도달했어요. 내일 {time}에 다시 사용할 수 있어요.",
+    "ja": "本日の音声入力の上限に達しました。明日{time}から再び使えます。",
+    "zh-tw": "今天的語音輸入額度已用完，明天 {time} 恢復。"
+  },
+  "Back at {time}.": {
+    "es": "Disponible de nuevo a las {time}.",
+    "pt-br": "Disponível novamente às {time}.",
+    "ru": "Снова доступно в {time}.",
+    "ko": "{time}에 다시 사용할 수 있어요.",
+    "ja": "{time}から再び使えます。",
+    "zh-tw": "{time} 恢復"
+  },
+  "Back tomorrow at {time}.": {
+    "es": "Disponible de nuevo mañana a las {time}.",
+    "pt-br": "Disponível novamente amanhã às {time}.",
+    "ru": "Снова доступно завтра в {time}.",
+    "ko": "내일 {time}에 다시 사용할 수 있어요.",
+    "ja": "明日{time}から再び使えます。",
+    "zh-tw": "明天 {time} 恢復"
+  },
+  "Try again tomorrow.": {
+    "es": "Vuelve a intentarlo mañana.",
+    "pt-br": "Tente novamente amanhã.",
+    "ru": "Попробуйте завтра.",
+    "ko": "내일 다시 시도해 주세요.",
+    "ja": "明日またお試しください。",
+    "zh-tw": "請明天再試。"
+  },
   "Too many dictation starts in a row. Wait a moment, then try again.": {
     "es": "Has iniciado el dictado demasiadas veces seguidas. Espera un momento y vuelve a intentarlo.",
     "pt-br": "Você iniciou o ditado muitas vezes seguidas. Aguarde um momento e tente novamente.",
