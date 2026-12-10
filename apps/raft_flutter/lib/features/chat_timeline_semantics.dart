@@ -89,7 +89,9 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
     message: message,
     unavailablePermalink: unavailablePermalink,
     onReceivedQuoteFocus:
-        presentationActive && !widget.thread && w.section == 'chat'
+        presentationActive &&
+            w.section == 'chat' &&
+            (!widget.thread || message.channelId == w.threadChannelId)
         ? timelineKeys.quoteFocus(context, resetQuoteReveal, chromeChanged)
         : null,
     content: content,

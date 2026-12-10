@@ -242,30 +242,16 @@ class WorkspaceThreadCommands {
                 thread: true,
               )
             : null;
-        final replies = await threadRepliesPage(
+        final admission = await admitThreadRepliesPage(
           m,
           request,
           readingPage: readingPage,
           focusedMessageId: focusedMessageId,
+          cached: cached,
           revalidate: cached != null || heldTaskPage,
         );
-        if (replies == null || !request.current) return;
-        final (:page, :focused) = replies;
-        final boundary = m.messageWindows.acceptThreadPage(
-          request,
-          m.state.threadChannelId!,
-          page,
-          focused: focused,
-          retainOlder:
-              cached?.contextWindow == false ||
-              cached == null &&
-                  m.messageWindows.isDiskOnly(m.state.threadChannelId),
-          retainedHasMore: m.state.threadHasMore,
-        );
-        await MessageHistoryPages.record(m, request, page);
-        if (!request.current) return;
-        m.state.threadHistoryLimited = boundary.limited;
-        m.state.threadHasMore = boundary.more;
+        if (admission == null || !request.current) return;
+        final (:focused, :hasNewer) = admission;
         ThreadRooms.join(m);
         m.state.threadLoading = false;
         m.messageWindows.cacheThread(
@@ -286,7 +272,7 @@ class WorkspaceThreadCommands {
         m.messageWindows.setContextMode(
           request,
           m.state.threadChannelId!,
-          focused ? page['hasNewer'] == true : null,
+          hasNewer,
         );
         m.context.changed();
         await m.entries.markRead(m.state.threadChannelId!);

@@ -1299,22 +1299,19 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           (loading && !pendingAcceptedMount && !showCachedLatest)) {
         return;
       }
-      final loaded =
-          !pendingAcceptedMount &&
-          target != null &&
-          adapter.messages.any((m) => m.metadata?['id'] == target);
+      final anchor = timelineKeys.focusAnchor(
+        adapter.messages,
+        pendingAcceptedMount ? null : target,
+        widget.thread ? w.presentedThreadParent?.id : null,
+      );
+      final loaded = target != null && anchor != null;
       if (revealPending) {
         reveal(window, loaded ? target : null);
       } else if (loaded &&
           (target != scrolledHighlight || window != scrolledWindow) &&
           (revealing != target || revealingWindow != window)) {
         // A new target inside the current window: one re-centered rebuild.
-        recenter(
-          first: adapter.messages
-              .firstWhere((m) => m.metadata?['id'] == target)
-              .id,
-          alignment: alignOn(target),
-        );
+        recenter(first: anchor.id, alignment: alignOn(target));
         reveal(window, target);
       }
     });
@@ -2923,10 +2920,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
     final child =
         captureFocus &&
-            !parent &&
             (m.id == _messages.state.highlightedMessageId ||
-                m.id == scrolledHighlight ||
-                m.id == searchActive)
+                !parent && (m.id == scrolledHighlight || m.id == searchActive))
         ? KeyedSubtree(
             key: focusAnchors.putIfAbsent(m.id, GlobalKey.new),
             child: body,

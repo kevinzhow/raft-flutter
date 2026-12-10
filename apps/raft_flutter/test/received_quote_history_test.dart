@@ -279,4 +279,70 @@ void main() {
       },
     );
   }
+
+  test('a reopened thread needs fresh viewer proof and stores only the reply', () async {
+    final cache = DriftWorkspaceCache(
+      NativeDatabase.memory(),
+      automaticHistoryMaintenance: false,
+    );
+    final (w, api) = await fixture('owner', cache: cache);
+    addTearDown(() async {
+      w.dispose();
+      await cache.close();
+    });
+    w.loading = false;
+    final m = w.messageDomain;
+    m.ledger.switchServer('s1');
+    const carrier = 'aaaaaaaa-0000-4000-8000-000000000003';
+    const quoted = '0b0b0b0b-0000-4000-8000-000000000002';
+    const path = '/messages/channel/t1';
+    var verified = true;
+    api.routes['GET /messages/context/thread-root'] = (_) => {
+      'messages': [row('thread-root', 'c1', 1)],
+    };
+    api.routes['GET $path'] = (_) => {
+      'messages': [
+        {
+          ...row(carrier, 't1', 2),
+          'content': '> Original reply\n> msg=0b0b0b0b\n\nAnswer',
+          'resolvedQuotes': {
+            if (verified)
+              '0': {
+                'messageId': quoted,
+                'shortId': '0b0b0b0b',
+                'author': {'name': 'Bob', 'type': 'user'},
+                'createdAt': '2026-11-20T10:42:00.000Z',
+                'isPartial': false,
+              },
+          },
+        },
+      ],
+    };
+    api.routes['POST /channels/t1/read'] = (_) => {};
+    Future<void> open() => w.openThreadIdentity(
+      parentChannelId: 'c1',
+      parentMessageId: 'thread-root',
+      initialThreadChannelId: 't1',
+      navigate: false,
+    );
+
+    await open();
+    final first = w.replies.single;
+    expect(receivedQuotes(m, first).values.single.messageId, quoted);
+    final saved = await cache
+        .customSelect(
+          "SELECT payload FROM raft_history_rows WHERE message_id = '$carrier'",
+        )
+        .getSingle();
+    expect(saved.read<String>('payload'), contains('Answer'));
+    expect(saved.read<String>('payload'), isNot(contains('resolvedQuotes')));
+
+    w.closeThread(navigate: false);
+    expect(receivedQuotes(m, first), isEmpty);
+    verified = false;
+    await open();
+    expect(w.replies.single.id, carrier);
+    expect(receivedQuotes(m, w.replies.single), isEmpty);
+    expect(api.calls.where((request) => request.path == path), hasLength(2));
+  });
 }
