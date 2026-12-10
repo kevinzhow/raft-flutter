@@ -67517,6 +67517,11 @@
         "owner": "WP-ACTION",
         "applicability": "required"
       },
+      "packages/raft_ui/lib/src/composer_dictation_feedback.dart#method:_RaftComposerDictationFeedbackState.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:focusVisible": {
+        "owner": "chat composer",
+        "applicability": "required",
+        "reason": "The consent checkbox row uses the shared focus ring for keyboard navigation."
+      },
       "packages/raft_ui/lib/src/action_card.dart#method:_SpecActionCardDisclosure.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:focusVisible": {
         "owner": "WP-ACTION",
         "applicability": "required"
