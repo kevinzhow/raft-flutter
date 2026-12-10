@@ -75,6 +75,10 @@ abstract class ServerRolloutFlags extends ChangeNotifier {
   @protected
   List<String> get rolloutKeys;
 
+  /// Whether the current presentation has authority to evaluate its flags.
+  @protected
+  bool get canEvaluateRollouts => true;
+
   @protected
   bool get isRetired => _ended;
 
@@ -132,9 +136,12 @@ abstract class ServerRolloutFlags extends ChangeNotifier {
     if (same && !reevaluate) return;
     _scope = next;
     final ticket = ++_request;
-    if (!same) _replace(_remembered());
+    if (!same) _replace(canEvaluateRollouts ? _remembered() : const {});
     final server = w.server;
-    if (_evaluating && server != null && w.client.user != null) {
+    if (_evaluating &&
+        canEvaluateRollouts &&
+        server != null &&
+        w.client.user != null) {
       unawaited(
         evaluateServerRollouts(
           w.client,

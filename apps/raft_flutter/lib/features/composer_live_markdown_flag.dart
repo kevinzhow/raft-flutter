@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:raft_client/raft_client.dart'
+    show raftCanReadAdmittedConversation;
 
 import '../data/feature_flag_client_facts.dart';
 import '../data/workspace_controller.dart';
@@ -19,6 +21,10 @@ class ComposerLiveMarkdownFlag extends ServerRolloutFlags
 
   @override
   List<String> get rolloutKeys => const [_key];
+
+  @override
+  bool get canEvaluateRollouts =>
+      raftCanReadAdmittedConversation(w.server?.string('role'));
 
   @override
   bool get value => rolloutValue(_key) == true;
