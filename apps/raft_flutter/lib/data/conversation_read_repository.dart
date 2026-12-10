@@ -180,6 +180,7 @@ class ConversationReadRepository {
         if (cursor >= lastKnown &&
             (lastLoaded == null || cursor >= RaftMessage(lastLoaded).seq)) {
           covered.add(id);
+          _servedReadActivity.remove(id);
         }
       }
       if (covered.isNotEmpty) {
@@ -724,7 +725,7 @@ class ConversationReadRepository {
     final changed = unread[id] != 0;
     if (changed) unread = {...unread, id: 0};
     clearMention(id);
-    _servedReadActivity[id] = through;
+    _servedReadActivity.remove(id);
     marks.accept(id, version, false);
     if (changed || outcome == 'accepted') persistReadState();
     _changed();

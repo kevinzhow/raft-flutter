@@ -683,6 +683,7 @@ void main() {
     expect(f.client.calls, contains('POST:/channels/c2/unread'));
     expect(w.conversationReads.unread['c2'], 3);
     expect(w.readState.state('s1', 'alice', 'c2')?['readStateVersion'], 5);
+    expect(w.conversationReads.queue.receipt('c2')?.version, 5);
 
     f.client.bus.add(
       const RaftEvent('read_state:updated', {
@@ -693,9 +694,8 @@ void main() {
       }),
     );
     expect(w.readState.state('s1', 'alice', 'c2')?['readStateVersion'], 6);
-    // Web loadedReadStateProjection + #904: markUnread returns unreadCount=3
-    // without a latestActivity bound, so read_state:updated alone retains 3
-    // until refreshUnread retires the superseded receipt (v5 < v6).
+    // The mark response has no activity bound. The later cursor cannot
+    // establish that it covers all three messages in that response.
     expect(w.conversationReads.unread['c2'], 3);
     await w.refreshUnread();
     expect(w.conversationReads.queue.receipt('c2'), isNull);

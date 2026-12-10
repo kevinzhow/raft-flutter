@@ -520,6 +520,52 @@ void main() {
     expect(w.conversationReads.unread['c2'], 5);
   });
 
+  for (final sync in [true, false]) {
+    final fullRead = sync ? 'sync read' : 'channel list snapshot';
+    test('a covering $fullRead retires the restored unread count', () {
+      final f = _Fixture(), w = f.root, reads = w.conversationReads;
+      reads.restoreCachedUnread({'c2': 4});
+      f.client.emit('message:new', _message('first-reply', 'c2', 5));
+      expect(reads.unread['c2'], 5);
+
+      if (sync) {
+        expect(reads.applySyncFullRead('c2', 5, 1), isTrue);
+      } else {
+        reads.captureChannelListReadState()([
+          RaftChannel({
+            ..._channel('c2').json,
+            'readState': _frontier(5, 1, 5),
+          }),
+        ]);
+      }
+      expect(w.readState.state('s1', 'alice', 'c2')?['maxReadSeq'], 5);
+      expect(reads.unread['c2'], 0);
+
+      f.client.emit(
+        'message:new',
+        _message(
+          'later-reply',
+          'c2',
+          10,
+          mentions: [
+            {'type': 'user', 'id': 'alice'},
+          ],
+        ),
+      );
+      expect(reads.unread['c2'], 1);
+      expect(reads.mentions, {'c2'});
+      f.client.emit('read_state:updated', {
+        'serverId': 's1',
+        'scopeId': 'c2',
+        'maxReadSeq': 10,
+        'readStateVersion': 2,
+      });
+      expect(w.readState.state('s1', 'alice', 'c2')?['maxReadSeq'], 10);
+      expect(reads.unread['c2'], 0);
+      expect(reads.mentions, isEmpty);
+    });
+  }
+
   test('A7 projection reset clears badges but the ledger resets in its own session phase', () {
     final f = _Fixture(), w = f.root;
     w.conversationReads.unread = {'c2': 3};
