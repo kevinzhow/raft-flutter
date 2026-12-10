@@ -96,6 +96,7 @@ import 'message_task_list.dart';
 import 'message_task_projection.dart';
 import 'saved_sidebar_entry.dart';
 import 'attachment_comment_ref.dart';
+import 'composer_live_markdown_flag.dart';
 import 'composer_slot.dart';
 import 'composer_quote_source.dart';
 import 'workspace_offline_notice.dart';
@@ -3442,6 +3443,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                     w.client.user != null &&
                     w.can('viewChannel', resource: w.channel),
                 handle: composerHandle,
+                liveMarkdownFlag: ComposerLiveMarkdownFlag.of(w),
                 structuredQuotes: usesStructuredQuotes,
                 quoteSender: usesStructuredQuotes ? quoteSender : null,
                 initialDraft: w.drafts[w.draftScope(thread: thread)] ?? '',
