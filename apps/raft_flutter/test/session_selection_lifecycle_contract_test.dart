@@ -113,6 +113,7 @@ class _Activity extends SourceActivityUnreadStore {
   _Activity(WorkspaceController super.workspace, this.trace)
     : super(
         projectReadState: workspace.conversationReads.projectActivityReadState,
+        holdsUnread: workspace.conversationReads.holdsActivityUnread,
       );
   final List<String> trace;
   @override
