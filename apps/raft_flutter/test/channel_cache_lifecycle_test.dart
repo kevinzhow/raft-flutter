@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -464,9 +466,12 @@ void main() {
   );
 
   group('live arrivals in the open conversation', () {
-    test('stay unread while the user is idle; read after real activity '
+    test('stay unread on idle desktop; read after real activity '
         '(Source canAutoMarkLiveAppendRead)', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
+      final platform = debugDefaultTargetPlatformOverride;
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = platform);
       final (w, a, client) = await _login();
       addTearDown(w.dispose);
       a.routes['POST /channels/c1/read'] = (_) => {};
