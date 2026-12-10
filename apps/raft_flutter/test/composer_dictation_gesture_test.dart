@@ -176,6 +176,7 @@ class _Wire {
 class _Recorder {
   final calls = <String>[];
   final permission = Completer<bool>();
+  Future<void>? holdCancellation;
   Completer<Uint8List?>? _reading;
 
   void emit(Uint8List frame) => _reading!.complete(frame);
@@ -195,6 +196,7 @@ class _Recorder {
         _reading?.complete(Uint8List.fromList([1, 0]));
         return Uint8List.fromList([2, 0]);
       case 'cancel':
+        await holdCancellation;
         _reading?.complete(null);
         return null;
       default:
@@ -221,7 +223,8 @@ Future<void> _withComposer(
   WidgetTester tester,
   Future<void> Function(_Wire, _Client, _Recorder) body, {
   Size size = const Size(856, 944),
-  String draft = 'Keep',
+  String initialDraft = 'Keep',
+  bool structuredQuotes = false,
   bool nestedRoute = false,
   ValueNotifier<_DictationRestriction?>? restriction,
   ValueChanged<String>? onDraftChanged,
@@ -270,7 +273,8 @@ Future<void> _withComposer(
       handoff: (handle: handle, active: () => true),
       builder: (context, voice) => RaftComposer(
         handle: handle,
-        initialDraft: draft,
+        initialDraft: initialDraft,
+        structuredQuotes: structuredQuotes,
         enabled: blocked != _DictationRestriction.offline,
         canSend: blocked != _DictationRestriction.uploadPending,
         submitBusy: blocked == _DictationRestriction.busy,
@@ -347,6 +351,119 @@ bool _dictationIdle(WidgetTester tester) =>
 
 void main() {
   final android = TargetPlatformVariant.only(TargetPlatform.android);
+  testWidgets('cancelled projection stays retired while the recorder drains', (
+    tester,
+  ) async {
+    final sent = <String>[];
+    await _withComposer(
+      tester,
+      (wire, _, recorder) async {
+        final release = Completer<void>();
+        recorder.holdCancellation = release.future;
+        try {
+          wire.releasePermit.complete();
+          recorder.permission.complete(true);
+          final field = find.byType(EditableText);
+          await tester.showKeyboard(field);
+          final original = tester.widget<EditableText>(field).controller.value;
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(tester, () => wire.controls.isNotEmpty);
+          final preview = find.text('Keep partial', findRichText: true);
+          await tester.runAsync(() async {
+            wire.sockets.single.add(
+              '{"deck":"text","text":"partial","stable_len":0}',
+            );
+          });
+          await _until(tester, () => preview.evaluate().isNotEmpty);
+
+          tester.testTextInput.enterText('Changed');
+          tester.testTextInput.updateEditingValue(original);
+          await _until(tester, () => recorder.calls.contains('cancel'));
+          await tester.pump();
+          final voice = tester
+              .widget<RaftComposer>(find.byType(RaftComposer))
+              .dictation!;
+          final mic = tester.widget<RaftComposerAction>(find.byKey(_mic));
+          expect(preview, findsNothing);
+          expect(voice.pending, isFalse);
+          expect(mic.glyph, RaftGlyph.mic);
+          expect(mic.tooltip, 'Start voice dictation');
+          expect(mic.onPressed, isNull);
+          expect(release.isCompleted, isFalse);
+          await tester.tap(find.byKey(_mic), warnIfMissed: false);
+          await tester.tap(find.byKey(const ValueKey('composer-submit')));
+          await tester.pump();
+          expect(sent, ['Keep']);
+          expect(wire.permits, 1);
+          expect(wire.controls.map((frame) => frame['deck']), ['start']);
+        } finally {
+          release.complete();
+          await _until(
+            tester,
+            () =>
+                tester.widget<RaftComposerAction>(find.byKey(_mic)).onPressed !=
+                null,
+          );
+        }
+      },
+      onSend: (draft) async {
+        sent.add(draft);
+        return false;
+      },
+    );
+  }, variant: android);
+
+  for (final remove in [true, false]) {
+    testWidgets(
+      'quote editor revokes live capture on ${remove ? 'removal' : 'field switch'}',
+      (tester) => _withComposer(
+        tester,
+        (wire, _, recorder) async {
+          wire.releasePermit.complete();
+          recorder.permission.complete(true);
+          final reply = find.byWidgetPredicate(
+            (widget) =>
+                widget is EditableText && widget.controller.text == 'Reply',
+          );
+          final intro = find.byWidgetPredicate(
+            (widget) =>
+                widget is EditableText && widget.controller.text == 'Intro',
+          );
+          await tester.showKeyboard(reply);
+          final editor = tester.widget<EditableText>(reply);
+          final original = editor.controller.value;
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(tester, () => wire.controls.isNotEmpty);
+          expect(editor.focusNode.hasFocus, isTrue);
+
+          if (remove) {
+            await tester.tap(find.bySemanticsLabel('Remove quote'));
+            await tester.pump();
+            expect(find.byType(RaftComposerQuoteChip), findsNothing);
+          } else {
+            await tester.tap(intro);
+            await tester.pump();
+            expect(
+              tester.widget<EditableText>(intro).focusNode.hasFocus,
+              isTrue,
+            );
+          }
+          expect(editor.controller.value, original);
+          await _until(tester, () => recorder.calls.contains('cancel'));
+          expect(
+            recorder.calls.where((call) => call == 'cancel'),
+            hasLength(1),
+          );
+          expect(wire.controls.map((frame) => frame['deck']), ['start']);
+        },
+        initialDraft: 'Intro\n\n> Quote\n> msg=1234abcd\n\nReply',
+        structuredQuotes: true,
+        size: const Size(390, 844),
+      ),
+      variant: android,
+    );
+  }
+
   testWidgets('a route covering chat cancels a live microphone', (tester) {
     return _withComposer(tester, (wire, _, recorder) async {
       wire.releasePermit.complete();
@@ -468,7 +585,7 @@ void main() {
           }
         },
         size: const Size(390, 844),
-        draft: draft,
+        initialDraft: draft,
         nestedRoute: nestedRoute,
       );
     }, variant: android);

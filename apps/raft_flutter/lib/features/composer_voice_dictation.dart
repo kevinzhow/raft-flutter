@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart' show kPrimaryButton;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
@@ -86,7 +87,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     _visible = Visibility.of(context) && TickerMode.valuesOf(context).enabled;
     _callerRoute = ModalRoute.of(context);
     _watchExpansion();
-    if (!_presented) _cancel();
+    if (!_presented) _cancel(refresh: false);
   }
 
   @override
@@ -94,7 +95,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     super.didUpdateWidget(oldWidget);
     _watchExpansion();
     if (!identical(widget.handle, oldWidget.handle)) _watchMountedExpansion();
-    if (!_active) _cancel();
+    if (!_active) _cancel(refresh: false);
   }
 
   void _watchMountedExpansion() {
@@ -113,7 +114,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
 
   void _onExpansionChanged() {
     if (!mounted) return;
-    if (!_presented) _cancel();
+    if (!_presented) _cancel(refresh: false);
     setState(() {});
   }
 
@@ -129,7 +130,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   void _onRollout() {
-    if (_rollout?.enabled != true) _cancel();
+    if (_rollout?.enabled != true) _cancel(refresh: false);
     if (mounted) setState(() {});
   }
 
@@ -147,16 +148,25 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
         workspace.channel?.json['readOnlyReason'] == null;
   }
 
-  void _cancel() {
+  void _cancel({bool refresh = true}) {
+    if (_discardOpening) return;
     _discardOpening = true;
+    _snapshot = null;
     _clearPress();
     final session = _session;
-    if (session != null) unawaited(session.cancel());
-  }
-
-  void _editDraft() {
-    _cancel();
-    setState(() => _snapshot = null);
+    if (session == null) return;
+    unawaited(session.cancel());
+    if (!refresh || !mounted) return;
+    // The child composer can revoke ownership while rebuilding its editor.
+    // The draft and snapshot are already retired before this visual refresh.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && identical(_session, session)) setState(() {});
+      });
+    } else {
+      setState(() {});
+    }
   }
 
   void _clearPress() {
@@ -214,7 +224,11 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     _settleMode(RaftDictationMode.tap);
   }
 
-  bool get _canActivate => _active && !_permission && !_finishing;
+  bool get _canActivate =>
+      _active &&
+      !_permission &&
+      !_finishing &&
+      !(_discardOpening && _session != null);
 
   Future<void> _toggle() async {
     if (!_canActivate) return;
@@ -350,12 +364,12 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   FutureOr<bool> _prepare() {
     if (_permission) return false;
     final session = _session;
-    return session == null ? true : _finish(session);
+    return session == null || _discardOpening ? true : _finish(session);
   }
 
   @override
   void dispose() {
-    _cancel();
+    _cancel(refresh: false);
     _lifecycle.dispose();
     _expansionPresentation?.removeListener(_onExpansionChanged);
     _rollout?.removeListener(_onRollout);
@@ -374,13 +388,12 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       ));
     }
     final snapshot = _snapshot;
+    final recording = _session != null && !_discardOpening;
     return widget.builder(context, (
       action: RaftComposerAction(
         key: const ValueKey('composer-dictation'),
-        glyph: _session == null ? RaftGlyph.mic : RaftGlyph.micOff,
-        tooltip: _session == null
-            ? 'Start voice dictation'
-            : 'Stop voice dictation',
+        glyph: recording ? RaftGlyph.micOff : RaftGlyph.mic,
+        tooltip: recording ? 'Stop voice dictation' : 'Start voice dictation',
         onPressed: _canActivate ? _toggle : null,
         pointerActivation: (
           down: _pointerDown,
@@ -391,13 +404,15 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       pending: snapshot?.event.text.trim().isNotEmpty ?? false,
       prepare: _prepare,
       cancel: _cancel,
-      preview: _discardOpening || snapshot == null
+      preview: snapshot == null
           ? null
-          : () => snapshot.edit.preview(
-              snapshot.event.text,
-              snapshot.event.stableLength,
-              cancel: _editDraft,
-            ),
+          : () => _discardOpening
+                ? null
+                : snapshot.edit.preview(
+                    snapshot.event.text,
+                    snapshot.event.stableLength,
+                    cancel: _cancel,
+                  ),
     ));
   }
 }

@@ -332,6 +332,7 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
       );
     }
     restoringDraft = alreadyRestoring;
+    checkHeldDictation?.call();
     if (retired.isNotEmpty || restoreFocus) {
       final target = activeFocus;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -371,6 +372,7 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     }
     if (activeQuoteIndex == index) return;
     activeQuoteIndex = index;
+    checkHeldDictation?.call();
     dismissedValue = null;
     mentionUndo = null;
     changed();
@@ -399,6 +401,7 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     } else if (activeQuoteIndex > index) {
       activeQuoteIndex--;
     }
+    checkHeldDictation?.call();
     WidgetsBinding.instance.addPostFrameCallback((_) => field.dispose());
     changed();
   }

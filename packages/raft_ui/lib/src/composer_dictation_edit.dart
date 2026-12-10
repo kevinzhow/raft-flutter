@@ -17,18 +17,24 @@ final class RaftComposerDictationEdit {
   /// Retires the selection and removes its editing-value listener.
   final VoidCallback close;
   bool _applied = false;
+  VoidCallback? _onRevoked;
 
   bool get isCurrent => !_applied && _isCurrent();
 
   /// Stops projecting when the person edits or moves the held selection.
   /// The owner calls the returned function when it stops receiving snapshots.
   VoidCallback cancelOnEdit(VoidCallback cancel) {
-    void changed() {
-      if (!_applied && !_isCurrent()) cancel();
-    }
+    _onRevoked = cancel;
+    return () {
+      if (identical(_onRevoked, cancel)) _onRevoked = null;
+    };
+  }
 
-    _target.addListener(changed);
-    return () => _target.removeListener(changed);
+  void _recheck() {
+    if (isCurrent) return;
+    final cancel = _onRevoked;
+    _onRevoked = null;
+    cancel?.call();
   }
 
   /// Inserts once at the held selection or the caret owned by its initial IME.
@@ -148,6 +154,7 @@ extension on _RaftComposerState {
       if (!open) return;
       open = false;
       target.removeListener(checkDraft);
+      if (identical(checkHeldDictation, checkDraft)) checkHeldDictation = null;
     }
 
     bool isCurrent() {
@@ -163,11 +170,7 @@ extension on _RaftComposerState {
       return false;
     }
 
-    checkDraft = () {
-      isCurrent();
-    };
-    target.addListener(checkDraft);
-    return RaftComposerDictationEdit._(isCurrent, target, (transcript) {
+    final edit = RaftComposerDictationEdit._(isCurrent, target, (transcript) {
       final anchored = anchor.value;
       if (anchored == null) return null;
       final normalized = raftProgrammaticEditingText(transcript);
@@ -191,6 +194,10 @@ extension on _RaftComposerState {
         leadingWhitespace: normalized.length - trimmedLeft.length,
       );
     }, close);
+    checkDraft = edit._recheck;
+    target.addListener(checkDraft);
+    checkHeldDictation = checkDraft;
+    return edit;
   }
 
   Widget buildDictationField(

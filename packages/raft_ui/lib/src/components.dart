@@ -2541,6 +2541,7 @@ class _RaftComposerState extends State<RaftComposer> {
   RaftQuoteDraft? quoteDraft;
   RaftQuoteReference? armedQuote;
   int activeQuoteIndex = 0;
+  VoidCallback? checkHeldDictation;
 
   _RaftComposerQuoteField? get activeQuoteField =>
       quoteFields[activeQuoteIndex];
