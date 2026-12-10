@@ -4137,6 +4137,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       return;
     }
     final frontier = activityFrontier(current);
+    SourceActivityRead? activityRead;
     if (frontier != null) {
       final serverId = w.client.serverId, principal = w.client.user?.id;
       final known = serverId == null || principal == null
@@ -4149,6 +4150,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           (versionAtRead == null || rowVersion > versionAtRead)) {
         versionAtRead = rowVersion;
       }
+      activityRead = (frontier: frontier, version: versionAtRead ?? 0);
       activityReadMarkers[key] = ActivityReadHold(
         frontier: frontier,
         at: widget.clock?.call() ?? DateTime.now(),
@@ -4203,13 +4205,16 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         }, local: true);
       }
     }
-    unawaited(persistActivityRead(key, scopeId, scope, report: report));
+    unawaited(
+      persistActivityRead(key, scopeId, scope, activityRead, report: report),
+    );
   }
 
   Future<void> persistActivityRead(
     String key,
     String scopeId,
-    String scope, {
+    String scope,
+    SourceActivityRead? activityRead, {
     bool report = false,
   }) async {
     final controller = w;
@@ -4218,6 +4223,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       await controller.conversationReads.markAllRead(
         scopeId,
         identity: identity,
+        activityRead: activityRead,
       );
     } catch (_) {
       if (!identity.current(controller.client)) return;

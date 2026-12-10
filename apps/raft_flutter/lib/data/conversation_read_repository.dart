@@ -84,12 +84,17 @@ class ConversationReadRepository {
   ///
   /// Unlike visible-window receipts, this covers the conversation. Request
   /// coalescing and the captured [identity] remain bound to the client.
-  Future<void> markAllRead(String id, {SourceReadAllIdentity? identity}) =>
-      _toggle(_markAllRead(id, identity: identity));
+  Future<void> markAllRead(
+    String id, {
+    SourceReadAllIdentity? identity,
+    SourceActivityRead? activityRead,
+  }) =>
+      _toggle(_markAllRead(id, identity: identity, activityRead: activityRead));
 
   Future<void> _markAllRead(
     String id, {
     SourceReadAllIdentity? identity,
+    SourceActivityRead? activityRead,
   }) async {
     final captured = identity ?? SourceReadAllIdentity.capture(client);
     if (_isDisposed() ||
@@ -101,16 +106,8 @@ class ConversationReadRepository {
     if (holdsOpenThreadUnread(id)) releaseOpenThreadUnread();
     queue.forgetManualUnread(id);
     if (_clearMarkForRead(id)) _changed();
-    final before = _readState().state(
-      captured.serverId!,
-      captured.principalId!,
-      id,
-    );
-    final receipt = await SourceReadAllTransport.of(client).readAll(
-      id,
-      identity: captured,
-      activityReadVersion: before?['readStateVersion'] as int? ?? 0,
-    );
+    final receipt = await SourceReadAllTransport.of(client)
+        .readAll(id, identity: captured, activityRead: activityRead);
     if (_isDisposed() ||
         _revokedChannels().contains(id) ||
         !captured.current(client)) {
@@ -404,7 +401,7 @@ class ConversationReadRepository {
     final frontier = row['readState'];
     // A fresh inbox row can carry a mark. A retained seed only presents
     // current state and cannot make its older frontier authoritative again.
-    if (admitInboxFrontier) marks.acceptFrontier(id, frontier);
+    if (admitInboxFrontier) _acceptServedMark(id, frontier);
     final servedVersion = frontier is Map ? frontier['readStateVersion'] : null;
     var projected = row;
     if (held != null &&
@@ -476,45 +473,47 @@ class ConversationReadRepository {
       };
     }
     final count = projected['unreadCount'];
-    if (retained != null &&
-        priorCount == 0 &&
-        count is num &&
+    if (count is num &&
         count > 0 &&
-        _pendingReadKeepsActivityRead(id, projected, retained, accepted)) {
+        _pendingReadKeepsActivityRead(id, projected, accepted)) {
       return clearActivityUnreadFields(projected) ?? projected;
     }
     return projected;
   }
 
-  /// Before this read reaches the ledger, a stale projection cannot revive
-  /// unread on the activity the optimistic row already showed as read.
-  bool _pendingReadKeepsActivityRead(
-    String id,
-    Map incoming,
-    Map retained,
-    Map? accepted,
-  ) {
-    final sentVersion = SourceReadAllTransport.pendingActivityReadVersion(
-      client,
-      id,
-    );
-    if (sentVersion == null ||
-        activityScopeId(retained) != id ||
+  /// A read-all keeps the Activity it covered read until it settles.
+  bool _pendingReadKeepsActivityRead(String id, Map incoming, Map? accepted) {
+    final sent = SourceReadAllTransport.pendingActivityRead(client, id);
+    if (sent == null ||
         marks.contains(id) ||
         _holdsAutoRead(id) ||
-        (accepted?['readStateVersion'] as int? ?? 0) > sentVersion) {
+        (accepted?['readStateVersion'] as int? ?? 0) > sent.version) {
       return false;
     }
-    int version(Map row) => switch (row['readState']) {
+    final version = switch (incoming['readState']) {
       {'readStateVersion': final int value} => value,
       _ => 0,
     };
-    final previous = activityFrontier(retained);
     final latest = activityFrontier(incoming);
-    return previous != null &&
-        latest != null &&
-        latest <= previous &&
-        version(incoming) <= version(retained);
+    return latest != null && latest <= sent.frontier && version <= sent.version;
+  }
+
+  bool _coversServedMark(String id, int version) {
+    final sent = SourceReadAllTransport.pendingActivityRead(client, id);
+    return sent != null && version <= sent.version;
+  }
+
+  bool _acceptServedMark(String id, Object? frontier) {
+    if (frontier
+        case {
+          'kind': 'present',
+          'readStateVersion': final int version,
+          'markedUnread': true,
+        }
+        when _coversServedMark(id, version)) {
+      return false;
+    }
+    return marks.acceptFrontier(id, frontier);
   }
 
   /// Read-write bookkeeping of this receiver (Web messageStore module state).
@@ -532,6 +531,7 @@ class ConversationReadRepository {
     bool markedUnread, {
     bool notify = true,
   }) {
+    if (markedUnread && _coversServedMark(scopeId, version)) return false;
     final changed = marks.accept(scopeId, version, markedUnread);
     if (changed && notify) _changed();
     return changed;
@@ -952,7 +952,7 @@ class ConversationReadRepository {
     return (outcome == 'accepted' ||
             outcome == 'cleared' ||
             upgradesSameVersion) &&
-        marks.acceptFrontier(id, frontier);
+        _acceptServedMark(id, frontier);
   }
 
   Future<void> refreshUnread() async {
@@ -1004,7 +1004,7 @@ class ConversationReadRepository {
               frontier is Map &&
               frontier['kind'] == 'absent' &&
               (state?['generation'] as int? ?? 0) > requestGeneration;
-          if (!supersededAbsence) marks.acceptFrontier(id, frontier);
+          if (!supersededAbsence) _acceptServedMark(id, frontier);
           final latest = frontier is Map && frontier['latestActivity'] is Map
               ? canonicalUint64(frontier['latestActivity']['seq'])
               : null;

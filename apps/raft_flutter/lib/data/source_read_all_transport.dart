@@ -36,6 +36,9 @@ class SourceReadAllIdentity {
   ]);
 }
 
+/// The Activity frontier and read version the person had seen at the write.
+typedef SourceActivityRead = ({BigInt frontier, int version});
+
 /// Source inboxTransport's same-identity/scope in-flight coalescing. The first
 /// caller owns the raw promise; a detached handler retires it on either result.
 /// The owner is per real client, shared by borrowed Activity page consumers.
@@ -67,15 +70,18 @@ class SourceReadAllTransport {
   final RaftClient client;
   final _inFlight = <String, _ReadAllFlight>{};
 
-  /// Accepted read version at the send of this receiver's Activity read.
-  static int? pendingActivityReadVersion(RaftClient client, String channelId) {
+  /// The Activity read covered by the live write for this client and scope.
+  static SourceActivityRead? pendingActivityRead(
+    RaftClient client,
+    String channelId,
+  ) {
     final owner = _owners[client];
     if (owner == null) return null;
     final key = SourceReadAllIdentity.capture(client).key(channelId);
     final flight = owner._inFlight[key];
     return flight == null || DateTime.now().isAfter(flight.activityHoldUntil)
         ? null
-        : flight.activityReadVersion;
+        : flight.activityRead;
   }
 
   Future<dynamic> threadDone(
@@ -89,19 +95,19 @@ class SourceReadAllTransport {
   Future<dynamic> readAll(
     String channelId, {
     required SourceReadAllIdentity identity,
-    int? activityReadVersion,
+    SourceActivityRead? activityRead,
   }) => _post(
     channelId,
     identity,
     doneOwnsRefresh: false,
-    activityReadVersion: activityReadVersion,
+    activityRead: activityRead,
   );
 
   Future<dynamic> _post(
     String channelId,
     SourceReadAllIdentity identity, {
     required bool doneOwnsRefresh,
-    int? activityReadVersion,
+    SourceActivityRead? activityRead,
   }) {
     if (channelId.isEmpty || !identity.current(client)) {
       return Future.error(
@@ -116,7 +122,7 @@ class SourceReadAllTransport {
       '/channels/$channelId/read-all',
       identity,
       doneOwnsRefresh,
-      activityReadVersion,
+      activityRead,
     );
     _inFlight[key] = flight;
     // Zone ownership reaches Dio's asynchronous request interceptors without
@@ -143,12 +149,12 @@ class _ReadAllFlight {
     this.path,
     this.identity,
     this.doneOwnsRefresh,
-    this.activityReadVersion,
+    this.activityRead,
   );
   final String key, path;
   final bool doneOwnsRefresh;
   final SourceReadAllIdentity identity;
-  final int? activityReadVersion;
+  final SourceActivityRead? activityRead;
   final activityHoldUntil = DateTime.now().add(const Duration(seconds: 90));
   late Future<dynamic> response;
 }
