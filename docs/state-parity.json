@@ -14351,6 +14351,12 @@
         "owner": "chat composer",
         "reason": "Uses the shared composer action with the appropriate microphone affordance."
       },
+      "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "chat composer",
+        "reason": "Retires the recorder when the same mounted composer loses write access or its authority."
+      },
       "apps/raft_flutter/lib/features/computer_detail_view.dart#class:ComputerDetailPanel": {
         "role": "unresolved",
         "familyRefs": [],
