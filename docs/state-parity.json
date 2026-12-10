@@ -60354,6 +60354,17 @@
         "mountStatus": "unresolved",
         "reason": "Existing lifecycle screen record; exact builder/family composition and current mounted state are not yet established."
       },
+      "screen:chat.composer-dictation-feedback": {
+        "owner": "chat composer",
+        "kind": "component_surface",
+        "lifecycleScreenId": "chat.composer-dictation-feedback",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState._feedbackStrip",
+          "packages/raft_ui/lib/src/composer_dictation_feedback.dart#method:_RaftComposerDictationFeedbackState.build"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "The eligible Android composer mounts the inline post-dictation report in its existing notice slot."
+      },
       "screen:chat.composer-attachments": {
         "owner": "design-system alignment",
         "kind": "route_or_panel_candidate",
