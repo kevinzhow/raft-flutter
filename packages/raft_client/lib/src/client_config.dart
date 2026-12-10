@@ -12,10 +12,11 @@ class RaftClientConfig {
   const RaftClientConfig({
     this.appHosts,
     this.privacyMode = false,
+    this.privacyModeKnown = true,
     this.artifactsEmbedOrigin,
   });
 
-  static const fallback = RaftClientConfig();
+  static const fallback = RaftClientConfig(privacyModeKnown: false);
 
   /// Web `CLIENT_CONFIG_TIMEOUT_MS`: past it the read counts as failed.
   static const timeout = Duration(seconds: 10);
@@ -26,6 +27,10 @@ class RaftClientConfig {
 
   /// RAFT_PRIVACY_MODE: the deployment wants no telemetry. Missing is off.
   final bool privacyMode;
+
+  /// A valid deployment config was received. The deployed API omits the
+  /// privacy field when mode is off. A failed read cannot establish that.
+  final bool privacyModeKnown;
 
   /// Where a public Artifact's embed page is served (`<origin>/pt_<uuid>`);
   /// null: embeds are off on this deployment.
@@ -43,6 +48,8 @@ class RaftClientConfig {
     return RaftClientConfig(
       appHosts: hosts.isEmpty ? null : List.unmodifiable(hosts),
       privacyMode: body['privacyMode'] == true,
+      privacyModeKnown:
+          !body.containsKey('privacyMode') || body['privacyMode'] is bool,
       artifactsEmbedOrigin: raftEmbedOriginOf(body['artifactsEmbedOrigin']),
     );
   }

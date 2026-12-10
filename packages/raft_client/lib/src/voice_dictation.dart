@@ -636,8 +636,11 @@ final class RaftDictationSession {
     List<RaftDictationFeedbackTag> tags = const [],
     String? note,
   }) async {
-    if (!feedbackEnabled || deploymentConfig?.privacyMode != false)
+    if (!feedbackEnabled ||
+        deploymentConfig?.privacyModeKnown != true ||
+        deploymentConfig?.privacyMode != false) {
       return false;
+    }
     final id = _permit?.sessionId;
     if (!_ready ||
         id == null ||
