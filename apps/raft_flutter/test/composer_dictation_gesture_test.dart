@@ -32,12 +32,14 @@ class _Trust extends HttpOverrides {
 }
 
 class _Client extends RaftClient {
-  _Client(_Wire wire)
+  _Client(this.wire)
     : super(
         origin: 'https://fixture.invalid',
         sessionStore: MemorySessionStore(),
         transport: Dio()..httpClientAdapter = _PermitApi(wire),
       );
+
+  final _Wire wire;
 
   @override
   Future<dynamic> post(String path, {dynamic data}) async {
@@ -45,6 +47,7 @@ class _Client extends RaftClient {
     return {
       'evaluations': [
         {'key': 'voice_dictation_v1', 'enabled': true},
+        {'key': 'voice_feedback_sample_v0', 'enabled': wire.feedbackEnabled},
       ],
     };
   }
@@ -86,6 +89,10 @@ class _PermitApi implements HttpClientAdapter {
     final Map<String, Object> body;
     var status = HttpStatus.ok;
     switch (options.uri.path) {
+      case '/api/public/client-config':
+        wire.configReads++;
+        await wire.holdConfig;
+        body = {if (wire.privacyMode) 'privacyMode': true};
       case '/api/auth/login':
         body = {
           'accessToken': 'fixture',
@@ -125,6 +132,7 @@ class _PermitApi implements HttpClientAdapter {
         } else {
           body = {
             'permit': 'fixture-permit',
+            'sessionId': 'fixture-feedback-session',
             'url': wire.peerUrl,
             'expiresAt': '2030-01-01T00:00:00Z',
             'maxDurationSeconds': 30,
@@ -136,6 +144,12 @@ class _PermitApi implements HttpClientAdapter {
             },
           };
         }
+      case '/api/voice/dictation/feedback':
+        expect(options.headers['X-Server-Id'], 'server');
+        wire.feedbackReports.add(
+          Map<String, Object?>.from(options.data as Map),
+        );
+        return ResponseBody.fromString('', HttpStatus.noContent);
       default:
         return ResponseBody.fromString('{}', HttpStatus.notFound);
     }
@@ -160,9 +174,14 @@ class _Wire {
   final controls = <Map<String, dynamic>>[];
   final pcm = <int>[];
   final sockets = <WebSocket>[];
+  final feedbackReports = <Map<String, Object?>>[];
   var permits = 0;
   int? plainPermitStatus;
   bool dropPermitConnection = false;
+  var configReads = 0;
+  bool feedbackEnabled = false;
+  bool privacyMode = false;
+  Future<void>? holdConfig;
   bool finishOnStop = true;
   bool denyQuota = false;
   String quotaReset = '2030-01-02T00:00:00Z';
@@ -195,7 +214,9 @@ class _Wire {
       controls.add(control);
       if (control['deck'] == 'start') socket.add('{"deck":"ready"}');
       if (control['deck'] == 'stop' && finishOnStop) {
-        socket.add('{"deck":"text","text":"fixture words","stable_len":13}');
+        socket.add(
+          '{"deck":"text","text":"fixture words","stable_len":13,"refined":true}',
+        );
         socket.add('{"deck":"done"}');
       }
     }
@@ -263,6 +284,7 @@ Future<void> _withComposer(
   WidgetTester tester,
   Future<void> Function(_Wire, _Client, _Recorder) body, {
   Size size = const Size(856, 944),
+  void Function(_Wire)? configure,
   String initialDraft = 'Keep',
   bool structuredQuotes = false,
   bool nestedRoute = false,
@@ -283,6 +305,7 @@ Future<void> _withComposer(
   });
   final (wire, client) = (await tester.runAsync(() async {
     final wire = await _Wire.start();
+    configure?.call(wire);
     final client = _Client(wire);
     await client
         .login('test@localhost.invalid', 'test')
@@ -391,6 +414,165 @@ bool _dictationIdle(WidgetTester tester) =>
 
 void main() {
   final android = TargetPlatformVariant.only(TargetPlatform.android);
+  for (final consent in [false, true]) {
+    testWidgets(
+      'dictation feedback sends only on Submit (consent=$consent)',
+      (tester) => _withComposer(
+        tester,
+        (wire, _, recorder) async {
+          wire.releasePermit.complete();
+          recorder.permission.complete(true);
+          expect(find.text('Report issue'), findsNothing);
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(tester, () => wire.controls.isNotEmpty);
+          await tester.runAsync(() async {
+            wire.sockets.single.add(
+              '{"deck":"text","text":"raw fixture","stable_len":11}',
+            );
+          });
+          await _until(
+            tester,
+            () => find
+                .text('Keep raw fixture', findRichText: true)
+                .evaluate()
+                .isNotEmpty,
+          );
+          expect(find.text('Report issue'), findsNothing);
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(
+            tester,
+            () => find.text('Keep fixture words').evaluate().isNotEmpty,
+          );
+
+          expect(find.text('Report issue'), findsOneWidget);
+          expect(wire.feedbackReports, isEmpty);
+          await tester.tap(find.text('Report issue'));
+          await tester.pump();
+          final checkbox = find.byKey(
+            const ValueKey('composer-dictation-feedback-consent'),
+          );
+          final semantics = tester.ensureSemantics();
+          try {
+            await tester.pump();
+            final data = tester.getSemantics(checkbox).getSemanticsData();
+            expect(data.flagsCollection.isChecked.name, 'isFalse');
+          } finally {
+            semantics.dispose();
+          }
+          if (consent) {
+            await tester.tap(checkbox);
+            await tester.pump();
+          }
+          await tester.tap(find.text('Wrong words'));
+          await tester.enterText(
+            find.byKey(const ValueKey('composer-dictation-feedback-note')),
+            '  report note  ',
+          );
+          expect(wire.feedbackReports, isEmpty);
+          await tester.runAsync(() => tester.tap(find.text('Submit')));
+          await _until(
+            tester,
+            () => find.text('Thanks for the feedback.').evaluate().isNotEmpty,
+          );
+          expect(wire.feedbackReports, [
+            {
+              'sessionId': 'fixture-feedback-session',
+              'rating': 'bad',
+              'tags': ['wrong_word'],
+              'note': 'report note',
+              if (consent)
+                'sample': {
+                  'consent': true,
+                  'raw': 'raw fixture',
+                  'refined': 'fixture words',
+                },
+            },
+          ]);
+          await tester.tap(find.bySemanticsLabel('Dismiss feedback prompt'));
+          await tester.pumpAndSettle();
+          expect(find.text('Report issue'), findsNothing);
+          expect(find.text('Thanks for the feedback.'), findsNothing);
+          expect(find.text('Keep fixture words'), findsOneWidget);
+        },
+        configure: (wire) => wire.feedbackEnabled = true,
+        size: const Size(390, 844),
+      ),
+      variant: android,
+    );
+  }
+
+  testWidgets(
+    'dictation feedback stays hidden while privacy is unknown or on',
+    (tester) {
+      final release = Completer<void>();
+      return _withComposer(
+        tester,
+        (wire, _, recorder) async {
+          try {
+            wire.releasePermit.complete();
+            recorder.permission.complete(true);
+            await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+            await _until(tester, () => wire.controls.isNotEmpty);
+            await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+            await _until(
+              tester,
+              () => find.text('Keep fixture words').evaluate().isNotEmpty,
+            );
+            expect(wire.configReads, 1);
+            expect(find.text('Report issue'), findsNothing);
+            expect(wire.feedbackReports, isEmpty);
+          } finally {
+            release.complete();
+          }
+          await tester.pumpAndSettle();
+          expect(find.text('Report issue'), findsNothing);
+          expect(wire.feedbackReports, isEmpty);
+        },
+        configure: (wire) {
+          wire.feedbackEnabled = true;
+          wire.privacyMode = true;
+          wire.holdConfig = release.future;
+        },
+      );
+    },
+    variant: android,
+  );
+
+  testWidgets(
+    'dictation feedback retires when a route covers its composer',
+    (tester) => _withComposer(tester, (wire, _, recorder) async {
+      wire.releasePermit.complete();
+      recorder.permission.complete(true);
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(tester, () => wire.controls.isNotEmpty);
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(
+        tester,
+        () => find.text('Keep fixture words').evaluate().isNotEmpty,
+      );
+      await tester.tap(find.text('Report issue'));
+      await tester.pump();
+      expect(find.text('Submit'), findsOneWidget);
+      final navigator = Navigator.of(tester.element(find.byType(RaftComposer)));
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute(
+            builder: (_) => const Scaffold(body: Text('Covered')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Covered'), findsOneWidget);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Report issue'), findsNothing);
+      expect(find.text('Submit'), findsNothing);
+      expect(find.text('Keep fixture words'), findsOneWidget);
+      expect(wire.feedbackReports, isEmpty);
+    }, configure: (wire) => wire.feedbackEnabled = true),
+    variant: android,
+  );
+
   testWidgets('cancelled projection stays retired while the recorder drains', (
     tester,
   ) async {

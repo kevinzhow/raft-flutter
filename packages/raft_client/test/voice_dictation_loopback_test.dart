@@ -807,6 +807,20 @@ void main() {
       expect(await submit(deploymentConfig: null, consent: true), isFalse);
       expect(
         await submit(
+          deploymentConfig: RaftClientConfig.fallback,
+          consent: true,
+        ),
+        isFalse,
+      );
+      expect(
+        await submit(
+          deploymentConfig: RaftClientConfig.fromJson({'privacyMode': 'true'}),
+          consent: true,
+        ),
+        isFalse,
+      );
+      expect(
+        await submit(
           deploymentConfig: const RaftClientConfig(privacyMode: true),
           consent: true,
         ),
