@@ -1326,7 +1326,7 @@
      "needle": "RaftDictationSession startVoiceDictation"
     }
    ],
-   "justification": "The joined Android composer opens capture on a microphone press. A short press locks recording, and holding for 350 ms stops on release even while the scoped v2 stream is opening. Keyboard and accessibility activation toggle recording. Verified final text replaces the current selection before the composer takes its send snapshot. A draft change or lost scope drops the held result.",
+   "justification": "The joined Android composer opens capture on a microphone press. A short press locks recording, and holding for 350 ms stops on release even while the scoped v2 stream is opening. Keyboard and accessibility activation toggle recording. Verified final text replaces the captured selection before the composer takes its send snapshot. If the starting IME still owns the same span, the confirmed transcript commits its text and inserts at its caret. The composer keeps dictation available on its current expansion. A different route, an edit outside the held span or unavailable send authority drops the held result.",
    "impact": "Live text at the caret, audio halo, quota reset, feedback UI, other composer hosts and platforms, and live recognition still require alignment or verification.",
    "size": "L"
   },
