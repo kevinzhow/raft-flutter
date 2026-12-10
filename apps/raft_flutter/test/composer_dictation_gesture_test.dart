@@ -51,7 +51,7 @@ class _Client extends RaftClient {
 enum _DictationRestriction { readOnly, paused, shared, offline, busy }
 
 class _RestrictedWorkspace extends WorkspaceController {
-  _RestrictedWorkspace(RaftClient client) : super(client, ownsClient: false);
+  _RestrictedWorkspace(super.client) : super(ownsClient: false);
 
   _DictationRestriction? restriction;
 
@@ -298,6 +298,9 @@ Future<void> _withComposer(
     await tester.runAsync(
       () => wire.close().timeout(const Duration(seconds: 2)),
     );
+    // The client websocket close handshake can leave a fake-clock deadline
+    // even after the real peer and capture have both shut down.
+    await tester.pump(const Duration(seconds: 6));
     messenger.setMockMethodCallHandler(_bridge, null);
   }
 }
