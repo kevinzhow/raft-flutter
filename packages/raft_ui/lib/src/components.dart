@@ -2398,6 +2398,7 @@ class RaftComposer extends StatefulWidget {
     this.onContentInserted,
     this.frame,
     this.previewBuilder,
+    this.liveMarkdownFlag,
   }) : _suggestions = suggestions,
        assert(bottomSafeInset == null || bottomSafeInset >= 0);
   final List<RaftComposerSuggestion> _suggestions;
@@ -2495,6 +2496,11 @@ class RaftComposer extends StatefulWidget {
   /// with [RaftMessageBody], exactly as a sent message with no references
   /// resolves; a host that resolves @, # and task references passes its own.
   final Widget Function(BuildContext context, String content)? previewBuilder;
+
+  /// An app rollout for live styling in the expanded, single-field pointer
+  /// composer. A standalone composer without a rollout keeps its own styling.
+  final ValueListenable<bool>? liveMarkdownFlag;
+
   @override
   State<RaftComposer> createState() => _RaftComposerState();
 }
@@ -2975,6 +2981,13 @@ class _RaftComposerState extends State<RaftComposer> {
     plainController = RaftMarkdownEditingController(
       text: raftProgrammaticEditingText(widget.initialDraft),
       caretSensitiveStrong: true,
+      styleAllowed: (context) {
+        final flag = widget.liveMarkdownFlag;
+        return flag == null ||
+            flag.value &&
+                widget.variant == RaftComposerVariant.normal &&
+                RaftInteraction.of(context).pointer;
+      },
     );
     if (widget.structuredQuotes) applyStructuredDraft(widget.initialDraft);
     plainController.addListener(changed);

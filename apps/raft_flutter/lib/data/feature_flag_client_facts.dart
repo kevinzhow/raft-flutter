@@ -102,6 +102,10 @@ abstract final class RaftFeatureFlags {
   /// rail, More, Edit navigation bar and App places (task #415).
   static const railPlaces = 'rail_places_v0';
 
+  /// Web v1.45 `COMPOSER_LIVE_MARKDOWN_FLAG_KEY`: server-scoped and off
+  /// until its evaluation allows expanded rich editing.
+  static const composerLiveMarkdown = 'composer_live_markdown_v0';
+
   /// featureFlags.ts:85.
   static const interactiveLinkCards = 'interactive_link_cards';
 

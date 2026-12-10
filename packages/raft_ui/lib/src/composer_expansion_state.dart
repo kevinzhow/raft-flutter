@@ -71,7 +71,11 @@ extension _RaftComposerExpansion on _RaftComposerState {
   }
 
   Widget _expandedContent(RaftSurfaceForm form) => ListenableBuilder(
-    listenable: Listenable.merge([controller, expandedChanges]),
+    listenable: Listenable.merge([
+      controller,
+      expandedChanges,
+      widget.liveMarkdownFlag,
+    ]),
     builder: (context, _) {
       final t = RaftTokens.of(context);
       final phone = form != RaftSurfaceForm.dialog;

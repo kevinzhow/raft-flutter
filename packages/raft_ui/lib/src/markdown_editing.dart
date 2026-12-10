@@ -191,11 +191,15 @@ class RaftMarkdownEditingController extends RaftComposerEditingController {
   RaftMarkdownEditingController({
     super.text,
     this.caretSensitiveStrong = false,
+    this.styleAllowed,
   });
 
   /// Shows simple strong delimiters only around the active pointer selection.
   /// The expanded plain draft opts in; quote fields keep dimmed markers.
   final bool caretSensitiveStrong;
+
+  /// A host can gate style projection without changing the text input value.
+  final bool Function(BuildContext)? styleAllowed;
 
   /// Styling is on only while the expanded editor shows the draft; the inline
   /// composer keeps today's plain text.
@@ -214,7 +218,10 @@ class RaftMarkdownEditingController extends RaftComposerEditingController {
     required bool withComposing,
   }) {
     final composing = value.composing.isValid && !value.composing.isCollapsed;
-    if (!_styled || composing || style == null) {
+    if (!_styled ||
+        composing ||
+        style == null ||
+        styleAllowed?.call(context) == false) {
       return super.buildTextSpan(
         context: context,
         style: style,

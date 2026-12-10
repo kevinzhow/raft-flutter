@@ -1280,6 +1280,30 @@
   },
   {
    "kind": "ui",
+   "id": "ui:messages.composer-live-markdown",
+   "area": "messages",
+   "capability": "Expanded composer live Markdown styling",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/web/src/features/composer/useComposerLiveMarkdown.ts",
+   "gate": "Server composer_live_markdown_v0 enabled, expanded single-field rich composer, fine pointer",
+   "flutterEntry": "ComposerLiveMarkdownFlag and RaftComposer",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/composer_live_markdown_flag.dart",
+     "needle": "class ComposerLiveMarkdownFlag"
+    },
+    {
+     "file": "packages/raft_ui/lib/src/components.dart",
+     "needle": "liveMarkdownFlag"
+    }
+   ],
+   "justification": "The channel and thread composers show the existing live Markdown styling after an accepted evaluation for their server. The same controller keeps the raw draft, selection and input-method composition. The editor shows raw text before evaluation, with the flag off, or for touch and quote segments.",
+   "impact": "Full Web syntax projection, rich paste and physical-device input verification remain open.",
+   "size": "M"
+  },
+  {
+   "kind": "ui",
    "id": "ui:messages.composer-send-shortcuts",
    "area": "messages",
    "capability": "Composer keys: Enter sends (desktop), Shift+Enter newline, Cmd/Ctrl+Enter send, Cmd/Ctrl+Shift+Enter send as task; touch portrait keeps newline",

@@ -57,7 +57,7 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
   void styleEditor(bool styled) {
     plainController.styled = styled;
     for (final field in quoteFields.values) {
-      field.controller.styled = styled;
+      field.controller.styled = styled && widget.liveMarkdownFlag == null;
     }
   }
 
@@ -318,7 +318,7 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
         final field = _RaftComposerQuoteField(
           partIndex,
           part.text,
-          styled: expanded,
+          styled: expanded && widget.liveMarkdownFlag == null,
         );
         quoteFields[partIndex] = field;
         field.controller.addListener(() => quoteFieldChanged(field));
