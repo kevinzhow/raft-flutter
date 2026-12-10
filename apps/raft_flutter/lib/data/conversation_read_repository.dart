@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart';
 
-import 'inbox_in_place_unread.dart' show LiveUnread;
+import 'inbox_in_place_unread.dart' show clearActivityUnreadFields, LiveUnread;
 import 'mark_unread_outcome.dart';
 import 'marked_unread_flags.dart';
 import 'read_write_queue.dart';
@@ -101,8 +101,16 @@ class ConversationReadRepository {
     if (holdsOpenThreadUnread(id)) releaseOpenThreadUnread();
     queue.forgetManualUnread(id);
     if (_clearMarkForRead(id)) _changed();
-    final receipt = await SourceReadAllTransport.of(client)
-        .readAll(id, identity: captured);
+    final before = _readState().state(
+      captured.serverId!,
+      captured.principalId!,
+      id,
+    );
+    final receipt = await SourceReadAllTransport.of(client).readAll(
+      id,
+      identity: captured,
+      activityReadVersion: before?['readStateVersion'] as int? ?? 0,
+    );
     if (_isDisposed() ||
         _revokedChannels().contains(id) ||
         !captured.current(client)) {
@@ -464,7 +472,46 @@ class ConversationReadRepository {
         },
       };
     }
+    final count = projected['unreadCount'];
+    if (retained != null &&
+        priorCount == 0 &&
+        count is num &&
+        count > 0 &&
+        _pendingReadKeepsActivityRead(id, projected, retained, accepted)) {
+      return clearActivityUnreadFields(projected) ?? projected;
+    }
     return projected;
+  }
+
+  /// Before this read reaches the ledger, a stale projection cannot revive
+  /// unread on the activity the optimistic row already showed as read.
+  bool _pendingReadKeepsActivityRead(
+    String id,
+    Map incoming,
+    Map retained,
+    Map? accepted,
+  ) {
+    final sentVersion = SourceReadAllTransport.pendingActivityReadVersion(
+      client,
+      id,
+    );
+    if (sentVersion == null ||
+        activityScopeId(retained) != id ||
+        marks.contains(id) ||
+        _holdsAutoRead(id) ||
+        (accepted?['readStateVersion'] as int? ?? 0) > sentVersion) {
+      return false;
+    }
+    int version(Map row) => switch (row['readState']) {
+      {'readStateVersion': final int value} => value,
+      _ => 0,
+    };
+    final previous = activityFrontier(retained);
+    final latest = activityFrontier(incoming);
+    return previous != null &&
+        latest != null &&
+        latest <= previous &&
+        version(incoming) <= version(retained);
   }
 
   /// Read-write bookkeeping of this receiver (Web messageStore module state).
