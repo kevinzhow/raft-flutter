@@ -210,6 +210,9 @@ class ConversationReadRepository {
   bool _holdsAutoRead(String id) =>
       holdsOpenThreadUnread(id) || queue.holdsManualUnread(id);
 
+  bool holdsActivityUnread(String id) =>
+      marks.contains(id) || _holdsAutoRead(id);
+
   void releaseManualUnreadWhenLeft() =>
       queue.retainManualUnreadWhere(_showsMainConversation);
 

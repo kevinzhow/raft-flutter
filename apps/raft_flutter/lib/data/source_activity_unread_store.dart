@@ -54,6 +54,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   SourceActivityUnreadStore(
     this.workspace, {
     required this._projectReadState,
+    required this._holdsUnread,
     this._liveUnread,
   }) {
     workspace.addListener(_workspaceChanged);
@@ -99,6 +100,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     Map<String, dynamic>? retained,
   })
   _projectReadState;
+  final bool Function(String) _holdsUnread;
   final LiveUnread Function(Map message)? _liveUnread;
   late final StreamSubscription<RaftEvent> _subscription;
   final _pageEvents = StreamController<RaftEvent>.broadcast(sync: true);
@@ -427,14 +429,26 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     if (!_disposed && _pageEvent(event)) _pageEvents.add(event);
   }
 
-  /// The Done event applies to the canonical first page only. The Undo event
-  /// releases its hold so the next authoritative answer can list it again.
+  /// The Done event applies to the canonical first page only. Undo releases
+  /// its hold and restores a removed row from a fresh targeted answer.
   void _receiveRemoteDone(Object? payload) {
     final done = RemoteActivityDone.read(payload, workspace.client.serverId);
     if (done == null || !hasAcceptedWindow) return;
+    if (_activeRowRereads[done.id] case final _InboxUndoWant active
+        when active.key == done.key) {
+      active.laterDone = done.done ? done : null;
+    }
     if (!done.done) {
-      _remoteDone.release(done);
+      final undo = _InboxUndoWant(done);
+      if (_remoteDone.release(done, clock()) && _canRestoreUndo(undo)) {
+        _rowRereads[done.id] = undo;
+        _scheduleRowReread();
+      }
       return;
+    }
+    if (_rowRereads[done.id] case _InboxUndoWant(:final key)
+        when key == done.key) {
+      _rowRereads.remove(done.id);
     }
     final window = _window;
     final items = window?['items'];
@@ -786,15 +800,30 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         false;
   }
 
+  bool get _canRereadRows =>
+      hasAcceptedWindow &&
+      hasListeners &&
+      _inFlight == null &&
+      !_background.pending &&
+      !_background.owed &&
+      _rolloutOn(inboxRowPositionFlagKey);
+
+  bool _canRestoreUndo(_InboxUndoWant want) {
+    final window = _window;
+    if (!_canRereadRows ||
+        !_rowIdPattern.hasMatch(want.channelId) ||
+        window == null ||
+        window['hasMore'] != false ||
+        !rowDeepEquals(window['items'], _rows) ||
+        window['totalCount'] != _rows.length ||
+        _rows.any((row) => activityScopeId(row) == want.channelId)) {
+      return false;
+    }
+    return !_holdsUnread(want.channelId);
+  }
+
   bool _canReadOnlyRow(Object? id) {
-    if (id is! String ||
-        !_rowIdPattern.hasMatch(id) ||
-        !hasAcceptedWindow ||
-        !hasListeners ||
-        _inFlight != null ||
-        _background.pending ||
-        _background.owed ||
-        !_rolloutOn(inboxRowPositionFlagKey)) {
+    if (id is! String || !_rowIdPattern.hasMatch(id) || !_canRereadRows) {
       return false;
     }
     final items = _window?['items'];
@@ -806,10 +835,13 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         .where((r) => activityScopeId(r) == id)
         .firstOrNull;
     if (row == null) return false;
-    final type =
-        row[row['kind'] == 'thread' ? 'parentChannelType' : 'channelType'];
-    return type == 'channel' || type == 'private' || type == 'dm';
+    return _ordinaryRowType(row);
   }
+
+  static bool _ordinaryRowType(Map row) =>
+      const {'channel', 'private', 'dm'}.contains(
+        row[row['kind'] == 'thread' ? 'parentChannelType' : 'channelType'],
+      );
 
   void _requestTaskWaitingRows(Map payload) {
     if (!hasAcceptedWindow || !_rolloutOn(taskWaitingFlagKey)) return;
@@ -894,7 +926,11 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return;
     }
     if (_background.deferWhileHidden()) return;
-    if (!wants.keys.every(_canReadOnlyRow)) {
+    if (!wants.values.every(
+      (want) => want is _InboxUndoWant
+          ? _canRestoreUndo(want)
+          : _canReadOnlyRow(want.channelId),
+    )) {
       _rereadWindowFor(wants.values);
       return;
     }
@@ -934,8 +970,12 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   void _rereadWindowFor(Iterable<InboxWant> wants) {
     var needed = false;
     for (final want in wants) {
-      if (_remoteDone.holdsReread(want.channelId, want.seq, clock())) continue;
+      if (want is _InboxUndoWant && want.laterDone != null ||
+          _remoteDone.holdsReread(want.channelId, want.seq, clock())) {
+        continue;
+      }
       needed = true;
+      if (want is _InboxUndoWant) continue;
       _convergence.expect(
         want.channelId,
         seq: want.seq?.toString(),
@@ -945,8 +985,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     if (needed) _background.request();
   }
 
-  /// A row answer never supplies page metadata. Keep the loaded window and
-  /// apply only a matching row at or beyond the already presented frontier.
+  /// A row answer never supplies page metadata. Update only the matching
+  /// frontiers or restore a known removed row to a complete settled window.
   bool _acceptTargetedRows(Object? value, Map<String, InboxWant> wants) {
     final window = _window;
     if (window == null || value is! Map || value['items'] is! List) {
@@ -961,27 +1001,53 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     for (final raw in (value['items'] as List).whereType<Map>()) {
       final row = normalizeTaskConversationRow(Map<String, dynamic>.from(raw));
       final id = activityScopeId(row);
+      final want = wants[id];
+      if (id == null || want == null) continue;
+      if (want is _InboxUndoWant && want.laterDone?.covers(row) == true) {
+        continue;
+      }
       final prior = originals[id];
-      if (id == null || prior == null) continue;
-      final frontier = activityFrontier(row), current = activityFrontier(prior);
+      final frontier = activityFrontier(row);
+      final current = prior == null ? null : activityFrontier(prior);
       if (served.containsKey(id) ||
-          activityItemKey(row) != activityItemKey(prior) ||
           _validCount(row['unreadCount']) == null ||
           frontier == null ||
           current != null && frontier < current ||
-          !wants[id]!.satisfiedBy([row])) {
+          !want.satisfiedBy([row]) ||
+          (want is _InboxUndoWant
+              ? !_canRestoreUndo(want) ||
+                    !_ordinaryRowType(row) ||
+                    RemoteActivityDone.keyOf(row) != want.key ||
+                    _rowTime(row) == null ||
+                    !_canHoldOmitted(row, unread: false)
+              : prior == null ||
+                    activityItemKey(row) != activityItemKey(prior))) {
         return false;
       }
       served[id] = row;
     }
-    if (served.length != wants.length) return false;
+    final missing = wants.values.where(
+      (want) => !served.containsKey(want.channelId),
+    );
+    if (missing.any((want) => want is! _InboxUndoWant)) return false;
+    for (final want in missing.whereType<_InboxUndoWant>()) {
+      if (want.laterDone == null &&
+          want.attempts < 2 &&
+          !_rowRereads.containsKey(want.channelId)) {
+        want.attempts++;
+        _rowRereads[want.channelId] = want;
+      }
+    }
+    if (served.isEmpty) return true;
     final updates = <String, Map<String, dynamic>>{};
+    final restored = <Map<String, dynamic>>[];
     var delta = 0;
     for (final MapEntry(key: id, value: row) in served.entries) {
-      final prior = originals[id]!;
+      final prior = originals[id];
       final projected = _projectWindowRow(row, retained: prior);
       updates[id] = projected;
-      delta += _count(projected['unreadCount']) - _count(prior['unreadCount']);
+      if (prior == null) restored.add(projected);
+      delta += _count(projected['unreadCount']) - _count(prior?['unreadCount']);
     }
     _inPlace.counted.noteServed(served.values, reset: false);
     _served = [for (final row in _served) served[activityScopeId(row)] ?? row];
@@ -990,10 +1056,31 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _rows = replace(_rows);
     _total = (_total! + delta).clamp(0, 1 << 53);
     _window = {...window, 'items': replace(items), 'totalUnreadCount': _total};
+    for (final row in restored) {
+      _insertRestoredRow(_rows, row);
+      _insertRestoredRow(_served, served[activityScopeId(row)]!);
+      _window = ActivityDoneState.withRestoredRowCounts(_window!, row);
+    }
+    if (restored.isNotEmpty) _window!['items'] = _rows.toList();
     _windowSerial = ++_serials;
     _convergence.observe(served.values);
     notifyListeners();
     return true;
+  }
+
+  static void _insertRestoredRow(
+    List<Map<String, dynamic>> rows,
+    Map<String, dynamic> restored,
+  ) {
+    final at = _rowTime(restored)!;
+    final index = rows.indexWhere((row) {
+      final time = _rowTime(row);
+      return isActivityObjectRow(row) ||
+          row['kind'] == 'mention_action' ||
+          time == null ||
+          time.isBefore(at);
+    });
+    rows.insert(index < 0 ? rows.length : index, restored);
   }
 
   /// Web applyReadStateUpdate / clearActivityRowReadThrough: an accepted
@@ -1651,4 +1738,15 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     workspace.client.http.interceptors.remove(_readObserver);
     super.dispose();
   }
+}
+
+class _InboxUndoWant extends InboxWant {
+  _InboxUndoWant(RemoteActivityDone event)
+    : key = event.key,
+      super(channelId: event.id);
+
+  final String key;
+  // A Done received while this ask is in flight may cover only an older
+  // position. A newer served row is still eligible to return.
+  RemoteActivityDone? laterDone;
 }

@@ -118,6 +118,115 @@ class _RowRereadClient extends RaftClient {
 }
 
 void main() {
+  for (final laterDone in [null, '6', '5']) {
+    final covered = laterDone == '6';
+    testWidgets(
+      switch (laterDone) {
+        '6' => 'a later remote Done discards a covered in-flight Undo row',
+        '5' => 'a later remote Done keeps newer activity from the Undo answer',
+        _ => 'remote Undo restores only its Activity row at its served rank',
+      },
+      (t) async {
+        final f = _fixture();
+        final original = _row(_target, unread: 1, preview: 'Target original');
+        final other = _row(_other, unread: 2, preview: 'Other original');
+        final returned = {
+          ..._row(_target, unread: 3, seq: '6', preview: 'Restored target'),
+          'lastMessageAt': '2026-10-10T01:00:02Z',
+        };
+        final requests = <String>[];
+        final answer = Completer<Map<String, Object>>();
+        f.overrides['POST /feature-flags/evaluate'] = (_) => {
+          'evaluations': [
+            {'key': _flag, 'enabled': true},
+          ],
+        };
+        f.overrides['GET /channels/inbox'] = (request) {
+          final ids = request.queryParameters['ids'] as String?;
+          requests.add(ids ?? 'list');
+          return ids != null
+              ? answer.future
+              : {
+                  ..._window([other, original]),
+                  'activeUnreadCount': 3,
+                  'allCount': 2,
+                  'groups': [
+                    for (final row in [other, original])
+                      {
+                        'channelId': row['channelId'],
+                        'channelName': row['channelName'],
+                        'channelType': row['channelType'],
+                        'lastActivityAt': row['lastMessageAt'],
+                        'count': 1,
+                      },
+                  ],
+                };
+        };
+        await f.mount(t, 'light', 1440, uri: Uri.parse('/s/alpha/activity'));
+        void remoteDone(String? position, {String server = 'a'}) =>
+            f.client.event('activity_done:updated', {
+              'serverId': server,
+              'rowKind': 'channel',
+              'rowId': _target,
+              'done': position != null,
+              'position': position,
+            });
+
+        try {
+          f.client.event('rooms:joined', null);
+          await f.flush(t);
+          expect(shown('Target original').hitTestable(), findsOneWidget);
+          remoteDone('5');
+          await f.flush(t);
+          expect(shown('Target original').hitTestable(), findsNothing);
+          final store = f.workspace(t).activityUnread;
+          expect(store.totalUnreadCount, 2);
+
+          requests.clear();
+          remoteDone(null, server: 'b');
+          await t.pump(const Duration(seconds: 2));
+          await f.flush(t);
+          expect(requests, isEmpty);
+
+          remoteDone(null);
+          remoteDone(null);
+          await f.flush(t);
+          await t.pump(const Duration(seconds: 2));
+          await f.flush(t);
+          expect(requests, [_target]);
+          if (laterDone != null) {
+            remoteDone(laterDone);
+            await f.flush(t);
+          }
+          answer.complete({
+            'items': [returned],
+          });
+          await f.flush(t);
+
+          expect(requests, [_target]);
+          expect(
+            shown('Restored target').hitTestable(),
+            covered ? findsNothing : findsOneWidget,
+          );
+          expect(shown('Other original').hitTestable(), findsOneWidget);
+          final ids = [if (!covered) _target, _other];
+          expect(store.acceptedRows.map((row) => row['channelId']), ids);
+          expect(store.totalUnreadCount, covered ? 2 : 5);
+          final window = store.windowSince(0)!;
+          expect(window['activeUnreadCount'], covered ? 2 : 5);
+          expect(window['allCount'], ids.length);
+          expect(
+            (window['groups'] as List).map((group) => group['channelId']),
+            ids,
+          );
+        } finally {
+          if (!answer.isCompleted) answer.complete({'items': <Object>[]});
+          await f.close(t);
+        }
+      },
+    );
+  }
+
   for (final missing in [false, true]) {
     testWidgets(
       missing

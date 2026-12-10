@@ -217,6 +217,7 @@ class WorkspaceServices {
               authority,
               projectReadState:
                   authority.conversationReads.projectActivityReadState,
+              holdsUnread: authority.conversationReads.holdsActivityUnread,
               liveUnread: authority.conversationReads.liveActivityUnread,
             ));
   SourceActivityUnreadStore? _activityUnread;
