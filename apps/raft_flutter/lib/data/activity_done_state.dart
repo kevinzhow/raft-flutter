@@ -347,9 +347,9 @@ class RemoteActivityDoneHolds {
 
   void clear() => _held.clear();
 
-  bool release(RemoteActivityDone event, DateTime now) {
+  BigInt? release(RemoteActivityDone event, DateTime now) {
     final hold = _held.remove(event.key);
-    return hold != null && !now.isAfter(hold.until);
+    return hold != null && !now.isAfter(hold.until) ? hold.through : null;
   }
 
   bool holdsReread(String id, BigInt? seq, DateTime now) {
@@ -364,7 +364,28 @@ class RemoteActivityDoneHolds {
     // subsequent new message can reopen it.
     final through = event.position ?? canonicalUint64(row['latestActivitySeq']);
     if (through == null) return;
-    _held[event.key] = (
+    _remember(event.key, through, now);
+  }
+
+  /// A second Done can arrive after the first one removed this row and Undo
+  /// released its hold. Keep the new bound only for a row we already knew.
+  void rememberAbsent(
+    RemoteActivityDone event,
+    DateTime now, {
+    BigInt? releasedThrough,
+  }) {
+    final active = _held[event.key];
+    final prior = active != null && !now.isAfter(active.until)
+        ? active.through
+        : null;
+    final known = prior ?? releasedThrough;
+    if (known == null) return;
+    final next = event.position ?? known;
+    _remember(event.key, prior != null && prior > next ? prior : next, now);
+  }
+
+  void _remember(String key, BigInt through, DateTime now) {
+    _held[key] = (
       through: through,
       until: now.add(const Duration(seconds: 90)),
     );

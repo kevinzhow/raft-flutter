@@ -73,6 +73,24 @@ Map<String, Object> _window(List<Map<String, dynamic>> rows) => {
   'hasMore': false,
 };
 
+void _remoteDone(RootFixture fixture, String? position) {
+  fixture.client.event('activity_done:updated', {
+    'serverId': 'a',
+    'rowKind': 'channel',
+    'rowId': _target,
+    'done': position != null,
+    'position': position,
+  });
+}
+
+void _enableTargetedReads(RootFixture fixture) {
+  fixture.overrides['POST /feature-flags/evaluate'] = (_) => {
+    'evaluations': [
+      {'key': _flag, 'enabled': true},
+    ],
+  };
+}
+
 class _RowRereadClient extends RaftClient {
   _RowRereadClient(this.readInbox)
     : super(
@@ -118,6 +136,191 @@ class _RowRereadClient extends RaftClient {
 }
 
 void main() {
+  for (final (inFlight, laggingList) in [
+    (false, true),
+    (true, true),
+    (true, false),
+  ]) {
+    testWidgets(
+      laggingList
+          ? 'repeated remote Done fences a stale list during ${inFlight ? 'in-flight' : 'queued'} Undo'
+          : 'repeated remote Done fences the earlier Undo response',
+      (t) async {
+        final f = _fixture();
+        _enableTargetedReads(f);
+        final initial = _row(_target, unread: 1, preview: 'Target before Done');
+        final lagging = _row(
+          _target,
+          unread: 3,
+          seq: '6',
+          preview: 'Covered stale target',
+        );
+        final restored = {...lagging, 'lastMessagePreview': 'Restored target'};
+        final other = _row(_other, unread: 2, preview: 'Other conversation');
+        final requests = <String>[];
+        final firstRead = Completer<Map<String, Object>>();
+        var serveLagging = false;
+        f.overrides['GET /channels/inbox'] = (request) {
+          final ids = request.queryParameters['ids'] as String?;
+          requests.add(ids ?? 'list');
+          if (ids == null) {
+            return _window([other, serveLagging ? lagging : initial]);
+          }
+          if (inFlight && requests.where((id) => id == _target).length == 1) {
+            return firstRead.future;
+          }
+          return {
+            'items': [restored],
+          };
+        };
+        await f.mount(t, 'light', 1440, uri: Uri.parse('/s/alpha/activity'));
+        try {
+          f.client.event('rooms:joined', null);
+          await f.flush(t);
+          final store = f.workspace(t).activityUnread;
+          expect(shown('Target before Done').hitTestable(), findsOneWidget);
+          _remoteDone(f, '5');
+          await f.flush(t);
+          expect(store.totalUnreadCount, 2);
+          requests.clear();
+
+          _remoteDone(f, null);
+          await f.flush(t);
+          if (inFlight) {
+            await t.pump(const Duration(seconds: 2));
+            await f.flush(t);
+          }
+          expect(requests, [if (inFlight) _target]);
+
+          _remoteDone(f, '6');
+          await f.flush(t);
+          if (laggingList) {
+            serveLagging = true;
+            final refresh = store.refresh();
+            await f.flush(t);
+            await refresh;
+            expect(shown('Covered stale target').hitTestable(), findsNothing);
+            expect(store.totalUnreadCount, 2);
+          }
+
+          _remoteDone(f, null);
+          await f.flush(t);
+          firstRead.complete({
+            'items': [lagging],
+          });
+          await f.flush(t);
+          expect(shown('Covered stale target').hitTestable(), findsNothing);
+          await t.pump(const Duration(seconds: 2));
+          await f.flush(t);
+          expect(requests, [
+            if (inFlight) _target,
+            if (laggingList) 'list',
+            _target,
+          ]);
+          expect(shown('Restored target').hitTestable(), findsOneWidget);
+          expect(store.totalUnreadCount, 5);
+        } finally {
+          if (!firstRead.isCompleted) firstRead.complete({'items': <Object>[]});
+          await f.close(t);
+        }
+      },
+    );
+  }
+
+  testWidgets(
+    'remote Undo restores one conversation in a complete mixed page',
+    (t) async {
+      final f = _fixture();
+      _enableTargetedReads(f);
+      final initial = _row(_target, unread: 1, preview: 'Mixed target');
+      final restored = _row(
+        _target,
+        unread: 3,
+        seq: '6',
+        preview: 'Restored mixed target',
+      );
+      final other = _row(_other, unread: 2, preview: 'Other conversation');
+      final artifact = {
+        'kind': 'object',
+        'objectKind': 'artifact',
+        'objectId': 'art1',
+        'summary': {'title': 'Artifact activity', 'kind': 'html'},
+        'lastActivityAt': '2026-10-10T01:00:02Z',
+        'unreadCount': 1,
+        'hasMention': true,
+        'doneFrontierSeq': '9',
+      };
+      final requests = <String>[];
+      f.overrides['GET /channels/inbox'] = (request) {
+        final ids = request.queryParameters['ids'] as String?;
+        requests.add(ids ?? 'list');
+        if (ids != null) {
+          return {
+            'items': [restored],
+          };
+        }
+        return {
+          'items': [artifact, other, initial],
+          'totalCount': 2,
+          'allCount': 2,
+          'totalUnreadCount': 3,
+          'activeUnreadCount': 3,
+          'hasMore': false,
+          'objectCount': 1,
+          'objectUnreadCount': 1,
+          'objectMentionUnreadCount': 1,
+          'groups': [
+            for (final row in [other, initial])
+              {
+                'channelId': row['channelId'],
+                'channelName': row['channelName'],
+                'channelType': row['channelType'],
+                'lastActivityAt': row['lastMessageAt'],
+                'count': 1,
+              },
+          ],
+        };
+      };
+      await f.mount(t, 'light', 1440, uri: Uri.parse('/s/alpha/activity'));
+      try {
+        f.client.event('rooms:joined', null);
+        await f.flush(t);
+        final store = f.workspace(t).activityUnread;
+        expect(shown('Mixed target').hitTestable(), findsOneWidget);
+        _remoteDone(f, '5');
+        await f.flush(t);
+        expect(store.totalUnreadCount, 3);
+        requests.clear();
+
+        _remoteDone(f, null);
+        await f.flush(t);
+        await t.pump(const Duration(seconds: 2));
+        await f.flush(t);
+
+        expect(requests, [_target]);
+        expect(shown('Restored mixed target').hitTestable(), findsOneWidget);
+        expect(
+          store.acceptedRows.map((row) => row['channelId'] ?? row['objectId']),
+          ['art1', _other, _target],
+        );
+        expect(store.totalUnreadCount, 6);
+        final window = store.windowSince(0)!;
+        expect(window['totalCount'], 2);
+        expect(window['totalUnreadCount'], 5);
+        expect(window['activeUnreadCount'], 5);
+        expect(window['objectCount'], 1);
+        expect(window['objectUnreadCount'], 1);
+        expect(window['objectMentionUnreadCount'], 1);
+        expect((window['groups'] as List).map((group) => group['channelId']), [
+          _other,
+          _target,
+        ]);
+      } finally {
+        await f.close(t);
+      }
+    },
+  );
+
   for (final laterDone in [null, '6', '5']) {
     final covered = laterDone == '6';
     testWidgets(

@@ -434,33 +434,44 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   void _receiveRemoteDone(Object? payload) {
     final done = RemoteActivityDone.read(payload, workspace.client.serverId);
     if (done == null || !hasAcceptedWindow) return;
-    if (_activeRowRereads[done.id] case final _InboxUndoWant active
-        when active.key == done.key) {
-      active.laterDone = done.done ? done : null;
-    }
+    final active = _undoWant(_activeRowRereads, done);
+    final queued = _undoWant(_rowRereads, done);
+    final now = clock();
     if (!done.done) {
-      final undo = _InboxUndoWant(done);
-      if (_remoteDone.release(done, clock()) && _canRestoreUndo(undo)) {
+      final through = _remoteDone.release(done, now);
+      if (through == null) return;
+      // An answer requested for an earlier Undo cannot serve the new one.
+      active?.retired = true;
+      final undo = _InboxUndoWant(done, through);
+      if (_canRestoreUndo(undo)) {
         _rowRereads[done.id] = undo;
         _scheduleRowReread();
       }
       return;
     }
-    if (_rowRereads[done.id] case _InboxUndoWant(:final key)
-        when key == done.key) {
-      _rowRereads.remove(done.id);
-    }
+    if (queued != null) _rowRereads.remove(done.id);
     final window = _window;
     final items = window?['items'];
     if (window == null || items is! List) return;
-    final row = items.whereType<Map>().where(done.covers).firstOrNull;
-    if (row == null ||
+    final row = items
+        .whereType<Map>()
+        .where((row) => RemoteActivityDone.keyOf(row) == done.key)
+        .firstOrNull;
+    if (row != null && !done.covers(row) ||
         _rows.any(
           (r) => RemoteActivityDone.keyOf(r) == done.key && !done.covers(r),
         )) {
       return;
     }
-    _remoteDone.remember(done, row, clock());
+    if (row == null) {
+      _remoteDone.rememberAbsent(
+        done,
+        now,
+        releasedThrough: (queued ?? active)?.releasedThrough,
+      );
+      return;
+    }
+    _remoteDone.remember(done, row, now);
     final unread = _rows
         .where(done.covers)
         .fold<int>(0, (sum, row) => sum + _count(row['unreadCount']));
@@ -474,6 +485,15 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _windowSerial = ++_serials;
     notifyListeners();
   }
+
+  static _InboxUndoWant? _undoWant(
+    Map<String, InboxWant> wants,
+    RemoteActivityDone event,
+  ) => switch (wants[event.id]) {
+    final _InboxUndoWant want when !want.retired && want.key == event.key =>
+      want,
+    _ => null,
+  };
 
   Map withoutRemotelyDone(Map value, {String? selectedChannelId}) =>
       _remoteDone.window(value, clock(), selectedChannelId: selectedChannelId);
@@ -815,11 +835,13 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         window == null ||
         window['hasMore'] != false ||
         !rowDeepEquals(window['items'], _rows) ||
-        window['totalCount'] != _rows.length ||
         _rows.any((row) => activityScopeId(row) == want.channelId)) {
       return false;
     }
-    return !_holdsUnread(want.channelId);
+    final objects = _rows.where(isActivityObjectRow).length;
+    return window['totalCount'] == _rows.length - objects &&
+        ActivityObjectCounts.fromWindow(window).objectCount == objects &&
+        !_holdsUnread(want.channelId);
   }
 
   bool _canReadOnlyRow(Object? id) {
@@ -970,7 +992,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   void _rereadWindowFor(Iterable<InboxWant> wants) {
     var needed = false;
     for (final want in wants) {
-      if (want is _InboxUndoWant && want.laterDone != null ||
+      if (want is _InboxUndoWant && want.retired ||
           _remoteDone.holdsReread(want.channelId, want.seq, clock())) {
         continue;
       }
@@ -1003,7 +1025,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       final id = activityScopeId(row);
       final want = wants[id];
       if (id == null || want == null) continue;
-      if (want is _InboxUndoWant && want.laterDone?.covers(row) == true) {
+      if (want is _InboxUndoWant &&
+          (want.retired || _remoteDone.covers(row, clock()))) {
         continue;
       }
       final prior = originals[id];
@@ -1031,7 +1054,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     );
     if (missing.any((want) => want is! _InboxUndoWant)) return false;
     for (final want in missing.whereType<_InboxUndoWant>()) {
-      if (want.laterDone == null &&
+      if (!want.retired &&
+          !_remoteDone.holdsReread(want.channelId, null, clock()) &&
           want.attempts < 2 &&
           !_rowRereads.containsKey(want.channelId)) {
         want.attempts++;
@@ -1075,8 +1099,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     final at = _rowTime(restored)!;
     final index = rows.indexWhere((row) {
       final time = _rowTime(row);
-      return isActivityObjectRow(row) ||
-          row['kind'] == 'mention_action' ||
+      return row['kind'] == 'mention_action' ||
           time == null ||
           time.isBefore(at);
     });
@@ -1741,12 +1764,11 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 }
 
 class _InboxUndoWant extends InboxWant {
-  _InboxUndoWant(RemoteActivityDone event)
+  _InboxUndoWant(RemoteActivityDone event, this.releasedThrough)
     : key = event.key,
       super(channelId: event.id);
 
   final String key;
-  // A Done received while this ask is in flight may cover only an older
-  // position. A newer served row is still eligible to return.
-  RemoteActivityDone? laterDone;
+  final BigInt releasedThrough;
+  bool retired = false;
 }
