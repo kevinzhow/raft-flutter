@@ -776,29 +776,52 @@ void main() {
   test(
     'the issued session accepts transcripts only with explicit sample consent',
     () => run((wire, client) async {
+      var editing = true;
       final session = client.startVoiceDictation(
-        currentConversation: () => true,
+        currentConversation: () => editing,
         capture: () => const Stream<Uint8List>.empty(),
       );
       await session.events.drain<void>();
-      await session.closed;
+      expect(await session.completionConfirmed, isTrue);
+      // The composer releases the edit when it applies the final transcript.
+      editing = false;
+      await session.cancel();
       const sample = (raw: 'raw', refined: 'refined', sent: 'sent');
-      await session.submitBadCaseFeedback(
-        feedbackEnabled: false,
-        consent: true,
+      var targetCurrent = true;
+      Future<bool> submit({
+        bool feedbackEnabled = true,
+        RaftClientConfig? deploymentConfig = const RaftClientConfig(),
+        bool consent = false,
+        String? note,
+        List<RaftDictationFeedbackTag> tags = const [],
+      }) => session.submitBadCaseFeedback(
+        feedbackEnabled: feedbackEnabled,
+        deploymentConfig: deploymentConfig,
+        feedbackTargetIsCurrent: () => targetCurrent,
+        consent: consent,
         sample: sample,
+        note: note,
+        tags: tags,
       );
-      await session.submitBadCaseFeedback(
-        feedbackEnabled: true,
-        sample: sample,
-        note: '  user-entered note  ',
-        tags: [RaftDictationFeedbackTag.badRefine],
+      expect(await submit(feedbackEnabled: false, consent: true), isFalse);
+      expect(await submit(deploymentConfig: null, consent: true), isFalse);
+      expect(
+        await submit(
+          deploymentConfig: const RaftClientConfig(privacyMode: true),
+          consent: true,
+        ),
+        isFalse,
       );
-      await session.submitBadCaseFeedback(
-        feedbackEnabled: true,
-        consent: true,
-        sample: sample,
+      expect(wire.reports, isEmpty);
+
+      expect(
+        await submit(
+          note: '  user-entered note  ',
+          tags: [RaftDictationFeedbackTag.badRefine],
+        ),
+        isTrue,
       );
+      expect(await submit(consent: true), isTrue);
       expect(wire.reports, [
         {
           'sessionId': 'issued-session',
@@ -817,18 +840,42 @@ void main() {
           },
         },
       ]);
-      client.selectServer('another');
-      await expectLater(
-        session.submitBadCaseFeedback(
-          feedbackEnabled: true,
-          consent: true,
-          sample: sample,
-        ),
-        throwsA(
-          isA<RaftApiException>().having((e) => e.staleScope, 'stale', true),
-        ),
+      final stale = throwsA(
+        isA<RaftApiException>().having((e) => e.staleScope, 'stale', true),
       );
+      targetCurrent = false;
+      await expectLater(submit(consent: true), stale);
+      targetCurrent = true;
+      client.selectServer('another');
+      await expectLater(submit(consent: true), stale);
       expect(wire.reports, hasLength(2));
+    }),
+  );
+
+  test(
+    'an active or cancelled dictation cannot submit feedback',
+    () => run((wire, client) async {
+      wire.completeAfterStop = false;
+      final session = client.startVoiceDictation(
+        currentConversation: () => true,
+        capture: () => const Stream<Uint8List>.empty(),
+      );
+      final events = session.events.drain<void>();
+      await wire.stopArrived.future;
+      Future<bool> submit() => session.submitBadCaseFeedback(
+        feedbackEnabled: true,
+        deploymentConfig: const RaftClientConfig(),
+        feedbackTargetIsCurrent: () => true,
+        note: 'disposable fixture note',
+      );
+      await expectLater(
+        submit().timeout(const Duration(seconds: 1)),
+        completion(isFalse),
+      );
+      await session.cancel();
+      await events;
+      expect(await submit(), isFalse);
+      expect(wire.reports, isEmpty);
     }),
   );
 
