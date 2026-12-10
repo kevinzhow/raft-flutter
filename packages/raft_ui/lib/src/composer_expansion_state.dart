@@ -40,11 +40,14 @@ extension _RaftComposerExpansion on _RaftComposerState {
     // (dialog or bottom sheet) from the live window width, so the editor stays
     // open and keeps its state when the window crosses the breakpoint.
     late final RaftPresentedRoute<void> route;
-    void reportPresentation() => scheduleMicrotask(() {
-      if (mounted && identical(expandedRoute, route)) {
-        expandedPresentation.value = route.isCurrent;
-      }
-    });
+    void reportPresentation() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && identical(expandedRoute, route)) {
+          expandedPresentation.value = route.isCurrent;
+        }
+      });
+    }
+
     route = raftPresentedRoute<void>(
       context,
       policy: RaftPresentationPolicy.editor,

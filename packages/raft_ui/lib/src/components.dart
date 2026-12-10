@@ -8,7 +8,7 @@ import 'hover_region.dart';
 
 import 'text_selection_toolbar.dart';
 
-import 'dart:async' show FutureOr, scheduleMicrotask, unawaited;
+import 'dart:async' show FutureOr, unawaited;
 
 import 'control_typography.dart';
 import 'composer_composing_text.dart';
