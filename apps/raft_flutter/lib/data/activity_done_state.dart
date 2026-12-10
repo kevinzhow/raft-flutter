@@ -212,14 +212,80 @@ class ActivityDoneState {
         ),
     };
   }
+
+  static Map<String, dynamic> withRestoredRowCounts(
+    Map<String, dynamic> window,
+    Map<String, dynamic> row,
+  ) {
+    final unread = (row['unreadCount'] as num).toInt();
+    final thread = row['kind'] == 'thread';
+    final groupId = row[thread ? 'parentChannelId' : 'channelId'];
+    final groupAt = row[thread ? 'lastActivityAt' : 'lastMessageAt'];
+    final groups = switch (window['groups']) {
+      final List entries => entries.whereType<Map>().toList(),
+      _ => null,
+    };
+    if (groups != null && groupId is String && groupAt is String) {
+      final existing = groups.indexWhere((g) => g['channelId'] == groupId);
+      if (existing < 0) {
+        groups.add({
+          'channelId': groupId,
+          'channelName': row[thread ? 'parentChannelName' : 'channelName'],
+          'channelType': row[thread ? 'parentChannelType' : 'channelType'],
+          'lastActivityAt': groupAt,
+          'count': 1,
+        });
+      } else {
+        final group = groups[existing];
+        groups[existing] = {
+          ...group,
+          'count': ((group['count'] as num?)?.toInt() ?? 0) + 1,
+          if (_groupTime(row) > _groupTime(group)) 'lastActivityAt': groupAt,
+        };
+      }
+      groups.sort(_compareGroups);
+    }
+    return {
+      ...window,
+      for (final field in [
+        'totalCount',
+        'total',
+        'allCount',
+        'unfilteredCount',
+      ])
+        if (window[field] case final num count) field: count.toInt() + 1,
+      if (window['activeUnreadCount'] case final num count)
+        'activeUnreadCount': count.toInt() + unread,
+      'groups': ?groups,
+    };
+  }
+
+  static num _groupTime(Map group) =>
+      DateTime.tryParse(
+        '${group['lastActivityAt'] ?? group['lastMessageAt'] ?? ''}',
+      )?.millisecondsSinceEpoch ??
+      double.negativeInfinity;
+
+  static int _compareGroups(Map left, Map right) {
+    final leftDm = left['channelType'] == 'dm';
+    final rightDm = right['channelType'] == 'dm';
+    if (leftDm != rightDm) return leftDm ? -1 : 1;
+    final time = _groupTime(right).compareTo(_groupTime(left));
+    if (time != 0) return time;
+    final name = '${left['channelName']}'.compareTo('${right['channelName']}');
+    return name != 0
+        ? name
+        : '${left['channelId']}'.compareTo('${right['channelId']}');
+  }
 }
 
 /// A same-server Activity Done event for a conversation. Object activity has
 /// separate counters and its own restore path.
 class RemoteActivityDone {
-  const RemoteActivityDone._(this.key, this.done, this.position);
+  const RemoteActivityDone._(this.id, this.key, this.done, this.position);
 
   static const name = 'activity_done:updated';
+  final String id;
   final String key;
   final bool done;
   final BigInt? position;
@@ -232,7 +298,8 @@ class RemoteActivityDone {
         !value.containsKey('position')) {
       return null;
     }
-    final key = _conversationKey(value['rowKind'], value['rowId']);
+    final id = value['rowId'];
+    final key = _conversationKey(value['rowKind'], id);
     final done = value['done'];
     final raw = value['position'];
     final position = canonicalUint64(raw);
@@ -241,7 +308,7 @@ class RemoteActivityDone {
         raw != null && (position == null || position == BigInt.zero || !done)) {
       return null;
     }
-    return RemoteActivityDone._(key, done, position);
+    return RemoteActivityDone._(id as String, key, done, position);
   }
 
   static String? _conversationKey(Object? kind, Object? id) {
@@ -280,7 +347,10 @@ class RemoteActivityDoneHolds {
 
   void clear() => _held.clear();
 
-  void release(RemoteActivityDone event) => _held.remove(event.key);
+  bool release(RemoteActivityDone event, DateTime now) {
+    final hold = _held.remove(event.key);
+    return hold != null && !now.isAfter(hold.until);
+  }
 
   bool holdsReread(String id, BigInt? seq, DateTime now) {
     final hold = _held['channel:$id'] ?? _held['thread:$id'];
