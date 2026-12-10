@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/activity_filter_choice.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
@@ -145,6 +146,32 @@ class _Scene {
     ),
   );
 
+  Widget clockedActivity(WidgetTester tester) {
+    final store = w.activityUnread;
+    return MaterialApp(
+      theme: raftTheme().copyWith(platform: platform),
+      home: Scaffold(
+        body: ResourceView(
+          controller: w,
+          section: 'activity',
+          clock: tester.binding.clock.now,
+          onMessage: (_, _) async {},
+          onActivityItem: (_) async {},
+          onActivityWindowAccepted:
+              (window, {firstPage = false, local = false}) {
+                if (window == null) return;
+                store.acceptWindow(
+                  window,
+                  scope: store.scope,
+                  firstPage: firstPage,
+                  local: local,
+                );
+              },
+        ),
+      ),
+    );
+  }
+
   Future<void> toggle(WidgetTester tester) async {
     if (platform == TargetPlatform.android) {
       await tester.longPress(card);
@@ -203,6 +230,9 @@ Future<_Scene> _mount(
   TargetPlatform platform = TargetPlatform.android,
   Size size = const Size(390, 844),
   int initialUnread = 0,
+  bool initialMarked = false,
+  bool seedLedger = true,
+  bool clockedActivity = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = size;
@@ -237,19 +267,22 @@ Future<_Scene> _mount(
     'kind': 'present',
     'maxReadSeq': initialUnread == 0 ? '5' : '0',
     'readStateVersion': 1,
+    if (initialMarked) 'markedUnread': true,
     'latestActivity': {'messageId': 'm5', 'seq': '5'},
   };
   final scene = _Scene(w, api, client, kind, platform, row);
-  w.readState.consumeUpdate(
-    {
-      'serverId': 's1',
-      'scopeId': scene.id,
-      'maxReadSeq': initialUnread == 0 ? 5 : 0,
-      'readStateVersion': 1,
-    },
-    serverId: 's1',
-    principalId: 'alice',
-  );
+  if (seedLedger) {
+    w.readState.consumeUpdate(
+      {
+        'serverId': 's1',
+        'scopeId': scene.id,
+        'maxReadSeq': initialUnread == 0 ? 5 : 0,
+        'readStateVersion': 1,
+      },
+      serverId: 's1',
+      principalId: 'alice',
+    );
+  }
   api.routes['GET /channels/inbox'] = (_) => {
     'items': [scene.served],
     'totalCount': 1,
@@ -278,7 +311,9 @@ Future<_Scene> _mount(
       scene.readAck.future;
   // Establish the real session-owned Activity cache before the product route.
   w.activityUnread;
-  await tester.pumpWidget(scene.app());
+  await tester.pumpWidget(
+    clockedActivity ? scene.clockedActivity(tester) : scene.app(),
+  );
   await tester.pumpAndSettle();
   return scene;
 }
@@ -720,6 +755,99 @@ void main() {
         await stale;
         expect(scene.readAck.isCompleted, isFalse);
         scene.expectCount(tester, 0);
+      } finally {
+        await scene.close(tester);
+      }
+    },
+  );
+
+  testWidgets(
+    'pending Activity read survives a late copy of the seen ledger version',
+    (tester) async {
+      final scene = await _mount(
+        tester,
+        kind: 'channel',
+        initialUnread: 2,
+        seedLedger: false,
+        clockedActivity: true,
+      );
+      try {
+        expect(scene.w.readState.state('s1', 'alice', scene.id), isNull);
+        await tester.tap(scene.card);
+        await tester.pumpAndSettle();
+        scene.expectCount(tester, 0);
+        final summary = scene.w.refreshUnread();
+        await tester.pumpAndSettle();
+        await summary;
+        expect(
+          scene.w.readState.state('s1', 'alice', scene.id)?['readStateVersion'],
+          1,
+        );
+        await tester.pump(const Duration(seconds: 4));
+        await scene.reload(tester);
+        expect(scene.readAck.isCompleted, isFalse);
+        scene.expectCount(tester, 0);
+      } finally {
+        await scene.close(tester);
+      }
+    },
+  );
+
+  testWidgets(
+    'pending Activity read survives two lagging Unread list responses',
+    (tester) async {
+      final scene = await _mount(
+        tester,
+        kind: 'channel',
+        initialUnread: 2,
+        clockedActivity: true,
+      );
+      try {
+        scene.page.chooseActivityFilter(ActivityFilterChoice.unread);
+        await tester.pumpAndSettle();
+        expect(scene.card, findsOneWidget);
+        await tester.tap(scene.card);
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 4));
+        await scene.reload(tester);
+        expect(scene.page.rows, isEmpty);
+        await scene.reload(tester);
+        expect(scene.readAck.isCompleted, isFalse);
+        expect(scene.page.rows, isEmpty);
+        expect(scene.page.totalUnreadCount, 0);
+        expect(scene.w.activityUnread.totalUnreadCount, 0);
+      } finally {
+        await scene.close(tester);
+      }
+    },
+  );
+
+  testWidgets(
+    'pending Activity read suppresses the seen mark and admits a newer mark',
+    (tester) async {
+      final scene = await _mount(
+        tester,
+        kind: 'channel',
+        initialUnread: 2,
+        initialMarked: true,
+        clockedActivity: true,
+      );
+      try {
+        final marks = scene.w.conversationReads.marks;
+        expect(marks.contains(scene.id), isTrue);
+        await tester.tap(scene.card);
+        await tester.pumpAndSettle();
+        expect(marks.contains(scene.id), isFalse);
+        await tester.pump(const Duration(seconds: 4));
+        await scene.reload(tester);
+        expect(scene.readAck.isCompleted, isFalse);
+        expect(marks.contains(scene.id), isFalse);
+        scene.expectCount(tester, 0);
+
+        scene.serve(2, 0, 2);
+        await scene.reload(tester);
+        expect(marks.contains(scene.id), isTrue);
+        scene.expectCount(tester, 2);
       } finally {
         await scene.close(tester);
       }
