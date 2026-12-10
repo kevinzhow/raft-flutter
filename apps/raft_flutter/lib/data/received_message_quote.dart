@@ -218,14 +218,31 @@ bool supportsReceivedQuoteTail(RaftChannel? channel) =>
     channel.joined &&
     const {'channel', 'private', 'joint'}.contains(channel.type);
 
-/// Admit viewer-scoped metadata for a live row without putting it in the
-/// ledger or on disk. An identical socket redelivery carries the same read.
+/// A send reply carries viewer metadata separately from the room broadcast.
+void acceptSentMessage(WorkspaceMessages m, RaftMessage message) {
+  final channelId = message.channelId, messageId = message.id;
+  final previous = m.ledger.message(channelId, messageId);
+  m.messageWindows.acceptRows(liveWindowWrite, channelId, [
+    Map.of(message.json)..remove('resolvedQuotes'),
+  ]);
+  hydrateLiveReceivedQuote(
+    m,
+    channelId,
+    messageId,
+    previous,
+    sent: message.json,
+  );
+}
+
+/// Attach viewer proofs only to the current presentation. Identical deliveries
+/// retain existing quotes and the identity of any in-flight viewer read.
 void hydrateLiveReceivedQuote(
   WorkspaceMessages m,
   String channelId,
   String messageId,
-  Map<String, dynamic>? previous,
-) {
+  Map<String, dynamic>? previous, {
+  Map<String, dynamic>? sent,
+}) {
   final row = m.ledger.message(channelId, messageId);
   if (row == null || row['deletedAt'] != null) return;
   final body = row['content'];
@@ -238,25 +255,34 @@ void hydrateLiveReceivedQuote(
     return;
   }
   final windows = m.messageWindows;
-  if (previous != null) {
-    final prior = windows.presented(previous);
-    if (prior is _ReceivedQuoteCarrier &&
-        prior.liveRead != null &&
-        prior.scope == scope &&
-        _carrierVersion(previous) == _carrierVersion(row)) {
-      windows.presented(
+  final prior = previous == null ? null : windows.presented(previous);
+  final carried =
+      prior is _ReceivedQuoteCarrier &&
+          prior.scope == scope &&
+          _carrierVersion(prior.json) == _carrierVersion(row)
+      ? prior
+      : null;
+  final wire = sent?['resolvedQuotes'];
+  final verified =
+      wire is Map &&
+          wire.isNotEmpty &&
+          _carrierVersion(sent!) == _carrierVersion(row)
+      ? ReceivedMessageQuote.read(body, wire)
+      : const <int, ReceivedMessageQuote>{};
+  if (verified.isNotEmpty || carried != null) {
+    windows.presented(
+      row,
+      _ReceivedQuoteCarrier(
         row,
-        _ReceivedQuoteCarrier(
-          row,
-          scope,
-          prior.quotes,
-          liveRead: prior.liveRead,
-        ),
-      );
-    }
+        scope,
+        verified.isNotEmpty ? verified : carried!.quotes,
+        liveRead: carried?.liveRead,
+      ),
+    );
     return;
   }
-  if (messageId.length != 36 ||
+  if (previous != null ||
+      messageId.length != 36 ||
       raftQuoteShortId(messageId) == null ||
       RaftQuoteDraft.parse(body).quoteCount == 0) {
     return;
@@ -281,7 +307,7 @@ Future<void> _resolveLiveReceivedQuote(
     response = await m.transport.client.get(
       '/messages/${Uri.encodeComponent(messageId)}/resolved-quotes',
     );
-  } on RaftApiException {
+  } catch (_) {
     // A failed viewer read leaves the original plain blockquote in place.
     return;
   }

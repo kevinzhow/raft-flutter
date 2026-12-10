@@ -136,7 +136,8 @@ bool consumeWorkspaceMessageEvent(
   }
   if ((event.name == 'message:new' || event.name == 'message:updated') &&
       event.payload is Map) {
-    final row = Map<String, dynamic>.from(event.payload);
+    final row = Map<String, dynamic>.from(event.payload)
+      ..remove('resolvedQuotes');
     final channelId = row['channelId'];
     if (channelId is String && context.isChannelRevoked(channelId)) {
       return false;
