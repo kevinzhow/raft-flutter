@@ -875,7 +875,10 @@ void main() {
       await tester.runAsync(() async {
         wire.sockets.single.add('{"deck":"error","code":"connection_lost"}');
       });
-      await _until(tester, () => recorder.calls.contains('cancel'));
+      await _until(
+        tester,
+        () => recorder.calls.contains('cancel') && _dictationIdle(tester),
+      );
 
       expect(banner, findsOneWidget);
       expect(
