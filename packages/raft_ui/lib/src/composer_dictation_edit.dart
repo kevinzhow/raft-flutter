@@ -3,15 +3,18 @@ part of 'components.dart';
 /// An edit held for one selection. Readiness can change while a microphone
 /// prompt is open or while the speech service sends the last transcript.
 final class RaftComposerDictationEdit {
-  const RaftComposerDictationEdit._(this._isCurrent, this._insert);
+  const RaftComposerDictationEdit._(this._isCurrent, this._insert, this.close);
 
   final bool Function() _isCurrent;
   final bool Function(String) _insert;
 
+  /// Retires the selection and removes its editing-value listener.
+  final VoidCallback close;
+
   bool get isCurrent => _isCurrent();
 
-  /// Replaces the original selection once, while it still belongs to this
-  /// editor. Empty text leaves the original draft and selection alone.
+  /// Inserts once at the held selection or the initial IME's committed caret.
+  /// Empty text leaves the current draft and selection alone.
   bool insert(String transcript) => _insert(transcript);
 }
 
@@ -24,36 +27,52 @@ extension on _RaftComposerState {
         widget.canSend &&
         !sending &&
         !widget.submitBusy &&
-        !composing;
+        deferredDraft == null;
 
     if (!enabled()) return null;
     final target = controller;
     final original = target.value;
-    // EditableText can establish the caret when an unfocused field first
-    // presents it. An invalid selection already means append for dictation.
-    final endCaret = original.selection.isValid
-        ? original
-        : original.copyWith(
-            selection: TextSelection.collapsed(offset: original.text.length),
-          );
+    final composingAtStart = composing;
+    if (composingAtStart && !original.isComposingRangeValid) return null;
+    final anchor = _DictationDraftAnchor(original, composingAtStart);
     final revision = widget.draftRevision;
     final handle = widget.handle;
-    var applied = false;
+    var open = true;
+    late final VoidCallback checkDraft;
 
-    bool isCurrent() =>
-        !applied &&
-        enabled() &&
-        identical(widget.handle, handle) &&
-        identical(controller, target) &&
-        widget.draftRevision == revision &&
-        (target.value == original || target.value == endCaret);
+    void close() {
+      if (!open) return;
+      open = false;
+      target.removeListener(checkDraft);
+    }
 
+    bool isCurrent() {
+      if (!open) return false;
+      if (enabled() &&
+          identical(widget.handle, handle) &&
+          identical(controller, target) &&
+          widget.draftRevision == revision &&
+          anchor.accepts(target.value)) {
+        return true;
+      }
+      close();
+      return false;
+    }
+
+    checkDraft = () {
+      isCurrent();
+    };
+    target.addListener(checkDraft);
     return RaftComposerDictationEdit._(isCurrent, (transcript) {
       if (!isCurrent()) return false;
+      // Completion while the original IME still owns the editor ends the
+      // session without writing. Sending never waits for that IME.
+      final anchored = anchor.value;
+      if (anchored == null) return false;
       final text = raftProgrammaticEditingText(transcript).trim();
       if (text.isEmpty) return false;
-      final source = original.text;
-      final selection = original.selection;
+      final source = anchored.text;
+      final selection = anchored.selection;
       final start = selection.isValid
           ? raftSafeEditingOffset(source, selection.start)
           : source.length;
@@ -64,7 +83,7 @@ extension on _RaftComposerState {
       final suffix = source.substring(end);
       final before = _dictationNeedsSpace(prefix, text) ? ' ' : '';
       final after = _dictationNeedsSpace(text, suffix) ? ' ' : '';
-      applied = true;
+      close();
       target.value = TextEditingValue(
         text: '$prefix$before$text$after$suffix',
         selection: TextSelection.collapsed(
@@ -72,7 +91,56 @@ extension on _RaftComposerState {
         ),
       );
       return true;
-    });
+    }, close);
+  }
+}
+
+/// Allows the existing IME to change its own span until composition ends.
+/// A text change outside that span invalidates the attempt permanently.
+class _DictationDraftAnchor {
+  _DictationDraftAnchor(TextEditingValue initial, bool composing)
+    : value = composing ? null : initial,
+      _before = composing ? initial.composing.textBefore(initial.text) : '',
+      _after = composing ? initial.composing.textAfter(initial.text) : '';
+
+  TextEditingValue? value;
+  final String _before;
+  final String _after;
+
+  bool accepts(TextEditingValue candidate) {
+    if (value case final held?) {
+      // An unfocused editor can normalize its invalid caret to the end.
+      return candidate == held ||
+          !held.selection.isValid &&
+              candidate ==
+                  held.copyWith(
+                    selection: TextSelection.collapsed(
+                      offset: held.text.length,
+                    ),
+                  );
+    }
+    final start = _before.length;
+    final end = candidate.text.length - _after.length;
+    if (end < start ||
+        !candidate.text.startsWith(_before) ||
+        !candidate.text.endsWith(_after)) {
+      return false;
+    }
+    final range = candidate.composing;
+    if (range.isValid && !range.isCollapsed) {
+      return candidate.isComposingRangeValid &&
+          range.start >= start &&
+          range.end <= end;
+    }
+    final caret = candidate.selection;
+    if (!caret.isValid ||
+        !caret.isCollapsed ||
+        caret.start < start ||
+        caret.start > end) {
+      return false;
+    }
+    value = candidate;
+    return true;
   }
 }
 

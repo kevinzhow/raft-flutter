@@ -241,7 +241,10 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
         );
       }
     } finally {
-      if (_session == null) _clearPress();
+      if (_session == null) {
+        edit.close();
+        _clearPress();
+      }
       if (mounted) setState(() => _permission = false);
     }
   }
@@ -280,6 +283,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       }
       return false;
     } finally {
+      edit.close();
       if (identical(_session, session)) {
         _clearPress();
         if (mounted) {

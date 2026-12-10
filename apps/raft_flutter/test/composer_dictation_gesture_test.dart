@@ -211,6 +211,8 @@ Future<void> _withComposer(
   Future<void> Function(_Wire, _Client, _Recorder) body, {
   Size size = const Size(856, 944),
   ValueNotifier<_DictationRestriction?>? restriction,
+  ValueChanged<String>? onDraftChanged,
+  Future<bool> Function(String)? onSend,
 }) async {
   final overrides = HttpOverrides.current;
   final proxy = SystemProxy.instance;
@@ -259,7 +261,8 @@ Future<void> _withComposer(
         enabled: blocked != _DictationRestriction.offline,
         submitBusy: blocked == _DictationRestriction.busy,
         dictation: voice,
-        onSend: (draft) async => false,
+        onDraftChanged: onDraftChanged,
+        onSend: onSend ?? (draft) async => false,
       ),
     );
   }
@@ -298,6 +301,26 @@ Future<void> _withComposer(
     messenger.setMockMethodCallHandler(_bridge, null);
   }
 }
+
+Future<void> _imeInput(
+  WidgetTester tester,
+  String text,
+  int end, {
+  bool composing = true,
+}) async {
+  tester.testTextInput.updateEditingValue(
+    TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: end),
+      composing: composing ? TextRange(start: 5, end: end) : TextRange.empty,
+    ),
+  );
+  await tester.pump();
+}
+
+bool _dictationIdle(WidgetTester tester) =>
+    tester.widget<RaftComposerAction>(find.byKey(_mic)).tooltip ==
+    'Start voice dictation';
 
 void main() {
   final android = TargetPlatformVariant.only(TargetPlatform.android);
@@ -359,6 +382,124 @@ void main() {
       }, restriction: restriction);
     }, variant: android);
   }
+
+  testWidgets('dictation and a held gesture survive the initial Android IME', (
+    tester,
+  ) async {
+    final drafts = <String>[];
+    await _withComposer(tester, (wire, _, recorder) async {
+      wire.releasePermit.complete();
+      recorder.permission.complete(true);
+      final field = find.byType(EditableText);
+      await tester.showKeyboard(field);
+      await _imeInput(tester, 'Keep ni tail', 7);
+      final editor = tester.widget<EditableText>(field);
+      final original = editor.controller.value;
+      expect(original.composing, const TextRange(start: 5, end: 7));
+      drafts.clear();
+
+      final gesture = (await tester.runAsync(
+        () => tester.startGesture(tester.getCenter(find.byKey(_mic))),
+      ))!;
+      await tester.pump(const Duration(milliseconds: 350));
+      await _until(tester, () => wire.controls.isNotEmpty);
+      expect(wire.controls.single['mode'], 'hold');
+      expect(recorder.calls, contains('start'));
+      await tester.runAsync(() async {
+        wire.sockets.single.add(
+          '{"deck":"text","text":"heard","stable_len":0}',
+        );
+      });
+      await _until(
+        tester,
+        () =>
+            tester
+                .widget<RaftComposer>(find.byType(RaftComposer))
+                .dictation
+                ?.pending ==
+            true,
+      );
+      expect(editor.controller.value, original);
+      expect(drafts, isEmpty);
+
+      await _imeInput(tester, 'Keep niho tail', 9);
+      await _imeInput(tester, 'Keep 日本 tail', 7, composing: false);
+      expect(drafts.last, 'Keep 日本 tail');
+      expect(editor.focusNode.hasFocus, isTrue);
+
+      await tester.runAsync(
+        () => gesture.up(timeStamp: const Duration(milliseconds: 350)),
+      );
+      await _until(tester, () => _dictationIdle(tester));
+      expect(wire.controls.map((frame) => frame['deck']), ['start', 'stop']);
+      expect(editor.controller.text, 'Keep 日本fixture words tail');
+      expect(drafts.last, 'Keep 日本fixture words tail');
+      expect(drafts, isNot(contains('Keep 日本heard tail')));
+    }, onDraftChanged: drafts.add);
+  }, variant: android);
+
+  testWidgets('Done during Android IME never waits or inserts late', (
+    tester,
+  ) async {
+    final sent = <String>[];
+    await _withComposer(
+      tester,
+      (wire, _, recorder) async {
+        wire.releasePermit.complete();
+        recorder.permission.complete(true);
+        final field = find.byType(EditableText);
+        await tester.showKeyboard(field);
+        await _imeInput(tester, 'Keep ni tail', 7);
+        final editor = tester.widget<EditableText>(field);
+        final original = editor.controller.value;
+        await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+        await _until(tester, () => wire.controls.isNotEmpty);
+        await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+        await _until(tester, () => _dictationIdle(tester));
+        expect(wire.controls.map((frame) => frame['deck']), ['start', 'stop']);
+        expect(editor.controller.value, original);
+
+        await _imeInput(tester, 'Keep 日本 tail', 7, composing: false);
+        await tester.tap(find.byKey(const ValueKey('composer-submit')));
+        await tester.pumpAndSettle();
+        expect(sent, ['Keep 日本 tail']);
+      },
+      onSend: (draft) async {
+        sent.add(draft);
+        return true;
+      },
+    );
+  }, variant: android);
+
+  testWidgets(
+    'a separate edit revokes the initial Android IME anchor',
+    (tester) => _withComposer(tester, (wire, _, recorder) async {
+      wire.releasePermit.complete();
+      recorder.permission.complete(true);
+      final field = find.byType(EditableText);
+      await tester.showKeyboard(field);
+      await _imeInput(tester, 'Keep ni tail', 7);
+      await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+      await _until(tester, () => wire.controls.isNotEmpty);
+
+      await _imeInput(tester, 'User ni tail', 7);
+      await _imeInput(tester, 'Keep ni tail', 7);
+      await _imeInput(tester, 'Keep 日本 tail', 7, composing: false);
+      await tester.runAsync(() async {
+        wire.sockets.single.add(
+          '{"deck":"text","text":"stale","stable_len":5}',
+        );
+        wire.sockets.single.add('{"deck":"done"}');
+      });
+      await _until(tester, () => _dictationIdle(tester));
+      expect(
+        tester.widget<EditableText>(field).controller.text,
+        'Keep 日本 tail',
+      );
+      expect(wire.controls.map((frame) => frame['deck']), ['start']);
+    }),
+    variant: android,
+  );
 
   for (final preReady in [true, false]) {
     testWidgets(
