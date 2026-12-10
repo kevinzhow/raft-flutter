@@ -847,6 +847,7 @@ class RaftControl extends StatelessWidget {
     super.key,
     required this.child,
     this.onPressed,
+    this.activateOnPointerTap = true,
     this.variant = RaftControlVariant.surface,
     this.kind = RaftControlKind.button,
     this.selected = false,
@@ -866,6 +867,7 @@ class RaftControl extends StatelessWidget {
   });
   final Widget child;
   final VoidCallback? onPressed;
+  final bool activateOnPointerTap;
 
   /// A control whose affordance can arrive after first paint (e.g. a message
   /// author that becomes linkable) keeps one widget shape and paints the same
@@ -907,6 +909,7 @@ class RaftControl extends StatelessWidget {
     if (tab || kind == RaftControlKind.sidebar) {
       return RaftInteractive(
         onPressed: onPressed,
+        activateOnPointerTap: activateOnPointerTap,
         busy: busy,
         focusNode: focusNode,
         focusOnPointer: focusOnPointer,
@@ -931,6 +934,7 @@ class RaftControl extends StatelessWidget {
       glyph: glyph,
       trailingGlyph: trailingGlyph,
       onPressed: onPressed,
+      activateOnPointerTap: activateOnPointerTap,
       busy: busy,
       variant: variant,
       uiVariant:
@@ -3517,6 +3521,7 @@ class RaftInteractive extends StatefulWidget {
     required this.builder,
     this.onPressed,
     this.onKeyboardActivate,
+    this.activateOnPointerTap = true,
     this.onShowHoverHighlight,
     this.onTapDown,
     this.onTapCancel,
@@ -3551,6 +3556,7 @@ class RaftInteractive extends StatefulWidget {
   /// Optional keyboard/semantics activation. Pointer activation continues
   /// to call [onPressed]; without this callback all inputs call [onPressed].
   final VoidCallback? onKeyboardActivate;
+  final bool activateOnPointerTap;
 
   /// Modality-gated hover paint, as supplied by [FocusableActionDetector].
   final ValueChanged<bool>? onShowHoverHighlight;
@@ -3649,6 +3655,7 @@ class _RaftInteractiveState extends State<RaftInteractive>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final pointerTap = enabled && widget.activateOnPointerTap;
     final touch = RaftDensityScope.of(context) == RaftDensity.touch;
     final state = RaftInteractionState(
       hovered: hovered,
@@ -3713,7 +3720,7 @@ class _RaftInteractiveState extends State<RaftInteractive>
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,
-              onTapDown: enabled
+              onTapDown: pointerTap
                   ? (details) {
                       if (widget.focusOnPointer) node.requestFocus();
                       setState(() => pressed = true);
@@ -3721,7 +3728,7 @@ class _RaftInteractiveState extends State<RaftInteractive>
                       widget.onTapDown?.call(details);
                     }
                   : null,
-              onTapUp: enabled
+              onTapUp: pointerTap
                   ? (details) {
                       setState(() => pressed = false);
                       updateKeepAlive();
@@ -3752,7 +3759,7 @@ class _RaftInteractiveState extends State<RaftInteractive>
                       }
                     }
                   : null,
-              onTapCancel: enabled
+              onTapCancel: pointerTap
                   ? () {
                       setState(() => pressed = false);
                       updateKeepAlive();

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
@@ -49,12 +50,18 @@ class ComposerVoiceDictation extends StatefulWidget {
 }
 
 class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
+  static const _holdThreshold = Duration(milliseconds: 350);
+
   final _capture = AndroidDictationCapture();
   _DictationRollout? _rollout;
   late final AppLifecycleListener _lifecycle;
   RaftDictationSession? _session;
   Future<bool>? _finalized;
   RaftDictationSnapshot? _snapshot;
+  ({int pointer, Duration down, RaftDictationSession? previous})? _press;
+  Timer? _holdTimer;
+  RaftDictationMode? _mode;
+  bool _discardOpening = false;
   bool _permission = false;
   bool _finishing = false;
 
@@ -89,45 +96,126 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       ComposerVoiceDictation.supports(widget.workspace, false);
 
   void _cancel() {
+    _discardOpening = true;
+    _clearPress();
     final session = _session;
     if (session != null) unawaited(session.cancel());
   }
 
+  void _clearPress() {
+    _press = null;
+    _holdTimer?.cancel();
+    _holdTimer = null;
+  }
+
+  void _settleMode(RaftDictationMode mode) {
+    if (_mode != null) return;
+    _mode = mode;
+    _session?.settleMode(mode);
+  }
+
+  void _pointerDown(PointerDownEvent event) {
+    if (event.buttons != kPrimaryButton || _press != null || !_canActivate) {
+      return;
+    }
+    final previous = _session;
+    _press = (
+      pointer: event.pointer,
+      down: event.timeStamp,
+      previous: previous,
+    );
+    if (previous != null) return;
+    _holdTimer = Timer(
+      _holdThreshold,
+      () => _settleMode(RaftDictationMode.hold),
+    );
+    unawaited(_start(null));
+  }
+
+  void _pointerFinished(PointerEvent event) {
+    final press = _press;
+    if (press == null || press.pointer != event.pointer) return;
+    _clearPress();
+    if (press.previous case final previous?) {
+      if (event is PointerUpEvent && identical(_session, previous)) {
+        unawaited(_finish(previous));
+      }
+      return;
+    }
+    if (_mode == RaftDictationMode.hold ||
+        event.timeStamp - press.down >= _holdThreshold) {
+      _settleMode(RaftDictationMode.hold);
+      if (_session case final session?) {
+        unawaited(_finish(session));
+      } else {
+        // Permission has not returned. A released hold cannot open the mic.
+        _discardOpening = true;
+      }
+      return;
+    }
+    // The Android permission dialog can cancel the first short press.
+    _settleMode(RaftDictationMode.tap);
+  }
+
+  bool get _canActivate => _active && !_permission && !_finishing;
+
   Future<void> _toggle() async {
+    if (!_canActivate) return;
     final existing = _session;
     if (existing != null) {
       await _finish(existing);
+    } else {
+      await _start(RaftDictationMode.tap);
+    }
+  }
+
+  Future<void> _start(RaftDictationMode? mode) async {
+    final edit = widget.handle.beginDictation();
+    if (edit == null) {
+      _clearPress();
       return;
     }
-    if (!_active || _permission) return;
-    final edit = widget.handle.beginDictation();
-    if (edit == null) return;
+    _mode = mode;
+    _discardOpening = false;
+    final client = widget.workspace.client;
+    final generation = client.generation;
+    final authentication = client.authenticationGeneration;
+    bool current() =>
+        _active &&
+        identical(client, widget.workspace.client) &&
+        client.generation == generation &&
+        client.authenticationGeneration == authentication &&
+        edit.isCurrent;
     final language = Localizations.maybeLocaleOf(context)?.languageCode;
     setState(() => _permission = true);
     try {
       final allowed = await _capture.requestPermission();
-      if (!_active || !edit.isCurrent) return;
+      if (_discardOpening || !current()) return;
       if (!allowed) {
         _notice(
           "Raft can't use your microphone. Allow microphone access in your system settings, then try again.",
         );
         return;
       }
-      final session = widget.workspace.client.startVoiceDictation(
-        currentConversation: () => _active && edit.isCurrent,
+      final session = client.startVoiceDictation(
+        currentConversation: current,
         capture: _capture.capture,
         flushCapture: _capture.flush,
+        mode: _mode,
         channelId: widget.channelId,
         language: language,
         contactHints: dictationContactHints(widget.workspace),
       );
       _session = session;
-      _finalized = _read(session, edit);
+      _finalized = _read(session, edit, current);
     } on PlatformException {
-      _notice(
-        "Voice dictation isn't available right now. Try again in a moment.",
-      );
+      if (!_discardOpening && current()) {
+        _notice(
+          "Voice dictation isn't available right now. Try again in a moment.",
+        );
+      }
     } finally {
+      if (_session == null) _clearPress();
       if (mounted) setState(() => _permission = false);
     }
   }
@@ -135,10 +223,11 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   Future<bool> _read(
     RaftDictationSession session,
     RaftComposerDictationEdit edit,
+    bool Function() current,
   ) async {
     try {
       await for (final event in session.events) {
-        if (!_active || !edit.isCurrent) {
+        if (!current()) {
           unawaited(session.cancel());
           break;
         }
@@ -148,10 +237,10 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       }
       final confirmed = await session.completionConfirmed;
       final snapshot = _snapshot;
-      if (!_active || !confirmed || snapshot == null) return false;
+      if (!current() || !confirmed || snapshot == null) return false;
       return edit.insert(snapshot.text);
     } on RaftApiException catch (error) {
-      if (_active) {
+      if (current()) {
         _notice(switch (error.code) {
           'quota_exceeded' || 'dictation_quota_exceeded' =>
             "Today's voice dictation limit is reached. Try again tomorrow.",
@@ -166,6 +255,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       return false;
     } finally {
       if (identical(_session, session)) {
+        _clearPress();
         if (mounted) {
           setState(() {
             _session = null;
@@ -184,6 +274,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   Future<bool> _finish(RaftDictationSession session) {
+    _clearPress();
     final finalized = _finalized!;
     if (!_finishing) {
       setState(() => _finishing = true);
@@ -217,7 +308,12 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
               tooltip: _session == null
                   ? 'Start voice dictation'
                   : 'Stop voice dictation',
-              onPressed: _permission || _finishing ? null : _toggle,
+              onPressed: _canActivate ? _toggle : null,
+              pointerActivation: (
+                down: _pointerDown,
+                up: _pointerFinished,
+                cancel: _pointerFinished,
+              ),
             ),
             pending: _snapshot?.text.trim().isNotEmpty ?? false,
             prepare: _prepare,

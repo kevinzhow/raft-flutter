@@ -1,0 +1,401 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' show SemanticsAction, SemanticsActionEvent;
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodCall, MethodChannel;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_client/system_proxy.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/composer_slot.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+import '../../../packages/raft_client/test/support/dictation_loopback_tls.dart';
+
+const _mic = ValueKey('composer-dictation');
+const _bridge = MethodChannel('app.raft/dictation-capture');
+const _channel = 'ca637c27-17b7-4363-8b55-5129588e474c';
+
+class _Trust extends HttpOverrides {
+  final SecurityContext trust = SecurityContext(withTrustedRoots: false)
+    ..setTrustedCertificatesBytes(utf8.encode(dictationTestCertificate));
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(trust);
+}
+
+class _Client extends RaftClient {
+  _Client(_Wire wire)
+    : super(
+        origin: 'https://fixture.invalid',
+        sessionStore: MemorySessionStore(),
+        transport: Dio()..httpClientAdapter = _PermitApi(wire),
+      );
+
+  @override
+  Future<dynamic> post(String path, {dynamic data}) async {
+    expect(path, '/feature-flags/evaluate');
+    return {
+      'evaluations': [
+        {'key': 'voice_dictation_v1', 'enabled': true},
+      ],
+    };
+  }
+}
+
+class _PermitApi implements HttpClientAdapter {
+  _PermitApi(this.wire);
+  final _Wire wire;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final Map<String, Object> body;
+    switch (options.uri.path) {
+      case '/api/auth/login':
+        body = {
+          'accessToken': 'fixture',
+          'refreshToken': 'fixture',
+          'user': {'id': 'viewer'},
+        };
+      case '/api/voice/dictation/permits':
+        wire.permits++;
+        await wire.releasePermit.future;
+        body = {
+          'permit': 'fixture-permit',
+          'url': wire.peerUrl,
+          'expiresAt': '2030-01-01T00:00:00Z',
+          'maxDurationSeconds': 30,
+          'quota': {
+            'usedSeconds': 0,
+            'limitSeconds': 60,
+            'remainingSeconds': 60,
+            'resetsAt': '2030-01-02T00:00:00Z',
+          },
+        };
+      default:
+        return ResponseBody.fromString('{}', HttpStatus.notFound);
+    }
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      HttpStatus.ok,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _Wire {
+  _Wire(this._server);
+
+  final HttpServer _server;
+  final releasePermit = Completer<void>();
+  final controls = <Map<String, dynamic>>[];
+  final pcm = <int>[];
+  final sockets = <WebSocket>[];
+  var permits = 0;
+
+  String get peerUrl => 'wss://127.0.0.1:${_server.port}/peer';
+
+  static Future<_Wire> start() async {
+    final tls = SecurityContext()
+      ..useCertificateChainBytes(utf8.encode(dictationTestCertificate))
+      ..usePrivateKeyBytes(utf8.encode(dictationTestKey));
+    final server = await HttpServer.bindSecure(
+      InternetAddress.loopbackIPv4,
+      0,
+      tls,
+    );
+    final wire = _Wire(server);
+    server.listen(wire._handle);
+    return wire;
+  }
+
+  Future<void> _handle(HttpRequest request) async {
+    final socket = await WebSocketTransformer.upgrade(request);
+    sockets.add(socket);
+    await for (final frame in socket) {
+      if (frame is List<int>) {
+        pcm.addAll(frame);
+        continue;
+      }
+      final control = jsonDecode(frame as String) as Map<String, dynamic>;
+      controls.add(control);
+      if (control['deck'] == 'start') socket.add('{"deck":"ready"}');
+      if (control['deck'] == 'stop') {
+        socket.add('{"deck":"text","text":"fixture words","stable_len":13}');
+        socket.add('{"deck":"done"}');
+      }
+    }
+  }
+
+  Future<void> close() async {
+    if (!releasePermit.isCompleted) releasePermit.complete();
+    await _server.close(force: true);
+    await Future.wait([for (final socket in sockets) socket.close()]);
+  }
+}
+
+class _Recorder {
+  final calls = <String>[];
+  final permission = Completer<bool>();
+  Completer<Uint8List?>? _reading;
+
+  Future<Object?> handle(MethodCall call) async {
+    calls.add(call.method);
+    switch (call.method) {
+      case 'available':
+        return true;
+      case 'requestPermission':
+        return permission.future;
+      case 'start':
+        return 'recording';
+      case 'read':
+        return (_reading = Completer<Uint8List?>()).future;
+      case 'flush':
+        _reading?.complete(Uint8List.fromList([1, 0]));
+        return Uint8List.fromList([2, 0]);
+      case 'cancel':
+        _reading?.complete(null);
+        return null;
+      default:
+        throw StateError('Unexpected capture request ${call.method}');
+    }
+  }
+}
+
+Future<void> _until(
+  WidgetTester tester,
+  bool Function() satisfied, {
+  String Function()? reason,
+}) async {
+  for (var attempt = 0; attempt < 200 && !satisfied(); attempt++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+  expect(satisfied(), isTrue, reason: reason?.call());
+}
+
+Future<void> _withComposer(
+  WidgetTester tester,
+  Future<void> Function(_Wire, _Client, _Recorder) body, {
+  Size size = const Size(856, 944),
+}) async {
+  final overrides = HttpOverrides.current;
+  final proxy = SystemProxy.instance;
+  final direct = SystemProxy()
+    ..configure(const ProxySettings(mode: ProxyMode.direct));
+  HttpOverrides.global = _Trust();
+  SystemProxy.instance = direct;
+  addTearDown(() async {
+    HttpOverrides.global = overrides;
+    SystemProxy.instance = proxy;
+    await direct.dispose();
+  });
+  final (wire, client) = (await tester.runAsync(() async {
+    final wire = await _Wire.start();
+    final client = _Client(wire);
+    await client
+        .login('test@localhost.invalid', 'test')
+        .timeout(const Duration(seconds: 3));
+    client.selectServer('server');
+    return (wire, client);
+  }))!;
+  final recorder = _Recorder();
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(_bridge, recorder.handle);
+  final workspace = WorkspaceController(client, ownsClient: false)
+    ..server = RaftRecord({'id': 'server', 'role': 'member'})
+    ..channel = RaftChannel({'id': _channel, 'joined': true});
+  final handle = RaftComposerHandle();
+
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  try {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(
+          body: ComposerSlot(
+            controller: workspace,
+            thread: false,
+            handoff: (handle: handle, active: () => true),
+            builder: (context, voice) => RaftComposer(
+              handle: handle,
+              initialDraft: 'Keep',
+              dictation: voice,
+              onSend: (draft) async => false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(_mic), findsOneWidget);
+    expect(recorder.calls, ['available']);
+    await body(wire, client, recorder);
+  } finally {
+    await tester.pumpWidget(const SizedBox());
+    workspace.dispose();
+    if (!wire.releasePermit.isCompleted) wire.releasePermit.complete();
+    var disposed = false;
+    unawaited(client.dispose().then((_) => disposed = true));
+    await _until(tester, () => disposed);
+    await tester.runAsync(
+      () => wire.close().timeout(const Duration(seconds: 2)),
+    );
+    messenger.setMockMethodCallHandler(_bridge, null);
+  }
+}
+
+void main() {
+  final android = TargetPlatformVariant.only(TargetPlatform.android);
+  for (final preReady in [true, false]) {
+    testWidgets(
+      'hold sends one start and stop, release before ready: $preReady',
+      (tester) => _withComposer(tester, (wire, _, recorder) async {
+        if (!preReady) wire.releasePermit.complete();
+        recorder.permission.complete(true);
+        final position = tester.getCenter(find.byKey(_mic));
+        final gesture = (await tester.runAsync(
+          () => tester.startGesture(position),
+        ))!;
+        await tester.pump();
+        await _until(
+          tester,
+          () => wire.permits == 1,
+          reason: () => 'capture calls: ${recorder.calls}',
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+        if (!preReady) {
+          await _until(
+            tester,
+            () => wire.controls.isNotEmpty,
+            reason: () =>
+                'upgrades: ${wire.sockets.length}, capture: ${recorder.calls}',
+          );
+        }
+        expect(recorder.calls, isNot(contains('flush')));
+
+        await tester.runAsync(
+          () => gesture.up(timeStamp: const Duration(milliseconds: 350)),
+        );
+        await tester.pump();
+        expect(recorder.calls.where((call) => call == 'flush'), hasLength(1));
+        if (preReady) {
+          expect(wire.controls, isEmpty);
+          wire.releasePermit.complete();
+        }
+        await _until(
+          tester,
+          () => find.text('Keep fixture words').evaluate().isNotEmpty,
+          reason: () =>
+              'upgrades: ${wire.sockets.length}, control: ${wire.controls}, capture: ${recorder.calls}',
+        );
+        expect(wire.permits, 1);
+        expect(wire.controls.map((frame) => frame['deck']), ['start', 'stop']);
+        expect(wire.controls.first['mode'], 'hold');
+        expect(wire.pcm, [1, 0, 2, 0]);
+      }, size: preReady ? const Size(856, 944) : const Size(944, 856)),
+      variant: android,
+    );
+  }
+
+  testWidgets('short press locks until accessibility activation', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await _withComposer(tester, (wire, _, recorder) async {
+        wire.releasePermit.complete();
+        recorder.permission.complete(true);
+        await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+        await _until(
+          tester,
+          () => wire.controls.isNotEmpty,
+          reason: () =>
+              'upgrades: ${wire.sockets.length}, capture: ${recorder.calls}',
+        );
+        expect(wire.controls.single['mode'], 'tap');
+        expect(recorder.calls, isNot(contains('flush')));
+        final node = tester.getSemantics(
+          find.bySemanticsLabel('Stop voice dictation'),
+        );
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        await tester.runAsync(() async {
+          tester.binding.performSemanticsAction(
+            SemanticsActionEvent(
+              viewId: tester.view.viewId,
+              nodeId: node.id,
+              type: SemanticsAction.tap,
+            ),
+          );
+        });
+        await _until(
+          tester,
+          () => wire.controls.length == 2,
+          reason: () => 'control: ${wire.controls}, capture: ${recorder.calls}',
+        );
+        expect(wire.controls.last['deck'], 'stop');
+        expect(
+          recorder.calls.where((call) => call == 'requestPermission'),
+          hasLength(1),
+        );
+        expect(recorder.calls.where((call) => call == 'flush'), hasLength(1));
+        await _until(
+          tester,
+          () => find.text('Keep fixture words').evaluate().isNotEmpty,
+        );
+      });
+    } finally {
+      semantics.dispose();
+    }
+  }, variant: android);
+
+  testWidgets(
+    'cancelled held press cannot open capture after permission',
+    (tester) => _withComposer(tester, (wire, _, recorder) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(_mic)),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(recorder.calls, ['available', 'requestPermission']);
+      await gesture.cancel();
+      recorder.permission.complete(true);
+      await tester.pumpAndSettle();
+      expect(recorder.calls, ['available', 'requestPermission']);
+      expect(wire.permits, 0);
+    }),
+    variant: android,
+  );
+
+  testWidgets(
+    'permission from a retired workspace cannot start recording',
+    (tester) => _withComposer(tester, (wire, client, recorder) async {
+      await tester.tap(find.byKey(_mic));
+      await tester.pump();
+      client.selectServer('different');
+      client.selectServer('server');
+      recorder.permission.complete(true);
+      await tester.pumpAndSettle();
+      expect(recorder.calls, ['available', 'requestPermission']);
+      expect(wire.permits, 0);
+    }),
+    variant: android,
+  );
+}

@@ -9,6 +9,44 @@ void main() {
   const draft = 'Before provisional after';
   const finalDraft = 'Before final after';
 
+  testWidgets(
+    'dictation retains its anchor when Flutter normalizes the caret',
+    (tester) async {
+      final handle = RaftComposerHandle();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: RaftComposer(
+              handle: handle,
+              initialDraft: 'Keep',
+              onSend: (_) async => false,
+            ),
+          ),
+        ),
+      );
+      final editor = tester
+          .widget<EditableText>(find.byType(EditableText))
+          .controller;
+      const invalid = TextSelection.collapsed(offset: -1);
+      const end = TextSelection.collapsed(offset: 4);
+      editor.selection = invalid;
+      final moved = handle.beginDictation()!;
+      editor.selection = const TextSelection.collapsed(offset: 1);
+      expect(moved.insert('stale'), isFalse);
+
+      final movedToEnd = handle.beginDictation()!;
+      editor.selection = end;
+      expect(movedToEnd.insert('stale'), isFalse);
+
+      editor.selection = invalid;
+      final normalized = handle.beginDictation()!;
+      editor.selection = end;
+      expect(normalized.insert('final'), isTrue);
+      expect(editor.text, 'Keep final');
+    },
+  );
+
   testWidgets('waits for the editor before taking and clearing the draft', (
     tester,
   ) async {

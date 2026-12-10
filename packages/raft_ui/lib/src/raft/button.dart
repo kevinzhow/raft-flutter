@@ -237,6 +237,7 @@ class RaftButton extends StatelessWidget {
     this.child,
     this.onPressed,
     this.onKeyboardActivate,
+    this.activateOnPointerTap = true,
     this.icon,
     this.glyph,
     this.trailingGlyph,
@@ -371,6 +372,7 @@ class RaftButton extends StatelessWidget {
   final String label;
   final Widget? child, leading;
   final VoidCallback? onPressed, onKeyboardActivate;
+  final bool activateOnPointerTap;
   final IconData? icon;
   final RaftGlyph? glyph, trailingGlyph;
   final Widget Function(double size, Color color)? iconBuilder;
@@ -463,6 +465,7 @@ class RaftButton extends StatelessWidget {
     return RaftInteractive(
       onPressed: disabled ? null : onPressed,
       onKeyboardActivate: onKeyboardActivate,
+      activateOnPointerTap: activateOnPointerTap,
       busy: _showLoading,
       focusNode: focusNode,
       focusOnPointer: focusOnPointer,

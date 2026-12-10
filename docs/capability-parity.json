@@ -1326,8 +1326,8 @@
      "needle": "RaftDictationSession startVoiceDictation"
     }
    ],
-   "justification": "Android joins the scoped v2 stream after a microphone action. Verified final text replaces the current selection before the composer takes its send snapshot. A draft change or lost scope drops the held result.",
-   "impact": "Hold and release, live text at the caret, audio halo, quota reset, feedback UI, other composer hosts and platforms, and live recognition still require alignment or verification.",
+   "justification": "The joined Android composer opens capture on a microphone press. A short press locks recording, and holding for 350 ms stops on release even while the scoped v2 stream is opening. Keyboard and accessibility activation toggle recording. Verified final text replaces the current selection before the composer takes its send snapshot. A draft change or lost scope drops the held result.",
+   "impact": "Live text at the caret, audio halo, quota reset, feedback UI, other composer hosts and platforms, and live recognition still require alignment or verification.",
    "size": "L"
   },
   {

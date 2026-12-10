@@ -29,6 +29,13 @@ extension on _RaftComposerState {
     if (!enabled()) return null;
     final target = controller;
     final original = target.value;
+    // EditableText can establish the caret when an unfocused field first
+    // presents it. An invalid selection already means append for dictation.
+    final endCaret = original.selection.isValid
+        ? original
+        : original.copyWith(
+            selection: TextSelection.collapsed(offset: original.text.length),
+          );
     final revision = widget.draftRevision;
     final handle = widget.handle;
     var applied = false;
@@ -39,7 +46,7 @@ extension on _RaftComposerState {
         identical(widget.handle, handle) &&
         identical(controller, target) &&
         widget.draftRevision == revision &&
-        target.value == original;
+        (target.value == original || target.value == endCaret);
 
     return RaftComposerDictationEdit._(isCurrent, (transcript) {
       if (!isCurrent()) return false;

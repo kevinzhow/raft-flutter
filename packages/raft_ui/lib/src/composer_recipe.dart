@@ -289,6 +289,7 @@ class RaftComposerAction extends StatefulWidget {
     required this.glyph,
     required this.tooltip,
     required this.onPressed,
+    this.pointerActivation,
     this.submit = false,
     this.busy = false,
     this.spinner = false,
@@ -297,6 +298,15 @@ class RaftComposerAction extends StatefulWidget {
   final String tooltip;
   final VoidCallback? onPressed;
   final bool submit, busy;
+
+  /// An action that handles the entire press, such as push-to-talk, takes over
+  /// pointer activation. [onPressed] still handles keyboard and accessibility.
+  final ({
+    PointerDownEventListener down,
+    PointerUpEventListener up,
+    PointerCancelEventListener cancel,
+  })?
+  pointerActivation;
 
   /// Spinner glyph on an otherwise plain (disabled) action, Web `Send` while
   /// files are checked or uploaded.
@@ -322,10 +332,19 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
     // 48dp guideline is met by routing nearby touches to them instead
     // (RaftTapSlopHost in the composer). Desktop keeps the exact box.
     final touch = RaftDensityScope.of(context) == RaftDensity.touch;
+    final pointer = widget.pointerActivation;
     return Listener(
-      onPointerDown: (_) {},
-      onPointerUp: (_) => focus.canRequestFocus = true,
-      onPointerCancel: (_) => focus.canRequestFocus = true,
+      onPointerDown: widget.onPressed != null && !widget.busy
+          ? pointer?.down ?? (_) {}
+          : (_) {},
+      onPointerUp: (event) {
+        focus.canRequestFocus = true;
+        pointer?.up(event);
+      },
+      onPointerCancel: (event) {
+        focus.canRequestFocus = true;
+        pointer?.cancel(event);
+      },
       child: RaftTapSlopAnchor(
         minSize: touch ? const Size.square(RaftMetrics.touchTarget) : Size.zero,
         child: RaftControl(
@@ -354,6 +373,7 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
           semanticLabel: raftText(context, widget.tooltip),
           tooltip: raftText(context, widget.tooltip),
           onPressed: widget.onPressed,
+          activateOnPointerTap: pointer == null,
           child: widget.busy || widget.spinner
               ? const RaftSpinner()
               : RaftIcon(widget.glyph, size: recipe.glyphSize),
