@@ -468,10 +468,20 @@ final class RaftDictationSession {
               'unavailable',
             _ => 'connection_lost',
           };
+          // Ready exposes the permit's quota separately. A quota refusal
+          // before Ready needs the same reset time on the error itself.
+          final reset = _permit?.quota.resetsAt;
           _terminate(
             failure: RaftApiException.response(
               'Could not continue voice dictation.',
-              body: {'code': reason},
+              body: {
+                'code': reason,
+                if (!_ready &&
+                    reason == 'quota_exceeded' &&
+                    reset != null &&
+                    DateTime.tryParse(reset) != null)
+                  'details': {'resetsAt': reset},
+              },
             ),
           );
         }

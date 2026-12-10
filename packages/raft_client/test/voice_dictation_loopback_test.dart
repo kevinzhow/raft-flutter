@@ -14,6 +14,7 @@ import 'support/dictation_loopback_tls.dart';
 const _scope = 'ca637c27-17b7-4363-8b55-5129588e474c';
 const _permit = 'disposable fixture & receipt';
 const _accountHeader = 'Bearer disposable-session';
+const _quotaReset = '2026-12-11T00:00:00Z';
 
 class _Fixtures {
   _Fixtures(this.api, this.peer);
@@ -43,6 +44,8 @@ class _Fixtures {
   var parkHandshake = false;
   var refuseHandshake = false;
   var completeAfterStop = true;
+  String? preReadyError;
+  String quotaReset = _quotaReset;
 
   static Future<_Fixtures> start(SecurityContext tls) async {
     final fixtures = _Fixtures(
@@ -123,7 +126,7 @@ class _Fixtures {
                   'usedSeconds': 1,
                   'limitSeconds': 60,
                   'remainingSeconds': 59,
-                  'resetsAt': '2026-12-11T00:00:00Z',
+                  'resetsAt': quotaReset,
                 },
               }),
             );
@@ -191,7 +194,11 @@ class _Fixtures {
           case 'start':
             beforeReady.complete();
             await holdReady;
-            socket.add('{"deck":"ready"}');
+            if (preReadyError case final code?) {
+              socket.add(jsonEncode({'deck': 'error', 'code': code}));
+            } else {
+              socket.add('{"deck":"ready"}');
+            }
           case 'stop':
             stopArrived.complete();
             if (completeAfterStop) {
@@ -265,6 +272,46 @@ void main() {
         client.selectServer('s1');
         await body(fixtures, client);
       }, _TrustOnlyFixture(trust));
+
+  for (final (code, reset, reason, details) in [
+    ('E_QUOTA', _quotaReset, 'quota_exceeded', {'resetsAt': _quotaReset}),
+    ('quota_exceeded', 'invalid time', 'quota_exceeded', null),
+    ('unexpected_frame_code', _quotaReset, 'connection_lost', null),
+  ]) {
+    test(
+      'pre-ready $code with reset "$reset" only retains usable quota details',
+      () => run((wire, client) async {
+        wire
+          ..preReadyError = code
+          ..quotaReset = reset;
+        final capture = StreamController<Uint8List>();
+        final session = client.startVoiceDictation(
+          currentConversation: () => true,
+          capture: () => capture.stream,
+        );
+        await expectLater(
+          session.events,
+          emitsInOrder([
+            emitsError(
+              isA<RaftApiException>()
+                  .having((error) => error.code, 'code', reason)
+                  .having(
+                    (error) => error.details['details'],
+                    'details',
+                    details,
+                  ),
+            ),
+            emitsDone,
+          ]),
+        );
+        expect(await session.completionConfirmed, isFalse);
+        expect(capture.hasListener, isFalse);
+        await capture.close();
+        expect(wire.controls.map((frame) => frame['deck']), ['start']);
+        expect(wire.pcm, isEmpty);
+      }),
+    );
+  }
 
   test(
     'a scoped permit drives typed snapshots and a single drained stop',
