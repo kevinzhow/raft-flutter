@@ -168,6 +168,95 @@ void main() {
     });
   }
 
+  for (final (first, closeBeforeResolution) in [
+    ('thread:updated', false),
+    ('message:new', false),
+    ('thread:updated', true),
+  ]) {
+    testWidgets(
+      'live quote in an open joined thread: $first, close $closeBeforeResolution',
+      (tester) async {
+        final fixture = _Fixture(thread: true);
+        final workspace = (await tester.runAsync(fixture.open))!;
+        final semantics = tester.ensureSemantics();
+        try {
+          await mountPage(tester, workspace, false);
+          expect(paintedMessage(tester, _target), isNotNull);
+          expect(fixture.requests, isEmpty);
+          final broadcast = {
+            ...fixture.candidate,
+            'conversationContext': {'parentChannelId': 'c1'},
+            ..._resolved,
+          };
+          final updated = {
+            'threadChannelId': 't1',
+            'parentMessageId': 'thread-root',
+            'replyCount': 2,
+            'latestReply': broadcast,
+          };
+          Future<void> emit(String type) => fixture.emit(
+            tester,
+            type,
+            type == 'thread:updated' ? updated : broadcast,
+          );
+          await emit(first);
+          expect(paintedMessage(tester, _carrier), isNotNull);
+          expect(find.text(_reply, findRichText: true), findsOneWidget);
+          expect(
+            fixture.action,
+            findsNothing,
+            reason: 'broadcast has no authority',
+          );
+          await emit(
+            first == 'thread:updated' ? 'message:new' : 'thread:updated',
+          );
+          await tester.runAsync(
+            () => fixture.requested.future.timeout(
+              const Duration(seconds: 1),
+              onTimeout: () {},
+            ),
+          );
+          expect(fixture.requests, hasLength(1));
+          expect(fixture.requests.single.headers['X-Server-Id'], 's1');
+          final held = workspace.replies.last;
+          expect(held.id, _carrier);
+          expect(held.json, isNot(contains('resolvedQuotes')));
+          final summary = workspace.messageDomain.threadSummariesFor(
+            'c1',
+          )['thread-root'];
+          expect(summary['latestReply'], isNot(contains('resolvedQuotes')));
+          if (closeBeforeResolution) {
+            workspace.closeThread();
+            await tester.pumpAndSettle();
+          }
+          await tester.runAsync(() async {
+            fixture.response.complete(_resolved);
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          });
+          await tester.pumpAndSettle();
+          if (closeBeforeResolution) {
+            expect(fixture.action, findsNothing);
+            expect(receivedQuotes(workspace.messageDomain, held), isEmpty);
+          } else {
+            expect(fixture.action.hitTestable(), findsOneWidget);
+            await emit(first);
+            expect(fixture.requests, hasLength(1));
+            expect(
+              workspace.replies.where((row) => row.id == _carrier),
+              hasLength(1),
+            );
+            await tester.tap(fixture.action.hitTestable());
+            await tester.pumpAndSettle();
+            expect(workspace.messageDomain.state.highlightedMessageId, _target);
+          }
+        } finally {
+          semantics.dispose();
+          await fixture.unmount(tester);
+        }
+      },
+    );
+  }
+
   testWidgets('redelivery preserves the verified tail quote', (tester) async {
     final fixture = _Fixture();
     final workspace = (await tester.runAsync(
@@ -288,11 +377,13 @@ void main() {
 }
 
 class _Fixture {
-  _Fixture({this.type = 'channel'});
+  _Fixture({this.type = 'channel', this.thread = false});
 
   final String type;
+  final bool thread;
   bool get dm => type == 'dm';
   String get channelId => dm ? 'd1' : 'c1';
+  String get storageId => thread ? 't1' : channelId;
 
   final api = MessageAdapter();
   final response = Completer<Object>();
@@ -301,7 +392,7 @@ class _Fixture {
   late final WorkspaceController workspace;
 
   late final candidate = {
-    ...row(_carrier, channelId, 3),
+    ...row(_carrier, storageId, 3),
     'senderId': 'other-person',
     'content': '> $_excerpt\n> msg=0b0b0b0b\n\n$_reply',
   };
@@ -340,6 +431,17 @@ class _Fixture {
           if (tailHasQuote) {...candidate, ..._resolved},
         ],
       },
+      if (thread) ...{
+        'GET /messages/channel/t1': (_) => {
+          'messages': [
+            {...row(_target, 't1', 2), 'content': 'Earlier. $_excerpt. Later.'},
+          ],
+        },
+        'GET /messages/context/thread-root': (_) => {
+          'messages': [row('thread-root', channelId, 1)],
+        },
+        'POST /channels/t1/read': (_) => {},
+      },
       'GET $_path': (_) {
         if (!requested.isCompleted) requested.complete();
         return response.future;
@@ -366,6 +468,13 @@ class _Fixture {
       workspace.channels = [channel];
     }
     await workspace.selectChannel(channel);
+    if (thread) {
+      await workspace.openThreadIdentity(
+        parentChannelId: channelId,
+        parentMessageId: 'thread-root',
+        initialThreadChannelId: 't1',
+      );
+    }
     return workspace;
   }
 

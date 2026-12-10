@@ -3,6 +3,7 @@ import 'message_history_pages.dart';
 import 'message_history_positions.dart';
 import 'message_history_summaries.dart';
 import 'message_window_snapshot.dart';
+import 'received_message_quote.dart';
 import 'workspace_message_host.dart';
 import 'workspace_message_windows.dart';
 import 'thread_visit.dart';
@@ -37,6 +38,8 @@ class MessageHistoryNavigation {
       return false;
     }
     final request = requestFor(id);
+    final quoteAuthority = thread ? receivedQuoteAuthority(w, id) : null;
+    final quotePage = quoteAuthority == null ? null : ReceivedQuoteTail(id);
     w.state.loadingOlder = true;
     w.context.changed();
     try {
@@ -48,12 +51,14 @@ class MessageHistoryNavigation {
         before: gapBefore ?? (newer ? null : current.first.seq),
         after: newer ? current.last.seq : null,
         gap: gapBefore != null,
+        captureFreshResponse: quotePage?.capture,
       );
       if (!request.current) return false;
       final rows = acceptedWindowRows(page['messages'], id);
       w.messageWindows.acceptRows(request, id, rows);
       if (!await MessageHistoryPages.record(w, request, page)) return false;
       if (!request.current) return false;
+      if (quoteAuthority != null) quotePage!.admit(w, quoteAuthority, page);
       final limited = page['historyLimited'] == true;
       final hasMore =
           !limited &&

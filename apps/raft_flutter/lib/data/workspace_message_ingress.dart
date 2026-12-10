@@ -120,10 +120,12 @@ bool consumeWorkspaceMessageEvent(
         !context.isChannelRevoked(id) &&
         !ledger.contains(id, reply['id']) &&
         !windows.contextHasNewer(id)) {
-      final row = Map<String, dynamic>.from(reply);
+      final row = Map<String, dynamic>.from(reply)..remove('resolvedQuotes');
+      final messageId = row['id'] as String;
       presentation.storeMessage(row);
       ledger.ingest([row], expectedGeneration: ledger.generation);
-      windows.reveal(liveWindowWrite, id, [row['id']]);
+      windows.reveal(liveWindowWrite, id, [messageId]);
+      hydrateLiveReceivedQuote(messages, id, messageId, null);
       presentation.saveMessageWindow(id, thread: true);
       return true;
     }
@@ -194,7 +196,6 @@ bool consumeWorkspaceMessageEvent(
       windows.reveal(liveWindowWrite, id, [row['id']]);
       if (event.name == 'message:new' &&
           channelId is String &&
-          channelId == presentation.channel?.id &&
           messageId is String) {
         hydrateLiveReceivedQuote(messages, channelId, messageId, previous);
       }

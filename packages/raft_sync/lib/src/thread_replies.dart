@@ -450,10 +450,14 @@ class ThreadRepliesSync {
   }
 
   ThreadRepliesResult consume(
-    Map<String, dynamic> p, {
+    Map<String, dynamic> payload, {
     required String serverId,
     required String principalId,
   }) {
+    final latest = _map(payload['latestReply']);
+    final p = latest != null && latest.containsKey('resolvedQuotes')
+        ? {...payload, 'latestReply': Map.of(latest)..remove('resolvedQuotes')}
+        : payload;
     final parent = p['parentMessageId'], thread = p['threadChannelId'];
     if (parent is! String ||
         thread is! String ||

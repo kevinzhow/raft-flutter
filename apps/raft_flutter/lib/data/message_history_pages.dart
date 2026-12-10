@@ -173,10 +173,15 @@ class MessageHistoryPages {
     String target, {
     bool thread = false,
     bool receivedQuote = false,
+    Map<String, dynamic> Function(Map<String, dynamic>)? captureFreshResponse,
   }) async {
     final w = host.messageDomain;
     opened(w, id).ignore();
     if (!request.current) return const {'messages': <dynamic>[]};
+    final ticket = w.messageHistoryTicket(
+      thread ? w.threadParentChannelId ?? id : id,
+    );
+    final fresh = receivedQuote || captureFreshResponse != null;
     return load(
       cache: w.device.cache,
       scope: scope(
@@ -187,12 +192,11 @@ class MessageHistoryPages {
       ),
       current: () => request.current && w.device.writable,
       held: () => w.ledger.messages(id),
-      ticket: receivedQuote
-          ? (w.messageHistoryTicket(id), 'received quote')
-          : w.messageHistoryTicket(thread ? w.threadParentChannelId ?? id : id),
+      ticket: fresh ? (ticket, 'received quote') : ticket,
       localFirst: !receivedQuote,
       focused: true,
       target: target,
+      captureFreshResponse: captureFreshResponse,
       remote: receivedQuote
           ? () async => Map<String, dynamic>.from(
               await RaftClient.runFresh<Future<dynamic>>(
@@ -202,9 +206,13 @@ class MessageHistoryPages {
                 ),
               ),
             )
-          : () => RaftClient.runRevalidating(
-              () => w.transport.client.messageContext(id, target),
-            ),
+          : () {
+              Future<Map<String, dynamic>> read() =>
+                  w.transport.client.messageContext(id, target);
+              return fresh
+                  ? RaftClient.runFresh(read)
+                  : RaftClient.runRevalidating(read);
+            },
     );
   }
 
@@ -270,6 +278,7 @@ class MessageHistoryPages {
         after == null &&
         !gap &&
         remote == null;
+    final freshThreadPage = thread && captureFreshResponse != null;
     final ticket = w.messageHistoryTicket(
       thread ? w.threadParentChannelId ?? id : id,
     );
@@ -286,7 +295,9 @@ class MessageHistoryPages {
       remote:
           remote ??
           () {
-            if (sharedFreshTail || gap) return RaftClient.runFresh(readRemote);
+            if (sharedFreshTail || freshThreadPage || gap) {
+              return RaftClient.runFresh(readRemote);
+            }
             return revalidate
                 ? RaftClient.runRevalidating(readRemote)
                 : readRemote();
@@ -297,8 +308,14 @@ class MessageHistoryPages {
       // Explicit gap repair verifies the missing interval with the server;
       // returning the same local page would leave its proof unchanged.
       localFirst: localFirst && !gap,
-      ticket: sharedFreshTail ? (ticket, 'fresh channel tail') : ticket,
-      captureFreshResponse: sharedFreshTail ? captureFreshResponse : null,
+      ticket: sharedFreshTail
+          ? (ticket, 'fresh channel tail')
+          : freshThreadPage
+          ? (ticket, 'fresh thread page')
+          : ticket,
+      captureFreshResponse: sharedFreshTail || freshThreadPage
+          ? captureFreshResponse
+          : null,
       reason: gap || remote != null ? HistoryReadReason.gap : null,
     );
   }

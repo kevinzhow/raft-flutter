@@ -40,9 +40,9 @@ class ChatTimelinePresentation {
     WorkspaceController w,
     RaftMessage message,
     bool thread,
-  ) => thread || w.section != 'chat'
+  ) => w.section != 'chat'
       ? null
-      : _quotePassage?.excerptFor(w.messageDomain, message);
+      : _quotePassage?.excerptFor(w.messageDomain, message, thread: thread);
 
   ReceivedQuoteFocus quoteFocus(
     BuildContext context,
@@ -159,6 +159,20 @@ class ChatTimelinePresentation {
             identical(accepted?.current, current)
         ? accepted!.change
         : null;
+  }
+
+  /// The thread root is the header of the first row rather than a reply.
+  chat.Message? focusAnchor(
+    List<chat.Message> messages,
+    String? target,
+    String? threadRoot,
+  ) {
+    if (target == null) return null;
+    return target == threadRoot
+        ? messages.firstOrNull
+        : messages
+              .where((message) => message.metadata?['id'] == target)
+              .firstOrNull;
   }
 
   int? windowIndexOf(String id, List<chat.Message> messages, int revision) {

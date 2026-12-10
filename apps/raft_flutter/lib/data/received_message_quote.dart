@@ -3,13 +3,19 @@ import 'dart:async';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/quote_content.dart';
 
+import 'conversation_window.dart' show ConversationWindowScope;
 import 'message_history.dart';
 import 'message_history_pages.dart';
 import 'message_window_snapshot.dart';
 import 'workspace_message_windows.dart';
 import 'workspace_messages.dart';
 
-typedef ReceivedQuoteAuthority = (MessageWindowAuthority, int);
+typedef ReceivedQuoteAuthority = ({
+  ConversationWindowScope window,
+  MessageWindowAuthority viewer,
+  int generation,
+  String storageId,
+});
 
 /// One presented server row. Viewer data is absent from the underlying JSON.
 class _ReceivedQuoteCarrier extends RaftMessage {
@@ -99,17 +105,21 @@ class ReceivedQuotePassage {
   final int _navigationRevision;
   final Object _targetVersion;
 
-  String? excerptFor(WorkspaceMessages m, RaftMessage message) {
-    if (message.id != messageId ||
+  String? excerptFor(
+    WorkspaceMessages m,
+    RaftMessage message, {
+    bool thread = false,
+  }) {
+    if (thread != (_scope.window.parentMessageId != null) ||
+        message.id != messageId ||
         message.channelId != channelId ||
         message.retracted ||
         m.presentation.navigationRevision != _navigationRevision ||
-        !m.presentation.presentationActive ||
-        !m.windowLayout((channelId: channelId, parentMessageId: null)).$2 ||
-        receivedQuoteAuthority(m, channelId) != _scope) {
+        !_presentsReceivedQuoteScope(m, _scope) ||
+        receivedQuoteAuthority(m, _scope.storageId) != _scope) {
       return null;
     }
-    final canonical = m.ledger.message(channelId, messageId);
+    final canonical = _quoteTarget(m, _scope, messageId);
     return canonical != null &&
             _carrierVersion(canonical) == _targetVersion &&
             _carrierVersion(message.json) == _targetVersion
@@ -159,7 +169,7 @@ Map<String, dynamic> _stripReceivedQuotes(
   return row;
 }
 
-/// Ephemeral projection of a single fresh tail response.
+/// Ephemeral viewer metadata captured from one fresh page response.
 class ReceivedQuoteTail {
   ReceivedQuoteTail(this.channelId);
   final String channelId;
@@ -251,7 +261,7 @@ void hydrateLiveReceivedQuote(
   final scope = receivedQuoteAuthority(m, channelId);
   if (scope == null ||
       !_retainsReceivedQuote(m, channelId, messageId) ||
-      !_presentsReceivedQuoteChannel(m, channelId)) {
+      !_presentsReceivedQuoteScope(m, scope)) {
     return;
   }
   final windows = m.messageWindows;
@@ -318,7 +328,7 @@ Future<void> _resolveLiveReceivedQuote(
         _carrierVersion(row) != _carrierVersion(pending.json) ||
         receivedQuoteAuthority(m, channelId) != pending.scope ||
         !_retainsReceivedQuote(m, channelId, messageId) ||
-        !_presentsReceivedQuoteChannel(m, channelId)) {
+        !_presentsReceivedQuoteScope(m, pending.scope)) {
       return;
     }
     final current = windows.presented(row);
@@ -341,9 +351,10 @@ Future<void> _resolveLiveReceivedQuote(
   }
 }
 
-bool _presentsReceivedQuoteChannel(WorkspaceMessages m, String id) =>
-    m.presentation.presentationActive &&
-    m.windowLayout((channelId: id, parentMessageId: null)).$2;
+bool _presentsReceivedQuoteScope(
+  WorkspaceMessages m,
+  ReceivedQuoteAuthority scope,
+) => m.presentation.presentationActive && m.windowLayout(scope.window).$2;
 
 bool _retainsReceivedQuote(WorkspaceMessages m, String id, String messageId) {
   final windows = m.messageWindows;
@@ -353,19 +364,44 @@ bool _retainsReceivedQuote(WorkspaceMessages m, String id, String messageId) {
 }
 
 ReceivedQuoteAuthority? receivedQuoteAuthority(WorkspaceMessages m, String id) {
-  final channel = m.presentation.channel;
-  if (m.source != null ||
-      channel?.id != id ||
-      !supportsReceivedQuoteTail(channel)) {
+  if (m.source != null) return null;
+  final thread = m.state.threadChannelId == id ? m.threadIdentity : null;
+  final channel = thread == null
+      ? m.presentation.channel
+      : m.threadSourceChannel;
+  if (channel == null ||
+      (thread == null
+          ? channel.id != id || !supportsReceivedQuoteTail(channel)
+          : thread.taskId != null ||
+                channel.type != 'channel' ||
+                !channel.joined)) {
     return null;
   }
-  final authority = m.windowAuthorityFor((
-    channelId: id,
-    parentMessageId: null,
-  ));
-  return authority == null
+  final window = (
+    channelId: channel.id,
+    parentMessageId: thread?.parentMessageId,
+  );
+  final viewer = m.windowAuthorityFor(window);
+  return viewer == null
       ? null
-      : (authority, m.messageWindows.channelGeneration);
+      : (
+          window: window,
+          viewer: viewer,
+          generation: thread == null ? m.channelGeneration : m.threadGeneration,
+          storageId: id,
+        );
+}
+
+Map<String, dynamic>? _quoteTarget(
+  WorkspaceMessages m,
+  ReceivedQuoteAuthority scope,
+  String messageId,
+) {
+  if (messageId != scope.window.parentMessageId) {
+    return m.ledger.message(scope.storageId, messageId);
+  }
+  return m.ledger.message(scope.window.channelId, messageId) ??
+      m.presentedThreadParent?.json;
 }
 
 Map<int, ReceivedMessageQuote> receivedQuotes(
@@ -394,27 +430,29 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
   final windows = m.messageWindows;
   final scope = receivedQuoteAuthority(m, id);
   if (scope == null) return ReceivedQuoteJump.stale;
+  final thread = scope.window.parentMessageId != null;
   bool visible() =>
       receivedQuoteAuthority(m, id) == scope &&
-      _presentsReceivedQuoteChannel(m, id);
+      _presentsReceivedQuoteScope(m, scope);
   bool verified() =>
       identical(receivedQuotes(m, carrier)[quote.blockIndex], quote);
   if (!visible() || !verified()) return ReceivedQuoteJump.stale;
   final target = quote.messageId;
-  final initial = m.ledger.message(id, target);
+  final root = target == scope.window.parentMessageId;
+  final initial = _quoteTarget(m, scope, target);
   bool targetRemoved() {
-    final held = m.ledger.message(id, target);
+    final held = _quoteTarget(m, scope, target);
     return held == null ? initial != null : held['deletedAt'] != null;
   }
 
   void focus(bool local) {
     m.state.highlightedMessageId = target;
-    final row = m.ledger.message(id, target);
+    final row = _quoteTarget(m, scope, target);
     onFocus?.call(
       local,
       quote.isPartial && row != null
           ? ReceivedQuotePassage._(
-              id,
+              root ? scope.window.channelId : id,
               target,
               scope,
               m.presentation.navigationRevision,
@@ -425,14 +463,22 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
     );
   }
 
-  if (m.presentsMessage(target)) {
+  if (root && m.presentedThreadParent?.id != target) {
+    return ReceivedQuoteJump.unavailable;
+  }
+  if (root || (thread ? m.presentsReply(target) : m.presentsMessage(target))) {
     if (targetRemoved()) return ReceivedQuoteJump.unavailable;
     focus(true);
     m.context.changed();
     return ReceivedQuoteJump.opened;
   }
 
-  final request = m.windowRequest(id, checkNavigation: true, allowed: visible);
+  final request = m.windowRequest(
+    id,
+    thread: thread,
+    checkNavigation: true,
+    allowed: visible,
+  );
   bool current() =>
       request.current &&
       identical(windows.activeContextVisit?.request, request) &&
@@ -448,23 +494,32 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
     retainRows: true,
   ));
   try {
+    final quotePage = thread ? ReceivedQuoteTail(id) : null;
     final page = await MessageHistoryPages.context(
       m,
       request,
       id,
       target,
+      thread: thread,
       receivedQuote: true,
+      captureFreshResponse: quotePage?.capture,
     );
     if (!current()) return ReceivedQuoteJump.stale;
     final wire = page is MessageHistoryPage ? page.remotePage ?? page : page;
     final canonical = wire['canonicalTarget'];
+    bool matchesCanonical(Map targetRow) =>
+        targetRow['messageId'] == target &&
+        targetRow['channelId'] == scope.window.channelId &&
+        (thread
+            ? targetRow['kind'] == 'thread' &&
+                  targetRow['threadChannelId'] == id &&
+                  targetRow['threadParentMessageId'] ==
+                      scope.window.parentMessageId
+            : targetRow['kind'] == 'channel');
     if (wire['channelId'] != id ||
         wire['targetMessageId'] != target ||
-        (canonical != null && canonical is! Map) ||
-        (canonical is Map &&
-            (canonical['kind'] != 'channel' ||
-                canonical['channelId'] != id ||
-                canonical['messageId'] != target)) ||
+        (canonical != null &&
+            (canonical is! Map || !matchesCanonical(canonical))) ||
         !hasTarget(wire) ||
         !hasTarget(page) ||
         targetRemoved()) {
@@ -480,10 +535,13 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
     if (!hasTarget(prepared) || targetRemoved()) {
       return ReceivedQuoteJump.unavailable;
     }
-    final accepted = m.acceptContextPage(request, id, prepared);
+    final accepted = thread
+        ? _acceptReceivedQuoteThreadContext(m, request, scope, prepared)
+        : m.acceptContextPage(request, id, prepared);
     if (page is MessageHistoryPage) {
       m.state.messageSync.replaceBodies(id, accepted);
     }
+    quotePage?.admit(m, scope, prepared);
     focus(false);
     windows.finishContextVisit(request);
     m.context.changed();
@@ -498,4 +556,40 @@ Future<ReceivedQuoteJump> jumpToReceivedQuote(
   } finally {
     windows.finishContextVisit(request);
   }
+}
+
+List<Map<String, dynamic>> _acceptReceivedQuoteThreadContext(
+  WorkspaceMessages m,
+  MessageWindowRequest request,
+  ReceivedQuoteAuthority scope,
+  Map<String, dynamic> page,
+) {
+  final windows = m.messageWindows;
+  final id = scope.storageId, root = scope.window.parentMessageId!;
+  final parentId = scope.window.channelId;
+  final boundary = windows.acceptThreadPage(
+    request,
+    id,
+    page,
+    focused: true,
+    retainOlder: false,
+    retainedHasMore: false,
+  );
+  m.state.threadHasMore = boundary.more;
+  m.state.threadHistoryLimited = boundary.limited;
+  final held = windows.matchingThread(
+    parentId,
+    root,
+    m.replyToken(parentId),
+    m.threadResourceAuthority(parentId),
+  );
+  if (held != null) {
+    windows.cacheThread(
+      request,
+      root,
+      held.withBoundary(more: boundary.more, context: true),
+    );
+  }
+  windows.setContextMode(request, id, page['hasNewer'] == true);
+  return acceptedWindowRows(page['messages'], id);
 }

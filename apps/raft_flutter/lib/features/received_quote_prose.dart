@@ -59,10 +59,12 @@ Widget? _quotedAvatar(
   String channelId,
   ReceivedMessageQuote quote,
 ) {
-  final source = workspace.messageDomain.ledger.message(
-    channelId,
-    quote.messageId,
-  );
+  final root = workspace.presentedThreadParent;
+  final source =
+      workspace.messageDomain.ledger.message(channelId, quote.messageId) ??
+      (channelId == workspace.threadChannelId && quote.messageId == root?.id
+          ? root?.json
+          : null);
   if (source == null || source['deletedAt'] != null) return null;
   final sender = RaftMessage(source);
   if (sender.senderId.isEmpty) return null;
