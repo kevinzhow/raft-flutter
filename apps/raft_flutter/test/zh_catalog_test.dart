@@ -262,6 +262,25 @@ void main() {
     );
   });
 
+  test('dictation action labels and notices passed as parameters have zh', () {
+    // The tooltip and notice renderers look up these source keys after the
+    // caller has selected one. The literal call scanner above cannot see them.
+    const dictationCopy = [
+      'Start voice dictation',
+      'Stop voice dictation',
+      "Raft can't use your microphone. Allow microphone access in your system settings, then try again.",
+      "Voice dictation isn't available right now. Try again in a moment.",
+      "Today's voice dictation limit is reached. Try again tomorrow.",
+      'Too many dictation starts in a row. Wait a moment, then try again.',
+      "Voice dictation isn't enabled for this server.",
+      'Voice dictation is busy right now. Try again in a moment.',
+    ];
+    expect(
+      dictationCopy.where((key) => !raftChinese.containsKey(key)),
+      isEmpty,
+    );
+  });
+
   test('settings widget parameters shown through raftText have zh', () {
     // Passed as plain parameters (not raftText calls), so the scan above cannot
     // see them: Settings > Resources > Storage.

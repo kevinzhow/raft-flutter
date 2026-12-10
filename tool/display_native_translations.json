@@ -110,5 +110,69 @@
     "ko": "브라우저에서 확인을 완료하지 못했어요. 다시 시도해 주세요.",
     "ja": "ブラウザーで確認を完了できませんでした。もう一度お試しください。",
     "zh-tw": "未能在瀏覽器中完成驗證。請重試。"
+  },
+  "Start voice dictation": {
+    "es": "Iniciar el dictado por voz",
+    "pt-br": "Iniciar ditado por voz",
+    "ru": "Начать голосовой ввод",
+    "ko": "음성 입력 시작",
+    "ja": "音声入力を開始",
+    "zh-tw": "開始語音輸入"
+  },
+  "Stop voice dictation": {
+    "es": "Detener el dictado por voz",
+    "pt-br": "Parar ditado por voz",
+    "ru": "Остановить голосовой ввод",
+    "ko": "음성 입력 중지",
+    "ja": "音声入力を停止",
+    "zh-tw": "停止語音輸入"
+  },
+  "Raft can't use your microphone. Allow microphone access in your system settings, then try again.": {
+    "es": "Raft no puede usar tu micrófono. Permite el acceso al micrófono en la configuración del sistema y vuelve a intentarlo.",
+    "pt-br": "O Raft não consegue usar seu microfone. Permita o acesso ao microfone nas configurações do sistema e tente novamente.",
+    "ru": "Raft не может использовать ваш микрофон. Разрешите доступ к микрофону в системных настройках и попробуйте снова.",
+    "ko": "Raft에서 마이크를 사용할 수 없어요. 시스템 설정에서 마이크 사용을 허용한 후 다시 시도해 주세요.",
+    "ja": "Raft がマイクを使用できません。システム設定でマイクへのアクセスを許可してから、もう一度お試しください。",
+    "zh-tw": "Raft 無法使用你的麥克風。請在系統設定中允許 Raft 使用麥克風，然後重試。"
+  },
+  "Voice dictation isn't available right now. Try again in a moment.": {
+    "es": "El dictado por voz no está disponible en este momento. Vuelve a intentarlo en un momento.",
+    "pt-br": "O ditado por voz está indisponível no momento. Tente novamente daqui a pouco.",
+    "ru": "Голосовой ввод временно недоступен. Попробуйте чуть позже.",
+    "ko": "지금은 음성 입력을 사용할 수 없어요. 잠시 후 다시 시도해 주세요.",
+    "ja": "現在、音声入力を使用できません。しばらくしてからもう一度お試しください。",
+    "zh-tw": "語音輸入暫時無法使用，請稍後再試。"
+  },
+  "Today's voice dictation limit is reached. Try again tomorrow.": {
+    "es": "Has alcanzado el límite diario de dictado por voz. Vuelve a intentarlo mañana.",
+    "pt-br": "O limite diário de ditado por voz foi atingido. Tente novamente amanhã.",
+    "ru": "Дневной лимит голосового ввода исчерпан. Попробуйте завтра.",
+    "ko": "오늘의 음성 입력 한도에 도달했어요. 내일 다시 시도해 주세요.",
+    "ja": "本日の音声入力の上限に達しました。明日またお試しください。",
+    "zh-tw": "今天的語音輸入額度已用完，請明天再試。"
+  },
+  "Too many dictation starts in a row. Wait a moment, then try again.": {
+    "es": "Has iniciado el dictado demasiadas veces seguidas. Espera un momento y vuelve a intentarlo.",
+    "pt-br": "Você iniciou o ditado muitas vezes seguidas. Aguarde um momento e tente novamente.",
+    "ru": "Вы слишком часто запускаете голосовой ввод. Подождите немного и попробуйте снова.",
+    "ko": "음성 입력을 너무 자주 시작했어요. 잠시 기다렸다가 다시 시도해 주세요.",
+    "ja": "音声入力の開始回数が多すぎます。少し待ってからもう一度お試しください。",
+    "zh-tw": "語音輸入啟動得太頻繁，請稍等片刻後再試。"
+  },
+  "Voice dictation isn't enabled for this server.": {
+    "es": "El dictado por voz no está habilitado en este servidor.",
+    "pt-br": "O ditado por voz não está ativado neste servidor.",
+    "ru": "Голосовой ввод не включён на этом сервере.",
+    "ko": "이 서버에서는 음성 입력이 활성화되어 있지 않아요.",
+    "ja": "このサーバーでは音声入力が有効になっていません。",
+    "zh-tw": "這個伺服器未啟用語音輸入。"
+  },
+  "Voice dictation is busy right now. Try again in a moment.": {
+    "es": "El servicio de dictado por voz está ocupado. Vuelve a intentarlo en un momento.",
+    "pt-br": "O serviço de ditado por voz está ocupado no momento. Tente novamente daqui a pouco.",
+    "ru": "Служба голосового ввода сейчас занята. Попробуйте чуть позже.",
+    "ko": "지금은 음성 입력 서비스가 사용 중이에요. 잠시 후 다시 시도해 주세요.",
+    "ja": "現在、音声入力サービスが混み合っています。しばらくしてからもう一度お試しください。",
+    "zh-tw": "語音輸入服務目前忙碌中，請稍後再試。"
   }
 }
