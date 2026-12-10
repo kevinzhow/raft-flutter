@@ -13,7 +13,7 @@ final class RaftComposerDictationEdit {
 
   bool get isCurrent => _isCurrent();
 
-  /// Inserts once at the held selection or the initial IME's committed caret.
+  /// Inserts once at the held selection or the caret owned by its initial IME.
   /// Empty text leaves the current draft and selection alone.
   bool insert(String transcript) => _insert(transcript);
 }
@@ -65,8 +65,6 @@ extension on _RaftComposerState {
     target.addListener(checkDraft);
     return RaftComposerDictationEdit._(isCurrent, (transcript) {
       if (!isCurrent()) return false;
-      // Completion while the original IME still owns the editor ends the
-      // session without writing. Sending never waits for that IME.
       final anchored = anchor.value;
       if (anchored == null) return false;
       final text = raftProgrammaticEditingText(transcript).trim();
@@ -83,6 +81,8 @@ extension on _RaftComposerState {
       final suffix = source.substring(end);
       final before = _dictationNeedsSpace(prefix, text) ? ' ' : '';
       final after = _dictationNeedsSpace(text, suffix) ? ' ' : '';
+      // A confirmed transcript commits the current value once. Retire the
+      // draft listener before ending the owned composition and inserting text.
       close();
       target.value = TextEditingValue(
         text: '$prefix$before$text$after$suffix',
@@ -99,16 +99,31 @@ extension on _RaftComposerState {
 /// A text change outside that span invalidates the attempt permanently.
 class _DictationDraftAnchor {
   _DictationDraftAnchor(TextEditingValue initial, bool composing)
-    : value = composing ? null : initial,
+    : _held = initial,
+      _composing = composing,
       _before = composing ? initial.composing.textBefore(initial.text) : '',
       _after = composing ? initial.composing.textAfter(initial.text) : '';
 
-  TextEditingValue? value;
+  TextEditingValue _held;
+  bool _composing;
   final String _before;
   final String _after;
 
+  TextEditingValue? get value {
+    if (!_composing) return _held;
+    final cursor = _held.selection;
+    final range = _held.composing;
+    return cursor.isValid &&
+            cursor.isCollapsed &&
+            cursor.start >= range.start &&
+            cursor.start <= range.end
+        ? _held
+        : null;
+  }
+
   bool accepts(TextEditingValue candidate) {
-    if (value case final held?) {
+    if (!_composing) {
+      final held = _held;
       // An unfocused editor can normalize its invalid caret to the end.
       return candidate == held ||
           !held.selection.isValid &&
@@ -128,9 +143,13 @@ class _DictationDraftAnchor {
     }
     final range = candidate.composing;
     if (range.isValid && !range.isCollapsed) {
-      return candidate.isComposingRangeValid &&
-          range.start >= start &&
-          range.end <= end;
+      if (!candidate.isComposingRangeValid ||
+          range.start < start ||
+          range.end > end) {
+        return false;
+      }
+      _held = candidate;
+      return true;
     }
     final caret = candidate.selection;
     if (!caret.isValid ||
@@ -139,7 +158,8 @@ class _DictationDraftAnchor {
         caret.start > end) {
       return false;
     }
-    value = candidate;
+    _held = candidate;
+    _composing = false;
     return true;
   }
 }

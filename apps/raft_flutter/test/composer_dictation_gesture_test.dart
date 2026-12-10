@@ -441,7 +441,7 @@ void main() {
     }, onDraftChanged: drafts.add);
   }, variant: android);
 
-  testWidgets('Done during Android IME never waits or inserts late', (
+  testWidgets('Done commits the unchanged Android IME draft once', (
     tester,
   ) async {
     final sent = <String>[];
@@ -452,20 +452,33 @@ void main() {
         recorder.permission.complete(true);
         final field = find.byType(EditableText);
         await tester.showKeyboard(field);
-        await _imeInput(tester, 'Keep ni tail', 7);
+        const initial = TextEditingValue(
+          text: 'hello',
+          selection: TextSelection.collapsed(offset: 5),
+          composing: TextRange(start: 0, end: 5),
+        );
+        tester.testTextInput.updateEditingValue(initial);
+        await tester.pump();
         final editor = tester.widget<EditableText>(field);
-        final original = editor.controller.value;
+        expect(editor.controller.value, initial);
+
         await tester.runAsync(() => tester.tap(find.byKey(_mic)));
         await _until(tester, () => wire.controls.isNotEmpty);
+        expect(editor.controller.value, initial);
         await tester.runAsync(() => tester.tap(find.byKey(_mic)));
         await _until(tester, () => _dictationIdle(tester));
         expect(wire.controls.map((frame) => frame['deck']), ['start', 'stop']);
-        expect(editor.controller.value, original);
+        expect(
+          editor.controller.value,
+          const TextEditingValue(
+            text: 'hello fixture words',
+            selection: TextSelection.collapsed(offset: 19),
+          ),
+        );
 
-        await _imeInput(tester, 'Keep 日本 tail', 7, composing: false);
         await tester.tap(find.byKey(const ValueKey('composer-submit')));
         await tester.pumpAndSettle();
-        expect(sent, ['Keep 日本 tail']);
+        expect(sent, ['hello fixture words']);
       },
       onSend: (draft) async {
         sent.add(draft);
