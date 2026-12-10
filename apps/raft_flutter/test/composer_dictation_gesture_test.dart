@@ -683,7 +683,7 @@ void main() {
       );
       expect(editor.controller.value, original);
       expect(drafts, isEmpty);
-      expect(find.text('Keep ni heard tail', findRichText: true), findsNothing);
+      expect(find.text('Keep ni heard tail', findRichText: true), findsOneWidget);
 
       await _imeInput(tester, 'Keep niho tail', 9);
       await _imeInput(tester, 'Keep 日本 tail', 7, composing: false);
