@@ -174,5 +174,21 @@
     "ko": "지금은 음성 입력 서비스가 사용 중이에요. 잠시 후 다시 시도해 주세요.",
     "ja": "現在、音声入力サービスが混み合っています。しばらくしてからもう一度お試しください。",
     "zh-tw": "語音輸入服務目前忙碌中，請稍後再試。"
+  },
+  "Dismiss dictation notice": {
+    "es": "Cerrar el aviso de dictado",
+    "pt-br": "Dispensar aviso de ditado",
+    "ru": "Закрыть уведомление о голосовом вводе",
+    "ko": "음성 입력 알림 닫기",
+    "ja": "音声入力のお知らせを閉じる",
+    "zh-tw": "關閉語音輸入提示"
+  },
+  "The dictation connection dropped. Tap the microphone to try again.": {
+    "es": "Se interrumpió la conexión del dictado. Toca el micrófono para volver a intentarlo.",
+    "pt-br": "A conexão do ditado caiu. Toque no microfone para tentar novamente.",
+    "ru": "Соединение для голосового ввода прервалось. Нажмите на микрофон, чтобы попробовать снова.",
+    "ko": "음성 입력 연결이 끊겼어요. 마이크를 눌러 다시 시도해 주세요.",
+    "ja": "音声入力の接続が切れました。マイクをタップしてもう一度お試しください。",
+    "zh-tw": "語音輸入連線已中斷。點一下麥克風可重試。"
   }
 }

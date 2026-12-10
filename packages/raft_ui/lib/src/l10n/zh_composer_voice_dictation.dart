@@ -13,4 +13,7 @@ const Map<String, String> zhCatalogComposerVoiceDictation = {
   "Voice dictation isn't enabled for this server.": '当前 Server 未开启语音输入。',
   'Voice dictation is busy right now. Try again in a moment.':
       '语音输入现在有点忙，请稍后再试。',
+  'Dismiss dictation notice': '关闭语音输入提示',
+  'The dictation connection dropped. Tap the microphone to try again.':
+      '语音输入连接已断开。点按麦克风重试。',
 };

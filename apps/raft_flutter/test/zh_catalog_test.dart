@@ -274,6 +274,7 @@ void main() {
       'Too many dictation starts in a row. Wait a moment, then try again.',
       "Voice dictation isn't enabled for this server.",
       'Voice dictation is busy right now. Try again in a moment.',
+      'The dictation connection dropped. Tap the microphone to try again.',
     ];
     expect(
       dictationCopy.where((key) => !raftChinese.containsKey(key)),
