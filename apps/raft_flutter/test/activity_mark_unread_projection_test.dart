@@ -703,6 +703,30 @@ void main() {
   );
 
   testWidgets(
+    'a stale refresh cannot raise the shared Activity badge during read-all',
+    (tester) async {
+      final scene = await _mount(tester, kind: 'channel', initialUnread: 2);
+      try {
+        final store = scene.w.activityUnread;
+        final initial = store.refresh();
+        await tester.pumpAndSettle();
+        await initial;
+        await scene.toggle(tester);
+        scene.expectCount(tester, 0);
+        expect(scene.readAck.isCompleted, isFalse);
+
+        final stale = store.refresh();
+        await tester.pumpAndSettle();
+        await stale;
+        expect(scene.readAck.isCompleted, isFalse);
+        scene.expectCount(tester, 0);
+      } finally {
+        await scene.close(tester);
+      }
+    },
+  );
+
+  testWidgets(
     'a live Activity message counts from zero before the local read ACK',
     (tester) async {
       final scene = await _mount(tester, kind: 'channel', initialUnread: 2);

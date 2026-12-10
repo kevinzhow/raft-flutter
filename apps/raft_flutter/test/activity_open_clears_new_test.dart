@@ -63,12 +63,17 @@ Map<String, dynamic> activityRow(
 }
 
 void main() {
-  for (final newerActivity in [false, true]) {
+  for (final (dispatchedBeforeOpen, newerActivity) in [
+    (true, false),
+    (true, true),
+    (false, false),
+    (false, true),
+  ]) {
     final responseOutcome = newerActivity
         ? 'shows newer activity'
         : 'keeps the opened row read';
     testWidgets(
-      'Activity answer dispatched before open $responseOutcome before the read receipt',
+      'Activity answer dispatched ${dispatchedBeforeOpen ? 'before open' : 'after open grace'} $responseOutcome before the read receipt',
       (tester) async {
         final (w, api) = (await tester.runAsync(() => fixture('owner')))!;
         addTearDown(w.dispose);
@@ -119,17 +124,17 @@ void main() {
           final row = find.byKey(const ValueKey('activity-channel-c1'));
           expect(activityNewCount(2), findsOneWidget);
           final dynamic state = tester.state(find.byType(ResourceView));
-          deferNext = true;
-          final Future<void> load = state.reconcile();
-          for (var frame = 0; frame < 10 && !dispatched; frame++) {
-            await tester.pump(const Duration(milliseconds: 16));
+          late Future<void> load;
+          Future<void> dispatchWindow() async {
+            deferNext = true;
+            load = state.reconcile();
+            for (var frame = 0; frame < 10 && !dispatched; frame++) {
+              await tester.pump(const Duration(milliseconds: 16));
+            }
+            expect(dispatched, isTrue);
           }
-          expect(
-            dispatched,
-            isTrue,
-            reason:
-                'Inbox requests: ${api.calls.where((r) => r.path == '/channels/inbox').map((r) => r.queryParameters)}',
-          );
+
+          if (dispatchedBeforeOpen) await dispatchWindow();
 
           await tester.tap(row);
           await tester.pumpAndSettle();
@@ -141,9 +146,9 @@ void main() {
             hasLength(1),
           );
 
-          // Let the ordinary optimistic grace period elapse before either
-          // response arrives. The list was dispatched before the tap.
+          // Expire the short local intent while the real POST still waits.
           now = now.add(const Duration(seconds: 4));
+          if (!dispatchedBeforeOpen) await dispatchWindow();
           pendingWindow.complete(
             newerActivity ? window(seq: '6', unread: 1) : window(),
           );

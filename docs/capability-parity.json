@@ -2947,9 +2947,9 @@
    "capability": "Mark a channel/DM read (all messages)",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/store/messageStore.ts | Sidebar row context menu 'Mark as Read' | opening a channel with unread | Activity row 'Mark as Read'",
+   "webEntry": "packages/web/src/store/messageStore.ts | Sidebar row context menu 'Mark as Read' | opening a channel with unread | Activity row 'Mark as Read'; packages/web/src/store/inboxInFlightReadHold.ts",
    "gate": "any member",
-   "flutterEntry": "features/sidebar_read_all.dart SidebarReadToggle.run (row menu); source_read_all_transport.dart. A versioned write receipt advances the receiver's cursor immediately and can suppress a later visible read it already covers",
+   "flutterEntry": "features/sidebar_read_all.dart SidebarReadToggle.run (row menu); source_read_all_transport.dart. A versioned write receipt advances the receiver's cursor immediately and can suppress a later visible read it already covers. While an Activity read-all is pending, a stale projection keeps the covered row read",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/source_read_all_transport.dart",
@@ -2960,7 +2960,7 @@
      "needle": "'Mark as read'"
     }
    ],
-   "justification": "",
+   "justification": "Mounted Activity rows and the shared badge reject older counts during a pending read-all while preserving newer activity and accepted unread intent.",
    "impact": "",
    "size": ""
   },

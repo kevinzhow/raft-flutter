@@ -67,6 +67,17 @@ class SourceReadAllTransport {
   final RaftClient client;
   final _inFlight = <String, _ReadAllFlight>{};
 
+  /// Accepted read version at the send of this receiver's Activity read.
+  static int? pendingActivityReadVersion(RaftClient client, String channelId) {
+    final owner = _owners[client];
+    if (owner == null) return null;
+    final key = SourceReadAllIdentity.capture(client).key(channelId);
+    final flight = owner._inFlight[key];
+    return flight == null || DateTime.now().isAfter(flight.activityHoldUntil)
+        ? null
+        : flight.activityReadVersion;
+  }
+
   Future<dynamic> threadDone(
     String channelId, {
     required SourceReadAllIdentity identity,
@@ -78,12 +89,19 @@ class SourceReadAllTransport {
   Future<dynamic> readAll(
     String channelId, {
     required SourceReadAllIdentity identity,
-  }) => _post(channelId, identity, doneOwnsRefresh: false);
+    int? activityReadVersion,
+  }) => _post(
+    channelId,
+    identity,
+    doneOwnsRefresh: false,
+    activityReadVersion: activityReadVersion,
+  );
 
   Future<dynamic> _post(
     String channelId,
     SourceReadAllIdentity identity, {
     required bool doneOwnsRefresh,
+    int? activityReadVersion,
   }) {
     if (channelId.isEmpty || !identity.current(client)) {
       return Future.error(
@@ -98,6 +116,7 @@ class SourceReadAllTransport {
       '/channels/$channelId/read-all',
       identity,
       doneOwnsRefresh,
+      activityReadVersion,
     );
     _inFlight[key] = flight;
     // Zone ownership reaches Dio's asynchronous request interceptors without
@@ -119,9 +138,17 @@ class SourceReadAllTransport {
 }
 
 class _ReadAllFlight {
-  _ReadAllFlight(this.key, this.path, this.identity, this.doneOwnsRefresh);
+  _ReadAllFlight(
+    this.key,
+    this.path,
+    this.identity,
+    this.doneOwnsRefresh,
+    this.activityReadVersion,
+  );
   final String key, path;
   final bool doneOwnsRefresh;
   final SourceReadAllIdentity identity;
+  final int? activityReadVersion;
+  final activityHoldUntil = DateTime.now().add(const Duration(seconds: 90));
   late Future<dynamic> response;
 }
