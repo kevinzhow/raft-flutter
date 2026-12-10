@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/received_message_quote.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/platform/workspace_cache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'chat_focus_receipt_test.dart' show paintedMessage;
@@ -38,106 +41,66 @@ class _Client extends RaftClient {
       );
 
   final incoming = StreamController<RaftEvent>.broadcast(sync: true);
+  Future<dynamic> Function()? readLiveQuote;
+
+  @override
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
+      path == _path && readLiveQuote != null
+      ? readLiveQuote!()
+      : super.get(path, query: query);
   @override
   Stream<RaftEvent> get events => incoming.stream;
 }
 
 void main() {
-  for (final outcome in ['verified', 'edited', 'revoked', 'denied']) {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final outcome in [
+    'verified',
+    'edited',
+    'revoked',
+    'denied',
+    'rejected',
+  ]) {
     testWidgets('live quote from a mounted channel, $outcome', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final api = MessageAdapter();
-      late final _Client client;
-      late final Completer<Object> response;
-      late final Completer<void> requested;
-      api.routes.addAll({
-        'POST /auth/login': (_) => {
-          'accessToken': 'fixture-only',
-          'refreshToken': 'fixture-only',
-          'user': {'id': 'alice'},
-        },
-        'GET /servers/s1/setup-projection': (_) => {
-          'phase': 'complete',
-          'surface': 'complete',
-          'blocksChat': false,
-        },
-        'GET /announcements/active': (_) => {'announcements': []},
-        'GET /channels/threads/followed': (_) => {'threads': []},
-        'POST /feature-flags/evaluate': (_) => {'evaluations': []},
-        'POST /channels/c1/read': (_) => {},
-        'GET /messages/channel/c1': (_) => {
-          'messages': [
-            {...row(_target, 'c1', 2), 'content': 'Earlier. $_excerpt. Later.'},
-          ],
-        },
-        'GET $_path': (_) {
-          if (!requested.isCompleted) requested.complete();
-          return response.future;
-        },
-      });
-
-      final workspace = (await tester.runAsync(() async {
-        client = _Client(api);
-        response = Completer<Object>();
-        requested = Completer<void>();
-        await client.login('fixture', 'fixture');
-        client.selectServer('s1');
-        final channel = RaftChannel({
-          'id': 'c1',
-          'name': 'one',
-          'joined': true,
-        });
-        final w = WorkspaceController(client);
-        w.server = RaftRecord({'id': 's1', 'role': 'owner'});
-        w.loading = false;
-        w.messageDomain.ledger.switchServer('s1');
-        w.section = 'chat';
-        w.channels = [channel];
-        await w.selectChannel(channel);
-        return w;
-      }))!;
+      final fixture = _Fixture();
+      final workspace = (await tester.runAsync(fixture.open))!;
       final semantics = tester.ensureSemantics();
-      final candidate = {
-        ...row(_carrier, 'c1', 3),
-        'senderId': 'other-person',
-        'content': '> $_excerpt\n> msg=0b0b0b0b\n\n$_reply',
-      };
-      final action = find.bySemanticsLabel(
-        'Quote from Bob: …$_excerpt. Go to the quoted message',
-      );
-      Iterable<RequestOptions> requests() =>
-          api.calls.where((request) => request.path == _path);
-      Future<void> emit(String type, Map<String, dynamic> fields) async {
-        await tester.runAsync(() async {
-          client.incoming.add(RaftEvent(type, fields));
-          await Future<void>.delayed(const Duration(milliseconds: 5));
-        });
-        await tester.pumpAndSettle();
-      }
-
       try {
+        if (outcome == 'rejected') {
+          fixture.client.readLiveQuote = () async {
+            fixture.requested.complete();
+            return fixture.response.future;
+          };
+        }
+        final candidate = fixture.candidate;
+        final action = fixture.action;
+        final api = fixture.api;
         await mountPage(tester, workspace, false);
         expect(paintedMessage(tester, _target), isNotNull);
-        expect(requests(), isEmpty);
-        await emit('message:new', candidate);
+        expect(fixture.requests, isEmpty);
+        await fixture.emit(tester, 'message:new', candidate);
         expect(paintedMessage(tester, _carrier), isNotNull);
         expect(find.text(_reply, findRichText: true), findsOneWidget);
         expect(action, findsNothing);
         await tester.runAsync(
-          () => requested.future.timeout(
+          () => fixture.requested.future.timeout(
             const Duration(seconds: 1),
             onTimeout: () {},
           ),
         );
-        expect(requests(), hasLength(1));
-        expect(requests().single.method, 'GET');
-        expect(requests().single.headers['X-Server-Id'], 's1');
+        expect(fixture.requested.isCompleted, isTrue);
+        if (outcome != 'rejected') {
+          expect(fixture.requests, hasLength(1));
+          expect(fixture.requests.single.method, 'GET');
+          expect(fixture.requests.single.headers['X-Server-Id'], 's1');
+        }
 
         if (outcome == 'verified') {
-          await emit('message:new', candidate);
-          expect(requests(), hasLength(1));
+          await fixture.emit(tester, 'message:new', candidate);
+          expect(fixture.requests, hasLength(1));
         } else if (outcome == 'edited') {
-          await emit('message:updated', {
+          await fixture.emit(tester, 'message:updated', {
             ...candidate,
             'content': 'Edited without a quote.',
             'updatedAt': '2026-11-20T10:45:00.000Z',
@@ -148,17 +111,23 @@ void main() {
           await tester.pumpAndSettle();
         }
         await tester.runAsync(() async {
-          response.complete(
-            outcome == 'denied' ? (404, {'error': 'Not found'}) : _resolved,
-          );
+          if (outcome == 'rejected') {
+            fixture.response.completeError(
+              StateError('Fixture rejected the read'),
+            );
+          } else {
+            fixture.response.complete(
+              outcome == 'denied' ? (404, {'error': 'Not found'}) : _resolved,
+            );
+          }
           await Future<void>.delayed(const Duration(milliseconds: 5));
         });
         await tester.pumpAndSettle();
 
         if (outcome == 'verified') {
           expect(action.hitTestable(), findsOneWidget);
-          await emit('message:new', candidate);
-          expect(requests(), hasLength(1));
+          await fixture.emit(tester, 'message:new', candidate);
+          expect(fixture.requests, hasLength(1));
           expect(action.hitTestable(), findsOneWidget);
           await tester.tap(action.hitTestable());
           await tester.pumpAndSettle();
@@ -166,7 +135,7 @@ void main() {
         } else {
           expect(action, findsNothing);
         }
-        if (outcome == 'denied') {
+        if (outcome == 'denied' || outcome == 'rejected') {
           expect(find.text(_reply, findRichText: true), findsOneWidget);
           expect(find.textContaining('Not found'), findsNothing);
         }
@@ -175,13 +144,216 @@ void main() {
           isNot(contains('resolvedQuotes')),
         );
       } finally {
-        if (!response.isCompleted) response.complete(_resolved);
         semantics.dispose();
-        await tester.pumpWidget(const SizedBox());
-        workspace.dispose();
-        await tester.runAsync(client.incoming.close);
-        await tester.pump(const Duration(seconds: 5));
+        await fixture.unmount(tester);
       }
     });
+  }
+
+  testWidgets('redelivery preserves the verified tail quote', (tester) async {
+    final fixture = _Fixture();
+    final workspace = (await tester.runAsync(
+      () => fixture.open(tailHasQuote: true),
+    ))!;
+    final semantics = tester.ensureSemantics();
+    try {
+      await mountPage(tester, workspace, false);
+      expect(fixture.action.hitTestable(), findsOneWidget);
+
+      await fixture.emit(tester, 'message:new', fixture.candidate);
+
+      expect(fixture.action.hitTestable(), findsOneWidget);
+      expect(fixture.requests, isEmpty);
+    } finally {
+      semantics.dispose();
+      await fixture.unmount(tester);
+    }
+  });
+
+  for (final (socketFirst, postHasProof) in [
+    (false, true),
+    (true, true),
+    (true, false),
+  ]) {
+    final order = socketFirst ? 'socket first' : 'HTTP first';
+    test('own quote remains verified, $order, HTTP proof $postHasProof', () async {
+      final fixture = _Fixture();
+      final cache = DriftWorkspaceCache(
+        NativeDatabase.memory(),
+        automaticHistoryMaintenance: false,
+      );
+      final workspace = await fixture.open(cache: cache);
+      final view = Object();
+      workspace.setChatTabPresentation(view, true);
+      workspace.setConversationPresentation(view, main: true, thread: false);
+      final domain = workspace.messageDomain;
+      addTearDown(() async {
+        await fixture.close();
+        await cache.close();
+      });
+
+      const randomId = 'bbbbbbbb-0000-4000-8000-000000000004';
+      final own = {
+        ...fixture.candidate,
+        'senderId': 'alice',
+        'randomId': randomId,
+      };
+      final requestedPost = Completer<void>();
+      final post = Completer<Map<String, dynamic>>();
+      fixture.api.routes['POST /v2/messages'] = (request) {
+        expect(request.data['channelId'], 'c1');
+        expect(request.data['content'], own['content']);
+        expect(request.data['randomId'], randomId);
+        requestedPost.complete();
+        return post.future;
+      };
+      final verified = Completer<void>();
+      Iterable<String> quotes() => domain.messages
+          .where((m) => m.id == _carrier)
+          .expand(
+            (m) => receivedQuotes(domain, m).values.map((q) => q.messageId),
+          );
+      workspace.addListener(() {
+        if (!verified.isCompleted && quotes().contains(_target)) {
+          verified.complete();
+        }
+      });
+
+      final sending = workspace.send(
+        own['content'] as String,
+        randomId: randomId,
+      );
+      try {
+        await requestedPost.future.timeout(const Duration(seconds: 3));
+        if (socketFirst) {
+          fixture.client.incoming.add(RaftEvent('message:new', own));
+          await fixture.requested.future.timeout(const Duration(seconds: 3));
+          expect(fixture.requests, hasLength(1));
+          expect(quotes(), isEmpty);
+        }
+
+        post.complete({
+          'message': {...own, if (postHasProof) ..._resolved},
+        });
+        expect(await sending.timeout(const Duration(seconds: 3)), isTrue);
+        final canonical = domain.ledger.message('c1', _carrier);
+        expect(canonical, isNotNull);
+        expect(canonical, isNot(contains('resolvedQuotes')));
+        expect(quotes(), postHasProof ? [_target] : isEmpty);
+        await workspace.flushCache();
+        final saved = await cache
+            .customSelect(
+              "SELECT payload FROM raft_history_rows WHERE message_id = '$_carrier'",
+            )
+            .getSingle();
+        expect(saved.read<String>('payload'), contains(_reply));
+        expect(
+          saved.read<String>('payload'),
+          isNot(contains('resolvedQuotes')),
+        );
+
+        if (socketFirst) {
+          fixture.response.complete(_resolved);
+          await verified.future.timeout(const Duration(seconds: 3));
+        } else {
+          fixture.client.incoming.add(RaftEvent('message:new', own));
+        }
+        expect(quotes(), [_target]);
+        expect(fixture.requests, hasLength(socketFirst ? 1 : 0));
+        expect(domain.messages.where((m) => m.id == _carrier), hasLength(1));
+      } finally {
+        if (!post.isCompleted) post.complete({'message': own});
+        await sending.timeout(const Duration(seconds: 3));
+      }
+    });
+  }
+}
+
+class _Fixture {
+  final api = MessageAdapter();
+  final response = Completer<Object>();
+  final requested = Completer<void>();
+  late final _Client client;
+  late final WorkspaceController workspace;
+
+  final candidate = {
+    ...row(_carrier, 'c1', 3),
+    'senderId': 'other-person',
+    'content': '> $_excerpt\n> msg=0b0b0b0b\n\n$_reply',
+  };
+  final action = find.bySemanticsLabel(
+    'Quote from Bob: …$_excerpt. Go to the quoted message',
+  );
+  Iterable<RequestOptions> get requests =>
+      api.calls.where((request) => request.path == _path);
+
+  Future<WorkspaceController> open({
+    DriftWorkspaceCache? cache,
+    bool tailHasQuote = false,
+  }) async {
+    SharedPreferences.setMockInitialValues({});
+    api.routes.addAll({
+      'POST /auth/login': (_) => {
+        'accessToken': 'fixture-only',
+        'refreshToken': 'fixture-only',
+        'user': {'id': 'alice'},
+      },
+      'GET /servers/s1/setup-projection': (_) => {
+        'phase': 'complete',
+        'surface': 'complete',
+        'blocksChat': false,
+      },
+      'GET /announcements/active': (_) => {'announcements': []},
+      'GET /channels/threads/followed': (_) => {'threads': []},
+      'POST /feature-flags/evaluate': (_) => {'evaluations': []},
+      'POST /channels/c1/read': (_) => {},
+      'GET /messages/channel/c1': (_) => {
+        'messages': [
+          {...row(_target, 'c1', 2), 'content': 'Earlier. $_excerpt. Later.'},
+          if (tailHasQuote) {...candidate, ..._resolved},
+        ],
+      },
+      'GET $_path': (_) {
+        if (!requested.isCompleted) requested.complete();
+        return response.future;
+      },
+    });
+
+    client = _Client(api);
+    await client.login('fixture', 'fixture');
+    client.selectServer('s1');
+    final channel = RaftChannel({'id': 'c1', 'name': 'one', 'joined': true});
+    workspace = WorkspaceController(client, cache: cache);
+    workspace.server = RaftRecord({'id': 's1', 'role': 'owner'});
+    workspace.loading = false;
+    workspace.messageDomain.ledger.switchServer('s1');
+    workspace.section = 'chat';
+    workspace.channels = [channel];
+    await workspace.selectChannel(channel);
+    return workspace;
+  }
+
+  Future<void> emit(
+    WidgetTester tester,
+    String type,
+    Map<String, dynamic> fields,
+  ) async {
+    await tester.runAsync(() async {
+      client.incoming.add(RaftEvent(type, fields));
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    });
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> close() async {
+    if (!response.isCompleted) response.complete(_resolved);
+    workspace.dispose();
+    await client.incoming.close();
+  }
+
+  Future<void> unmount(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(close);
+    await tester.pump(const Duration(seconds: 5));
   }
 }

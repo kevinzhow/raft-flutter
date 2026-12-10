@@ -6,6 +6,7 @@ import 'package:raft_sync/raft_sync.dart';
 
 import 'conversation_window.dart';
 import 'message_window_snapshot.dart';
+import 'received_message_quote.dart';
 import 'message_history_snapshots.dart';
 import 'resource_snapshot_cache.dart';
 import 'workspace_message_windows.dart';
@@ -498,7 +499,7 @@ class WorkspaceMessages implements WorkspaceMessageHost {
       if (id == presentation.channel?.id && !state.hasNewer ||
           id == state.threadChannelId ||
           messageWindows.retainsLiveTail(id)) {
-        messageWindows.acceptRows(liveWindowWrite, id, [accepted.json]);
+        acceptSentMessage(this, accepted);
         unawaited(saveWindow(id, thread: id == state.threadChannelId));
       }
     }
