@@ -230,5 +230,101 @@
     "ko": "음성 입력 연결이 끊겼어요. 마이크를 눌러 다시 시도해 주세요.",
     "ja": "音声入力の接続が切れました。マイクをタップしてもう一度お試しください。",
     "zh-tw": "語音輸入連線已中斷。點一下麥克風可重試。"
+  },
+  "How was voice dictation?": {
+    "es": "¿Qué tal el dictado por voz?",
+    "pt-br": "Como foi o ditado por voz?",
+    "ru": "Как сработала голосовая диктовка?",
+    "ko": "음성 받아쓰기는 어땠나요?",
+    "ja": "音声入力はいかがでしたか？",
+    "zh-tw": "剛才的語音辨識準確嗎？"
+  },
+  "Report dictation issue": {
+    "es": "Informar de un problema con el dictado",
+    "pt-br": "Relatar um problema no ditado",
+    "ru": "Сообщить о проблеме с диктовкой",
+    "ko": "받아쓰기 문제 신고",
+    "ja": "音声入力の問題を報告",
+    "zh-tw": "回報語音辨識問題"
+  },
+  "Optional details (up to 300 characters)": {
+    "es": "Detalles opcionales (hasta 300 caracteres)",
+    "pt-br": "Detalhes opcionais (até 300 caracteres)",
+    "ru": "Подробности (необязательно, до 300 символов)",
+    "ko": "세부 정보 (선택, 최대 300자)",
+    "ja": "詳細（任意、300文字まで）",
+    "zh-tw": "補充說明（選填，最多 300 字）"
+  },
+  "Include this dictation sample (7-day retention) to help improve accuracy": {
+    "es": "Incluir esta muestra de dictado (se conserva 7 días) para mejorar la precisión",
+    "pt-br": "Incluir esta amostra do ditado (retida por 7 dias) para melhorar a precisão",
+    "ru": "Приложить этот образец диктовки (хранится 7 дней), чтобы повысить точность",
+    "ko": "정확도를 높이는 데 도움이 되도록 이 받아쓰기 샘플 포함 (7일 동안 보관)",
+    "ja": "精度の改善に役立てるため、この音声入力のサンプルを含める（7日間保存）",
+    "zh-tw": "附上本次辨識樣本（保留 7 天）以協助排查及改進"
+  },
+  "Thanks for the feedback.": {
+    "es": "Gracias por tus comentarios.",
+    "pt-br": "Obrigado pelo feedback.",
+    "ru": "Спасибо за отзыв.",
+    "ko": "의견을 보내 주셔서 감사합니다.",
+    "ja": "フィードバックありがとうございます。",
+    "zh-tw": "感謝你的意見回饋。"
+  },
+  "Couldn't send feedback. Try again.": {
+    "es": "No se pudo enviar el comentario. Inténtalo de nuevo.",
+    "pt-br": "Não foi possível enviar o feedback. Tente novamente.",
+    "ru": "Не удалось отправить отзыв. Попробуйте ещё раз.",
+    "ko": "의견을 보내지 못했어요. 다시 시도해 주세요.",
+    "ja": "フィードバックを送信できませんでした。もう一度お試しください。",
+    "zh-tw": "無法送出意見回饋。請再試一次。"
+  },
+  "Dismiss feedback prompt": {
+    "es": "Cerrar la solicitud de comentarios",
+    "pt-br": "Dispensar o pedido de feedback",
+    "ru": "Закрыть приглашение оставить отзыв",
+    "ko": "의견 요청 닫기",
+    "ja": "フィードバックの案内を閉じる",
+    "zh-tw": "關閉意見回饋提示"
+  },
+  "Wrong words": {
+    "es": "Palabras incorrectas",
+    "pt-br": "Palavras incorretas",
+    "ru": "Неверные слова",
+    "ko": "잘못 인식된 단어",
+    "ja": "単語の認識違い",
+    "zh-tw": "辨識錯字"
+  },
+  "Over-edited": {
+    "es": "Demasiadas correcciones",
+    "pt-br": "Correção excessiva",
+    "ru": "Излишние исправления",
+    "ko": "과도한 보정",
+    "ja": "過度な修正",
+    "zh-tw": "過度潤飾"
+  },
+  "Too slow": {
+    "es": "Demasiado lento",
+    "pt-br": "Muito lento",
+    "ru": "Слишком медленно",
+    "ko": "너무 느림",
+    "ja": "反応が遅い",
+    "zh-tw": "太慢"
+  },
+  "Cut off": {
+    "es": "Cortado",
+    "pt-br": "Cortado",
+    "ru": "Текст обрезан",
+    "ko": "중간에 잘림",
+    "ja": "途中で切れる",
+    "zh-tw": "文字截斷"
+  },
+  "Other": {
+    "es": "Otro",
+    "pt-br": "Outro",
+    "ru": "Другое",
+    "ko": "기타",
+    "ja": "その他",
+    "zh-tw": "其他"
   }
 }

@@ -23,4 +23,16 @@ const Map<String, String> zhCatalogComposerVoiceDictation = {
   'Dismiss dictation notice': '关闭语音输入提示',
   'The dictation connection dropped. Tap the microphone to try again.':
       '语音输入连接已断开。点按麦克风重试。',
+  "How was voice dictation?": "刚才的语音识别准确吗？",
+  "Report dictation issue": "反馈语音识别问题",
+  "Optional details (up to 300 characters)": "补充说明（可选，最多 300 字）",
+  "Include this dictation sample (7-day retention) to help improve accuracy":
+      "附带本次识别样本（保留 7 天）用于排查与优化",
+  "Thanks for the feedback.": "感谢反馈。",
+  "Couldn't send feedback. Try again.": "反馈提交失败，请重试。",
+  "Dismiss feedback prompt": "关闭反馈提示",
+  "Wrong words": "识别错词",
+  "Over-edited": "润色改坏",
+  "Too slow": "太慢",
+  "Cut off": "截断",
 };
