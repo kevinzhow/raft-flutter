@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'design_primitives.dart' show RaftInteractive;
 import 'form_controls.dart';
 import 'icons.dart';
 import 'localization.dart';
@@ -11,7 +12,7 @@ import 'recipes/button_variants.g.dart';
 import 'recipes/recipe_router.dart';
 import 'space.dart';
 import 'theme.dart';
-import 'tokens/tokens.dart';
+import 'tokens/tokens.dart' show RaftTypeStyle;
 
 enum _FeedbackPhase { prompt, editing, submitting, failed, saved }
 
@@ -37,6 +38,8 @@ class RaftComposerDictationFeedback<T> extends StatefulWidget {
 class _RaftComposerDictationFeedbackState<T>
     extends State<RaftComposerDictationFeedback<T>> {
   static const _noteLimit = 300;
+  // Text.Sans size=small in the Web feedback strip.
+  static const _smallText = RaftTypeStyle(14, 20);
   final _selected = <T>{};
   final _note = TextEditingController();
   _FeedbackPhase _phase = _FeedbackPhase.prompt;
@@ -95,6 +98,10 @@ class _RaftComposerDictationFeedbackState<T>
       'Optional details (up to 300 characters)',
     );
     final dismiss = raftText(context, 'Dismiss feedback prompt');
+    final consent = raftText(
+      context,
+      'Include this dictation sample (7-day retention) to help improve accuracy',
+    );
     return RaftRecipeBox(
       style: style,
       tokens: tokens,
@@ -112,9 +119,9 @@ class _RaftComposerDictationFeedbackState<T>
                 child: RaftCssText(
                   heading,
                   style: t.scale(
-                    RaftTypeScale.footnote,
+                    _smallText,
                     weight: expanded ? FontWeight.w600 : FontWeight.w400,
-                    color: expanded ? t.ui.foreground : t.ui.foregroundMuted,
+                    color: expanded ? t.ui.foreground : t.ui.foregroundHint,
                   ),
                 ),
               ),
@@ -174,27 +181,45 @@ class _RaftComposerDictationFeedbackState<T>
                 ),
               ],
             ),
-            RaftCheckboxRow.caption(
+            RaftInteractive(
               key: const ValueKey('composer-dictation-feedback-consent'),
-              title: raftText(
-                context,
-                'Include this dictation sample (7-day retention) to help improve accuracy',
-              ),
-              description: null,
-              value: _consent,
-              onChanged: submitting
+              button: false,
+              checked: _consent,
+              semanticLabel: consent,
+              onPressed: submitting
                   ? null
-                  : (value) => setState(() => _consent = value),
+                  : () => setState(() => _consent = !_consent),
+              builder: (context, interaction) => RaftRecipeBox(
+                style: resolveRecipeClasses(
+                  const ['rounded-control', 'focus-visible:shadow-focus'],
+                  t.recipeStates(focusVisible: interaction.focusVisible),
+                  tokens,
+                ),
+                tokens: tokens,
+                applyText: false,
+                child: Row(
+                  spacing: RaftSpace.x2,
+                  children: [
+                    RaftCheckboxIndicator(
+                      checked: _consent,
+                      disabled: submitting,
+                    ),
+                    Expanded(
+                      child: RaftCssText(
+                        consent,
+                        style: t.scale(_smallText, color: t.ui.foregroundHint),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
             if (_phase == _FeedbackPhase.failed)
               Semantics(
                 liveRegion: true,
                 child: RaftCssText(
                   raftText(context, "Couldn't send feedback. Try again."),
-                  style: t.scale(
-                    RaftTypeScale.footnote,
-                    color: t.ui.dangerStrong,
-                  ),
+                  style: t.scale(_smallText, color: t.ui.dangerStrong),
                 ),
               ),
             Wrap(
