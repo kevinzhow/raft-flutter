@@ -415,6 +415,7 @@ class RaftComposerExpandedView extends StatefulWidget {
     required this.footer,
     required this.onCollapse,
     this.attachments,
+    this.notice,
     this.previewBuilder,
     this.previewText,
   });
@@ -430,6 +431,7 @@ class RaftComposerExpandedView extends StatefulWidget {
   final Widget Function(RaftComposerRecipe recipe) footer;
   final VoidCallback onCollapse;
   final Widget? attachments;
+  final Widget? notice;
 
   /// Renders the Markdown as it will be sent; defaults to [RaftMessageBody].
   final Widget Function(BuildContext context, String content)? previewBuilder;
@@ -549,6 +551,11 @@ class _RaftComposerExpandedViewState extends State<RaftComposerExpandedView> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(pad, 0, pad, gap),
                     child: widget.attachments!,
+                  ),
+                if (widget.notice case final notice?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(pad, 0, pad, gap),
+                    child: notice,
                   ),
                 widget.footer(recipe),
               ],

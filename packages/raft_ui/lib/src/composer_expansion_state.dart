@@ -99,6 +99,7 @@ extension _RaftComposerExpansion on _RaftComposerState {
             : inlineQuoteFallbackMarkdown(draftText),
         onCollapse: closeExpanded,
         attachments: widget.attachments,
+        notice: widget.dictation?.notice,
         previewBuilder: widget.previewBuilder,
         editor: LayoutBuilder(
           builder: (context, box) => OverlayPortal(

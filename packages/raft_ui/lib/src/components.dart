@@ -3770,7 +3770,8 @@ class _RaftComposerState extends State<RaftComposer> {
                       ),
                       const SizedBox(height: 8),
                     ],
-                    if (widget.dictation?.notice case final notice?) ...[
+                    if (widget.dictation?.notice case final notice?
+                        when !expanded) ...[
                       notice,
                       const SizedBox(height: RaftSpace.x2),
                     ],

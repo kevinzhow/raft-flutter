@@ -835,6 +835,65 @@ void main() {
 
   const notice = ValueKey('composer-dictation-notice');
   testWidgets(
+    'denied microphone notice is dismissible in the expanded phone editor',
+    (tester) => _withComposer(
+      tester,
+      (wire, _, recorder) async {
+        await tester.tap(find.byKey(const ValueKey('composer-expand')));
+        await tester.pumpAndSettle();
+        final sheet = find.byType(RaftComposerExpandedView);
+        expect(
+          tester.widget<RaftComposerExpandedView>(sheet).form,
+          RaftSurfaceForm.sheet,
+        );
+        final field = find.descendant(
+          of: sheet,
+          matching: find.byType(EditableText),
+        );
+        await tester.showKeyboard(field);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pumpAndSettle();
+        final editor = tester.widget<EditableText>(field);
+        final draft = editor.controller.value;
+        expect(tester.testTextInput.isVisible, isTrue);
+        expect(editor.focusNode.hasFocus, isTrue);
+
+        final mic = find.descendant(of: sheet, matching: find.byKey(_mic));
+        expect(mic.hitTestable(), findsOneWidget);
+        recorder.denyNextRequest = true;
+        await tester.tap(mic);
+        await tester.pumpAndSettle();
+
+        final banner = find.descendant(of: sheet, matching: find.byKey(notice));
+        expect(banner, findsOneWidget);
+        expect(find.byKey(notice, skipOffstage: false), findsOneWidget);
+        expect(
+          tester.widget<RaftBanner>(banner).description,
+          "Raft can't use your microphone. Allow microphone access in your system settings, then try again.",
+        );
+        expect(tester.getRect(banner).bottom, lessThanOrEqualTo(544));
+        final dismiss = find.bySemanticsLabel('Dismiss dictation notice');
+        expect(dismiss.hitTestable(), findsOneWidget);
+        await tester.tap(dismiss);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(notice, skipOffstage: false), findsNothing);
+        expect(sheet, findsOneWidget);
+        expect(mic.hitTestable(), findsOneWidget);
+        final current = tester.widget<EditableText>(field);
+        expect(current.controller, same(editor.controller));
+        expect(current.controller.value, draft);
+        expect(current.focusNode.hasFocus, isTrue);
+        expect(tester.testTextInput.isVisible, isTrue);
+        expect(recorder.calls, ['available', 'requestPermission']);
+        expect(wire.permits, 0);
+      },
+      size: const Size(390, 844),
+      initialDraft: 'First line\nSecond line\nThird line',
+    ),
+    variant: android,
+  );
+  testWidgets(
     'denied microphone notice dismisses and a new attempt can record',
     (tester) => _withComposer(tester, (wire, _, recorder) async {
       final banner = find.byKey(notice);
