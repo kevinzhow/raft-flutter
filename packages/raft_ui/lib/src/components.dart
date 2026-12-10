@@ -2376,11 +2376,13 @@ class RaftComposerHandle {
   }
 }
 
-/// A mounted dictation action and its pending submission handoff.
+/// A mounted dictation host. Its action and submission handoff are absent
+/// until the recorder and server rollout are available.
 typedef RaftComposerDictation = ({
-  Widget action,
+  Widget? action,
   bool pending,
-  FutureOr<bool> Function() prepare,
+  FutureOr<bool> Function()? prepare,
+  RaftComposerDictationPreview? Function()? preview,
   VoidCallback cancel,
 });
 
@@ -3694,12 +3696,19 @@ class _RaftComposerState extends State<RaftComposer> {
         ),
       ),
     );
+    final editor = buildDictationField(
+      context,
+      recipe,
+      fieldController,
+      fieldFocus,
+      field,
+    );
     return expanded
         ? CallbackShortcuts(
             bindings: raftMarkdownShortcuts(applyFormat),
-            child: field,
+            child: editor,
           )
-        : field;
+        : editor;
   }
 
   Widget buildContent(BuildContext context) {

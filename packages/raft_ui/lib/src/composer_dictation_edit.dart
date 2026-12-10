@@ -3,19 +3,123 @@ part of 'components.dart';
 /// An edit held for one selection. Readiness can change while a microphone
 /// prompt is open or while the speech service sends the last transcript.
 final class RaftComposerDictationEdit {
-  const RaftComposerDictationEdit._(this._isCurrent, this._insert, this.close);
+  RaftComposerDictationEdit._(
+    this._isCurrent,
+    this._target,
+    this._format,
+    this.close,
+  );
 
   final bool Function() _isCurrent;
-  final bool Function(String) _insert;
+  final TextEditingController _target;
+  final _DictationInsertion? Function(String) _format;
 
   /// Retires the selection and removes its editing-value listener.
   final VoidCallback close;
+  bool _applied = false;
 
-  bool get isCurrent => _isCurrent();
+  bool get isCurrent => !_applied && _isCurrent();
+
+  /// Stops projecting when the person edits or moves the held selection.
+  /// The owner calls the returned function when it stops receiving snapshots.
+  VoidCallback cancelOnEdit(VoidCallback cancel) {
+    void changed() {
+      if (!_applied && !_isCurrent()) cancel();
+    }
+
+    _target.addListener(changed);
+    return () => _target.removeListener(changed);
+  }
 
   /// Inserts once at the held selection or the caret owned by its initial IME.
   /// Empty text leaves the current draft and selection alone.
-  bool insert(String transcript) => _insert(transcript);
+  bool insert(String transcript) {
+    if (!isCurrent) return false;
+    final insertion = _format(transcript);
+    if (insertion == null) return false;
+    _applied = true;
+    close();
+    _target.value = TextEditingValue(
+      text: insertion.value,
+      selection: TextSelection.collapsed(offset: insertion.end),
+    );
+    return true;
+  }
+
+  /// Projects a whole-session snapshot into this selection for display.
+  RaftComposerDictationPreview? preview(
+    String transcript,
+    int stableLength, {
+    required VoidCallback cancel,
+  }) {
+    if (!isCurrent) return null;
+    final insertion = _format(transcript);
+    if (insertion == null) return null;
+    final stable = raftSafeEditingOffset(
+      insertion.spoken,
+      stableLength - insertion.leadingWhitespace,
+      forward: true,
+    );
+    final pending = insertion.spoken.substring(stable);
+    final underlined = pending.trim();
+    final start =
+        insertion.before.length +
+        stable +
+        pending.length -
+        pending.trimLeft().length;
+    return RaftComposerDictationPreview._(
+      this,
+      insertion.value,
+      TextRange(start: start, end: start + underlined.length),
+      cancel,
+    );
+  }
+}
+
+/// Displayed in the composer while the recorder still owns the edit.
+final class RaftComposerDictationPreview {
+  const RaftComposerDictationPreview._(
+    this._edit,
+    this._text,
+    this._provisional,
+    this._cancel,
+  );
+
+  final RaftComposerDictationEdit _edit;
+  final String _text;
+  final TextRange _provisional;
+  final VoidCallback _cancel;
+
+  bool _belongsTo(TextEditingController controller) =>
+      identical(_edit._target, controller) && _edit.isCurrent;
+
+  TextSpan _span(Color underline) => TextSpan(
+    children: [
+      TextSpan(text: _provisional.textBefore(_text)),
+      if (!_provisional.isCollapsed)
+        TextSpan(
+          text: _provisional.textInside(_text),
+          style: TextStyle(
+            decoration: TextDecoration.underline,
+            decorationColor: underline,
+            decorationStyle: TextDecorationStyle.dotted,
+          ),
+        ),
+      TextSpan(text: _provisional.textAfter(_text)),
+    ],
+  );
+}
+
+typedef _DictationInsertion = ({
+  String before,
+  String spoken,
+  String after,
+  int leadingWhitespace,
+});
+
+extension on _DictationInsertion {
+  String get value => '$before$spoken$after';
+  int get end => before.length + spoken.length;
 }
 
 extension on _RaftComposerState {
@@ -63,12 +167,13 @@ extension on _RaftComposerState {
       isCurrent();
     };
     target.addListener(checkDraft);
-    return RaftComposerDictationEdit._(isCurrent, (transcript) {
-      if (!isCurrent()) return false;
+    return RaftComposerDictationEdit._(isCurrent, target, (transcript) {
       final anchored = anchor.value;
-      if (anchored == null) return false;
-      final text = raftProgrammaticEditingText(transcript).trim();
-      if (text.isEmpty) return false;
+      if (anchored == null) return null;
+      final normalized = raftProgrammaticEditingText(transcript);
+      final trimmedLeft = normalized.trimLeft();
+      final text = trimmedLeft.trimRight();
+      if (text.isEmpty) return null;
       final source = anchored.text;
       final selection = anchored.selection;
       final start = selection.isValid
@@ -79,19 +184,65 @@ extension on _RaftComposerState {
           : source.length;
       final prefix = source.substring(0, start);
       final suffix = source.substring(end);
-      final before = _dictationNeedsSpace(prefix, text) ? ' ' : '';
-      final after = _dictationNeedsSpace(text, suffix) ? ' ' : '';
-      // A confirmed transcript commits the current value once. Retire the
-      // draft listener before ending the owned composition and inserting text.
-      close();
-      target.value = TextEditingValue(
-        text: '$prefix$before$text$after$suffix',
-        selection: TextSelection.collapsed(
-          offset: start + before.length + text.length,
-        ),
+      return (
+        before: _dictationNeedsSpace(prefix, text) ? '$prefix ' : prefix,
+        spoken: text,
+        after: _dictationNeedsSpace(text, suffix) ? ' $suffix' : suffix,
+        leadingWhitespace: normalized.length - trimmedLeft.length,
       );
-      return true;
     }, close);
+  }
+
+  Widget buildDictationField(
+    BuildContext context,
+    RaftComposerRecipe recipe,
+    RaftMarkdownEditingController fieldController,
+    FocusNode fieldFocus,
+    Widget field,
+  ) {
+    final dictation = widget.dictation;
+    if (dictation == null ||
+        Theme.of(context).platform != TargetPlatform.android) {
+      return field;
+    }
+    // A native composing edit can settle without another provider frame.
+    // Resolve the last snapshot against the editor's current held caret.
+    final draft = dictation.preview?.call();
+    final preview = draft != null && draft._belongsTo(fieldController)
+        ? draft
+        : null;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Visibility(
+          visible: preview == null,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          maintainFocusability: true,
+          child: field,
+        ),
+        if (preview != null)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              preview._cancel();
+              fieldFocus.requestFocus();
+            },
+            child: SingleChildScrollView(
+              primary: false,
+              child: RaftCssLineBox(
+                style: recipe.editorText,
+                textScaler: MediaQuery.textScalerOf(context),
+                child: Text.rich(
+                  preview._span(recipe.tokens.colors['foreground-hint']!),
+                  style: recipe.editorText,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 

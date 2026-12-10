@@ -67,6 +67,7 @@ void main() {
               action: const SizedBox(),
               pending: false,
               cancel: () {},
+              preview: null,
               prepare: () {
                 preparations++;
                 return prepare.future;
@@ -128,6 +129,7 @@ void main() {
                 action: const SizedBox(),
                 pending: false,
                 cancel: () {},
+                preview: null,
                 prepare: () => prepare.future,
               ),
               onSend: (text) async {

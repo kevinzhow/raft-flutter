@@ -25699,6 +25699,12 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "packages/raft_ui/lib/src/composer_dictation_edit.dart#method:extension(_RaftComposerState).buildDictationField": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "conversation composer",
+        "reason": "Presents the uncommitted dictation text within the editor's bounds while the native field retains the draft and input connection."
+      },
       "packages/raft_ui/lib/src/composer_drop_overlay.dart#class:RaftComposerDropOverlay": {
         "role": "unresolved",
         "familyRefs": [],

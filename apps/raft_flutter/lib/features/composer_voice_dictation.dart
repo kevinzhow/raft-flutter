@@ -57,7 +57,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   late final AppLifecycleListener _lifecycle;
   RaftDictationSession? _session;
   Future<bool>? _finalized;
-  RaftDictationSnapshot? _snapshot;
+  ({RaftDictationSnapshot event, RaftComposerDictationEdit edit})? _snapshot;
   ({int pointer, Duration down, RaftDictationSession? previous})? _press;
   Timer? _holdTimer;
   RaftDictationMode? _mode;
@@ -152,6 +152,11 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     _clearPress();
     final session = _session;
     if (session != null) unawaited(session.cancel());
+  }
+
+  void _editDraft() {
+    _cancel();
+    setState(() => _snapshot = null);
   }
 
   void _clearPress() {
@@ -281,6 +286,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     RaftComposerDictationEdit edit,
     bool Function() current,
   ) async {
+    final stopWatching = edit.cancelOnEdit(_cancel);
     try {
       await for (final event in session.events) {
         if (!current()) {
@@ -288,13 +294,13 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
           break;
         }
         if (event is RaftDictationSnapshot) {
-          setState(() => _snapshot = event);
+          setState(() => _snapshot = (event: event, edit: edit));
         }
       }
       final confirmed = await session.completionConfirmed;
       final snapshot = _snapshot;
       if (!current() || !confirmed || snapshot == null) return false;
-      return edit.insert(snapshot.text);
+      return edit.insert(snapshot.event.text);
     } on RaftApiException catch (error) {
       if (current()) {
         _notice(switch (error.code) {
@@ -310,6 +316,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       }
       return false;
     } finally {
+      stopWatching();
       edit.close();
       if (identical(_session, session)) {
         _clearPress();
@@ -356,29 +363,43 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(
-    context,
-    _active
-        ? (
-            action: RaftComposerAction(
-              key: const ValueKey('composer-dictation'),
-              glyph: _session == null ? RaftGlyph.mic : RaftGlyph.micOff,
-              tooltip: _session == null
-                  ? 'Start voice dictation'
-                  : 'Stop voice dictation',
-              onPressed: _canActivate ? _toggle : null,
-              pointerActivation: (
-                down: _pointerDown,
-                up: _pointerFinished,
-                cancel: _pointerFinished,
-              ),
+  Widget build(BuildContext context) {
+    if (!_active) {
+      return widget.builder(context, (
+        action: null,
+        pending: false,
+        prepare: null,
+        cancel: _cancel,
+        preview: null,
+      ));
+    }
+    final snapshot = _snapshot;
+    return widget.builder(context, (
+      action: RaftComposerAction(
+        key: const ValueKey('composer-dictation'),
+        glyph: _session == null ? RaftGlyph.mic : RaftGlyph.micOff,
+        tooltip: _session == null
+            ? 'Start voice dictation'
+            : 'Stop voice dictation',
+        onPressed: _canActivate ? _toggle : null,
+        pointerActivation: (
+          down: _pointerDown,
+          up: _pointerFinished,
+          cancel: _pointerFinished,
+        ),
+      ),
+      pending: snapshot?.event.text.trim().isNotEmpty ?? false,
+      prepare: _prepare,
+      cancel: _cancel,
+      preview: _discardOpening || snapshot == null
+          ? null
+          : () => snapshot.edit.preview(
+              snapshot.event.text,
+              snapshot.event.stableLength,
+              cancel: _editDraft,
             ),
-            pending: _snapshot?.text.trim().isNotEmpty ?? false,
-            prepare: _prepare,
-            cancel: _cancel,
-          )
-        : null,
-  );
+    ));
+  }
 }
 
 class _DictationRollout extends ServerRolloutFlags {

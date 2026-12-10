@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +10,7 @@ import 'package:raft_flutter/features/dictation_contact_hints.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 class _FlagClient extends RaftClient {
-  _FlagClient()
+  _FlagClient({this.waitForFlag})
     : super(
         origin: 'https://dictation.invalid',
         sessionStore: MemorySessionStore(),
@@ -18,10 +20,12 @@ class _FlagClient extends RaftClient {
   }
 
   final requests = <String>[];
+  final Future<void>? waitForFlag;
 
   @override
   Future<dynamic> post(String path, {dynamic data}) async {
     requests.add(path);
+    await waitForFlag;
     return {
       'evaluations': [
         {'key': 'voice_dictation_v1', 'enabled': true},
@@ -86,7 +90,8 @@ void main() {
       return call.method == 'available';
     });
     addTearDown(() => messenger.setMockMethodCallHandler(bridge, null));
-    final client = _FlagClient();
+    final flag = Completer<void>();
+    final client = _FlagClient(waitForFlag: flag.future);
     final workspace = WorkspaceController(client, ownsClient: false)
       ..server = RaftRecord({'id': 'server', 'role': 'member'})
       ..channel = RaftChannel({'id': 'channel', 'joined': true});
@@ -116,9 +121,26 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(mic), findsOneWidget);
+    expect(find.byKey(mic), findsNothing);
     expect(calls, ['available']);
     expect(client.requests, ['/feature-flags/evaluate']);
+
+    final field = find.byType(EditableText);
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    final first = tester.widget<EditableText>(field);
+    const selection = TextSelection(baseOffset: 5, extentOffset: 9);
+    first.controller.selection = selection;
+    await tester.pump();
+    expect(first.focusNode.hasFocus, isTrue);
+    flag.complete();
+    await tester.pumpAndSettle();
+    final current = tester.widget<EditableText>(field);
+    expect(current.controller, same(first.controller));
+    expect(current.focusNode, same(first.focusNode));
+    expect(current.focusNode.hasFocus, isTrue);
+    expect(current.controller.selection, selection);
+    expect(find.byKey(mic), findsOneWidget);
 
     await tester.tap(find.byKey(mic));
     await tester.pumpAndSettle();

@@ -2,11 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' show SemanticsAction, SemanticsActionEvent;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show MethodCall, MethodChannel;
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, MethodCall, MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_client/system_proxy.dart';
@@ -129,6 +130,7 @@ class _Wire {
   final pcm = <int>[];
   final sockets = <WebSocket>[];
   var permits = 0;
+  bool finishOnStop = true;
 
   String get peerUrl => 'wss://127.0.0.1:${_server.port}/peer';
 
@@ -157,7 +159,7 @@ class _Wire {
       final control = jsonDecode(frame as String) as Map<String, dynamic>;
       controls.add(control);
       if (control['deck'] == 'start') socket.add('{"deck":"ready"}');
-      if (control['deck'] == 'stop') {
+      if (control['deck'] == 'stop' && finishOnStop) {
         socket.add('{"deck":"text","text":"fixture words","stable_len":13}');
         socket.add('{"deck":"done"}');
       }
@@ -564,9 +566,15 @@ void main() {
       );
       expect(editor.controller.value, original);
       expect(drafts, isEmpty);
+      expect(find.text('Keep ni heard tail', findRichText: true), findsNothing);
 
       await _imeInput(tester, 'Keep niho tail', 9);
       await _imeInput(tester, 'Keep 日本 tail', 7, composing: false);
+      expect(
+        find.text('Keep 日本heard tail', findRichText: true),
+        findsOneWidget,
+      );
+      expect(editor.controller.text, 'Keep 日本 tail');
       expect(drafts.last, 'Keep 日本 tail');
       expect(editor.focusNode.hasFocus, isTrue);
 
@@ -642,12 +650,14 @@ void main() {
       await _imeInput(tester, 'Keep ni tail', 7);
       await _imeInput(tester, 'Keep 日本 tail', 7, composing: false);
       await tester.runAsync(() async {
-        wire.sockets.single.add(
-          '{"deck":"text","text":"stale","stable_len":5}',
-        );
-        wire.sockets.single.add('{"deck":"done"}');
+        final socket = wire.sockets.single;
+        if (socket.readyState == WebSocket.open) {
+          socket.add('{"deck":"text","text":"stale","stable_len":5}');
+          socket.add('{"deck":"done"}');
+        }
       });
       await _until(tester, () => _dictationIdle(tester));
+      expect(recorder.calls, contains('cancel'));
       expect(
         tester.widget<EditableText>(field).controller.text,
         'Keep 日本 tail',
@@ -656,6 +666,137 @@ void main() {
     }),
     variant: android,
   );
+
+  for (final next in ['tap to edit', 'type', 'send']) {
+    testWidgets(
+      'provisional dictation stays outside the draft until Done ($next)',
+      (tester) async {
+        final drafts = <String>[];
+        final sent = <String>[];
+        await _withComposer(
+          tester,
+          (wire, _, recorder) async {
+            wire.finishOnStop = false;
+            wire.releasePermit.complete();
+            recorder.permission.complete(true);
+            final field = find.byType(EditableText);
+            if (next == 'type') {
+              await tester.tap(field);
+              await tester.pump();
+            }
+            await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+            await _until(tester, () => wire.controls.isNotEmpty);
+            drafts.clear();
+            final editor = tester.widget<EditableText>(field);
+            final original = editor.controller.value;
+            const provisional = 'Keep provisional phrase';
+            await tester.runAsync(() async {
+              wire.sockets.single.add(
+                '{"deck":"text","text":"provisional phrase","stable_len":11}',
+              );
+            });
+            final preview = find.text(provisional, findRichText: true);
+            await _until(tester, () => preview.evaluate().isNotEmpty);
+            TextStyle? phraseStyle;
+            tester.widget<RichText>(preview).text.visitChildren((span) {
+              if (span is TextSpan && span.text == 'phrase') {
+                phraseStyle = span.style;
+              }
+              return true;
+            });
+            expect(phraseStyle?.decoration, TextDecoration.underline);
+            expect(phraseStyle?.decorationStyle, TextDecorationStyle.dotted);
+            expect(editor.controller.value, original);
+            expect(drafts, isEmpty);
+            expect(sent, isEmpty);
+            final labels = <String>[];
+            void visit(SemanticsNode node) {
+              final data = node.getSemanticsData();
+              expect(data.flagsCollection.isTextField, isFalse);
+              expect(data.hasAction(SemanticsAction.setText), isFalse);
+              labels.add(data.label);
+              node.visitChildren((child) {
+                visit(child);
+                return true;
+              });
+            }
+
+            visit(
+              tester
+                  .binding
+                  .renderViews
+                  .first
+                  .owner!
+                  .semanticsOwner!
+                  .rootSemanticsNode!,
+            );
+            expect(
+              labels.where((label) => label.contains(provisional)),
+              hasLength(1),
+            );
+
+            if (next == 'tap to edit') {
+              await tester.runAsync(() => tester.tap(preview));
+              await _until(tester, () => preview.evaluate().isEmpty);
+              expect(find.byType(EditableText).hitTestable(), findsOneWidget);
+              expect(editor.controller.text, 'Keep');
+              expect(drafts, everyElement('Keep'));
+              expect(sent, isEmpty);
+              return;
+            }
+            if (next == 'type') {
+              expect(editor.focusNode.hasFocus, isTrue);
+              await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+              await _until(tester, () => preview.evaluate().isEmpty);
+              expect(editor.controller.text, 'Kee');
+              expect(drafts, ['Kee']);
+              tester.testTextInput.enterText('Typed draft');
+              await tester.pump();
+              expect(editor.controller.text, 'Typed draft');
+              expect(drafts.last, 'Typed draft');
+              expect(sent, isEmpty);
+              expect(wire.controls.map((frame) => frame['deck']), ['start']);
+              return;
+            }
+
+            await tester.runAsync(() async {
+              wire.sockets.single.add(
+                '{"deck":"text","text":"confirmed words","stable_len":15}',
+              );
+            });
+            final finalPreview = find.text(
+              'Keep confirmed words',
+              findRichText: true,
+            );
+            await _until(tester, () => finalPreview.evaluate().isNotEmpty);
+            expect(editor.controller.value, original);
+            expect(drafts, isEmpty);
+            expect(sent, isEmpty);
+
+            await tester.runAsync(
+              () => tester.tap(find.byKey(const ValueKey('composer-submit'))),
+            );
+            await _until(tester, () => wire.controls.length == 2);
+            expect(editor.controller.value, original);
+            expect(sent, isEmpty);
+            await tester.runAsync(
+              () async => wire.sockets.single.add('{"deck":"done"}'),
+            );
+            await _until(tester, () => sent.isNotEmpty);
+            expect(sent, ['Keep confirmed words']);
+            expect(drafts, ['Keep confirmed words', '']);
+          },
+          size: const Size(390, 844),
+          onDraftChanged: drafts.add,
+          onSend: (draft) async {
+            sent.add(draft);
+            return true;
+          },
+        );
+      },
+      variant: android,
+    );
+  }
 
   for (final preReady in [true, false]) {
     testWidgets(
