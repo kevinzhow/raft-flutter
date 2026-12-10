@@ -48,7 +48,14 @@ class _Client extends RaftClient {
   }
 }
 
-enum _DictationRestriction { readOnly, paused, shared, offline, busy }
+enum _DictationRestriction {
+  readOnly,
+  paused,
+  shared,
+  offline,
+  busy,
+  uploadPending,
+}
 
 class _RestrictedWorkspace extends WorkspaceController {
   _RestrictedWorkspace(super.client) : super(ownsClient: false);
@@ -261,6 +268,7 @@ Future<void> _withComposer(
         handle: handle,
         initialDraft: draft,
         enabled: blocked != _DictationRestriction.offline,
+        canSend: blocked != _DictationRestriction.uploadPending,
         submitBusy: blocked == _DictationRestriction.busy,
         dictation: voice,
         onDraftChanged: onDraftChanged,
@@ -462,6 +470,24 @@ void main() {
     }, variant: android);
   }
 
+  testWidgets('upload readiness gates the mic before permission', (
+    tester,
+  ) async {
+    final restriction = ValueNotifier<_DictationRestriction?>(null);
+    addTearDown(restriction.dispose);
+    await _withComposer(tester, (wire, _, recorder) async {
+      restriction.value = _DictationRestriction.uploadPending;
+      await tester.pump();
+      final composer = tester.widget<RaftComposer>(find.byType(RaftComposer));
+      expect(composer.enabled, isTrue);
+      expect(composer.submitBusy, isFalse);
+      expect(composer.canSend, isFalse);
+      expect(recorder.calls, ['available']);
+      expect(wire.permits, 0);
+      expect(find.byKey(_mic), findsNothing);
+    }, restriction: restriction);
+  }, variant: android);
+
   for (final blocked in _DictationRestriction.values) {
     testWidgets('${blocked.name} cancels an active microphone', (tester) async {
       final restriction = ValueNotifier<_DictationRestriction?>(null);
@@ -474,8 +500,12 @@ void main() {
         final editor = tester.widget<EditableText>(find.byType(EditableText));
         restriction.value = blocked;
         await tester.pump();
+        await _until(
+          tester,
+          () => recorder.calls.contains('cancel'),
+          reason: () => '${blocked.name} capture calls: ${recorder.calls}',
+        );
         expect(find.byKey(_mic), findsNothing);
-        await _until(tester, () => recorder.calls.contains('cancel'));
         expect(recorder.calls.where((call) => call == 'cancel'), hasLength(1));
         expect(recorder.calls, isNot(contains('flush')));
         expect(

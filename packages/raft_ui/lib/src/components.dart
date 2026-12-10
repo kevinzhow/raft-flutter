@@ -3031,6 +3031,7 @@ class _RaftComposerState extends State<RaftComposer> {
   void didUpdateWidget(covariant RaftComposer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if ((!widget.enabled && oldWidget.enabled) ||
+        (!widget.canSend && oldWidget.canSend) ||
         (widget.submitBusy && !oldWidget.submitBusy)) {
       (widget.dictation ?? oldWidget.dictation)?.cancel();
     }
@@ -3149,6 +3150,9 @@ class _RaftComposerState extends State<RaftComposer> {
       }
     }
   }
+
+  RaftComposerDictation? get sendReadyDictation =>
+      widget.canSend ? widget.dictation : null;
 
   bool get maySubmitDraft =>
       presentationActive &&
@@ -3854,7 +3858,7 @@ class _RaftComposerState extends State<RaftComposer> {
                                   onImagePick: widget.onImagePick,
                                   onAttach: widget.onAttach,
                                   taskAction: widget.taskAction,
-                                  dictationAction: widget.dictation?.action,
+                                  dictationAction: sendReadyDictation?.action,
                                   hint: raftComposerSendKeyHint(
                                     context,
                                     hasDraft:
