@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
+import 'package:timezone/timezone.dart' show LocationNotFoundException;
 
 import '../data/cause_notice.dart';
 import '../data/source_time_formatter.dart';
@@ -407,34 +408,38 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       _notice(fallback);
       return;
     }
-    final String message, tooltip;
-    if (reset == null) {
-      message = fallback;
-      tooltip = 'Try again tomorrow.';
-    } else {
-      final formatter = activityRowFormatter(
-        context,
-        widget.workspace.client.user?.json,
-      );
-      final today = formatter.wallTime(now);
-      final day = formatter.wallTime(reset);
-      final tomorrow = DateTime.utc(today.year, today.month, today.day + 1);
-      final isTomorrow = DateTime.utc(day.year, day.month, day.day) == tomorrow;
-      final time = formatter.effectiveTimeFormat == SourceTimeFormat.twelveHour
-          ? formatter.rowClock(reset)
-          : formatter.clock(reset);
-      message = raftFormat(
-        context,
-        isTomorrow
-            ? "Today's voice dictation limit is reached. Back tomorrow at {time}."
-            : "Today's voice dictation limit is reached. Back at {time}.",
-        {'time': time},
-      );
-      tooltip = raftFormat(
-        context,
-        isTomorrow ? 'Back tomorrow at {time}.' : 'Back at {time}.',
-        {'time': time},
-      );
+    var message = fallback;
+    var tooltip = 'Try again tomorrow.';
+    if (reset != null) {
+      try {
+        final formatter = activityRowFormatter(
+          context,
+          widget.workspace.client.user?.json,
+        );
+        final today = formatter.wallTime(now);
+        final day = formatter.wallTime(reset);
+        final tomorrow = DateTime.utc(today.year, today.month, today.day + 1);
+        final isTomorrow =
+            DateTime.utc(day.year, day.month, day.day) == tomorrow;
+        final time =
+            formatter.effectiveTimeFormat == SourceTimeFormat.twelveHour
+            ? formatter.rowClock(reset)
+            : formatter.clock(reset);
+        message = raftFormat(
+          context,
+          isTomorrow
+              ? "Today's voice dictation limit is reached. Back tomorrow at {time}."
+              : "Today's voice dictation limit is reached. Back at {time}.",
+          {'time': time},
+        );
+        tooltip = raftFormat(
+          context,
+          isTomorrow ? 'Back tomorrow at {time}.' : 'Back at {time}.',
+          {'time': time},
+        );
+      } on LocationNotFoundException {
+        // Keep the quota deadline without displaying a time in the wrong zone.
+      }
     }
     _quota = (scope: _noticeScope(), reset: reset, tooltip: tooltip);
     _notice(message, quota: true);

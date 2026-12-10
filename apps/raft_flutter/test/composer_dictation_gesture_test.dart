@@ -852,9 +852,17 @@ void main() {
   );
 
   const notice = ValueKey('composer-dictation-notice');
-  for (final midstream in [false, true]) {
+  for (final (midstream, zone) in [
+    (false, 'UTC'),
+    (true, 'UTC'),
+    (false, 'Mars/Olympus_Mons'),
+  ]) {
     testWidgets(
-      '${midstream ? 'stream' : 'v2 permit'} quota keeps Send usable and restores mic at reset',
+      '${zone != 'UTC'
+          ? 'unknown timezone'
+          : midstream
+          ? 'stream'
+          : 'v2 permit'} quota keeps Send usable and restores mic at reset',
       (tester) async {
         final oldClock = sourceTimeNow;
         addTearDown(() => sourceTimeNow = oldClock);
@@ -864,7 +872,7 @@ void main() {
           (wire, client, recorder) async {
             client.user = RaftRecord({
               ...client.user!.json,
-              'preferredTimezone': 'UTC',
+              'preferredTimezone': zone,
               'preferredTimeFormat': '24h',
             });
             // The real socket delivers callbacks in the runAsync zone, where
@@ -893,7 +901,9 @@ void main() {
               });
             }
             await _until(tester, () => banner.evaluate().isNotEmpty);
-            final resetCopy = midstream
+            final resetCopy = zone != 'UTC'
+                ? 'Try again tomorrow.'
+                : midstream
                 ? 'Back tomorrow at 00:00.'
                 : 'Back at 10:00.';
             expect(
