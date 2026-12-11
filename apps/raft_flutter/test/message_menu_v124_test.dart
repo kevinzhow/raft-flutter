@@ -285,7 +285,8 @@ void main() {
       final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
       try {
-        await mouse.addPointer(location: t.getCenter(find.text('$id body')));
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(t.getCenter(find.text('$id body')));
         await t.pumpAndSettle();
         expect(
           t
