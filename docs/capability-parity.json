@@ -11592,7 +11592,7 @@
    "status": "covered",
    "webEntry": "packages/web/src/utils/directAttachmentUpload.ts | MessageInput recoverable-uploads banner 'Cancel upload' | JointAttachmentUploadSection 'Cancel upload' | pending chip remove during upload",
    "gate": "channel member who owns the session",
-   "flutterEntry": "composer unfinished-uploads banner 'Cancel upload' (recoverable_uploads_banner.dart), removing a chip that owns a session (UploadDraft.discardRemote), and the Joint conversion section",
+   "flutterEntry": "composer unfinished-uploads banner 'Cancel upload' (recoverable_uploads_banner.dart), removing a chip that owns a session (UploadDraft.discardRemote), and Settings for external channels and channels being converted",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/attachment_direct_upload.dart",
@@ -11767,8 +11767,8 @@
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/utils/directAttachmentUpload.ts | MessageInput recoverable-uploads Banner ('One unfinished upload' + 'Cancel upload') | JointAttachmentUploadSection in channel settings",
-   "gate": "channel member; direct upload enabled",
-   "flutterEntry": "recoverable_uploads_banner.dart RecoverableUploads.refresh (composer banner) and the Joint conversion section",
+   "gate": "the signed-in member has access and posting rights",
+   "flutterEntry": "recoverable_uploads_banner.dart RecoverableUploads.refresh (composer banner) and Settings for external channels and channels being converted",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/attachment_direct_upload.dart",

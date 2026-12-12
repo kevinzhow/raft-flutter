@@ -97,9 +97,16 @@ class RecoverableUpload {
 }
 
 /// Web `store/attachmentUploadEvents.ts`: a direct upload finished or was
-/// cancelled, so every unfinished-uploads list refreshes.
+/// cancelled, so the unfinished-uploads lists for its channel refresh.
 class UploadSessionChange {
-  const UploadSessionChange(this.uploadId, {required this.canceled});
+  const UploadSessionChange(
+    this.client,
+    this.channelId,
+    this.uploadId, {
+    required this.canceled,
+  });
+  final RaftClient client;
+  final String channelId;
   final String uploadId;
   final bool canceled;
 }
@@ -109,8 +116,14 @@ class UploadSessionEvents {
   // ignore: raft_lints/avoid_unreleased_resource -- Process-lifetime event bus (Web module store): listeners cancel themselves; the controller lives as long as the app.
   static final _changes = StreamController<UploadSessionChange>.broadcast();
   static Stream<UploadSessionChange> get changes => _changes.stream;
-  static void notify(String uploadId, {required bool canceled}) =>
-      _changes.add(UploadSessionChange(uploadId, canceled: canceled));
+  static void notify(
+    RaftClient client,
+    String channelId,
+    String uploadId, {
+    required bool canceled,
+  }) => _changes.add(
+    UploadSessionChange(client, channelId, uploadId, canceled: canceled),
+  );
 }
 
 /// The API calls the upload needs. [RaftClient] by default; tests substitute.
