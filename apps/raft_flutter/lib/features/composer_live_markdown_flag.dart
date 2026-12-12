@@ -9,7 +9,7 @@ import 'server_rollout_flags.dart';
 /// The scoped Web v1.45 rollout for the expanded Markdown editor.
 class ComposerLiveMarkdownFlag extends ServerRolloutFlags
     implements ValueListenable<bool> {
-  ComposerLiveMarkdownFlag._(super.w) {
+  ComposerLiveMarkdownFlag._(super.w) : super(rememberOnDevice: false) {
     watchWorkspace();
   }
 
@@ -24,6 +24,7 @@ class ComposerLiveMarkdownFlag extends ServerRolloutFlags
 
   @override
   bool get canEvaluateRollouts =>
+      !w.client.restoredOffline &&
       raftCanReadAdmittedConversation(w.server?.string('role'));
 
   @override
