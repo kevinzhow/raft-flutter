@@ -1298,7 +1298,7 @@
      "needle": "liveMarkdownFlag"
     }
    ],
-   "justification": "The channel and thread composers show the existing live Markdown styling after an accepted evaluation for their server. The same controller keeps the raw draft, selection and input-method composition. The editor shows raw text before evaluation, with the flag off, or for touch and quote segments.",
+   "justification": "With live Markdown enabled, expanded channel and thread drafts on pointer devices show leading heading marks only on lines touched by the focused selection. Unindented headings use the message heading scale. Code fences preserve literal heading marks. The same controller keeps the raw draft, selection and input-method composition. The editor shows raw text before evaluation, with the flag off, or for touch and quote segments.",
    "impact": "Full Web syntax projection, rich paste and physical-device input verification remain open.",
    "size": "M"
   },
