@@ -4556,22 +4556,14 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final target = artifactActivityTarget(row);
     if (target == null) return;
     if (activityObjectHasUnread(row)) {
-      final index = rows.indexWhere(
-        (r) =>
-            rowKey(r) == rowKey(row) &&
-            r['doneFrontierSeq'] == row['doneFrontierSeq'],
-      );
-      if (index >= 0) {
-        setState(() {
-          final current = rows[index];
-          activityFacets.objects = activityFacets.objects.afterRead(
-            current,
-            filter,
-          );
-          rows = List.of(rows)
-            ..[index] = ActivityUnreadSnapshot.asRead(current);
-        });
-      }
+      setState(() {
+        rows = activityFacets.readObject(
+          rows,
+          row,
+          filter,
+          activityUnreadSnapshots,
+        );
+      });
       unawaited(writeActivityObject(row, scope, 'read'));
     }
     unawaited(openWorkspaceArtifact(context, w, target));
@@ -5075,7 +5067,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     List<Map<String, dynamic>> rows,
   ) => activityUnreadSnapshots.shown(
     rows,
-    list: filter == 'unread'
+    list: isUnreadActivityFilter(filter)
         ? ActivityUnreadSnapshotStore.listKey(
             serverId: w.server?.id,
             filter: filter,

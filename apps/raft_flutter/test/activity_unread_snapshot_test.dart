@@ -133,6 +133,11 @@ void main() {
     final shown = store.shown([a], list: 'L', visit: visit);
     expect(shown.first['kind'], 'object');
     expect(shown.first['unreadCount'], 0);
+
+    // A new event lists the Artifact again. Done on it must not bring
+    // back a read copy from the earlier event.
+    store.shown([object(1, '4'), a], list: 'L', visit: visit);
+    expect(store.shown([a], list: 'L', visit: visit), [a]);
   });
 
   test('the visit ends when the last surface leaves', () {
