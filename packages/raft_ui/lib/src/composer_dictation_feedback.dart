@@ -12,6 +12,7 @@ import 'recipe_surface.dart';
 import 'recipes/button_variants.g.dart';
 import 'recipes/recipe_router.dart';
 import 'space.dart';
+import 'text_scaling.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeStyle;
 
@@ -103,6 +104,33 @@ class _RaftComposerDictationFeedbackState<T>
       context,
       'Include this dictation sample (7-day retention) to help improve accuracy',
     );
+    final title = RaftCssText(
+      heading,
+      style: t.scale(
+        _smallText,
+        weight: expanded ? FontWeight.w600 : FontWeight.w400,
+        color: expanded ? t.ui.foreground : t.ui.foregroundHint,
+      ),
+    );
+    final actions = [
+      if (prompt)
+        RaftButton(
+          label: raftText(context, 'Report issue'),
+          size: RaftButtonRecipeSize.xs,
+          tone: RaftButtonRecipeVariant.outline,
+          focusOnPointer: false,
+          onPressed: () => setState(() => _phase = _FeedbackPhase.editing),
+        ),
+      RaftButton(
+        glyph: RaftGlyph.x,
+        tooltip: dismiss,
+        semanticLabel: dismiss,
+        size: RaftButtonRecipeSize.iconXs,
+        tone: RaftButtonRecipeVariant.ghost,
+        focusOnPointer: false,
+        onPressed: widget.onDismiss,
+      ),
+    ];
     return RaftRecipeBox(
       style: style,
       tokens: tokens,
@@ -113,38 +141,20 @@ class _RaftComposerDictationFeedbackState<T>
         mainAxisSize: MainAxisSize.min,
         spacing: RaftSpace.x2,
         children: [
-          RaftAutoMarginWrap(
-            spacing: RaftSpace.x1,
-            runSpacing: RaftSpace.x1,
-            children: [
-              RaftCssText(
-                heading,
-                style: t.scale(
-                  _smallText,
-                  weight: expanded ? FontWeight.w600 : FontWeight.w400,
-                  color: expanded ? t.ui.foreground : t.ui.foregroundHint,
-                ),
-              ),
-              if (prompt)
-                RaftButton(
-                  label: raftText(context, 'Report issue'),
-                  size: RaftButtonRecipeSize.xs,
-                  tone: RaftButtonRecipeVariant.outline,
-                  focusOnPointer: false,
-                  onPressed: () =>
-                      setState(() => _phase = _FeedbackPhase.editing),
-                ),
-              RaftButton(
-                glyph: RaftGlyph.x,
-                tooltip: dismiss,
-                semanticLabel: dismiss,
-                size: RaftButtonRecipeSize.iconXs,
-                tone: RaftButtonRecipeVariant.ghost,
-                focusOnPointer: false,
-                onPressed: widget.onDismiss,
-              ),
-            ],
-          ),
+          if (prompt && RaftScaled.grows(context))
+            RaftAutoMarginWrap(
+              spacing: RaftSpace.x1,
+              runSpacing: RaftSpace.x1,
+              children: [title, ...actions],
+            )
+          else
+            Row(
+              spacing: RaftSpace.x1,
+              children: [
+                Expanded(child: title),
+                ...actions,
+              ],
+            ),
           if (expanded) ...[
             Wrap(
               spacing: RaftSpace.x1_5,
