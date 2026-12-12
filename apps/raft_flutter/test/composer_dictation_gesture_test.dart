@@ -423,6 +423,15 @@ bool _dictationIdle(WidgetTester tester) =>
     tester.widget<RaftComposerAction>(find.byKey(_mic)).tooltip ==
     'Start voice dictation';
 
+Finder _recordingHalo(Finder mic) => find.descendant(
+  of: mic,
+  matching: find.byWidgetPredicate(
+    (widget) => widget is CustomPaint && widget.size == const Size.square(44),
+    skipOffstage: false,
+  ),
+  skipOffstage: false,
+);
+
 void main() {
   final android = TargetPlatformVariant.only(TargetPlatform.android);
   for (final consent in [false, true]) {
@@ -812,6 +821,224 @@ void main() {
       variant: android,
     );
   }
+
+  for (final reducedMotion in [false, true]) {
+    testWidgets(
+      'the mic halo follows PCM without changing the action: reduced motion $reducedMotion',
+      (tester) {
+        if (reducedMotion) {
+          tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(disableAnimations: true);
+          addTearDown(
+            tester
+                .binding
+                .platformDispatcher
+                .clearAccessibilityFeaturesTestValue,
+          );
+        }
+        final restriction = ValueNotifier<_DictationRestriction?>(null);
+        addTearDown(restriction.dispose);
+        return _withComposer(tester, (wire, _, recorder) async {
+          final mic = find.byKey(_mic);
+          final action = tester.renderObject(mic);
+          final bounds = tester.getRect(mic);
+          expect(bounds.size, const Size.square(32));
+          final hitLocations = [
+            bounds.center,
+            bounds.centerLeft.translate(-.5, 0),
+            bounds.centerRight.translate(.5, 0),
+          ];
+          List<bool> hits() => [
+            for (final point in hitLocations)
+              tester
+                  .hitTestOnBinding(point)
+                  .path
+                  .any((hit) => identical(hit.target, action)),
+          ];
+          final idleHits = hits();
+          expect(idleHits.first, isTrue);
+          final halo = _recordingHalo(mic);
+          final ink = RaftTokens.of(tester.element(mic));
+          final selected = ink.colors['selected']!;
+          void expectHalo(
+            double radius,
+            double opacity, {
+            required bool started,
+          }) {
+            if (!started) return;
+            expect(halo, findsOneWidget);
+            expect(
+              halo,
+              paints
+                ..circle(
+                  radius: reducedMotion ? 17 : radius,
+                  color: selected.withValues(
+                    alpha: reducedMotion ? .35 : opacity,
+                  ),
+                )
+                ..circle(radius: 14, color: selected),
+            );
+          }
+
+          expect(halo, findsNothing);
+          recorder.permission.complete(true);
+          TestGesture? hold;
+          if (reducedMotion) {
+            hold = (await tester.runAsync(
+              () => tester.startGesture(bounds.center),
+            ))!;
+            await tester.pump(const Duration(milliseconds: 350));
+          } else {
+            hold = null;
+            await tester.runAsync(() => tester.tap(mic));
+          }
+          try {
+            await _until(tester, () => wire.permits == 1);
+            final haloStarted = halo.evaluate().isNotEmpty;
+            expectHalo(16, .25, started: haloStarted);
+            final glyph = tester.widget<RaftIcon>(
+              find.descendant(of: mic, matching: find.byType(RaftIcon)),
+            );
+            expect(tester.getRect(mic), bounds);
+            expect(tester.renderObject(mic), same(action));
+            expect(hits(), idleHits);
+            wire.releasePermit.complete();
+            await _until(tester, () => wire.controls.isNotEmpty);
+            expect(wire.controls.first['mode'], hold == null ? 'tap' : 'hold');
+
+            // Alternating +2048 and -2048 for 100 ms yields 0.0625 normalized RMS.
+            final voice = Uint8List(3200);
+            final samples = ByteData.sublistView(voice);
+            for (var i = 0; i < voice.length; i += 2) {
+              samples.setInt16(i, i % 4 == 0 ? 2048 : -2048, Endian.little);
+            }
+            final quiet = Uint8List(3200);
+            final composer = tester.widget<RaftComposer>(
+              find.byType(RaftComposer),
+            );
+            await tester.runAsync(() async => recorder.emit(voice));
+            await _until(tester, () => wire.pcm.length == voice.length);
+            expectHalo(16 + 6 * .3927, .25 + .35 * .3927, started: haloStarted);
+            expect(
+              tester.widget<RaftComposer>(find.byType(RaftComposer)),
+              same(composer),
+            );
+            await tester.runAsync(() async => recorder.emit(quiet));
+            await _until(
+              tester,
+              () => wire.pcm.length == voice.length + quiet.length,
+            );
+            expectHalo(16 + 6 * .2632, .25 + .35 * .2632, started: haloStarted);
+            expect(wire.pcm, orderedEquals([...voice, ...quiet]));
+            expect(hits(), idleHits);
+
+            if (hold == null) {
+              await tester.runAsync(() => tester.tap(mic));
+              await _until(tester, () => _dictationIdle(tester));
+              expect(wire.controls.map((frame) => frame['deck']), [
+                'start',
+                'stop',
+              ]);
+              expect(
+                recorder.calls.where((call) => call == 'flush'),
+                hasLength(1),
+              );
+              expect(tester.renderObject(mic), same(action));
+            } else {
+              restriction.value = _DictationRestriction.readOnly;
+              await tester.pump();
+              expect(mic, findsNothing);
+              await _until(
+                tester,
+                () => recorder.calls.contains('cancel'),
+                reason: () => 'capture calls: ${recorder.calls}',
+              );
+              expect(wire.controls.map((frame) => frame['deck']), ['start']);
+              expect(recorder.calls, isNot(contains('flush')));
+              await hold.cancel();
+              hold = null;
+              restriction.value = null;
+              await tester.pump();
+              await _until(tester, () => _dictationIdle(tester));
+            }
+            expect(halo, findsNothing);
+            expect(tester.getRect(mic), bounds);
+            expect(
+              haloStarted,
+              isTrue,
+              reason: 'The recording face never painted a halo',
+            );
+            expect(glyph.glyph, RaftGlyph.mic);
+            expect(glyph.size, 18);
+            expect(glyph.color, ink.ui.stickerInk);
+          } finally {
+            await hold?.cancel();
+          }
+        }, restriction: restriction);
+      },
+      variant: android,
+    );
+  }
+
+  testWidgets(
+    'the single PCM halo follows a recording into the expanded composer',
+    (tester) => _withComposer(
+      tester,
+      (wire, _, recorder) async {
+        final inline = find.byKey(_mic);
+        final selected = RaftTokens.of(tester.element(inline))
+            .colors['selected']!;
+        final voice = Uint8List(3200);
+        for (var i = 1; i < voice.length; i += 2) {
+          voice[i] = 8; // 16-bit little-endian samples of +2048.
+        }
+        wire.releasePermit.complete();
+        recorder.permission.complete(true);
+        await tester.runAsync(() => tester.tap(inline));
+        await _until(tester, () => wire.controls.isNotEmpty);
+        await tester.runAsync(() async => recorder.emit(voice));
+        await _until(tester, () => wire.pcm.length == voice.length);
+        expect(_recordingHalo(inline), paints..circle(radius: 16 + 6 * .3927));
+
+        await tester.tap(find.byKey(const ValueKey('composer-expand')));
+        await tester.pumpAndSettle();
+        final expanded = find.byType(RaftComposerExpandedView);
+        final mic = find.descendant(of: expanded, matching: find.byKey(_mic));
+        expect(mic.hitTestable(), findsOneWidget);
+        expect(tester.getSize(mic), const Size.square(32));
+        expect(
+          _recordingHalo(find.byKey(_mic, skipOffstage: false)),
+          findsOneWidget,
+        );
+        expect(_recordingHalo(mic), paints..circle(radius: 16 + 6 * .3927));
+        expect(wire.permits, 1);
+        expect(recorder.calls.where((call) => call == 'start'), hasLength(1));
+
+        final silence = Uint8List(3200);
+        await tester.runAsync(() async => recorder.emit(silence));
+        await _until(
+          tester,
+          () => wire.pcm.length == voice.length + silence.length,
+        );
+        expect(
+          _recordingHalo(mic),
+          paints..circle(
+            radius: 16 + 6 * .2632,
+            color: selected.withValues(alpha: .25 + .35 * .2632),
+          ),
+        );
+        expect(wire.pcm, orderedEquals([...voice, ...silence]));
+        await tester.runAsync(() => tester.tap(mic));
+        await _until(tester, () => _dictationIdle(tester));
+        expect(_recordingHalo(mic), findsNothing);
+        expect(wire.controls.map((frame) => frame['deck']), ['start', 'stop']);
+        expect(recorder.calls.where((call) => call == 'flush'), hasLength(1));
+      },
+      size: const Size(390, 844),
+      initialDraft: 'First line\nSecond line\nThird line',
+    ),
+    variant: android,
+  );
 
   testWidgets('a route covering chat cancels a live microphone', (tester) {
     return _withComposer(tester, (wire, _, recorder) async {
