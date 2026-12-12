@@ -574,6 +574,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         key: rowKey,
         listed: (key) => rows.where((r) => rowKey(r) == key).firstOrNull,
         mountedAction: (row, action) => activityAction(row, action, authority),
+        firstPage: () =>
+            SourceActivityUnreadStore.isFirstPage(listView, rows.length),
+        refresh: (facets) =>
+            load(keep: true, quietErrors: true, facets: facets),
         accepts: () => mounted,
       ),
     )..addListener(activityUndoChanged);
@@ -2180,6 +2184,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     bool keep = false,
     bool quietErrors = false,
     Map<String, dynamic>? seed,
+    Map<String, dynamic>? facets,
   }) async {
     if (append && activityPage && (activeLoad != null || loading || !hasMore)) {
       return;
@@ -2285,8 +2290,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     activeLoad = request;
     activeAppend = append;
     if (widget.section == 'tasks' && !append) taskTouched.clear();
-    if (widget.section == 'activity' && !globalInbox && !append) {
-      unawaited(loadActivityFacets(scope));
+    if (activityPage && !globalInbox && !append) {
+      unawaited(loadActivityFacets(scope, facets));
     }
     try {
       if (lanePaged) {
@@ -3747,15 +3752,19 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  Future<void> loadActivityFacets(String scope) async {
+  Future<void> loadActivityFacets(String scope, Map? seed) async {
     final ticket = ++activityFacetRequest;
     final view = listView;
     final acceptWindow = widget.onActivityWindowAccepted;
     try {
-      var value = await w.query(
-        '/channels/inbox',
-        query: advanced.list('', filter: activeActivityFilter),
-      );
+      const path = '/channels/inbox';
+      final params = advanced.list('', filter: activeActivityFilter);
+      if (seed != null &&
+          ResourceFilters.viewKey(path, params) !=
+              SourceActivityUnreadStore.defaultInboxView) {
+        seed = null;
+      }
+      var value = seed ?? await w.query(path, query: params);
       if (!accepts(scope) ||
           view != listView ||
           ticket != activityFacetRequest ||
@@ -3768,6 +3777,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
       setState(() => acceptActivityFacets(value, items, scoped: true));
+      if (seed != null) return;
       if (value['totalUnreadCount'] is num) {
         widget.onActivityUnreadAccepted?.call(
           (value['totalUnreadCount'] as num).toInt(),
@@ -4501,8 +4511,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     };
   }
 
-  /// Done and Unfollow wait out their Undo on every route; the rest is the
-  /// page's own.
+  /// Done and Unfollow offer Undo on every route.
   void activityRowAction(
     Map<String, dynamic> row,
     String action,
@@ -4523,9 +4532,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// The object (Artifact) write of a row: Done, or read on open
-  /// (`ObjectActivityApi`, the one request Web sends). A refusal brings the
-  /// row back with the list's own refresh and, for read, says so.
+  /// A refused Artifact Done or read restores the row from the server.
   Future<void> writeActivityObject(
     Map<String, dynamic> row,
     String scope,
@@ -4837,49 +4844,47 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     String scope,
   ) async {
     if (!accepts(scope)) return;
-    // A menu opened on a row that was since advanced or reconciled acts on the
-    // row currently accepted for the same conversation.
+    // A menu can outlive the row it opened on.
     final itemKey = rowKey(row);
-    final current = rows
-        .where(
-          (candidate) =>
-              identical(candidate, row) ||
-              itemKey != null && rowKey(candidate) == itemKey,
-        )
-        .firstOrNull;
+    bool matches(Map item) =>
+        identical(item, row) || itemKey != null && rowKey(item) == itemKey;
+    final current = rows.where(matches).firstOrNull;
     if (current == null) return;
     row = current;
+    void removeRow(bool Function(Map item) keep) {
+      rows = rows.where(keep).toList();
+      acceptedActivityItems = acceptedActivityItems.where(keep).toList();
+      if (isActivityObjectRow(row)) {
+        activityFacets.objects = activityFacets.objects.without(row);
+        return;
+      }
+      activityGroups = ActivityDoneState.groups(activityGroups, [
+        row,
+      ], advanced.channelId);
+      int? decrement(int? count) =>
+          count == null ? null : (count - 1).clamp(0, 1 << 53);
+      totalCount = decrement(totalCount);
+      activityAllCount = decrement(activityAllCount);
+    }
+
     if ((row['kind'] == 'mention_action' || isActivityObjectRow(row)) &&
         action == 'done') {
       setState(() {
-        rows = rows.where((item) => rowKey(item) != itemKey).toList();
-        acceptedActivityItems = acceptedActivityItems
-            .where((item) => rowKey(item) != itemKey)
-            .toList();
-        activityGestureRows = activityGestureRows
-            ?.where((item) => rowKey(item) != itemKey)
-            .toList();
-        activityGroups = ActivityDoneState.groups(activityGroups, [
-          row,
-        ], advanced.channelId);
-        if (totalCount != null) {
-          totalCount = (totalCount! - 1).clamp(0, 1 << 53);
-        }
-        if (activityAllCount != null) {
-          activityAllCount = (activityAllCount! - 1).clamp(0, 1 << 53);
-        }
+        bool keep(Map item) => rowKey(item) != itemKey;
+        removeRow(keep);
+        activityGestureRows = activityGestureRows?.where(keep).toList();
       });
       if (isActivityObjectRow(row)) {
-        unawaited(writeActivityObject(row, scope, 'done'));
-      } else {
-        widget.onActivityWindowAccepted?.call({
-          'items': acceptedActivityItems.isEmpty ? rows : acceptedActivityItems,
-          'totalCount': totalCount,
-          'allCount': activityAllCount,
-          'groups': activityGroups,
-          'totalUnreadCount': totalUnreadCount,
-        }, local: true);
+        saveSnapshot();
+        return writeActivityObject(row, scope, 'done');
       }
+      widget.onActivityWindowAccepted?.call({
+        'items': acceptedActivityItems.isEmpty ? rows : acceptedActivityItems,
+        'totalCount': totalCount,
+        'allCount': activityAllCount,
+        'groups': activityGroups,
+        'totalUnreadCount': totalUnreadCount,
+      }, local: true);
       saveSnapshot();
       return;
     }
@@ -4910,21 +4915,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       requestGeneration++;
       activityFacetRequest++;
       setState(() {
-        rows = rows
-            .where((item) => ActivityDoneState.key(item) != key)
-            .toList();
-        acceptedActivityItems = acceptedActivityItems
-            .where((item) => ActivityDoneState.key(item) != key)
-            .toList();
-        activityGroups = ActivityDoneState.groups(activityGroups, [
-          row,
-        ], advanced.channelId);
-        if (totalCount != null) {
-          totalCount = (totalCount! - 1).clamp(0, 1 << 53);
-        }
-        if (activityAllCount != null) {
-          activityAllCount = (activityAllCount! - 1).clamp(0, 1 << 53);
-        }
+        removeRow((item) => ActivityDoneState.key(item) != key);
         if (totalUnreadCount != null) {
           totalUnreadCount = (totalUnreadCount! - unread).clamp(0, 1 << 53);
         }

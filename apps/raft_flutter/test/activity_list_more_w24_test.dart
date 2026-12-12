@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -240,9 +242,11 @@ void main() {
   );
 
   testWidgets(
-    'phone swipe on an Artifact row: Done only, with Undo, written on close',
+    'phone Artifact swipe writes Done immediately and Undo after Done',
     (t) async {
       w.inbox = [objectRow(), dayRow(1, day: 12)];
+      final done = Completer<Map<String, dynamic>>();
+      client.responses['POST /objects/activity/done'] = done.future;
       await mountActivity(t, w, phoneTouch);
       final key = activityObjectRowKey(w.inbox.first);
       await t.drag(find.byKey(key), const Offset(-150, 0));
@@ -256,7 +260,7 @@ void main() {
         find.byKey(const ValueKey('inbox-row-swipe-unfollow')),
         findsNothing,
       );
-      await t.drag(find.byKey(key), const Offset(200, 0));
+      await t.dragFrom(t.getCenter(find.byKey(key)), const Offset(200, 0));
       await t.pumpAndSettle();
       await t.drag(find.byKey(key), const Offset(100, 0));
       await t.pumpAndSettle();
@@ -269,13 +273,21 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
       expect(find.byKey(key), findsNothing);
-      expect(client.posts.where((p) => p.contains('/objects/')), isEmpty);
+      final writes = client.posts.where((p) => p.contains('/objects/'));
+      expect(writes, ['POST /objects/activity/done']);
       await t.tap(find.text('Undo'));
       await t.pumpAndSettle();
+      expect(writes, ['POST /objects/activity/done']);
+      final reads = w.inboxQueries.length;
+      done.complete({'ok': true});
+      await t.pumpAndSettle();
+      expect(writes, [
+        'POST /objects/activity/done',
+        'POST /objects/activity/undone',
+      ]);
+      expect(w.inboxQueries, hasLength(reads + 1));
       expect(find.byKey(key), findsOneWidget);
-      await t.pump(const Duration(seconds: 10));
-      expect(client.posts.where((p) => p.contains('/objects/')), isEmpty);
-      // Done again, no Undo: written after the toast.
+      // Done again, no Undo: the toast expiry must not write it twice.
       await t.drag(find.byKey(key), const Offset(-150, 0));
       await t.pumpAndSettle();
       await t.tap(
@@ -286,7 +298,7 @@ void main() {
       await t.pumpAndSettle();
       expect(
         client.posts.where((p) => p == 'POST /objects/activity/done'),
-        hasLength(1),
+        hasLength(2),
       );
     },
   );

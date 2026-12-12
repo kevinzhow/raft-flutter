@@ -1,5 +1,5 @@
 // Source: packages/shared/src/activityObjectsContract.ts `objectActivityWebPaths`
-// and packages/web/src/store/inboxStore.ts `postObjectActivity` at v1.24.0.
+// and packages/web/src/store/inboxActivityWrites.ts `postObjectActivity` at v1.45.0.
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart' show ActivityChangedEvent;
 
@@ -59,8 +59,26 @@ class ObjectActivityApi {
       'objectId': data['objectId'],
     });
     if (principal != null && targetServer != null && key != null) {
+      final effect = (
+        path: path,
+        key: key,
+        throughSeq: data['throughSeq'] as String?,
+      );
+      if (path == ObjectActivityPaths.undone) {
+        // HTTP can finish before the socket delivers Done. Undo's refresh
+        // also covers that earlier echo: never drop the restored row again.
+        for (final pending in sent.values) {
+          if (pending.serverId == targetServer &&
+              pending.principal == principal &&
+              pending.generation == client.generation &&
+              pending.effect.key == key &&
+              pending.effect.path == ObjectActivityPaths.done) {
+            pending.effect = effect;
+          }
+        }
+      }
       sent[id] = _ObjectActivityRequest(
-        (path: path, key: key, throughSeq: data['throughSeq'] as String?),
+        effect,
         serverId: targetServer,
         principal: principal,
         generation: client.generation,
@@ -96,20 +114,20 @@ class ObjectActivityApi {
       return null;
     }
     sent!.remove(change.requestId);
-    return request.write;
+    return request.effect;
   }
 }
 
 class _ObjectActivityRequest {
-  const _ObjectActivityRequest(
-    this.write, {
+  _ObjectActivityRequest(
+    this.effect, {
     required this.serverId,
     required this.principal,
     required this.generation,
     required this.expires,
   });
 
-  final ObjectActivityWrite write;
+  ObjectActivityWrite effect;
   final String serverId, principal;
   final int generation;
   final Duration expires;

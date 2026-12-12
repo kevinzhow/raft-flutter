@@ -13475,9 +13475,9 @@
    "capability": "Activity row context menu: Mark as Read/Unread, Done, Follow/Unfollow (threads); hover Done / Restore button; mention_action rows offer Mark as Unread and local Done",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/components/thread/InboxContextMenu.tsx + packages/web/src/features/thread/ThreadsInbox.tsx conversation-card-actions",
+   "webEntry": "packages/web/src/components/thread/InboxContextMenu.tsx + packages/web/src/features/thread/ThreadsInbox.tsx conversation-card-actions + packages/web/src/components/thread/activitySwipeActions.ts doneObject (Web 1.45)",
    "gate": "thread follow only on thread rows",
-   "flutterEntry": "activity_context_menu.dart buildActivityContextMenu (Read/Unread, Mark as Done, Unfollow/Follow, Mute/Unmute Activity); the row button and swipe in activity_inbox_row.dart / activity_swipe_actions.dart; Done and Unfollow through activity_undo.dart",
+   "flutterEntry": "activity_context_menu.dart, activity_inbox_row.dart and activity_swipe_actions.dart route Done through activity_undo.dart. Artifact Done writes immediately on the first All page. Undo waits for Done and refreshes the inbox once. Conversation Done and Unfollow still wait for the toast to close.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/activity_context_menu.dart",
@@ -13490,6 +13490,10 @@
     {
      "file": "apps/raft_flutter/lib/features/activity_undo.dart",
      "needle": "class ActivityUndo"
+    },
+    {
+     "file": "apps/raft_flutter/lib/data/object_activity_api.dart",
+     "needle": "ObjectActivityPaths.undone"
     }
    ],
    "justification": "",
