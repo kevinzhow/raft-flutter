@@ -728,7 +728,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }
 
   /// Activity rows advanced by live messages beyond their accepted window.
-  final activityLocalFrontiers = <String, BigInt>{};
+  final activityLocalFrontiers = <String, ActivityLiveFrontier>{};
 
   final activityReadMarkers = <String, ActivityReadHold>{};
 
@@ -1831,6 +1831,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       newestFirst: advanced.direction != 'asc',
       view: rowsView == listView ? rowsView : null,
       frontiers: activityLocalFrontiers,
+      now: widget.clock?.call() ?? DateTime.now(),
     );
     if (result == null) return;
     final (:update, :revived) = result;
@@ -2425,6 +2426,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
         final activityWindow = widget.section == 'activity';
+        if (activityLocalFrontiers.isNotEmpty) {
+          final now = widget.clock?.call() ?? DateTime.now();
+          activityLocalFrontiers.removeWhere((_, f) => now.isAfter(f.until));
+        }
         if (activityWindow &&
             seed == null &&
             keep &&
@@ -2441,9 +2446,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                   shown: rows,
                   hasMore: value['hasMore'] == true,
                   patchedHere: (row) {
-                    final frontier = activityLocalFrontiers[rowKey(row)];
-                    return frontier != null &&
-                        frontier == activityFrontier(row);
+                    final seq = activityLocalFrontiers[rowKey(row)]?.seq;
+                    return seq != null && seq == activityFrontier(row);
                   },
                   unread: filter == 'unread',
                 ) ==

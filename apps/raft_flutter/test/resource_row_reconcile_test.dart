@@ -14,6 +14,9 @@ Map<String, dynamic> threadRow(String id, {String seq = '10'}) => {
 };
 
 void main() {
+  ActivityLiveFrontier live(int seq) =>
+      (seq: BigInt.from(seq), until: DateTime.utc(2026, 12, 12));
+
   test('a task keeps a newer reply and accepts the served waiting state', () {
     final served = {
       ...threadRow('thread', seq: '10'),
@@ -29,7 +32,7 @@ void main() {
       current: [shown],
       hasMore: false,
       preserveTail: false,
-      localFrontiers: {'thread:thread': BigInt.from(11)},
+      localFrontiers: {'thread:thread': live(11)},
     ).rows.single;
     expect(first['waiting'], served['waiting']);
     expect(first['latestActivitySeq'], '11');
@@ -39,7 +42,7 @@ void main() {
       current: [first],
       hasMore: false,
       preserveTail: false,
-      localFrontiers: {'thread:thread': BigInt.from(11)},
+      localFrontiers: {'thread:thread': live(11)},
     ).rows.single;
     expect(next.containsKey('waiting'), isFalse);
     expect(next['latestActivitySeq'], '11');
@@ -107,7 +110,7 @@ void main() {
   test('newer local activity survives a stale response; newer served wins', () {
     final local = {...threadRow('t1', seq: '20'), 'unreadCount': 1};
     final current = [threadRow('t0'), local];
-    final frontiers = {'thread:t1': BigInt.from(20)};
+    final frontiers = {'thread:t1': live(20)};
     final stale = reconcileActivityWindow(
       incoming: [
         threadRow('t0'),
