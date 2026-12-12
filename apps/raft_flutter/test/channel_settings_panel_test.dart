@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart' show RequestOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -383,15 +385,56 @@ void main() {
       expect(_writes(api), isEmpty);
     });
 
-    testWidgets('Save and close saves, then closes', (t) async {
+    for (final viaClose in [false, true]) {
+      testWidgets('${viaClose ? "Close" : "Backdrop"} keeps the draft', (
+        t,
+      ) async {
+        final (_, api) = await _open(t);
+        await t.enterText(_id('channel-settings-name'), 'draft');
+        await t.pump();
+        await t.tap(_id('channel-overflow-scrim'));
+        await t.pumpAndSettle();
+        final prompt = _id('channel-overflow-unsaved-prompt');
+        await t.tap(find.text('Unsaved changes'));
+        await t.pumpAndSettle();
+        expect(prompt, findsOneWidget);
+        if (viaClose) {
+          await t.tap(_id('channel-overflow-unsaved-close'));
+        } else {
+          await t.tapAt(const Offset(20, 20));
+        }
+        await t.pumpAndSettle();
+        expect(prompt, findsNothing);
+        expect(_controller(t, 'channel-settings-name').text, 'draft');
+        expect(_writes(api), isEmpty);
+      });
+    }
+
+    testWidgets('Save and close blocks dismissal until the write succeeds', (
+      t,
+    ) async {
       final (_, api) = await _open(t);
-      api.routes['PATCH /channels/c1'] = (_) => _row(name: 'draft');
+      final saved = Completer<Map<String, dynamic>>();
+      api.routes['PATCH /channels/c1'] = (_) => saved.future;
       api.routes['GET /channels'] = (_) => [_row(name: 'draft')];
       await t.enterText(_id('channel-settings-name'), 'draft');
       await t.pump();
       await t.tap(_id('channel-overflow-scrim'));
       await t.pumpAndSettle();
       await t.tap(_id('channel-overflow-unsaved-save'));
+      await t.pump();
+      await t.tap(_id('channel-overflow-unsaved-close'));
+      await t.pump();
+      await t.tapAt(const Offset(20, 20));
+      await t.pump();
+      expect(
+        find.descendant(
+          of: _id('channel-overflow-unsaved-save'),
+          matching: find.text('Saving…'),
+        ),
+        findsOneWidget,
+      );
+      saved.complete(_row(name: 'draft'));
       await t.pumpAndSettle(const Duration(milliseconds: 100));
       expect(_writes(api).single.data, {'name': 'draft'});
       expect(find.byType(RaftOverflowSheet), findsNothing);
