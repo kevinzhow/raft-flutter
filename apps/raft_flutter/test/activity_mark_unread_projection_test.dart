@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/activity_filter_choice.dart';
+import 'package:raft_flutter/data/source_activity_unread_store.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
@@ -319,6 +320,46 @@ Future<_Scene> _mount(
 }
 
 void main() {
+  for (final kind in ['channel', 'dm', 'thread']) {
+    testWidgets('a live $kind row yields to an older list after 90 seconds', (
+      tester,
+    ) async {
+      final clock = SourceActivityUnreadStore.clock;
+      addTearDown(() => SourceActivityUnreadStore.clock = clock);
+      SourceActivityUnreadStore.clock = tester.binding.clock.now;
+      final scene = await _mount(tester, kind: kind, clockedActivity: true);
+      try {
+        scene.client.emit('message:new', {
+          'id': 'm6',
+          'serverId': 's1',
+          'channelId': scene.id,
+          'seq': 6,
+          'senderId': 'bob',
+          'senderType': 'user',
+          'senderName': 'Bob',
+          'content': 'Live activity',
+          'createdAt': '2026-10-10T01:00:01Z',
+        });
+        await tester.pump();
+        final preview = kind == 'thread'
+            ? 'latestActivityPreview'
+            : 'lastMessagePreview';
+        expect(scene.page.rows.single[preview], 'Live activity');
+        await tester.pump(const Duration(seconds: 89));
+        await scene.reload(tester);
+        expect(scene.page.rows.single[preview], 'Live activity');
+        scene.expectCount(tester, 1);
+
+        await tester.pump(const Duration(seconds: 2));
+        await scene.reload(tester);
+        expect(scene.page.rows.single[preview], scene.served[preview]);
+        scene.expectCount(tester, 0);
+      } finally {
+        await scene.close(tester);
+      }
+    });
+  }
+
   for (final (kind, platform, size) in [
     ('thread', TargetPlatform.android, const Size(390, 844)),
     ('channel', TargetPlatform.android, const Size(856, 944)),

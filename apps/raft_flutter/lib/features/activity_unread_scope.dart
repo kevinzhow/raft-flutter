@@ -1,7 +1,8 @@
 import '../data/activity_row_window.dart';
 import '../data/activity_unread_snapshot.dart';
 import '../data/inbox_in_place_unread.dart';
-import '../data/resource_row_reconcile.dart' show activityFrontier;
+import '../data/resource_row_reconcile.dart'
+    show activityFrontier, ActivityLiveFrontier;
 import '../data/source_activity_unread_store.dart';
 import '../data/workspace_controller.dart';
 import 'activity_rollout_flags.dart';
@@ -46,7 +47,8 @@ class ActivityUnreadScope {
     required ResourceAuthorityCache authority,
     required bool newestFirst,
     required String? view,
-    required Map<String, BigInt> frontiers,
+    required Map<String, ActivityLiveFrontier> frontiers,
+    required DateTime now,
   }) {
     final window = ActivityRowWindow.from(rows);
     final live = inbox?.liveUnreadOf(message);
@@ -79,7 +81,9 @@ class ActivityUnreadScope {
         );
     if (next == null) return null;
     final key = next.key, frontier = activityFrontier(next.row);
-    if (key != null && frontier != null) frontiers[key] = frontier;
+    if (key != null && frontier != null) {
+      frontiers[key] = (seq: frontier, until: now.add(InboxInPlaceUnread.hold));
+    }
     final revived = listed == null;
     if (revived) snapshots.forgetUnreadAgain([next.row]);
     return (update: next, revived: revived);

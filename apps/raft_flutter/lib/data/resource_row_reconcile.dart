@@ -161,6 +161,9 @@ Map<String, dynamic> withServedTaskWaiting(
   return next;
 }
 
+/// A live message can lead the Activity list only within its lag window.
+typedef ActivityLiveFrontier = ({BigInt seq, DateTime until});
+
 /// Source loadInbox background reset: keep newer locally received activity
 /// (preserveNewerThreadActivity), keep the already loaded tail of the
 /// unfiltered window (preserveLoadedInboxTail), de-duplicate by item key and
@@ -170,7 +173,7 @@ ActivityReconcile reconcileActivityWindow({
   required List<Map<String, dynamic>> current,
   required bool hasMore,
   required bool preserveTail,
-  required Map<String, BigInt> localFrontiers,
+  required Map<String, ActivityLiveFrontier> localFrontiers,
   String? Function(Map row) keyOf = activityItemKey,
   bool newestFirst = true,
 }) {
@@ -191,7 +194,7 @@ ActivityReconcile reconcileActivityWindow({
       continue;
     }
     final served = activityFrontier(row);
-    if (served != null && served >= local) {
+    if (served != null && served >= local.seq) {
       localFrontiers.remove(key);
       refreshed.add(row);
       continue;
