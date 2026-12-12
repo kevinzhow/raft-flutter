@@ -165,6 +165,7 @@ class ChannelBrowserPlace extends StatelessWidget {
                         )),
                         session: ArtifactSession.of(workspace),
                         target: artifact.target,
+                        conversationId: conversation,
                         seed: artifact.seed,
                         page: covering,
                         inline: true,

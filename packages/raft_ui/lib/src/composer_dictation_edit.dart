@@ -128,6 +128,14 @@ extension on _DictationInsertion {
   int get end => before.length + spoken.length;
 }
 
+/// Holds the current selection for one dictation in a plain text field.
+/// [enabled] must still identify the same writable draft when called later.
+/// Close the edit when abandoning the session or disposing the controller.
+RaftComposerDictationEdit? beginRaftTextDictation(
+  TextEditingController controller,
+  bool Function() enabled,
+) => enabled() ? controller._holdDictation(enabled) : null;
+
 extension on _RaftComposerState {
   RaftComposerDictationEdit? beginDictation() {
     bool enabled() =>
@@ -141,12 +149,56 @@ extension on _RaftComposerState {
 
     if (!enabled()) return null;
     final target = controller;
-    final original = target.value;
-    final composingAtStart = composing;
-    if (composingAtStart && !original.isComposingRangeValid) return null;
-    final anchor = _DictationDraftAnchor(original, composingAtStart);
     final revision = widget.draftRevision;
     final handle = widget.handle;
+    return target._holdDictation(
+      () =>
+          enabled() &&
+          identical(widget.handle, handle) &&
+          identical(controller, target) &&
+          widget.draftRevision == revision,
+      owner: this,
+    );
+  }
+
+  RaftComposerDictationPreview? dictationPreviewFor(
+    BuildContext context,
+    TextEditingController fieldController,
+  ) => fieldController._dictationPreview(context, widget.dictation);
+
+  Widget buildDictationField(
+    BuildContext context,
+    RaftComposerRecipe recipe,
+    RaftMarkdownEditingController fieldController,
+    FocusNode fieldFocus,
+    Widget field,
+  ) {
+    if (widget.dictation == null ||
+        Theme.of(context).platform != TargetPlatform.android) {
+      return field;
+    }
+    return RaftDictationTextField._project(
+      context,
+      field,
+      dictationPreviewFor(context, fieldController),
+      recipe.editorText,
+      recipe.tokens,
+      () => focusEditor(editorFocus: fieldFocus),
+    );
+  }
+}
+
+extension on TextEditingController {
+  RaftComposerDictationEdit? _holdDictation(
+    bool Function() enabled, {
+    _RaftComposerState? owner,
+  }) {
+    final target = this;
+    final original = target.value;
+    final range = original.composing;
+    final composingAtStart = range.isValid && !range.isCollapsed;
+    if (composingAtStart && !original.isComposingRangeValid) return null;
+    final anchor = _DictationDraftAnchor(original, composingAtStart);
     var open = true;
     late final VoidCallback checkDraft;
 
@@ -154,18 +206,14 @@ extension on _RaftComposerState {
       if (!open) return;
       open = false;
       target.removeListener(checkDraft);
-      if (identical(checkHeldDictation, checkDraft)) checkHeldDictation = null;
+      if (owner != null && identical(owner.checkHeldDictation, checkDraft)) {
+        owner.checkHeldDictation = null;
+      }
     }
 
     bool isCurrent() {
       if (!open) return false;
-      if (enabled() &&
-          identical(widget.handle, handle) &&
-          identical(controller, target) &&
-          widget.draftRevision == revision &&
-          anchor.accepts(target.value)) {
-        return true;
-      }
+      if (enabled() && anchor.accepts(target.value)) return true;
       close();
       return false;
     }
@@ -196,39 +244,81 @@ extension on _RaftComposerState {
     }, close);
     checkDraft = edit._recheck;
     target.addListener(checkDraft);
-    checkHeldDictation = checkDraft;
+    owner?.checkHeldDictation = checkDraft;
     return edit;
   }
 
-  RaftComposerDictationPreview? dictationPreviewFor(
+  RaftComposerDictationPreview? _dictationPreview(
     BuildContext context,
-    TextEditingController fieldController,
+    RaftComposerDictation? dictation,
   ) {
-    final project = widget.dictation?.preview;
+    final project = dictation?.preview;
     if (project == null ||
         Theme.of(context).platform != TargetPlatform.android) {
       return null;
     }
     // Reanchor the latest snapshot if the initial native composition ended.
     final preview = project();
-    return preview != null && preview._belongsTo(fieldController)
-        ? preview
-        : null;
+    return preview != null && preview._belongsTo(this) ? preview : null;
+  }
+}
+
+/// Displays the recorder's provisional text over a plain input, keeping the
+/// native field mounted and its controller untouched until the final edit.
+class RaftDictationTextField extends StatelessWidget {
+  const RaftDictationTextField({
+    super.key,
+    required this.controller,
+    required this.dictation,
+    required this.child,
+    this.style,
+    this.focusNode,
+  });
+
+  final TextEditingController controller;
+  final RaftComposerDictation? dictation;
+  final Widget child;
+  final TextStyle? style;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Theme.of(context).platform != TargetPlatform.android) return child;
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      child: child,
+      builder: (context, _, field) {
+        final preview = controller._dictationPreview(context, dictation);
+        return _project(
+          context,
+          field!,
+          preview,
+          style ?? DefaultTextStyle.of(context).style,
+          RaftTokens.of(context),
+          () {
+            if (preview == null || !preview._belongsTo(controller)) return;
+            preview._cancel();
+            final focus = focusNode;
+            if (focus == null || !context.mounted) return;
+            if (focus.hasFocus) {
+              SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+            } else {
+              focus.requestFocus();
+            }
+          },
+        );
+      },
+    );
   }
 
-  Widget buildDictationField(
+  static Widget _project(
     BuildContext context,
-    RaftComposerRecipe recipe,
-    RaftMarkdownEditingController fieldController,
-    FocusNode fieldFocus,
     Widget field,
+    RaftComposerDictationPreview? preview,
+    TextStyle style,
+    RaftTokens tokens,
+    VoidCallback onTap,
   ) {
-    final dictation = widget.dictation;
-    if (dictation == null ||
-        Theme.of(context).platform != TargetPlatform.android) {
-      return field;
-    }
-    final preview = dictationPreviewFor(context, fieldController);
     return Stack(
       fit: StackFit.passthrough,
       children: [
@@ -245,15 +335,15 @@ extension on _RaftComposerState {
             width: double.infinity,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => focusEditor(editorFocus: fieldFocus),
+              onTap: onTap,
               child: SingleChildScrollView(
                 primary: false,
                 child: RaftCssLineBox(
-                  style: recipe.editorText,
+                  style: style,
                   textScaler: MediaQuery.textScalerOf(context),
                   child: Text.rich(
-                    preview._span(recipe.tokens.colors['foreground-hint']!),
-                    style: recipe.editorText,
+                    preview._span(tokens.colors['foreground-hint']!),
+                    style: style,
                   ),
                 ),
               ),

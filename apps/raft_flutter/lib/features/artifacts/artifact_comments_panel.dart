@@ -24,6 +24,8 @@ class ArtifactCommentsPanel extends StatefulWidget {
     required this.data,
     required this.onClose,
     this.initialComment,
+    this.conversationId,
+    this.active,
     this.filePath,
     this.review,
     this.insert,
@@ -34,7 +36,8 @@ class ArtifactCommentsPanel extends StatefulWidget {
   final ArtifactCommentStore store;
   final ArtifactViewerData data;
   final VoidCallback onClose;
-  final String? initialComment, filePath;
+  final String? initialComment, filePath, conversationId;
+  final bool Function()? active;
   final ArtifactReviewStore? review;
   final ArtifactCommentInsert? insert;
   final DateTime Function()? clock;
@@ -627,6 +630,8 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
         draft?.id,
       )),
       store: store,
+      conversationId: widget.conversationId,
+      active: () => mounted && _canComment && (widget.active?.call() ?? true),
       place: place,
       version: draft?.version ?? widget.data.card.version,
       reply: reply,

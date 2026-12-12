@@ -10,6 +10,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../../data/cause_notice.dart';
 import '../../data/device_preferences.dart';
 import '../../platform/file_selection.dart';
+import '../composer_voice_dictation.dart';
 import 'artifact_comment_api.dart';
 import 'artifact_comment_models.dart';
 import 'artifact_comment_store.dart';
@@ -55,6 +56,8 @@ class ArtifactCommentComposer extends StatefulWidget {
   const ArtifactCommentComposer({
     super.key,
     required this.store,
+    this.conversationId,
+    this.active,
     required this.version,
     required this.place,
     this.reply,
@@ -70,6 +73,8 @@ class ArtifactCommentComposer extends StatefulWidget {
   });
 
   final ArtifactCommentStore store;
+  final String? conversationId;
+  final bool Function()? active;
   final int version;
   final ArtifactCommentPlace place;
   final ArtifactComment? reply, edit;
@@ -103,7 +108,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
   static const _visibleMentionResults = 4;
   int _option = 0;
   Timer? _debounce;
-  bool _busy = false, _uploading = false;
+  bool _busy = false, _uploading = false, _preparing = false;
   final _problem = CauseNotice();
 
   late final String _key =
@@ -362,18 +367,51 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
     return parts;
   }
 
-  bool get _canSend =>
+  Object get _owner => (
+    widget.store,
+    widget.store.workspace.client.authenticationGeneration,
+    widget.store.reviewId,
+    widget.review,
+    widget.conversationId,
+    widget.key ?? _key,
+  );
+
+  bool get _active =>
+      mounted &&
+      widget.store.current &&
+      (widget.active?.call() ?? true) &&
+      widget.reply?.deleted != true &&
       !_busy &&
-      !_uploading &&
-      (_text.text.trim().isNotEmpty ||
+      !_uploading;
+
+  bool _canSend(RaftComposerDictation? voice, {bool asDraft = false}) =>
+      _active &&
+      !_preparing &&
+      (!(asDraft || widget.draft != null) ||
+          widget.review?.loaded == true && !widget.review!.busy) &&
+      (voice?.pending == true ||
+          _text.text.trim().isNotEmpty ||
           _images.isNotEmpty ||
           widget.edit?.images.isNotEmpty == true ||
           widget.draft?.images.isNotEmpty == true);
 
-  Future<void> _send({bool asDraft = false}) async {
-    if (!_canSend ||
-        ((asDraft || widget.draft != null) && widget.review?.busy == true)) {
-      return;
+  Future<void> _send(
+    RaftComposerDictation? voice, {
+    bool asDraft = false,
+  }) async {
+    if (!_canSend(voice, asDraft: asDraft)) return;
+    final owner = _owner;
+    if (voice?.prepare case final prepare?) {
+      // Leave the editor active until its final words have been inserted.
+      setState(() => _preparing = true);
+      try {
+        if (!await prepare()) return;
+      } finally {
+        if (mounted) setState(() => _preparing = false);
+      }
+      if (!mounted || owner != _owner || !_canSend(null, asDraft: asDraft)) {
+        return;
+      }
     }
     setState(() {
       _busy = true;
@@ -401,7 +439,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
           sent = await widget.store.send(input);
         }
       }
-      if (!mounted || !widget.store.current) return;
+      if (!mounted || owner != _owner || !widget.store.current) return;
       _images.clear();
       _text.clear();
       _save();
@@ -493,7 +531,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
     }
   }
 
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+  KeyEventResult _onKey(RaftComposerDictation? voice, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.escape && _lookup != null) {
@@ -523,7 +561,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
     if (key == LogicalKeyboardKey.enter &&
         (HardwareKeyboard.instance.isControlPressed ||
             HardwareKeyboard.instance.isMetaPressed)) {
-      unawaited(_send());
+      unawaited(_send(voice));
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -578,6 +616,18 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
 
   @override
   Widget build(BuildContext context) {
+    final owner = _owner;
+    return artifactVoiceDictation(
+      workspace: widget.store.workspace,
+      channelId: widget.conversationId,
+      scope: owner,
+      controller: _text,
+      active: () => _active && owner == _owner,
+      builder: _composer,
+    );
+  }
+
+  Widget _composer(BuildContext context, RaftComposerDictation? voice) {
     final t = RaftTokens.of(context);
     final placeholder = raftText(
       context,
@@ -585,7 +635,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
     );
     final audience = _audienceDescription(context);
     return Focus(
-      onKeyEvent: _onKey,
+      onKeyEvent: (_, event) => _onKey(voice, event),
       onFocusChange: _reportReviewComposer,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -629,7 +679,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
                   semanticLabel: raftText(context, 'Remove image'),
                   tone: RaftButtonRecipeVariant.ghost,
                   size: RaftButtonRecipeSize.iconSm,
-                  onPressed: _busy
+                  onPressed: _busy || _preparing
                       ? null
                       : () {
                           setState(() {
@@ -641,7 +691,8 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
                 ),
               ],
             ),
-          _composerBox(placeholder, audience: audience),
+          ?voice?.notice,
+          _composerBox(voice, placeholder, audience: audience),
           if (_problem.message case final message?)
             Semantics(
               liveRegion: true,
@@ -659,7 +710,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
   }
 
   VoidCallback? get _attachAction =>
-      _busy || _uploading || _images.length == 4 ? null : _attach;
+      _busy || _preparing || _uploading || _images.length == 4 ? null : _attach;
 
   bool get _hasDraftAction => !widget.editing && widget.review != null;
 
@@ -669,17 +720,21 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
     onPressed: _busy ? null : widget.onCancel,
   );
 
-  Widget _saveDraft() => RaftButton(
+  Widget _saveDraft(RaftComposerDictation? voice) => RaftButton(
     key: const ValueKey('artifact-comment-save-draft'),
     label: 'Save draft',
     tone: RaftButtonRecipeVariant.outline,
     size: RaftButtonRecipeSize.md,
-    onPressed: _canSend && widget.review!.loaded && !widget.review!.busy
-        ? () => unawaited(_send(asDraft: true))
+    onPressed: _canSend(voice, asDraft: true)
+        ? () => unawaited(_send(voice, asDraft: true))
         : null,
   );
 
-  Widget _sendButton({required bool text, String? recipientTooltip}) {
+  Widget _sendButton(
+    RaftComposerDictation? voice, {
+    required bool text,
+    String? recipientTooltip,
+  }) {
     final label = widget.editing ? 'Save' : 'Send';
     return RaftButton(
       key: const ValueKey('artifact-comment-send'),
@@ -688,11 +743,15 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
       semanticLabel: text ? null : raftText(context, label),
       tooltip: recipientTooltip,
       size: text ? RaftButtonRecipeSize.md : RaftButtonRecipeSize.iconSm,
-      onPressed: _canSend ? _send : null,
+      onPressed: _canSend(voice) ? () => unawaited(_send(voice)) : null,
     );
   }
 
-  Widget _composerBox(String placeholder, {String? audience}) {
+  Widget _composerBox(
+    RaftComposerDictation? voice,
+    String placeholder, {
+    String? audience,
+  }) {
     final t = RaftTokens.of(context);
     final tokens = t.recipeTokens;
     final reporting = widget.insert != null;
@@ -738,22 +797,28 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
                 child: Semantics(
                   label: placeholder,
                   hint: audience,
-                  child: RaftBareInput(
-                    fieldKey: const ValueKey('artifact-comment-input'),
+                  child: RaftDictationTextField(
                     controller: _text,
-                    focusNode: _focus,
-                    enabled: !_busy,
-                    multiline: true,
-                    textAlignVertical: TextAlignVertical.top,
-                    hintText: placeholder,
+                    dictation: voice,
                     style: style,
-                    hintStyle: style.copyWith(
-                      color: input
-                          .target('::placeholder')
-                          ?.color
-                          ?.resolve(tokens),
+                    focusNode: _focus,
+                    child: RaftBareInput(
+                      fieldKey: const ValueKey('artifact-comment-input'),
+                      controller: _text,
+                      focusNode: _focus,
+                      enabled: !_busy,
+                      multiline: true,
+                      textAlignVertical: TextAlignVertical.top,
+                      hintText: placeholder,
+                      style: style,
+                      hintStyle: style.copyWith(
+                        color: input
+                            .target('::placeholder')
+                            ?.color
+                            ?.resolve(tokens),
+                      ),
+                      cursorColor: style.color,
                     ),
-                    cursorColor: style.color,
                   ),
                 ),
               ),
@@ -768,6 +833,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
                     tooltip: 'Add image',
                     onPressed: _attachAction,
                   ),
+                ?voice?.action,
                 Expanded(
                   child: Wrap(
                     alignment: WrapAlignment.end,
@@ -776,8 +842,9 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
                     runSpacing: slots.meta.rowGap ?? RaftSpace.x1,
                     children: [
                       if (widget.onCancel != null) _cancel(),
-                      if (_hasDraftAction) _saveDraft(),
+                      if (_hasDraftAction) _saveDraft(voice),
                       _sendButton(
+                        voice,
                         text: _hasDraftAction,
                         recipientTooltip: RaftInteraction.of(context).pointer
                             ? audience

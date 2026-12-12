@@ -761,6 +761,12 @@ final _uuid = RegExp(
 final _short = RegExp(r'^[1-9A-HJ-NP-Za-km-z]{22}$');
 final _versionPattern = RegExp(r'^[1-9]\d{0,8}$');
 
+/// Only the conversation that opened this viewer can provide its dictation context.
+String? artifactDictationChannel(String? openedIn, String? visible) =>
+    openedIn != null && openedIn == visible && _uuid.hasMatch(openedIn)
+    ? openedIn
+    : null;
+
 /// The 22-character base58 form of a uuid (`encodeArtifactShortId`).
 String encodeArtifactShortId(String uuid) {
   if (!_uuid.hasMatch(uuid)) throw RangeError('not a uuid');

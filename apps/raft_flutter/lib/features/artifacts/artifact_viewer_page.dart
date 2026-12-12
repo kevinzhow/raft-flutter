@@ -80,6 +80,7 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
     super.key,
     required this.session,
     required this.target,
+    this.conversationId,
     required this.page,
     required this.onClose,
     this.seed,
@@ -105,6 +106,7 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
 
   final ArtifactSession session;
   final ArtifactLinkTarget target;
+  final String? conversationId;
 
   /// What a card already showed (Web `artifactCardSeed`): the title while
   /// the viewer route answers.
@@ -813,6 +815,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           store: store,
           review: review,
           data: shown,
+          conversationId: _commentChannel,
+          active: () => _commentActive(shown) && reportSheet != null,
           insert: insert,
           onClose: () => Navigator.of(context).pop(),
         ),
@@ -2598,6 +2602,21 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     };
   }
 
+  String? get _commentChannel {
+    final id = widget.conversationId;
+    if (id == null) return null;
+    final place = _recentPlace;
+    final server = place?.json['serverId'];
+    if (server != null && server != w.server?.id) return null;
+    return artifactDictationChannel(id, place?.id);
+  }
+
+  bool _commentActive(ArtifactViewerData shown) =>
+      _canComment(shown) &&
+      data?.card.id == shown.card.id &&
+      data?.card.version == shown.card.version &&
+      data?.capabilities.comment == true;
+
   Widget _commentsPanel(
     ArtifactViewerData data, {
     required VoidCallback onClose,
@@ -2605,6 +2624,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     store: discussion!,
     review: review,
     data: data,
+    conversationId: _commentChannel,
+    active: () => _commentActive(data) && panel == _Panel.comments,
     clock: widget.commentClock,
     initialComment:
         _statusComment ?? (discussionLanding ? widget.target.commentId : null),

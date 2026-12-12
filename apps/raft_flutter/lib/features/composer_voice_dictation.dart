@@ -23,19 +23,49 @@ typedef ComposerVoiceBuilder = Widget Function(
   RaftComposerDictation? dictation,
 );
 
+/// An Artifact may be open independently of the active chat. Only the
+/// conversation that opened this viewer can supply its speech context.
+Widget artifactVoiceDictation({
+  required WorkspaceController workspace,
+  required String? channelId,
+  required Object scope,
+  required TextEditingController controller,
+  required bool Function() active,
+  required ComposerVoiceBuilder builder,
+}) {
+  if (!ComposerVoiceDictation.supports(workspace)) {
+    return Builder(builder: (context) => builder(context, null));
+  }
+  return ComposerVoiceDictation(
+    key: ValueKey((
+      workspace,
+      scope,
+      workspace.client.authenticationGeneration,
+      workspace.client.generation,
+    )),
+    workspace: workspace,
+    channelId: channelId,
+    controller: controller,
+    active: active,
+    builder: builder,
+  );
+}
+
 class ComposerVoiceDictation extends StatefulWidget {
   const ComposerVoiceDictation({
     super.key,
     required this.workspace,
     required this.channelId,
-    required this.handle,
+    this.handle,
+    this.controller,
     required this.active,
     required this.builder,
-  });
+  }) : assert((controller == null) != (handle == null));
 
   final WorkspaceController workspace;
   final String? channelId;
-  final RaftComposerHandle handle;
+  final RaftComposerHandle? handle;
+  final TextEditingController? controller;
   final bool Function() active;
   final ComposerVoiceBuilder builder;
 
@@ -85,7 +115,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
 
   bool get _presented =>
       _visible &&
-      (widget.handle.expansionIsCurrent ?? _callerRoute?.isCurrent ?? true);
+      (widget.handle?.expansionIsCurrent ?? _callerRoute?.isCurrent ?? true);
 
   Object _noticeScope() {
     final workspace = widget.workspace;
@@ -123,7 +153,9 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     super.didUpdateWidget(oldWidget);
     _watchExpansion();
     if (!identical(widget.handle, oldWidget.handle)) _watchMountedExpansion();
-    if (oldWidget.channelId != widget.channelId || !_active) {
+    if (oldWidget.channelId != widget.channelId ||
+        oldWidget.controller != widget.controller ||
+        !_active) {
       _cancel(refresh: false);
     }
   }
@@ -136,7 +168,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   void _watchExpansion() {
-    final changes = widget.handle.expansionPresentation;
+    final changes = widget.handle?.expansionPresentation;
     if (identical(changes, _expansionPresentation)) return;
     _expansionPresentation?.removeListener(_onExpansionChanged);
     _expansionPresentation = changes?..addListener(_onExpansionChanged);
@@ -305,7 +337,13 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   Future<void> _start(RaftDictationMode? mode) async {
-    final edit = widget.handle.beginDictation();
+    final field = widget.controller;
+    final edit = field == null
+        ? widget.handle!.beginDictation()
+        : beginRaftTextDictation(
+            field,
+            () => _active && identical(widget.controller, field),
+          );
     if (edit == null) {
       _clearPress();
       return;

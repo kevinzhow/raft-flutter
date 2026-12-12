@@ -91,7 +91,13 @@ Future<void> openWorkspaceArtifact(
   for (final (_, open) in artifactPlaces) {
     if (open(context, w, target, seed)) return Future<void>.value();
   }
-  return _page(context, w, target, seed);
+  return _page(
+    context,
+    w,
+    target,
+    seed,
+    insideChannelSideArea(context) ? conversation?.id : null,
+  );
 }
 
 /// Beside the conversation on every wide window; on a phone only where the
@@ -150,6 +156,7 @@ Future<void> _page(
   WorkspaceController w,
   ArtifactLinkTarget target,
   ArtifactCard? seed,
+  String? conversationId,
 ) => Navigator.of(context, rootNavigator: true).push<void>(
   RaftPreviewPageRoute<void>(
     settings: const RouteSettings(name: '/workspace-artifact'),
@@ -163,6 +170,7 @@ Future<void> _page(
           child: ArtifactWorkspaceViewer(
             session: ArtifactSession.of(w),
             target: target,
+            conversationId: conversationId,
             seed: seed,
             page: true,
             onClose: () => Navigator.of(context).pop(),

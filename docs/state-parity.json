@@ -14375,6 +14375,12 @@
         "owner": "chat composer",
         "reason": "Retains the existing composer and notification wrapper while passing scoped dictation controls."
       },
+      "apps/raft_flutter/lib/features/composer_voice_dictation.dart#function:artifactVoiceDictation": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "Artifact discussion",
+        "reason": "Connects the comment controller to the shared Android dictation action and notice."
+      },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#class:ComposerVoiceDictation": {
         "role": "entry_composition",
         "familyRefs": ["button", "banner"],
@@ -25793,6 +25799,24 @@
         "familyRefs": ["button", "checkbox"],
         "owner": "chat composer",
         "reason": "Uses shared button, checkbox and text input controls for the inline report."
+      },
+      "packages/raft_ui/lib/src/composer_dictation_edit.dart#class:RaftDictationTextField": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "conversation composer",
+        "reason": "Keeps the native input mounted while the composer displays provisional words."
+      },
+      "packages/raft_ui/lib/src/composer_dictation_edit.dart#method:RaftDictationTextField.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "conversation composer",
+        "reason": "Projects speech only into the controller that owns the current edit."
+      },
+      "packages/raft_ui/lib/src/composer_dictation_edit.dart#method:RaftDictationTextField._project": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "conversation composer",
+        "reason": "Shares the provisional text layer and tap to resume editing between comments and messages."
       },
       "packages/raft_ui/lib/src/composer_dictation_edit.dart#method:extension(_RaftComposerState).buildDictationField": {
         "role": "entry_composition",
@@ -55294,6 +55318,12 @@
         "familyRefs": [],
         "owner": "WP-ART3",
         "reason": "Applies each Viewer display report once to the existing comment draft."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_comment_composer.dart#method:_ArtifactCommentComposerState._composer": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "Artifact discussion",
+        "reason": "Places the dictation notice and comment controls in the current discussion."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_comment_composer.dart#method:_ArtifactCommentComposerState._composerBox": {
         "role": "entry_composition",

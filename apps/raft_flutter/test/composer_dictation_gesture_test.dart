@@ -13,6 +13,9 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_client/system_proxy.dart';
 import 'package:raft_flutter/data/source_time_formatter.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/artifacts/artifact_comment_composer.dart';
+import 'package:raft_flutter/features/artifacts/artifact_comment_models.dart';
+import 'package:raft_flutter/features/artifacts/artifact_comment_store.dart';
 import 'package:raft_flutter/features/composer_slot.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -42,8 +45,22 @@ class _Client extends RaftClient {
 
   final _Wire wire;
 
+  final sentComments = <Object?>[];
+
+  @override
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
+    expect(path, '/artifacts/fixture/comments');
+    return {'comments': []};
+  }
+
   @override
   Future<dynamic> post(String path, {dynamic data}) async {
+    if (path == '/artifacts/fixture/comments') {
+      sentComments.add(data['body']);
+      return {
+        'comment': {'id': 'sent', 'version': 1, 'body': data['body']},
+      };
+    }
     expect(path, '/feature-flags/evaluate');
     return {
       'evaluations': [
@@ -301,6 +318,7 @@ Future<void> _withComposer(
   void Function(_Wire)? configure,
   String initialDraft = 'Keep',
   bool thread = false,
+  bool comment = false,
   void Function(WorkspaceController)? conversation,
   bool structuredQuotes = false,
   bool nestedRoute = false,
@@ -336,6 +354,7 @@ Future<void> _withComposer(
     ..server = RaftRecord({'id': 'server', 'role': 'member'})
     ..channel = RaftChannel({'id': _channel, 'joined': true});
   final handle = RaftComposerHandle();
+  final comments = comment ? ArtifactCommentStore(workspace, 'fixture') : null;
 
   Widget composer(_DictationRestriction? blocked) {
     workspace.restriction = blocked;
@@ -347,6 +366,13 @@ Future<void> _withComposer(
         'readOnlyReason': 'fixture-read-only',
     });
     conversation?.call(workspace);
+    if (comments != null) {
+      return ArtifactCommentComposer(
+        store: comments,
+        version: 1,
+        place: const ArtifactCommentPlace(),
+      );
+    }
     return ComposerSlot(
       controller: workspace,
       thread: thread,
@@ -394,6 +420,7 @@ Future<void> _withComposer(
     await body(wire, client, recorder);
   } finally {
     await tester.pumpWidget(const SizedBox());
+    comments?.dispose();
     workspace.dispose();
     if (!wire.releasePermit.isCompleted) wire.releasePermit.complete();
     var disposed = false;
@@ -521,6 +548,55 @@ void main() {
       },
     );
   }, variant: android);
+
+  testWidgets(
+    'standalone Artifact waits for final words without borrowing the open chat',
+    (tester) async {
+      await _withComposer(
+        tester,
+        (wire, client, recorder) async {
+          wire.releasePermit.complete();
+          recorder.permission.complete(true);
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(tester, () => wire.controls.isNotEmpty);
+          expect(wire.permitChannels, [null]);
+          await tester.runAsync(() async {
+            wire.sockets.single.add(
+              '{"deck":"text","text":"temporary","stable_len":0}',
+            );
+          });
+          await _until(
+            tester,
+            () => find
+                .text('temporary', findRichText: true)
+                .evaluate()
+                .isNotEmpty,
+          );
+          expect(
+            tester
+                .widget<EditableText>(find.byType(EditableText))
+                .controller
+                .text,
+            isEmpty,
+          );
+          expect(client.sentComments, isEmpty);
+          await tester.runAsync(
+            () =>
+                tester.tap(find.byKey(const ValueKey('artifact-comment-send'))),
+          );
+          await _until(tester, () => client.sentComments.isNotEmpty);
+          expect(client.sentComments, [
+            [
+              {'type': 'text', 'text': 'fixture words'},
+            ],
+          ]);
+        },
+        comment: true,
+        size: const Size(390, 844),
+      );
+    },
+    variant: android,
+  );
 
   for (final consent in [false, true]) {
     testWidgets(
