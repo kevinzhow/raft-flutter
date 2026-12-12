@@ -250,6 +250,7 @@ class RaftMarkdownEditingController extends RaftComposerEditingController {
 
 final _orderedLinePrefix = RegExp(r'^\d+\. ');
 final _fenceLine = RegExp(r'^ {0,3}(`{3,}|~{3,})');
+final _nonFencePadding = RegExp(r'[^ \t]');
 final _headingLine = RegExp(r'^(#{1,6})([ \t]+|$)(.*)$');
 final _quoteLine = RegExp(r'^(\s*>+\s?)(.*)$');
 final _listLine = RegExp(r'^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)(.*)$');
@@ -407,11 +408,15 @@ List<InlineSpan> _markdownSpans(
   final lines = text.split('\n');
   for (final (i, line) in lines.indexed) {
     final nl = i == lines.length - 1 ? '' : '\n';
-    final markerRun = _fenceLine.firstMatch(line)?[1];
-    // A shorter or different run inside a fence is literal code.
+    final match = _fenceLine.firstMatch(line);
+    final markerRun = match?[1];
+    // Backtick info strings cannot contain backticks. Closing runs take
+    // only spaces or tabs after the matching marker, even in pasted text.
     if (markerRun != null &&
-        (fence == null ||
-            markerRun.startsWith(fence) && line.trim() == markerRun)) {
+        (fence == null
+            ? markerRun.startsWith('~') || !line.contains('`', match!.end)
+            : markerRun.startsWith(fence) &&
+                  !line.contains(_nonFencePadding, match!.end))) {
       fence = fence == null ? markerRun : null;
       spans.add(
         TextSpan(
@@ -424,12 +429,18 @@ List<InlineSpan> _markdownSpans(
     } else if (_headingLine.firstMatch(line) case final m?) {
       // Web liveMarkdownEditor.ts reveals an ATX prefix anywhere on its
       // line, including a selection ending at the newline.
-      final prefix = '${m[1]}${m[2]}';
       final hidden =
           revealAt != null &&
           (!revealAt.isValid ||
               revealAt.start > lineOffset + line.length ||
               revealAt.end < lineOffset);
+      // TextPainter needs a nonempty final space or tab for its end caret.
+      // On a blank last heading let that one character keep its metrics.
+      final keepSpace =
+          hidden && nl.isEmpty && m[3]!.isEmpty && m[2]!.isNotEmpty;
+      final prefixEnd = keepSpace
+          ? line.length - 1
+          : line.length - m[3]!.length;
       final heading = revealAt == null
           ? null
           : MessageContentRecipe(
@@ -444,7 +455,7 @@ List<InlineSpan> _markdownSpans(
       spans
         ..add(
           TextSpan(
-            text: prefix,
+            text: line.substring(0, prefixEnd),
             style: hidden
                 ? hiddenMark(style)
                 : style.copyWith(
@@ -454,7 +465,9 @@ List<InlineSpan> _markdownSpans(
                   ),
           ),
         )
-        ..addAll(inline(m[3]!, style, lineOffset + prefix.length));
+        ..addAll(
+          inline(line.substring(prefixEnd), style, lineOffset + prefixEnd),
+        );
     } else if (_quoteLine.firstMatch(line) case final m?) {
       spans
         ..add(marker(m[1]!))
