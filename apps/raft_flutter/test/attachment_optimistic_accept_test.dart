@@ -79,46 +79,74 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
+typedef _Harness = ({
+  _Client client,
+  Widget Function(String? messageId, {bool pending}) row,
+});
+
+_Harness _harness(WidgetTester tester) {
+  final client = _Client()..user = RaftRecord({'id': 'alice'});
+  client.selectServer('server');
+  final w = WorkspaceController(client)
+    ..server = RaftRecord({'id': 'server', 'role': 'owner'})
+    ..channel = RaftChannel({'id': 'channel', 'joined': true});
+  w.channels = [w.channel!];
+  w.messageDomain.ledger.switchServer('server');
+  w.messageDomain.ledger.ingest([
+    {'id': 'host', 'channelId': 'channel', 'seq': '1', 'content': 'x'},
+  ], expectedGeneration: w.messageDomain.ledger.generation);
+  w.messageDomain.visibleIds['channel'] = {'host'};
+  final files = _Files();
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox());
+    w.dispose();
+    await client.dispose();
+  });
+  // The upload record the optimistic row presents (no thumbnail yet).
+  const metadata = {
+    'id': 'image',
+    'filename': 'image.png',
+    'mimeType': 'image/png',
+    'sizeBytes': 120,
+  };
+  Widget row(String? messageId, {bool pending = false}) => MaterialApp(
+    theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+    home: Scaffold(
+      body: AttachmentView(
+        controller: w,
+        files: files,
+        messageId: messageId,
+        pending: pending,
+        metadata: metadata,
+      ),
+    ),
+  );
+  return (client: client, row: row);
+}
+
 void main() {
+  testWidgets('a sending image asks for no address and loads once accepted', (
+    tester,
+  ) async {
+    final (:client, :row) = _harness(tester);
+    await tester.pumpWidget(row(null, pending: true));
+    await settle(tester);
+    expect(client.signs, 0, reason: 'the server cannot sign it yet');
+    expect(find.byType(RaftTransferPlaceholder), findsOneWidget);
+    expect(find.byType(RaftAttachmentUnavailableThumbnail), findsNothing);
+
+    client.accepted = true;
+    await tester.pumpWidget(row('host'));
+    await settle(tester);
+    expect(client.signs, 1);
+    expect(find.byType(RaftAttachmentUnavailableThumbnail), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
   testWidgets(
     'a sent image whose optimistic load failed loads once its message is accepted',
     (tester) async {
-      final client = _Client()..user = RaftRecord({'id': 'alice'});
-      client.selectServer('server');
-      final w = WorkspaceController(client)
-        ..server = RaftRecord({'id': 'server', 'role': 'owner'})
-        ..channel = RaftChannel({'id': 'channel', 'joined': true});
-      w.channels = [w.channel!];
-      w.messageDomain.ledger.switchServer('server');
-      w.messageDomain.ledger.ingest([
-        {'id': 'host', 'channelId': 'channel', 'seq': '1', 'content': 'x'},
-      ], expectedGeneration: w.messageDomain.ledger.generation);
-      w.messageDomain.visibleIds['channel'] = {'host'};
-      final files = _Files();
-      addTearDown(() async {
-        await tester.pumpWidget(const SizedBox());
-        w.dispose();
-        await client.dispose();
-      });
-      // The upload record the optimistic row presents (no thumbnail yet).
-      const metadata = {
-        'id': 'image',
-        'filename': 'image.png',
-        'mimeType': 'image/png',
-        'sizeBytes': 120,
-      };
-      Widget row(String? messageId) => MaterialApp(
-        theme: raftTheme().copyWith(platform: TargetPlatform.linux),
-        home: Scaffold(
-          body: AttachmentView(
-            controller: w,
-            files: files,
-            messageId: messageId,
-            metadata: metadata,
-          ),
-        ),
-      );
-
+      final (:client, :row) = _harness(tester);
       await tester.pumpWidget(row(null));
       await settle(tester);
       expect(client.signs, greaterThan(0));

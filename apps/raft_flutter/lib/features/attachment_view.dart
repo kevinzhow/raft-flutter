@@ -72,6 +72,7 @@ class AttachmentView extends StatefulWidget {
     required this.metadata,
     this.files,
     this.messageId,
+    this.pending = false,
     this.exportMode = false,
     this.onExportReady,
     this.imageExtent,
@@ -85,6 +86,11 @@ class AttachmentView extends StatefulWidget {
   final Map<String, dynamic> metadata;
   final AttachmentFiles? files;
   final String? messageId;
+
+  /// The message is still being sent (an optimistic row). The server signs a
+  /// file only once a message carries it, so a pending image asks for no
+  /// address and waits behind the transfer placeholder.
+  final bool pending;
   final bool exportMode;
   final VoidCallback? onExportReady;
   final Size? imageExtent;
@@ -473,6 +479,7 @@ class _AttachmentViewState extends State<AttachmentView> {
         exportReady();
         return;
       }
+      if (awaitingSend) return;
       loadImage();
     } else {
       exportReady();
@@ -613,8 +620,10 @@ class _AttachmentViewState extends State<AttachmentView> {
     super.dispose();
   }
 
+  bool get awaitingSend => widget.pending && !widget.exportMode;
+
   Future<void> loadImage() async {
-    if (!authorized || loading) return;
+    if (!authorized || loading || awaitingSend) return;
     final revision = bindingRevision;
     bool current() => revision == bindingRevision && authorized;
     setState(() {
@@ -1095,7 +1104,7 @@ class _AttachmentViewState extends State<AttachmentView> {
               download.progress,
               fallbackTotal: (widget.metadata['sizeBytes'] as num?)?.toInt(),
             ),
-      previewPending: loading,
+      previewPending: loading || (awaitingSend && isImage),
       error: error,
       onRetry: loadImage,
       downloadFailed: downloadFailed,
