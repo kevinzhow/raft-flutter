@@ -845,6 +845,17 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   Widget build(BuildContext context) =>
       drawer ? panel(context) : sheet(context);
 
+  Widget? unfinishedUploads(RaftChannel c) =>
+      ChannelConversionSection.offersUploads(w, c)
+      ? ChannelConversionSection(
+          key: ValueKey('conversion-${w.server?.id}-${c.id}'),
+          controller: w,
+          channelId: c.id,
+          uploadsOnly: true,
+          onReturnToChannel: guardedClose,
+        )
+      : null;
+
   Widget sheet(BuildContext context) {
     final c = channel;
     final generation = w.client.generation, serverId = w.server?.id;
@@ -898,15 +909,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       loading: !flagsKnown,
       busy: busy,
       error: shownError.isEmpty ? null : shownError,
-      // ChannelConversionSection hides itself unless conversion applies.
-      lead: info
-          ? ChannelConversionSection(
-              key: ValueKey('conversion-${w.server?.id}-${c.id}'),
-              controller: w,
-              channelId: c.id,
-              uploadsOnly: true,
-            )
-          : null,
+      lead: dm ? null : unfinishedUploads(c),
       nameController: info && !widget.page ? name : null,
       descriptionController: info && !widget.page ? description : null,
       nameEnabled: !all && !archived,
@@ -2002,13 +2005,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                   children: [
                     if (c.type == 'joint')
                       ChannelJointSection(controller: w, channelId: c.id),
-                    if (info)
-                      ChannelConversionSection(
-                        key: ValueKey('conversion-${w.server?.id}-${c.id}'),
-                        controller: w,
-                        channelId: c.id,
-                        uploadsOnly: true,
-                      ),
+                    ?unfinishedUploads(c),
                     if (!widget.details && showManage && info)
                       const RaftOverflowGroupHeading(
                         key: ValueKey('channel-settings-manage-group'),

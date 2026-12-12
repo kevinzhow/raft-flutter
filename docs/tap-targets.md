@@ -196,6 +196,7 @@ same way (including "inert").
 | Chat main | Reaction chip | Toggles the reaction | same | OK (matrix) |
 | Chat main | Attachment chip | Preview dialog / lightbox | same | OK (matrix) |
 | Chat main | Plan / archived / joint-locked banner links | Billing page / channel settings | same | FIXED where the host passed nothing (task discussion: `() {}`); hidden now |
+| Channel settings | Return to Channel beside unfinished uploads | Dismisses Settings through the unsaved changes prompt when needed and reveals the existing conversation | `ChannelSettings.guardedClose` | `channel_settings_uploads_test` |
 | Channel members | Add member as a guest | Opens Connect your servers and its new server step | same | Back from the new server step returns to the connection choices. A completed connection closes the dialog. |
 | External invite dialog | Connect your servers in a public channel | Opens the connection dialog with the privacy consequence or permission notice | same | Back returns to the email draft and restores focus to the link. Successful connection closes both dialogs. |
 | External invite action card | Invite people, Connect servers or Decline | Opens the appropriate dialog or declines the card in place | same | Closing a dialog returns to the card. The card is marked handled after a successful invite or connection. |

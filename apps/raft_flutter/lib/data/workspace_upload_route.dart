@@ -90,7 +90,12 @@ Future<List<Map<String, dynamic>>> uploadDraft(
           // Removing the chip abandons the session (Web `removeFile`).
           directUploadOf(draft).discard = () async {
             await uploader.cancel(uploadId);
-            UploadSessionEvents.notify(uploadId, canceled: true);
+            UploadSessionEvents.notify(
+              client,
+              channelId,
+              uploadId,
+              canceled: true,
+            );
           };
         },
       )
@@ -101,7 +106,12 @@ Future<List<Map<String, dynamic>>> uploadDraft(
         directUploadOf(draft).uploadId = null;
         directUploadOf(draft).discard = null;
         if (finished != null) {
-          UploadSessionEvents.notify(finished, canceled: false);
+          UploadSessionEvents.notify(
+            client,
+            channelId,
+            finished,
+            canceled: false,
+          );
         }
         return files;
       });

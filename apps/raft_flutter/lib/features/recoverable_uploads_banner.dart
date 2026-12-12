@@ -84,27 +84,34 @@ class RecoverableUploads {
     }
   }
 
-  Future<void> cancel(RecoverableUpload upload) async {
+  Future<void> cancel(String channelId, RecoverableUpload upload) async {
     try {
       await uploader.cancel(upload.uploadId);
     } catch (_) {
       // Keep the row so a transient failure stays actionable.
       return;
     }
-    _changed(UploadSessionChange(upload.uploadId, canceled: true));
+    UploadSessionEvents.notify(
+      w.client,
+      channelId,
+      upload.uploadId,
+      canceled: true,
+    );
   }
 
   void _changed(UploadSessionChange change) {
+    if (change.client != w.client ||
+        !_generation.containsKey(change.channelId)) {
+      return;
+    }
     if (change.canceled) {
       _canceled.add(change.uploadId);
-      for (final entry in _rows.entries) {
-        entry.value.removeWhere((r) => r.uploadId == change.uploadId);
-      }
+      _rows[change.channelId]?.removeWhere(
+        (r) => r.uploadId == change.uploadId,
+      );
       w.notifyListeners();
     }
-    for (final channelId in _rows.keys.toList()) {
-      unawaited(refresh(channelId));
-    }
+    unawaited(refresh(change.channelId));
   }
 }
 
@@ -121,7 +128,7 @@ Widget? recoverableUploadsFor(
   };
   final channelId = thread ? w.threadChannelId : w.channel?.id;
   final uploads = (model ?? RecoverableUploads.of(w)).visible(channelId, owned);
-  if (uploads.isEmpty) return null;
+  if (channelId == null || uploads.isEmpty) return null;
   final target = model ?? RecoverableUploads.of(w);
   return RaftComposerRecoverableUploads(
     items: [
@@ -130,7 +137,7 @@ Widget? recoverableUploadsFor(
     ],
     onCancel: (item) {
       for (final u in uploads) {
-        if (u.uploadId == item.id) unawaited(target.cancel(u));
+        if (u.uploadId == item.id) unawaited(target.cancel(channelId, u));
       }
     },
   );

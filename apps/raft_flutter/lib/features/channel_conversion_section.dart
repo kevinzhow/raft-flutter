@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/attachment_direct_upload.dart';
 import '../data/channel_conversion_observations.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
@@ -19,10 +20,22 @@ class ChannelConversionSection extends StatefulWidget {
     required this.controller,
     required this.channelId,
     this.uploadsOnly = false,
+    this.onReturnToChannel,
   });
   final WorkspaceController controller;
   final String channelId;
   final bool uploadsOnly;
+  final Future<void> Function()? onReturnToChannel;
+
+  // EditChannelDialog lists the viewer's own sessions. The server checks
+  // access and posting rights independently of conversion management.
+  static bool offersUploads(WorkspaceController w, RaftChannel row) =>
+      row.joined &&
+      !row.archived &&
+      !w.sessionScope.revokedChannels.contains(row.id) &&
+      (row.type == 'joint' ||
+          channelConversionUnsettled(w.client, w.server?.id, row));
+
   @override
   State<ChannelConversionSection> createState() => _ConversionSectionState();
 }
@@ -34,6 +47,10 @@ class _ConversionSectionState
   RaftChannel? get currentChannel =>
       w.channels.where((c) => c.id == widget.channelId).firstOrNull ??
       (w.channel?.id == widget.channelId ? w.channel : null);
+  bool get eligible => widget.uploadsOnly
+      ? currentChannel != null &&
+            ChannelConversionSection.offersUploads(w, currentChannel!)
+      : manager;
   bool get manager =>
       w.can('federateChannels') &&
       currentChannel != null &&
@@ -42,7 +59,7 @@ class _ConversionSectionState
   String get authority =>
       '${super.authority}|$authorityRevision|$_channelScope';
   String get _channelScope =>
-      '${widget.channelId}|$manager|${w.can('federateChannels', resource: currentChannel)}|${currentChannel?.joined}|${currentChannel?.archived}';
+      '${widget.channelId}|$eligible|${w.can('federateChannels', resource: currentChannel)}|${currentChannel?.joined}|${currentChannel?.archived}';
 
   /// The mount-local [authorityRevision] retires requests and dialogs; the
   /// snapshot is bound to the stable channel scope only.
@@ -86,12 +103,32 @@ class _ConversionSectionState
   );
   Timer? poll, warningTimer;
   StreamSubscription<RaftEvent>? events;
+  StreamSubscription<UploadSessionChange>? uploadEvents;
   int revision = 0, authorityRevision = 0;
   BuildContext? modal;
   @override
   void initState() {
     super.initState();
     startManagement();
+    if (widget.uploadsOnly) {
+      uploadEvents = UploadSessionEvents.changes.listen((change) {
+        if (!mounted ||
+            change.client != w.client ||
+            change.channelId != widget.channelId ||
+            !eligible) {
+          return;
+        }
+        // Deletion can be visible in the composer before the next GET.
+        if (change.canceled) {
+          canceledUploads.add(change.uploadId);
+          setState(
+            () => uploads.removeWhere((u) => u['uploadId'] == change.uploadId),
+          );
+          saveSnapshot();
+        }
+        unawaited(reload());
+      });
+    }
     events = w.client.events.listen((event) {
       if (!{
         'channel:updated',
@@ -166,7 +203,7 @@ class _ConversionSectionState
     poll?.cancel();
   }
 
-  bool same(String source) => mounted && source == authority && manager;
+  bool same(String source) => mounted && source == authority && eligible;
 
   void showWarning() {
     if (warningDeadline != null) return;
@@ -200,7 +237,7 @@ class _ConversionSectionState
 
   @override
   Future<void> loadData(int request, int generation) async {
-    if (!manager) {
+    if (!eligible) {
       clearData();
       return;
     }
@@ -215,7 +252,7 @@ class _ConversionSectionState
           pending != null ||
           snapshot.status != 'idle' ||
           current.status != 'idle';
-      if (!observing && (!widget.uploadsOnly || row.type != 'joint')) return;
+      if (!observing && !widget.uploadsOnly) return;
 
       final observedJob =
           refreshChannel || snapshot.status == 'pending' || pending != null
@@ -237,9 +274,7 @@ class _ConversionSectionState
         return;
       }
       final fresh = ChannelConversionSnapshot.from(value);
-      final recovers =
-          widget.uploadsOnly && (row.type == 'joint' || fresh.status != 'idle');
-      final active = recovers
+      final active = widget.uploadsOnly
           ? managementRows(
               managementMap(
                 await w.client.get(
@@ -462,7 +497,7 @@ class _ConversionSectionState
 
   Future<void> cancelUpload(Map<String, dynamic> upload) async {
     final source = authority;
-    final saved = await confirm(
+    await confirm(
       'Cancel Upload',
       'Cancel ${upload['filename']} from this channel. The unfinished attachment will not be sent.',
       () async {
@@ -474,22 +509,17 @@ class _ConversionSectionState
           '/attachments/upload-sessions/${upload['uploadId']}',
         );
         if (!same(source)) return;
-        canceledUploads.add('${upload['uploadId']}');
-        uploads.removeWhere((u) => u['uploadId'] == upload['uploadId']);
+        UploadSessionEvents.notify(
+          w.client,
+          widget.channelId,
+          upload['uploadId'] as String,
+          canceled: true,
+        );
       },
       submit: 'Cancel Upload',
       cancel: 'Keep Uploading',
       destructive: true,
     );
-    if (saved && same(source)) {
-      setState(() {});
-      await reload();
-    }
-  }
-
-  Future<void> openChannel() async {
-    final row = currentChannel;
-    if (row != null && manager) await w.selectChannel(row);
   }
 
   VoidCallback guard(Future<void> Function() action) {
@@ -502,7 +532,7 @@ class _ConversionSectionState
   @override
   Widget build(BuildContext context) {
     final row = currentChannel;
-    if (!manager || row == null) return const SizedBox.shrink();
+    if (!eligible || row == null) return const SizedBox.shrink();
     if (widget.uploadsOnly) {
       if (uploads.isEmpty) return const SizedBox.shrink();
       return RaftPanel(
@@ -526,7 +556,8 @@ class _ConversionSectionState
                 ],
               ),
             if (error != null) RaftErrorBanner(error!, small: true),
-            action('Return to Channel', guard(openChannel)),
+            if (widget.onReturnToChannel case final close?)
+              action('Return to Channel', guard(close)),
           ],
         ),
       );
@@ -569,6 +600,7 @@ class _ConversionSectionState
     poll?.cancel();
     warningTimer?.cancel();
     events?.cancel();
+    uploadEvents?.cancel();
     super.dispose();
   }
 }
