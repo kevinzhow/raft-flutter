@@ -25968,6 +25968,30 @@
         "owner": "chat composer",
         "reason": "Paints the selected-color capture level decoration for the composer microphone action. The existing action owns focus and input."
       },
+      "packages/raft_ui/lib/src/composer_recipe.dart#class:_DictationHold": {
+        "role": "entry_composition",
+        "familyRefs": ["popover"],
+        "owner": "chat composer",
+        "reason": "Places the non-interactive dictation clock in the shared popover surface above the microphone."
+      },
+      "packages/raft_ui/lib/src/composer_recipe.dart#class:_DictationHoldState": {
+        "role": "entry_composition",
+        "familyRefs": ["popover"],
+        "owner": "chat composer",
+        "reason": "Places the non-interactive dictation clock in the shared popover surface above the microphone."
+      },
+      "packages/raft_ui/lib/src/composer_recipe.dart#method:_DictationHold.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["popover"],
+        "owner": "chat composer",
+        "reason": "Places the non-interactive dictation clock in the shared popover surface above the microphone."
+      },
+      "packages/raft_ui/lib/src/composer_recipe.dart#method:_DictationHoldState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["popover"],
+        "owner": "chat composer",
+        "reason": "Places the non-interactive dictation clock in the shared popover surface above the microphone."
+      },
       "packages/raft_ui/lib/src/composer_recipe.dart#class:_RaftComposerActionState": {
         "role": "unresolved",
         "familyRefs": [],

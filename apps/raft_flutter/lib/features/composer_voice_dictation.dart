@@ -71,7 +71,13 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   RaftDictationSession? _session;
   Future<bool>? _finalized;
   ({RaftDictationSnapshot event, RaftComposerDictationEdit edit})? _snapshot;
-  ({int pointer, Duration down, RaftDictationSession? previous})? _press;
+  ({
+    int pointer,
+    Duration down,
+    DateTime started,
+    RaftDictationSession? previous,
+  })?
+  _press;
   Timer? _holdTimer;
   RaftDictationMode? _mode;
   bool _discardOpening = false;
@@ -251,12 +257,13 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     _press = (
       pointer: event.pointer,
       down: event.timeStamp,
+      started: sourceTimeNow(),
       previous: previous,
     );
     if (previous != null) return;
     _holdTimer = Timer(
       _holdThreshold,
-      () => _settleMode(RaftDictationMode.hold),
+      () => setState(() => _settleMode(RaftDictationMode.hold)),
     );
     unawaited(_start(null));
   }
@@ -278,7 +285,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
         unawaited(_finish(session));
       } else {
         // Permission has not returned. A released hold cannot open the mic.
-        _discardOpening = true;
+        setState(() => _discardOpening = true);
       }
       return;
     }
@@ -647,13 +654,20 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       ));
     }
     final snapshot = _snapshot;
-    final recording = _session != null && !_discardOpening;
+    final recording = (_permission || _session != null) && !_discardOpening;
+    final started = _mode == RaftDictationMode.hold ? _press?.started : null;
     final notice = _dictationNotice.message;
     return widget.builder(context, (
       action: RaftComposerAction(
         key: const ValueKey('composer-dictation'),
         glyph: RaftGlyph.mic,
-        dictation: (active: recording && !_finishing, level: _audioLevel),
+        dictation: (
+          active: recording && !_finishing,
+          level: _audioLevel,
+          heldFor: started == null
+              ? null
+              : () => sourceTimeNow().difference(started),
+        ),
         tooltip: _quotaBlocked
             ? _quota!.tooltip
             : recording

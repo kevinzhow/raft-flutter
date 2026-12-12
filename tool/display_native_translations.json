@@ -326,5 +326,21 @@
     "ko": "기타",
     "ja": "その他",
     "zh-tw": "其他"
+  },
+  "Listening": {
+    "es": "Escuchando",
+    "pt-br": "Ouvindo",
+    "ru": "Слушаю",
+    "ko": "듣는 중",
+    "ja": "聞き取り中",
+    "zh-tw": "聽寫中"
+  },
+  "Release to stop": {
+    "es": "Suelta para detener",
+    "pt-br": "Solte para parar",
+    "ru": "Отпустите для остановки",
+    "ko": "손을 떼면 종료",
+    "ja": "離して停止",
+    "zh-tw": "放開以結束"
   }
 }

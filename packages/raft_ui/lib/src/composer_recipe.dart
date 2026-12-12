@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'token_geometry.dart';
+import 'anchored_popup.dart';
+import 'popover_surface.dart';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -315,7 +320,13 @@ class RaftComposerAction extends StatefulWidget {
 
   /// Keeps the microphone action mounted while its recording face changes.
   /// The level is a smoothed, normalized signal in 0–1.
-  final ({bool active, ValueListenable<double> level})? dictation;
+  /// `heldFor` measures from pointer down, including time waiting for permission.
+  final ({
+    bool active,
+    ValueListenable<double> level,
+    Duration Function()? heldFor,
+  })?
+  dictation;
 
   /// Spinner glyph on an otherwise plain (disabled) action, Web `Send` while
   /// files are checked or uploaded.
@@ -344,6 +355,7 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
     final pointer = widget.pointerActivation;
     final dictation = widget.dictation;
     final dictating = dictation?.active == true;
+    final heldFor = dictating ? dictation?.heldFor : null;
     final button = RaftTapSlopAnchor(
       minSize: touch ? const Size.square(RaftMetrics.touchTarget) : Size.zero,
       child: RaftControl(
@@ -370,7 +382,9 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
             : _ComposerAttachRecipe(t, dictating: dictating),
         busy: widget.busy,
         semanticLabel: raftText(context, widget.tooltip),
-        tooltip: raftText(context, widget.tooltip),
+        // An empty message disables the tooltip without detaching the
+        // pressed control and letting its parent handle the release.
+        tooltip: heldFor == null ? raftText(context, widget.tooltip) : '',
         onPressed: widget.onPressed,
         activateOnPointerTap: pointer == null,
         child: widget.busy || widget.spinner
@@ -421,9 +435,147 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
                       ),
                     ),
                   ),
+                if (dictating)
+                  Positioned.fill(
+                    child: Semantics(
+                      container: true,
+                      liveRegion: true,
+                      label: raftText(
+                        context,
+                        heldFor == null ? 'Listening' : 'Release to stop',
+                      ),
+                      child: heldFor == null
+                          ? const SizedBox.expand()
+                          : _DictationHold(heldFor),
+                    ),
+                  ),
+                // Keep the unkeyed action last across every phase so that
+                // the original gesture recognizer consumes the release.
                 button,
               ],
             ),
+    );
+  }
+}
+
+// The press owns this portal. Tick at visible second boundaries only while
+// held, leaving the mic, its pointer path and the live region untouched.
+class _DictationHold extends StatefulWidget {
+  const _DictationHold(this.elapsed);
+  final Duration Function() elapsed;
+
+  @override
+  State<_DictationHold> createState() => _DictationHoldState();
+}
+
+class _DictationHoldState extends State<_DictationHold> {
+  final _portal = OverlayPortalController()..show();
+  final _anchor = GlobalKey();
+  late Timer _tick;
+  late int _seconds;
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  void _sync() {
+    final elapsed = widget.elapsed();
+    _seconds = math.max(0, elapsed.inSeconds);
+    final next = Duration(seconds: _seconds + 1);
+    _tick = Timer(
+      next - (elapsed.isNegative ? Duration.zero : elapsed),
+      () => setState(_sync),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tick.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final caption = t.scale(
+      RaftTypeScale.caption,
+      color: t.ui.foreground,
+      weight: FontWeight.w600,
+    );
+    final clock =
+        '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}';
+    final body = RaftPopoverSurface(
+      key: const ValueKey('composer-voice-dictation-hold-popover'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            SizedBox.square(
+              dimension: 8,
+              child: ClipOval(child: ColoredBox(color: t.ui.danger)),
+            ),
+            Flexible(
+              child: Text(raftText(context, 'Release to stop'), style: caption),
+            ),
+            Text(
+              clock,
+              softWrap: false,
+              style: caption.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final seam = BorderSide(color: t.colors['line-seam']!);
+    return OverlayPortal.overlayChildLayoutBuilder(
+      controller: _portal,
+      child: SizedBox.expand(key: _anchor),
+      overlayChildBuilder: (context, info) {
+        final mic = MatrixUtils.transformRect(
+          info.childPaintTransform,
+          Offset.zero & info.childSize,
+        );
+        return IgnorePointer(
+          child: ExcludeSemantics(
+            child: RaftAnchoredPopup(
+              anchorKey: _anchor,
+              anchorRect: mic,
+              above: true,
+              alignRight: true,
+              gap: 10,
+              scrollChild: false,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  body,
+                  Positioned(
+                    right: mic.width / 2 - 4,
+                    bottom: -4,
+                    child: Transform.rotate(
+                      angle: math.pi / 4,
+                      child: SizedBox.square(
+                        dimension: 8,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: t.popover,
+                            border: Border(right: seam, bottom: seam),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
