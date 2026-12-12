@@ -453,17 +453,17 @@ const dialogSurfaces = <CloseSurface>[
   CloseSurface(
     'unsaved-changes-prompt',
     kind: SurfaceKind.dialog,
-    webOutside: WebOutside.stays,
-    web: 'ChannelOverflowMenu.tsx:641 Modal layer=1: Esc closes (ignored while saving), no X, no backdrop close',
-    phone: {_esc, _sys},
-    fold: {_esc, _sys},
-    desktop: {_esc, _sys},
+    webOutside: WebOutside.closes,
+    web: 'ChannelOverflowMenu.tsx:467–490 X, Esc and backdrop return to editing unless saving',
+    phone: {_x, _esc, _scrim, _sys},
+    fold: {_x, _esc, _scrim, _sys},
+    desktop: {_x, _esc, _scrim, _sys},
     files: [
       'lib/features/channel_settings.dart',
       '../../packages/raft_ui/lib/src/channel_overflow_sheet.dart',
     ],
     status: 'fixed',
-    fix: 'PopScope blocks Esc / Back while Save and close runs',
+    fix: 'X, Esc, Back and the scrim preserve the draft and stay disabled while saving',
   ),
   CloseSurface(
     'announcement-modal',

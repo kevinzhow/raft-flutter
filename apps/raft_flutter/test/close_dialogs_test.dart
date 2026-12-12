@@ -231,6 +231,7 @@ Future<SurfaceProbe> unsavedPrompt(WidgetTester t, Size size) async {
   const prompt = ValueKey('channel-overflow-unsaved-prompt');
   return SurfaceProbe(
     isOpen: () => find.byKey(prompt).evaluate().isNotEmpty,
+    x: find.descendant(of: find.byKey(prompt), matching: anyX),
     scrim: _corner,
   );
 }
