@@ -373,7 +373,7 @@ ReceivedQuoteAuthority? receivedQuoteAuthority(WorkspaceMessages m, String id) {
       (thread == null
           ? channel.id != id || !supportsReceivedQuoteTail(channel)
           : thread.taskId != null ||
-                channel.type != 'channel' ||
+                !const {'channel', 'private'}.contains(channel.type) ||
                 !channel.joined)) {
     return null;
   }
