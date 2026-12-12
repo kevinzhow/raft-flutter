@@ -7,18 +7,18 @@ Pixel parity, field parity (`docs/field-parity.md`) and the page inventory (`doc
 
 ## Summary
 
-Total capabilities: 909 (443 endpoint/network keys, 466 client-side).
+Total capabilities: 910 (443 endpoint/network keys, 467 client-side).
 
 | Status | Count |
 | --- | ---: |
 | ✅ covered | 721 |
-| ⚠️ partial | 52 |
+| ⚠️ partial | 53 |
 | ❌ missing | 1 |
 | ➖ na | 135 |
 
 | Area | ✅ | ⚠️ | ❌ | ➖ |
 | --- | ---: | ---: | ---: | ---: |
-| Messages | 89 | 5 | 0 | 2 |
+| Messages | 89 | 6 | 0 | 2 |
 | Threads | 16 | 0 | 0 | 2 |
 | Channels | 32 | 6 | 0 | 1 |
 | DMs | 6 | 0 | 0 | 0 |
