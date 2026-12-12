@@ -71,6 +71,80 @@ Future<void> _close(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('heading prefix follows the focused line and preserves source', (
+    tester,
+  ) async {
+    const draft = '## Project notes\nNext step\n#channel';
+    try {
+      await _expand(
+        tester,
+        platform: TargetPlatform.linux,
+        size: const Size(1200, 844),
+        draft: draft,
+      );
+      final editor = _editor(tester);
+      final controller = editor.widget.controller;
+      Future<void> select(int start, int end) async {
+        final selection = TextSelection(baseOffset: start, extentOffset: end);
+        controller.selection = selection;
+        await tester.pumpAndSettle();
+        expect(controller.selection, selection);
+        expect(editor.renderEditable.text!.toPlainText(), draft);
+      }
+
+      await select(draft.length, draft.length);
+      expect(_advance(editor, 0, 3), lessThan(0.25));
+      final spans = _spans(editor.renderEditable.text!);
+      final heading = spans.singleWhere((s) => s.text == 'Project notes');
+      final body = spans.singleWhere((s) => s.text == 'Next step');
+      expect(
+        heading.style!.fontSize,
+        closeTo(body.style!.fontSize! * 1.143, .01),
+      );
+      await select(6, 6);
+      expect(_advance(editor, 0, 3), greaterThan(2));
+      final prefix = _spans(editor.renderEditable.text!)
+          .singleWhere((s) => s.text == '## ');
+      expect(prefix.style?.color?.a, .5);
+      await select(draft.length, draft.indexOf('\n'));
+      expect(_advance(editor, 0, 3), greaterThan(2));
+      editor.widget.focusNode.unfocus();
+      await tester.pumpAndSettle();
+      expect(_advance(editor, 0, 3), lessThan(0.25));
+      expect(controller.text, draft);
+    } finally {
+      await _close(tester);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('heading marks stay literal inside a longer code fence', (
+    tester,
+  ) async {
+    const draft = '~~~~\n~~~\n## literal\n~~~~\n## Heading\n#channel';
+    try {
+      await _expand(
+        tester,
+        platform: TargetPlatform.linux,
+        size: const Size(680, 700),
+        draft: draft,
+      );
+      final editor = _editor(tester);
+      editor.widget.controller.selection = TextSelection.collapsed(
+        offset: draft.length,
+      );
+      await tester.pumpAndSettle();
+      final channel = draft.indexOf('#channel');
+      expect(_advance(editor, channel, channel + 1), greaterThan(2));
+      final literal = draft.indexOf('## literal');
+      final heading = draft.indexOf('## Heading');
+      expect(_advance(editor, literal, literal + 3), greaterThan(2));
+      expect(_advance(editor, heading, heading + 3), lessThan(.25));
+      expect(editor.renderEditable.text!.toPlainText(), draft);
+    } finally {
+      await _close(tester);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets(
     'expanded pointer editor reveals simple strong delimiters around its selection',
     (tester) async {

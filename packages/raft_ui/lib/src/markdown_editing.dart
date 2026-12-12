@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import 'composer_composing_text.dart' show RaftComposerEditingController;
 import 'interaction.dart' show RaftInteraction;
 import 'markdown_cjk_emphasis.dart' show raftCjkFriendlyFlanking;
-import 'message_content_tokens.dart' show MessageContentSemantic;
+import 'message_content_tokens.dart'
+    show MessageContentRecipe, MessageContentSemantic;
 import 'theme.dart';
 
 // Markdown editing operations (pure functions over a TextEditingValue).
@@ -194,7 +195,7 @@ class RaftMarkdownEditingController extends RaftComposerEditingController {
     this.styleAllowed,
   });
 
-  /// Shows simple strong delimiters only around the active pointer selection.
+  /// Reveals strong delimiters at the selection and heading marks on its lines.
   /// The expanded plain draft opts in; quote fields keep dimmed markers.
   final bool caretSensitiveStrong;
 
@@ -230,8 +231,7 @@ class RaftMarkdownEditingController extends RaftComposerEditingController {
     }
     // EditableText supplies withComposing only while focused and writable.
     // An invalid selection collapses the markers without removing source text.
-    final revealStrongAt =
-        caretSensitiveStrong && RaftInteraction.of(context).pointer
+    final revealAt = caretSensitiveStrong && RaftInteraction.of(context).pointer
         ? (withComposing
               ? selection
               : const TextSelection.collapsed(offset: -1))
@@ -242,15 +242,15 @@ class RaftMarkdownEditingController extends RaftComposerEditingController {
         text,
         style,
         RaftTokens.of(context),
-        revealStrongAt: revealStrongAt,
+        revealAt: revealAt,
       ),
     );
   }
 }
 
 final _orderedLinePrefix = RegExp(r'^\d+\. ');
-final _fenceLine = RegExp(r'^\s*(```|~~~)');
-final _headingLine = RegExp(r'^(#{1,6})(\s+)(.*)$');
+final _fenceLine = RegExp(r'^ {0,3}(`{3,}|~{3,})');
+final _headingLine = RegExp(r'^(#{1,6})([ \t]+|$)(.*)$');
 final _quoteLine = RegExp(r'^(\s*>+\s?)(.*)$');
 final _listLine = RegExp(r'^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)(.*)$');
 final _complexStrongContent = RegExp(r'[_~\x60\[\]\\<>]');
@@ -270,7 +270,7 @@ List<InlineSpan> _markdownSpans(
   String text,
   TextStyle base,
   RaftTokens t, {
-  required TextSelection? revealStrongAt,
+  required TextSelection? revealAt,
 }) {
   final dim = t.colors['foreground-placeholder']!;
   final link = MessageContentSemantic(t).link;
@@ -283,6 +283,14 @@ List<InlineSpan> _markdownSpans(
   TextSpan marker(String s, [TextStyle? over]) => TextSpan(
     text: s,
     style: (over ?? base).copyWith(color: dim),
+  );
+
+  TextStyle hiddenMark(TextStyle style) => style.copyWith(
+    color: dim.withAlpha(0),
+    // ds-allow: Collapse the Flutter glyphs while retaining source offsets.
+    fontSize: 0,
+    letterSpacing: 0,
+    wordSpacing: 0,
   );
 
   List<InlineSpan> inline(String s, TextStyle style, int sourceOffset) {
@@ -301,7 +309,7 @@ List<InlineSpan> _markdownSpans(
           ..add(marker('`', style));
       } else if (m[2] != null) {
         final content = g.substring(2, g.length - 2);
-        final selection = revealStrongAt;
+        final selection = revealAt;
         if (selection != null) {
           final (opens, _) = raftCjkFriendlyFlanking(
             s,
@@ -332,15 +340,7 @@ List<InlineSpan> _markdownSpans(
             (m.end == s.length || s[m.end] != '*');
         final delimiter = TextSpan(
           text: '**',
-          style: hidden
-              ? style.copyWith(
-                  color: dim.withAlpha(0),
-                  // ds-allow: Collapse the Flutter glyphs while retaining source offsets.
-                  fontSize: 0,
-                  letterSpacing: 0,
-                  wordSpacing: 0,
-                )
-              : style.copyWith(color: dim),
+          style: hidden ? hiddenMark(style) : style.copyWith(color: dim),
         );
         out
           ..add(delimiter)
@@ -402,28 +402,59 @@ List<InlineSpan> _markdownSpans(
   }
 
   final spans = <InlineSpan>[];
-  var fenced = false;
+  String? fence;
   var lineOffset = 0;
   final lines = text.split('\n');
   for (final (i, line) in lines.indexed) {
     final nl = i == lines.length - 1 ? '' : '\n';
-    if (_fenceLine.hasMatch(line)) {
-      fenced = !fenced;
+    final markerRun = _fenceLine.firstMatch(line)?[1];
+    // A shorter or different run inside a fence is literal code.
+    if (markerRun != null &&
+        (fence == null ||
+            markerRun.startsWith(fence) && line.trim() == markerRun)) {
+      fence = fence == null ? markerRun : null;
       spans.add(
         TextSpan(
           text: line,
           style: mono.copyWith(color: dim),
         ),
       );
-    } else if (fenced) {
+    } else if (fence != null) {
       spans.add(TextSpan(text: line, style: mono));
     } else if (_headingLine.firstMatch(line) case final m?) {
-      final style = base.copyWith(fontWeight: FontWeight.w700);
+      // Web liveMarkdownEditor.ts reveals an ATX prefix anywhere on its
+      // line, including a selection ending at the newline.
+      final prefix = '${m[1]}${m[2]}';
+      final hidden =
+          revealAt != null &&
+          (!revealAt.isValid ||
+              revealAt.start > lineOffset + line.length ||
+              revealAt.end < lineOffset);
+      final heading = revealAt == null
+          ? null
+          : MessageContentRecipe(
+              t,
+              fontSize: base.fontSize,
+            ).heading(m[1]!.length);
+      final style = base.copyWith(
+        fontWeight: FontWeight.w700,
+        fontSize: heading?.fontSize,
+        height: heading?.height,
+      );
       spans
-        ..add(marker('${m[1]}${m[2]}', style))
-        ..addAll(
-          inline(m[3]!, style, lineOffset + m[1]!.length + m[2]!.length),
-        );
+        ..add(
+          TextSpan(
+            text: prefix,
+            style: hidden
+                ? hiddenMark(style)
+                : style.copyWith(
+                    color: revealAt == null
+                        ? dim
+                        : (base.color ?? t.strong).withValues(alpha: .5),
+                  ),
+          ),
+        )
+        ..addAll(inline(m[3]!, style, lineOffset + prefix.length));
     } else if (_quoteLine.firstMatch(line) case final m?) {
       spans
         ..add(marker(m[1]!))
