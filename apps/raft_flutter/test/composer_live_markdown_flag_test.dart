@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
+import 'package:raft_flutter/features/composer_live_markdown_flag.dart';
+import 'package:raft_flutter/features/server_rollout_flags.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'flutter_test_config.dart' show leakDebt;
@@ -198,6 +200,150 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
+
+  testWidgets(
+    'restored offline chat evaluates Markdown only after session recovery',
+    (tester) async {
+      final events = StreamController<RaftEvent>.broadcast();
+      addTearDown(events.close);
+      final (workspace, api) = await pageFixture(
+        tester,
+        section: 'chat',
+        live: events,
+      );
+      workspace.client.restoredOffline = true;
+      final requests = <Object?>[];
+      api.routes['POST /feature-flags/evaluate'] = (options) {
+        final data = options.data as Map;
+        if (!(data['keys'] as List).contains(_key)) {
+          return {'evaluations': []};
+        }
+        requests.add(data['serverId']);
+        return _answer(true);
+      };
+
+      try {
+        await mountPage(
+          tester,
+          workspace,
+          false,
+          platform: TargetPlatform.linux,
+        );
+        final flag = ComposerLiveMarkdownFlag.of(workspace);
+        expect(requests, isEmpty);
+        expect(flag.value, isFalse);
+
+        await tester.runAsync(() async {
+          workspace.client.restoredOffline = false;
+          events.add(const RaftEvent('session:recovered', null));
+          await Future<void>.delayed(Duration.zero);
+        });
+        // The session event enters in pageFixture's real async zone, while
+        // Flutter feeds the mounted listeners in the fake async zone.
+        for (var frame = 0; frame < 8 && !flag.value; frame++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+        expect(requests, ['s1']);
+        expect(flag.value, isTrue);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets(
+    'cold chat ignores a remembered Markdown allow before and after HTTP 500',
+    (tester) async {
+      final (workspace, api) = await pageFixture(tester, section: 'chat');
+      expect(await tester.runAsync(DevicePreferences.load), isNotNull);
+      final scope = serverRolloutMemoryScope(workspace);
+      FeatureFlagMemory.write(scope, {_key: true});
+      expect(FeatureFlagMemory.read(scope, _key), isTrue);
+      final pending = Completer<Object>();
+      api.routes['POST /feature-flags/evaluate'] = (options) {
+        final data = options.data as Map;
+        if (!(data['keys'] as List).contains(_key)) {
+          return {'evaluations': []};
+        }
+        return pending.future;
+      };
+
+      try {
+        await mountPage(
+          tester,
+          workspace,
+          false,
+          platform: TargetPlatform.linux,
+        );
+        await _open(tester);
+        final flag = ComposerLiveMarkdownFlag.of(workspace);
+        final before = _strongMarkers(_editor(tester));
+        pending.complete((500, {'error': 'unavailable'}));
+        await tester.pumpAndSettle();
+        expect(
+          [before, _strongMarkers(_editor(tester))],
+          [<double?>[], <double?>[]],
+        );
+        expect(flag.value, isFalse);
+
+        api.routes['POST /feature-flags/evaluate'] = (_) => _answer(false);
+        flag.reevaluate();
+        await tester.pumpAndSettle();
+        expect(flag.value, isFalse);
+        expect(FeatureFlagMemory.read(scope, _key), isTrue);
+      } finally {
+        if (!pending.isCompleted) pending.complete(_answer(false));
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets('revoking chat access clears Markdown and ignores a late allow', (
+    tester,
+  ) async {
+    final pending = Completer<Map<String, Object>>();
+    final (workspace, api) = await pageFixture(tester, section: 'chat');
+    var requests = 0;
+    api.routes['POST /feature-flags/evaluate'] = (options) {
+      final data = options.data as Map;
+      if (!(data['keys'] as List).contains(_key)) {
+        return {'evaluations': []};
+      }
+      requests++;
+      return requests == 1 ? _answer(true) : pending.future;
+    };
+
+    try {
+      await mountPage(tester, workspace, false, platform: TargetPlatform.linux);
+      final flag = ComposerLiveMarkdownFlag.of(workspace);
+      expect(flag.value, isTrue);
+      flag.reevaluate();
+      await tester.pumpAndSettle();
+      expect(requests, 2);
+
+      workspace.server = RaftRecord({...workspace.server!.json, 'role': null});
+      workspace.notifyListeners();
+      flag.reevaluate();
+      await tester.pumpAndSettle();
+      expect(flag.value, isFalse);
+      expect(requests, 2);
+
+      pending.complete(_answer(true));
+      await tester.pumpAndSettle();
+      expect(flag.value, isFalse);
+    } finally {
+      if (!pending.isCompleted) pending.complete(_answer(false));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(
     'a wide touch composer keeps raw Markdown even with the flag on',

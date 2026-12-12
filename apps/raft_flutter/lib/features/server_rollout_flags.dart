@@ -52,20 +52,24 @@ List<Object?> serverRolloutMemoryScope(WorkspaceController w) => [
   w.server?.string('role'),
 ];
 
-typedef _RolloutAuthority = (String, int, String?, String?, String?);
+typedef _RolloutAuthority = (String, int, String?, String?, String?, bool);
 
 /// A presentation's evaluation owner. Each surface retains its own flag keys,
-/// listener and lifecycle, while the session fence and device memory are shared.
+/// listener and lifecycle. Device memory is optional for flags that resolve
+/// afresh in each session.
 abstract class ServerRolloutFlags extends ChangeNotifier {
   ServerRolloutFlags(
     this.w, {
     bool evaluateImmediately = true,
     this._includeRoleInAuthority = true,
     this._rememberMissingAsFalse = false,
+    this._rememberOnDevice = true,
   }) : _evaluating = evaluateImmediately;
 
   final WorkspaceController w;
-  final bool _includeRoleInAuthority, _rememberMissingAsFalse;
+  final bool _includeRoleInAuthority,
+      _rememberMissingAsFalse,
+      _rememberOnDevice;
   bool _evaluating, _ended = false;
   StreamSubscription<RaftEvent>? _events;
   _RolloutAuthority? _scope;
@@ -89,9 +93,13 @@ abstract class ServerRolloutFlags extends ChangeNotifier {
   void watchWorkspace() {
     w.addListener(changed);
     _events = w.client.events.listen((event) {
-      if (_evaluating &&
-          (event.name == 'server:updated' || event.name == 'connected')) {
-        changed(reevaluate: true);
+      if (!_evaluating) return;
+      switch (event.name) {
+        case 'server:updated' || 'connected':
+          changed(reevaluate: true);
+        case 'session:degraded' || 'session:recovered':
+          // Borrowed workspaces only project read events to their listeners.
+          changed();
       }
     });
     w.services.disposeWithSession(dispose);
@@ -112,10 +120,13 @@ abstract class ServerRolloutFlags extends ChangeNotifier {
     w.client.user?.id,
     w.server?.id,
     _includeRoleInAuthority ? w.server?.string('role') : null,
+    canEvaluateRollouts,
   );
 
   Map<String, bool> _remembered() {
-    if (w.server == null || w.client.user == null) return const {};
+    if (!_rememberOnDevice || w.server == null || w.client.user == null) {
+      return const {};
+    }
     final scope = serverRolloutMemoryScope(w);
     return {
       for (final key in rolloutKeys)
@@ -158,7 +169,9 @@ abstract class ServerRolloutFlags extends ChangeNotifier {
   void reevaluate() => changed(reevaluate: true);
 
   void _accept(Map<String, bool> accepted) {
-    FeatureFlagMemory.write(serverRolloutMemoryScope(w), accepted);
+    if (_rememberOnDevice) {
+      FeatureFlagMemory.write(serverRolloutMemoryScope(w), accepted);
+    }
     final changed = _replace({..._enabled, ...accepted});
     onAccepted(accepted, changed: changed);
   }
