@@ -18,6 +18,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../../../packages/raft_client/test/support/dictation_loopback_tls.dart';
 
+const _held = ValueKey('composer-voice-dictation-hold-popover');
 const _mic = ValueKey('composer-dictation');
 const _bridge = MethodChannel('app.raft/dictation-capture');
 const _channel = 'ca637c27-17b7-4363-8b55-5129588e474c';
@@ -2107,12 +2108,15 @@ void main() {
                 'upgrades: ${wire.sockets.length}, capture: ${recorder.calls}',
           );
         }
+        // runAsync starts the gesture on the real timer used by the socket.
+        await _until(tester, () => find.byKey(_held).evaluate().isNotEmpty);
         expect(recorder.calls, isNot(contains('flush')));
 
         await tester.runAsync(
           () => gesture.up(timeStamp: const Duration(milliseconds: 350)),
         );
         await tester.pump();
+        expect(find.byKey(_held), findsNothing);
         expect(editor.focusNode.hasFocus, isFalse);
         expect(recorder.calls.where((call) => call == 'flush'), hasLength(1));
         if (preReady) {
@@ -2150,6 +2154,9 @@ void main() {
               'upgrades: ${wire.sockets.length}, capture: ${recorder.calls}',
         );
         expect(wire.controls.single['mode'], 'tap');
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byKey(_held), findsNothing);
+        expect(find.bySemanticsLabel('Listening'), findsOneWidget);
         expect(recorder.calls, isNot(contains('flush')));
         final node = tester.getSemantics(
           find.bySemanticsLabel('Stop voice dictation'),
@@ -2188,12 +2195,38 @@ void main() {
   testWidgets(
     'cancelled held press cannot open capture after permission',
     (tester) => _withComposer(tester, (wire, _, recorder) async {
+      final oldClock = sourceTimeNow;
+      addTearDown(() => sourceTimeNow = oldClock);
+      sourceTimeNow = tester.binding.clock.now;
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(_mic)),
       );
-      await tester.pump(const Duration(milliseconds: 350));
+      final initial = tester.getRect(find.byKey(_mic));
+      await tester.pump(const Duration(milliseconds: 349));
+      expect(find.byKey(_held), findsNothing);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.byKey(_held), findsOneWidget);
+      expect(find.text('0:00'), findsOneWidget);
+      expect(tester.getRect(find.byKey(_mic)), initial);
+      final announcement = find.bySemanticsLabel('Release to stop');
+      expect(
+        tester
+            .getSemantics(announcement)
+            .getSemanticsData()
+            .flagsCollection
+            .isLiveRegion,
+        isTrue,
+      );
+      await tester.pump(const Duration(milliseconds: 650));
+      expect(find.text('0:01'), findsOneWidget);
+      expect(find.bySemanticsLabel('0:01'), findsNothing);
+      expect(announcement, findsOneWidget);
       expect(recorder.calls, ['available', 'requestPermission']);
       await gesture.cancel();
+      await tester.pump();
+      expect(find.byKey(_held), findsNothing);
+      expect(announcement, findsNothing);
+      expect(find.bySemanticsLabel('Listening'), findsNothing);
       recorder.permission.complete(true);
       await tester.pumpAndSettle();
       expect(recorder.calls, ['available', 'requestPermission']);
