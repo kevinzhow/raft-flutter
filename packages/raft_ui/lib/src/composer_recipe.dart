@@ -458,6 +458,13 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
   }
 }
 
+// ComposerVoiceDictationControls applies rounded-chip over PopoverContent.
+class _DictationHoldRecipe extends RaftPopoverSurfaceRecipe {
+  const _DictationHoldRecipe(super.tokens);
+  @override
+  double get radius => tokens.size('radius.chip', fallback: 6);
+}
+
 // The press owns this portal. Tick at visible second boundaries only while
 // held, leaving the mic, its pointer path and the live region untouched.
 class _DictationHold extends StatefulWidget {
@@ -508,6 +515,7 @@ class _DictationHoldState extends State<_DictationHold> {
         '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}';
     final body = RaftPopoverSurface(
       key: const ValueKey('composer-voice-dictation-hold-popover'),
+      recipe: _DictationHoldRecipe(t),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Row(
@@ -533,6 +541,18 @@ class _DictationHoldState extends State<_DictationHold> {
       ),
     );
     final seam = BorderSide(color: t.colors['line-seam']!);
+    final arrow = Transform.rotate(
+      angle: math.pi / 4,
+      child: SizedBox.square(
+        dimension: 8,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: t.popover,
+            border: Border(right: seam, bottom: seam),
+          ),
+        ),
+      ),
+    );
     return OverlayPortal.overlayChildLayoutBuilder(
       controller: _portal,
       child: SizedBox.expand(key: _anchor),
@@ -541,9 +561,13 @@ class _DictationHoldState extends State<_DictationHold> {
           info.childPaintTransform,
           Offset.zero & info.childSize,
         );
+        const gutter = 5.0;
+        final minLeft =
+            MediaQuery.paddingOf(Overlay.of(context).context).left + gutter;
         return IgnorePointer(
           child: ExcludeSemantics(
             child: RaftAnchoredPopup(
+              collisionPadding: gutter,
               anchorKey: _anchor,
               anchorRect: mic,
               above: true,
@@ -555,19 +579,20 @@ class _DictationHoldState extends State<_DictationHold> {
                 children: [
                   body,
                   Positioned(
+                    left: 0,
                     right: mic.width / 2 - 4,
                     bottom: -4,
-                    child: Transform.rotate(
-                      angle: math.pi / 4,
-                      child: SizedBox.square(
-                        dimension: 8,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: t.popover,
-                            border: Border(right: seam, bottom: seam),
+                    child: Row(
+                      children: [
+                        // Let the arrow slide left if the body was pushed
+                        // right by RaftAnchoredPopup's collision gutter.
+                        Flexible(
+                          child: SizedBox(
+                            width: math.max(0, mic.center.dx - minLeft - 4),
                           ),
                         ),
-                      ),
+                        arrow,
+                      ],
                     ),
                   ),
                 ],
