@@ -2497,8 +2497,8 @@ class RaftComposer extends StatefulWidget {
   /// resolves; a host that resolves @, # and task references passes its own.
   final Widget Function(BuildContext context, String content)? previewBuilder;
 
-  /// An app rollout for live styling in the expanded, single-field pointer
-  /// composer. A standalone composer without a rollout keeps its own styling.
+  /// Enables live styling in the expanded single-field pointer composer.
+  /// A missing or disabled rollout leaves the draft as plain text.
   final ValueListenable<bool>? liveMarkdownFlag;
 
   @override
@@ -2536,6 +2536,7 @@ class _RaftComposerState extends State<RaftComposer> {
   Future<void>? expansion;
   Route<void>? expandedRoute;
   bool get expanded => expansion != null;
+  bool get supportsExpansion => widget.variant == RaftComposerVariant.normal;
   void rebuild() => setState(() {});
   FocusNode get activeFocus => expanded ? expandedFocus : focus;
   final suggestionScroll = ScrollController();
@@ -2981,13 +2982,10 @@ class _RaftComposerState extends State<RaftComposer> {
     plainController = RaftMarkdownEditingController(
       text: raftProgrammaticEditingText(widget.initialDraft),
       caretSensitiveStrong: true,
-      styleAllowed: (context) {
-        final flag = widget.liveMarkdownFlag;
-        return flag == null ||
-            flag.value &&
-                widget.variant == RaftComposerVariant.normal &&
-                RaftInteraction.of(context).pointer;
-      },
+      styleAllowed: (context) =>
+          supportsExpansion &&
+          widget.liveMarkdownFlag?.value == true &&
+          RaftInteraction.of(context).pointer,
     );
     if (widget.structuredQuotes) applyStructuredDraft(widget.initialDraft);
     plainController.addListener(changed);
@@ -3026,7 +3024,7 @@ class _RaftComposerState extends State<RaftComposer> {
       );
     }
     updateSuggestionPortal(defer: true);
-    if (!widget.enabled && expanded) closeExpanded();
+    if (expanded && (!widget.enabled || !supportsExpansion)) closeExpanded();
     if (oldWidget.draftRevision != widget.draftRevision) {
       syncDraft(() => applyProgrammaticDraft(widget.initialDraft));
     } else if (oldWidget.initialDraft != widget.initialDraft) {
@@ -3525,16 +3523,18 @@ class _RaftComposerState extends State<RaftComposer> {
             meta: true,
             shift: true,
           ): const _RaftForceTaskSendIntent(),
-          const SingleActivator(
-            LogicalKeyboardKey.keyE,
-            control: true,
-            shift: true,
-          ): const _RaftToggleExpandIntent(),
-          const SingleActivator(
-            LogicalKeyboardKey.keyE,
-            meta: true,
-            shift: true,
-          ): const _RaftToggleExpandIntent(),
+          if (supportsExpansion) ...{
+            const SingleActivator(
+              LogicalKeyboardKey.keyE,
+              control: true,
+              shift: true,
+            ): const _RaftToggleExpandIntent(),
+            const SingleActivator(
+              LogicalKeyboardKey.keyE,
+              meta: true,
+              shift: true,
+            ): const _RaftToggleExpandIntent(),
+          },
           const SingleActivator(LogicalKeyboardKey.enter, control: true):
               const ActivateIntent(),
           const SingleActivator(LogicalKeyboardKey.enter, meta: true):
@@ -3779,7 +3779,8 @@ class _RaftComposerState extends State<RaftComposer> {
                                     text: controller.text,
                                     recipe: recipe,
                                     canExpand:
-                                        quoteDraft == null || recipe.desktop,
+                                        supportsExpansion &&
+                                        (quoteDraft == null || recipe.desktop),
                                     editorInset: recipe.editorInsetFor(
                                       firstActionOffset,
                                     ),
