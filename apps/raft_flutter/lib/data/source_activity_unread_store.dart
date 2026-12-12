@@ -504,9 +504,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     List<Map<String, dynamic>> rows,
   ) => _remoteDone.withoutCoveredRows(rows, clock());
 
-  /// An exact echo confirms what was written. A missing or newer row and an
-  /// Undo still need the normal server refresh to reconstruct the window.
+  /// An exact read or Done echo confirms the matching row. ActivityUndo owns
+  /// the single authoritative refresh after an object Undo settles.
   bool _applyOwnObjectWrite(ObjectActivityWrite write) {
+    if (write.path == ObjectActivityPaths.undone) return true;
     final window = _window;
     final done = write.path == ObjectActivityPaths.done;
     final frontier = canonicalWireSeq(write.throughSeq);
@@ -610,13 +611,15 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     };
   }
 
+  static bool isFirstPage(String? view, int loadedRows) =>
+      view == defaultInboxView && loadedRows <= _firstPageLimit;
+
   bool ownsPageRefresh(
     RaftEvent event, {
     required String? view,
     required int loadedRows,
   }) =>
-      view == defaultInboxView &&
-      loadedRows <= _firstPageLimit &&
+      isFirstPage(view, loadedRows) &&
       (_refreshes(event) || event.name == 'sync:resume:response' && isFresh);
 
   void _handleEvent(RaftEvent event) {

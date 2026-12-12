@@ -1,7 +1,6 @@
-// Source: packages/web/src/components/thread/activitySwipeActions.ts at v1.24.0.
-// Done and Unfollow take the row out of the list at once and are written when
-// their Undo toast closes; Mute applies at once and Undo un-mutes. The same on
-// every route: swipe, the row's Done button and the row menu.
+// Source: packages/web/src/components/thread/activitySwipeActions.ts at v1.45.
+// Conversation Done and Unfollow wait for their Undo toast. Object Done and
+// Mute write immediately and Undo follows the original write on every route.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -57,6 +56,8 @@ class ActivityUndoDeps {
     required this.key,
     required this.listed,
     required this.mountedAction,
+    required this.refresh,
+    required this.firstPage,
     required this.accepts,
   });
   final WorkspaceController w;
@@ -77,6 +78,8 @@ class ActivityUndoDeps {
   /// The page's own Done / Unfollow for a row it still lists.
   final Future<void> Function(Map<String, dynamic> row, String action)
   mountedAction;
+  final bool Function() firstPage;
+  final Future<void> Function(Map<String, dynamic>? facets) refresh;
 }
 
 class _Pending {
@@ -110,8 +113,67 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
   bool get hasHidden => _pending != null || _unfollowed.isNotEmpty;
 
   /// Done on every route.
-  void done(Map<String, dynamic> row) =>
+  void done(Map<String, dynamic> row) {
+    // Only the default first page shares the badge's canonical inbox.
+    if (!isActivityObjectRow(row) || !deps.firstPage()) {
       _wait('done', row, 'Marked as done', {});
+      return;
+    }
+    flush();
+    final client = deps.w.client;
+    final server = client.serverId;
+    final principal = client.user?.id;
+    final auth = client.authenticationGeneration;
+    final key = deps.key(row);
+    if (server == null ||
+        server != deps.w.server?.id ||
+        principal == null ||
+        key == null ||
+        !deps.accepts()) {
+      return;
+    }
+    final current = deps.listed(key);
+    if (current == null || swipeDoneCommitItem(row, current) == null) return;
+    final saving = deps.mountedAction(current, 'done');
+    final context = deps.context();
+    if (context == null) return;
+    bool sameAccount() =>
+        client.authenticationGeneration == auth && client.user?.id == principal;
+    bool sameServer() =>
+        sameAccount() &&
+        client.serverId == server &&
+        deps.w.server?.id == server;
+    showRaftToastHandle(
+      context,
+      'Marked as done',
+      tone: RaftToastRecipeTone.success,
+      actionLabel: 'Undo',
+      onAction: () async {
+        await saving;
+        if (!sameAccount()) return;
+        try {
+          await ObjectActivityApi(client).undone(
+            current,
+            serverId: client.serverId == server ? null : server,
+          );
+        } catch (_) {
+          // Reconcile a refusal too. Done has already advanced the read cursor.
+        }
+        if (!sameServer()) return;
+        final inbox = deps.w.activityUnreadIfBound;
+        final serial = inbox?.windowSerial ?? 0;
+        await inbox?.refresh();
+        // A filter opened during the write has its own rows. Reuse the
+        // accepted All response for its facets instead of fetching it twice.
+        if (!_disposed &&
+            deps.accepts() &&
+            sameServer() &&
+            (inbox == null || !deps.firstPage())) {
+          await deps.refresh(inbox?.windowSince(serial));
+        }
+      },
+    );
+  }
 
   /// Unfollow on every route (a followed thread).
   void unfollow(Map<String, dynamic> row, String conversation) => _wait(

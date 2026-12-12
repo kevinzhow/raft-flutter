@@ -68,6 +68,17 @@ class ActivityObjectCounts {
     );
   }
 
+  ActivityObjectCounts without(Map row) => ActivityObjectCounts(
+    objectCount: objectCount > 0 ? objectCount - 1 : 0,
+    objectUnreadCount: objectUnreadCount > 0 && _count(row['unreadCount']) > 0
+        ? objectUnreadCount - 1
+        : objectUnreadCount,
+    objectMentionUnreadCount:
+        objectMentionUnreadCount > 0 && row['hasMention'] == true
+        ? objectMentionUnreadCount - 1
+        : objectMentionUnreadCount,
+  );
+
   /// Web `objectUnreadCountForFilter` excludes global object unread counts
   /// from named conversation scopes.
   int unreadForFilter(String filter, {String? scope}) {
