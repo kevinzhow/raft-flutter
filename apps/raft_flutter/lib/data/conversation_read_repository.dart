@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart';
 
-import 'inbox_in_place_unread.dart' show clearActivityUnreadFields, LiveUnread;
+import 'inbox_in_place_unread.dart'
+    show
+        clearActivityUnreadFields,
+        LiveUnread,
+        keepActivityUnreadOverReadBehind;
 import 'mark_unread_outcome.dart';
 import 'marked_unread_flags.dart';
 import 'read_write_queue.dart';
@@ -471,6 +475,10 @@ class ConversationReadRepository {
             'latestActivity': priorActivity,
         },
       };
+    } else if (admitInboxFrontier &&
+        identical(projected, row) &&
+        !holdsActivityUnread(id)) {
+      projected = keepActivityUnreadOverReadBehind(row, retained, accepted);
     }
     final count = projected['unreadCount'];
     if (count is num &&

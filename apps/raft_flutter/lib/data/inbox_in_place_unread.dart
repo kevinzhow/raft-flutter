@@ -48,6 +48,48 @@ Map<String, dynamic> inPlaceUnreadOf(Map row) => {
   for (final key in inPlaceUnreadKeys) key: row[key],
 };
 
+/// A newer message can reach Activity before an already accepted read does.
+/// On a read-behind answer, keep the unread fields shown at the same message
+/// when the older cursor would only add already-read messages.
+Map<String, dynamic> keepActivityUnreadOverReadBehind(
+  Map<String, dynamic> row,
+  Map<String, dynamic>? shown,
+  Map<String, dynamic>? accepted,
+) {
+  final state = row['readState'];
+  if (state is! Map || state['kind'] != 'present') return row;
+  final servedVersion = state['readStateVersion'];
+  final localVersion = accepted?['readStateVersion'];
+  final localSeq = canonicalWireSeq(accepted?['maxReadSeq']);
+  final servedSeq = canonicalUint64(state['maxReadSeq']);
+  final latest = state['latestActivity'];
+  final latestSeq = latest is Map ? canonicalUint64(latest['seq']) : null;
+  if (servedVersion is! int ||
+      localVersion is! int ||
+      localVersion <= servedVersion ||
+      servedSeq == null ||
+      localSeq == null ||
+      latestSeq == null ||
+      localSeq <= servedSeq ||
+      localSeq >= latestSeq) {
+    return row;
+  }
+  final key = activityItemKey(row);
+  final displaySeq = canonicalUint64(row['latestActivitySeq']);
+  if (shown == null ||
+      key == null ||
+      key != activityItemKey(shown) ||
+      displaySeq == null ||
+      canonicalUint64(shown['latestActivitySeq']) != displaySeq ||
+      _count(shown['unreadCount']) > _count(row['unreadCount'])) {
+    return row;
+  }
+  final unread = inPlaceUnreadOf(shown);
+  return unread.entries.every((field) => row[field.key] == field.value)
+      ? row
+      : {...row, ...unread};
+}
+
 /// Web `peopleRowMessageMoves`. The caller enables the full rule for task
 /// rows and for ordinary rows when the reader's server enables the flag.
 bool quietLineLeavesActivityRow(
