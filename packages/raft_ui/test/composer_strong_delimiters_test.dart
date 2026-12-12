@@ -40,6 +40,8 @@ Future<void> _expand(
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final flag = ValueNotifier(true);
+  addTearDown(flag.dispose);
   await tester.pumpWidget(
     MaterialApp(
       theme: raftTheme(platform: platform).copyWith(platform: platform),
@@ -48,6 +50,7 @@ Future<void> _expand(
           alignment: Alignment.bottomCenter,
           child: RaftComposer(
             initialDraft: draft,
+            liveMarkdownFlag: flag,
             onPasteAttachments: paste,
             onSend: send ?? (_) async => true,
           ),
@@ -366,11 +369,11 @@ void main() {
     } finally {
       await _close(tester);
     }
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   for (final size in [const Size(856, 944), const Size(944, 856)]) {
     testWidgets(
-      'expanded touch editor retains visible strong delimiters at $size',
+      'expanded touch editor keeps literal strong delimiters at $size',
       (tester) async {
         try {
           await _expand(tester, platform: TargetPlatform.android, size: size);
@@ -379,12 +382,16 @@ void main() {
             offset: 0,
           );
           await tester.pumpAndSettle();
-          expect(_strongAlpha(editor), hasLength(2));
-          expect(_strongAlpha(editor), everyElement(greaterThan(0)));
+          final span = editor.renderEditable.text! as TextSpan;
+          expect(span.toPlainText(), _draft);
+          expect(span.children, isNull);
+          final first = _draft.indexOf('**');
+          expect(_advance(editor, first, first + 2), greaterThan(2));
         } finally {
           await _close(tester);
         }
       },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
     );
   }
 }
