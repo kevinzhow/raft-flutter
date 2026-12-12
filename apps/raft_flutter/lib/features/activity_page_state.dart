@@ -3,6 +3,7 @@ import 'package:raft_client/raft_client.dart';
 
 import '../data/activity_filter_choice.dart';
 import '../data/activity_object_rows.dart';
+import '../data/activity_unread_snapshot.dart';
 import '../data/workspace_controller.dart';
 import 'activity_counts_line.dart';
 import 'activity_scope_reload.dart';
@@ -25,6 +26,32 @@ class ActivityPageState {
 
   /// The object (Artifact) counts of the accepted inbox window.
   ActivityObjectCounts objects = ActivityObjectCounts.none;
+
+  /// Apply the read only to the frontier that opened the viewer. Unread
+  /// keeps a display copy, outside the server list and its paging offset.
+  List<Map<String, dynamic>> readObject(
+    List<Map<String, dynamic>> rows,
+    Map row,
+    String filter,
+    ActivityUnreadSnapshotStore snapshots,
+  ) {
+    final key = activityObjectKey(row);
+    if (key == null) return rows;
+    final index = rows.indexWhere(
+      (item) =>
+          isActivityObjectRow(item) &&
+          activityObjectKey(item) == key &&
+          item['doneFrontierSeq'] == row['doneFrontierSeq'],
+    );
+    if (index < 0) return rows;
+    final current = rows[index];
+    objects = objects.afterRead(current, filter);
+    if (isUnreadActivityFilter(filter)) {
+      snapshots.noteRead([key]);
+      return List.of(rows)..removeAt(index);
+    }
+    return List.of(rows)..[index] = ActivityUnreadSnapshot.asRead(current);
+  }
 
   final _reload = ActivityScopeReload();
   final toAnswer = ActivityToAnswerState();

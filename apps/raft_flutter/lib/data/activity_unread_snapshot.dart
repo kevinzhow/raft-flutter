@@ -246,6 +246,17 @@ class ActivityUnreadSnapshotStore {
       kept: kept,
       read: current?.read ?? const {},
     );
+    // A retained Artifact can return unread in a later answer. Its old
+    // read must not keep it on screen if the new activity leaves via Done.
+    if (current != null && current.kept.isNotEmpty) {
+      final wasKept = current.kept.toSet();
+      forgetUnreadAgain(
+        rows.where(
+          (row) =>
+              row['kind'] == 'object' && wasKept.contains(activityItemKey(row)),
+        ),
+      );
+    }
   }
 
   static bool _sameRows(List a, List b) =>

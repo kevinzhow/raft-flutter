@@ -43,6 +43,9 @@ int _count(Object? value) => value is num && value >= 0 ? value.toInt() : 0;
 /// Only positive unread counts contribute to the object totals.
 bool activityObjectHasUnread(Map row) => _count(row['unreadCount']) > 0;
 
+bool isUnreadActivityFilter(String filter) =>
+    filter == 'unread' || filter == 'unread_mentions';
+
 /// The object counts of an inbox answer. They are never part of `totalCount`,
 /// `totalUnreadCount` or `activeUnreadCount`; an answer without them (the
 /// Artifacts flag off, a scoped empty) reads as 0, as Web does.
@@ -76,12 +79,15 @@ class ActivityObjectCounts {
   /// but a previous read has already accounted for its unread counts.
   ActivityObjectCounts afterRead(Map row, String filter, {bool done = false}) {
     final unread = activityObjectHasUnread(row);
+    // A read leaves an Unread list immediately. Its retained copy is
+    // display-only, so a later Done cannot subtract it again.
+    final leaves = isUnreadActivityFilter(filter) ? unread : done;
     final mentioned =
         row['hasMention'] == true ||
         filter == 'mentions' ||
         filter == 'unread_mentions';
     return ActivityObjectCounts(
-      objectCount: done && objectCount > 0 ? objectCount - 1 : objectCount,
+      objectCount: leaves && objectCount > 0 ? objectCount - 1 : objectCount,
       objectUnreadCount: unread && objectUnreadCount > 0
           ? objectUnreadCount - 1
           : objectUnreadCount,

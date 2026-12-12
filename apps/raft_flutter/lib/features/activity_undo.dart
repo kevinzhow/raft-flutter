@@ -13,6 +13,7 @@ import '../data/activity_object_rows.dart';
 import '../data/object_activity_api.dart';
 import '../data/source_read_all_transport.dart';
 import '../data/workspace_controller.dart';
+import 'activity_unread_scope.dart';
 import 'resource_filters.dart' show activityMutation;
 
 /// Web `swipeDoneCommitItem`: the row to write a waiting Done for, or null to
@@ -240,16 +241,32 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
     final row = swipeDoneCommitItem(pending.row, current);
     // Newer activity: nothing is written, the row is back with its news.
     if (row == null) return;
+    bool here() =>
+        !_disposed && deps.accepts() && pending.serverId == deps.w.server?.id;
+    VoidCallback? restore;
     try {
-      if (current != null &&
-          deps.context() != null &&
-          deps.accepts() &&
-          pending.serverId == deps.w.server?.id) {
+      if (current != null && here() && deps.context() != null) {
         await deps.mountedAction(current, 'done');
       } else {
+        // A read Artifact can still be visible in Unread without belonging
+        // to the live list. Drop just that copy when Undo expires.
+        if (current == null && isActivityObjectRow(row) && here()) {
+          final scope = ActivityUnreadScope.of(deps.w);
+          final kept = scope.snapshots.keptRow(
+            pending.key,
+            visit: scope.visit.current,
+          );
+          if (swipeDoneCommitItem(row, kept) == null) return;
+          if (kept != null) restore = scope.snapshots.take(pending.key);
+        }
         await _writeDone(row, pending.serverId);
       }
-    } catch (_) {}
+    } catch (_) {
+      if (restore != null && here()) {
+        restore();
+        notifyListeners();
+      }
+    }
   }
 
   Future<void> _commitUnfollow(_Pending pending) async {
