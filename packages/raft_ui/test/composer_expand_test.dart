@@ -19,8 +19,12 @@ class _Rig {
     List<RaftComposerSuggestion> suggestions = const [],
     Widget Function(BuildContext, String)? previewBuilder,
     VoidCallback? onAttach,
+    RaftComposerVariant variant = RaftComposerVariant.normal,
+    ValueListenable<bool>? liveMarkdownFlag,
   }) => RaftComposer(
     initialDraft: draft,
+    variant: variant,
+    liveMarkdownFlag: liveMarkdownFlag,
     suggestions: suggestions,
     onAttach: onAttach,
     onImagePick: onAttach,
@@ -118,6 +122,81 @@ void _setValue(WidgetTester tester, String text, int base, [int? extent]) {
 }
 
 void main() {
+  for (final (platform, size) in [
+    (TargetPlatform.android, const Size(856, 944)),
+    (TargetPlatform.android, const Size(944, 856)),
+    (TargetPlatform.linux, const Size(390, 844)),
+  ]) {
+    testWidgets('compact composer cannot expand on $platform at $size', (
+      tester,
+    ) async {
+      _size(tester, size);
+      await tester.pumpWidget(
+        _host(
+          _Rig().composer(draft: _three, variant: RaftComposerVariant.compact),
+        ),
+      );
+      expect(_expandButton, findsNothing);
+      await tester.tap(_fields.first);
+      await tester.pump();
+      await _chord(tester, LogicalKeyboardKey.keyE, control: true, shift: true);
+      await tester.pumpAndSettle();
+      expect(_expandedView, findsNothing);
+      expect(_controller(tester).text, _three);
+    }, variant: TargetPlatformVariant.only(platform));
+
+    testWidgets(
+      'expanded Markdown needs pointer and rollout on $platform at $size',
+      (tester) async {
+        _size(tester, size);
+        final flag = ValueNotifier(true);
+        addTearDown(flag.dispose);
+        const draft = 'one\n**two**\nthree';
+        await tester.pumpWidget(
+          _host(
+            _Rig().composer(
+              draft: draft,
+              liveMarkdownFlag: platform == TargetPlatform.android
+                  ? flag
+                  : null,
+            ),
+          ),
+        );
+        await _open(tester);
+        final editor = tester.state<EditableTextState>(
+          find.byType(EditableText),
+        );
+        editor.widget.controller.selection = const TextSelection.collapsed(
+          offset: 0,
+        );
+        await tester.pump();
+        final span = editor.renderEditable.text! as TextSpan;
+        expect(span.toPlainText(), draft);
+        expect(span.children, isNull);
+      },
+      variant: TargetPlatformVariant.only(platform),
+    );
+  }
+
+  testWidgets('switching to compact closes the editor and keeps the draft', (
+    tester,
+  ) async {
+    _size(tester, _desktop);
+    final rig = _Rig();
+    await tester.pumpWidget(_host(rig.composer(draft: _three)));
+    await _open(tester);
+    const edited = 'first\nsecond\nthird';
+    await tester.enterText(_fields.last, edited);
+    await tester.pump();
+    await tester.pumpWidget(
+      _host(rig.composer(draft: _three, variant: RaftComposerVariant.compact)),
+    );
+    await tester.pumpAndSettle();
+    expect(_expandedView, findsNothing);
+    expect(_expandButton, findsNothing);
+    expect(_controller(tester).text, edited);
+  });
+
   for (final dark in raftThemeMatrix([false, true])) {
     group('expand button ${dark ? 'dark' : 'light'}', () {
       testWidgets('appears from 3 lines, not at 1 or 2', (tester) async {

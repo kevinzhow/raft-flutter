@@ -3,8 +3,8 @@ part of 'components.dart';
 /// Controllers and focus for one editable stretch between quote chips. The
 /// inline and expanded editor share the text but own separate focus nodes.
 class _RaftComposerQuoteField {
-  _RaftComposerQuoteField(this.index, String text, {required bool styled})
-    : controller = RaftMarkdownEditingController(text: text)..styled = styled;
+  _RaftComposerQuoteField(this.index, String text)
+    : controller = RaftMarkdownEditingController(text: text);
 
   int index;
   final RaftMarkdownEditingController controller;
@@ -51,13 +51,6 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
       changed();
     } else {
       controller.clear();
-    }
-  }
-
-  void styleEditor(bool styled) {
-    plainController.styled = styled;
-    for (final field in quoteFields.values) {
-      field.controller.styled = styled && widget.liveMarkdownFlag == null;
     }
   }
 
@@ -315,11 +308,7 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     } else {
       for (final (partIndex, part) in draft.parts.indexed) {
         if (part is! RaftQuoteText) continue;
-        final field = _RaftComposerQuoteField(
-          partIndex,
-          part.text,
-          styled: expanded && widget.liveMarkdownFlag == null,
-        );
+        final field = _RaftComposerQuoteField(partIndex, part.text);
         quoteFields[partIndex] = field;
         field.controller.addListener(() => quoteFieldChanged(field));
         field.focus.addListener(() => adoptQuoteFocus(field));
