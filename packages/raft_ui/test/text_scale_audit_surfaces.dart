@@ -49,6 +49,7 @@ import 'package:raft_previews/ui/css_recipe_radius_previews.dart';
 import 'package:raft_previews/ui/desktop_title_bar_previews.dart';
 import 'package:raft_previews/ui/dialog_previews.dart';
 import 'package:raft_previews/ui/dialog_surface_previews.dart';
+import 'package:raft_previews/ui/dictation_text_field_previews.dart';
 import 'package:raft_previews/ui/directory_navigation_previews.dart';
 import 'package:raft_previews/ui/document_previews.dart';
 import 'package:raft_previews/ui/dropdown_viewport_previews.dart';
@@ -693,6 +694,13 @@ final auditSurfaces = <AuditSurface>[
     'Composer task action',
     composerTaskActionPreview,
     Size(640, 440),
+    representative: true,
+  ),
+  AuditSurface(
+    'commentDictationPreview',
+    'Comment dictation',
+    commentDictationPreview,
+    Size(390, 160),
     representative: true,
   ),
   AuditSurface(
