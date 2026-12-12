@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'design_primitives.dart' show RaftInteractive;
 import 'form_controls.dart';
 import 'icons.dart';
+import 'list_items.dart' show RaftAutoMarginWrap;
 import 'localization.dart';
 import 'panel_layout.dart';
 import 'raft/raft.dart';
@@ -112,17 +113,16 @@ class _RaftComposerDictationFeedbackState<T>
         mainAxisSize: MainAxisSize.min,
         spacing: RaftSpace.x2,
         children: [
-          Row(
+          RaftAutoMarginWrap(
             spacing: RaftSpace.x1,
+            runSpacing: RaftSpace.x1,
             children: [
-              Expanded(
-                child: RaftCssText(
-                  heading,
-                  style: t.scale(
-                    _smallText,
-                    weight: expanded ? FontWeight.w600 : FontWeight.w400,
-                    color: expanded ? t.ui.foreground : t.ui.foregroundHint,
-                  ),
+              RaftCssText(
+                heading,
+                style: t.scale(
+                  _smallText,
+                  weight: expanded ? FontWeight.w600 : FontWeight.w400,
+                  color: expanded ? t.ui.foreground : t.ui.foregroundHint,
                 ),
               ),
               if (prompt)
