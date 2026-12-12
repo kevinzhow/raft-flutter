@@ -1,3 +1,4 @@
+import 'anchored_popup.dart';
 import 'native_surface_occlusion.dart';
 import 'hover_region.dart';
 
@@ -147,6 +148,98 @@ class _TooltipGroup {
     reset?.cancel();
     owner = null;
     replace = null;
+  }
+}
+
+/// Passive, top-end status hint for a control that already owns its gesture.
+/// Mount for the duration of that state. The control provides its accessible
+/// status separately, so changes to the visual body are never announced.
+/// The body supplies the popover surface and can rebuild independently.
+class RaftAnchoredHint extends StatefulWidget {
+  const RaftAnchoredHint({
+    super.key,
+    required this.child,
+    required this.body,
+    required this.gap,
+  });
+
+  final Widget child;
+  final Widget body;
+  final double gap;
+
+  @override
+  State<RaftAnchoredHint> createState() => _RaftAnchoredHintState();
+}
+
+class _RaftAnchoredHintState extends State<RaftAnchoredHint> {
+  final _portal = OverlayPortalController()..show();
+  final _anchor = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final seam = BorderSide(color: t.colors['line-seam']!);
+    final arrow = Transform.rotate(
+      angle: math.pi / 4,
+      child: SizedBox.square(
+        dimension: 8,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: t.popover,
+            border: Border(right: seam, bottom: seam),
+          ),
+        ),
+      ),
+    );
+    return OverlayPortal.overlayChildLayoutBuilder(
+      controller: _portal,
+      child: KeyedSubtree(key: _anchor, child: widget.child),
+      overlayChildBuilder: (context, info) {
+        final anchor = MatrixUtils.transformRect(
+          info.childPaintTransform,
+          Offset.zero & info.childSize,
+        );
+        const gutter = 5.0;
+        final minLeft =
+            MediaQuery.paddingOf(Overlay.of(context).context).left + gutter;
+        return IgnorePointer(
+          child: ExcludeSemantics(
+            child: RaftAnchoredPopup(
+              collisionPadding: gutter,
+              anchorKey: _anchor,
+              anchorRect: anchor,
+              above: true,
+              alignRight: true,
+              gap: widget.gap,
+              scrollChild: false,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  widget.body,
+                  Positioned(
+                    left: 0,
+                    right: anchor.width / 2 - 4,
+                    bottom: -4,
+                    child: Row(
+                      children: [
+                        // Let the arrow slide left if the body was pushed
+                        // right by RaftAnchoredPopup's collision gutter.
+                        Flexible(
+                          child: SizedBox(
+                            width: math.max(0, anchor.center.dx - minLeft - 4),
+                          ),
+                        ),
+                        arrow,
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
