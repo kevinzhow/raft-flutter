@@ -180,15 +180,16 @@ void main() {
     });
   }
 
-  for (final (first, closeBeforeResolution) in [
-    ('thread:updated', false),
-    ('message:new', false),
-    ('thread:updated', true),
+  for (final (type, first, closeBeforeResolution) in [
+    ('channel', 'thread:updated', false),
+    ('channel', 'message:new', false),
+    ('channel', 'thread:updated', true),
+    ('private', 'thread:updated', false),
   ]) {
     testWidgets(
-      'live quote in an open joined thread: $first, close $closeBeforeResolution',
+      'live quote in an open joined $type thread: $first, close $closeBeforeResolution',
       (tester) async {
-        final fixture = _Fixture(thread: true);
+        final fixture = _Fixture(type: type, thread: true);
         final workspace = (await tester.runAsync(fixture.open))!;
         final semantics = tester.ensureSemantics();
         try {
@@ -219,9 +220,13 @@ void main() {
             findsNothing,
             reason: 'broadcast has no authority',
           );
-          await emit(
-            first == 'thread:updated' ? 'message:new' : 'thread:updated',
-          );
+          // Private channel members who do not follow the thread can
+          // receive only thread:updated.
+          if (type != 'private') {
+            await emit(
+              first == 'thread:updated' ? 'message:new' : 'thread:updated',
+            );
+          }
           await tester.runAsync(
             () => fixture.requested.future.timeout(
               const Duration(seconds: 1),

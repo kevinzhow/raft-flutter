@@ -204,7 +204,7 @@ same way (including "inert").
 | Thread panel (chat route) | Avatar, `@mention` | Profile panel | `openProfile(..., "thread")` | OK (matrix) |
 | Thread panel | Reply actions, badge, inline card | Absent | `hideThreadActions` | SAME |
 | Resolved ordinary thread panel | Quote a reply or the displayed parent | Inserts an authoring chip into the thread draft and focuses its reply field | `quoteSelectedText` | `message_menu_v124_test` |
-| Joined channel thread panel | Verified received quote chip | Reveals the displayed root or a reply while keeping the thread open. A rejected context keeps the visible replies in place and shows an unavailable toast. | `useThreadLocalQuoteJump` / `jumpToQuotedMessage` | `thread_received_quote_test` |
+| Ordinary thread in a joined public or private channel | Verified received quote chip | Reveals the displayed root or a reply while keeping the thread open. A rejected context keeps the visible replies in place and shows an unavailable toast. | `useThreadLocalQuoteJump` / `jumpToQuotedMessage` | `thread_received_quote_test` |
 | Activity channel / DM preview, desktop 1280 and foldable 816 | Inline thread card, replies badge, toolbar reply | `?thread=` written, nothing shown | Thread in column 4 | FIXED |
 | Activity channel / DM preview | Avatar, `@mention` | `?profile=` written, nothing shown | Profile in column 4 | FIXED |
 | Activity channel / DM preview | `#channel`, task chip, `#N`, reaction, attachment | As Chat main | same | OK (matrix) |

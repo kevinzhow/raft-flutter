@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/received_message_quote.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -24,17 +25,19 @@ Map<String, dynamic> _resolved(String id, {required bool partial}) => {
 };
 
 void main() {
-  for (final (target, width, height, platform, held, wrongThread) in [
-    (_parent, 390.0, 844.0, TargetPlatform.android, true, false),
-    (_parent, 390.0, 844.0, TargetPlatform.linux, true, false),
-    (_target, 856.0, 944.0, TargetPlatform.android, true, false),
-    (_target, 944.0, 856.0, TargetPlatform.android, true, false),
-    (_target, 1440.0, 900.0, TargetPlatform.linux, true, false),
-    (_target, 1440.0, 900.0, TargetPlatform.linux, false, false),
-    (_target, 1440.0, 900.0, TargetPlatform.linux, false, true),
+  for (final (type, target, width, height, platform, held, wrongThread) in [
+    ('channel', _parent, 390.0, 844.0, TargetPlatform.android, true, false),
+    ('channel', _parent, 390.0, 844.0, TargetPlatform.linux, true, false),
+    ('channel', _target, 856.0, 944.0, TargetPlatform.android, true, false),
+    ('channel', _target, 944.0, 856.0, TargetPlatform.android, true, false),
+    ('channel', _target, 1440.0, 900.0, TargetPlatform.linux, true, false),
+    ('channel', _target, 1440.0, 900.0, TargetPlatform.linux, false, false),
+    ('channel', _target, 1440.0, 900.0, TargetPlatform.linux, false, true),
+    ('private', _parent, 390.0, 844.0, TargetPlatform.android, true, false),
+    ('private', _target, 1440.0, 900.0, TargetPlatform.linux, false, false),
   ]) {
     testWidgets(
-      'joined thread quote ${target == _parent
+      'joined $type thread quote ${target == _parent
           ? 'opens its root'
           : held
           ? 'opens a held reply'
@@ -43,6 +46,11 @@ void main() {
           : 'opens a reply outside the tail'} at ${width.toInt()}×${height.toInt()}',
       (tester) async {
         final (w, api) = await pageFixture(tester);
+        if (type == 'private') {
+          w.server = RaftRecord({...w.server!.json, 'role': 'member'});
+          w.channel = RaftChannel({...w.channel!.json, 'type': type});
+          w.channels = [w.channel!];
+        }
         final partial = target != _parent || platform != TargetPlatform.linux;
         final parent = {
           ...row(_parent, 'c1', 1),
@@ -172,7 +180,12 @@ void main() {
             isNot(contains('resolvedQuotes')),
           );
           final retained = w.replies.singleWhere((row) => row.id == _carrier);
-          w.closeThread();
+          if (type == 'private') {
+            api.routes['GET /channels/c1'] = (_) => (403, {'error': 'Denied'});
+            await tester.runAsync(() => w.refreshChannel('c1'));
+          } else {
+            w.closeThread();
+          }
           await tester.pumpAndSettle();
           expect(receivedQuotes(w.messageDomain, retained), isEmpty);
           expect(chip, findsNothing);
