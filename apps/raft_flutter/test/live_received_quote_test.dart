@@ -42,12 +42,24 @@ class _Client extends RaftClient {
 
   final incoming = StreamController<RaftEvent>.broadcast(sync: true);
   Future<dynamic> Function()? readLiveQuote;
+  Future<void> _liveQuoteRead = Future<void>.value();
+
+  Future<void> waitForLiveQuoteRead() async {
+    await _liveQuoteRead.timeout(const Duration(seconds: 5));
+    await Future<void>.delayed(Duration.zero);
+  }
 
   @override
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
-      path == _path && readLiveQuote != null
-      ? readLiveQuote!()
-      : super.get(path, query: query);
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) {
+    final future = path == _path && readLiveQuote != null
+        ? readLiveQuote!()
+        : super.get(path, query: query);
+    if (path == _path) {
+      _liveQuoteRead = future.then<void>((_) {}, onError: (_) {});
+    }
+    return future;
+  }
+
   @override
   Stream<RaftEvent> get events => incoming.stream;
 }
@@ -135,7 +147,7 @@ void main() {
               _ => _resolved,
             });
           }
-          await Future<void>.delayed(const Duration(milliseconds: 5));
+          await fixture.client.waitForLiveQuoteRead();
         });
         await tester.pumpAndSettle();
 
@@ -231,7 +243,7 @@ void main() {
           }
           await tester.runAsync(() async {
             fixture.response.complete(_resolved);
-            await Future<void>.delayed(const Duration(milliseconds: 5));
+            await fixture.client.waitForLiveQuoteRead();
           });
           await tester.pumpAndSettle();
           if (closeBeforeResolution) {
