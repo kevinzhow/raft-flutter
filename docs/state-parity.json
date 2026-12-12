@@ -25962,6 +25962,12 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
+      "packages/raft_ui/lib/src/composer_recipe.dart#class:_ComposerDictationHalo": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "chat composer",
+        "reason": "Paints the selected-color capture level decoration for the composer microphone action. The existing action owns focus and input."
+      },
       "packages/raft_ui/lib/src/composer_recipe.dart#class:_RaftComposerActionState": {
         "role": "unresolved",
         "familyRefs": [],

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
@@ -59,6 +60,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   static const _holdThreshold = Duration(milliseconds: 350);
 
   final _capture = AndroidDictationCapture();
+  final _audioLevel = ValueNotifier(0.0);
   late final _dictationNotice = CauseNotice(scope: _noticeScope);
   ({Object scope, DateTime? reset, String tooltip})? _quota;
   Timer? _quotaResetTimer;
@@ -308,6 +310,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       return;
     }
     _mode = mode;
+    _audioLevel.value = 0;
     _discardOpening = false;
     final client = widget.workspace.client;
     final generation = client.generation;
@@ -335,7 +338,10 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       }
       final session = client.startVoiceDictation(
         currentConversation: current,
-        capture: _capture.capture,
+        capture: () async => (await _capture.capture()).map((frame) {
+          if (current() && !_finishing) _observeAudio(frame);
+          return frame;
+        }),
         flushCapture: _capture.flush,
         mode: _mode,
         channelId: widget.channelId,
@@ -357,6 +363,29 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       }
       if (mounted) setState(() => _permission = false);
     }
+  }
+
+  // Android already delivers signed PCM16LE at 16 kHz. Only the level is
+  // retained. The original frame continues to the session unchanged.
+  void _observeAudio(Uint8List frame) {
+    var sumOfSquares = 0;
+    for (var offset = 0; offset < frame.length; offset += 2) {
+      final value = frame[offset] | (frame[offset + 1] << 8);
+      final sample = value >= 0x8000 ? value - 0x10000 : value;
+      sumOfSquares += sample * sample;
+    }
+    final rms = math.sqrt(sumOfSquares / (frame.length ~/ 2)) / 32768;
+    // Web voiceDictationPresentation's perceptual curve and attack/release.
+    final linear = ((rms - .015) / (.16 - .015)).clamp(0.0, 1.0);
+    final target = (math.pow(linear, .65) * 10000).round() / 10000;
+    final previous = _audioLevel.value;
+    final timeConstant = target >= previous ? 60 : 250;
+    final milliseconds = frame.length / 32;
+    final weight = 1 - math.exp(-milliseconds / timeConstant);
+    final level = previous + (target - previous) * weight;
+    _audioLevel.value = target == 0 && level < .005
+        ? 0
+        : (level * 10000).round() / 10000;
   }
 
   Future<bool> _read(
@@ -599,6 +628,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     _cancel(refresh: false);
     _quotaResetTimer?.cancel();
     _lifecycle.dispose();
+    _audioLevel.dispose();
     _expansionPresentation?.removeListener(_onExpansionChanged);
     _rollout?.removeListener(_onRollout);
     super.dispose();
@@ -622,7 +652,8 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     return widget.builder(context, (
       action: RaftComposerAction(
         key: const ValueKey('composer-dictation'),
-        glyph: recording ? RaftGlyph.micOff : RaftGlyph.mic,
+        glyph: RaftGlyph.mic,
+        dictation: (active: recording && !_finishing, level: _audioLevel),
         tooltip: _quotaBlocked
             ? _quota!.tooltip
             : recording

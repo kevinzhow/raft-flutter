@@ -1,5 +1,6 @@
 import 'token_geometry.dart';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import 'css_recipe_decoration.dart' show RaftRecipeDecoration;
@@ -246,15 +247,18 @@ class RaftComposerRecipe {
 
 /// ComposerIconButton uses Button's interaction machinery but its own surface.
 class _ComposerAttachRecipe extends RaftControlRecipe {
-  const _ComposerAttachRecipe(RaftTokens tokens)
+  const _ComposerAttachRecipe(RaftTokens tokens, {required this.dictating})
     : super(tokens, variant: RaftControlVariant.ghost);
+  final bool dictating;
+  @override
+  bool get transformsOnInteraction => !dictating;
   @override
   Color get background => Colors.transparent;
   @override
   Color backgroundForInteraction({
     bool hovered = false,
     bool pressed = false,
-  }) => hovered || pressed
+  }) => !dictating && (hovered || pressed)
       ? tokens.colors['fill-strong']!.withValues(alpha: .8)
       : Colors.transparent;
   @override
@@ -290,6 +294,7 @@ class RaftComposerAction extends StatefulWidget {
     required this.tooltip,
     required this.onPressed,
     this.pointerActivation,
+    this.dictation,
     this.submit = false,
     this.busy = false,
     this.spinner = false,
@@ -307,6 +312,10 @@ class RaftComposerAction extends StatefulWidget {
     PointerCancelEventListener cancel,
   })?
   pointerActivation;
+
+  /// Keeps the microphone action mounted while its recording face changes.
+  /// The level is a smoothed, normalized signal in 0–1.
+  final ({bool active, ValueListenable<double> level})? dictation;
 
   /// Spinner glyph on an otherwise plain (disabled) action, Web `Send` while
   /// files are checked or uploaded.
@@ -333,6 +342,46 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
     // (RaftTapSlopHost in the composer). Desktop keeps the exact box.
     final touch = RaftDensityScope.of(context) == RaftDensity.touch;
     final pointer = widget.pointerActivation;
+    final dictation = widget.dictation;
+    final dictating = dictation?.active == true;
+    final button = RaftTapSlopAnchor(
+      minSize: touch ? const Size.square(RaftMetrics.touchTarget) : Size.zero,
+      child: RaftControl(
+        focusNode: focus,
+        focusOnPointer: false,
+        visualWidth: size,
+        visualHeight: size,
+        minimumTargetSize: size,
+        padding: EdgeInsets.zero,
+        variant: widget.submit
+            ? RaftControlVariant.accent
+            : RaftControlVariant.ghost,
+        recipe: widget.submit
+            ? t.option('sticker.ring', or: 'none') == 'dieCut'
+                  ? _ComposerSubmitRecipe(
+                      t,
+                      disabled: widget.onPressed == null || widget.busy,
+                      stroke: raftControlBorderPx(
+                        context,
+                        t.size('stroke.control', fallback: 1.5),
+                      ),
+                    )
+                  : null
+            : _ComposerAttachRecipe(t, dictating: dictating),
+        busy: widget.busy,
+        semanticLabel: raftText(context, widget.tooltip),
+        tooltip: raftText(context, widget.tooltip),
+        onPressed: widget.onPressed,
+        activateOnPointerTap: pointer == null,
+        child: widget.busy || widget.spinner
+            ? const RaftSpinner()
+            : RaftIcon(
+                widget.glyph,
+                size: recipe.glyphSize,
+                color: dictating ? t.ui.stickerInk : null,
+              ),
+      ),
+    );
     return Listener(
       onPointerDown: widget.onPressed != null && !widget.busy
           ? pointer?.down ?? (_) {}
@@ -345,42 +394,72 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
         focus.canRequestFocus = true;
         pointer?.cancel(event);
       },
-      child: RaftTapSlopAnchor(
-        minSize: touch ? const Size.square(RaftMetrics.touchTarget) : Size.zero,
-        child: RaftControl(
-          focusNode: focus,
-          focusOnPointer: false,
-          visualWidth: size,
-          visualHeight: size,
-          minimumTargetSize: size,
-          padding: EdgeInsets.zero,
-          variant: widget.submit
-              ? RaftControlVariant.accent
-              : RaftControlVariant.ghost,
-          recipe: widget.submit
-              ? t.option('sticker.ring', or: 'none') == 'dieCut'
-                    ? _ComposerSubmitRecipe(
-                        t,
-                        disabled: widget.onPressed == null || widget.busy,
-                        stroke: raftControlBorderPx(
-                          context,
-                          t.size('stroke.control', fallback: 1.5),
+      child: dictation == null
+          ? button
+          : Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                if (dictating)
+                  Positioned(
+                    width: _ComposerDictationHalo.diameter,
+                    height: _ComposerDictationHalo.diameter,
+                    child: IgnorePointer(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          size: const Size.square(
+                            _ComposerDictationHalo.diameter,
+                          ),
+                          painter: _ComposerDictationHalo(
+                            dictation.level,
+                            selected: t.colors['selected']!,
+                            reducedMotion: MediaQuery.disableAnimationsOf(
+                              context,
+                            ),
+                          ),
                         ),
-                      )
-                    : null
-              : _ComposerAttachRecipe(t),
-          busy: widget.busy,
-          semanticLabel: raftText(context, widget.tooltip),
-          tooltip: raftText(context, widget.tooltip),
-          onPressed: widget.onPressed,
-          activateOnPointerTap: pointer == null,
-          child: widget.busy || widget.spinner
-              ? const RaftSpinner()
-              : RaftIcon(widget.glyph, size: recipe.glyphSize),
-        ),
-      ),
+                      ),
+                    ),
+                  ),
+                button,
+              ],
+            ),
     );
   }
+}
+
+// Web ComposerVoiceDictationControls and voiceDictationPresentation: the
+// painted disc and overflow halo never contribute to the action's bounds.
+final class _ComposerDictationHalo extends CustomPainter {
+  _ComposerDictationHalo(
+    this.level, {
+    required this.selected,
+    required this.reducedMotion,
+  }) : super(repaint: reducedMotion ? null : level);
+
+  static const diameter = 44.0;
+  final ValueListenable<double> level;
+  final Color selected;
+  final bool reducedMotion;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = reducedMotion ? 17.0 : 16.0 + 6.0 * level.value;
+    final opacity = reducedMotion ? .35 : .25 + .35 * level.value;
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()..color = selected.withValues(alpha: opacity),
+    );
+    canvas.drawCircle(center, 14, Paint()..color = selected);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ComposerDictationHalo oldDelegate) =>
+      oldDelegate.level != level ||
+      oldDelegate.selected != selected ||
+      oldDelegate.reducedMotion != reducedMotion;
 }
 
 // Shared native Button colors, with the composer's pointer-focus policy kept
