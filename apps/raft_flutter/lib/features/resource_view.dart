@@ -3752,7 +3752,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  Future<void> loadActivityFacets(String scope, Map? seed) async {
+  Future<void> loadActivityFacets(String scope, [Map? seed]) async {
     final ticket = ++activityFacetRequest;
     final view = listView;
     final acceptWindow = widget.onActivityWindowAccepted;

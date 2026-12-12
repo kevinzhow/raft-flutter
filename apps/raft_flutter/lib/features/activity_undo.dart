@@ -1,6 +1,6 @@
 // Source: packages/web/src/components/thread/activitySwipeActions.ts at v1.45.
-// Conversation Done and Unfollow wait for their Undo toast. Object Done and
-// Mute write immediately and Undo follows the original write on every route.
+// Conversation Done and Unfollow wait for the toast. On the All first page,
+// Artifact Done writes immediately and Undo waits for that write.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -143,7 +143,7 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
         sameAccount() &&
         client.serverId == server &&
         deps.w.server?.id == server;
-    showRaftToastHandle(
+    showRaftToast(
       context,
       'Marked as done',
       tone: RaftToastRecipeTone.success,
