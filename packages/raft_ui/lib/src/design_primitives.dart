@@ -3525,6 +3525,7 @@ class RaftInteractive extends StatefulWidget {
     this.semanticContainer,
     this.expandTouchTarget = true,
     this.cancelOutsideRelease = false,
+    this.pointerWithinBounds = false,
     this.busy = false,
     this.focusNode,
     this.focusOnPointer = true,
@@ -3562,6 +3563,9 @@ class RaftInteractive extends StatefulWidget {
   final bool busy, focusOnPointer, focusableWhenDisabled, button;
   final bool cancelOutsideRelease;
   final bool expandTouchTarget;
+
+  /// Limits pointer activation to the laid-out control at both press and release.
+  final bool pointerWithinBounds;
   final bool? selected, checked, toggled, expanded;
   final bool inMutuallyExclusiveGroup, inertWhenDisabled;
   final FocusNode? focusNode;
@@ -3663,8 +3667,10 @@ class _RaftInteractiveState extends State<RaftInteractive>
       // preserve visual geometry. Other desktop controls own their boundary.
       container:
           widget.semanticContainer ??
-          (!touch &&
-              context.findAncestorWidgetOfExactType<RaftTouchTarget>() == null),
+          (widget.pointerWithinBounds ||
+              !touch &&
+                  context.findAncestorWidgetOfExactType<RaftTouchTarget>() ==
+                      null),
       label: widget.semanticLabel,
       hint: widget.semanticHint,
       value: widget.semanticValue,
@@ -3725,6 +3731,16 @@ class _RaftInteractiveState extends State<RaftInteractive>
                   ? (details) {
                       setState(() => pressed = false);
                       updateKeepAlive();
+                      if (widget.pointerWithinBounds) {
+                        final box = context.findRenderObject();
+                        if (box is RenderBox &&
+                            (Offset.zero & box.size).contains(
+                              box.globalToLocal(details.globalPosition),
+                            )) {
+                          widget.onPressed?.call();
+                        }
+                        return;
+                      }
                       if (!widget.cancelOutsideRelease) {
                         widget.onPressed?.call();
                         return;
@@ -3776,7 +3792,7 @@ class _RaftInteractiveState extends State<RaftInteractive>
     }
     // The expander must surround the tooltip's render boxes too; otherwise
     // those 32px boxes reject pointers before the expanded target sees them.
-    if (touch && widget.expandTouchTarget) {
+    if (touch && widget.expandTouchTarget && !widget.pointerWithinBounds) {
       result = RaftTouchTarget(child: result);
     }
     return result;

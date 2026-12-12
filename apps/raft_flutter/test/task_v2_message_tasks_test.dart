@@ -7,9 +7,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show SemanticsAction;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kTouchSlop;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
@@ -117,11 +120,12 @@ Future<void> _settle(WidgetTester t) async {
 
 Future<List<Map<String, dynamic>>> _chat(
   WidgetTester t,
-  WorkspaceController w,
-) async {
+  WorkspaceController w, {
+  Size size = const Size(1280, 900),
+}) async {
   t.view
     ..devicePixelRatio = 1
-    ..physicalSize = const Size(1280, 900);
+    ..physicalSize = size;
   addTearDown(t.view.reset);
   w.messageDomain.ledger.switchServer('s1');
   w.messageDomain.ledger.ingest([
@@ -152,6 +156,79 @@ Future<List<Map<String, dynamic>>> _chat(
 }
 
 void main() {
+  for (final (platform, size) in [
+    (TargetPlatform.android, const Size(856, 944)),
+    (TargetPlatform.android, const Size(944, 856)),
+    (TargetPlatform.linux, const Size(390, 844)),
+  ]) {
+    final touch = platform == TargetPlatform.android;
+    final kind = touch ? PointerDeviceKind.touch : PointerDeviceKind.mouse;
+    final variant = TargetPlatformVariant({platform});
+
+    testWidgets('a boxed task press released over prose cancels at $size', (
+      t,
+    ) async {
+      final (w, _) = (await t.runAsync(
+        () => _fixture(
+          flag: true,
+          tasks: [_task('t1', 11, 'todo'), _task('t2', 12, 'backlog')],
+        ),
+      ))!;
+      addTearDown(w.dispose);
+      final opened = await _chat(t, w, size: size);
+      final body = find.text('Plan the release', findRichText: true);
+      final firstChip = find.byKey(const ValueKey('message-task-chip-t1'));
+      final secondChip = find.byKey(const ValueKey('message-task-chip-t2'));
+      expect(body, findsOneWidget);
+      expect(firstChip, findsOneWidget);
+      expect(secondChip, findsOneWidget);
+      try {
+        final prose = t.getRect(body);
+        final chip = t.getRect(firstChip);
+        final down = Offset(prose.left + 10, chip.top + 1);
+        final up = Offset(down.dx, prose.bottom - 1);
+        expect(chip.contains(down), isTrue);
+        expect(prose.contains(up), isTrue);
+        expect((down - up).distance, lessThan(kTouchSlop));
+        final gesture = await t.startGesture(down, kind: kind);
+        await gesture.moveTo(up);
+        await gesture.up();
+        await t.pump(const Duration(milliseconds: 300));
+        expect(
+          opened.map((task) => task['id']),
+          isEmpty,
+          reason: 'A press on the chip released over prose must cancel.',
+        );
+        expect(w.threadIdentity, isNull);
+
+        await t.tap(secondChip, kind: kind);
+        await t.pump(const Duration(milliseconds: 300));
+        expect(opened.map((task) => task['id']), ['t2']);
+        expect(w.threadIdentity, isNull);
+
+        final first = t.getRect(firstChip);
+        await t.tapAt(Offset(first.center.dx, first.bottom - 1), kind: kind);
+        await t.pump(const Duration(milliseconds: 300));
+        expect(opened.map((task) => task['id']), ['t2', 't1']);
+
+        if (!touch) {
+          await t.sendKeyEvent(LogicalKeyboardKey.enter);
+          await t.pump();
+          expect(opened.map((task) => task['id']), ['t2', 't1', 't1']);
+        }
+        opened.clear();
+        final taskButton = t.getSemantics(
+          find.bySemanticsLabel(RegExp(r'^Open task #11: Task 11')),
+        );
+        taskButton.owner!.performAction(taskButton.id, SemanticsAction.tap);
+        await t.pump();
+        expect(opened.map((task) => task['id']), ['t1']);
+      } finally {
+        await t.pumpWidget(const SizedBox());
+      }
+    }, variant: variant);
+  }
+
   testWidgets('a mounted task chip shows unread from the followed feed', (
     t,
   ) async {
