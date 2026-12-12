@@ -71,6 +71,81 @@ Future<void> _close(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('heading at the end keeps a caret through blur and refocus', (
+    tester,
+  ) async {
+    const draft = 'start\nnext\n# ';
+    try {
+      await _expand(
+        tester,
+        platform: TargetPlatform.linux,
+        size: const Size(1200, 844),
+        draft: draft,
+      );
+      final editor = _editor(tester);
+      final controller = editor.widget.controller;
+      for (final text in [draft, '${draft} \t', draft.trimRight()]) {
+        controller.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+        await tester.pumpAndSettle();
+        editor.widget.focusNode.unfocus();
+        await tester.pumpAndSettle();
+        final caret = _caret(editor, text.length);
+        expect(caret.top, greaterThan(_caret(editor, 7).top));
+        expect(caret.height, greaterThan(0));
+        expect(_advance(editor, 11, 12), lessThan(.25));
+        await tester.tapAt(editor.renderEditable.localToGlobal(caret.center));
+        await tester.pumpAndSettle();
+        expect(editor.widget.focusNode.hasFocus, isTrue);
+        expect(controller.text, text);
+        expect(controller.selection.extentOffset, text.length);
+      }
+    } finally {
+      await _close(tester);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('heading detection respects backtick info and fence endings', (
+    tester,
+  ) async {
+    const draft =
+        '```code```\n## Title\n````dart\n```\n## Short\n````\u00a0\n## Literal\n'
+        '```` \t\n## Heading\nEnd';
+    try {
+      await _expand(
+        tester,
+        platform: TargetPlatform.linux,
+        size: const Size(1200, 844),
+        draft: draft,
+      );
+      final editor = _editor(tester);
+      final controller = editor.widget.controller;
+      controller.selection = TextSelection.collapsed(offset: draft.length);
+      await tester.pumpAndSettle();
+      double width(String name) {
+        final start = draft.indexOf('## $name');
+        return _advance(editor, start, start + 3);
+      }
+
+      expect(['Title', 'Short', 'Literal', 'Heading'].map(width), [
+        lessThan(.25),
+        greaterThan(2),
+        greaterThan(2),
+        lessThan(.25),
+      ]);
+      controller.value = controller.value.copyWith(
+        composing: TextRange(start: draft.length - 3, end: draft.length),
+      );
+      await tester.pump();
+      expect(width('Title'), greaterThan(2));
+      expect(editor.renderEditable.text!.toPlainText(), draft);
+    } finally {
+      await _close(tester);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets('heading prefix follows the focused line and preserves source', (
     tester,
   ) async {
