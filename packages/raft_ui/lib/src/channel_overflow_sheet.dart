@@ -20,6 +20,7 @@ import 'interaction.dart';
 import 'adaptive_workspace.dart';
 import 'list_items.dart' show RaftSectionHeader;
 import 'localization.dart';
+import 'overlays/dialog.dart' show RaftDialogClose;
 import 'mounted_avatar_recipe.dart';
 import 'inline_badge_editor.dart' show RaftTouchTargetExpander;
 import 'tooltip.dart';
@@ -1416,6 +1417,7 @@ class RaftUnsavedChangesPrompt extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     return RaftModalBackdrop(
+      onBackdrop: busy ? null : onKeepEditing,
       child: Semantics(
         role: SemanticsRole.dialog,
         scopesRoute: true,
@@ -1432,12 +1434,24 @@ class RaftUnsavedChangesPrompt extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      raftText(context, 'Unsaved changes'),
-                      style: t.scale(t.typeSlot('headline')),
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            raftText(context, 'Unsaved changes'),
+                            style: t.scale(t.typeSlot('headline')),
+                          ),
+                        ),
+                      ),
+                      RaftDialogClose(
+                        key: const ValueKey('channel-overflow-unsaved-close'),
+                        semanticLabel: 'Close dialog',
+                        enabled: !busy,
+                        onPressed: onKeepEditing,
+                      ),
+                    ],
                   ),
                   const SizedBox(height: RaftSpace.x1_5),
                   Text(

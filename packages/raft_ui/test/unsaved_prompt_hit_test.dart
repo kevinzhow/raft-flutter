@@ -141,7 +141,7 @@ void main() {
     }
   }
 
-  testWidgets('keep editing supports keyboard and semantic activation', (
+  testWidgets('close and keep editing support keyboard and semantics', (
     t,
   ) async {
     final semantics = t.ensureSemantics();
@@ -171,14 +171,19 @@ void main() {
       t.getSemantics(find.text('Keep editing')),
       isSemantics(isButton: true, isFocusable: true, hasTapAction: true),
     );
-    await t.sendKeyEvent(LogicalKeyboardKey.tab);
-    await t.pump();
-    await t.sendKeyEvent(LogicalKeyboardKey.enter);
-    await t.pump();
-    expect(kept, 1);
-    t.semantics.tap(find.semantics.byLabel('Keep editing'));
-    await t.pump();
-    expect(kept, 2);
+    for (final label in ['Close dialog', 'Keep editing']) {
+      final before = kept;
+      await t.sendKeyEvent(LogicalKeyboardKey.tab);
+      await t.pump();
+      final action = find.semantics.byLabel(label);
+      expect(action, findsOne);
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      await t.pump();
+      expect(kept, before + 1);
+      t.semantics.tap(action);
+      await t.pump();
+      expect(kept, before + 2);
+    }
     semantics.dispose();
   });
 
