@@ -13752,6 +13752,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/channel_conversion_section.dart#method:_ConversionSectionState.eligible": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "channel settings",
+        "reason": "Selects access to the current member’s unfinished uploads separately from conversion management."
+      },
       "apps/raft_flutter/lib/features/channel_conversion_section.dart#method:_ConversionSectionState.build": {
         "role": "unresolved",
         "familyRefs": [],
@@ -13919,6 +13925,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/channel_settings.dart#method:_ChannelSettingsState.unfinishedUploads": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "channel settings",
+        "reason": "Composes the recovery section for eligible channels and returns through the existing settings close guard."
       },
       "apps/raft_flutter/lib/features/channel_settings.dart#method:_ChannelSettingsState.sheet": {
         "role": "unresolved",
