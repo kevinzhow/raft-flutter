@@ -49773,6 +49773,12 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
+      "apps/raft_flutter/lib/features/activity_undo.dart#method:ActivityUndo.done": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-04-12",
+        "reason": "Artifact Done offers Undo through the shared success toast."
+      },
       "apps/raft_flutter/lib/features/activity_undo.dart#method:ActivityUndo.mute": {
         "role": "unresolved",
         "familyRefs": [],
@@ -63368,6 +63374,15 @@
         ],
         "mountStatus": "unresolved",
         "reason": "New entry function (WP-INBOX Activity list / Saved); no real-entry capture acceptance is inferred."
+      },
+      "surface:ActivityUndo.done": {
+        "owner": "W45-04-12",
+        "kind": "toast",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/activity_undo.dart#method:ActivityUndo.done"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "On the first All page, the toast action reverses Artifact Done after the original write."
       },
       "surface:ActivityUndo.mute": {
         "owner": "design-system alignment",

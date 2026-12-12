@@ -211,6 +211,7 @@ same way (including "inert").
 | Activity thread preview (thread is column 3) | Avatar, `@mention` | `?profile=` written, nothing shown | Profile in column 4 | FIXED |
 | Search channel / DM preview | all of the above | same as Activity channel preview | same | FIXED / OK (matrix) |
 | Search thread preview | Avatar, `@mention` | same as Activity thread preview | same | FIXED (same code path, matrix covers Activity) |
+| Activity Artifact on the first All page | Swipe or menu Done, then toast Undo | Hide the row immediately. Undo waits for Done and refreshes the current inbox without restoring old unread counts. Dismissing the toast keeps Done. | `ActivityUndo.done` | `activity_object_undo_test`, `activity_list_more_w24_test` |
 | Activity list rows | Row, same-row double click, done, menu | Preview / canonical / done / menu | `handleActivate` | OK (`activity_*` tests) |
 | Search result rows | Row, double click | Preview / chat | `handleMessageResultClick` | OK (`desktop_preview_single_location_test`, matrix setup) |
 | Saved rows | Row, bookmark button, context menu | Opens the message (thread rows via `canonicalTarget`), removes, menu | `openSavedEntry`, `unsave` | OK (matrix) |
