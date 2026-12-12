@@ -39524,6 +39524,30 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
+      "packages/raft_ui/lib/src/tooltip.dart#class:RaftAnchoredHint": {
+        "role": "entry_composition",
+        "familyRefs": ["popover"],
+        "owner": "design system",
+        "reason": "Anchors non-interactive status hints with the shared popup layout and keeps live announcements in the trigger."
+      },
+      "packages/raft_ui/lib/src/tooltip.dart#class:_RaftAnchoredHintState": {
+        "role": "entry_composition",
+        "familyRefs": ["popover"],
+        "owner": "design system",
+        "reason": "Anchors non-interactive status hints with the shared popup layout and keeps live announcements in the trigger."
+      },
+      "packages/raft_ui/lib/src/tooltip.dart#method:RaftAnchoredHint.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["popover"],
+        "owner": "design system",
+        "reason": "Anchors non-interactive status hints with the shared popup layout and keeps live announcements in the trigger."
+      },
+      "packages/raft_ui/lib/src/tooltip.dart#method:_RaftAnchoredHintState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["popover"],
+        "owner": "design system",
+        "reason": "Anchors non-interactive status hints with the shared popup layout and keeps live announcements in the trigger."
+      },
       "packages/raft_ui/lib/src/tooltip.dart#class:RaftTooltip": {
         "role": "unresolved",
         "familyRefs": [],

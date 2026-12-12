@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'token_geometry.dart';
-import 'anchored_popup.dart';
+import 'tooltip.dart' show RaftAnchoredHint;
 import 'popover_surface.dart';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -446,7 +446,11 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
                       ),
                       child: heldFor == null
                           ? const SizedBox.expand()
-                          : _DictationHold(heldFor),
+                          : RaftAnchoredHint(
+                              gap: 10,
+                              body: _DictationHold(heldFor),
+                              child: const SizedBox.expand(),
+                            ),
                     ),
                   ),
                 // Keep the unkeyed action last across every phase so that
@@ -465,8 +469,8 @@ class _DictationHoldRecipe extends RaftPopoverSurfaceRecipe {
   double get radius => tokens.size('radius.chip', fallback: 6);
 }
 
-// The press owns this portal. Tick at visible second boundaries only while
-// held, leaving the mic, its pointer path and the live region untouched.
+// Tick at visible second boundaries only while held, leaving the anchor,
+// the mic, its pointer path and the live region untouched.
 class _DictationHold extends StatefulWidget {
   const _DictationHold(this.elapsed);
   final Duration Function() elapsed;
@@ -476,8 +480,6 @@ class _DictationHold extends StatefulWidget {
 }
 
 class _DictationHoldState extends State<_DictationHold> {
-  final _portal = OverlayPortalController()..show();
-  final _anchor = GlobalKey();
   late Timer _tick;
   late int _seconds;
 
@@ -513,7 +515,7 @@ class _DictationHoldState extends State<_DictationHold> {
     );
     final clock =
         '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}';
-    final body = RaftPopoverSurface(
+    return RaftPopoverSurface(
       key: const ValueKey('composer-voice-dictation-hold-popover'),
       recipe: _DictationHoldRecipe(t),
       child: Padding(
@@ -539,68 +541,6 @@ class _DictationHoldState extends State<_DictationHold> {
           ],
         ),
       ),
-    );
-    final seam = BorderSide(color: t.colors['line-seam']!);
-    final arrow = Transform.rotate(
-      angle: math.pi / 4,
-      child: SizedBox.square(
-        dimension: 8,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: t.popover,
-            border: Border(right: seam, bottom: seam),
-          ),
-        ),
-      ),
-    );
-    return OverlayPortal.overlayChildLayoutBuilder(
-      controller: _portal,
-      child: SizedBox.expand(key: _anchor),
-      overlayChildBuilder: (context, info) {
-        final mic = MatrixUtils.transformRect(
-          info.childPaintTransform,
-          Offset.zero & info.childSize,
-        );
-        const gutter = 5.0;
-        final minLeft =
-            MediaQuery.paddingOf(Overlay.of(context).context).left + gutter;
-        return IgnorePointer(
-          child: ExcludeSemantics(
-            child: RaftAnchoredPopup(
-              collisionPadding: gutter,
-              anchorKey: _anchor,
-              anchorRect: mic,
-              above: true,
-              alignRight: true,
-              gap: 10,
-              scrollChild: false,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  body,
-                  Positioned(
-                    left: 0,
-                    right: mic.width / 2 - 4,
-                    bottom: -4,
-                    child: Row(
-                      children: [
-                        // Let the arrow slide left if the body was pushed
-                        // right by RaftAnchoredPopup's collision gutter.
-                        Flexible(
-                          child: SizedBox(
-                            width: math.max(0, mic.center.dx - minLeft - 4),
-                          ),
-                        ),
-                        arrow,
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }
