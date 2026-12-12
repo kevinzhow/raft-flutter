@@ -40,6 +40,9 @@ bool activityObjectRowIsRead(Map row) =>
 
 int _count(Object? value) => value is num && value >= 0 ? value.toInt() : 0;
 
+/// Only positive unread counts contribute to the object totals.
+bool activityObjectHasUnread(Map row) => _count(row['unreadCount']) > 0;
+
 /// The object counts of an inbox answer. They are never part of `totalCount`,
 /// `totalUnreadCount` or `activeUnreadCount`; an answer without them (the
 /// Artifacts flag off, a scoped empty) reads as 0, as Web does.
@@ -68,16 +71,26 @@ class ActivityObjectCounts {
     );
   }
 
-  ActivityObjectCounts without(Map row) => ActivityObjectCounts(
-    objectCount: objectCount > 0 ? objectCount - 1 : 0,
-    objectUnreadCount: objectUnreadCount > 0 && _count(row['unreadCount']) > 0
-        ? objectUnreadCount - 1
-        : objectUnreadCount,
-    objectMentionUnreadCount:
-        objectMentionUnreadCount > 0 && row['hasMention'] == true
-        ? objectMentionUnreadCount - 1
-        : objectMentionUnreadCount,
-  );
+  /// Web v1.45 `countsInObjectMentionUnread` for a listed row. Mentions
+  /// includes new comments since a read mention. Done also removes the row,
+  /// but a previous read has already accounted for its unread counts.
+  ActivityObjectCounts afterRead(Map row, String filter, {bool done = false}) {
+    final unread = activityObjectHasUnread(row);
+    final mentioned =
+        row['hasMention'] == true ||
+        filter == 'mentions' ||
+        filter == 'unread_mentions';
+    return ActivityObjectCounts(
+      objectCount: done && objectCount > 0 ? objectCount - 1 : objectCount,
+      objectUnreadCount: unread && objectUnreadCount > 0
+          ? objectUnreadCount - 1
+          : objectUnreadCount,
+      objectMentionUnreadCount:
+          unread && mentioned && objectMentionUnreadCount > 0
+          ? objectMentionUnreadCount - 1
+          : objectMentionUnreadCount,
+    );
+  }
 
   /// Web `objectUnreadCountForFilter` excludes global object unread counts
   /// from named conversation scopes.

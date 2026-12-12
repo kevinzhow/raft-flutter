@@ -4550,26 +4550,29 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  Future<void> markActivityObjectRead(
-    Map<String, dynamic> row,
-    String scope,
-  ) async {
-    setState(() {
-      rows = [
-        for (final r in rows)
-          if (rowKey(r) == rowKey(row)) {...r, 'unreadCount': 0} else r,
-      ];
-    });
-    await writeActivityObject(row, scope, 'read');
-  }
-
   /// An Artifact row opens its viewer and reads (Web `openObjectRow`).
   void openActivityObject(Map<String, dynamic> row, String scope) {
     if (!accepts(scope)) return;
     final target = artifactActivityTarget(row);
     if (target == null) return;
-    if (((row['unreadCount'] as num?) ?? 0) > 0) {
-      unawaited(markActivityObjectRead(row, scope));
+    if (activityObjectHasUnread(row)) {
+      final index = rows.indexWhere(
+        (r) =>
+            rowKey(r) == rowKey(row) &&
+            r['doneFrontierSeq'] == row['doneFrontierSeq'],
+      );
+      if (index >= 0) {
+        setState(() {
+          final current = rows[index];
+          activityFacets.objects = activityFacets.objects.afterRead(
+            current,
+            filter,
+          );
+          rows = List.of(rows)
+            ..[index] = ActivityUnreadSnapshot.asRead(current);
+        });
+      }
+      unawaited(writeActivityObject(row, scope, 'read'));
     }
     unawaited(openWorkspaceArtifact(context, w, target));
   }
@@ -4855,7 +4858,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       rows = rows.where(keep).toList();
       acceptedActivityItems = acceptedActivityItems.where(keep).toList();
       if (isActivityObjectRow(row)) {
-        activityFacets.objects = activityFacets.objects.without(row);
+        activityFacets.objects = activityFacets.objects.afterRead(
+          row,
+          filter,
+          done: true,
+        );
         return;
       }
       activityGroups = ActivityDoneState.groups(activityGroups, [
