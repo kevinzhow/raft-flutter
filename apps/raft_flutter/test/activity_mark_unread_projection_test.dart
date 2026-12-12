@@ -539,11 +539,26 @@ void main() {
         await scene.reload(tester);
         scene.expectCount(tester, 2);
 
-        scene.serve(0, 6, 3);
+        // This answer sees newer activity but predates the read cursor carried
+        // by the settled unread ACK. Keep the accepted count over its count 0.
+        scene.served = {
+          ...stale,
+          'latestActivitySeq': '7',
+          'readState': {
+            ...(stale['readState'] as Map),
+            'maxReadSeq': '0',
+            'latestActivity': {'messageId': 'm7', 'seq': '7'},
+          },
+        };
+        await scene.reload(tester);
+        scene.expectCount(tester, 2);
+        expect(scene.page.rows.single['latestActivitySeq'], '7');
+
+        scene.serve(0, 7, 3);
         scene.client.emit('read_state:updated', {
           'serverId': 's1',
           'scopeId': scene.id,
-          'maxReadSeq': 6,
+          'maxReadSeq': 7,
           'readStateVersion': 3,
         });
         await tester.pump();
@@ -731,6 +746,84 @@ void main() {
         };
         await scene.reload(tester);
         scene.expectCount(tester, 1);
+      } finally {
+        await scene.close(tester);
+      }
+    },
+  );
+
+  testWidgets(
+    'the same Activity keeps its live count when the served read cursor lags',
+    (tester) async {
+      final scene = await _mount(tester, kind: 'channel', initialUnread: 2);
+      try {
+        await scene.toggle(tester);
+        scene.readAck.complete(scene.readAnswer(0, 5, 2));
+        await tester.pumpAndSettle();
+        scene.expectCount(tester, 0);
+        expect(
+          scene.w.readState.state('s1', 'alice', scene.id),
+          containsPair('maxReadSeq', 5),
+        );
+
+        scene.client.emit('message:new', {
+          'id': 'm6',
+          'serverId': 's1',
+          'channelId': scene.id,
+          'seq': 6,
+          'senderId': 'bob',
+          'senderType': 'user',
+          'senderName': 'Bob',
+          'content': 'A new message',
+          'createdAt': '2026-10-10T01:00:01Z',
+          'mentions': [
+            {'type': 'user', 'id': 'alice'},
+          ],
+        });
+        await tester.pump();
+        expect(scene.page.rows.single['unreadCount'], 1);
+        expect(scene.page.rows.single['firstUnreadMessageId'], 'm6');
+        expect(scene.page.rows.single['firstMentionMessageId'], 'm6');
+
+        scene.served = {
+          ...scene.served,
+          'lastMessageId': 'm6',
+          'latestActivitySeq': '6',
+          'readState': {
+            'kind': 'present',
+            'maxReadSeq': '0',
+            'readStateVersion': 1,
+            'latestActivity': {'messageId': 'm6', 'seq': '6'},
+          },
+          'unreadCount': 3,
+          'firstUnreadMessageId': 'm4',
+          'hasMention': false,
+        };
+        await scene.reload(tester);
+        scene.expectCount(tester, 1);
+        expect(scene.page.rows.single['firstUnreadMessageId'], 'm6');
+        expect(scene.page.rows.single['firstMentionMessageId'], 'm6');
+        expect(scene.page.rows.single['hasMention'], isTrue);
+
+        // Once the served cursor catches up it can supply the exact fields.
+        scene.serve(1, 5, 2);
+        await scene.reload(tester);
+        scene.expectCount(tester, 1);
+        expect(scene.page.rows.single['hasMention'], isFalse);
+
+        // A newer explicit unread mark prevents the read-behind hold.
+        scene.client.emit('read_state:updated', {
+          'serverId': 's1',
+          'scopeId': scene.id,
+          'maxReadSeq': 5,
+          'readStateVersion': 3,
+          'markedUnread': true,
+        });
+        await tester.pump();
+        expect(scene.w.conversationReads.marks.contains(scene.id), isTrue);
+        scene.serve(3, 0, 2);
+        await scene.reload(tester);
+        scene.expectCount(tester, 3);
       } finally {
         await scene.close(tester);
       }

@@ -51,6 +51,46 @@ const _silent = LiveUnread(counts: false, mention: false, viewer: 'alice');
 void main() {
   final now = DateTime.utc(2026, 11, 14, 12);
 
+  test('the read-behind hold matches conversation, display seq and cursor', () {
+    const state = {
+      'kind': 'present',
+      'readStateVersion': 1,
+      'maxReadSeq': '0',
+      'latestActivity': {'seq': '6', 'messageId': 'm6'},
+    };
+    const ledger = {'readStateVersion': 2, 'maxReadSeq': 5};
+    final served = {..._channel('a', 6, 3), 'readState': state};
+    final shown = _channel('a', 6, 1);
+
+    expect(keepActivityUnreadOverReadBehind(served, shown, ledger), {
+      ...served,
+      ...inPlaceUnreadOf(shown),
+    });
+    for (final prior in <Map<String, dynamic>?>[
+      null,
+      _channel('a', 6, 1, kind: 'dm'),
+      _channel('b', 6, 1),
+      _channel('a', 5, 1),
+      _channel('a', 6, 4),
+    ]) {
+      expect(
+        keepActivityUnreadOverReadBehind(served, prior, ledger),
+        same(served),
+        reason: '$prior',
+      );
+    }
+    for (final (readVersion, cursor) in [(1, 5), (2, 0), (2, 6)]) {
+      expect(
+        keepActivityUnreadOverReadBehind(served, shown, {
+          'readStateVersion': readVersion,
+          'maxReadSeq': cursor,
+        }),
+        same(served),
+        reason: 'version $readVersion at $cursor',
+      );
+    }
+  });
+
   group('InboxCountedIds', () {
     test('[BP-READ-042] caps one row at 64 ids and all rows at 1024', () {
       final ids = InboxCountedIds();
