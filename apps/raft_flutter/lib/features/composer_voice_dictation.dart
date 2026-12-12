@@ -34,22 +34,18 @@ class ComposerVoiceDictation extends StatefulWidget {
   });
 
   final WorkspaceController workspace;
-  final String channelId;
+  final String? channelId;
   final RaftComposerHandle handle;
   final bool Function() active;
   final ComposerVoiceBuilder builder;
 
-  static bool supports(WorkspaceController workspace, bool thread) {
-    final channel = workspace.channel;
+  static bool supports(WorkspaceController workspace) {
     final role = workspace.server?.string('role');
     return AndroidDictationCapture.supportedPlatform &&
-        !thread &&
+        workspace.server?.id == workspace.client.serverId &&
         role != null &&
-        role != 'guest' &&
-        channel != null &&
-        channel.joined &&
-        !channel.archived &&
-        const {'channel', 'private', 'joint'}.contains(channel.type);
+        role.isNotEmpty &&
+        role != 'guest';
   }
 
   @override
@@ -98,7 +94,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       client,
       client.generation,
       client.authenticationGeneration,
-      workspace.channel?.id,
+      widget.channelId,
     );
   }
 
@@ -127,7 +123,9 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     super.didUpdateWidget(oldWidget);
     _watchExpansion();
     if (!identical(widget.handle, oldWidget.handle)) _watchMountedExpansion();
-    if (!_active) _cancel(refresh: false);
+    if (oldWidget.channelId != widget.channelId || !_active) {
+      _cancel(refresh: false);
+    }
   }
 
   void _watchMountedExpansion() {
@@ -202,12 +200,8 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
         _presented &&
         widget.active() &&
         _rollout?.enabled == true &&
-        workspace.channel?.id == widget.channelId &&
-        ComposerVoiceDictation.supports(workspace, false) &&
-        !workspace.client.restoredOffline &&
-        !workspace.conversationPausedFor(thread: false) &&
-        !workspace.sharedBlocked(thread: false) &&
-        workspace.channel?.json['readOnlyReason'] == null;
+        ComposerVoiceDictation.supports(workspace) &&
+        !workspace.client.restoredOffline;
   }
 
   void _cancel({bool refresh = true}) {
@@ -322,8 +316,10 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     final client = widget.workspace.client;
     final generation = client.generation;
     final authentication = client.authenticationGeneration;
+    final startedHere = widget.active;
     bool inScope() =>
         _active &&
+        startedHere() &&
         identical(client, widget.workspace.client) &&
         client.generation == generation &&
         client.authenticationGeneration == authentication;

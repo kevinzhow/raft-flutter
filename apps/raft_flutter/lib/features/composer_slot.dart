@@ -3,10 +3,30 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart'
     show RaftComposerDictation, RaftComposerHandle;
 
+import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
+import 'channel_footer_states.dart';
+import 'channel_footer_widgets.dart' show threadParentTakesReplies;
 import 'composer_voice_dictation.dart';
 import 'notification_activation_banner.dart';
 import 'search_composer_handoff.dart';
+
+// Use the same posting authority as the visible composer. A first reply
+// already has a draft owner, even before the server assigns a thread ID.
+bool _writable(WorkspaceController w, bool thread) {
+  final channel = thread ? w.messageDomain.threadSourceChannel : w.channel;
+  if (channel == null ||
+      channel.archived ||
+      channel.json['readOnlyReason'] != null ||
+      w.conversationPausedFor(thread: thread) ||
+      w.sharedBlocked(thread: thread)) {
+    return false;
+  }
+  return thread
+      ? threadParentTakesReplies(channel) == true &&
+            !externalFreezeActive(channel.json, sourceTimeNow())
+      : channelFooterKind(w, sourceTimeNow()) == ChannelFooterKind.composer;
+}
 
 /// Keeps a conversation's composer alive when the window crosses the phone /
 /// desktop breakpoint.
@@ -134,7 +154,8 @@ class _ComposerSlotState extends State<ComposerSlot> {
       w.conversationPausedFor(thread: thread),
       w.sharedBlocked(thread: thread),
       !thread && w.can('viewChannel', resource: channel),
-      ComposerVoiceDictation.supports(w, thread),
+      thread ? w.threadChannelId : null,
+      ComposerVoiceDictation.supports(w) && _writable(w, thread),
     );
     if (widget.inputs == null || inputs != _draftInputs) {
       _draftInputs = inputs;
@@ -151,25 +172,31 @@ class _ComposerSlotState extends State<ComposerSlot> {
           );
           final handoff = widget.handoff;
           final workspace = widget.controller;
-          final channel = workspace.channel;
+          final thread = widget.thread;
+          final scope = workspace.draftScope(thread: thread);
+          final id = thread ? workspace.threadChannelId : workspace.channel?.id;
           final composer =
               handoff != null &&
-                  channel != null &&
-                  ComposerVoiceDictation.supports(
-                    widget.controller,
-                    widget.thread,
-                  )
+                  scope != null &&
+                  ComposerVoiceDictation.supports(workspace)
               ? ComposerVoiceDictation(
                   key: ValueKey((
                     workspace,
-                    channel.id,
+                    scope,
                     workspace.client.authenticationGeneration,
                     workspace.client.generation,
                   )),
                   workspace: workspace,
-                  channelId: channel.id,
+                  channelId: id,
                   handle: handoff.handle,
-                  active: handoff.active,
+                  active: () =>
+                      handoff.active() &&
+                      scope == workspace.draftScope(thread: thread) &&
+                      id ==
+                          (thread
+                              ? workspace.threadChannelId
+                              : workspace.channel?.id) &&
+                      _writable(workspace, thread),
                   builder: buildComposer,
                 )
               : buildComposer(context, null);

@@ -102,6 +102,7 @@ class _PermitApi implements HttpClientAdapter {
         };
       case '/api/voice/dictation/permits':
         wire.permits++;
+        wire.permitChannels.add((options.data as Map)['channelId'] as String?);
         await wire.releasePermit.future;
         if (wire.dropPermitConnection) {
           throw DioException.connectionError(
@@ -186,6 +187,7 @@ class _Wire {
   final pcm = <int>[];
   final sockets = <WebSocket>[];
   final feedbackReports = <Map<String, Object?>>[];
+  final permitChannels = <String?>[];
   var permits = 0;
   int? plainPermitStatus;
   bool dropPermitConnection = false;
@@ -298,6 +300,8 @@ Future<void> _withComposer(
   Size size = const Size(856, 944),
   void Function(_Wire)? configure,
   String initialDraft = 'Keep',
+  bool thread = false,
+  void Function(WorkspaceController)? conversation,
   bool structuredQuotes = false,
   bool nestedRoute = false,
   ValueNotifier<_DictationRestriction?>? restriction,
@@ -342,9 +346,10 @@ Future<void> _withComposer(
       if (blocked == _DictationRestriction.readOnly)
         'readOnlyReason': 'fixture-read-only',
     });
+    conversation?.call(workspace);
     return ComposerSlot(
       controller: workspace,
-      thread: false,
+      thread: thread,
       handoff: (handle: handle, active: () => true),
       builder: (context, voice) => RaftComposer(
         handle: handle,
@@ -435,6 +440,88 @@ Finder _recordingHalo(Finder mic) => find.descendant(
 
 void main() {
   final android = TargetPlatformVariant.only(TargetPlatform.android);
+  const replies = 'd4b5dbce-878b-446e-91a7-2bceaeac4680';
+  for (final kind in ['dm', 'lounge', 'thread', 'first reply']) {
+    final thread = kind == 'thread' || kind == 'first reply';
+    testWidgets('dictation targets the writable $kind composer', (
+      tester,
+    ) async {
+      await _withComposer(
+        tester,
+        (wire, _, recorder) async {
+          wire.releasePermit.complete();
+          recorder.permission.complete(true);
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(tester, () => wire.controls.isNotEmpty);
+          expect(wire.permitChannels, [
+            thread ? (kind == 'thread' ? replies : null) : _channel,
+          ]);
+          await tester.runAsync(() => tester.tap(find.byKey(_mic)));
+          await _until(
+            tester,
+            () => find.text('Keep fixture words').evaluate().isNotEmpty,
+          );
+        },
+        thread: thread,
+        conversation: (workspace) {
+          if (!thread) {
+            workspace.channel = RaftChannel({
+              'id': _channel,
+              if (kind == 'dm') 'type': 'dm',
+              if (kind == 'lounge') 'loungeAgentId': 'agent',
+            });
+            return;
+          }
+          // A discussion can be open beside an unrelated, read-only channel.
+          workspace.dms = [
+            RaftChannel({'id': 'source', 'type': 'dm'}),
+          ];
+          workspace.channel = RaftChannel({
+            'id': _channel,
+            'readOnlyReason': 'other',
+          });
+          workspace.messageDomain.state.threadParent = RaftMessage({
+            'id': 'parent',
+            'channelId': 'source',
+          });
+          workspace.threadChannelId = kind == 'thread' ? replies : null;
+        },
+      );
+    }, variant: android);
+  }
+
+  testWidgets('switching first replies retires pending microphone permission', (
+    tester,
+  ) async {
+    late WorkspaceController owner;
+    await _withComposer(
+      tester,
+      (wire, _, recorder) async {
+        await tester.tap(find.byKey(_mic));
+        await tester.pump();
+        expect(recorder.calls, ['available', 'requestPermission']);
+        // Neither thread has a server ID yet. A null ID alone cannot own the edit.
+        owner.messageDomain.state.threadParent = RaftMessage({
+          'id': 'another-parent',
+          'channelId': _channel,
+        });
+        recorder.permission.complete(true);
+        await tester.pumpAndSettle();
+        expect(wire.permits, 0);
+        expect(recorder.calls, isNot(contains('start')));
+        expect(find.text('Keep'), findsOneWidget);
+      },
+      thread: true,
+      conversation: (workspace) {
+        owner = workspace;
+        workspace.messageDomain.state.threadParent = RaftMessage({
+          'id': 'first-parent',
+          'channelId': _channel,
+        });
+      },
+    );
+  }, variant: android);
+
   for (final consent in [false, true]) {
     testWidgets(
       'dictation feedback sends only on Submit (consent=$consent)',
