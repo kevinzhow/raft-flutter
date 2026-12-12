@@ -489,11 +489,14 @@ class _AttachmentViewState extends State<AttachmentView> {
       return;
     }
     // An optimistic row's attachment (no message yet) adopting the accepted
-    // message keeps the loaded preview; authority is still read per use.
+    // message keeps the loaded preview; authority is still read per use. An
+    // image with no picture yet loads again: the server signs a file only
+    // once a message carries it, so the optimistic attempt can have failed.
     if (oldWidget.controller == w &&
         oldWidget.files == widget.files &&
         oldWidget.messageId == null &&
         widget.messageId != null &&
+        (!isImage || imageProvider != null) &&
         oldWidget.exportMode == widget.exportMode &&
         fingerprint(withMessage: false) == metadataFingerprint) {
       metadataFingerprint = nextFingerprint;
