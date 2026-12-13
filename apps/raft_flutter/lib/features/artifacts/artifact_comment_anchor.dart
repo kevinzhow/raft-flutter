@@ -56,6 +56,7 @@ final class ArtifactAnnotationAnchor extends ArtifactCommentAnchor {
     String? quote,
     this.headings = const [],
     this.region,
+    this.position,
   }) : super(quote);
 
   factory ArtifactAnnotationAnchor._read(Map<String, Object?> data) {
@@ -73,6 +74,11 @@ final class ArtifactAnnotationAnchor extends ArtifactCommentAnchor {
           if (heading is String) heading,
       ],
       region: context['region'] as String?,
+      position: commentRows(data['selectors'])
+          .where((selector) => selector['type'] == 'TextPositionSelector')
+          .map((selector) => selector['start'])
+          .whereType<int>()
+          .firstOrNull,
     );
   }
 
@@ -80,6 +86,10 @@ final class ArtifactAnnotationAnchor extends ArtifactCommentAnchor {
   final String label;
   final List<String> headings;
   final String? region;
+
+  /// Where the text started in the page when it was written
+  /// (TextPositionSelector), if it says.
+  final int? position;
 }
 
 /// A place the page names itself (`comments.open({ name, label, quote })`,
@@ -127,6 +137,19 @@ extension ArtifactCommentAnchorOf on ArtifactComment {
   /// Web `anchorOf`.
   ArtifactCommentAnchor? get anchor => ArtifactCommentAnchor.read(place.anchor);
 }
+
+/// Web `placeInFile` (artifactCommentListOrder.ts), for the list's order in a
+/// file: the whole file first, then lines and rows by their first, then a
+/// page's places by where the text was when written, those that don't say
+/// last. Web puts the places the frame found first, in the frame's order;
+/// this build has no frame order yet (#406).
+(int, num) artifactPlaceInFile(ArtifactComment comment) =>
+    switch (comment.anchor) {
+      null => (0, 0),
+      ArtifactUnitAnchor(:final start) => (1, start),
+      ArtifactAnnotationAnchor(:final position?) => (2, position),
+      _ => (2, double.infinity),
+    };
 
 /// What the list knows of the shown version to tell whether a place is still
 /// there (Web `useAnchorFound`).

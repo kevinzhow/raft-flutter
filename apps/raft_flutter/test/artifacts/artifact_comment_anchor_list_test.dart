@@ -325,6 +325,67 @@ void main() {
       expect(wholeFile, lessThan(anchored));
     });
 
+    // Web `sortThreads` Page order (`placeInFile`): the whole file, then
+    // lines and rows by their first, then a page's places by where the text
+    // was when written (TextPositionSelector; the frame's order is #406's),
+    // those that don't say last; each tie oldest first. Live on v1.45: Web
+    // listed moved.txt's Line 2, Line 3, Lines 4–5 whatever order they were
+    // written in.
+    testWidgets('in a file, comments go in the order of the page', (
+      tester,
+    ) async {
+      Map<String, Object?> at(String kind, int? start) => {
+        'type': 'annotation',
+        'data': {
+          'kind': kind,
+          'label': 'x',
+          'selectors': [
+            if (start != null)
+              {'type': 'TextPositionSelector', 'start': start, 'end': 99},
+          ],
+        },
+      };
+      client.answers['GET $_artifact/comments'] = (_) => {
+        'comments': [
+          _comment('lines-4', target: _on('app.dart', _lines(4, 5))),
+          _comment('faq', target: _on('index.html', at('element', 92))),
+          _comment('no-position', target: _on('index.html', at('text', null))),
+          _comment('line-2', target: _on('app.dart', _lines(2, 2))),
+          _comment(
+            'named',
+            target: _on('index.html', {
+              'type': 'page',
+              'data': {'name': 'checkout'},
+            }),
+          ),
+          _comment('billing', target: _on('index.html', at('text', 25))),
+          _comment('line-3', target: _on('app.dart', _lines(3, 3))),
+          _comment('page-file', target: _on('index.html')),
+        ],
+        'olderCursor': null,
+      };
+      await open(tester);
+      List<String> order(List<String> ids) => ids
+        ..sort(
+          (a, b) => tester
+              .getTopLeft(find.text('Note $a'))
+              .dy
+              .compareTo(tester.getTopLeft(find.text('Note $b')).dy),
+        );
+      expect(order(['lines-4', 'line-2', 'line-3']), [
+        'line-2',
+        'line-3',
+        'lines-4',
+      ]);
+      expect(order(['faq', 'no-position', 'named', 'billing', 'page-file']), [
+        'page-file',
+        'billing',
+        'faq',
+        'no-position',
+        'named',
+      ]);
+    });
+
     testWidgets('a long quote is cut at the end of one line', (tester) async {
       client.answers['GET $_artifact/comments'] = (_) => {
         'comments': [

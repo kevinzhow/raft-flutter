@@ -696,13 +696,26 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   ) sync* {
     final regularSheet = _regularSheet;
     final groups = <String?, List<ArtifactCommentThread>>{null: []};
-    // In a file, comments on the whole file before anchored ones (Web
-    // `groupThreads`); each part oldest first.
-    for (final anchored in [false, true]) {
-      for (final thread in threads) {
-        if ((thread.first.anchor != null) != anchored) continue;
-        (groups[thread.first.place.path] ??= []).add(thread);
-      }
+    // In a file, in the order of the page (Web `sortThreads` Page order);
+    // each tie oldest first, as the threads come.
+    final ordered =
+        [
+          for (final (index, thread) in threads.indexed)
+            (
+              place: artifactPlaceInFile(thread.first),
+              index: index,
+              thread: thread,
+            ),
+        ]..sort((a, b) {
+          final ((ta, pa), (tb, pb)) = (a.place, b.place);
+          return switch ((ta.compareTo(tb), pa.compareTo(pb))) {
+            (0, 0) => a.index.compareTo(b.index),
+            (0, final byPlace) => byPlace,
+            (final byTier, _) => byTier,
+          };
+        });
+    for (final (:thread, place: _, index: _) in ordered) {
+      (groups[thread.first.place.path] ??= []).add(thread);
     }
     final populatedGroups = groups.entries.where(
       (group) => group.value.isNotEmpty,
