@@ -1,0 +1,551 @@
+{
+ "artifactId": "pt_f3530000-45de-40f0-bdc0-9d08b6fb4404",
+ "clockIso": "2026-11-19T03:05:00Z",
+ "routes": {
+  "GET /artifacts/pt_f3530000-45de-40f0-bdc0-9d08b6fb4404": {
+   "card": {
+    "id": "pt_f3530000-45de-40f0-bdc0-9d08b6fb4404",
+    "url": "/artifacts/pt_f3530000-45de-40f0-bdc0-9d08b6fb4404",
+    "title": "Anchored comments",
+    "kind": "text",
+    "facts": {
+     "sizeBytes": 43709,
+     "fileCount": 5
+    },
+    "preview": {
+     "kind": "none"
+    },
+    "version": 1,
+    "latestVersion": 1,
+    "pinned": false,
+    "author": {
+     "type": "user",
+     "id": "visual-user",
+     "name": "reviewowner",
+     "displayName": "Review Owner",
+     "avatarUrl": null
+    },
+    "createdAt": "2026-11-19T03:00:00Z",
+    "updatedAt": "2026-11-19T03:00:00Z",
+    "commentCount": 11,
+    "home": {
+     "kind": "server"
+    }
+   },
+   "files": [
+    {
+     "path": "anchors.txt",
+     "kind": "text",
+     "sizeBytes": 61,
+     "entry": true
+    },
+    {
+     "path": "index.html",
+     "kind": "html",
+     "sizeBytes": 2048,
+     "entry": false
+    },
+    {
+     "path": "notes.md",
+     "kind": "markdown",
+     "sizeBytes": 512,
+     "entry": false
+    },
+    {
+     "path": "report.pdf",
+     "kind": "pdf",
+     "sizeBytes": 40960,
+     "entry": false
+    },
+    {
+     "path": "data.csv",
+     "kind": "csv",
+     "sizeBytes": 128,
+     "entry": false
+    }
+   ],
+   "versions": [
+    {
+     "number": 1,
+     "publisher": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:00Z",
+     "note": null,
+     "changedPaths": [
+      "anchors.txt",
+      "index.html",
+      "notes.md",
+      "report.pdf",
+      "data.csv"
+     ]
+    }
+   ],
+   "viewer": {
+    "type": "user",
+    "id": "visual-user",
+    "name": "reviewowner",
+    "displayName": "Review Owner",
+    "avatarUrl": null
+   },
+   "following": false,
+   "savedFrom": null,
+   "origin": null,
+   "capabilities": {
+    "comment": true,
+    "delete": true
+   }
+  },
+  "GET /artifacts/pt_f3530000-45de-40f0-bdc0-9d08b6fb4404/files/anchors.txt/content": {
+   "kind": "text",
+   "content": "Anchored notes\nSecond line of the notes\nThird line\nFourth line\n"
+  },
+  "GET /artifacts/pt_f3530000-45de-40f0-bdc0-9d08b6fb4404/comments": {
+   "comments": [
+    {
+     "id": "whole-artifact",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:01Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "The whole thing reads well."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "artifact"
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null,
+     "place": {
+      "page": "index.html",
+      "hash": "#faq"
+     }
+    },
+    {
+     "id": "whole-file",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:02Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "Rename this file."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "file",
+      "path": "anchors.txt",
+      "anchor": null
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null
+    },
+    {
+     "id": "lines-found",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:03Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "Merge these two lines."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "file",
+      "path": "anchors.txt",
+      "anchor": {
+       "type": "lines",
+       "data": {
+        "start": 2,
+        "end": 3,
+        "quote": "Second line of the notes"
+       }
+      }
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null
+    },
+    {
+     "id": "lines-lost",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:04Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "This part is gone now."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "file",
+      "path": "anchors.txt",
+      "anchor": {
+       "type": "lines",
+       "data": {
+        "start": 9,
+        "end": 12,
+        "quote": "A paragraph that was removed"
+       }
+      }
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null
+    },
+    {
+     "id": "html-quote",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:05Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "Say yearly too."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "file",
+      "path": "index.html",
+      "anchor": {
+       "type": "annotation",
+       "data": {
+        "kind": "text",
+        "selectors": [
+         {
+          "type": "TextQuoteSelector",
+          "exact": "Plans are billed monthly"
+         }
+        ],
+        "label": "Plans are billed monthly",
+        "context": {
+         "headings": [
+          "Pricing",
+          "Plans"
+         ]
+        }
+       }
+      }
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null
+    },
+    {
+     "id": "html-element",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:06Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "Bigger heading."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "file",
+      "path": "index.html",
+      "anchor": {
+       "type": "annotation",
+       "data": {
+        "kind": "element",
+        "selectors": [
+         {
+          "type": "CssSelector",
+          "value": "#plans"
+         }
+        ],
+        "label": "h2#plans Plans",
+        "context": {
+         "headings": [
+          "Pricing",
+          "Plans"
+         ]
+        }
+       }
+      }
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null
+    },
+    {
+     "id": "html-page",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:07Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "Make it green."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "file",
+      "path": "index.html",
+      "anchor": {
+       "type": "page",
+       "data": {
+        "name": "checkout",
+        "label": "Checkout button",
+        "quote": "Pay now"
+       }
+      }
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null
+    },
+    {
+     "id": "md-region",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:08Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "Add a total row."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "file",
+      "path": "notes.md",
+      "anchor": {
+       "type": "annotation",
+       "data": {
+        "kind": "element",
+        "selectors": [
+         {
+          "type": "CssSelector",
+          "value": "table"
+         }
+        ],
+        "label": "table Totals",
+        "context": {
+         "region": "Summary"
+        }
+       }
+      }
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null
+    },
+    {
+     "id": "pdf-quote",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:09Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "Cite the source."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "file",
+      "path": "report.pdf",
+      "anchor": {
+       "type": "annotation",
+       "data": {
+        "kind": "text",
+        "selectors": [
+         {
+          "type": "TextQuoteSelector",
+          "exact": "Revenue grew 12% year over year, driven by the new annual plans and lower churn in the second half, while support costs stayed flat across every region we serve"
+         }
+        ],
+        "label": "Revenue grew 12% year over year, driven by the new annual plans and lower churn in the second half, while support costs stayed flat across every region we serve"
+       }
+      }
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null
+    },
+    {
+     "id": "csv-row",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:10Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "Check this number."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "file",
+      "path": "data.csv",
+      "anchor": {
+       "type": "csv-rows",
+       "data": {
+        "start": 2,
+        "end": 2,
+        "quote": "south,9"
+       }
+      }
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null
+    },
+    {
+     "id": "csv-rows",
+     "author": {
+      "type": "user",
+      "id": "visual-user",
+      "name": "reviewowner",
+      "displayName": "Review Owner",
+      "avatarUrl": null
+     },
+     "createdAt": "2026-11-19T03:00:11Z",
+     "body": [
+      {
+       "type": "text",
+       "text": "Group these rows."
+      }
+     ],
+     "replyTo": null,
+     "version": 1,
+     "target": {
+      "scope": "file",
+      "path": "data.csv",
+      "anchor": {
+       "type": "csv-rows",
+       "data": {
+        "start": 4,
+        "end": 6
+       }
+      }
+     },
+     "resolvedAt": null,
+     "resolvedBy": null,
+     "deletedAt": null,
+     "editedAt": null,
+     "reviewId": null
+    }
+   ],
+   "olderCursor": null
+  },
+  "GET /artifacts/pt_f3530000-45de-40f0-bdc0-9d08b6fb4404/review/drafts": {
+   "drafts": []
+  },
+  "GET /artifacts/pt_f3530000-45de-40f0-bdc0-9d08b6fb4404/presence": {
+   "viewing": [],
+   "readCurrentVersion": [],
+   "readOtherVersion": [],
+   "ownRead": null
+  },
+  "GET /artifacts/pt_f3530000-45de-40f0-bdc0-9d08b6fb4404/will-notify": {
+   "recipients": []
+  },
+  "POST /feature-flags/evaluate": {
+   "evaluations": [
+    {
+     "key": "workspace_artifacts_v0",
+     "enabled": true
+    }
+   ]
+  }
+ }
+}
