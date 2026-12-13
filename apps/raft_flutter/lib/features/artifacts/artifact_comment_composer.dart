@@ -70,6 +70,8 @@ class ArtifactCommentComposer extends StatefulWidget {
     this.standing = false,
     this.insert,
     this.onReviewComposerChanged,
+    this.pagePlace,
+    this.onOwnText,
   });
 
   final ArtifactCommentStore store;
@@ -90,6 +92,12 @@ class ArtifactCommentComposer extends StatefulWidget {
   final ArtifactCommentInsert? insert;
   final void Function(Object, ArtifactReviewComposerState?)?
   onReviewComposerChanged;
+
+  /// Where in the page the reader was, sent with a new comment or draft (Porthole P155).
+  final Map<String, Object?>? pagePlace;
+
+  /// Whether the box holds the person's own words or images (Web `onOwnText`).
+  final ValueChanged<bool>? onOwnText;
 
   @override
   State<ArtifactCommentComposer> createState() =>
@@ -289,6 +297,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
       _before = next;
       _save();
       _problem.clear();
+      widget.onOwnText?.call(next.trim().isNotEmpty || _images.isNotEmpty);
     }
     final query = _focus.hasFocus ? _query : null;
     if (_lookup != query?.group(1)) {
@@ -432,6 +441,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
           replyTo: widget.reply?.id,
           body: body,
           images: _images.map((image) => image.id).toList(),
+          pagePlace: widget.pagePlace,
         );
         if (asDraft) {
           await widget.review!.save(input);

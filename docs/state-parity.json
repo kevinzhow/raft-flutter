@@ -952,7 +952,9 @@
           "variant": "external channel conversion in progress",
           "web": "yes",
           "flutter": "yes",
-          "parityCase": ["components.channel.conversion-strip.running"],
+          "parityCase": [
+            "components.channel.conversion-strip.running"
+          ],
           "status": "gap",
           "justification": "The mounted conversation renders progress and View. The official case has a Web capture and still needs a paired Flutter capture.",
           "size": "S",
@@ -963,7 +965,9 @@
           "variant": "external channel conversion failed or status unavailable",
           "web": "yes",
           "flutter": "yes",
-          "parityCase": ["components.channel.conversion-strip.failed"],
+          "parityCase": [
+            "components.channel.conversion-strip.failed"
+          ],
           "status": "gap",
           "justification": "The conversation offers Retry, Cancel when eligible, or a status reread. A paired failure capture is pending.",
           "size": "S",
@@ -3737,7 +3741,7 @@
     },
     {
       "id": "apps.installed.update-review",
-      "title": "Apps \u203a an installed App's details \u203a Review update",
+      "title": "Apps › an installed App's details › Review update",
       "webEntry": "packages/web/src/features/apps/AppUpdateReviewDialog.tsx#AppUpdateReviewDialog",
       "flutterEntry": "apps/raft_flutter/lib/features/app_update_review.dart",
       "states": [
@@ -7377,7 +7381,7 @@
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "W45-09-10",
-        "reason": "Sets the native window title, \"<conversation> \u00b7 <server>\" in a chat object window; draws nothing."
+        "reason": "Sets the native window title, \"<conversation> · <server>\" in a chat object window; draws nothing."
       },
       "apps/raft_flutter/lib/features/workspace_rail_places.dart#function:showRailPlaceMenu": {
         "role": "entry_composition",
@@ -9471,59 +9475,480 @@
         "owner": "W45-11-13",
         "reason": "The inline settled strip (Web `ArtifactSettledStrip`): caption text with a strong RaftTextLink that switches the status filter."
       },
-      "packages/raft_ui/lib/src/setup_steps.dart#class:_FirstAgentStartFailureNotice": {"role": "entry_composition", "familyRefs": ["banner"], "owner": "W45-14", "reason": "Handoff step's FirstAgentStartFailureNotice: the warning Banner (no button) whose text carries the 'switch to another runtime' TextLink."},
-      "packages/raft_ui/lib/src/setup_steps.dart#method:_FirstAgentStartFailureNotice.build": {"role": "entry_composition", "familyRefs": ["banner"], "owner": "W45-14", "reason": "Composes the Banner title and the sign-in / other / no-switch sentence with the inline TextLink."},
-      "packages/raft_ui/lib/src/setup_steps.dart#class:_RuntimesNotReportedHint": {"role": "entry_composition", "familyRefs": ["banner", "button"], "owner": "W45-14", "reason": "Setup step's RuntimesNotReportedHint: the warning Banner with Check again (ghost sm) and the Start over TextLink."},
-      "packages/raft_ui/lib/src/setup_steps.dart#class:_RuntimesNotReportedHintState": {"role": "entry_composition", "familyRefs": ["banner", "button"], "owner": "W45-14", "reason": "Holds the 15 s quiet wait (RUNTIMES_NOT_REPORTED_HINT_MS) before the Banner shows."},
-      "packages/raft_ui/lib/src/setup_steps.dart#method:_RuntimesNotReportedHint.createState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-14"},
-      "packages/raft_ui/lib/src/setup_steps.dart#method:_RuntimesNotReportedHintState.build": {"role": "entry_composition", "familyRefs": ["banner", "button"], "owner": "W45-14", "reason": "Composes RaftBanner, RaftButton and RaftTextLink; no local styling beyond the recipe's description style."},
-      "packages/raft_ui/lib/src/setup_steps.dart#method:_RuntimesNotReportedHintState.didUpdateWidget": {"role": "entry_composition", "familyRefs": [], "owner": "W45-14", "reason": "Re-arms the quiet wait when a Check again comes back without an answer."},
-      "apps/raft_flutter/lib/features/limit_notice.dart#class:_LimitNoticeBody": {"role": "entry_composition", "familyRefs": ["dialog", "banner"], "owner": "W45-14", "reason": "Web UpgradeDialog body (W45-14-10): the limit hint with the agents' tries and the Pro offer inside the existing RaftDialog."},
-      "apps/raft_flutter/lib/features/limit_notice.dart#class:_LimitNoticeBodyState": {"role": "entry_composition", "familyRefs": ["dialog", "banner"], "owner": "W45-14", "reason": "Web UpgradeDialog body (W45-14-10): the limit hint with the agents' tries and the Pro offer inside the existing RaftDialog."},
-      "apps/raft_flutter/lib/features/limit_notice.dart#method:_LimitNoticeBody.createState": {"role": "entry_composition", "familyRefs": ["dialog", "banner"], "owner": "W45-14", "reason": "Web UpgradeDialog body (W45-14-10): the limit hint with the agents' tries and the Pro offer inside the existing RaftDialog."},
-      "apps/raft_flutter/lib/features/limit_notice.dart#method:_LimitNoticeBodyState.build": {"role": "entry_composition", "familyRefs": ["dialog", "banner"], "owner": "W45-14", "reason": "Web UpgradeDialog body (W45-14-10): the limit hint with the agents' tries and the Pro offer inside the existing RaftDialog."},
-      "apps/raft_flutter/lib/features/pro_offer.dart#class:ProOfferSeats": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web ProOffer seat row and offer (W45-14-10, W45-14-07): composes RaftProOfferPanel and the SeatsBreakdown description list."},
-      "apps/raft_flutter/lib/features/pro_offer.dart#class:ProOfferView": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web ProOffer seat row and offer (W45-14-10, W45-14-07): composes RaftProOfferPanel and the SeatsBreakdown description list."},
-      "apps/raft_flutter/lib/features/pro_offer.dart#method:ProOfferSeats.build": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web ProOffer seat row and offer (W45-14-10, W45-14-07): composes RaftProOfferPanel and the SeatsBreakdown description list."},
-      "apps/raft_flutter/lib/features/pro_offer.dart#method:ProOfferView.build": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web ProOffer seat row and offer (W45-14-10, W45-14-07): composes RaftProOfferPanel and the SeatsBreakdown description list."},
-      "apps/raft_flutter/lib/features/referral_source_prompt.dart#class:ReferralSourcePromptHost": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "apps/raft_flutter/lib/features/referral_source_prompt.dart#class:_ReferralSourcePromptCard": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "apps/raft_flutter/lib/features/referral_source_prompt.dart#class:_ReferralSourcePromptCardState": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "apps/raft_flutter/lib/features/referral_source_prompt.dart#class:_ReferralSourcePromptHostState": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "apps/raft_flutter/lib/features/referral_source_prompt.dart#method:ReferralSourcePromptHost.createState": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "apps/raft_flutter/lib/features/referral_source_prompt.dart#method:_ReferralSourcePromptCard.createState": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "apps/raft_flutter/lib/features/referral_source_prompt.dart#method:_ReferralSourcePromptCardState.build": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "apps/raft_flutter/lib/features/referral_source_prompt.dart#method:_ReferralSourcePromptHostState.build": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "apps/raft_flutter/lib/features/referral_source_prompt.dart#method:_ReferralSourcePromptHostState.didUpdateWidget": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "apps/raft_flutter/lib/features/seats_breakdown.dart#class:SeatsBreakdown": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web SeatsBreakdown (W45-14-01): RaftDescriptionList rows for people and agent seats under the server's pricing."},
-      "apps/raft_flutter/lib/features/seats_breakdown.dart#method:SeatsBreakdown.build": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web SeatsBreakdown (W45-14-01): RaftDescriptionList rows for people and agent seats under the server's pricing."},
-      "apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.displayStyleStep": {"role": "entry_composition", "familyRefs": ["steps", "button"], "owner": "W45-14", "reason": "Web ServerSetupDisplayStyleStep (W45-14-08): SetupStepFrame with the Settings appearance cards and an accent Continue Button."},
-      "apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.proStep": {"role": "entry_composition", "familyRefs": ["steps", "button"], "owner": "W45-14", "reason": "Web ServerSetupUpgradeStep (W45-14-07): SetupStepFrame split into the Pro offer paper and the seat facts, with Maybe later (outline) and Upgrade to Pro (accent) Buttons."},
-      "apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.answerUpgrade": {"role": "unresolved", "familyRefs": [], "owner": "W45-14", "reason": "Web ServerSetupUpgradeStep (W45-14-07) answer: opens the web billing page and, when the browser cannot open, raises the shared showRaftToast (itself unresolved, no toast family yet) and keeps the step. This registration grants no style exemption or visual acceptance."},
-      "packages/raft_ui/lib/src/cindy_setup_screen.dart#class:RaftSetupPaper": {"role": "entry_composition", "familyRefs": ["steps"], "owner": "W45-14", "reason": "Onboarding setup paper (the dotted layer-sidebar surface) shared by the Cindy setup hero and the Pro offer."},
-      "packages/raft_ui/lib/src/cindy_setup_screen.dart#method:RaftSetupPaper.build": {"role": "entry_composition", "familyRefs": ["steps"], "owner": "W45-14", "reason": "Onboarding setup paper (the dotted layer-sidebar surface) shared by the Cindy setup hero and the Pro offer."},
-      "packages/raft_ui/lib/src/pro_offer.dart#class:RaftProOfferPanel": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web ProOffer.tsx ProOfferPanel (W45-14-10, W45-14-07): the setup paper with the tilted price sticker, the accent Badge and the Pro highlights; tokens only."},
-      "packages/raft_ui/lib/src/pro_offer.dart#class:_Highlight": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web ProOffer.tsx ProOfferPanel (W45-14-10, W45-14-07): the setup paper with the tilted price sticker, the accent Badge and the Pro highlights; tokens only."},
-      "packages/raft_ui/lib/src/pro_offer.dart#method:RaftProOfferPanel.build": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web ProOffer.tsx ProOfferPanel (W45-14-10, W45-14-07): the setup paper with the tilted price sticker, the accent Badge and the Pro highlights; tokens only."},
-      "packages/raft_ui/lib/src/pro_offer.dart#method:_Highlight.build": {"role": "entry_composition", "familyRefs": ["card"], "owner": "W45-14", "reason": "Web ProOffer.tsx ProOfferPanel (W45-14-10, W45-14-07): the setup paper with the tilted price sticker, the accent Badge and the Pro highlights; tokens only."},
-      "packages/raft_ui/lib/src/referral_source_prompt.dart#class:RaftFloatingNoticePlace": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "packages/raft_ui/lib/src/referral_source_prompt.dart#class:RaftReferralSourcePromptCard": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "packages/raft_ui/lib/src/referral_source_prompt.dart#class:_RaftFloatingNoticePlaceState": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "packages/raft_ui/lib/src/referral_source_prompt.dart#method:RaftFloatingNoticePlace.createState": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "packages/raft_ui/lib/src/referral_source_prompt.dart#method:RaftReferralSourcePromptCard.build": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "packages/raft_ui/lib/src/referral_source_prompt.dart#method:_RaftFloatingNoticePlaceState._measure": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "packages/raft_ui/lib/src/referral_source_prompt.dart#method:_RaftFloatingNoticePlaceState.build": {"role": "entry_composition", "familyRefs": ["card", "radio_group", "button", "banner"], "owner": "W45-14", "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."},
-      "packages/raft_ui/lib/src/setup_steps.dart#class:RaftSetupDisplayStyleCard": {"role": "entry_composition", "familyRefs": ["steps", "button"], "owner": "W45-14", "reason": "Web ServerSetupDisplayStyleStep (W45-14-08): SetupStepFrame with the Settings appearance cards and an accent Continue Button."},
-      "packages/raft_ui/lib/src/setup_steps.dart#class:RaftSetupProCard": {"role": "entry_composition", "familyRefs": ["steps", "button"], "owner": "W45-14", "reason": "Web ServerSetupUpgradeStep (W45-14-07): SetupStepFrame split into the Pro offer paper and the seat facts, with Maybe later (outline) and Upgrade to Pro (accent) Buttons."},
-      "packages/raft_ui/lib/src/setup_steps.dart#method:RaftSetupDisplayStyleCard._build": {"role": "entry_composition", "familyRefs": ["steps", "button"], "owner": "W45-14", "reason": "Web ServerSetupDisplayStyleStep (W45-14-08): SetupStepFrame with the Settings appearance cards and an accent Continue Button."},
-      "packages/raft_ui/lib/src/setup_steps.dart#method:RaftSetupDisplayStyleCard.build": {"role": "entry_composition", "familyRefs": ["steps", "button"], "owner": "W45-14", "reason": "Web ServerSetupDisplayStyleStep (W45-14-08): SetupStepFrame with the Settings appearance cards and an accent Continue Button."},
-      "packages/raft_ui/lib/src/setup_steps.dart#method:RaftSetupProCard._build": {"role": "entry_composition", "familyRefs": ["steps", "button"], "owner": "W45-14", "reason": "Web ServerSetupUpgradeStep (W45-14-07): SetupStepFrame split into the Pro offer paper and the seat facts, with Maybe later (outline) and Upgrade to Pro (accent) Buttons."},
-      "packages/raft_ui/lib/src/setup_steps.dart#method:RaftSetupProCard.build": {"role": "entry_composition", "familyRefs": ["steps", "button"], "owner": "W45-14", "reason": "Web ServerSetupUpgradeStep (W45-14-07): SetupStepFrame split into the Pro offer paper and the seat facts, with Maybe later (outline) and Upgrade to Pro (accent) Buttons."},
-      "apps/raft_flutter/lib/features/session_restoring_view.dart#class:SessionRestoringView": {"role": "entry_composition", "familyRefs": ["button"], "owner": "W45-14", "reason": "The startup restoring page: the shared resolution body with Sign out and Try again after 30 s (Web AuthBootstrapStatus)."},
-      "apps/raft_flutter/lib/features/session_restoring_view.dart#class:_SessionRestoringViewState": {"role": "entry_composition", "familyRefs": ["button"], "owner": "W45-14"},
-      "apps/raft_flutter/lib/features/session_restoring_view.dart#method:SessionRestoringView.createState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-14"},
-      "apps/raft_flutter/lib/features/session_restoring_view.dart#method:_SessionRestoringViewState.build": {"role": "entry_composition", "familyRefs": ["button"], "owner": "W45-14", "reason": "Composes RaftServerResolutionBody with two RaftButtons once the restore is slow."},
-      "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.canReact": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Decides whether a message row takes reactions; a read-only discussion (W45-13-03) takes none. Adds no styling."},
+      "packages/raft_ui/lib/src/setup_steps.dart#class:_FirstAgentStartFailureNotice": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Handoff step's FirstAgentStartFailureNotice: the warning Banner (no button) whose text carries the 'switch to another runtime' TextLink."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#method:_FirstAgentStartFailureNotice.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Composes the Banner title and the sign-in / other / no-switch sentence with the inline TextLink."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#class:_RuntimesNotReportedHint": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Setup step's RuntimesNotReportedHint: the warning Banner with Check again (ghost sm) and the Start over TextLink."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#class:_RuntimesNotReportedHintState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Holds the 15 s quiet wait (RUNTIMES_NOT_REPORTED_HINT_MS) before the Banner shows."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#method:_RuntimesNotReportedHint.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-14"
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#method:_RuntimesNotReportedHintState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Composes RaftBanner, RaftButton and RaftTextLink; no local styling beyond the recipe's description style."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#method:_RuntimesNotReportedHintState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-14",
+        "reason": "Re-arms the quiet wait when a Check again comes back without an answer."
+      },
+      "apps/raft_flutter/lib/features/limit_notice.dart#class:_LimitNoticeBody": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web UpgradeDialog body (W45-14-10): the limit hint with the agents' tries and the Pro offer inside the existing RaftDialog."
+      },
+      "apps/raft_flutter/lib/features/limit_notice.dart#class:_LimitNoticeBodyState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web UpgradeDialog body (W45-14-10): the limit hint with the agents' tries and the Pro offer inside the existing RaftDialog."
+      },
+      "apps/raft_flutter/lib/features/limit_notice.dart#method:_LimitNoticeBody.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web UpgradeDialog body (W45-14-10): the limit hint with the agents' tries and the Pro offer inside the existing RaftDialog."
+      },
+      "apps/raft_flutter/lib/features/limit_notice.dart#method:_LimitNoticeBodyState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web UpgradeDialog body (W45-14-10): the limit hint with the agents' tries and the Pro offer inside the existing RaftDialog."
+      },
+      "apps/raft_flutter/lib/features/pro_offer.dart#class:ProOfferSeats": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ProOffer seat row and offer (W45-14-10, W45-14-07): composes RaftProOfferPanel and the SeatsBreakdown description list."
+      },
+      "apps/raft_flutter/lib/features/pro_offer.dart#class:ProOfferView": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ProOffer seat row and offer (W45-14-10, W45-14-07): composes RaftProOfferPanel and the SeatsBreakdown description list."
+      },
+      "apps/raft_flutter/lib/features/pro_offer.dart#method:ProOfferSeats.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ProOffer seat row and offer (W45-14-10, W45-14-07): composes RaftProOfferPanel and the SeatsBreakdown description list."
+      },
+      "apps/raft_flutter/lib/features/pro_offer.dart#method:ProOfferView.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ProOffer seat row and offer (W45-14-10, W45-14-07): composes RaftProOfferPanel and the SeatsBreakdown description list."
+      },
+      "apps/raft_flutter/lib/features/referral_source_prompt.dart#class:ReferralSourcePromptHost": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "apps/raft_flutter/lib/features/referral_source_prompt.dart#class:_ReferralSourcePromptCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "apps/raft_flutter/lib/features/referral_source_prompt.dart#class:_ReferralSourcePromptCardState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "apps/raft_flutter/lib/features/referral_source_prompt.dart#class:_ReferralSourcePromptHostState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "apps/raft_flutter/lib/features/referral_source_prompt.dart#method:ReferralSourcePromptHost.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "apps/raft_flutter/lib/features/referral_source_prompt.dart#method:_ReferralSourcePromptCard.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "apps/raft_flutter/lib/features/referral_source_prompt.dart#method:_ReferralSourcePromptCardState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "apps/raft_flutter/lib/features/referral_source_prompt.dart#method:_ReferralSourcePromptHostState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "apps/raft_flutter/lib/features/referral_source_prompt.dart#method:_ReferralSourcePromptHostState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "apps/raft_flutter/lib/features/seats_breakdown.dart#class:SeatsBreakdown": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-14",
+        "reason": "Web SeatsBreakdown (W45-14-01): RaftDescriptionList rows for people and agent seats under the server's pricing."
+      },
+      "apps/raft_flutter/lib/features/seats_breakdown.dart#method:SeatsBreakdown.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-14",
+        "reason": "Web SeatsBreakdown (W45-14-01): RaftDescriptionList rows for people and agent seats under the server's pricing."
+      },
+      "apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.displayStyleStep": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "steps",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ServerSetupDisplayStyleStep (W45-14-08): SetupStepFrame with the Settings appearance cards and an accent Continue Button."
+      },
+      "apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.proStep": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "steps",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ServerSetupUpgradeStep (W45-14-07): SetupStepFrame split into the Pro offer paper and the seat facts, with Maybe later (outline) and Upgrade to Pro (accent) Buttons."
+      },
+      "apps/raft_flutter/lib/features/server_setup_gate.dart#method:_ServerSetupGateState.answerUpgrade": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "W45-14",
+        "reason": "Web ServerSetupUpgradeStep (W45-14-07) answer: opens the web billing page and, when the browser cannot open, raises the shared showRaftToast (itself unresolved, no toast family yet) and keeps the step. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/cindy_setup_screen.dart#class:RaftSetupPaper": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "steps"
+        ],
+        "owner": "W45-14",
+        "reason": "Onboarding setup paper (the dotted layer-sidebar surface) shared by the Cindy setup hero and the Pro offer."
+      },
+      "packages/raft_ui/lib/src/cindy_setup_screen.dart#method:RaftSetupPaper.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "steps"
+        ],
+        "owner": "W45-14",
+        "reason": "Onboarding setup paper (the dotted layer-sidebar surface) shared by the Cindy setup hero and the Pro offer."
+      },
+      "packages/raft_ui/lib/src/pro_offer.dart#class:RaftProOfferPanel": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ProOffer.tsx ProOfferPanel (W45-14-10, W45-14-07): the setup paper with the tilted price sticker, the accent Badge and the Pro highlights; tokens only."
+      },
+      "packages/raft_ui/lib/src/pro_offer.dart#class:_Highlight": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ProOffer.tsx ProOfferPanel (W45-14-10, W45-14-07): the setup paper with the tilted price sticker, the accent Badge and the Pro highlights; tokens only."
+      },
+      "packages/raft_ui/lib/src/pro_offer.dart#method:RaftProOfferPanel.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ProOffer.tsx ProOfferPanel (W45-14-10, W45-14-07): the setup paper with the tilted price sticker, the accent Badge and the Pro highlights; tokens only."
+      },
+      "packages/raft_ui/lib/src/pro_offer.dart#method:_Highlight.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ProOffer.tsx ProOfferPanel (W45-14-10, W45-14-07): the setup paper with the tilted price sticker, the accent Badge and the Pro highlights; tokens only."
+      },
+      "packages/raft_ui/lib/src/referral_source_prompt.dart#class:RaftFloatingNoticePlace": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "packages/raft_ui/lib/src/referral_source_prompt.dart#class:RaftReferralSourcePromptCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "packages/raft_ui/lib/src/referral_source_prompt.dart#class:_RaftFloatingNoticePlaceState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "packages/raft_ui/lib/src/referral_source_prompt.dart#method:RaftFloatingNoticePlace.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "packages/raft_ui/lib/src/referral_source_prompt.dart#method:RaftReferralSourcePromptCard.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "packages/raft_ui/lib/src/referral_source_prompt.dart#method:_RaftFloatingNoticePlaceState._measure": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "packages/raft_ui/lib/src/referral_source_prompt.dart#method:_RaftFloatingNoticePlaceState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "radio_group",
+          "button",
+          "banner"
+        ],
+        "owner": "W45-14",
+        "reason": "Web v1.45 ReferralSourcePrompt (W45-14-09): Card with CardTitle, a ghost icon-md close Button, the sources as RadioGroup, the warning Banner on a failed save and Skip / Submit Buttons, floating above the toast floor."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#class:RaftSetupDisplayStyleCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "steps",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ServerSetupDisplayStyleStep (W45-14-08): SetupStepFrame with the Settings appearance cards and an accent Continue Button."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#class:RaftSetupProCard": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "steps",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ServerSetupUpgradeStep (W45-14-07): SetupStepFrame split into the Pro offer paper and the seat facts, with Maybe later (outline) and Upgrade to Pro (accent) Buttons."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#method:RaftSetupDisplayStyleCard._build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "steps",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ServerSetupDisplayStyleStep (W45-14-08): SetupStepFrame with the Settings appearance cards and an accent Continue Button."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#method:RaftSetupDisplayStyleCard.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "steps",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ServerSetupDisplayStyleStep (W45-14-08): SetupStepFrame with the Settings appearance cards and an accent Continue Button."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#method:RaftSetupProCard._build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "steps",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ServerSetupUpgradeStep (W45-14-07): SetupStepFrame split into the Pro offer paper and the seat facts, with Maybe later (outline) and Upgrade to Pro (accent) Buttons."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#method:RaftSetupProCard.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "steps",
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Web ServerSetupUpgradeStep (W45-14-07): SetupStepFrame split into the Pro offer paper and the seat facts, with Maybe later (outline) and Upgrade to Pro (accent) Buttons."
+      },
+      "apps/raft_flutter/lib/features/session_restoring_view.dart#class:SessionRestoringView": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "The startup restoring page: the shared resolution body with Sign out and Try again after 30 s (Web AuthBootstrapStatus)."
+      },
+      "apps/raft_flutter/lib/features/session_restoring_view.dart#class:_SessionRestoringViewState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-14"
+      },
+      "apps/raft_flutter/lib/features/session_restoring_view.dart#method:SessionRestoringView.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-14"
+      },
+      "apps/raft_flutter/lib/features/session_restoring_view.dart#method:_SessionRestoringViewState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-14",
+        "reason": "Composes RaftServerResolutionBody with two RaftButtons once the restore is slow."
+      },
+      "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.canReact": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-13",
+        "reason": "Decides whether a message row takes reactions; a read-only discussion (W45-13-03) takes none. Adds no styling."
+      },
       "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.quoteSender": {
         "role": "entry_composition",
         "familyRefs": [
@@ -9626,15 +10051,76 @@
         "owner": "WP-GAPS-1",
         "reason": "SDK Widget Preview for the unavailable image thumbnail."
       },
-      "apps/raft_flutter/lib/features/account_onboarding.dart#method:_OnboardingState.didUpdateWidget": {"role": "entry_composition", "familyRefs": [], "owner": "WP-GAPS-3", "reason": "Updates the email verification flow when the route changes."},
-      "apps/raft_flutter/lib/features/joint_channel_link_intent.dart#function:openJointChannelLinkIntent": {"role": "entry_composition", "familyRefs": ["dialog"], "owner": "WP-GAPS-3", "reason": "Opens the flagged channel creation form after checking server authority."},
-      "apps/raft_flutter/lib/features/task_followers_actions.dart#class:TaskFollowersActions": {"role": "entry_composition", "familyRefs": ["popover", "menu"], "owner": "WP-GAPS-3", "reason": "Connects the shared follower roster to the task header."},
-      "apps/raft_flutter/lib/features/task_followers_actions.dart#class:_TaskFollowersActionsState": {"role": "entry_composition", "familyRefs": ["popover", "menu"], "owner": "WP-GAPS-3"},
-      "apps/raft_flutter/lib/features/task_followers_actions.dart#method:TaskFollowersActions.createState": {"role": "entry_composition", "familyRefs": [], "owner": "WP-GAPS-3"},
-      "apps/raft_flutter/lib/features/task_followers_actions.dart#method:_TaskFollowersActionsState.build": {"role": "entry_composition", "familyRefs": ["popover", "menu"], "owner": "WP-GAPS-3", "reason": "Exposes the roster from the visible header or Task actions menu."},
-      "packages/raft_ui/lib/src/create_task_view.dart#local-function:CLASS:RaftCreateTaskStatusField/METHOD:build/FUNCTION:icon": {"role": "entry_composition", "familyRefs": ["select"], "owner": "WP-GAPS-3", "reason": "Places the shared status painter in the Select icon slot."},
-      "packages/raft_ui/lib/src/select_field.dart#method:RaftSelectItem._withLeading": {"role": "entry_composition", "familyRefs": ["select"], "owner": "WP-GAPS-3", "reason": "Composes the optional icon and label in the Select trigger and list."},
-      "packages/raft_ui/lib/src/task_conversation_parts.dart#method:RaftTaskConversationBar.buildHeader": {"role": "entry_composition", "familyRefs": ["button", "menu"], "owner": "WP-GAPS-3", "reason": "Groups the task header actions and their shared follower anchor."},
+      "apps/raft_flutter/lib/features/account_onboarding.dart#method:_OnboardingState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-GAPS-3",
+        "reason": "Updates the email verification flow when the route changes."
+      },
+      "apps/raft_flutter/lib/features/joint_channel_link_intent.dart#function:openJointChannelLinkIntent": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "WP-GAPS-3",
+        "reason": "Opens the flagged channel creation form after checking server authority."
+      },
+      "apps/raft_flutter/lib/features/task_followers_actions.dart#class:TaskFollowersActions": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "menu"
+        ],
+        "owner": "WP-GAPS-3",
+        "reason": "Connects the shared follower roster to the task header."
+      },
+      "apps/raft_flutter/lib/features/task_followers_actions.dart#class:_TaskFollowersActionsState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "menu"
+        ],
+        "owner": "WP-GAPS-3"
+      },
+      "apps/raft_flutter/lib/features/task_followers_actions.dart#method:TaskFollowersActions.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-GAPS-3"
+      },
+      "apps/raft_flutter/lib/features/task_followers_actions.dart#method:_TaskFollowersActionsState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "menu"
+        ],
+        "owner": "WP-GAPS-3",
+        "reason": "Exposes the roster from the visible header or Task actions menu."
+      },
+      "packages/raft_ui/lib/src/create_task_view.dart#local-function:CLASS:RaftCreateTaskStatusField/METHOD:build/FUNCTION:icon": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "select"
+        ],
+        "owner": "WP-GAPS-3",
+        "reason": "Places the shared status painter in the Select icon slot."
+      },
+      "packages/raft_ui/lib/src/select_field.dart#method:RaftSelectItem._withLeading": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "select"
+        ],
+        "owner": "WP-GAPS-3",
+        "reason": "Composes the optional icon and label in the Select trigger and list."
+      },
+      "packages/raft_ui/lib/src/task_conversation_parts.dart#method:RaftTaskConversationBar.buildHeader": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button",
+          "menu"
+        ],
+        "owner": "WP-GAPS-3",
+        "reason": "Groups the task header actions and their shared follower anchor."
+      },
       "apps/raft_flutter/lib/features/agent_apps_view.dart#method:_AgentAppsState._configureMcp": {
         "role": "entry_composition",
         "familyRefs": [
@@ -10237,7 +10723,9 @@
       },
       "apps/raft_flutter/lib/features/mcp_app_editor.dart#method:_McpAppEditorState._confirmRemove": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "W45-10-02",
         "reason": "Web 1.45 components/settings/mcpApps/McpAppDangerZone.tsx: an MCP App added from Raft's list is removed through AppRemoveDialog with mcpAppRemoveLines, not the plain Delete confirmation."
       },
@@ -11209,157 +11697,237 @@
       },
       "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#class:_AccountDeviceSignOutDialog": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "Account Settings",
         "reason": "Receives the selected account session and captured account scope for the sign-out dialog."
       },
       "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#class:_AccountDeviceSignOutDialogState": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "radio_group", "list_row", "banner", "button"],
+        "familyRefs": [
+          "dialog",
+          "radio_group",
+          "list_row",
+          "banner",
+          "button"
+        ],
         "owner": "Account Settings",
         "reason": "Owns the sign-out choice, disconnect preview, verification and result shown inside the dialog."
       },
       "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#function:showAccountDeviceSignOut": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "Account Settings",
         "reason": "Opens the account device sign-out flow through the shared form presenter and retires the dialog content when its account changes."
       },
       "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#local-function:CLASS:_AccountDeviceSignOutDialogState/METHOD:choices/FUNCTION:choice": {
         "role": "entry_composition",
-        "familyRefs": ["radio_group"],
+        "familyRefs": [
+          "radio_group"
+        ],
         "owner": "Account Settings",
         "reason": "Composes a shared radio option with its title and the consequences of that choice."
       },
       "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#method:_AccountDeviceSignOutDialog.createState": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "Account Settings",
         "reason": "Binds the sign-out dialog widget to its local choice and verification state."
       },
       "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#method:_AccountDeviceSignOutDialogState.build": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "radio_group", "list_row", "banner", "button"],
+        "familyRefs": [
+          "dialog",
+          "radio_group",
+          "list_row",
+          "banner",
+          "button"
+        ],
         "owner": "Account Settings",
         "reason": "Composes the target summary, reason choices, conditional Computer preview, error notice and confirmation actions."
       },
       "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#method:_AccountDeviceSignOutDialogState.choices": {
         "role": "entry_composition",
-        "familyRefs": ["radio_group"],
+        "familyRefs": [
+          "radio_group"
+        ],
         "owner": "Account Settings",
         "reason": "Composes normal sign-out and lost-device choices using the shared radio group."
       },
       "apps/raft_flutter/lib/features/account_disconnect_computer_list.dart#class:AccountDisconnectComputerList": {
         "role": "entry_composition",
-        "familyRefs": ["list_row"],
+        "familyRefs": [
+          "list_row"
+        ],
         "owner": "Account Settings",
         "reason": "Provides one named Computer and Agent-impact list for both password change and lost-device confirmation."
       },
       "apps/raft_flutter/lib/features/account_disconnect_computer_list.dart#method:AccountDisconnectComputerList.build": {
         "role": "entry_composition",
-        "familyRefs": ["list_row"],
+        "familyRefs": [
+          "list_row"
+        ],
         "owner": "Account Settings",
         "reason": "Composes the names, server titles, Agent counts and reconnect help using the shared list rows."
       },
       "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#function:showDeviceLoginApproval": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "Account sign-in",
         "reason": "Composes existing controls for the signed-in device code approval flow."
       },
       "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#class:DeviceLoginApprovalDialog": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "banner", "button", "radio_group"],
+        "familyRefs": [
+          "dialog",
+          "banner",
+          "button",
+          "radio_group"
+        ],
         "owner": "Account sign-in",
         "reason": "Composes existing controls for the signed-in device code approval flow."
       },
       "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#class:_DeviceLoginApprovalDialogState": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "banner", "button", "radio_group"],
+        "familyRefs": [
+          "dialog",
+          "banner",
+          "button",
+          "radio_group"
+        ],
         "owner": "Account sign-in",
         "reason": "Composes existing controls for the signed-in device code approval flow."
       },
       "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#method:DeviceLoginApprovalDialog.createState": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "Account sign-in",
         "reason": "Composes existing controls for the signed-in device code approval flow."
       },
       "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#method:_DeviceLoginApprovalDialogState.build": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "banner", "button", "radio_group"],
+        "familyRefs": [
+          "dialog",
+          "banner",
+          "button",
+          "radio_group"
+        ],
         "owner": "Account sign-in",
         "reason": "Composes existing controls for the signed-in device code approval flow."
       },
       "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#method:_DeviceLoginApprovalDialogState.reviewDetails": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "banner", "radio_group"],
+        "familyRefs": [
+          "dialog",
+          "banner",
+          "radio_group"
+        ],
         "owner": "Account sign-in",
         "reason": "Composes existing controls for the signed-in device code approval flow."
       },
       "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#method:_DeviceLoginApprovalDialogState.grantChoices": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "radio_group"],
+        "familyRefs": [
+          "banner",
+          "radio_group"
+        ],
         "owner": "Account sign-in",
         "reason": "Composes existing controls for the signed-in device code approval flow."
       },
       "apps/raft_flutter/lib/features/device_login_approval_dialog.dart#method:_DeviceLoginApprovalDialogState.verify": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "Account sign-in",
         "reason": "Composes existing controls for the signed-in device code approval flow."
       },
       "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.showApproveDeviceLogin": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "button"],
+        "familyRefs": [
+          "dialog",
+          "button"
+        ],
         "owner": "Account sign-in",
         "reason": "Composes existing controls for the signed-in device code approval flow."
       },
       "apps/raft_flutter/lib/features/account_signed_in_devices.dart#class:AccountSignedInDevices": {
         "role": "entry_composition",
-        "familyRefs": ["list_row"],
+        "familyRefs": [
+          "list_row"
+        ],
         "owner": "Account Settings",
         "reason": "Mounts the account-owned Signed-in devices section between security and app sign-ins."
       },
       "apps/raft_flutter/lib/features/account_signed_in_devices.dart#class:_AccountSignedInDevicesState": {
         "role": "entry_composition",
-        "familyRefs": ["list_row", "banner", "button", "dialog"],
+        "familyRefs": [
+          "list_row",
+          "banner",
+          "button",
+          "dialog"
+        ],
         "owner": "Account Settings",
         "reason": "Owns the refreshed account session list, Retry, and single-device and bulk sign-out actions."
       },
       "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:AccountSignedInDevices.createState": {
         "role": "entry_composition",
-        "familyRefs": ["list_row"],
+        "familyRefs": [
+          "list_row"
+        ],
         "owner": "Account Settings",
         "reason": "Binds the account section to its local session list and sign-out state."
       },
       "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.build": {
         "role": "entry_composition",
-        "familyRefs": ["list_row", "banner", "button"],
+        "familyRefs": [
+          "list_row",
+          "banner",
+          "button"
+        ],
         "owner": "Account Settings",
         "reason": "Composes the account section heading, retryable load error, device rows and footer."
       },
       "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.deviceRow": {
         "role": "entry_composition",
-        "familyRefs": ["list_row", "button"],
+        "familyRefs": [
+          "list_row",
+          "button"
+        ],
         "owner": "Account Settings",
         "reason": "Composes the device identity, last activity, current-device badge or other-device sign-out action."
       },
       "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.footer": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": [
+          "button"
+        ],
         "owner": "Account Settings",
         "reason": "Composes the Computers link and bulk sign-out or disconnect action under the device list."
       },
       "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.reauthenticate": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "button"],
+        "familyRefs": [
+          "dialog",
+          "button"
+        ],
         "owner": "Account Settings",
         "reason": "Opens the shared verification form for password reauthentication or the explanation for accounts without a password."
       },
       "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.showSignOut": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "Account Settings",
         "reason": "Opens the chosen session action, presents the result notice and refreshes the signed-in devices list."
       },
@@ -11401,13 +11969,19 @@
       },
       "apps/raft_flutter/lib/features/account_password_editor.dart#method:_AccountPasswordEditorState.form": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "button"],
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
         "owner": "Account Settings",
         "reason": "Composes the mounted password form, preview notice, error banner and submit control inside the disclosure."
       },
       "apps/raft_flutter/lib/features/account_password_editor.dart#method:_AccountPasswordEditorState.previewNotice": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "list_row"],
+        "familyRefs": [
+          "banner",
+          "list_row"
+        ],
         "owner": "Account Settings",
         "reason": "Composes the password-change warning banner and delegates specific Computer names and Agent counts to the shared account disconnect list."
       },
@@ -11431,7 +12005,10 @@
       },
       "apps/raft_flutter/lib/features/account_settings.dart#method:_AccountSettingsState.build": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "button"],
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
         "owner": "Account Settings",
         "reason": "Composes Account Settings and mounts the Signed-in devices section after password and two-step security and before app sign-ins."
       },
@@ -11593,7 +12170,10 @@
       },
       "apps/raft_flutter/lib/features/add_computer_dialog.dart#method:_AddComputerDialogState._buildPairingReview": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "button"],
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
         "owner": "computer setup",
         "reason": "Composes the linked Computer facts, warning and approval actions inside Add Computer."
       },
@@ -12715,7 +13295,10 @@
       },
       "apps/raft_flutter/lib/features/agent_migration_section.dart#local-function:CLASS:_AgentMigrationSectionState/METHOD:build/FUNCTION:progress": {
         "role": "entry_composition",
-        "familyRefs": ["steps", "banner"],
+        "familyRefs": [
+          "steps",
+          "banner"
+        ],
         "owner": "WP-GAPS-2",
         "reason": "Supplies migration state and actions to the panel that uses Steps and Banner."
       },
@@ -12757,7 +13340,9 @@
       },
       "apps/raft_flutter/lib/features/agent_migration_start_dialog.dart#function:showExistingComputerMigration": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "Computers",
         "reason": "Shared form opener for the computer rack and account-deletion migration routes."
       },
@@ -13556,37 +14141,55 @@
       },
       "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart#class:AuthResetDisconnectNotice": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "list_row"],
+        "familyRefs": [
+          "banner",
+          "list_row"
+        ],
         "owner": "Account sign-in",
         "reason": "Mounts the reset-preview notice inside the signed-out form."
       },
       "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart#class:_AuthResetDisconnectNoticeState": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "list_row"],
+        "familyRefs": [
+          "banner",
+          "list_row"
+        ],
         "owner": "Account sign-in",
         "reason": "Keeps a preview scoped to the selected server and reset link."
       },
       "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart#method:AuthResetDisconnectNotice.createState": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "list_row"],
+        "familyRefs": [
+          "banner",
+          "list_row"
+        ],
         "owner": "Account sign-in",
         "reason": "Creates the mounted reset preview state."
       },
       "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart#method:_AuthResetDisconnectNoticeState.build": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "list_row"],
+        "familyRefs": [
+          "banner",
+          "list_row"
+        ],
         "owner": "Account sign-in",
         "reason": "Composes the shared Banner and named Computer rows or withheld totals."
       },
       "apps/raft_flutter/lib/features/auth_reset_disconnect_notice.dart#method:_AuthResetDisconnectNoticeState.didUpdateWidget": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "list_row"],
+        "familyRefs": [
+          "banner",
+          "list_row"
+        ],
         "owner": "Account sign-in",
         "reason": "Replaces the preview read when its server or link changes."
       },
       "apps/raft_flutter/lib/features/auth_view.dart#method:_AuthState.resetDisconnectNotice": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "list_row"],
+        "familyRefs": [
+          "banner",
+          "list_row"
+        ],
         "owner": "Account sign-in",
         "reason": "Mounts the reset preview only for the active reset form and complete code."
       },
@@ -13742,43 +14345,67 @@
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#class:ChannelConversionStrip": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "button", "popover", "spinner"],
+        "familyRefs": [
+          "banner",
+          "button",
+          "popover",
+          "spinner"
+        ],
         "owner": "channel conversation",
         "reason": "The conversation conversion status composes shared controls in the order defined by ChannelConversionStrip.tsx."
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#class:_ChannelConversionStripState": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "button", "popover", "spinner"],
+        "familyRefs": [
+          "banner",
+          "button",
+          "popover",
+          "spinner"
+        ],
         "owner": "channel conversation"
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:ChannelConversionStrip.createState": {
         "role": "entry_composition",
-        "familyRefs": ["popover"],
+        "familyRefs": [
+          "popover"
+        ],
         "owner": "channel conversation"
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.build": {
         "role": "entry_composition",
-        "familyRefs": ["button", "popover", "spinner"],
+        "familyRefs": [
+          "button",
+          "popover",
+          "spinner"
+        ],
         "owner": "channel conversation"
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState._notice": {
         "role": "entry_composition",
-        "familyRefs": ["banner"],
+        "familyRefs": [
+          "banner"
+        ],
         "owner": "channel conversation"
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState._button": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": [
+          "button"
+        ],
         "owner": "channel conversation"
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState._step": {
         "role": "entry_composition",
-        "familyRefs": ["spinner"],
+        "familyRefs": [
+          "spinner"
+        ],
         "owner": "channel conversation"
       },
       "apps/raft_flutter/lib/features/channel_conversion_section.dart#method:_ConversionSectionState.confirmCancel": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "channel conversation"
       },
       "apps/raft_flutter/lib/features/channel_conversion_section.dart#class:ChannelConversionSection": {
@@ -13849,7 +14476,10 @@
       },
       "apps/raft_flutter/lib/features/channel_joint_section.dart#function:privateChannelConnectRow": {
         "role": "entry_composition",
-        "familyRefs": ["button", "list_row"],
+        "familyRefs": [
+          "button",
+          "list_row"
+        ],
         "owner": "WP-EXT",
         "reason": "Composes the private Channel Settings row from the shared button and list-row controls."
       },
@@ -14377,19 +15007,27 @@
       },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#function:artifactVoiceDictation": {
         "role": "entry_composition",
-        "familyRefs": ["button", "banner"],
+        "familyRefs": [
+          "button",
+          "banner"
+        ],
         "owner": "Artifact discussion",
         "reason": "Connects the comment controller to the shared Android dictation action and notice."
       },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#class:ComposerVoiceDictation": {
         "role": "entry_composition",
-        "familyRefs": ["button", "banner"],
+        "familyRefs": [
+          "button",
+          "banner"
+        ],
         "owner": "chat composer",
         "reason": "Mounts the shared composer action and banner in the Android dictation path."
       },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#class:_ComposerVoiceDictationState": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": [
+          "button"
+        ],
         "owner": "chat composer",
         "reason": "Holds the native capture and current draft lifetime."
       },
@@ -14412,13 +15050,19 @@
       },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState._feedbackStrip": {
         "role": "entry_composition",
-        "familyRefs": ["button", "checkbox"],
+        "familyRefs": [
+          "button",
+          "checkbox"
+        ],
         "owner": "chat composer",
         "reason": "Mounts the report form for the accepted Android session and fences submission to its current composer."
       },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState.build": {
         "role": "entry_composition",
-        "familyRefs": ["button", "banner"],
+        "familyRefs": [
+          "button",
+          "banner"
+        ],
         "owner": "chat composer",
         "reason": "Uses the shared composer action and the dismissible warning banner above the draft."
       },
@@ -15589,31 +16233,41 @@
       },
       "apps/raft_flutter/lib/features/human_login_approve_button.dart#class:HumanLoginApproveButton": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": [
+          "button"
+        ],
         "owner": "Account sign-in",
         "reason": "Mounts the native in-app login sheet approval action."
       },
       "apps/raft_flutter/lib/features/human_login_approve_button.dart#class:_HumanLoginApproveButtonState": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": [
+          "button"
+        ],
         "owner": "Account sign-in",
         "reason": "Owns approval availability across readiness and view focus changes."
       },
       "apps/raft_flutter/lib/features/human_login_approve_button.dart#method:HumanLoginApproveButton.createState": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": [
+          "button"
+        ],
         "owner": "Account sign-in",
         "reason": "Creates the mounted approval delay state."
       },
       "apps/raft_flutter/lib/features/human_login_approve_button.dart#method:_HumanLoginApproveButtonState.build": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": [
+          "button"
+        ],
         "owner": "Account sign-in",
         "reason": "Delegates rendering and disabled semantics to the shared Button."
       },
       "apps/raft_flutter/lib/features/human_login_approve_button.dart#method:_HumanLoginApproveButtonState.didUpdateWidget": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": [
+          "button"
+        ],
         "owner": "Account sign-in",
         "reason": "Restarts the delay when the shared Button can be pressed again."
       },
@@ -15861,7 +16515,9 @@
       },
       "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState.confirmUninstall": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "W45-10-02",
         "reason": "Web 1.45 AppRemoveDialog.tsx: opens Remove an App? on the Raft dialog route (showRaftDialog, no second backdrop) and removes the App on its confirm."
       },
@@ -15873,7 +16529,9 @@
       },
       "apps/raft_flutter/lib/features/integrations_views.dart#function:showAppRemoveConfirm": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "W45-10-02",
         "reason": "Web 1.45 features/apps/AppRemoveDialog.tsx: opens Remove an App? on the Raft dialog route (showRaftDialog, no second backdrop), for a Raft App's details and for an MCP App added from Raft's list (components/settings/mcpApps/McpAppDangerZone.tsx)."
       },
@@ -15891,7 +16549,9 @@
       },
       "apps/raft_flutter/lib/features/integrations_views.dart#method:_AppRemoveDialogState._reread": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "W45-10-02",
         "reason": "Web 1.45 AppRemoveDialog reads its lines from the live entry on every render: redraws the bullets when, and only when, the page reads something else."
       },
@@ -15903,7 +16563,9 @@
       },
       "apps/raft_flutter/lib/features/integrations_views.dart#class:_AppRemoveDialog": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "W45-10-02",
         "reason": "Web 1.45 AppRemoveDialog.tsx on RaftConfirmDialog: what removing the App does, line by line, then a plain red Remove with Cancel focused."
       },
@@ -15915,13 +16577,17 @@
       },
       "apps/raft_flutter/lib/features/integrations_views.dart#class:_AppRemoveDialogState": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "W45-10-02",
         "reason": "Web 1.45 AppRemoveDialog body: the bullet list and the helper line; closes itself when the page identity changes under it."
       },
       "apps/raft_flutter/lib/features/integrations_views.dart#method:_AppRemoveDialogState.build": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "W45-10-02",
         "reason": "Composes the ConfirmDialog surface: title, the bullets as the plain body, the add-again helper line and Remove."
       },
@@ -22809,7 +23475,10 @@
       },
       "packages/raft_ui/lib/src/agent_profile.dart#method:RaftReminderListView._body": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "button"],
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
         "owner": "WP-GAPS-2",
         "reason": "Composes reminder loading, empty, error and populated content using the shared controls."
       },
@@ -25778,13 +26447,19 @@
       },
       "packages/raft_ui/lib/src/composer_dictation_feedback.dart#class:RaftComposerDictationFeedback": {
         "role": "entry_composition",
-        "familyRefs": ["button", "checkbox"],
+        "familyRefs": [
+          "button",
+          "checkbox"
+        ],
         "owner": "chat composer",
         "reason": "Composes shared controls into the inline report for an ended dictation."
       },
       "packages/raft_ui/lib/src/composer_dictation_feedback.dart#class:_RaftComposerDictationFeedbackState": {
         "role": "entry_composition",
-        "familyRefs": ["button", "checkbox"],
+        "familyRefs": [
+          "button",
+          "checkbox"
+        ],
         "owner": "chat composer",
         "reason": "Maintains local form choices and the explicit submitting and saved states."
       },
@@ -25796,7 +26471,10 @@
       },
       "packages/raft_ui/lib/src/composer_dictation_feedback.dart#method:_RaftComposerDictationFeedbackState.build": {
         "role": "entry_composition",
-        "familyRefs": ["button", "checkbox"],
+        "familyRefs": [
+          "button",
+          "checkbox"
+        ],
         "owner": "chat composer",
         "reason": "Uses shared button, checkbox and text input controls for the inline report."
       },
@@ -26012,31 +26690,41 @@
       },
       "packages/raft_ui/lib/src/composer_recipe.dart#class:_ComposerDictationHalo": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": [
+          "button"
+        ],
         "owner": "chat composer",
         "reason": "Paints the selected-color capture level decoration for the composer microphone action. The existing action owns focus and input."
       },
       "packages/raft_ui/lib/src/composer_recipe.dart#class:_DictationHold": {
         "role": "entry_composition",
-        "familyRefs": ["popover"],
+        "familyRefs": [
+          "popover"
+        ],
         "owner": "chat composer",
         "reason": "Places the non-interactive dictation clock in the shared popover surface above the microphone."
       },
       "packages/raft_ui/lib/src/composer_recipe.dart#class:_DictationHoldState": {
         "role": "entry_composition",
-        "familyRefs": ["popover"],
+        "familyRefs": [
+          "popover"
+        ],
         "owner": "chat composer",
         "reason": "Places the non-interactive dictation clock in the shared popover surface above the microphone."
       },
       "packages/raft_ui/lib/src/composer_recipe.dart#method:_DictationHold.createState": {
         "role": "entry_composition",
-        "familyRefs": ["popover"],
+        "familyRefs": [
+          "popover"
+        ],
         "owner": "chat composer",
         "reason": "Places the non-interactive dictation clock in the shared popover surface above the microphone."
       },
       "packages/raft_ui/lib/src/composer_recipe.dart#method:_DictationHoldState.build": {
         "role": "entry_composition",
-        "familyRefs": ["popover"],
+        "familyRefs": [
+          "popover"
+        ],
         "owner": "chat composer",
         "reason": "Places the non-interactive dictation clock in the shared popover surface above the microphone."
       },
@@ -38958,14 +39646,24 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
-      "packages/raft_ui/lib/src/task_surface.dart#class:_PropertyLine": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "PropertyRow's term and value on one line, or the value under its term when the line is too tight (W45-13 B5); lays out the existing term and value, adds no styling."},
+      "packages/raft_ui/lib/src/task_surface.dart#class:_PropertyLine": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-13",
+        "reason": "PropertyRow's term and value on one line, or the value under its term when the line is too tight (W45-13 B5); lays out the existing term and value, adds no styling."
+      },
       "packages/raft_ui/lib/src/task_surface.dart#class:_RaftTaskSurfaceState": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/task_surface.dart#class:_RenderPropertyLine": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "The render box behind _PropertyLine: measures the value so a tight line stacks it under its term; no paint of its own."},
+      "packages/raft_ui/lib/src/task_surface.dart#class:_RenderPropertyLine": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-13",
+        "reason": "The render box behind _PropertyLine: measures the value so a tight line stacks it under its term; no paint of its own."
+      },
       "packages/raft_ui/lib/src/task_surface.dart#function:taskAssigneeSurface": {
         "role": "unresolved",
         "familyRefs": [],
@@ -39562,25 +40260,33 @@
       },
       "packages/raft_ui/lib/src/tooltip.dart#class:RaftAnchoredHint": {
         "role": "entry_composition",
-        "familyRefs": ["popover"],
+        "familyRefs": [
+          "popover"
+        ],
         "owner": "design system",
         "reason": "Anchors non-interactive status hints with the shared popup layout and keeps live announcements in the trigger."
       },
       "packages/raft_ui/lib/src/tooltip.dart#class:_RaftAnchoredHintState": {
         "role": "entry_composition",
-        "familyRefs": ["popover"],
+        "familyRefs": [
+          "popover"
+        ],
         "owner": "design system",
         "reason": "Anchors non-interactive status hints with the shared popup layout and keeps live announcements in the trigger."
       },
       "packages/raft_ui/lib/src/tooltip.dart#method:RaftAnchoredHint.createState": {
         "role": "entry_composition",
-        "familyRefs": ["popover"],
+        "familyRefs": [
+          "popover"
+        ],
         "owner": "design system",
         "reason": "Anchors non-interactive status hints with the shared popup layout and keeps live announcements in the trigger."
       },
       "packages/raft_ui/lib/src/tooltip.dart#method:_RaftAnchoredHintState.build": {
         "role": "entry_composition",
-        "familyRefs": ["popover"],
+        "familyRefs": [
+          "popover"
+        ],
         "owner": "design system",
         "reason": "Anchors non-interactive status hints with the shared popup layout and keeps live announcements in the trigger."
       },
@@ -41785,7 +42491,10 @@
       },
       "apps/raft_flutter/lib/features/channel_footer_widgets.dart#function:threadFooterReplacement": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "button"],
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
         "owner": "Conversation footer / message row",
         "reason": "Existing thread-parent guest/joint/join policy relocated unchanged from ChatView into its footer owner. Canonical SDK footer composition; no baseline, permission or visual-acceptance exception."
       },
@@ -43885,7 +44594,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
       },
-      "apps/raft_flutter/lib/features/task_handoff_notice.dart#function:_systemTile": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Picks the hand-off card or the shared RaftSystemMessage for a system line (W45-13-10); adds no styling."},
+      "apps/raft_flutter/lib/features/task_handoff_notice.dart#function:_systemTile": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-13",
+        "reason": "Picks the hand-off card or the shared RaftSystemMessage for a system line (W45-13-10); adds no styling."
+      },
       "apps/raft_flutter/lib/features/task_handoff_notice.dart#local-function:FUNCTION:_handoffCard/FUNCTION:avatar": {
         "role": "unresolved",
         "familyRefs": [],
@@ -47412,7 +48126,9 @@
       },
       "apps/raft_flutter/lib/features/computer_runtime_limit_reset_dialog.dart#function:limitResetMessage": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "Computers",
         "reason": "Shared account disclosure within the two runtime limit-reset dialogs."
       },
@@ -50769,12 +51485,42 @@
         "owner": "Channel side area",
         "reason": "Delegates to the shared plain task chip row with the compact row inset; adds no visual of its own."
       },
-      "packages/raft_ui/lib/src/task_chip_list.dart#method:RaftTaskChipList.createState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Creates the list's state, which holds whether the thread's done fold is open (Web TaskChipList foldDone)."},
-      "packages/raft_ui/lib/src/task_chip_list.dart#class:_RaftTaskChipListState": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Web TaskChipList (W45-13-09): the boxed task list under a message; with foldDone, the open rows, then the done fold row and, opened, the Done and Closed rows."},
-      "packages/raft_ui/lib/src/task_chip_list.dart#method:_RaftTaskChipListState.build": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Composes the shared task chip rows and the done fold row in the list's box; no styling beyond the existing box."},
-      "packages/raft_ui/lib/src/task_chip_list.dart#local-function:CLASS:_RaftTaskChipListState/METHOD:build/FUNCTION:row": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Builds one shared task chip row (_TaskChipListRow) with its divider and open callback."},
-      "packages/raft_ui/lib/src/task_chip_list.dart#class:_TaskDoneFoldRow": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Web TaskDoneFoldRow (W45-13-09): a row of the compact task list (its hairline, hover and minimum height) with the turning chevron and the count in caption hint text."},
-      "packages/raft_ui/lib/src/task_chip_list.dart#method:_TaskDoneFoldRow.build": {"role": "entry_composition", "familyRefs": [], "owner": "W45-13", "reason": "Composes RaftInteractive (button, expanded state), RaftIcon and the caption hint text from tokens."},
+      "packages/raft_ui/lib/src/task_chip_list.dart#method:RaftTaskChipList.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-13",
+        "reason": "Creates the list's state, which holds whether the thread's done fold is open (Web TaskChipList foldDone)."
+      },
+      "packages/raft_ui/lib/src/task_chip_list.dart#class:_RaftTaskChipListState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-13",
+        "reason": "Web TaskChipList (W45-13-09): the boxed task list under a message; with foldDone, the open rows, then the done fold row and, opened, the Done and Closed rows."
+      },
+      "packages/raft_ui/lib/src/task_chip_list.dart#method:_RaftTaskChipListState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-13",
+        "reason": "Composes the shared task chip rows and the done fold row in the list's box; no styling beyond the existing box."
+      },
+      "packages/raft_ui/lib/src/task_chip_list.dart#local-function:CLASS:_RaftTaskChipListState/METHOD:build/FUNCTION:row": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-13",
+        "reason": "Builds one shared task chip row (_TaskChipListRow) with its divider and open callback."
+      },
+      "packages/raft_ui/lib/src/task_chip_list.dart#class:_TaskDoneFoldRow": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-13",
+        "reason": "Web TaskDoneFoldRow (W45-13-09): a row of the compact task list (its hairline, hover and minimum height) with the turning chevron and the count in caption hint text."
+      },
+      "packages/raft_ui/lib/src/task_chip_list.dart#method:_TaskDoneFoldRow.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-13",
+        "reason": "Composes RaftInteractive (button, expanded state), RaftIcon and the caption hint text from tokens."
+      },
       "packages/raft_ui/lib/src/selection_bar.dart#class:RaftSelectionBar": {
         "role": "unresolved",
         "familyRefs": [],
@@ -53131,25 +53877,39 @@
       },
       "apps/raft_flutter/lib/features/channel_member_connect_new_server.dart#class:ChannelMemberConnectNewServer": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "button", "banner"],
+        "familyRefs": [
+          "dialog",
+          "button",
+          "banner"
+        ],
         "owner": "channel member connection",
         "reason": "The guest connection dialog uses existing form controls to create a server."
       },
       "apps/raft_flutter/lib/features/channel_member_connect_new_server.dart#class:_ChannelMemberConnectNewServerState": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "button", "banner"],
+        "familyRefs": [
+          "dialog",
+          "button",
+          "banner"
+        ],
         "owner": "channel member connection",
         "reason": "Owns the draft and the server creation receipt for the mounted form."
       },
       "apps/raft_flutter/lib/features/channel_member_connect_new_server.dart#method:ChannelMemberConnectNewServer.createState": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "channel member connection",
         "reason": "Instantiates the guest server creation form lifecycle."
       },
       "apps/raft_flutter/lib/features/channel_member_connect_new_server.dart#method:_ChannelMemberConnectNewServerState.build": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "button", "banner"],
+        "familyRefs": [
+          "dialog",
+          "button",
+          "banner"
+        ],
         "owner": "channel member connection",
         "reason": "Composes the shared dialog, inputs, actions and error feedback."
       },
@@ -53227,25 +53987,36 @@
       },
       "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#function:showPublicHostConnectDialog": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "channel member connection",
         "reason": "Opens the shared server connection dialog from the public invite form."
       },
       "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#function:showActionServerConnectDialog": {
         "role": "entry_composition",
-        "familyRefs": ["dialog"],
+        "familyRefs": [
+          "dialog"
+        ],
         "owner": "external invite action card",
         "reason": "Opens the shared server connection dialog for an authorized card."
       },
       "apps/raft_flutter/lib/features/message_action_card.dart#method:_MessageActionCardState._externalInviteActions": {
         "role": "entry_composition",
-        "familyRefs": ["button"],
+        "familyRefs": [
+          "button"
+        ],
         "owner": "external invite action card",
         "reason": "Composes the invite, connect and decline controls in the card frame."
       },
       "apps/raft_flutter/lib/features/channel_joint_section_actions.dart#method:_JointConnectDialogState._buildDialog": {
         "role": "entry_composition",
-        "familyRefs": ["dialog", "button", "checkbox", "banner"],
+        "familyRefs": [
+          "dialog",
+          "button",
+          "checkbox",
+          "banner"
+        ],
         "owner": "channel member connection",
         "reason": "Composes existing controls for ownership checks, limits and connection outcomes."
       },
@@ -55327,7 +56098,10 @@
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_comment_composer.dart#method:_ArtifactCommentComposerState._composer": {
         "role": "entry_composition",
-        "familyRefs": ["button", "banner"],
+        "familyRefs": [
+          "button",
+          "banner"
+        ],
         "owner": "Artifact discussion",
         "reason": "Places the dictation notice and comment controls in the current discussion."
       },
@@ -55852,7 +56626,14 @@
         "owner": "Task conversation",
         "reason": "Selects the task discussion placeholder without the message timeline footer."
       },
-      "apps/raft_flutter/lib/features/task_conversation_surface.dart#function:taskDiscussionComposer": {"role": "entry_composition", "familyRefs": ["banner"], "owner": "W45-13", "reason": "Web TaskReadOnlyDiscussionNotice in ReadOnlyComposer (W45-13-03): hands the task discussion's composer stand-in, RaftChannelReadOnlyComposer with an info sm RaftBanner, to the shared discussion renderer."},
+      "apps/raft_flutter/lib/features/task_conversation_surface.dart#function:taskDiscussionComposer": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "W45-13",
+        "reason": "Web TaskReadOnlyDiscussionNotice in ReadOnlyComposer (W45-13-03): hands the task discussion's composer stand-in, RaftChannelReadOnlyComposer with an info sm RaftBanner, to the shared discussion renderer."
+      },
       "apps/raft_flutter/lib/features/task_conversation_surface.dart#function:threadEmptyContent": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -57709,7 +58490,10 @@
       },
       "packages/raft_ui/lib/src/composer_pending_mentions.dart#local-function:CLASS:RaftPendingMentionActionStrip/METHOD:_row/FUNCTION:done": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "button"],
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
         "owner": "Legacy UI Wave 1",
         "reason": "Row helper inside RaftPendingMentionActionStrip (shifted offset after removing deprecated RaftComposerNotice)."
       },
@@ -59836,6 +60620,98 @@
         "familyRefs": [],
         "owner": "W45-15-15",
         "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:ArtifactSelectionPointerLayer": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover"
+        ],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:ArtifactSelectionPointerLayer.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover"
+        ],
+        "owner": "Artifact discussion",
+        "reason": "Places the selection options or compose card beside the page selection (Web ArtifactSelectionComposer, ArtifactComposeCard)."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:ArtifactSelectionTouchLayer": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button",
+          "popover"
+        ],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:ArtifactSelectionTouchLayer.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button",
+          "popover"
+        ],
+        "owner": "Artifact discussion",
+        "reason": "Places the phone quote strip, the touch selection toolbar or the selection composer bar (Web ArtifactPhoneTalkBar quote strip, ArtifactTouchSelectionToolbar)."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:_Card": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button",
+          "popover"
+        ],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:_Card.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button",
+          "popover"
+        ],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:_Clear": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:_Clear.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:_CommentNow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:_CommentNow.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:_QuoteLine": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:_QuoteLine.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._selectionComposer": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Mounts the shared Artifact comment composer for a page selection with its annotation anchor."
       }
     },
     "entries": {
@@ -63724,7 +64600,9 @@
       "surface:apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#function:showAccountDeviceSignOut": {
         "owner": "Account Settings",
         "kind": "dialog",
-        "declarationRefs": ["apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#function:showAccountDeviceSignOut"],
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#function:showAccountDeviceSignOut"
+        ],
         "mountStatus": "source_reviewed",
         "reason": "Opened by the Account devices section for a selected device, all other devices or remaining approved connections."
       },
@@ -63742,14 +64620,18 @@
       "surface:apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.reauthenticate": {
         "owner": "Account Settings",
         "kind": "dialog",
-        "declarationRefs": ["apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.reauthenticate"],
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.reauthenticate"
+        ],
         "mountStatus": "source_reviewed",
         "reason": "Opened above the sign-out choice when the account session requires recent verification."
       },
       "surface:apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.showSignOut": {
         "owner": "Account Settings",
         "kind": "surface_factory_candidate",
-        "declarationRefs": ["apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.showSignOut"],
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.showSignOut"
+        ],
         "mountStatus": "source_reviewed",
         "reason": "Owns the result toast after a confirmed action and keeps pending disconnection distinct from completed disconnection."
       },

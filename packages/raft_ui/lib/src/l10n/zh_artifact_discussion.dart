@@ -66,4 +66,5 @@ const Map<String, String> zhCatalogArtifactDiscussion = <String, String>{
   "A comment can have up to 4 images.": "一条评论最多 4 张图片。",
   "An image can be up to 10 MB.": "每张图片最大 10 MB。",
   "Remove image": "移除图片",
+  "Comment on the selection": "评论选中的内容",
 };
