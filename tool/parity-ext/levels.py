@@ -48,6 +48,8 @@ EXT_SURFACE_LEVEL = {
     # L2 pages
     'components.app-links.unavailable': PAGE,
     'components.artifacts.desktop': PAGE, 'components.artifacts.phone': PAGE,
+    # The comment list's place lines (#404): one part of the artifacts page.
+    'components.artifact-anchors.desktop': COMPONENT, 'components.artifact-anchors.phone': COMPONENT,
     'components.screens-ext.channel': PAGE, 'components.screens-ext.dm': PAGE,
     'components.screens-ext.composer': PAGE, 'components.screens-ext.activity': PAGE,
     'components.ext-settings.nav': PAGE, 'components.ext-settings.about': PAGE,

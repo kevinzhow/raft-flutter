@@ -529,4 +529,75 @@ void main() {
       expect(_spoken('Rows 2–3: position not found'), findsOneWidget);
     });
   });
+
+  group('several files', () {
+    setUp(() {
+      client.answers['GET $_artifact'] = (_) => artifactViewerJson(
+        files: [
+          {'path': 'a.html', 'kind': 'html', 'entry': true},
+          {'path': 'b.txt', 'kind': 'text'},
+          {'path': 'c.csv', 'kind': 'csv'},
+        ],
+      );
+      client.answers['GET $_artifact/comments'] = (_) => {
+        'comments': [
+          // Oldest first; a file no longer in the version, a whole file and
+          // lines come before an anchored page place, as Page order would.
+          _comment('gone', target: _on('gone.md')),
+          _comment('whole-csv', target: _on('c.csv')),
+          _comment('empty-quote', target: _on('b.txt', _lines(1, 1, ''))),
+          _comment('spaces-quote', target: _on('b.txt', _lines(2, 2, '   '))),
+          _comment(
+            'selection',
+            target: _on('a.html', {
+              'type': 'annotation',
+              'data': {
+                'kind': 'text',
+                'label': 'Hello',
+                'selectors': [
+                  {'type': 'TextQuoteSelector', 'exact': 'Hello'},
+                ],
+              },
+            }),
+          ),
+          _comment(
+            'outside-page',
+            place: {'page': '../secret.html', 'hash': '#top'},
+          ),
+        ],
+        'olderCursor': null,
+      };
+    });
+
+    testWidgets("files are grouped in the version's order, as Web does", (
+      tester,
+    ) async {
+      await open(tester);
+      final headings = [
+        'Whole Artifact',
+        'a.html',
+        'b.txt',
+        'c.csv',
+        'gone.md',
+      ];
+      final tops = [
+        for (final heading in headings)
+          tester.getTopLeft(find.text(heading).first).dy,
+      ];
+      expect(tops, orderedEquals([...tops]..sort()), reason: '$tops');
+    });
+
+    testWidgets('an empty quote is the place alone', (tester) async {
+      await open(tester);
+      expect(
+        _lineTexts(tester),
+        unorderedEquals(['Line 1', 'Line 2', 'Hello: “Hello”']),
+      );
+    });
+
+    testWidgets('a page that is not a file path is not named', (tester) async {
+      await open(tester);
+      expect(_lineTexts(tester, key: 'artifact-comment-where'), ['#top']);
+    });
+  });
 }

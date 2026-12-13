@@ -695,11 +695,56 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     ArtifactCommentSearchResult? found,
   ) sync* {
     final regularSheet = _regularSheet;
+    // Web `groupThreads`: the whole Artifact first, then each file in the
+    // version's order, files no longer in it after them as they come.
     final groups = <String?, List<ArtifactCommentThread>>{null: []};
-    // In a file, in the order of the page (Web `sortThreads` Page order);
-    // each tie oldest first, as the threads come.
-    final ordered =
+    for (final thread in threads) {
+      (groups[thread.first.place.path] ??= []).add(thread);
+    }
+    final order = {
+      for (final (index, file) in widget.data.files.indexed) file.path: index,
+    };
+    int rank(String? path) => path == null ? -1 : order[path] ?? order.length;
+    final populatedGroups =
         [
+          for (final (index, group) in groups.entries.indexed)
+            if (group.value.isNotEmpty) (index: index, group: group),
+        ]..sort(
+          (a, b) => switch (rank(a.group.key).compareTo(rank(b.group.key))) {
+            0 => a.index.compareTo(b.index),
+            final byFile => byFile,
+          },
+        );
+    for (final (index, (group: group, index: _)) in populatedGroups.indexed) {
+      if (regularSheet && index > 0) yield const SizedBox(height: RaftSpace.x4);
+      final heading = _groupHeading(
+        group.key ?? raftText(context, 'Whole Artifact'),
+      );
+      yield regularSheet
+          ? heading
+          : Padding(
+              padding: const EdgeInsets.only(bottom: RaftSpace.x2),
+              child: heading,
+            );
+      for (final thread in _inPageOrder(group.value)) {
+        yield Padding(
+          key: ValueKey(('artifact-comment-thread', thread.id)),
+          padding: regularSheet
+              ? const EdgeInsets.only(top: RaftSpace.x2)
+              : const EdgeInsets.only(bottom: RaftSpace.x2),
+          child: Builder(builder: (context) => _thread(context, thread, found)),
+        );
+      }
+    }
+  }
+
+  /// A file's threads in the order of the page (Web `sortThreads` Page
+  /// order); each tie oldest first, as the threads come.
+  static List<ArtifactCommentThread> _inPageOrder(
+    List<ArtifactCommentThread> threads,
+  ) => [
+    for (final (:thread, place: _, index: _)
+        in [
           for (final (index, thread) in threads.indexed)
             (
               place: artifactPlaceInFile(thread.first),
@@ -713,35 +758,9 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
             (0, final byPlace) => byPlace,
             (final byTier, _) => byTier,
           };
-        });
-    for (final (:thread, place: _, index: _) in ordered) {
-      (groups[thread.first.place.path] ??= []).add(thread);
-    }
-    final populatedGroups = groups.entries.where(
-      (group) => group.value.isNotEmpty,
-    );
-    for (final (index, group) in populatedGroups.indexed) {
-      if (regularSheet && index > 0) yield const SizedBox(height: RaftSpace.x4);
-      final heading = _groupHeading(
-        group.key ?? raftText(context, 'Whole Artifact'),
-      );
-      yield regularSheet
-          ? heading
-          : Padding(
-              padding: const EdgeInsets.only(bottom: RaftSpace.x2),
-              child: heading,
-            );
-      for (final thread in group.value) {
-        yield Padding(
-          key: ValueKey(('artifact-comment-thread', thread.id)),
-          padding: regularSheet
-              ? const EdgeInsets.only(top: RaftSpace.x2)
-              : const EdgeInsets.only(bottom: RaftSpace.x2),
-          child: Builder(builder: (context) => _thread(context, thread, found)),
-        );
-      }
-    }
-  }
+        }))
+      thread,
+  ];
 
   List<Widget> _drafts(ArtifactReviewStore review) {
     final t = RaftTokens.of(context);

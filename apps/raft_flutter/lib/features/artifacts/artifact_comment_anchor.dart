@@ -231,7 +231,12 @@ final class ArtifactCommentWhere {
             'place': place,
           });
     final place = _place(context, anchor);
-    final quote = anchor.quote;
+    // Web `if (!quote)`: an empty quote is the place alone (one of only
+    // spaces too, which Web would draw as a quoted space).
+    final quote = switch (anchor.quote) {
+      final quote? when _collapse(quote).isNotEmpty => quote,
+      _ => null,
+    };
     final template = switch ((anchor, found, quote)) {
       (ArtifactPageAnchor(), false, _) => '{place}: not in this version',
       (_, false, _) => '{place}: position not found',
@@ -380,7 +385,11 @@ String _place(BuildContext context, ArtifactCommentAnchor anchor) =>
 String? artifactCommentPageText(Map<String, Object?>? place, String? onPath) {
   if (place == null) return null;
   final page = switch (place['page']) {
-    final String page when page.length <= 2048 && page != onPath => page,
+    final String page
+        when page.length <= 2048 &&
+            _wellFormedFilePath(page) &&
+            page != onPath =>
+      page,
     _ => '',
   };
   final hash = switch (place['hash']) {
@@ -390,6 +399,36 @@ String? artifactCommentPageText(Map<String, Object?>? place, String? onPath) {
   final text = '$page$hash';
   return text.isEmpty ? null : text;
 }
+
+/// Shared `isWellFormedArtifactFilePath`: not empty; no empty, `.`, `..` or
+/// `.git` segment; no backslash, `%`, `?`, `#`, control or format character,
+/// or line or paragraph separator.
+bool _wellFormedFilePath(String path) =>
+    path.isNotEmpty &&
+    !_forbiddenInPath.hasMatch(path) &&
+    path
+        .split('/')
+        .every(
+          (segment) =>
+              segment != '' &&
+              segment != '.' &&
+              segment != '..' &&
+              !_gitSegment(segment),
+        );
+
+/// Shared `isGitPathSegment`: `.git` however Windows spells it.
+bool _gitSegment(String segment) {
+  final name = segment.toLowerCase().split(':').first;
+  return name.replaceAll(_trailingDotsAndSpaces, '') == '.git' ||
+      name == 'git~1';
+}
+
+final _trailingDotsAndSpaces = RegExp(r'[. ]+$');
+
+final _forbiddenInPath = RegExp(
+  r'[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\\%?#]',
+  unicode: true,
+);
 
 /// Shared `cleanArtifactAnchorContextText`: what a person can't see deleted,
 /// every run of spaces one space, trimmed.
