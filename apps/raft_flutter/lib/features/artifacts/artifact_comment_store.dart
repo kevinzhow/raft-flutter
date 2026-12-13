@@ -64,6 +64,28 @@ class ArtifactCommentStore extends ChangeNotifier {
   /// Every comment loaded, in no order.
   Iterable<ArtifactComment> get comments => _rows.values;
 
+  /// The lines or rows of each text or csv file this viewer has drawn, by
+  /// version and path (Web `shellUnits`): the list marks a line or row
+  /// anchor that is no longer in them as lost.
+  final Map<(int, String), List<String>> shellUnits = {};
+
+  /// The comments whose page place (an annotation, a place the page names)
+  /// the frame could not find in the shown page (Web `useAnchorFound`,
+  /// Porthole P104). Fed by the frame ([showFrameLost]).
+  Set<String> frameLost = const {};
+
+  void showShellUnits(int version, String path, List<String> units) {
+    if (_disposed) return;
+    shellUnits[(version, path)] = units;
+    notifyListeners();
+  }
+
+  void showFrameLost(Set<String> lost) {
+    if (_disposed || setEquals(lost, frameLost)) return;
+    frameLost = Set.unmodifiable(lost);
+    notifyListeners();
+  }
+
   final _rows = <String, ArtifactComment>{};
   final _writesInFlight = <String>{};
   late final StreamSubscription<RaftEvent> _events;

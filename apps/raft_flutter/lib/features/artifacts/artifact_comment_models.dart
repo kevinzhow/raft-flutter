@@ -56,6 +56,7 @@ final class ArtifactComment {
       author = ArtifactActor.fromJson(row['author']),
       body = readCommentBody(row['body']),
       place = ArtifactCommentPlace.fromJson(row['target']),
+      pagePlace = row['place'] is Map ? commentMap(row['place']) : null,
       version = row['version'] as int,
       replyTo = row['replyTo'] as String?,
       reviewId = row['reviewId'] as String?,
@@ -78,6 +79,10 @@ final class ArtifactComment {
   final ArtifactActor author;
   final ArtifactActor? resolvedBy;
   final ArtifactCommentPlace place;
+
+  /// Where in the page the reader was as it was written (Porthole P155
+  /// `{page, hash}`, Web `ArtifactComment.place`); null where none is known.
+  final Map<String, Object?>? pagePlace;
   final List<ArtifactCommentPart> body;
   final List<String> images;
 }

@@ -42,10 +42,16 @@ class ArtifactDrawnContent extends StatefulWidget {
     required this.path,
     required this.read,
     this.onDownload,
+    this.onUnits,
   });
 
   final ArtifactKind kind;
   final String path;
+
+  /// Told the file's lines (text) or rows (csv, under its header) once read,
+  /// as the comment list checks line and row anchors against them (Web
+  /// `ArtifactShellComments` `units`).
+  final void Function(List<String> units)? onUnits;
 
   /// The file's bytes (`GET /api/artifacts/:id/files/:path?version=`).
   final Future<Uint8List> Function() read;
@@ -75,7 +81,18 @@ class _ArtifactDrawnContentState extends State<ArtifactDrawnContent> {
   Future<void> _read() async {
     try {
       final read = await widget.read();
-      if (mounted) setState(() => bytes = read);
+      if (!mounted) return;
+      setState(() => bytes = read);
+      if (widget.onUnits case final onUnits?
+          when widget.kind == ArtifactKind.text ||
+              widget.kind == ArtifactKind.csv) {
+        final text = utf8.decode(read, allowMalformed: true);
+        onUnits(
+          widget.kind == ArtifactKind.csv
+              ? [for (final row in artifactCsvRows(text).skip(1)) row.join(',')]
+              : artifactTextLines(text),
+        );
+      }
     } catch (_) {
       if (mounted) setState(() => failed = true);
     }

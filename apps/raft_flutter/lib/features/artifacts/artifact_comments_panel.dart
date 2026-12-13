@@ -8,6 +8,7 @@ import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/recipes.dart' show RaftInputGroupRecipeSize;
 
 import '../icu_message.dart';
+import 'artifact_comment_anchor.dart';
 import 'artifact_comment_composer.dart';
 import 'artifact_comment_models.dart';
 import 'artifact_comment_reading.dart';
@@ -541,6 +542,25 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
       active: _activeThread == null ? landing : _activeThread == thread.id,
       onActivate: () => _activateThread(thread.id, cardContext),
       children: [
+        if (ArtifactCommentWhere.of(
+              context,
+              thread.first,
+              found: artifactAnchorFound(
+                thread.first,
+                version: widget.data.card.version,
+                units: store.shellUnits,
+                frameLost: store.frameLost,
+              ),
+            )
+            case final where?)
+          ArtifactCommentWhereLine(
+            where,
+            key: ValueKey(
+              thread.first.anchor == null
+                  ? 'artifact-comment-where'
+                  : 'artifact-comment-anchor',
+            ),
+          ),
         if (root == null)
           Text(
             raftText(context, 'Reply to an earlier comment'),
@@ -676,8 +696,13 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   ) sync* {
     final regularSheet = _regularSheet;
     final groups = <String?, List<ArtifactCommentThread>>{null: []};
-    for (final thread in threads) {
-      (groups[thread.first.place.path] ??= []).add(thread);
+    // In a file, comments on the whole file before anchored ones (Web
+    // `groupThreads`); each part oldest first.
+    for (final anchored in [false, true]) {
+      for (final thread in threads) {
+        if ((thread.first.anchor != null) != anchored) continue;
+        (groups[thread.first.place.path] ??= []).add(thread);
+      }
     }
     final populatedGroups = groups.entries.where(
       (group) => group.value.isNotEmpty,

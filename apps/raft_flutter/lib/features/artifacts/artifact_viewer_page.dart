@@ -1518,6 +1518,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
               )
             : () => api.fileBytes(card.id, file.path, card.version),
         onDownload: download,
+        onUnits: (units) =>
+            discussion?.showShellUnits(card.version, file.path, units),
       );
     }
     return ArtifactNoPreview(onDownload: download);
