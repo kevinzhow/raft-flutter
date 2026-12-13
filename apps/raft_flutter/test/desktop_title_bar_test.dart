@@ -96,8 +96,9 @@ final _composerField = find.descendant(
 Future<EditableText> _mountMacWorkspace(
   WidgetTester tester, {
   required bool integrated,
+  _Runner? runner,
 }) async {
-  _Runner(tester);
+  if (runner == null) _Runner(tester);
   final controller = DesktopTitleBarController(
     platform: TargetPlatform.macOS,
     web: false,
@@ -242,6 +243,65 @@ void main() {
       await tester.pump(kDoubleTapMinTime);
     }
   }, variant: macOS);
+
+  for (final typed in ['', 'quarterly plan']) {
+    testWidgets(
+      'macOS: dragging in the open search field never moves the window '
+      '(${typed.isEmpty ? 'empty' : 'with text'})',
+      (tester) async {
+        final runner = _Runner(tester);
+        await _mountMacWorkspace(tester, integrated: true, runner: runner);
+        try {
+          await tester.tap(find.byKey(search), kind: PointerDeviceKind.mouse);
+          await tester.pumpAndSettle();
+          final field = find.descendant(
+            of: find.byKey(const Key('search-overlay-card')),
+            matching: find.byType(EditableText),
+          );
+          final editor = tester.widget<EditableText>(field);
+          expect(editor.focusNode.hasPrimaryFocus, isTrue);
+          if (typed.isNotEmpty) {
+            tester.testTextInput.updateEditingValue(
+              TextEditingValue(
+                text: typed,
+                selection: TextSelection.collapsed(offset: typed.length),
+              ),
+            );
+            await tester.pump();
+          }
+          final box = tester.getRect(field);
+          // The field sits inside the band the Mac runner routes to Flutter.
+          final band = tester.getRect(find.byType(RaftWorkspaceTopBar));
+          expect(box.bottom, lessThan(band.bottom));
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          // From the empty end of the field back to its start, across any text.
+          await mouse.down(Offset(box.right - 12, box.center.dy));
+          for (var i = 0; i < 8; i++) {
+            await mouse.moveBy(Offset((box.left + 16 - box.right) / 8, 0));
+            await tester.pump();
+          }
+          await mouse.up();
+          await mouse.removePointer();
+          await tester.pump(kDoubleTapMinTime);
+          expect(runner.named('startDragging'), isEmpty);
+          expect(find.byKey(const Key('search-overlay-card')), findsOneWidget);
+          if (typed.isNotEmpty) {
+            final selection = tester
+                .widget<EditableText>(field)
+                .controller
+                .selection;
+            expect(selection.isCollapsed, isFalse);
+          }
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(kDoubleTapMinTime);
+        }
+      },
+      variant: macOS,
+    );
+  }
 
   testWidgets('header cancellation: waits for its not-yet-delivered down', (
     tester,
