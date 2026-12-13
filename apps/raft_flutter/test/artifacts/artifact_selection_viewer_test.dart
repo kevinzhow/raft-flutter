@@ -283,6 +283,43 @@ void main() {
       expect(strip, findsNothing);
       expect(annotationCalls().last, clearSelection);
     });
+
+    // Android 17, WebView 145: the page's frame moved under a new parent while the long-press
+    // that selected was still down, and Flutter's platform view dropped the rest of that touch;
+    // the WebView, its selection never ended, took no touch after it.
+    final page = find.byKey(const ValueKey('fake-artifact-webview'));
+
+    testWidgets('a selection that comes while a finger is on the page '
+        'leaves the page where it is, and the page hears the finger lift', (
+      tester,
+    ) async {
+      await open(tester, platform: TargetPlatform.android);
+      await load(tester);
+      final before = tester.getRect(page);
+      final press = await tester.startGesture(tester.getCenter(page));
+      await report(tester, _selectedText);
+      expect(strip, findsOneWidget);
+      expect(tester.getRect(page), before);
+      await press.up();
+      await tester.pump();
+      expect(FakeArtifactWebView.touches, ['down', 'up']);
+    });
+
+    testWidgets('the tap that clears the selection leaves the page where it '
+        'is, and the page hears it lift', (tester) async {
+      await open(tester, platform: TargetPlatform.android);
+      await load(tester);
+      await report(tester, _selectedText);
+      expect(strip, findsOneWidget);
+      final before = tester.getRect(page);
+      final tap = await tester.startGesture(tester.getCenter(page));
+      await report(tester, {'type': 'unselected'});
+      expect(strip, findsNothing);
+      expect(tester.getRect(page), before);
+      await tap.up();
+      await tester.pump();
+      expect(FakeArtifactWebView.touches, ['down', 'up']);
+    });
   });
 
   group('with a pointer', () {

@@ -2860,22 +2860,24 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           ),
       ],
     );
-    final page = touchSelection == null
-        ? main
-        : Stack(
-            fit: StackFit.expand,
-            children: [
-              main,
-              ArtifactSelectionTouchLayer(
-                comments: _selection,
-                selection: touchSelection,
-                strip: phoneLine,
-                liftToolbar: draftReview?.drafts.isNotEmpty == true,
-                composer: (context, selection) =>
-                    _selectionComposer(context, data, selection),
-              ),
-            ],
-          );
+    // One Stack with or without a selection, so the page is never moved to a new parent: moved
+    // while a finger is on it, Flutter's platform view drops the rest of that touch, and a
+    // WebView whose long-press selection never ends takes no touch after it (Android 17).
+    final page = Stack(
+      fit: StackFit.expand,
+      children: [
+        main,
+        if (touchSelection != null)
+          ArtifactSelectionTouchLayer(
+            comments: _selection,
+            selection: touchSelection,
+            strip: phoneLine,
+            liftToolbar: draftReview?.drafts.isNotEmpty == true,
+            composer: (context, selection) =>
+                _selectionComposer(context, data, selection),
+          ),
+      ],
+    );
     // A pane too narrow for both: the discussion over the artifact.
     final commentsOver =
         side != null && panel == _Panel.comments && !_commentsBeside;

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
@@ -15,6 +16,9 @@ class FakeArtifactWebView extends WebViewPlatform {
   static JavaScriptMode? mode;
   static int controllers = 0;
 
+  /// What the page heard of the touches on the WebView: `down` and `up` (or `cancel`) per pointer.
+  static final touches = <String>[];
+
   static void reset() {
     html = null;
     baseUrl = null;
@@ -24,6 +28,7 @@ class FakeArtifactWebView extends WebViewPlatform {
     _onPageFinished = null;
     mode = null;
     controllers = 0;
+    touches.clear();
   }
 
   /// The WebView asks whether the main frame may open [url].
@@ -122,8 +127,53 @@ class _Delegate extends PlatformNavigationDelegate {
 class _Widget extends PlatformWebViewWidget {
   _Widget(super.params) : super.implementation();
   @override
-  Widget build(BuildContext context) =>
-      const SizedBox.expand(key: ValueKey('fake-artifact-webview'));
+  Widget build(BuildContext context) => const SizedBox.expand(
+    key: ValueKey('fake-artifact-webview'),
+    child: _Surface(),
+  );
+}
+
+/// The WebView as Flutter embeds it: a pointer that goes down on it is passed on to the page,
+/// with the rest of its events, until it ends. Moved to a new parent, it is detached and forgets
+/// every pointer it was passing on, as `_PlatformViewGestureMixin.detach` does (Flutter's
+/// rendering/platform_view.dart): the page then never hears that pointer end.
+class _Surface extends LeafRenderObjectWidget {
+  const _Surface();
+  @override
+  RenderObject createRenderObject(BuildContext context) => _SurfaceBox();
+}
+
+class _SurfaceBox extends RenderBox {
+  final _passing = <int>{};
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  bool hitTestSelf(Offset position) => true;
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    if (event is PointerDownEvent) {
+      _passing.add(event.pointer);
+      FakeArtifactWebView.touches.add('down');
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      if (_passing.remove(event.pointer)) {
+        FakeArtifactWebView.touches.add(
+          event is PointerUpEvent ? 'up' : 'cancel',
+        );
+      }
+    }
+  }
+
+  @override
+  void detach() {
+    _passing.clear();
+    super.detach();
+  }
 }
 
 class _Cookies extends PlatformWebViewCookieManager {
