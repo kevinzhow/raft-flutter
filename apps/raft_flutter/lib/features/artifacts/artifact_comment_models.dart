@@ -131,10 +131,15 @@ final class ArtifactCommentInput {
     required this.body,
     this.replyTo,
     this.images = const [],
+    this.pagePlace,
   });
 
   final int version;
   final ArtifactCommentPlace place;
+
+  /// Where in the page the reader was (Web `ArtifactWebCommentInput.place`, Porthole P155):
+  /// a selection's `page` and `hash`; a reply takes its thread's, so it sends none.
+  final Map<String, Object?>? pagePlace;
   final List<ArtifactCommentPart> body;
   final String? replyTo;
   final List<String> images;
@@ -145,5 +150,6 @@ final class ArtifactCommentInput {
     'replyTo': replyTo,
     'body': body.map((item) => item.toJson()).toList(),
     if (images.isNotEmpty) 'images': images,
+    if (replyTo == null && pagePlace != null) 'place': pagePlace,
   };
 }

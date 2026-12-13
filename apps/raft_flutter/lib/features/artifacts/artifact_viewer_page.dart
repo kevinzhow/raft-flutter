@@ -33,6 +33,7 @@ import 'artifact_abuse_report.dart';
 import 'artifact_api.dart';
 import 'artifact_backlinks.dart';
 import 'artifact_comment_composer.dart';
+import 'artifact_comment_models.dart' show ArtifactCommentPlace;
 import 'artifact_comment_reading.dart';
 import 'artifact_comment_store.dart';
 import 'artifact_comments_panel.dart';
@@ -55,6 +56,8 @@ import 'artifact_recent.dart';
 import 'artifact_review_batch_bar.dart';
 import 'artifact_review_store.dart';
 import 'artifact_scope_chip.dart';
+import 'artifact_selection_comment_parts.dart';
+import 'artifact_selection_comments.dart';
 import 'artifact_session.dart';
 import 'artifact_settled.dart';
 import 'artifact_share_panel.dart';
@@ -191,6 +194,11 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   bool finding = false;
   ArtifactDeployment? deployment;
   final frame = ArtifactFrameController();
+
+  /// Comment mode and the selection in the frame (#403, Web ArtifactReviewContext).
+  late final _selection = ArtifactSelectionComments(
+    takePageSelection: () => unawaited(frame.clearSelection()),
+  )..addListener(_selectionChanged);
   ({int version, String? publisher})? newer;
   RaftForegroundPeriodic? poll;
   ArtifactCommentStore? discussion;
@@ -569,7 +577,58 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     _voiceOver.removeListener(_voiceOverChanged);
     frame.removeListener(_frameChanged);
     frame.dispose();
+    _selection.dispose();
     super.dispose();
+  }
+
+  void _selectionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Whether the person may comment on what they select in the shown file (Web `canComment`).
+  bool _selectionCommentable(ArtifactViewerData data) =>
+      _commentableFile(data) != null && _framed(data) && _webView;
+
+  ArtifactKind _frameKind(ArtifactViewerData data) => shownPath == null
+      ? data.card.kind
+      : (_shownFile(data)?.kind ?? data.card.kind);
+
+  /// The frame a selection belongs to: this version and file, this attempt and run of it.
+  String _selectionFrame(ArtifactViewerData data) =>
+      '${data.card.id}@${data.card.version}:$shownPath#$frameAttempt/${frame.runs}';
+
+  /// The open selection in the shown frame, where the person may comment on it.
+  ArtifactPageSelection? _openSelection(ArtifactViewerData data) =>
+      _selectionCommentable(data) && frame.ready
+      ? _selection.selectionIn(_selectionFrame(data))
+      : null;
+
+  Widget _selectionComposer(
+    BuildContext context,
+    ArtifactViewerData data,
+    ArtifactPageSelection selection,
+  ) {
+    final file = _commentableFile(data);
+    final store = discussion;
+    if (file == null || store == null) return const SizedBox.shrink();
+    final report = selection.report;
+    return ArtifactCommentComposer(
+      key: ValueKey('artifact-selection-composer-${selection.key}'),
+      store: store,
+      review: review,
+      conversationId: _commentChannel,
+      active: () => _commentActive(data),
+      version: file.version,
+      place: ArtifactCommentPlace(
+        artifactPlacedFilePath(data.files, report.place) ?? file.path,
+        report.commentAnchor,
+      ),
+      pagePlace: report.place,
+      autofocus: true,
+      onOwnText: (own) => _selection.composerHasOwnText = own,
+      onDone: (_) => _selection.commentSent(),
+      onReviewComposerChanged: _reviewComposerChanged,
+    );
   }
 
   void _frameChanged() {
@@ -1426,6 +1485,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final dark = t.dark;
     final use = shownPath == null ? firstFrame : null;
     final path = shownPath;
+    final selecting = _selectionCommentable(data);
+    final selectionFrame = _selectionFrame(data);
+    final touch = RaftInteraction.of(context).touch;
     final view = ArtifactFrameView(
       key: ValueKey(
         'artifact-frame-${card.id}@${card.version}:$path#$frameAttempt',
@@ -1451,7 +1513,20 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           ? artifactPageTheme(t.colors)
           : const {},
       webViewBuilder: widget.webViewBuilder,
+      annotating: _selection.annotating(
+        canComment: selecting,
+        kind: kind,
+        touch: touch,
+        frame: selectionFrame,
+      ),
+      // Read as the report comes: a new run of the frame may have started since this build.
+      onAnnotation: (report) => _selection.report(
+        report,
+        frame: _selectionFrame(data),
+        canComment: _selectionCommentable(data),
+      ),
     );
+    final selection = touch ? null : _openSelection(data);
     // The viewer route's ticket is spent by this mount.
     firstFrame = null;
     final failed =
@@ -1476,6 +1551,19 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           ArtifactLoadingSplash(
             kind: kind,
             starting: frame.status == ArtifactFrameStatus.starting,
+          )
+        else if (selection != null)
+          CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.escape):
+                  _selection.commentSent,
+            },
+            child: ArtifactSelectionPointerLayer(
+              comments: _selection,
+              selection: selection,
+              composer: (context, selection) =>
+                  _selectionComposer(context, data, selection),
+            ),
           ),
       ],
     );
@@ -2305,6 +2393,28 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                 : RaftButtonRecipeSize.iconLg,
             onPressed: () => setState(() => finding = !finding),
           ),
+        // Web ArtifactReviewHeaderActions: comment mode, where a block can be
+        // picked (an HTML page, with a pointer).
+        if (showComments &&
+            !foldComments &&
+            frame.ready &&
+            _selectionCommentable(data) &&
+            _frameKind(data) == ArtifactKind.html &&
+            !RaftInteraction.of(context).touch)
+          RaftButton(
+            key: const ValueKey('artifact-review-toggle'),
+            glyph: RaftGlyph.squareDashedMousePointer,
+            tooltip: tr('Comment'),
+            semanticLabel: tr('Comment'),
+            toggled: _selection.mode == ArtifactCommentMode.commenting,
+            tone: RaftButtonRecipeVariant.ghost,
+            size: widget.inCollection
+                ? RaftButtonRecipeSize.iconMd
+                : RaftButtonRecipeSize.iconLg,
+            onPressed: _selection.mode == ArtifactCommentMode.commenting
+                ? _selection.done
+                : _selection.enterCommenting,
+          ),
         if (showComments && !foldComments)
           RaftButton(
             key: const ValueKey('artifact-comments-trigger'),
@@ -2677,6 +2787,11 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         !data.card.fromAnotherServer &&
         _canComment(data) &&
         RaftAdaptiveWorkspace.compactOf(context);
+    final touchSelection = RaftInteraction.of(context).touch
+        ? _openSelection(data)
+        : null;
+    final quoteStrip =
+        phoneLine && touchSelection != null && !touchSelection.writing;
     final main = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2728,15 +2843,39 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         // Web ArtifactSurface: the phone page's foot (`talkBar`), where Web's
         // talk bar is; this app has none, so the line stands alone there.
         if (phoneLine && !switching)
-          ArtifactPhoneStatusBar(
-            store: discussion!,
-            review: draftReview,
-            data: data,
-            onShowComment: _showStatusComment,
-            onOpenVersions: () => setState(() => panel = _Panel.versions),
+          // Web: the quote strip sits over the status line, which keeps its
+          // room so the page (and the selection's handles) never moves.
+          Visibility(
+            visible: !quoteStrip,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: ArtifactPhoneStatusBar(
+              store: discussion!,
+              review: draftReview,
+              data: data,
+              onShowComment: _showStatusComment,
+              onOpenVersions: () => setState(() => panel = _Panel.versions),
+            ),
           ),
       ],
     );
+    final page = touchSelection == null
+        ? main
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              main,
+              ArtifactSelectionTouchLayer(
+                comments: _selection,
+                selection: touchSelection,
+                strip: phoneLine,
+                liftToolbar: draftReview?.drafts.isNotEmpty == true,
+                composer: (context, selection) =>
+                    _selectionComposer(context, data, selection),
+              ),
+            ],
+          );
     // A pane too narrow for both: the discussion over the artifact.
     final commentsOver =
         side != null && panel == _Panel.comments && !_commentsBeside;
@@ -2745,7 +2884,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       return Stack(
         fit: StackFit.expand,
         children: [
-          main,
+          page,
           if (side != null) ColoredBox(color: t.panel, child: side),
         ],
       );
@@ -2753,7 +2892,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: main),
+        Expanded(child: page),
         if (side != null && panel == _Panel.comments)
           Container(
             width: _commentsPanelWidth,
@@ -2836,6 +2975,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () {
           if (raftDismissTopPopup(context)) return;
+          if (_selection.handleEscape()) return;
           if (finding) {
             setState(() => finding = false);
           } else if (panel == _Panel.comments) {
@@ -2850,10 +2990,21 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       child: Focus(focusNode: viewerFocus, autofocus: true, child: view),
     );
     if (widget.inline) return scoped;
+    final shown = data;
+    final selection = shown == null ? null : _openSelection(shown);
     final safe = PopScope(
-      canPop: panel != _Panel.comments,
+      canPop: panel != _Panel.comments && selection == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && raftDismissTopPopup(context)) return;
+        // Back on a phone: the comment box goes first, then the selection.
+        if (!didPop && selection != null) {
+          if (selection.writing) {
+            _selection.commentSent();
+          } else {
+            _selection.clearSelection();
+          }
+          return;
+        }
         if (!didPop && panel == _Panel.comments) _closeComments();
       },
       child: widget.inCollection
