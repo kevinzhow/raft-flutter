@@ -53647,6 +53647,18 @@
         "owner": "WP-DS4",
         "reason": "Shared sidebar loading presentation. State-specific visual acceptance is pending."
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_comment_anchor.dart#class:ArtifactCommentWhereLine": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion"
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_comment_anchor.dart#method:ArtifactCommentWhereLine.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "comment-card"
+        ],
+        "owner": "Artifact discussion"
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_comment_composer.dart#class:ArtifactCommentComposer": {
         "role": "entry_composition",
         "familyRefs": [],

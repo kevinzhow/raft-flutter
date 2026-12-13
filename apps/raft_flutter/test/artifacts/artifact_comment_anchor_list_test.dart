@@ -78,7 +78,7 @@ List<String> _lineTexts(
         )
         .textSpan!
         .toPlainText()
-        .replaceAll(RegExp('[⁨⁩]'), ''),
+        .replaceAll(RegExp('[\u2068\u2069]'), ''),
 ];
 
 void main() {
@@ -311,7 +311,7 @@ void main() {
               matching: find.byType(RaftTooltip),
             ),
           )
-          .map((tip) => tip.message.replaceAll(RegExp('[⁨⁩]'), ''))
+          .map((tip) => tip.message.replaceAll(RegExp('[\u2068\u2069]'), ''))
           .toSet();
       expect(tooltips, {'Pricing › Plans'});
     });
