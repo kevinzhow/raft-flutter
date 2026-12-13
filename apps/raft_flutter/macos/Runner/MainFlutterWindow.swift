@@ -66,13 +66,47 @@ class MainFlutterWindow: NSWindow, RaftPreferencesWindow, RaftPasteWindow, RaftC
     super.display()
   }
 
+  // DIAGNOSTIC #402 (do not merge): log how a header press is routed.
+  private var diag402DownOrigin: NSPoint?
+  private func diag402(_ event: NSEvent) {
+    guard event.window === self, [.leftMouseDown, .leftMouseUp].contains(event.type) else { return }
+    if event.type == .leftMouseUp {
+      let moved = diag402DownOrigin.map { $0 != frame.origin } ?? false
+      NSLog("RAFT402 up windowMoved=%@ appKitSequence=%@ handedOff=%@", "\(moved)", "\(appKitMouseSequence)", "\(headerDragHandedOff)")
+      return
+    }
+    diag402DownOrigin = frame.origin
+    guard let content = contentView else { return }
+    let point = content.superview?.convert(event.locationInWindow, from: nil)
+      ?? content.convert(event.locationInWindow, from: nil)
+    let hit = DesktopDropPlugin.mouseEventTarget(in: content, at: point)
+    let render = (contentViewController as? FlutterViewController)?
+      .registrar(forPlugin: "RaftHeaderMouseDispatch").view
+    var chain: [String] = []
+    var v: NSView? = hit
+    while let cur = v, chain.count < 6 { chain.append(String(describing: type(of: cur))); v = cur.superview }
+    NSLog("RAFT402 down at=%@ hit=%@ hitIsRender=%@ ownsHeader=%@ stdButton=%@ firstResponder=%@ mouseDownCanMoveWindow=%@",
+      NSStringFromPoint(event.locationInWindow), chain.joined(separator: ">"), "\(hit === render)",
+      "\(titleBar?.ownsFlutterHeaderMouseDown(event) == true)",
+      "\(titleBar?.isStandardButtonMouseDown(event) == true)",
+      String(describing: firstResponder.map { type(of: $0) }),
+      "\(hit?.mouseDownCanMoveWindow ?? false)")
+    if let parent = render?.superview {
+      for sub in parent.subviews {
+        NSLog("RAFT402   sibling %@ frame=%@ hidden=%@", String(describing: type(of: sub)), NSStringFromRect(sub.frame), "\(sub.isHidden)")
+      }
+    }
+  }
+
   override func sendEvent(_ event: NSEvent) {
+    diag402(event)
     if event.window === self {
       if event.type == .leftMouseDown {
         clearHeaderDragHandoff()
         headerDragHandedOff = false
         appKitMouseSequence = titleBar?.isStandardButtonMouseDown(event) == true
           || mouseDownHitsNativeView(event)
+        NSLog("RAFT402 appKitSequence=%@", "\(appKitMouseSequence)")
       }
       if appKitMouseSequence,
         [.leftMouseDown, .leftMouseDragged, .leftMouseUp].contains(event.type) {
@@ -810,6 +844,7 @@ final class RaftTitleBar: NSObject {
       }
       result(nil)
     case "startDragging":
+      NSLog("RAFT402 dart startDragging")
       let args = call.arguments as? [String: Any]
       let stamp = (args?["downTimestampMicros"] as? NSNumber)?.int64Value
       startDragging(downTimestampMicros: stamp)
