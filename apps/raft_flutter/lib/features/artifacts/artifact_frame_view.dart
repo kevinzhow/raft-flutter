@@ -18,6 +18,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'artifact_frame_bridge.dart';
 import 'artifact_link_labels.dart';
+import 'artifact_selection_comments.dart';
 
 /// Asks the frame route (`POST /api/artifacts/:id/frame`) for a new location:
 /// every later mount and every Porthole run, since both tickets open once.
@@ -103,6 +104,11 @@ class ArtifactFrameController extends ChangeNotifier {
   /// Bumped when the page asks for the find bar (Cmd/Ctrl+F in the frame).
   int findRequests = 0;
 
+  /// Runs of the frame so far (Porthole `initialized`: a reload, a restart): a new run has no
+  /// selection of the last one's.
+  int get runs => _runs;
+  int _runs = 0;
+
   bool get ready => status == ArtifactFrameStatus.loaded;
 
   Future<void> _run(String source) async {
@@ -123,6 +129,11 @@ class ArtifactFrameController extends ChangeNotifier {
 
   Future<void> setScheme({required bool dark, Map<String, String>? theme}) =>
       _run(ArtifactHostCalls.setScheme(dark: dark, theme: theme));
+
+  /// Takes the page's text selection away once Raft has used it (Porthole
+  /// `annotations.clearSelection`, Web `takeSelection`).
+  Future<void> clearSelection() =>
+      _run(ArtifactHostCalls.annotations('clearSelection'));
 
   void _found(ArtifactFindAnswer? answer) {
     findAnswer = answer;
@@ -173,6 +184,8 @@ class ArtifactFrameView extends StatefulWidget {
     this.allowLoopback = kDebugMode,
     this.webViewBuilder,
     this.links,
+    this.annotating,
+    this.onAnnotation,
   });
 
   final String artifactId;
@@ -205,6 +218,13 @@ class ArtifactFrameView extends StatefulWidget {
   /// mount. Null (a PDF, which has no links to label): nothing is asked.
   final ArtifactFrameLinks? links;
 
+  /// What the page is asked to report (Porthole `annotations.start`; null: `stop`), as Web's
+  /// frame takes its `annotating` prop: sent once the display is mounted, then on each change.
+  final ArtifactAnnotateMode? annotating;
+
+  /// The page's annotation reports, checked (Web `onAnnotation`).
+  final ValueChanged<ArtifactAnnotationReport>? onAnnotation;
+
   @override
   State<ArtifactFrameView> createState() => _ArtifactFrameViewState();
 }
@@ -229,6 +249,11 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
 
   /// The last labels given to the wrapper page, by value.
   String? labelsGiven;
+
+  /// The mode the page was last asked for: nothing until the display is mounted, and forgotten
+  /// when the page ends a pick on its own (a block picked, Escape), so it is asked again.
+  ArtifactAnnotateMode? annotatingSent;
+  bool annotatingKnown = true;
 
   ArtifactFrameController get frame => widget.controller;
 
@@ -289,6 +314,45 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
     if (old.dark != widget.dark || !mapEquals(old.theme, widget.theme)) {
       unawaited(frame.setScheme(dark: widget.dark, theme: widget.theme));
     }
+    _ask();
+  }
+
+  /// Asks the page for [ArtifactFrameView.annotating] where it changed since the last ask.
+  void _ask() {
+    final web = this.web, wanted = widget.annotating;
+    if (web == null || !mounted_) return;
+    if (annotatingKnown && wanted == annotatingSent) return;
+    annotatingSent = wanted;
+    annotatingKnown = true;
+    unawaited(
+      frame._run(
+        wanted == null
+            ? ArtifactHostCalls.annotations('stop')
+            : ArtifactHostCalls.annotations('start', wanted.toJson()),
+      ),
+    );
+  }
+
+  void _onAnnotation(Map<String, Object?> detail) {
+    final report = ArtifactAnnotationReport.parse(detail);
+    if (report == null) return;
+    // Porthole ends a pick with its report: the next ask starts it again (Web `pickEnded`).
+    final pickEnded = switch (report) {
+      ArtifactSelectedReport(:final element) => element,
+      ArtifactCancelledReport() => true,
+      ArtifactUnselectedReport() => false,
+    };
+    if (pickEnded && annotatingSent?.elements == true) {
+      annotatingKnown = false;
+      // After the viewer has heard the report and rebuilt: what it asks now goes.
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) {
+          if (mounted) _ask();
+        })
+        // ignore: raft_lints/avoid_unreviewed_idle_work -- One frame after a finished pick; the callback only re-sends start or stop and requests nothing more.
+        ..ensureVisualUpdate();
+    }
+    widget.onAnnotation?.call(report);
   }
 
   @override
@@ -423,6 +487,7 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
           ),
         );
         _giveLabels();
+        _ask();
       case ArtifactBridgeMessageType.fallback:
         _onFallback(detail['fallback']);
       case ArtifactBridgeMessageType.outcome:
@@ -490,6 +555,10 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
         frame._found(ArtifactFindAnswer.parse(detail));
       case ArtifactBridgeMessageType.findRequested:
         frame._findRequested();
+      case ArtifactBridgeMessageType.annotation:
+        _onAnnotation(detail);
+      case ArtifactBridgeMessageType.initialized:
+        frame._runs++;
       default:
         break;
     }
