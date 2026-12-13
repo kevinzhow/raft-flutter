@@ -34,7 +34,7 @@ const port = await new Promise((done) => {
 const appOrigin = `http://localhost:${port}`;
 const domain = `content.localhost:${port}`;
 const TARGET = "https://app.raft.build/artifacts/AAAAAAAAAAAAAAAAAAAAAA";
-const PAGE = `<!doctype html><html><body><p><a id="bare" href="${TARGET}">${TARGET}</a></p><p><a id="worded" href="${TARGET}">Our roadmap</a></p></body></html>`;
+const PAGE = `<!doctype html><html><body><p><a id="bare" href="${TARGET}">${TARGET}</a></p><p><a id="worded" href="${TARGET}">Our roadmap</a></p><h2>Pricing</h2><p id="plain">Plain words to select</p></body></html>`;
 // The content Worker's served config (raftContentDisplays.ts), without its storage scope.
 const displays = defineDisplays({
   artifact: {
@@ -138,6 +138,28 @@ try {
   await page.evaluate(() => RaftArtifactHost.linkLabels([]));
   state = await until((s) => s.bare === TARGET);
   check("labels cleared: the bare link shows its address", state.bare === TARGET && !state.bareTag, state);
+  // Selection comments (#403): Dart starts text selection, the page's settled selection comes back
+  // as Porthole's `selected` report, and `clearSelection` takes it away with no `unselected`.
+  await page.evaluate(() => RaftArtifactHost.annotations("start", { elements: false, text: true }));
+  const acks = async () => (await messages("annotationsAck")).map((m) => m.detail);
+  check("start is acknowledged without an error", (await acks()).some((a) => a.action === "start" && !a.error), await acks());
+  const plain = await contentFrame().$("#plain");
+  const box = await plain.boundingBox();
+  await page.mouse.move(box.x + 1, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  const selected = async () => (await messages("annotation")).map((m) => m.detail).filter((r) => r?.type === "selected");
+  for (let i = 0; i < 50 && (await selected()).length === 0; i++) await page.waitForTimeout(100);
+  const report = (await selected())[0];
+  const quote = report?.anchor?.selectors?.find((s) => s.type === "TextQuoteSelector");
+  check("a settled text selection is reported with its quote", report?.anchor?.kind === "text" && quote?.exact === "Plain words to select" && report.anchor.context?.headings?.at(-1) === "Pricing", report);
+  const pageSelection = () => contentFrame().evaluate(() => String(getSelection()));
+  await page.evaluate(() => RaftArtifactHost.annotations("clearSelection"));
+  for (let i = 0; i < 30 && (await pageSelection()) !== ""; i++) await page.waitForTimeout(100);
+  check("clearSelection is acknowledged without an error", (await acks()).some((a) => a.action === "clearSelection" && !a.error), await acks());
+  check("clearSelection takes the page's selection away", (await pageSelection()) === "", await pageSelection());
+  await page.evaluate(() => RaftArtifactHost.annotations("stop"));
   const errors = await messages("hostError");
   check("no host errors", errors.length === 0, errors);
 } finally {

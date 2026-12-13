@@ -161,6 +161,8 @@ window.RaftArtifactHost = Object.freeze({
       else if (action === "show") controls.show(arg);
       else if (action === "focus") controls.focus(arg);
       else if (action === "clear") controls.clear();
+      // A used selection goes (Web ArtifactReviewContext `takeSelection`, Porthole P115).
+      else if (action === "clearSelection") controls.clearSelection();
       send("annotationsAck", { action });
     } catch (error) {
       send("annotationsAck", { action, error: String(error?.message ?? error) });
