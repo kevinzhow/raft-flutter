@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/artifacts/artifact_frame_bridge.dart';
 import 'package:raft_flutter/features/artifacts/artifact_frame_view.dart';
+import 'package:raft_flutter/features/artifacts/artifact_selection_comments.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import '../support/fake_artifact_webview.dart';
@@ -34,45 +35,56 @@ void main() {
   late List<Uri> opened;
   late int locates;
   late ArtifactFrameController frame;
+  late List<ArtifactAnnotationReport> reports;
+
+  Widget view({
+    Object? first,
+    Future<Object?> Function()? locate,
+    ArtifactAnnotateMode? annotating,
+  }) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: ArtifactFrameView(
+      artifactId: id,
+      version: 1,
+      title: 'probe',
+      appOrigin: app,
+      contentDomain: domain,
+      allowLoopback: true,
+      firstLocation: first,
+      locate:
+          locate ??
+          () async {
+            locates++;
+            return location('n$locates');
+          },
+      host: ArtifactFrameHost(
+        openLink: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+        copyText: (_) async => true,
+        comments: (_) async => false,
+        confirm: (_, _, _) async => true,
+      ),
+      hostScript: () async => '/* host */',
+      controller: frame,
+      annotating: annotating,
+      onAnnotation: reports.add,
+    ),
+  );
 
   Future<void> mount(
     WidgetTester tester, {
     Object? first,
     Future<Object?> Function()? locate,
+    ArtifactAnnotateMode? annotating,
   }) async {
     opened = [];
     locates = 0;
+    reports = [];
     frame = ArtifactFrameController();
     await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: ArtifactFrameView(
-          artifactId: id,
-          version: 1,
-          title: 'probe',
-          appOrigin: app,
-          contentDomain: domain,
-          allowLoopback: true,
-          firstLocation: first,
-          locate:
-              locate ??
-              () async {
-                locates++;
-                return location('n$locates');
-              },
-          host: ArtifactFrameHost(
-            openLink: (uri) async {
-              opened.add(uri);
-              return true;
-            },
-            copyText: (_) async => true,
-            comments: (_) async => false,
-            confirm: (_, _, _) async => true,
-          ),
-          hostScript: () async => '/* host */',
-          controller: frame,
-        ),
-      ),
+      view(first: first, locate: locate, annotating: annotating),
     );
     await tester.pump();
     await tester.pump();
@@ -244,6 +256,91 @@ void main() {
     expect(
       FakeArtifactWebView.scripts.last,
       'RaftArtifactHost.find("probe", "next")',
+    );
+  });
+
+  Iterable<String> annotationCalls() => FakeArtifactWebView.scripts.where(
+    (script) => script.startsWith('RaftArtifactHost.annotations('),
+  );
+
+  testWidgets('selection comments (#403): the mode asked is started once the '
+      'display is mounted, and changed or stopped as it changes', (
+    tester,
+  ) async {
+    await mount(tester, annotating: ArtifactAnnotateMode.textOnly);
+    expect(annotationCalls(), isEmpty, reason: 'nothing to start before mount');
+    send('ready', {});
+    await tester.pump();
+    expect(annotationCalls(), [
+      'RaftArtifactHost.annotations("start", {"elements":false,"text":true})',
+    ]);
+    await tester.pumpWidget(view(annotating: ArtifactAnnotateMode.textOnly));
+    expect(annotationCalls(), hasLength(1), reason: 'the same mode: no call');
+    await tester.pumpWidget(view(annotating: ArtifactAnnotateMode.pick));
+    await tester.pumpWidget(view());
+    expect(annotationCalls().skip(1), [
+      'RaftArtifactHost.annotations("start", {"elements":true,"text":false})',
+      'RaftArtifactHost.annotations("stop", null)',
+    ]);
+  });
+
+  testWidgets('a reader asked for nothing gets no annotation call', (
+    tester,
+  ) async {
+    await mount(tester);
+    send('ready', {});
+    await tester.pump();
+    expect(annotationCalls(), isEmpty);
+  });
+
+  testWidgets('the page\'s annotation reports reach the viewer, checked', (
+    tester,
+  ) async {
+    await mount(tester, annotating: ArtifactAnnotateMode.textOnly);
+    send('ready', {});
+    send('annotation', {
+      'type': 'selected',
+      'anchor': {
+        'kind': 'text',
+        'selectors': [
+          {'type': 'TextQuoteSelector', 'exact': 'Plain words'},
+        ],
+        'label': 'Plain words',
+      },
+      'rect': {'x': 8, 'y': 10, 'width': 80, 'height': 17},
+    });
+    send('annotation', {'type': 'unselected'});
+    send('annotation', {'type': 'selected', 'anchor': 'forged'});
+    FakeArtifactWebView.post(
+      jsonEncode({
+        'type': 'annotation',
+        'detail': {'type': 'cancelled'},
+      }),
+    );
+    await tester.pump();
+    expect(reports, hasLength(2));
+    final selected = reports.first as ArtifactSelectedReport;
+    expect(selected.anchor['label'], 'Plain words');
+    expect(reports.last, isA<ArtifactUnselectedReport>());
+  });
+
+  testWidgets('a pick ended by the page is asked again; a used selection is '
+      'taken away', (tester) async {
+    await mount(tester, annotating: ArtifactAnnotateMode.pick);
+    send('ready', {});
+    await tester.pump();
+    send('annotation', {'type': 'cancelled'});
+    await tester.pump();
+    await tester.pump();
+    expect(annotationCalls(), [
+      'RaftArtifactHost.annotations("start", {"elements":true,"text":false})',
+      'RaftArtifactHost.annotations("start", {"elements":true,"text":false})',
+    ]);
+    unawaited(frame.clearSelection());
+    await tester.pump();
+    expect(
+      annotationCalls().last,
+      'RaftArtifactHost.annotations("clearSelection", null)',
     );
   });
 
