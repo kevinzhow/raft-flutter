@@ -304,6 +304,12 @@ void main() {
         ),
         findsOneWidget,
       );
+      // Web ArtifactComposeCard sits in the popover's p-3: the quote is inset, not on the edge.
+      final quote = tester.getRect(
+        find.byKey(const ValueKey('artifact-review-quote')),
+      );
+      expect(quote.left - tester.getRect(box).left, greaterThanOrEqualTo(12));
+      expect(quote.top - tester.getRect(box).top, greaterThanOrEqualTo(12));
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(box, findsNothing);

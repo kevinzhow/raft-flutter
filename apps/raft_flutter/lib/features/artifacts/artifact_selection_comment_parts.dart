@@ -51,8 +51,11 @@ class ArtifactSelectionPointerLayer extends StatelessWidget {
             )
           : RaftPopoverSurface(
               key: const ValueKey('artifact-review-options'),
-              padding: const EdgeInsets.all(RaftSpace.x1),
-              child: _CommentNow(onPressed: comments.commentNow),
+              // The surface paints no padding of its own (popover_surface.dart).
+              child: Padding(
+                padding: const EdgeInsets.all(RaftSpace.x1),
+                child: _CommentNow(onPressed: comments.commentNow),
+              ),
             ),
     );
   }
@@ -147,40 +150,42 @@ class _Card extends StatelessWidget {
       container: true,
       label: raftText(context, 'Comment'),
       child: RaftPopoverSurface(
-        padding: const EdgeInsets.all(RaftSpace.x3),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: RaftSpace.x2,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: RaftSpace.x2,
-              children: [
-                Expanded(
-                  child: Text(
-                    artifactSelectionPlace(selection.report.anchor),
-                    key: const ValueKey('artifact-review-quote'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.scale(
-                      RaftTypeScale.footnote,
-                      color: t.ui.foregroundMuted,
+        child: Padding(
+          padding: const EdgeInsets.all(RaftSpace.x3),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: RaftSpace.x2,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: RaftSpace.x2,
+                children: [
+                  Expanded(
+                    child: Text(
+                      artifactSelectionPlace(selection.report.anchor),
+                      key: const ValueKey('artifact-review-quote'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.scale(
+                        RaftTypeScale.footnote,
+                        color: t.ui.foregroundMuted,
+                      ),
                     ),
                   ),
-                ),
-                RaftButton(
-                  key: const ValueKey('artifact-review-comment-cancel'),
-                  glyph: RaftGlyph.x,
-                  semanticLabel: raftText(context, 'Cancel'),
-                  tone: RaftButtonRecipeVariant.ghost,
-                  size: RaftButtonRecipeSize.iconSm,
-                  onPressed: onClose,
-                ),
-              ],
-            ),
-            composer(context, selection),
-          ],
+                  RaftButton(
+                    key: const ValueKey('artifact-review-comment-cancel'),
+                    glyph: RaftGlyph.x,
+                    semanticLabel: raftText(context, 'Cancel'),
+                    tone: RaftButtonRecipeVariant.ghost,
+                    size: RaftButtonRecipeSize.iconSm,
+                    onPressed: onClose,
+                  ),
+                ],
+              ),
+              composer(context, selection),
+            ],
+          ),
         ),
       ),
     );
@@ -364,13 +369,15 @@ class ArtifactSelectionTouchLayer extends StatelessWidget {
           label: raftText(context, 'Comment on the selection'),
           child: RaftPopoverSurface(
             key: const ValueKey('artifact-review-options'),
-            padding: const EdgeInsets.all(RaftSpace.x1),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _CommentNow(onPressed: comments.commentNow),
-                _Clear(onPressed: comments.commentSent),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.all(RaftSpace.x1),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _CommentNow(onPressed: comments.commentNow),
+                  _Clear(onPressed: comments.commentSent),
+                ],
+              ),
             ),
           ),
         ),
