@@ -16,7 +16,7 @@ MessageSelectionRange? _messageSelectionRange(
   final position = rows.indexWhere((row) => row.message.id == anchor);
   if (position < 0) return null;
   bool selectable(SelectedMessageRow row) =>
-      !row.message.retracted && messageForwardable(row.message);
+      !row.message.deletedPlaceholder && messageForwardable(row.message);
   final edges = [
     for (final (index, row) in rows.indexed)
       if (visible.contains(row.message.id) && selectable(row)) index,

@@ -117,7 +117,7 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
     final action = message.json['actionMetadata'];
     if (!extent.preparing &&
         (message.string('messageType') == 'system' ||
-            message.retracted ||
+            message.deletedPlaceholder ||
             (action is Map && action['kind'] != 'forwarded-bundle') ||
             selection.active)) {
       return null;

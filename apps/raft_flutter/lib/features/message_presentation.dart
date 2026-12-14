@@ -32,6 +32,7 @@ import 'qualified_task_navigation.dart';
 import 'composer_directory.dart' show cachedExternalMembers;
 import 'external_mentions.dart';
 import 'agent_read_badge.dart';
+import 'delegated_message.dart' show messageDeletedNotice;
 import 'forwarded_source.dart';
 
 String? messageSemanticsContent(RaftMessage message) =>
@@ -799,12 +800,12 @@ class MessagePresentation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // RFC 077: a retracted message keeps its place; its body is the muted
-    // placeholder, never body text.
-    if (message.retracted) {
+    // A deleted message, or one this reader hid, keeps its place; its body is
+    // the muted notice, never body text (Web MessageItem, same test id).
+    if (messageDeletedNotice(context, message) case final notice?) {
       final t = RaftTokens.of(context);
       return Text(
-        raftText(context, 'This message was retracted.'),
+        notice,
         key: ValueKey('message-retracted-${message.id}'),
         style: DefaultTextStyle.of(context).style
             .copyWith(color: t.ui.foregroundHint),

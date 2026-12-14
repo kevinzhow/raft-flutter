@@ -1974,7 +1974,9 @@ class RaftMessageTile extends StatelessWidget {
   String compactHeading(
     List<({Map<String, dynamic> data, String emoji, int count})> visible,
   ) => [
-    author,
+    // A row with no sender to name (a message hidden for its reader) opens
+    // with its time instead, not with an empty first part.
+    if (author.isNotEmpty) author,
     ?departureLabel,
     if (badge != null && badge!.trim().isNotEmpty) badge!,
     if (timestamp.isNotEmpty) timestamp,

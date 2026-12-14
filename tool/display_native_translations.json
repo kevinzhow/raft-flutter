@@ -342,5 +342,13 @@
     "ko": "손을 떼면 종료",
     "ja": "離して停止",
     "zh-tw": "放開以結束"
+  },
+  "You deleted this message (only for you)": {
+    "es": "Eliminaste este mensaje (solo para ti)",
+    "pt-br": "Você excluiu esta mensagem (só para você)",
+    "ru": "Вы удалили это сообщение (только для себя)",
+    "ko": "나에게서만 이 메시지를 삭제했어요",
+    "ja": "このメッセージを削除しました（自分に対してのみ）",
+    "zh-tw": "你刪除了這則訊息（只對你）"
   }
 }

@@ -308,12 +308,19 @@ class ActivityRowFacts {
         !mention &&
         isRetractedPreviewOf(row['latestRetracted'], activityPreview);
     final hasPreview = previewRetracted || _trim(activityPreview).isNotEmpty;
-    final parentRetracted =
-        thread &&
-        isRetractedPreviewOf(
-          row['parentRetracted'],
-          row['parentMessagePreview'],
-        );
+    // Delete for me (#proj-chat:#65): a thread whose root this reader hid
+    // keeps its row, with `hiddenForMe` and an empty root preview. It reads as
+    // the muted line that says so, never as a thread with no title (Web
+    // InboxRow `parentHiddenForMe`).
+    final parentDeletedLine = thread && row['hiddenForMe'] == true
+        ? raftText(context, 'You deleted this message (only for you)')
+        : thread &&
+              isRetractedPreviewOf(
+                row['parentRetracted'],
+                row['parentMessagePreview'],
+              )
+        ? retractedLine
+        : null;
 
     // Tasks.
     final parentPreview = _trim(row['parentMessagePreview']);
@@ -352,8 +359,8 @@ class ActivityRowFacts {
     if (taskConversation) {
       title = taskTitle ?? taskNoTitle ?? taskRef ?? '';
     } else if (thread) {
-      if (parentRetracted) {
-        title = retractedLine;
+      if (parentDeletedLine != null) {
+        title = parentDeletedLine;
         titleMuted = true;
       } else if (parentPreview.isEmpty) {
         title = raftFormat(context, 'Thread in {conversation}', {

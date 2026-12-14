@@ -70,12 +70,27 @@ String? delegatedByLabel(
   );
 }
 
-/// What a retracted message still shows: its place, sender and time; no
-/// reactions or attachments (Web MessageItem `actionable` false).
-RaftMessage withoutRetractedParts(RaftMessage message) => message.retracted
+/// What a deleted or hidden message still shows: its place and time (a deleted
+/// one its sender too); no reactions or attachments (Web MessageItem empties
+/// the row it reads and sets `actionable` false).
+RaftMessage withoutDeletedParts(RaftMessage message) =>
+    message.deletedPlaceholder
     ? RaftMessage({
         ...message.json,
         'reactions': const [],
         'attachments': const [],
       })
     : message;
+
+/// The one muted line a row shows in place of its body, or null when it shows
+/// its body (Web MessageItem `deletedNotice`).
+///
+/// A message this reader hid keeps its place only while its thread has replies
+/// (#proj-chat:#65); the line says it is gone for them alone.
+String? messageDeletedNotice(BuildContext context, RaftMessage message) {
+  if (message.hiddenForMe) {
+    return raftText(context, 'You deleted this message (only for you)');
+  }
+  if (!message.retracted) return null;
+  return raftText(context, 'This message was retracted.');
+}
