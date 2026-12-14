@@ -68,8 +68,14 @@ class RaftObjectWatch {
 
   void _event(RaftEvent event) {
     if (event.name == 'connected') {
-      for (final entry in [..._watched.values]) {
+      // Every watch first, then every resync (Web `onConnect`): a watcher that
+      // lets go as it reads again then sends its unwatch after the watch, not
+      // before a watch of its object that nothing wants any more.
+      final entries = [..._watched.values];
+      for (final entry in entries) {
         _client.emitSocketEvent(watchEvent, entry.object);
+      }
+      for (final entry in entries) {
         entry.tell(resync);
       }
     } else if (event.name == changedEvent) {
