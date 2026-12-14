@@ -521,6 +521,74 @@ void main() {
     });
   }
 
+  group('a latest message hidden for me', () {
+    // Server #18123 c1b0ea8f: a row whose latest message this reader hid, with
+    // nothing visible before it, comes with its words and its sender empty —
+    // with `latestHiddenForMe` from a server that sends it, and only that way
+    // from one that does not. It reads as the muted line that says so and
+    // names no sender (Web InboxRow `activityCleared`). A row from a saved
+    // copy has no words either, but it does have a sender, and keeps it.
+    const hiddenLine = 'You deleted this message (only for you)';
+
+    testWidgets('a channel row says so in place of the words', (tester) async {
+      final f = RowFixture(channels: [channelRecord('c1', 'launch-week')]);
+      addTearDown(f.dispose);
+      await _pump(
+        tester,
+        f,
+        channelRow(
+          preview: '',
+          sender: '',
+          senderId: '',
+          extra: const {'latestHiddenForMe': true},
+        ),
+      );
+      expect(_plain(tester, _body), hiddenLine);
+      expect(find.text('Bob'), findsNothing);
+    });
+
+    testWidgets('a thread row keeps its own title and says so below', (
+      tester,
+    ) async {
+      final f = RowFixture(channels: [channelRecord('c1', 'launch-week')]);
+      addTearDown(f.dispose);
+      await _pump(
+        tester,
+        f,
+        threadRow(
+          preview: '',
+          sender: '',
+          senderId: '',
+          extra: const {'latestHiddenForMe': true},
+        ),
+      );
+      expect(tester.widget<Text>(_title).data, 'Ship the build');
+      expect(_plain(tester, _body), '#launch-week · $hiddenLine');
+    });
+
+    testWidgets('an older server that sends no flag reads the same', (
+      tester,
+    ) async {
+      final f = RowFixture(channels: [channelRecord('c1', 'launch-week')]);
+      addTearDown(f.dispose);
+      await _pump(
+        tester,
+        f,
+        channelRow(preview: '', sender: '', senderId: ''),
+      );
+      expect(_plain(tester, _body), hiddenLine);
+    });
+
+    testWidgets('a row from a saved copy keeps its sender alone', (
+      tester,
+    ) async {
+      final f = RowFixture(channels: [channelRecord('c1', 'launch-week')]);
+      addTearDown(f.dispose);
+      await _pump(tester, f, channelRow(preview: ''));
+      expect(_plain(tester, _body), 'Bob');
+    });
+  });
+
   group('keys', () {
     testWidgets('thread and conversation rows keep their row keys', (
       tester,
