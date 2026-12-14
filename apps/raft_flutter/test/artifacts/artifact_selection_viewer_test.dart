@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -628,6 +629,59 @@ void main() {
       expect(box, findsNothing);
       expect(closed, 0);
     });
+
+    // The press in the card that took the focus from the input is the real case behind B1: on a
+    // desktop a TextField gives the focus up on a press outside it, and the key has to keep
+    // finding the viewer's own Escape (Web `escapeTopCard`, artifactDismissLayer 11-18, 61-64).
+    for (final inline in [false, true]) {
+      testWidgets('a press on the card\'s quote takes the focus from the input; '
+          'Escape still closes the card and keeps its words '
+          '(${inline ? 'inline' : 'full page'}, B1)', (tester) async {
+        await open(
+          tester,
+          platform: TargetPlatform.macOS,
+          size: inline ? const Size(480, 900) : desktop,
+          inline: inline,
+        );
+        await load(tester);
+        await report(tester, _selectedText);
+        await tester.tap(commentNow);
+        await tester.pumpAndSettle();
+        expect(box, findsOneWidget);
+        await tester.enterText(input, 'Half a thought');
+        await tester.pump();
+        expect(tester.widget<TextField>(input).focusNode!.hasFocus, isTrue);
+        await tester.tap(
+          find.byKey(const ValueKey('artifact-review-quote')),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(input).focusNode!.hasFocus,
+          isFalse,
+          reason: 'the press outside the input unfocused it',
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(box, findsNothing, reason: 'the card on top went first');
+        expect(closed, 0);
+        expect(
+          find.byKey(const ValueKey('fake-artifact-webview')),
+          findsOneWidget,
+          reason: 'Escape closed the card, not the viewer',
+        );
+        // The card took the focus with it and left it on the viewer, so the next Escape is the
+        // viewer's own (Web: the dismissal layer hands the surface back).
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(closed, 1);
+        // Escape keeps the words on this device: only the card's × drops them.
+        await report(tester, _selectedText);
+        await tester.tap(commentNow);
+        await tester.pumpAndSettle();
+        expect(find.text('Half a thought'), findsOneWidget);
+      });
+    }
 
     testWidgets('another file takes the selection with it, and the Escape '
         'after it closes the files panel (B3)', (tester) async {

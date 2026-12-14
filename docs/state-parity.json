@@ -60714,6 +60714,30 @@
         ],
         "owner": "Artifact discussion"
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:_CardFocus": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Focus holder only: it draws nothing of its own and keeps the open card's focus inside the card while it is there, so the viewer's Escape closes the card (Web artifactDismissLayer), and hands the focus back when it goes."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:_CardFocus.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Focus holder only: it draws nothing of its own and keeps the open card's focus inside the card while it is there, so the viewer's Escape closes the card (Web artifactDismissLayer), and hands the focus back when it goes."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:_CardFocusState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Focus holder only: it draws nothing of its own and keeps the open card's focus inside the card while it is there, so the viewer's Escape closes the card (Web artifactDismissLayer), and hands the focus back when it goes."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:_CardFocusState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Focus holder only: it draws nothing of its own and keeps the open card's focus inside the card while it is there, so the viewer's Escape closes the card (Web artifactDismissLayer), and hands the focus back when it goes."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:_Clear": {
         "role": "entry_composition",
         "familyRefs": [
