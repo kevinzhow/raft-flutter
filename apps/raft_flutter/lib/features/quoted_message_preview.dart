@@ -232,9 +232,14 @@ class _QuotedMessagePermalinkPreviewState
       avatar: widget.avatar(message),
       authorSubtitle: hidden == null ? widget.subtitle(message) : null,
       authorDelegatedBy: delegatedByLabel(context, message, continuation: true),
-      unavailableText: message.retracted
-          ? raftText(context, 'This message was retracted.')
-          : null,
+      // A deleted message is quoted as one muted line, worded as its row is
+      // (Web QuoteCardContent, design 2h).
+      unavailableText: messageDeletedNotice(
+        context,
+        message,
+        senderName: name,
+        viewerId: w.client.user?.id,
+      ),
       content: hidden == null ? message.content : '',
       notice: hidden == null
           ? null

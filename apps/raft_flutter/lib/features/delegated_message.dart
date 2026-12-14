@@ -83,10 +83,23 @@ RaftMessage withoutDeletedParts(RaftMessage message) =>
     : message;
 
 /// The one muted line a row shows in place of its body, or null when it shows
-/// its body (Web MessageItem `deletedNotice`).
+/// its body (Web messageMutation.ts `formatDeletedNotice`, design 2c; the
+/// quote card's line too, 2h).
 ///
 /// A message this reader hid keeps its place only while its thread has replies
-/// (#proj-chat:#65); the line says it is gone for them alone.
+/// (#proj-chat:#65); the line says it is gone for them alone. A deleted one is
+/// worded by who deleted it: its author (#proj-chat:#55), or the owner who
+/// retracted what their assistant sent for them (RFC 077), whose line stays as
+/// it was. [senderName] is the row's own author name, named in the line a
+/// reader who is not that author sees.
+///
+/// `deletedBy` decides, as it does in Web, which reads the same field.
+/// Server 1.63 fills it on every deleted row (messageService.ts), so its
+/// absence means the server predates an author's own delete: every `deletedAt`
+/// such a server sets is RFC 077's retraction. Web asks the
+/// `message_edit_delete_v0` flag instead of reading that from the row; this
+/// client never evaluates the flag and never deletes a message itself, so the
+/// row is the only source it has and the one it needs.
 String? messageDeletedNotice(
   BuildContext context,
   RaftMessage message, {
@@ -97,5 +110,12 @@ String? messageDeletedNotice(
     return raftText(context, 'You deleted this message (only for you)');
   }
   if (!message.retracted) return null;
-  return raftText(context, 'This message was retracted.');
+  if (message.json['deletedBy'] != 'author') {
+    return raftText(context, 'This message was retracted.');
+  }
+  return viewerId != null &&
+          message.string('senderType') == 'user' &&
+          message.senderId == viewerId
+      ? raftText(context, 'You deleted this message')
+      : raftFormat(context, '{name} deleted a message', {'name': senderName});
 }

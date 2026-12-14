@@ -350,5 +350,21 @@
     "ko": "나에게서만 이 메시지를 삭제했어요",
     "ja": "このメッセージを削除しました（自分に対してのみ）",
     "zh-tw": "你刪除了這則訊息（只對你）"
+  },
+  "You deleted this message": {
+    "es": "Eliminaste este mensaje",
+    "pt-br": "Você excluiu esta mensagem",
+    "ru": "Вы удалили это сообщение",
+    "ko": "이 메시지를 삭제했어요",
+    "ja": "このメッセージを削除しました",
+    "zh-tw": "你刪除了這則訊息"
+  },
+  "{name} deleted a message": {
+    "es": "{name} eliminó un mensaje",
+    "pt-br": "{name} excluiu uma mensagem",
+    "ru": "Сообщение удалено автором: {name}",
+    "ko": "{name} 님이 메시지를 삭제했어요",
+    "ja": "{name} がメッセージを削除しました",
+    "zh-tw": "{name} 刪除了一則訊息"
   }
 }

@@ -25,8 +25,11 @@ const Map<String, String> zhCatalogUpstream124Msg = <String, String>{
   "sent by a deleted assistant": "由已删除的助理代发",
   "(sent by a deleted assistant)": "（由已删除的助理代发）",
   "This message was retracted.": "这条消息已撤回。",
-  // Delete for me (message.deleted.forMeOnly), Web v1.63.0-source.1 zh-cn.ts.
+  // A deleted message's line, worded by who deleted it (message.deleted.*),
+  // Web v1.63.0-source.1 zh-cn.ts.
   "You deleted this message (only for you)": "你删除了这条消息（只对你）",
+  "You deleted this message": "你删除了这条消息",
+  "{name} deleted a message": "{name} 删除了一条消息",
   // External identities (message.externalIdentity.*, message.author.*).
   "App": "应用",
   "{provider} · {kind}": "{provider} · {kind}",
