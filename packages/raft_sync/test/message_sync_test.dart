@@ -76,4 +76,43 @@ void main() {
       false,
     );
   });
+  test('deletion and delegation facts survive a copy that lacks them', () {
+    final ledger = MessageLedger()..switchServer('s1');
+    final generation = ledger.generation;
+    ledger.ingest([
+      {
+        ...row('a', 2),
+        'deletedAt': '2026-11-01T10:00:00Z',
+        'deletedBy': 'author',
+        'delegatedBy': {'id': 'a9', 'name': 'friday'},
+        'delegatedByAgentId': 'a9',
+      },
+    ], expectedGeneration: generation);
+    // A later partial update (another producer, a /messages/sync page) carries
+    // none of them. Web keeps these facts once known (messageStore.ts
+    // STICKY_MESSAGE_FACT_KEYS): losing `deletedBy` would reword a deleted
+    // message as RFC 077's retraction, and losing `delegatedBy` would drop a
+    // live "sent by".
+    expect(
+      ledger.ingestUpdate({
+        'id': 'a',
+        'channelId': 'c1',
+        'taskStatus': 'done',
+        'deletedAt': null,
+        'deletedBy': null,
+        'delegatedBy': null,
+        'delegatedByAgentId': null,
+      }, expectedGeneration: generation),
+      true,
+    );
+    final actual = ledger.messages('c1').single;
+    expect(actual['deletedAt'], '2026-11-01T10:00:00Z');
+    expect(actual['deletedBy'], 'author');
+    expect(actual['delegatedBy'], {'id': 'a9', 'name': 'friday'});
+    expect(actual['delegatedByAgentId'], 'a9');
+    expect(actual['taskStatus'], 'done');
+    // A row that never carried them keeps saying nothing.
+    expect(mergeMessageProjection(row('b', 3), row('b', 3))['deletedBy'],
+        isNull);
+  });
 }
