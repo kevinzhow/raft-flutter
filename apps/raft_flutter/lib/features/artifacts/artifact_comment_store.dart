@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
+import '../../data/object_watch.dart';
 import '../../data/workspace_controller.dart';
 import '../private_route_guard.dart';
 import 'artifact_comment_api.dart';
@@ -30,6 +31,8 @@ class ArtifactCommentStore extends ChangeNotifier {
       loaded = true;
     }
     _events = workspace.client.events.listen(_event);
+    _unwatch = RaftObjectWatch.of(workspace.client)
+        .watch('artifact', id, _changed);
     workspace.addListener(_scopeChanged);
     unawaited(refresh());
   }
@@ -89,6 +92,10 @@ class ArtifactCommentStore extends ChangeNotifier {
   final _rows = <String, ArtifactComment>{};
   final _writesInFlight = <String>{};
   late final StreamSubscription<RaftEvent> _events;
+
+  /// Stops hearing the Artifact's live pings; the watch is let go only when
+  /// nothing else on this client watches it too.
+  late final VoidCallback _unwatch;
   bool _disposed = false, _revoked = false;
   bool _reading = false, _queued = false;
   bool loaded = false,
@@ -137,10 +144,20 @@ class ArtifactCommentStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _event(RaftEvent event) {
-    if (event.name == 'connected') {
+  /// The comments of an Artifact this reader has open are kept live by core's
+  /// object watch, whoever wrote, edited, deleted, resolved or reopened a
+  /// comment and whether or not this reader follows the Artifact (Web
+  /// `useArtifactActivityRefresh.ts:19-33`; the server pings `comments` in
+  /// `apps/artifacts/live.ts`). [RaftObjectWatch.resync]: a reconnect, which
+  /// may have hidden pings.
+  void _changed(String signal) {
+    if (signal == 'comments' || signal == RaftObjectWatch.resync) {
       unawaited(refresh());
-    } else if (event.name == 'activity:changed') {
+    }
+  }
+
+  void _event(RaftEvent event) {
+    if (event.name == 'activity:changed') {
       final payload = commentMap(event.payload);
       if (payload['serverId'] == null || payload['serverId'] == serverId) {
         unawaited(refresh());
@@ -326,6 +343,7 @@ class ArtifactCommentStore extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     workspace.removeListener(_scopeChanged);
+    _unwatch();
     unawaited(_events.cancel());
     super.dispose();
   }

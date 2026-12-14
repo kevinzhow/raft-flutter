@@ -225,7 +225,7 @@ void main() {
   });
 
   group('on a phone', () {
-    late _Client client;
+    late ArtifactFakeClient client;
     late WorkspaceController workspace;
     late List<Map<String, Object?>> comments;
     late Object? Function(Object?) presence;
@@ -245,7 +245,7 @@ void main() {
       author = _agent;
       comments = [_comment('root', 'Make the logo bigger', by: _agent)];
       presence = (_) => {'viewing': [], 'readCurrentVersion': []};
-      client = _Client();
+      client = ArtifactFakeClient();
       workspace = WorkspaceController(client)
         ..server = RaftRecord({'id': 's1', 'role': 'owner'});
       client.answers['GET /artifacts/$artifactId'] = (_) =>
@@ -592,14 +592,3 @@ Map<String, Object?> _comment(
   'version': 1,
   'replyTo': null,
 };
-
-/// Keeps what the viewer asks of the socket.
-class _Client extends ArtifactFakeClient {
-  final emitted = <(String, Object?)>[];
-
-  @override
-  bool emitSocketEvent(String event, [Object? payload]) {
-    emitted.add((event, payload));
-    return true;
-  }
-}

@@ -141,6 +141,15 @@ class ArtifactFakeClient extends RaftClient {
     );
   }
 
+  /// What the app asked of the socket, in order (`object:watch` and the rest).
+  final emitted = <(String, Object?)>[];
+
+  @override
+  bool emitSocketEvent(String event, [Object? payload]) {
+    emitted.add((event, payload));
+    return true;
+  }
+
   @override
   Future<void> dispose() async {
     await ingress.close();

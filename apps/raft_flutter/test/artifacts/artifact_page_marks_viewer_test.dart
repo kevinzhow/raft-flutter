@@ -201,6 +201,24 @@ void main() {
     commentId: 'c29',
   );
 
+  /// How many times the comments of [path] were read.
+  int reads([String path = _comments]) =>
+      client.requests.where((request) => request == 'GET $path').length;
+
+  /// What the viewer asked of the socket about one object.
+  List<Object?> asked(String event) => [
+    for (final (name, payload) in client.emitted)
+      if (name == event) payload,
+  ];
+
+  /// The Artifact's live ping for [part] (core's object watch): its own id,
+  /// which is the id the viewer watches with.
+  RaftEvent ping(String part, {String id = artifactId}) =>
+      RaftEvent('object:changed', {'kind': 'artifact', 'id': id, 'part': part});
+
+  Map<String, Object?> later() =>
+      _comment('later', anchor: _annotation('Third passage'), text: 'New');
+
   testWidgets('the page is marked for the comments on the file it shows, and '
       'not for the others', (tester) async {
     await open(tester);
@@ -359,5 +377,89 @@ void main() {
     await open(tester, target: landOnLast);
     await load(tester);
     expectInList(tester, 'c29');
+  });
+
+  // The comments of an Artifact the reader has open are kept live by core's
+  // object watch, whoever made the change and whether or not the reader
+  // follows it: Web
+  // packages/web/src/apps/artifacts/useArtifactActivityRefresh.ts:19-33.
+  // `activity:changed` is not enough, it leaves the actor and everyone who
+  // does not follow out (server apps/artifacts/events.ts followerRecipients).
+  group('live', () {
+    testWidgets('a comments ping reads them again and marks the comment that '
+        'came in', (tester) async {
+      await open(tester);
+      await load(tester);
+      expect(shown(), hasLength(1));
+      final before = reads();
+
+      rows = [...rows, later()];
+      client.ingress.add(ping('comments'));
+      await tester.pumpAndSettle();
+      expect(reads(), before + 1);
+      expect(shown().last, allOf(contains('"posted"'), contains('"later"')));
+    });
+
+    testWidgets('a ping for another object, or for another part of this one, '
+        'reads nothing', (tester) async {
+      await open(tester);
+      await load(tester);
+      final before = reads();
+
+      rows = [...rows, later()];
+      client.ingress.add(ping('comments', id: 'pt_someone-else'));
+      client.ingress.add(ping('version'));
+      await tester.pumpAndSettle();
+      expect(reads(), before);
+    });
+
+    testWidgets('the Artifact is watched while the viewer is open, again '
+        'after a reconnect, and let go when it closes', (tester) async {
+      await open(tester);
+      await load(tester);
+      const object = {'kind': 'artifact', 'id': artifactId};
+      expect(asked('object:watch'), [object]);
+      final before = reads();
+
+      // The rooms do not outlive a socket: watched again, and read again,
+      // because pings may have been missed meanwhile (Web `resync`).
+      rows = [...rows, later()];
+      client.ingress.add(const RaftEvent('connected', {}));
+      await tester.pumpAndSettle();
+      expect(asked('object:watch'), [object, object]);
+      expect(reads(), greaterThan(before));
+      expect(shown().last, contains('"later"'));
+
+      expect(asked('object:unwatch'), isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(asked('object:unwatch'), [object]);
+    });
+
+    testWidgets('a viewer opened by the short id watches by the own id, the '
+        'one the pings carry', (tester) async {
+      const short = '/artifacts/$artifactShort';
+      client.answers['GET $short'] = (_) => artifactViewerJson();
+      client.answers['GET $short/will-notify'] = (_) => {'recipients': []};
+      client.answers['GET $short/review/drafts'] = (_) => {'drafts': []};
+      client.answers['GET $short/comments'] = (_) => {
+        'comments': rows,
+        'olderCursor': null,
+      };
+      await open(tester, target: const ArtifactLinkTarget(artifactShort));
+      await load(tester);
+      // The card comes from the short path, the comments and the watch go by
+      // the id it answers with (artifact_viewer_page.dart `_mountDiscussion`).
+      expect(reads('$short/comments'), 0);
+      expect(asked('object:watch'), [
+        {'kind': 'artifact', 'id': artifactId},
+      ]);
+      final before = reads();
+
+      rows = [...rows, later()];
+      client.ingress.add(ping('comments'));
+      await tester.pumpAndSettle();
+      expect(reads(), before + 1);
+    });
   });
 }
