@@ -138,25 +138,43 @@ void main() {
     );
   });
 
-  testWidgets('a hide that lands on a loaded message leaves it no sender', (
+  testWidgets('a hide that lands on a loaded message leaves nothing of it', (
     t,
   ) async {
     final (w, transport) = (await t.runAsync(() => fixture('member')))!;
     addTearDown(w.dispose);
     w.messageDomain.ledger.switchServer('s1');
     final generation = w.messageDomain.ledger.generation;
+    // Loaded with everything a row can carry about its sender and context,
+    // and followed by another message from the same author.
     w.messageDomain.ledger.ingest([
-      row('m1', 0),
+      {
+        ...row('m1', 0),
+        'senderType': 'agent',
+        'delegatedBy': const {
+          'id': 'a9',
+          'name': 'friday',
+          'displayName': 'Friday',
+          'avatarUrl': null,
+          'deleted': false,
+        },
+        'commentRef': const {'filename': 'secret.pdf', 'attachmentId': 'a1'},
+      },
+      {...row('m2', 1), 'senderType': 'agent'},
     ], expectedGeneration: generation);
-    // The placeholder arrives for a row already loaded with its sender and
-    // words. Merging keeps the fields it does not mention, as Web's store
-    // does; what the reader sees is decided where the row is drawn.
+    // The server's placeholder replaces the row: a reload would bring exactly
+    // this, with no sender, delegation, comment reference or words to keep.
     w.messageDomain.ledger.ingestUpdate(
       hiddenRoot('m1', 0),
       expectedGeneration: generation,
     );
-    expect(w.messageDomain.ledger.messages('c1').single['senderName'], 'Carol');
-    w.messageDomain.visibleIds['c1'] = {'m1'};
+    final stored = w.messageDomain.ledger
+        .messages('c1')
+        .firstWhere((m) => m['id'] == 'm1');
+    expect(stored['senderId'], isNull);
+    expect(stored['delegatedBy'], isNull);
+    expect(stored['commentRef'], isNull);
+    w.messageDomain.visibleIds['c1'] = {'m1', 'm2'};
     transport.routes['GET /agents'] = (_) => [];
     transport.routes['GET /servers/s1/members'] = (_) => [];
     transport.routes['GET /tasks'] = (_) => [];
@@ -177,9 +195,13 @@ void main() {
       find.text('You deleted this message (only for you)'),
       findsOneWidget,
     );
-    expect(find.text('Carol'), findsNothing);
     expect(find.text('Body m1'), findsNothing);
-    expect(find.text('👍'), findsNothing);
+    expect(find.textContaining('Friday'), findsNothing);
+    expect(find.textContaining('secret.pdf'), findsNothing);
+    // The next message from the same author opens its own group: the hidden
+    // row above it has no sender to continue.
+    expect(find.text('Body m2'), findsOneWidget);
+    expect(find.text('Carol'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 

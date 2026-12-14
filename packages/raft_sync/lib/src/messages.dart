@@ -101,6 +101,15 @@ Map<String, dynamic> mergeMessageProjection(
   Map<String, dynamic>? previous,
   Map<String, dynamic> incoming,
 ) {
+  // A message this reader hid arrives as the server's placeholder
+  // (personalMessageVisibility.ts: id, channelId, seq, threadId, createdAt,
+  // `hiddenForMe`, empty content). It replaces the row outright, as a reload
+  // would: a sender, delegation, comment reference or card kept from the
+  // loaded copy would be drawn on the hidden line, and a kept sender would let
+  // the author's next message continue it as one group.
+  if (incoming['hiddenForMe'] == true) {
+    return Map<String, dynamic>.of(incoming);
+  }
   final merged = <String, dynamic>{...?previous, ...incoming};
   // Canonical manifest's shared-null-preserve policy. Partial task updates
   // must not erase loaded text/author/attachments or the existing commentRef.
