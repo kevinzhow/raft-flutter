@@ -10,6 +10,24 @@ class RunnerTests: XCTestCase {
     // See https://developer.apple.com/documentation/xctest for more information about using XCTest.
   }
 
+  func testIntegratedTitleBarLeavesWindowMovesToFlutter() {
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+      styleMask: [.titled, .closable, .miniaturizable, .resizable],
+      backing: .buffered, defer: true)
+    let messenger = TitleBarMessengerStub()
+    let titleBar = RaftTitleBar(window: window, messenger: messenger)
+    // #402: the system moved the window on a drag in the band even when the
+    // press went only to Flutter, so a drag in a header text field moved it.
+    XCTAssertFalse(window.isMovable)
+
+    messenger.call("setIntegrated", ["enabled": false, "height": 48])
+    XCTAssertTrue(window.isMovable)
+
+    messenger.call("setIntegrated", ["enabled": true, "height": 48])
+    XCTAssertFalse(window.isMovable)
+    withExtendedLifetime(titleBar) {}
+  }
+
   func testChildEngineLifetimeGuardExtendsEngineUntilDrainCompletes() {
     weak var weakController: FlutterViewController?
     weak var weakEngine: FlutterEngine?
@@ -182,4 +200,26 @@ class RunnerTests: XCTestCase {
     now = 7
     XCTAssertFalse(authorization.consume(target))
   }
+}
+
+private final class TitleBarMessengerStub: NSObject, FlutterBinaryMessenger {
+  private var handlers: [String: FlutterBinaryMessageHandler] = [:]
+
+  func call(_ method: String, _ arguments: Any?) {
+    let message = FlutterStandardMethodCodec.sharedInstance()
+      .encode(FlutterMethodCall(methodName: method, arguments: arguments))
+    handlers["app.raft/titlebar"]?(message) { _ in }
+  }
+
+  func send(onChannel channel: String, message: Data?) {}
+
+  func send(onChannel channel: String, message: Data?, binaryReply callback: FlutterBinaryReply?) {}
+
+  func setMessageHandlerOnChannel(_ channel: String,
+    binaryMessageHandler handler: FlutterBinaryMessageHandler?) -> FlutterBinaryMessengerConnection {
+    handlers[channel] = handler
+    return 1
+  }
+
+  func cleanUpConnection(_ connection: FlutterBinaryMessengerConnection) {}
 }

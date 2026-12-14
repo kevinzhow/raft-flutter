@@ -525,6 +525,7 @@ final class RaftTitleBar: NSObject {
   private var integratedHeight: CGFloat?
   private var previousToolbar: NSToolbar?
   private var previousToolbarStyle: Int?
+  private var previousMovable: Bool?
   private var previousButtonFrames: [NSWindow.ButtonType: NSRect] = [:]
   private var positioningButtons = false
   private struct PointerGesture {
@@ -617,11 +618,19 @@ final class RaftTitleBar: NSObject {
 
   /// Keep AppKit's real controls, targets and accessibility, while Flutter owns
   /// the rest of the global row. The empty transparent toolbar gives the native
-  /// button view enough height; it does not consume Flutter pointer events.
+  /// button view enough height.
+  ///
+  /// The window is not movable meanwhile: the system moved it on a drag
+  /// anywhere in the band, even when the press went only to Flutter and
+  /// Flutter asked for no move, so a drag in the quick switcher's field
+  /// moved the window instead of selecting text (#402). Flutter asks for
+  /// the move itself on a blank pan (`startDragging`).
   private func setIntegrated(_ enabled: Bool, height: CGFloat) {
     guard let window else { return }
     if enabled {
       if integratedHeight == nil {
+        previousMovable = window.isMovable
+        window.isMovable = false
         previousToolbar = window.toolbar
         for type in Self.buttons {
           previousButtonFrames[type] = window.standardWindowButton(type)?.frame
@@ -647,6 +656,8 @@ final class RaftTitleBar: NSObject {
         window.toolbarStyle = style
       }
       previousToolbarStyle = nil
+      window.isMovable = previousMovable ?? true
+      previousMovable = nil
       window.contentView?.layoutSubtreeIfNeeded()
       for (type, frame) in previousButtonFrames {
         window.standardWindowButton(type)?.setFrameOrigin(frame.origin)
