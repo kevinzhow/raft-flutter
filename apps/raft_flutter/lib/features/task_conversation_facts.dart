@@ -165,7 +165,13 @@ Widget? taskSourceValue(
         style: t.scale(RaftTypeScale.callout, color: t.ui.foregroundMuted),
       );
     case TaskSourceMessage(:final id):
-      final message = facts.source(task, id);
+      final served = facts.source(task, id);
+      // Delete for me (#proj-chat:#65): the dialog still holds the message it
+      // read, but a hidden one reads as the muted line that says so, with no
+      // author, avatar or time, as an unloaded one does (Web
+      // TaskConversationDialog `source = hiddenForMe ? null : served`).
+      final hidden = served != null && served.hiddenForMe;
+      final message = hidden ? null : served;
       final agent = message?.string('senderType') == 'agent';
       final directory = w.services.entityDirectory;
       final identity = message == null
@@ -209,9 +215,11 @@ Widget? taskSourceValue(
             ),
           Flexible(
             child: Text(
-              message == null
-                  ? raftText(context, 'Message not loaded')
-                  : preview,
+              message != null
+                  ? preview
+                  : hidden
+                  ? raftText(context, 'You deleted this message (only for you)')
+                  : raftText(context, 'Message not loaded'),
               key: const ValueKey('task-modal-source-preview'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
