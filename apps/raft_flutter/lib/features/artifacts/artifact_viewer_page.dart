@@ -242,6 +242,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// when the comments close.
   String? _statusComment;
 
+  /// How many times the list was pointed at a comment ([_openCommentInList]): the
+  /// same comment asked for again lands again (#406).
+  int _listLandings = 0;
+
   /// The marks the framed page was last worked out to draw (#406): a change in the
   /// comments the page would not see rebuilds nothing. [_focusedMark] is the one the
   /// page was last asked to scroll to and draw active.
@@ -582,6 +586,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   void _openCommentInList(String? id) {
     if (!current || discussion?.current != true) return;
     _statusComment = id;
+    _listLandings++;
     _focusedMark = null;
     _openComments(fromMore: false);
   }
@@ -2961,6 +2966,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     insert: report,
     onClose: onClose,
     onShowInPage: _showCommentInPage,
+    landingKey: _listLandings,
     onReviewComposerChanged: report == null && discussion?.reviewId == null
         ? _reviewComposerChanged
         : null,
