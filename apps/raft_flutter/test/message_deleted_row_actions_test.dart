@@ -70,14 +70,11 @@ void main() {
     );
     await t.pumpAndSettle();
     await act(t);
+    await t.pumpWidget(const SizedBox());
   }
 
-  RaftMessageTile tileOf(WidgetTester t, String id) => t.widget<RaftMessageTile>(
-    find.descendant(
-      of: find.byKey(ValueKey('message-$id')),
-      matching: find.byType(RaftMessageTile),
-    ),
-  );
+  RaftMessageTile tileOf(WidgetTester t, String id) =>
+      t.widget<RaftMessageTile>(find.byKey(ValueKey('message-$id')));
 
   testWidgets('a deleted row offers no reply in thread', (t) async {
     await timeline(

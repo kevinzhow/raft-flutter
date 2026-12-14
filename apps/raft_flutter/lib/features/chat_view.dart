@@ -622,7 +622,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     final canForward =
         !guest &&
         owner.selected.length <= 20 &&
-        owner.selected.every((r) => ordinary(r.message));
+        owner.selected.every((r) => messageForwardable(r.message));
     return RaftSelectionToolbar(
       selected: owner.ids.length,
       total: owner.available.length,
@@ -711,7 +711,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     }
   }
 
-  bool ordinary(RaftMessage m) => messageForwardable(m);
   Future<void> forwardSelection() async {
     if (isGuest(w)) return;
     final messages = selection.selected.map((r) => r.message).toList();
@@ -719,7 +718,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         capturingSelection ||
         messages.isEmpty ||
         messages.length > 20 ||
-        !messages.every(ordinary)) {
+        !messages.every(messageForwardable)) {
       return;
     }
     final authority = workspaceAuthority(w);
@@ -2649,7 +2648,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       },
       timestamp: times.messageTime(m.createdAt),
       continuationTimestamp: times.gutterClock(m.createdAt),
-      timestampTooltip: continuation ? times.mediumDateTime(m.createdAt) : null,
+      timestampTooltip: times.mediumDateTime(m.createdAt),
       // Source renders a badge only for deactivated/departed identities.
       // Sender type is already represented by the scoped avatar, not an Agent badge.
       departureLabel: senderDepartureLabel(m),
@@ -2659,11 +2658,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       onActionsAt: (anchor) {
         if (!pending) actions(m, anchor: anchor, parentTile: parent);
       },
-      onThread: parent || widget.thread
+      onThread: parent || widget.thread || pending
           ? null
-          : () {
-              if (!pending) _messages.threads.openThread(m);
-            },
+          : () => _messages.threads.openThread(m),
       // Web 1.24 touch taps: a tap opens the thread, a double tap the
       // reaction bar at the finger; not in select mode or on a pending row.
       onTouchTap: parent || widget.thread || pending || selection.active
@@ -2900,7 +2897,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     RaftMessageFollowedBy? followedBy,
     bool followsSystem = false,
   }) {
-    final selectable = selection.active && m.string('messageType') != 'system';
+    final selectable =
+        selection.active &&
+        m.string('messageType') != 'system' &&
+        !m.deletedPlaceholder;
     final checked = selectable && selection.ids.contains(m.id);
     // MessageMultiSelectCheckbox uses the shared square indicator.
     final body = messageTile(
