@@ -33,6 +33,7 @@ class ArtifactCommentsPanel extends StatefulWidget {
     this.clock,
     this.onReviewComposerChanged,
     this.onShowInPage,
+    this.landingKey = 0,
   });
 
   final ArtifactCommentStore store;
@@ -50,6 +51,11 @@ class ArtifactCommentsPanel extends StatefulWidget {
   /// it active (#406, Web `focusedMark`). A thread with no mark there is reported
   /// too; the page is simply not asked for it.
   final ValueChanged<String>? onShowInPage;
+
+  /// Rises each time the list is pointed at [initialComment], so the same comment
+  /// asked for again lands again: a mark tapped in the page a second time, after
+  /// the reader chose another card here (#406, Web `frameActivations`).
+  final int landingKey;
 
   @override
   State<ArtifactCommentsPanel> createState() => _ArtifactCommentsPanelState();
@@ -142,10 +148,12 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
       _edit = null;
       _editDraft = null;
     }
-    // The list was pointed at another comment while it stayed open (a mark tapped in
-    // the page, #406; the phone status line): it lands on that one now.
-    if (widget.initialComment != oldWidget.initialComment &&
-        widget.initialComment != null) {
+    // The list was pointed at a comment again while it stayed open (a mark tapped in
+    // the page, #406; the phone status line): it lands on that one now, the same one
+    // too.
+    if (widget.initialComment != null &&
+        (widget.initialComment != oldWidget.initialComment ||
+            widget.landingKey != oldWidget.landingKey)) {
       _landed = false;
       _activeThread = null;
       _storeChanged();
@@ -163,8 +171,23 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
       _landingThread = thread.id;
       _landingRow = null;
       _resolvedOpen = thread.resolved;
+      _showInSearch(thread);
       _landOn(_landingTries);
       break;
+    }
+  }
+
+  /// A landing on a thread the search does not show ends the search, so the list
+  /// shows it; one it shows in its folded Resolved section opens that (Web
+  /// `ArtifactCommentsPanel.tsx:238-247`). Where the list goes is the landing's
+  /// to say, not where it was before the search.
+  void _showInSearch(ArtifactCommentThread thread) {
+    if (_terms.isEmpty) return;
+    if (_searchFound(store.threads)?.threads.contains(thread.id) != true) {
+      _scrolledAt = null;
+      _clearSearch();
+    } else if (thread.resolved) {
+      _searchResolvedOpen = true;
     }
   }
 
@@ -531,9 +554,11 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   }
 
   void _activateThread(String id, BuildContext cardContext) {
+    // The page is asked again for the thread already chosen too: the reader may
+    // have scrolled the page away from it since (#406).
+    widget.onShowInPage?.call(id);
     if (_activeThread == id) return;
     setState(() => _activeThread = id);
-    widget.onShowInPage?.call(id);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _activeThread != id) return;
       _revealNearestEdge(cardContext);

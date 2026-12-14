@@ -419,6 +419,88 @@ void main() {
     );
   });
 
+  // With the list open beside the page, each way goes again for the same
+  // comment: Web counts each mark tapped (`frameActivations`,
+  // ArtifactCommentsContext.tsx:504-515) and ends a search that hides the
+  // thread asked for (ArtifactCommentsPanel.tsx:238-247).
+  group('back and forth with the list open', () {
+    Future<void> tapMark(WidgetTester tester, String id) => report(tester, {
+      'type': 'activated',
+      'id': id,
+      'rect': {'x': 220, 'y': 78, 'width': 32, 'height': 18},
+    });
+
+    bool active(WidgetTester tester, String id) => tester
+        .widget<RaftCommentCard>(
+          find.descendant(
+            of: threadCard(id),
+            matching: find.byType(RaftCommentCard),
+          ),
+        )
+        .active;
+
+    setUp(() {
+      rows = [
+        ...rows,
+        _comment('other', anchor: _annotation('Third passage'), text: 'Too'),
+      ];
+    });
+
+    testWidgets('the comment chosen again in the list scrolls the page to it '
+        'again', (tester) async {
+      await open(tester);
+      await load(tester);
+      await tester.tap(openComments.hitTestable());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('posted')).hitTestable());
+      await tester.pumpAndSettle();
+      expect(focused(), hasLength(1));
+
+      // The reader scrolled the page away, and taps the same card.
+      await tester.tap(find.byKey(const ValueKey('posted')).hitTestable());
+      await tester.pumpAndSettle();
+      expect(focused(), [
+        'RaftArtifactHost.annotations("focus", "posted")',
+        'RaftArtifactHost.annotations("focus", "posted")',
+      ]);
+    });
+
+    testWidgets('the same mark tapped again in the page takes the list back '
+        'to its comment', (tester) async {
+      await open(tester);
+      await load(tester);
+      await tapMark(tester, 'posted');
+      expect(active(tester, 'posted'), isTrue);
+      await tester.tap(find.byKey(const ValueKey('other')).hitTestable());
+      await tester.pumpAndSettle();
+      expect(active(tester, 'other'), isTrue);
+
+      await tapMark(tester, 'posted');
+      expect(active(tester, 'posted'), isTrue);
+      expect(active(tester, 'other'), isFalse);
+    });
+
+    testWidgets('a mark tapped in the page whose comment the search hides '
+        'ends the search and shows it', (tester) async {
+      await open(tester);
+      await load(tester);
+      await tester.tap(openComments.hitTestable());
+      await tester.pumpAndSettle();
+      final search = find.byKey(
+        const ValueKey('artifact-comments-search-input'),
+      );
+      await tester.enterText(search, 'Too');
+      await tester.pumpAndSettle();
+      expect(threadCard('posted'), findsNothing);
+      expect(threadCard('other'), findsOneWidget);
+
+      await tapMark(tester, 'posted');
+      expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+      expectInList(tester, 'posted');
+      expect(active(tester, 'posted'), isTrue);
+    });
+  });
+
   testWidgets('a mark the page was never shown opens nothing', (tester) async {
     await open(tester);
     await load(tester);
