@@ -122,6 +122,22 @@ void main() {
     );
   });
 
+  testWidgets('a message I hid says so even where it was deleted too', (
+    t,
+  ) async {
+    final c = await contextOf(t);
+    // Web MessageItem: `deletedNotice = hiddenForMe ? forMeOnly : ...`. The
+    // reader's own hide is the nearer fact, and the only one their line is
+    // about; a server may well send both (they hid it, its author deleted it).
+    expect(
+      notice(c, {
+        ...row('m1', 0, deletedBy: 'author'),
+        'hiddenForMe': true,
+      }),
+      'You deleted this message (only for you)',
+    );
+  });
+
   testWidgets(
     'the timeline says who deleted a message, not that it was retracted',
     (t) async {

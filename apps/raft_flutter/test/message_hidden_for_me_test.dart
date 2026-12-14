@@ -179,4 +179,41 @@ void main() {
     expect(find.text('👍'), findsNothing);
     await t.pumpWidget(const SizedBox());
   });
+
+  testWidgets('a thread whose root I hid opens on that one line', (t) async {
+    final (w, transport) = (await t.runAsync(() => fixture('member')))!;
+    addTearDown(w.dispose);
+    w.messageDomain.ledger.switchServer('s1');
+    w.messageDomain.ledger.ingest([
+      {...hiddenRoot('root', 0), 'threadId': null},
+      {...row('reply', 1), 'channelId': 't1', 'threadId': 'root'},
+    ], expectedGeneration: w.messageDomain.ledger.generation);
+    w.messageDomain.visibleIds['t1'] = {'reply'};
+    w.messageDomain.state.threadParent = RaftMessage(hiddenRoot('root', 0));
+    w.threadChannelId = 't1';
+    transport.routes['GET /agents'] = (_) => [];
+    transport.routes['GET /servers/s1/members'] = (_) => [];
+    transport.routes['GET /tasks'] = (_) => [];
+    t.view.physicalSize = const Size(1200, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(body: RaftChatView(controller: w, thread: true)),
+      ),
+    );
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    await t.pumpAndSettle();
+    // The replies are why the root is still there at all (#proj-chat:#65).
+    expect(find.text('Body reply'), findsOneWidget);
+    expect(
+      find.text('You deleted this message (only for you)'),
+      findsOneWidget,
+    );
+    expect(find.text('System'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
 }
