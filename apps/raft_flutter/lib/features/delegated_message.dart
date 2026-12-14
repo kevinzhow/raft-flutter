@@ -87,7 +87,12 @@ RaftMessage withoutDeletedParts(RaftMessage message) =>
 ///
 /// A message this reader hid keeps its place only while its thread has replies
 /// (#proj-chat:#65); the line says it is gone for them alone.
-String? messageDeletedNotice(BuildContext context, RaftMessage message) {
+String? messageDeletedNotice(
+  BuildContext context,
+  RaftMessage message, {
+  required String senderName,
+  String? viewerId,
+}) {
   if (message.hiddenForMe) {
     return raftText(context, 'You deleted this message (only for you)');
   }

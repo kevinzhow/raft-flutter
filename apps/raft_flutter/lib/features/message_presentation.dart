@@ -33,6 +33,7 @@ import 'composer_directory.dart' show cachedExternalMembers;
 import 'external_mentions.dart';
 import 'agent_read_badge.dart';
 import 'delegated_message.dart' show messageDeletedNotice;
+import 'external_sender.dart' show messageSenderName;
 import 'forwarded_source.dart';
 
 String? messageSemanticsContent(RaftMessage message) =>
@@ -802,7 +803,13 @@ class MessagePresentation extends StatelessWidget {
   Widget build(BuildContext context) {
     // A deleted message, or one this reader hid, keeps its place; its body is
     // the muted notice, never body text (Web MessageItem, same test id).
-    if (messageDeletedNotice(context, message) case final notice?) {
+    if (messageDeletedNotice(
+          context,
+          message,
+          senderName: messageSenderName(context, message),
+          viewerId: controller.client.user?.id,
+        )
+        case final notice?) {
       final t = RaftTokens.of(context);
       return Text(
         notice,
