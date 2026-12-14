@@ -13,7 +13,8 @@
 // pointer, a picked block opens the comment box at once). The selection is one value: none, a
 // settled selection offering Comment, or the box open on it (`writing`).
 import 'dart:convert';
-import 'dart:ui' show Rect;
+import 'dart:math' as math;
+import 'dart:ui' show Offset, Rect, Size;
 
 import 'package:flutter/foundation.dart';
 
@@ -62,6 +63,8 @@ final class ArtifactSelectedReport extends ArtifactAnnotationReport {
   const ArtifactSelectedReport({
     required this.anchor,
     required this.rect,
+    this.lastLine,
+    this.scroll,
     this.place,
   });
 
@@ -77,6 +80,8 @@ final class ArtifactSelectedReport extends ArtifactAnnotationReport {
     return ArtifactSelectedReport(
       anchor: anchor,
       rect: rect,
+      lastLine: _rect(detail['lastLineDocumentRect']),
+      scroll: _scroll(detail['scroll']),
       place: keptArtifactCommentPlace(detail['place']),
     );
   }
@@ -86,6 +91,13 @@ final class ArtifactSelectedReport extends ArtifactAnnotationReport {
 
   /// Where it is in the frame's viewport, CSS px.
   final Rect rect;
+
+  /// The last line of the selected words (a picked block: its whole box), in the page's own
+  /// coordinates and unclamped (Porthole P133 `lastLineDocumentRect`); null from an older shell.
+  final Rect? lastLine;
+
+  /// The scroll [lastLine] was read at (Porthole `scroll`); null from an older shell.
+  final Offset? scroll;
 
   /// Where in the page the reader was (Porthole P155 `PagePlace`, kept as Web keeps it).
   final Map<String, Object?>? place;
@@ -200,6 +212,33 @@ Map<String, Object?>? _selector(Object? value) {
     default:
       return null;
   }
+}
+
+/// A scroll the page reported (Porthole `AnnotationScroll`, CSS px): both numbers finite; null
+/// for anything else, so no place is ever worked out from a `NaN` the page sent.
+Offset? _scroll(Object? value) {
+  if (value is! Map) return null;
+  final x = value['x'], y = value['y'];
+  if (x is! num || y is! num || !x.isFinite || !y.isFinite) return null;
+  return Offset(x.toDouble(), y.toDouble());
+}
+
+/// Where what follows a selection goes in the frame's viewport, CSS px (Web `selectionPlace`):
+/// its last line, so the Comment button comes after the words rather than at the corner of their
+/// whole box, which ends at the widest line ([ArtifactSelectedReport.rect]). The page's line is
+/// its own word and unclamped, so each edge is clipped here to the frame, the way Porthole clamps
+/// `rect`: wherever the page says the line is, nothing is drawn from it further than `rect` could
+/// put it (THREAT_MODEL §6). An older shell sends no line and no scroll: the box, as before.
+Rect artifactSelectionBox(ArtifactSelectedReport report, Size frame) {
+  final line = report.lastLine, scroll = report.scroll;
+  if (line == null || scroll == null) return report.rect;
+  double into(double at, double room) =>
+      math.max(0, math.min(at, math.max(0, room)));
+  final left = into(line.left - scroll.dx, frame.width);
+  final right = into(line.right - scroll.dx, frame.width);
+  final top = into(line.top - scroll.dy, frame.height);
+  final bottom = into(line.bottom - scroll.dy, frame.height);
+  return Rect.fromLTRB(left, top, right, bottom);
 }
 
 // Porthole's PLACE_PAGE and PLACE_HASH (shared artifactCommentPlace.ts), character for character.
