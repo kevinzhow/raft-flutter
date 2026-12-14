@@ -6,6 +6,7 @@
 // (`useArtifactViewer`, `useArtifactNewerVersion`) at v1.24.0-source.1.
 // Where it opens: openWorkspaceArtifact (Web's opening rule; docs/parity.md).
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -33,6 +34,7 @@ import 'artifact_abuse_report.dart';
 import 'artifact_api.dart';
 import 'artifact_backlinks.dart';
 import 'artifact_comment_composer.dart';
+import 'artifact_comment_marks.dart';
 import 'artifact_comment_models.dart' show ArtifactCommentPlace;
 import 'artifact_comment_reading.dart';
 import 'artifact_comment_store.dart';
@@ -236,9 +238,17 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   bool confirmingDelete = false;
   bool discussionLanding = false;
 
-  /// The comment the phone status line opened the comments on; it goes when
-  /// they close.
+  /// The comment the list is opened on, and lands on: the phone status line's
+  /// ([_openCommentInList]) or a mark the reader tapped in the page (#406). It goes
+  /// when the comments close.
   String? _statusComment;
+
+  /// The marks the framed page was last worked out to draw, encoded (#406): a change
+  /// in the comments the page would not see rebuilds nothing. [_focusedMark] is the
+  /// one the page was last asked to scroll to and draw active.
+  String _marksKey = '[]';
+  ({String id, int key})? _focusedMark;
+  int _focusKeys = 0;
 
   /// Asking the server to settle it or take it back to Working: the menu item
   /// waits, so a second press starts nothing (Web `ArtifactSettle.busy`).
@@ -319,9 +329,13 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         openedOn: widget.target.commentId,
       ),
       openedVersion: shown.version,
-    )..addListener(_discussionScopeChanged);
+    )
+      ..addListener(_discussionScopeChanged)
+      ..addListener(_commentsChanged);
     if (data!.capabilities.comment) {
-      review = ArtifactReviewStore(discussion!)..addListener(_draftsChanged);
+      review = ArtifactReviewStore(discussion!)
+        ..addListener(_draftsChanged)
+        ..addListener(_commentsChanged);
     }
     if (widget.target.commentId != null || widget.target.reviewId != null) {
       panel = _Panel.comments;
@@ -483,15 +497,82 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     );
   }
 
+  /// The marks the framed page draws for the comments on the file shown (#406,
+  /// Web `commentMarks`). Empty where nothing is framed: a drawn file, no WebView,
+  /// or no comment session.
+  List<ArtifactCommentMark> _pageMarks(ArtifactViewerData shown) {
+    final store = discussion;
+    if (store == null || !store.current || !_webView || !_framed(shown)) {
+      return const [];
+    }
+    return artifactCommentMarks(
+      threads: store.threads,
+      drafts: review?.drafts ?? const [],
+      path: _shownFile(shown)?.path,
+    );
+  }
+
+  /// The comments or the reader's drafts changed (their own writing, or someone
+  /// else's through the activity event the store follows): the page is marked again,
+  /// and nothing is rebuilt when what it would draw is the same.
+  void _commentsChanged() {
+    final shown = data;
+    if (!mounted || shown == null) return;
+    final marks = _pageMarks(shown);
+    final key = jsonEncode([for (final mark in marks) mark.toJson()]);
+    if (key == _marksKey) return;
+    setState(() => _marksKey = key);
+    // A mark that is gone (resolved, deleted, another file) says nothing about where
+    // its passage is any more.
+    _noteFrameLost(const {}, shown);
+  }
+
+  /// A comment chosen in the list: the page scrolls to its mark and draws it active
+  /// (Web `focusedMark`, P134). A comment with no mark on this page asks the page for
+  /// nothing; the list says where it is instead (#404).
+  void _showCommentInPage(String id) {
+    if (!mounted) return;
+    setState(() => _focusedMark = (id: id, key: ++_focusKeys));
+  }
+
+  /// What the framed page said about the marks it was given (#406).
+  void _onMarkReport(ArtifactMarkReport report, ArtifactViewerData shown) {
+    switch (report) {
+      case ArtifactMarkActivated(:final id):
+        // The page's word: only a thread it was given a mark for, and only a
+        // comment, never one of the reader's own draft marks.
+        if (!_pageMarks(shown).any((mark) => mark.id == id)) return;
+        if (!(discussion?.comments.any((row) => row.id == id) ?? false)) return;
+        _openCommentInList(id);
+      case ArtifactMarkPlaces(:final found):
+        _noteFrameLost(found, shown);
+    }
+  }
+
+  /// The comments whose passage the page could not find, for the list's "position
+  /// not found" (#404 `showFrameLost`).
+  void _noteFrameLost(Map<String, bool> found, ArtifactViewerData shown) {
+    final store = discussion;
+    if (store == null || !store.current) return;
+    store.showFrameLost(
+      artifactFrameLost(
+        was: store.frameLost,
+        markIds: [for (final mark in _pageMarks(shown)) mark.id],
+        found: found,
+      ),
+    );
+  }
+
   void _showSentDrafts() {
     if (!current || discussion?.current != true || report != null) return;
     if (!_regularCommentsOpen) _toggleComments();
     if (!_commentsInSheet) _focusCommentsEntry();
   }
 
-  /// The phone status line opens the comments (Web `openStatusTarget`): on
-  /// the thread of [id] where there is one.
-  void _showStatusComment(String? id) {
+  /// Opens the comments on the thread of [id] where there is one: the phone status
+  /// line (Web `openStatusTarget`) and a mark tapped in the page (#406, Web
+  /// `openThreadFromFrame` with the list open: one list at a time).
+  void _openCommentInList(String? id) {
     if (!current || discussion?.current != true) return;
     _statusComment = id;
     _openComments(fromMore: false);
@@ -1593,6 +1674,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         touch: touch,
         frame: selectionFrame,
       ),
+      marks: _pageMarks(data),
+      focusedMark: _focusedMark,
+      onMarkReport: (report) => _onMarkReport(report, data),
       // Read as the report comes: a new run of the frame may have started since this build.
       onAnnotation: (report) => _selection.report(
         report,
@@ -2856,6 +2940,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     filePath: _commentsIntent?.filePath,
     insert: report,
     onClose: onClose,
+    onShowInPage: _showCommentInPage,
     onReviewComposerChanged: report == null && discussion?.reviewId == null
         ? _reviewComposerChanged
         : null,
@@ -2966,7 +3051,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
               store: discussion!,
               review: draftReview,
               data: data,
-              onShowComment: _showStatusComment,
+              onShowComment: _openCommentInList,
               onOpenVersions: () => setState(() => panel = _Panel.versions),
             ),
           ),
