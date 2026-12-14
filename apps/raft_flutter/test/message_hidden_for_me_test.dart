@@ -137,4 +137,46 @@ void main() {
       RaftTokens.of(t.element(title)).colors['foreground-placeholder'],
     );
   });
+
+  testWidgets('a hide that lands on a loaded message leaves it no sender', (
+    t,
+  ) async {
+    final (w, transport) = (await t.runAsync(() => fixture('member')))!;
+    addTearDown(w.dispose);
+    w.messageDomain.ledger.switchServer('s1');
+    final generation = w.messageDomain.ledger.generation;
+    w.messageDomain.ledger.ingest([
+      row('m1', 0),
+    ], expectedGeneration: generation);
+    // The placeholder arrives for a row already loaded with its sender and
+    // words. Merging keeps the fields it does not mention, as Web's store
+    // does; what the reader sees is decided where the row is drawn.
+    w.messageDomain.ledger.ingestUpdate(
+      hiddenRoot('m1', 0),
+      expectedGeneration: generation,
+    );
+    expect(w.messageDomain.ledger.messages('c1').single['senderName'], 'Carol');
+    w.messageDomain.visibleIds['c1'] = {'m1'};
+    transport.routes['GET /agents'] = (_) => [];
+    transport.routes['GET /servers/s1/members'] = (_) => [];
+    transport.routes['GET /tasks'] = (_) => [];
+    t.view.physicalSize = const Size(1200, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(body: RaftChatView(controller: w)),
+      ),
+    );
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('You deleted this message (only for you)'), findsOneWidget);
+    expect(find.text('Carol'), findsNothing);
+    expect(find.text('Body m1'), findsNothing);
+    expect(find.text('👍'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
 }
