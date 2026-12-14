@@ -34,7 +34,8 @@ const port = await new Promise((done) => {
 const appOrigin = `http://localhost:${port}`;
 const domain = `content.localhost:${port}`;
 const TARGET = "https://app.raft.build/artifacts/AAAAAAAAAAAAAAAAAAAAAA";
-const PAGE = `<!doctype html><html><body><p><a id="bare" href="${TARGET}">${TARGET}</a></p><p><a id="worded" href="${TARGET}">Our roadmap</a></p><h2>Pricing</h2><p id="plain">Plain words to select</p></body></html>`;
+const PAGE = `<!doctype html><html><body><p><a id="bare" href="${TARGET}">${TARGET}</a></p><p><a id="worded" href="${TARGET}">Our roadmap</a></p><h2>Pricing</h2><p id="plain">Plain words to select</p>`
+  + `<div style="height:1400px">filler</div><p id="far">A passage far below</p></body></html>`;
 // The content Worker's served config (raftContentDisplays.ts), without its storage scope.
 const displays = defineDisplays({
   artifact: {
@@ -160,6 +161,46 @@ try {
   check("clearSelection is acknowledged without an error", (await acks()).some((a) => a.action === "clearSelection" && !a.error), await acks());
   check("clearSelection takes the page's selection away", (await pageSelection()) === "", await pageSelection());
   await page.evaluate(() => RaftArtifactHost.annotations("stop"));
+
+  // The comments' marks (#406). Dart sends what artifact_comment_marks.dart builds; Porthole
+  // draws every mark itself (a posted thread's passage highlighted with its numbered bubble, a
+  // draft's dashed and hollow) and says where each one landed.
+  const quoteMark = (id, exact, extra) => ({ id, anchor: { kind: "text", label: exact, selectors: [{ type: "TextQuoteSelector", exact }] }, ...extra });
+  await page.evaluate((marks) => RaftArtifactHost.annotations("show", marks), [
+    quoteMark("c-here", "Plain words to select", { count: 2 }),
+    quoteMark("c-far", "A passage far below", { count: 150 }),
+    quoteMark("c-gone", "Words this page does not have", { count: 1 }),
+    quoteMark("d-draft", "Our roadmap", { kind: "draft" }),
+  ]);
+  const anchored = async () => (await messages("annotation")).map((m) => m.detail).filter((r) => r?.type === "anchored");
+  for (let i = 0; i < 50 && (await anchored()).length === 0; i++) await page.waitForTimeout(100);
+  const placed = (await anchored()).at(-1);
+  const stateOf = (id) => placed?.results?.find((r) => r.id === id);
+  check("show is acknowledged without an error", (await acks()).some((a) => a.action === "show" && !a.error), await acks());
+  check("every mark's place is reported, with the document box Dart would need for a margin",
+    stateOf("c-here")?.state === "attached" && typeof stateOf("c-here")?.documentRect?.y === "number" && typeof placed?.scroll?.y === "number", placed);
+  check("a passage the page no longer has is orphaned", stateOf("c-gone")?.state === "orphaned", stateOf("c-gone"));
+  check("a draft's mark is placed like a posted one", stateOf("d-draft")?.state === "attached", stateOf("d-draft"));
+  // The bubble sits just after the passage's box: click it as a reader does.
+  const here = stateOf("c-here").rect;
+  await page.mouse.click(here.x + here.width + 14, here.y + here.height / 2);
+  const activated = async () => (await messages("annotation")).map((m) => m.detail).filter((r) => r?.type === "activated");
+  for (let i = 0; i < 30 && (await activated()).length === 0; i++) await page.waitForTimeout(100);
+  check("a mark clicked in the page is reported with its id", (await activated())[0]?.id === "c-here", (await activated())[0]);
+  // `focus` scrolls to a mark the page was given, and is refused for any other id: Dart must
+  // never ask for one it did not show (artifact_frame_view.dart `_mark`).
+  const scrollY = () => contentFrame().evaluate(() => document.scrollingElement.scrollTop);
+  const anchoredCount = (await anchored()).length;
+  await page.evaluate(() => RaftArtifactHost.annotations("focus", "c-far"));
+  for (let i = 0; i < 30 && (await scrollY()) === 0; i++) await page.waitForTimeout(100);
+  check("focus scrolls the page to that mark", (await scrollY()) > 0, await scrollY());
+  const answer = (await anchored()).slice(anchoredCount)[0];
+  check("the report that answers a focus names only that mark, so a partial report must not say a passage is back",
+    answer?.results?.length === 1 && answer.results[0].id === "c-far", answer);
+  await page.evaluate(() => RaftArtifactHost.annotations("focus", "never-shown"));
+  for (let i = 0; i < 30 && !(await acks()).some((a) => a.action === "focus" && a.error); i++) await page.waitForTimeout(100);
+  check("focus of a mark the page was not shown is refused", (await acks()).some((a) => a.action === "focus" && a.error), await acks());
+
   const errors = await messages("hostError");
   check("no host errors", errors.length === 0, errors);
 } finally {
