@@ -278,6 +278,126 @@ void main() {
     expect(focused(), ['RaftArtifactHost.annotations("focus", "posted")']);
   });
 
+  // The comment chosen in the list is the one the page is put back on when it
+  // runs again (6447e721c). Once the reader is somewhere else it is chosen no
+  // more: Web clears its active thread on another version
+  // (ArtifactCommentsContext.tsx:409-417), and a mark tapped in the page is no
+  // jump at all (510-518, `inFrame`).
+  group('the comment chosen in the list', () {
+    Future<void> choosePosted(WidgetTester tester) async {
+      await tester.tap(openComments.hitTestable());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('posted')).hitTestable());
+      await tester.pumpAndSettle();
+      expect(focused(), hasLength(1));
+    }
+
+    /// The page runs again (a retry, a reload for an expired view).
+    Future<void> rerun(WidgetTester tester) async {
+      send('initialized', null);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is not jumped to on another version', (tester) async {
+      client.answers['GET $_artifact'] = (_) => artifactViewerJson(
+        card: artifactCardJson(version: 2, latest: 2),
+        versions: [1, 2],
+      );
+      client.answers['GET $_artifact?version=1'] = (_) => artifactViewerJson(
+        card: artifactCardJson(version: 1, latest: 2, pinned: true),
+        versions: [1, 2],
+      );
+      await open(tester);
+      await load(tester);
+      await choosePosted(tester);
+
+      await tester.tap(find.byKey(const ValueKey('artifact-version-badge')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('artifact-version-row-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Viewing v1'), findsOneWidget);
+      await load(tester);
+      expect(focused(), hasLength(1), reason: 'v1 opens at its top');
+      expect(shown().last, contains('"posted"'), reason: 'v1 is marked too');
+    });
+
+    testWidgets('is not jumped to on another file, nor on the first one '
+        'shown again', (tester) async {
+      client.answers['GET $_artifact'] = (_) => artifactViewerJson(
+        files: [
+          {
+            'path': 'probe.html',
+            'kind': 'html',
+            'sizeBytes': 3780,
+            'entry': true,
+          },
+          {'path': 'second.html', 'kind': 'html', 'sizeBytes': 20},
+        ],
+      );
+      client.answers['POST $_artifact/frame'] = (_) => artifactFrameJson('f');
+      await open(tester);
+      await load(tester);
+      await choosePosted(tester);
+
+      Future<void> showFile(String path) async {
+        // The files stay beside the page once open.
+        if (find
+            .byKey(const ValueKey('artifact-files-panel'))
+            .evaluate()
+            .isEmpty) {
+          await tester.tap(
+            find.byKey(const ValueKey('artifact-viewer-menu-trigger')),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Files'));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byKey(ValueKey('artifact-files-row-$path')));
+        await tester.pumpAndSettle();
+        await load(tester);
+      }
+
+      await showFile('second.html');
+      await showFile('probe.html');
+      expect(focused(), hasLength(1), reason: 'it opens at its top');
+      expect(shown().last, contains('"posted"'), reason: 'it is marked again');
+    });
+
+    testWidgets('is forgotten when the list closes: the page running again '
+        'stays at its top', (tester) async {
+      await open(tester);
+      await load(tester);
+      await choosePosted(tester);
+      await tester.tap(openComments.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Here'), findsNothing, reason: 'the list is closed');
+
+      await rerun(tester);
+      expect(shown(), hasLength(2));
+      expect(focused(), hasLength(1));
+    });
+
+    testWidgets('gives way to a mark tapped in the page: the page running '
+        'again jumps to neither', (tester) async {
+      rows = [
+        ...rows,
+        _comment('other', anchor: _annotation('Third passage'), text: 'Too'),
+      ];
+      await open(tester);
+      await load(tester);
+      await choosePosted(tester);
+      await report(tester, {
+        'type': 'activated',
+        'id': 'other',
+        'rect': {'x': 220, 'y': 78, 'width': 32, 'height': 18},
+      });
+
+      await rerun(tester);
+      expect(shown(), hasLength(2));
+      expect(focused(), hasLength(1), reason: 'the tapped mark is no jump');
+    });
+  });
+
   testWidgets('a mark tapped in the page opens the comment list on its '
       'thread, and does not move the page', (tester) async {
     await open(tester);
