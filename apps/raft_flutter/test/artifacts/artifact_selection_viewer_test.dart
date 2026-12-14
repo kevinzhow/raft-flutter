@@ -180,6 +180,7 @@ void main() {
     Size size = const Size(390, 844),
     bool inline = false,
     List<Widget> headerActions = const [],
+    double? panelWidth,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -192,19 +193,44 @@ void main() {
         theme: raftTheme().copyWith(platform: platform),
         builder: (context, child) => RaftToastHost(child: child!),
         home: Scaffold(
-          body: ArtifactWorkspaceViewer(
-            session: ArtifactSession.of(w),
-            target: const ArtifactLinkTarget(artifactId),
-            page: phone && !inline,
-            inline: inline,
-            onClose: () => closed++,
-            operatingSystem: platform == TargetPlatform.android
-                ? 'android'
-                : 'macos',
-            voiceOver: voiceOver,
-            hostScript: () async => '/* host */',
-            openExternal: (_) async => true,
-            headerActions: headerActions,
+          body: Builder(
+            builder: (context) {
+              final viewer = ArtifactWorkspaceViewer(
+                session: ArtifactSession.of(w),
+                target: const ArtifactLinkTarget(artifactId),
+                conversationId: panelWidth == null ? null : 'c1',
+                page: phone && !inline,
+                inline: inline,
+                onClose: () => closed++,
+                operatingSystem: platform == TargetPlatform.android
+                    ? 'android'
+                    : 'macos',
+                voiceOver: voiceOver,
+                hostScript: () async => '/* host */',
+                openExternal: (_) async => true,
+                headerActions: headerActions,
+              );
+              final width = panelWidth;
+              if (width == null) return viewer;
+              // A desktop window's side panel, as channel_side_area draws it: the column's
+              // width, a frame whose border takes none, the viewer at its edges.
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Expanded(child: SizedBox()),
+                  SizedBox(
+                    width: width,
+                    child: RaftSidePanelFrame(
+                      placement: RaftSidePanelPlacement.docked,
+                      child: RaftPanelHeaderChrome(
+                        actions: const [],
+                        child: viewer,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -898,7 +924,7 @@ void main() {
     await open(
       tester,
       platform: TargetPlatform.macOS,
-      size: const Size(520, 900),
+      size: const Size(560, 900),
       inline: true,
       headerActions: [
         raftConversationHeaderToggle(
@@ -919,6 +945,88 @@ void main() {
     expect(overflowing(), isEmpty);
     expect(tester.takeException(), isNull);
   });
+
+  // A desktop side panel whose head has every action CodexMac's Mac showed (#403 R4): the origin
+  // link to #general, Details, a comment count and the host's Expand. Between 520 and about
+  // 540 px the toggle used to take the title's last room and stripe the scope chip; the head
+  // without it fits there. (480 px still overflows by a pixel or so on the base too: the title
+  // area's own fit, not comment mode's.)
+  for (final (width, toggle) in [(528.0, false), (560.0, true)]) {
+    testWidgets(
+      'a ${width.toInt()} px desktop side panel with every head action '
+      '${toggle ? 'has room for comment mode' : 'folds comment mode away'} and fits',
+      (tester) async {
+        w.channels = [
+          RaftChannel({'id': 'c1', 'type': 'channel', 'name': 'general'}),
+        ];
+        client.answers['GET /artifacts/$artifactId'] = (_) => {
+          ...artifactViewerJson(
+            card: {
+              ...artifactCardJson(comments: 4),
+              // Not Settled: Details is offered and the head has no Settled tag.
+              'settled': null,
+            },
+          ),
+          'origin': {'messageId': 'm1', 'conversationId': 'c1', 'via': 'link'},
+        };
+        client.answers['GET $_comments'] = (_) => {
+          'comments': [
+            for (var i = 0; i < 4; i++)
+              {
+                'id': 'c$i',
+                'createdAt': '2026-12-13T03:00:00Z',
+                'resolvedAt': null,
+                'author': artifactActor(),
+                'body': [
+                  {'type': 'text', 'text': 'A comment'},
+                ],
+                'target': {'scope': 'artifact'},
+                'version': 1,
+                'replyTo': null,
+              },
+          ],
+          'olderCursor': null,
+        };
+        await open(
+          tester,
+          platform: TargetPlatform.macOS,
+          size: const Size(1200, 800),
+          inline: true,
+          panelWidth: width,
+          headerActions: [
+            raftConversationHeaderToggle(
+              key: const ValueKey('inline-artifact-expand'),
+              glyph: RaftGlyph.maximize2,
+              label: 'Expand',
+              pressed: false,
+              onPressed: () {},
+              desktopBar: true,
+            ),
+          ],
+        );
+        await load(tester);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(RaftPanelHeaderBar),
+            matching: find.byType(RaftTextLink),
+          ),
+          findsOneWidget,
+          reason: 'the origin link is in the head',
+        );
+        expect(
+          find.byKey(const ValueKey('artifact-details-trigger')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('artifact-review-toggle')),
+          toggle ? findsOneWidget : findsNothing,
+        );
+        expect(overflowing(), isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('a reader who may not comment gets no selection and no ask', (
     tester,

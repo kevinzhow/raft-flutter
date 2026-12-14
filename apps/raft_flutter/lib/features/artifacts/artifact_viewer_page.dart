@@ -77,11 +77,13 @@ const _commentsPanelWidth = 340.0;
 const _headerActionsMinWidth = 440;
 
 /// The head keeps comment mode's toggle only this wide (Web `useReviewMenuFold`), and puts it in
-/// the ⋯ menu below it. Its own button costs the title its last room: measured on the inline
-/// head, the version badge and the scope chip beside the title overflow from 504 px down with the
-/// toggle there (480, the side panel's own width, among them), and 460 px down without it. The
-/// head below 440 folds Comments and Details too, which frees that room again.
-const _headerReviewMinWidth = 520;
+/// the ⋯ menu below it. Its own button (34 px and a gap) comes out of the title's room. Measured
+/// on a desktop side panel whose head has every action (origin link, Details, a comment count,
+/// the host's Expand), the title area stops overflowing at 487 px without the toggle (504 with
+/// the test font), so the toggle needs about 525 (542): below that it would add stripes the head
+/// does not have without it. 560 keeps a margin for the fonts a platform draws with. The head
+/// below 440 folds Comments and Details too, which frees that room again.
+const _headerReviewMinWidth = 560;
 // Web ArtifactMetaRow reserves the presence row from the first paint.
 const _collectionMetaMinHeight = 27.0;
 
