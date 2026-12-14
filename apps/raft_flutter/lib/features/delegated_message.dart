@@ -82,16 +82,17 @@ RaftMessage withoutDeletedParts(RaftMessage message) =>
       })
     : message;
 
-/// The one muted line a row shows in place of its body, or null when it shows
-/// its body (Web messageMutation.ts `formatDeletedNotice`, design 2c; the
-/// quote card's line too, 2h).
+/// The one muted line a row shows in place of its body, for a message whose
+/// [RaftMessage.deletedPlaceholder] says it has one (Web messageMutation.ts
+/// `formatDeletedNotice`, design 2c; the quote card's line too, 2h).
 ///
 /// A message this reader hid keeps its place only while its thread has replies
 /// (#proj-chat:#65); the line says it is gone for them alone. A deleted one is
 /// worded by who deleted it: its author (#proj-chat:#55), or the owner who
 /// retracted what their assistant sent for them (RFC 077), whose line stays as
 /// it was. [senderName] is the row's own author name, named in the line a
-/// reader who is not that author sees.
+/// reader who is not that author sees; each surface resolves it its own way,
+/// as Web's timeline and quote card do.
 ///
 /// `deletedBy` decides, as it does in Web, which reads the same field.
 /// Server 1.63 fills it on every deleted row (messageService.ts), so its
@@ -100,16 +101,16 @@ RaftMessage withoutDeletedParts(RaftMessage message) =>
 /// `message_edit_delete_v0` flag instead of reading that from the row; this
 /// client never evaluates the flag and never deletes a message itself, so the
 /// row is the only source it has and the one it needs.
-String? messageDeletedNotice(
+String messageDeletedNotice(
   BuildContext context,
   RaftMessage message, {
   required String senderName,
   String? viewerId,
 }) {
+  assert(message.deletedPlaceholder, 'this message shows its own body');
   if (message.hiddenForMe) {
     return raftText(context, 'You deleted this message (only for you)');
   }
-  if (!message.retracted) return null;
   if (message.json['deletedBy'] != 'author') {
     return raftText(context, 'This message was retracted.');
   }

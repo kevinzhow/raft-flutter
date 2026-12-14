@@ -803,16 +803,15 @@ class MessagePresentation extends StatelessWidget {
   Widget build(BuildContext context) {
     // A deleted message, or one this reader hid, keeps its place; its body is
     // the muted notice, never body text (Web MessageItem, same test id).
-    if (messageDeletedNotice(
+    if (message.deletedPlaceholder) {
+      final t = RaftTokens.of(context);
+      return Text(
+        messageDeletedNotice(
           context,
           message,
           senderName: messageSenderName(context, message),
           viewerId: controller.client.user?.id,
-        )
-        case final notice?) {
-      final t = RaftTokens.of(context);
-      return Text(
-        notice,
+        ),
         key: ValueKey('message-retracted-${message.id}'),
         style: DefaultTextStyle.of(context).style
             .copyWith(color: t.ui.foregroundHint),

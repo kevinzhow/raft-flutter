@@ -50,7 +50,7 @@ void main() {
     return context;
   }
 
-  String? notice(BuildContext c, Map<String, dynamic> message) =>
+  String notice(BuildContext c, Map<String, dynamic> message) =>
       messageDeletedNotice(
         c,
         RaftMessage(message),
@@ -115,7 +115,11 @@ void main() {
     // Web gates the author wording on message_edit_delete_v0 instead; a server
     // without the feature sets deletedAt for RFC 077 alone.
     expect(notice(c, row('m1', 0)), 'This message was retracted.');
-    expect(notice(c, row('m2', 1, deletedAt: null)), isNull);
+    // A message that was never deleted has no line at all.
+    expect(
+      RaftMessage(row('m2', 1, deletedAt: null)).deletedPlaceholder,
+      isFalse,
+    );
   });
 
   testWidgets(

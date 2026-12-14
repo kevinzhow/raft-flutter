@@ -234,12 +234,14 @@ class _QuotedMessagePermalinkPreviewState
       authorDelegatedBy: delegatedByLabel(context, message, continuation: true),
       // A deleted message is quoted as one muted line, worded as its row is
       // (Web QuoteCardContent, design 2h).
-      unavailableText: messageDeletedNotice(
-        context,
-        message,
-        senderName: name,
-        viewerId: w.client.user?.id,
-      ),
+      unavailableText: message.deletedPlaceholder
+          ? messageDeletedNotice(
+              context,
+              message,
+              senderName: name,
+              viewerId: w.client.user?.id,
+            )
+          : null,
       content: hidden == null ? message.content : '',
       notice: hidden == null
           ? null
