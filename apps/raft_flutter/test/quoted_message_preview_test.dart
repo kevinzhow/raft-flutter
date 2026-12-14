@@ -124,6 +124,7 @@ void main() {
   Future<MessageAdapter> mount(
     WidgetTester tester, {
     required Map<String, dynamic> Function() context,
+    Map<String, dynamic> quoter = const {},
   }) async {
     tester.view.physicalSize = const Size(700, 900);
     tester.view.devicePixelRatio = 1;
@@ -147,6 +148,7 @@ void main() {
         'messageType': 'chat',
         'content': 'Context: ${link()}',
         'createdAt': '2026-06-22T02:30:00.000Z',
+        ...quoter,
       },
     ], expectedGeneration: w.messageDomain.ledger.generation);
     w.messageDomain.visibleIds[channelId] = {'quoter'};
@@ -228,6 +230,54 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
     },
   );
+
+
+  testWidgets('a deleted row keeps its line alone, and quotes nothing', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    addTearDown(handle.dispose);
+    await mount(
+      tester,
+      quoter: const {
+        'deletedAt': '2026-06-22T03:00:00.000Z',
+        'deletedBy': 'author',
+        // Web keeps the chip of the attachment a comment hangs under on a
+        // deleted row too (MessageItem.tsx:4747 reads the cleared copy, whose
+        // `commentRef` survives); only the words go.
+        'commentRef': {'filename': 'spec.pdf', 'attachmentId': 'a1'},
+      },
+      context: () => {
+        'messages': [
+          {
+            'id': targetId,
+            'channelId': channelId,
+            'seq': '1',
+            'senderId': 'bob',
+            'senderType': 'user',
+            'senderName': 'Bob',
+            'content': 'The release gates are green',
+            'createdAt': '2026-06-22T02:10:00.000Z',
+          },
+        ],
+      },
+    );
+    expect(find.text('You deleted this message'), findsOneWidget);
+    // Web empties the content of the copy it draws, so the permalink in the
+    // words it replaced resolves to no card and the body reads as the line
+    // alone — to a screen reader as well.
+    expect(find.byKey(const Key('quoted-message-card')), findsNothing);
+    expect(find.byKey(const Key('quoted-message-skeleton')), findsNothing);
+    expect(find.text('#product', findRichText: true), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('You deleted this message')),
+      findsWidgets,
+    );
+    expect(find.bySemanticsLabel(RegExp('Context:')), findsNothing);
+    expect(find.text('spec.pdf', findRichText: true), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
 
   testWidgets(
     'an unreadable target drops the card and the chip reads unavailable',
