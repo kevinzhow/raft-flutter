@@ -231,7 +231,6 @@ void main() {
     },
   );
 
-
   testWidgets('a deleted row keeps its line alone, and quotes nothing', (
     tester,
   ) async {

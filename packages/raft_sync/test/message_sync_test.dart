@@ -112,7 +112,9 @@ void main() {
     expect(actual['delegatedByAgentId'], 'a9');
     expect(actual['taskStatus'], 'done');
     // A row that never carried them keeps saying nothing.
-    expect(mergeMessageProjection(row('b', 3), row('b', 3))['deletedBy'],
-        isNull);
+    expect(
+      mergeMessageProjection(row('b', 3), row('b', 3))['deletedBy'],
+      isNull,
+    );
   });
 }

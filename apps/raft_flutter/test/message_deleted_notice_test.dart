@@ -130,10 +130,7 @@ void main() {
     // reader's own hide is the nearer fact, and the only one their line is
     // about; a server may well send both (they hid it, its author deleted it).
     expect(
-      notice(c, {
-        ...row('m1', 0, deletedBy: 'author'),
-        'hiddenForMe': true,
-      }),
+      notice(c, {...row('m1', 0, deletedBy: 'author'), 'hiddenForMe': true}),
       'You deleted this message (only for you)',
     );
   });

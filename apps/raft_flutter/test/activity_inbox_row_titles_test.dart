@@ -571,11 +571,7 @@ void main() {
     ) async {
       final f = RowFixture(channels: [channelRecord('c1', 'launch-week')]);
       addTearDown(f.dispose);
-      await _pump(
-        tester,
-        f,
-        channelRow(preview: '', sender: '', senderId: ''),
-      );
+      await _pump(tester, f, channelRow(preview: '', sender: '', senderId: ''));
       expect(_plain(tester, _body), hiddenLine);
     });
 

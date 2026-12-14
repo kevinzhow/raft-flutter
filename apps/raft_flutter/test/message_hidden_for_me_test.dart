@@ -173,7 +173,10 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 40)),
     );
     await t.pumpAndSettle();
-    expect(find.text('You deleted this message (only for you)'), findsOneWidget);
+    expect(
+      find.text('You deleted this message (only for you)'),
+      findsOneWidget,
+    );
     expect(find.text('Carol'), findsNothing);
     expect(find.text('Body m1'), findsNothing);
     expect(find.text('👍'), findsNothing);

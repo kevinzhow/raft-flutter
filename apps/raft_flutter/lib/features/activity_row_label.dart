@@ -461,9 +461,9 @@ class ActivityRowFacts {
       senderType: senderType,
       senderId: senderId,
       isSystemSender: system,
-      preview: previewDeletedLine == null
-          ? (_trim(activityPreview) == '' ? '' : '$activityPreview')
-          : previewDeletedLine,
+      preview:
+          previewDeletedLine ??
+          (_trim(activityPreview) == '' ? '' : '$activityPreview'),
       previewRetracted: previewRetracted,
       hasPreview: hasPreview,
       retractedLine: retractedLine,
