@@ -16,6 +16,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
+import '../../data/object_watch.dart';
 import 'artifact_api.dart' show ArtifactPaths;
 import 'artifact_comment_models.dart';
 import 'artifact_models.dart';
@@ -209,44 +210,26 @@ ArtifactPhonePublished? artifactPhonePublished(
 /// last answer.
 class ArtifactAgentWorking extends ChangeNotifier {
   ArtifactAgentWorking(this.client, this.id) {
-    _events = client.events.listen(_event);
-    _watch();
+    _unwatch = RaftObjectWatch.of(client).watch('artifact', id, _changed);
     unawaited(_read());
   }
-
-  static const watchEvent = 'object:watch',
-      unwatchEvent = 'object:unwatch',
-      changedEvent = 'object:changed';
 
   final RaftClient client;
 
   /// The Artifact's own id (`pt_…`), the one pings carry.
   final String id;
-  late final StreamSubscription<RaftEvent> _events;
+
+  /// Stops hearing the Artifact's live pings.
+  late final VoidCallback _unwatch;
   DateTime? _until;
   Timer? _expiry;
   bool _disposed = false, _reading = false, _queued = false;
 
   bool get active => _until?.isAfter(DateTime.now()) ?? false;
 
-  Map<String, String> get _object => {'kind': 'artifact', 'id': id};
-
-  void _watch() => client.emitSocketEvent(watchEvent, _object);
-
-  void _event(RaftEvent event) {
-    if (event.name == 'connected') {
-      _watch();
+  void _changed(String signal) {
+    if (signal == 'working' || signal == RaftObjectWatch.resync) {
       unawaited(_read());
-    } else if (event.name == changedEvent) {
-      if (event.payload
-          case {
-            'kind': 'artifact',
-            'id': final String changed,
-            'part': 'working',
-          }
-          when changed == id) {
-        unawaited(_read());
-      }
     }
   }
 
@@ -289,8 +272,7 @@ class ArtifactAgentWorking extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _expiry?.cancel();
-    unawaited(_events.cancel());
-    client.emitSocketEvent(unwatchEvent, _object);
+    _unwatch();
     super.dispose();
   }
 }
