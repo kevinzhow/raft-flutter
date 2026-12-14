@@ -94,7 +94,8 @@ class ArtifactCommentStore extends ChangeNotifier {
   late final StreamSubscription<RaftEvent> _events;
 
   /// Stops hearing the Artifact's live pings; the watch is let go only when
-  /// nothing else on this client watches it too.
+  /// nothing else on this client watches it too. Called when the scope
+  /// changes and again on dispose: the stop lets go once.
   late final VoidCallback _unwatch;
   bool _disposed = false, _revoked = false;
   bool _reading = false, _queued = false;
@@ -134,9 +135,14 @@ class ArtifactCommentStore extends ChangeNotifier {
     return artifactCommentThreads(ordered);
   }
 
+  /// Another server, person or role: what was read is dropped, and the
+  /// Artifact is no longer heard. The client outlives the switch, so a watch
+  /// kept would be asked again on the next server's socket.
   void _scopeChanged() {
     if (current || _disposed || _revoked) return;
     _revoked = true;
+    _unwatch();
+    unawaited(_events.cancel());
     _cache[workspace]?.clear();
     _rows.clear();
     review = null;

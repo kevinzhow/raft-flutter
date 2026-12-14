@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/object_watch.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/artifacts/artifact_comment_store.dart';
 import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/artifacts/artifact_session.dart';
 import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
@@ -554,6 +556,48 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       expect(asked('object:unwatch'), [object]);
+    });
+
+    // The client outlives a server switch; the rooms it watched on the last
+    // server mean nothing on the next (Web drops its watches with the
+    // surface, objectWatch.ts).
+    testWidgets('comments read under one server let the Artifact go when the '
+        'server changes: the next socket is never asked to watch it', (
+      tester,
+    ) async {
+      const object = {'kind': 'artifact', 'id': artifactId};
+      final store = ArtifactCommentStore(w, artifactId);
+      await tester.pump();
+      expect(asked('object:watch'), [object]);
+
+      client.selectServer('s2');
+      w
+        ..server = RaftRecord({'id': 's2', 'role': 'owner', 'name': 'Other'})
+        ..notifyListeners();
+      expect(store.current, isFalse);
+      expect(asked('object:unwatch'), [object]);
+
+      client.ingress.add(const RaftEvent('connected', {}));
+      await tester.pump();
+      expect(asked('object:watch'), [object], reason: 'not on the new socket');
+
+      store.dispose();
+      expect(asked('object:unwatch'), [object], reason: 'let go once');
+    });
+
+    testWidgets('a watch stopped twice lets go once: what another watcher '
+        'hears is not taken with it', (tester) async {
+      final watch = RaftObjectWatch.of(client);
+      final heard = <String>[];
+      // The same callback twice: two surfaces that hand over the same one.
+      final first = watch.watch('artifact', artifactId, heard.add);
+      watch.watch('artifact', artifactId, heard.add);
+
+      first();
+      first();
+      expect(asked('object:unwatch'), isEmpty, reason: 'one still watches');
+      client.ingress.add(ping('comments'));
+      expect(heard, ['comments']);
     });
 
     testWidgets('a viewer opened by the short id watches by the own id, the '
