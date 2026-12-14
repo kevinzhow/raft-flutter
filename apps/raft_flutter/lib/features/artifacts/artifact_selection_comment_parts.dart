@@ -214,6 +214,53 @@ class _Clear extends StatelessWidget {
   );
 }
 
+/// The open card keeps the focus of what is inside it.
+///
+/// A press on the card's quote, or on the viewer around it, unfocuses the box to its enclosing
+/// scope (Flutter's desktop `onTapOutside`). Without this one that is the scope above the whole
+/// viewer, where the viewer's own Escape no longer sees the key: the shell takes it instead, and
+/// on a desktop it collapsed an expanded side panel while the card stayed open. Web has no such
+/// hole, its Escape is a document listener over the surface (artifactDismissLayer.ts 11-18).
+/// When the card goes, the focus goes back to what had it before (the viewer), the way
+/// [RaftDismissScope] leaves its own surface, so the Escape after it reaches the viewer too.
+class _CardFocus extends StatefulWidget {
+  const _CardFocus({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_CardFocus> createState() => _CardFocusState();
+}
+
+class _CardFocusState extends State<_CardFocus> {
+  final node = FocusScopeNode(debugLabel: 'artifact comment card');
+
+  @override
+  void deactivate() {
+    if (node.hasFocus) {
+      node.canRequestFocus = false;
+      node.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+    }
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    node.canRequestFocus = true;
+  }
+
+  @override
+  void dispose() {
+    node.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FocusScope(node: node, child: widget.child);
+}
+
 /// A new comment's card (Web ArtifactComposeCard): what it is on, ×, then the box.
 class _Card extends StatelessWidget {
   const _Card({
@@ -231,45 +278,47 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    return Semantics(
-      container: true,
-      label: raftText(context, 'Comment'),
-      child: RaftPopoverSurface(
-        child: Padding(
-          padding: const EdgeInsets.all(RaftSpace.x3),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: RaftSpace.x2,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: RaftSpace.x2,
-                children: [
-                  Expanded(
-                    child: Text(
-                      artifactSelectionPlace(selection.report.anchor),
-                      key: const ValueKey('artifact-review-quote'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.scale(
-                        RaftTypeScale.footnote,
-                        color: t.ui.foregroundMuted,
+    return _CardFocus(
+      child: Semantics(
+        container: true,
+        label: raftText(context, 'Comment'),
+        child: RaftPopoverSurface(
+          child: Padding(
+            padding: const EdgeInsets.all(RaftSpace.x3),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: RaftSpace.x2,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: RaftSpace.x2,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        artifactSelectionPlace(selection.report.anchor),
+                        key: const ValueKey('artifact-review-quote'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.scale(
+                          RaftTypeScale.footnote,
+                          color: t.ui.foregroundMuted,
+                        ),
                       ),
                     ),
-                  ),
-                  RaftButton(
-                    key: const ValueKey('artifact-review-comment-cancel'),
-                    glyph: RaftGlyph.x,
-                    semanticLabel: raftText(context, 'Cancel'),
-                    tone: RaftButtonRecipeVariant.ghost,
-                    size: RaftButtonRecipeSize.iconSm,
-                    onPressed: onClose,
-                  ),
-                ],
-              ),
-              composer(context, selection, armed: armed),
-            ],
+                    RaftButton(
+                      key: const ValueKey('artifact-review-comment-cancel'),
+                      glyph: RaftGlyph.x,
+                      semanticLabel: raftText(context, 'Cancel'),
+                      tone: RaftButtonRecipeVariant.ghost,
+                      size: RaftButtonRecipeSize.iconSm,
+                      onPressed: onClose,
+                    ),
+                  ],
+                ),
+                composer(context, selection, armed: armed),
+              ],
+            ),
           ),
         ),
       ),
