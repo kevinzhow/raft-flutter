@@ -623,8 +623,11 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
         _onAnnotation(detail);
       case ArtifactBridgeMessageType.initialized:
         frame._runStarted();
-        // A new run of the frame draws no mark of the last one (#406).
+        // A new run of the frame draws no mark of the last one, and stands at the
+        // top rather than where the reader was: both go again (#406). #403's
+        // `frameGone` drops the selection on the same report.
         marksGiven = false;
+        focusSent = null;
         unawaited(_mark());
       default:
         break;
