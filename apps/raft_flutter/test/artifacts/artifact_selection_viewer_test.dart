@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -108,6 +109,28 @@ FocusNode viewerFocusNode(WidgetTester tester) => tester
     .firstWhere((node) => node.autofocus && node.focusNode != null)
     .focusNode!;
 
+/// Every row on screen that does not fit what it was given, named by what built it: Flutter's
+/// debug overflow stripes (artifact_dashboard_phone_overflow_test.dart uses the same walk).
+List<String> overflowing() {
+  final found = <String>[];
+  void visit(RenderObject object) {
+    if (object is RenderFlex &&
+        object.toStringShallow().contains('OVERFLOWING')) {
+      final creator = object.debugCreator;
+      found.add(
+        creator is DebugCreator
+            ? creator.element.debugGetCreatorChain(8)
+            : '$object',
+      );
+    }
+    object.visitChildren(visit);
+  }
+
+  final root = WidgetsBinding.instance.rootElement?.renderObject;
+  if (root != null) visit(root);
+  return found;
+}
+
 /// The page's words as Web's `PageText` shows them (`<bdi dir="auto">`).
 String isolated(String text) => '\u2068$text\u2069';
 
@@ -156,6 +179,7 @@ void main() {
     required TargetPlatform platform,
     Size size = const Size(390, 844),
     bool inline = false,
+    List<Widget> headerActions = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -180,6 +204,7 @@ void main() {
             voiceOver: voiceOver,
             hostScript: () async => '/* host */',
             openExternal: (_) async => true,
+            headerActions: headerActions,
           ),
         ),
       ),
@@ -806,6 +831,93 @@ void main() {
       'RaftArtifactHost.annotations("start", {"elements":true,"text":false})',
       reason: 'comment mode is on: the page picks a block',
     );
+  });
+
+  // The side panel's own width on a desktop, with the host's Expand beside the viewer's own
+  // actions: the head there has no room for comment mode's toggle either, and said otherwise it
+  // paints Flutter's overflow stripes over the title (CodexMac's macOS check of #403, R4).
+  for (final (name, comments) in [('no comments', 0), ('a comment count', 4)]) {
+    testWidgets('the 480 px side panel head folds comment mode away and fits, '
+        'with $name (nit 1)', (tester) async {
+      client.answers['GET $_comments'] = (_) => {
+        'comments': [
+          for (var i = 0; i < comments; i++)
+            {
+              'id': 'c$i',
+              'createdAt': '2026-12-13T03:00:00Z',
+              'resolvedAt': null,
+              'author': artifactActor(),
+              'body': [
+                {'type': 'text', 'text': 'A comment'},
+              ],
+              'target': {'scope': 'artifact'},
+              'version': 1,
+              'replyTo': null,
+            },
+        ],
+        'olderCursor': null,
+      };
+      await open(
+        tester,
+        platform: TargetPlatform.macOS,
+        size: const Size(480, 900),
+        inline: true,
+        headerActions: [
+          raftConversationHeaderToggle(
+            key: const ValueKey('inline-artifact-expand'),
+            glyph: RaftGlyph.maximize2,
+            label: 'Expand',
+            pressed: false,
+            onPressed: () {},
+            desktopBar: true,
+          ),
+        ],
+      );
+      await load(tester);
+      expect(
+        find.byKey(const ValueKey('artifact-review-toggle')),
+        findsNothing,
+      );
+      expect(overflowing(), isEmpty);
+      expect(tester.takeException(), isNull);
+      // Folded away, not gone: the ⋯ menu has it, and Comments keeps its own button.
+      expect(
+        find.byKey(const ValueKey('artifact-comments-trigger')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('artifact-viewer-menu-trigger')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Comment'), findsOneWidget);
+    });
+  }
+
+  testWidgets('a panel wide enough for comment mode has its toggle in the head '
+      'and still fits', (tester) async {
+    await open(
+      tester,
+      platform: TargetPlatform.macOS,
+      size: const Size(520, 900),
+      inline: true,
+      headerActions: [
+        raftConversationHeaderToggle(
+          key: const ValueKey('inline-artifact-expand'),
+          glyph: RaftGlyph.maximize2,
+          label: 'Expand',
+          pressed: false,
+          onPressed: () {},
+          desktopBar: true,
+        ),
+      ],
+    );
+    await load(tester);
+    expect(
+      find.byKey(const ValueKey('artifact-review-toggle')),
+      findsOneWidget,
+    );
+    expect(overflowing(), isEmpty);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a reader who may not comment gets no selection and no ask', (
