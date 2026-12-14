@@ -291,29 +291,51 @@ class ActivityRowFacts {
           }();
     final delegatedBy = system || mention ? null : row['latestDelegatedBy'];
     final delegate = readDelegatedBy(delegatedBy);
-    final senderLabel = system
-        ? raftText(context, 'System')
-        : senderName == null
-        ? null
-        : formatDelegatedSender(context, senderName, delegatedBy);
 
-    // Retracted and saved-copy rows.
+    // Retracted, hidden and saved-copy rows.
     final retractedLine = raftText(context, 'This message was retracted.');
+    final hiddenLine = raftText(
+      context,
+      'You deleted this message (only for you)',
+    );
     final activityPreview = thread
         ? row['latestActivityPreview']
         : mention
         ? row['messagePreview']
         : row['lastMessagePreview'];
-    final previewRetracted =
+    // Delete for me (server #18123): the row's latest message hidden for this
+    // reader, with nothing visible before it, comes with its words and its
+    // sender empty — `latestHiddenForMe` says so where the server sends it,
+    // and the empty sender alone where it does not. It reads as the muted line
+    // that says so and names no sender, never as a row with a blank second
+    // line (Web InboxRow `activityCleared`). Only while the words are empty: a
+    // newer message moves the row on. A row from a saved copy has no words
+    // either, but it does have a sender, and keeps it alone.
+    final activityHidden =
         !mention &&
-        isRetractedPreviewOf(row['latestRetracted'], activityPreview);
+        _trim(activityPreview).isEmpty &&
+        (row['latestHiddenForMe'] == true || senderId.isEmpty);
+    final senderLabel = activityHidden
+        ? null
+        : system
+        ? raftText(context, 'System')
+        : senderName == null
+        ? null
+        : formatDelegatedSender(context, senderName, delegatedBy);
+    final previewDeletedLine = activityHidden
+        ? hiddenLine
+        : !mention &&
+              isRetractedPreviewOf(row['latestRetracted'], activityPreview)
+        ? retractedLine
+        : null;
+    final previewRetracted = previewDeletedLine != null;
     final hasPreview = previewRetracted || _trim(activityPreview).isNotEmpty;
     // Delete for me (#proj-chat:#65): a thread whose root this reader hid
     // keeps its row, with `hiddenForMe` and an empty root preview. It reads as
     // the muted line that says so, never as a thread with no title (Web
     // InboxRow `parentHiddenForMe`).
     final parentDeletedLine = thread && row['hiddenForMe'] == true
-        ? raftText(context, 'You deleted this message (only for you)')
+        ? hiddenLine
         : thread &&
               isRetractedPreviewOf(
                 row['parentRetracted'],
@@ -439,11 +461,9 @@ class ActivityRowFacts {
       senderType: senderType,
       senderId: senderId,
       isSystemSender: system,
-      preview: previewRetracted
-          ? retractedLine
-          : _trim(activityPreview) == ''
-          ? ''
-          : '$activityPreview',
+      preview: previewDeletedLine == null
+          ? (_trim(activityPreview) == '' ? '' : '$activityPreview')
+          : previewDeletedLine,
       previewRetracted: previewRetracted,
       hasPreview: hasPreview,
       retractedLine: retractedLine,
