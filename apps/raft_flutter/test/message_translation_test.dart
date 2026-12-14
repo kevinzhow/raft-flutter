@@ -576,6 +576,73 @@ void main() {
     },
   );
 
+  testWidgets('a deleted or hidden row has no words to translate', (t) async {
+    t.view.physicalSize = const Size(1200, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final (w, a) = (await t.runAsync(_fixture))!;
+    addTearDown(w.dispose);
+    final reply = Completer<dynamic>();
+    a.routes[_batch] = (o) async {
+      await reply.future;
+      return _translated(o);
+    };
+    w.messageDomain.ledger.switchServer('s1');
+    w.messageDomain.ledger.ingest([
+      {
+        'id': 'm1',
+        'channelId': 'c1',
+        'seq': 1,
+        'senderId': 'bob',
+        'senderType': 'user',
+        'senderName': 'Bob',
+        'content': '你好 m1',
+        'createdAt': '2026-06-22T02:30:00Z',
+      },
+      {
+        'id': 'gone',
+        'channelId': 'c1',
+        'seq': 2,
+        'senderId': 'bob',
+        'senderType': 'user',
+        'senderName': 'Bob',
+        'content': '你好 gone',
+        'createdAt': '2026-06-22T02:31:00Z',
+        'deletedAt': '2026-06-22T02:40:00Z',
+        'deletedBy': 'author',
+      },
+      // The server's placeholder for a root this reader hid.
+      {
+        'id': 'hidden',
+        'channelId': 'c1',
+        'seq': 3,
+        'createdAt': '2026-06-22T02:32:00Z',
+        'hiddenForMe': true,
+        'content': '',
+      },
+    ], expectedGeneration: w.messageDomain.ledger.generation);
+    w.messageDomain.visibleIds['c1'] = {'m1', 'gone', 'hidden'};
+    await t.pumpWidget(_host(w));
+    await _settle(t);
+    // Web MessageItem translationEligible: `!retracted`, which covers both.
+    // Their one line is the client's own words, in the reader's language
+    // already, and the skeleton would hide it behind "Translating…".
+    expect(_placeholder('gone'), findsNothing);
+    expect(_placeholder('hidden'), findsNothing);
+    expect(find.text('Bob deleted a message'), findsOneWidget);
+    expect(
+      find.text('You deleted this message (only for you)'),
+      findsOneWidget,
+    );
+    expect(_batches(a).single['messageIds'], ['m1']);
+    reply.complete();
+    await _settle(t);
+    expect(find.text('EN m1'), findsOneWidget);
+    expect(_indicator('gone'), findsNothing);
+    expect(_indicator('hidden'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
   test('language normalization follows raft-shared', () {
     expect(normalizeTranslationLanguage('zh-CN'), 'zh-cn');
     expect(normalizeTranslationLanguage('zh-Hant'), 'zh-tw');
