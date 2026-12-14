@@ -6,10 +6,9 @@
 // (`useArtifactViewer`, `useArtifactNewerVersion`) at v1.24.0-source.1.
 // Where it opens: openWorkspaceArtifact (Web's opening rule; docs/parity.md).
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:raft_client/raft_client.dart'
@@ -243,10 +242,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// when the comments close.
   String? _statusComment;
 
-  /// The marks the framed page was last worked out to draw, encoded (#406): a change
-  /// in the comments the page would not see rebuilds nothing. [_focusedMark] is the
-  /// one the page was last asked to scroll to and draw active.
-  String _marksKey = '[]';
+  /// The marks the framed page was last worked out to draw (#406): a change in the
+  /// comments the page would not see rebuilds nothing. [_focusedMark] is the one the
+  /// page was last asked to scroll to and draw active.
+  List<ArtifactCommentMark> _marksShown = const [];
   ({String id, int key})? _focusedMark;
   int _focusKeys = 0;
 
@@ -318,20 +317,21 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       return;
     }
     if (discussion != null) return;
-    discussion = ArtifactCommentStore(
-      w,
-      shown.id,
-      reviewId: widget.target.reviewId,
-      viewer: data!.viewer,
-      opener: artifactOpenerUnseen(
-        atOpen: data!.unseenAtOpen,
-        card: widget.seed?.id == shown.id ? widget.seed?.unseen : null,
-        openedOn: widget.target.commentId,
-      ),
-      openedVersion: shown.version,
-    )
-      ..addListener(_discussionScopeChanged)
-      ..addListener(_commentsChanged);
+    discussion =
+        ArtifactCommentStore(
+            w,
+            shown.id,
+            reviewId: widget.target.reviewId,
+            viewer: data!.viewer,
+            opener: artifactOpenerUnseen(
+              atOpen: data!.unseenAtOpen,
+              card: widget.seed?.id == shown.id ? widget.seed?.unseen : null,
+              openedOn: widget.target.commentId,
+            ),
+            openedVersion: shown.version,
+          )
+          ..addListener(_discussionScopeChanged)
+          ..addListener(_commentsChanged);
     if (data!.capabilities.comment) {
       review = ArtifactReviewStore(discussion!)
         ..addListener(_draftsChanged)
@@ -519,9 +519,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final shown = data;
     if (!mounted || shown == null) return;
     final marks = _pageMarks(shown);
-    final key = jsonEncode([for (final mark in marks) mark.toJson()]);
-    if (key == _marksKey) return;
-    setState(() => _marksKey = key);
+    if (listEquals(marks, _marksShown)) return;
+    setState(() => _marksShown = marks);
     // A mark that is gone (resolved, deleted, another file) says nothing about where
     // its passage is any more.
     _noteFrameLost(const {}, shown);

@@ -41,8 +41,7 @@ final _lostPin = find.byWidgetPredicate(
 Finder _spoken(String text) => find.byWidgetPredicate(
   (widget) =>
       widget is Semantics &&
-      widget.properties.label?.replaceAll(RegExp('[\u2068\u2069]'), '') ==
-          text,
+      widget.properties.label?.replaceAll(RegExp('[\u2068\u2069]'), '') == text,
 );
 
 var _clock = 0;
@@ -169,13 +168,11 @@ void main() {
     await open(tester);
     await load(tester);
     expect(shown(), hasLength(1));
-    final marks =
-        jsonDecode(
-              RegExp(r'annotations\("show", (.*)\)$')
-                  .firstMatch(shown().single)!
-                  .group(1)!,
-            )
-            as List;
+    final marks = jsonDecode(
+      RegExp(r'annotations\("show", (.*)\)$')
+          .firstMatch(shown().single)!
+          .group(1)!,
+    ) as List;
     expect(marks, hasLength(1));
     expect((marks.single as Map)['id'], 'posted');
     expect((marks.single as Map)['count'], 1);

@@ -12,6 +12,7 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/resource_row_reconcile.dart' show rowDeepEquals;
 import 'artifact_comment_models.dart';
 import 'artifact_review_store.dart';
 
@@ -51,6 +52,20 @@ final class ArtifactCommentMark {
     if (draft) 'kind': 'draft',
     if (count != null) 'count': count,
   };
+
+  /// By value, so the page is only told again when what it draws would differ: the
+  /// store hands out new comment objects on every refresh, so the anchors are read
+  /// through ([rowDeepEquals]), not by identity.
+  @override
+  bool operator ==(Object other) =>
+      other is ArtifactCommentMark &&
+      other.id == id &&
+      other.count == count &&
+      other.draft == draft &&
+      rowDeepEquals(other.anchor, anchor);
+
+  @override
+  int get hashCode => Object.hash(id, count, draft);
 }
 
 /// The page place of a comment or draft on [path], if it is one the page draws

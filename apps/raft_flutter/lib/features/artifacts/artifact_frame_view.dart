@@ -8,7 +8,6 @@
 // wrapper page (tool/artifact-porthole-host). WP-ART0 (draft #593) proved the
 // approach on Android, iOS and macOS.
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -280,9 +279,10 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
   ArtifactAnnotateMode? annotatingSent;
   bool annotatingKnown = true;
 
-  /// The marks the page was last given, encoded; null for a page that was never told
-  /// and for a new run of the frame, which forgot them (#406).
-  String? marksSent;
+  /// The marks the page was last given, and whether it was told at all: a new run of
+  /// the frame forgot them, so it is told again (#406).
+  List<ArtifactCommentMark> marksSent = const [];
+  bool marksGiven = false;
 
   /// The focus the page was last asked for.
   ({String id, int key})? focusSent;
@@ -357,11 +357,15 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
     // Only a frame that is running: the marks of a run that has ended are gone, and a
     // run that has not started would never hear them.
     if (web == null || frame.runs == 0) return;
-    final marks = [for (final mark in widget.marks) mark.toJson()];
-    final shown = jsonEncode(marks);
-    if (shown != (marksSent ?? '[]')) {
-      marksSent = shown;
-      await frame._run(ArtifactHostCalls.annotations('show', marks));
+    if (!marksGiven && widget.marks.isNotEmpty ||
+        marksGiven && !listEquals(widget.marks, marksSent)) {
+      marksSent = widget.marks;
+      marksGiven = true;
+      await frame._run(
+        ArtifactHostCalls.annotations('show', [
+          for (final mark in marksSent) mark.toJson(),
+        ]),
+      );
       if (!mounted) return;
     }
     final focus = widget.focusedMark;
@@ -620,7 +624,7 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
       case ArtifactBridgeMessageType.initialized:
         frame._runStarted();
         // A new run of the frame draws no mark of the last one (#406).
-        marksSent = null;
+        marksGiven = false;
         unawaited(_mark());
       default:
         break;
