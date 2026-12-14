@@ -23,6 +23,24 @@ int _reads(RootFixture f) => f.adapter.calls
 class _Gated implements HttpClientAdapter {
   Completer<int>? gate;
   var directoryReads = 0;
+  final List<(int, Completer<void>)> _readWaiters = [];
+
+  Future<void> waitForDirectoryReads(int count) {
+    if (directoryReads >= count) return Future<void>.value();
+    final waiter = Completer<void>();
+    _readWaiters.add((count, waiter));
+    return waiter.future;
+  }
+
+  void _notifyReadWaiters() {
+    _readWaiters.removeWhere((entry) {
+      if (directoryReads >= entry.$1) {
+        if (!entry.$2.isCompleted) entry.$2.complete();
+        return true;
+      }
+      return false;
+    });
+  }
 
   @override
   Future<ResponseBody> fetch(
@@ -40,6 +58,7 @@ class _Gated implements HttpClientAdapter {
       };
     } else if (o.path == '/servers' && o.method == 'GET') {
       directoryReads++;
+      _notifyReadWaiters();
       final held = gate;
       if (held != null) status = await held.future;
       body = [
@@ -169,11 +188,12 @@ void main() {
         final (w, adapter) = await _openGated();
         adapter.gate = Completer<int>();
         final load = w.loadServerDirectory();
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await adapter.waitForDirectoryReads(1);
         w.resumeLiveSession();
-        w.recoverMembership(coalesce: true);
+        final coalesced = w.recoverMembership(coalesce: true);
         adapter.gate!.complete(200);
         expect(await load, isTrue);
+        await coalesced;
         expect(adapter.directoryReads, 1);
         expect(w.servers.map((s) => s.id), ['A']);
       },
@@ -184,7 +204,7 @@ void main() {
       adapter.gate = Completer<int>();
       final load = w.loadServerDirectory();
       final failed = expectLater(load, throwsA(anything));
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await adapter.waitForDirectoryReads(1);
       w.resumeLiveSession();
       adapter.gate!.complete(500);
       await failed;
@@ -198,7 +218,7 @@ void main() {
       final (w, adapter) = await _openGated();
       adapter.gate = Completer<int>();
       final load = w.loadServerDirectory();
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await adapter.waitForDirectoryReads(1);
       w.applyMembershipRole({
         'userId': 'alice',
         'serverId': 'A',
@@ -213,11 +233,12 @@ void main() {
       final (w, adapter) = await _openGated();
       adapter.gate = Completer<int>();
       final load = w.loadServerDirectory();
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      unawaited(w.recoverMembership());
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await adapter.waitForDirectoryReads(1);
+      final refresh = w.recoverMembership();
+      await adapter.waitForDirectoryReads(2);
       adapter.gate!.complete(200);
       expect(await load, isFalse);
+      await refresh;
       expect(adapter.directoryReads, 2);
     });
   });
