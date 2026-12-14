@@ -182,12 +182,26 @@ class RaftMessage extends RaftRecord {
   /// Absent from older servers.
   DateTime? get updatedAt => DateTime.tryParse(string('updatedAt'));
 
-  /// RFC 077: when the owner retracted this delegated message, else null.
+  /// When this message was deleted, else null. RFC 077 set it when the owner
+  /// retracted what their assistant sent; server 1.63 (#proj-chat:#55) sets it
+  /// for an author's own delete too, with `deletedBy` saying which.
   DateTime? get deletedAt => DateTime.tryParse(string('deletedAt'));
   bool get retracted => switch (json['deletedAt']) {
     final String at => at.isNotEmpty,
     _ => false,
   };
+
+  /// This reader hid the message and it kept its place because its thread has
+  /// replies (#proj-chat:#65, server #18123): the row is the server's
+  /// placeholder, carrying only id, channelId, seq, threadId, createdAt and an
+  /// empty content, so it has no sender of any kind. Older servers never send
+  /// it.
+  bool get hiddenForMe => json['hiddenForMe'] == true;
+
+  /// The row shows one muted line in place of its body, because it was deleted
+  /// ([retracted]) or this reader hid it ([hiddenForMe]) (Web MessageItem's
+  /// own `retracted`).
+  bool get deletedPlaceholder => retracted || hiddenForMe;
   List<Map<String, dynamic>> get attachments =>
       ((json['attachments'] as List?) ?? [])
           .whereType<Map>()
