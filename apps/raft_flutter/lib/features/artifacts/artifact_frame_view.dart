@@ -287,6 +287,12 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
   /// The focus the page was last asked for.
   ({String id, int key})? focusSent;
 
+  /// Whether this frame's own page has run (Porthole `initialized`): before
+  /// that nothing it would be told is heard. Not the controller's
+  /// [ArtifactFrameController.runs], which the viewer keeps across versions,
+  /// files and retries and so counts the runs of frames before this one.
+  bool pageRan = false;
+
   ArtifactFrameController get frame => widget.controller;
 
   @override
@@ -356,7 +362,7 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
   Future<void> _mark() async {
     // Only a frame that is running: the marks of a run that has ended are gone, and a
     // run that has not started would never hear them.
-    if (web == null || frame.runs == 0) return;
+    if (web == null || !pageRan) return;
     if (!marksGiven && widget.marks.isNotEmpty ||
         marksGiven && !listEquals(widget.marks, marksSent)) {
       marksSent = widget.marks;
@@ -622,6 +628,7 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
       case ArtifactBridgeMessageType.annotation:
         _onAnnotation(detail);
       case ArtifactBridgeMessageType.initialized:
+        pageRan = true;
         frame._runStarted();
         // A new run of the frame draws no mark of the last one, and stands at the
         // top rather than where the reader was: both go again (#406). #403's

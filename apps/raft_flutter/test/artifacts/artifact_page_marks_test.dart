@@ -54,11 +54,13 @@ void main() {
   });
 
   Widget view({
+    Key? key,
     List<ArtifactCommentMark> marks = const [],
     ({String id, int key})? focused,
   }) => Directionality(
     textDirection: TextDirection.ltr,
     child: ArtifactFrameView(
+      key: key,
       artifactId: id,
       version: 1,
       title: 'probe',
@@ -93,10 +95,11 @@ void main() {
 
   Future<void> mount(
     WidgetTester tester, {
+    Key? key,
     List<ArtifactCommentMark> marks = const [],
     ({String id, int key})? focused,
   }) async {
-    await tester.pumpWidget(view(marks: marks, focused: focused));
+    await tester.pumpWidget(view(key: key, marks: marks, focused: focused));
     await tester.pump();
     await tester.pump();
   }
@@ -244,6 +247,31 @@ void main() {
           'the chosen comment is still chosen, and the new page is at the top',
     );
     expect(calls().last, 'RaftArtifactHost.annotations("focus", "c1")');
+  });
+
+  testWidgets('a frame mounted again on the controller the viewer keeps '
+      'tells its page nothing before that page runs', (tester) async {
+    const v2 = ValueKey('v2'), v1 = ValueKey('v1');
+    await mount(tester, key: v2, marks: [mark('c1')]);
+    await ready(tester);
+    expect(calls(), hasLength(1));
+
+    // Another version (or file, or a retry): a new frame on the same
+    // controller, which counted the last frame's run. The viewer rebuilds it
+    // on each status the frame reports, before the new page has run.
+    const chosen = (id: 'c1', key: 1);
+    await mount(tester, key: v1, marks: [mark('c1')], focused: chosen);
+    await tester.pumpWidget(
+      view(key: v1, marks: [mark('c1')], focused: chosen),
+    );
+    await tester.pump();
+    expect(calls(), hasLength(1), reason: 'the new page has not run yet');
+
+    await ready(tester);
+    expect(calls().skip(1), [
+      startsWith('RaftArtifactHost.annotations("show", [{"id":"c1"'),
+      'RaftArtifactHost.annotations("focus", "c1")',
+    ]);
   });
 
   testWidgets('a mark clicked in the page, and where the page found them, '
