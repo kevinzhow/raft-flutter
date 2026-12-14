@@ -84,6 +84,19 @@ class MessageSync {
   void reset() => core = _create();
 }
 
+/// Mounted Web messageStore.ts `STICKY_MESSAGE_FACT_KEYS`: RFC 077's
+/// delegation and deletion, and #proj-chat:#55's `deletedBy`, never go away
+/// once known. A copy that lacks them (a `/messages/sync` page, another
+/// producer's update) must not erase a live "sent by", or reword a message its
+/// author deleted as the owner's retraction. (Web keeps `editedAt` too; this
+/// client has no editing and never reads it.)
+const _stickyMessageFacts = [
+  'deletedAt',
+  'deletedBy',
+  'delegatedBy',
+  'delegatedByAgentId',
+];
+
 Map<String, dynamic> mergeMessageProjection(
   Map<String, dynamic>? previous,
   Map<String, dynamic> incoming,
@@ -93,6 +106,11 @@ Map<String, dynamic> mergeMessageProjection(
   // must not erase loaded text/author/attachments or the existing commentRef.
   if (previous?['commentRef'] != null && incoming['commentRef'] == null) {
     merged['commentRef'] = previous!['commentRef'];
+  }
+  for (final fact in _stickyMessageFacts) {
+    if (previous?[fact] != null && incoming[fact] == null) {
+      merged[fact] = previous![fact];
+    }
   }
   return merged;
 }
