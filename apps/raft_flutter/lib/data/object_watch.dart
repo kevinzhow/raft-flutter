@@ -48,13 +48,17 @@ class RaftObjectWatch {
 
   /// Hears about one object ([kind], the object's own id) until the returned
   /// stop is called: [told] gets each part of it that changes, and [resync]
-  /// after the socket connects.
+  /// after the socket connects. The stop lets go once however often it is
+  /// called, so a second call cannot take another watcher's [told] with it.
   VoidCallback watch(String kind, String id, RaftObjectTold told) {
     final key = '$kind:$id';
     final entry = _watched[key] ??= _WatchedObject(kind, id);
     if (entry.told.isEmpty) _client.emitSocketEvent(watchEvent, entry.object);
     entry.told.add(told);
+    var stopped = false;
     return () {
+      if (stopped) return;
+      stopped = true;
       entry.told.remove(told);
       if (entry.told.isNotEmpty || !identical(_watched[key], entry)) return;
       _watched.remove(key);
