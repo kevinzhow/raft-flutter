@@ -75,6 +75,13 @@ enum _Panel { none, files, versions, comments }
 const _sidePanelWidth = 320.0;
 const _commentsPanelWidth = 340.0;
 const _headerActionsMinWidth = 440;
+
+/// The head keeps comment mode's toggle only this wide (Web `useReviewMenuFold`), and puts it in
+/// the ⋯ menu below it. Its own button costs the title its last room: measured on the inline
+/// head, the version badge and the scope chip beside the title overflow from 504 px down with the
+/// toggle there (480, the side panel's own width, among them), and 460 px down without it. The
+/// head below 440 folds Comments and Details too, which frees that room again.
+const _headerReviewMinWidth = 520;
 // Web ArtifactMetaRow reserves the presence row from the first paint.
 const _collectionMetaMinHeight = 27.0;
 
@@ -2366,7 +2373,11 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     );
   }
 
-  Widget _header(BuildContext context, {bool foldComments = false}) {
+  Widget _header(
+    BuildContext context, {
+    bool foldComments = false,
+    bool foldReview = false,
+  }) {
     String tr(String s) => raftText(context, s);
     final data = this.data;
     final card = data?.card ?? widget.seed;
@@ -2470,9 +2481,11 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             onPressed: () => setState(() => finding = !finding),
           ),
         // Web ArtifactReviewHeaderActions: comment mode, where a block can be
-        // picked (an HTML page, with a pointer).
+        // picked (an HTML page, with a pointer). Its own room, wider than what
+        // Comments asks for: the title keeps the version badge and the scope
+        // chip beside it.
         if (showComments &&
-            !foldComments &&
+            !foldReview &&
             frame.ready &&
             _selectionCommentable(data) &&
             _frameKind(data) == ArtifactKind.html &&
@@ -2615,10 +2628,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             openActionInHeader: openActionInHeader,
             // Web `useReviewMenuFold`: the head with no room for comment mode's toggle has it
             // here instead, checked while picking is on (ArtifactViewerMenu's checkbox item).
-            // Exactly where the head has none, as Details is (`foldDetails`): never both.
+            // Exactly where the head has none ([_headerReviewMinWidth]): never both.
             menuReview:
                 showComments &&
-                    foldComments &&
+                    foldReview &&
                     frame.ready &&
                     _selectionCommentable(data) &&
                     _frameKind(data) == ArtifactKind.html &&
@@ -3035,12 +3048,17 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                     ? LayoutBuilder(
                         builder: (context, constraints) {
                           final width = constraints.maxWidth;
+                          final measured = width.isFinite && width > 0
+                              ? width.round()
+                              : null;
                           return _header(
                             context,
                             foldComments:
-                                width.isFinite &&
-                                width > 0 &&
-                                width.round() < _headerActionsMinWidth,
+                                measured != null &&
+                                measured < _headerActionsMinWidth,
+                            foldReview:
+                                measured != null &&
+                                measured < _headerReviewMinWidth,
                           );
                         },
                       )
