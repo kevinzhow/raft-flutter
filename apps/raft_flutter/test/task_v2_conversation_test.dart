@@ -468,6 +468,54 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a source message this reader hid reads as its one line', (
+    t,
+  ) async {
+    final (w, a, _) = (await t.runAsync(_fixture))!;
+    addTearDown(w.dispose);
+    // Delete for me (#proj-chat:#65): the dialog still reads the message, and
+    // gets the server's placeholder — no sender of any kind, no words.
+    a.routes['GET /messages/context/src'] = (_) => (
+      200,
+      {
+        'messages': [
+          {
+            'id': 'src',
+            'channelId': 'c1',
+            'seq': '1',
+            'threadId': null,
+            'createdAt': '2026-11-14T09:00:00.000Z',
+            'hiddenForMe': true,
+            'content': '',
+          },
+        ],
+      },
+    );
+    await _open(t, w);
+    expect(find.text('Source'), findsOneWidget);
+    // Web TaskConversationDialog: `source = hiddenForMe ? null : served`, so
+    // the row keeps the label and reads as the muted line, with no author,
+    // avatar or time — never an empty preview signed "System".
+    expect(find.text('System'), findsNothing);
+    expect(find.text('Bob'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('task-modal-source-author')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('task-modal-source-open')),
+        matching: find.byType(RaftAvatar),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.text('You deleted this message (only for you)'),
+      findsOneWidget,
+    );
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a task v2 task opens on its own conversation; the first send '
       'creates it', (t) async {
     final (w, a, _) = (await t.runAsync(_fixture))!;
