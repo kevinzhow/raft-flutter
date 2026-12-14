@@ -583,6 +583,71 @@ void main() {
     expectInList(tester, 'c29');
   });
 
+  // The list builds only the cards near what it shows, so a landing has to
+  // move it until its card is built: by what the list built where it went,
+  // not by guessing a place from the thread's row.
+  group('a landing far down', () {
+    String words(int n) => List.filled(n, 'words').join(' ');
+
+    testWidgets('below many drafts of the reader\'s reaches its only thread', (
+      tester,
+    ) async {
+      rows = [
+        _comment('c0', anchor: _annotation('Passage 0'), text: 'The thread'),
+      ];
+      client.answers['GET $_artifact/review/drafts'] = (_) => {
+        'drafts': [
+          for (var n = 0; n < 12; n++)
+            {..._comment('d$n', text: 'Draft $n ${words(30)}'), 'id': 'd$n'},
+        ],
+      };
+      await open(
+        tester,
+        size: const Size(1280, 900),
+        target: const ArtifactLinkTarget.activity(
+          artifactId,
+          null,
+          commentId: 'c0',
+        ),
+      );
+      await load(tester);
+      expectInList(tester, 'c0');
+      // The last of the drafts, just above it.
+      expect(
+        tester.getRect(find.byKey(const ValueKey('d11'))).bottom,
+        lessThanOrEqualTo(tester.getRect(threadCard('c0')).top),
+      );
+    });
+
+    testWidgets('among threads of very different heights reaches the one '
+        'asked for', (tester) async {
+      rows = [
+        for (var n = 0; n < 40; n++)
+          _comment('c$n', anchor: _annotation('Passage $n'), text: 'Note $n'),
+        // The first six are long conversations, the rest one line each.
+        for (var n = 0; n < 6; n++)
+          for (var r = 0; r < 6; r++)
+            _comment(
+              'c$n-r$r',
+              anchor: _annotation('Passage $n'),
+              replyTo: 'c$n',
+              text: 'Reply $r ${words(40)}',
+            ),
+      ];
+      await open(
+        tester,
+        size: const Size(1280, 900),
+        target: const ArtifactLinkTarget.activity(
+          artifactId,
+          null,
+          commentId: 'c10',
+        ),
+      );
+      await load(tester);
+      expectInList(tester, 'c10');
+    });
+  });
+
   // The comments of an Artifact the reader has open are kept live by core's
   // object watch, whoever made the change and whether or not the reader
   // follows it: Web
