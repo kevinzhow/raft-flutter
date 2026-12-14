@@ -180,6 +180,26 @@ void main() {
     expect(unneeded, isEmpty, reason: 'no longer needed: $unneeded');
   });
 
+  test('a Chinese value types an argument only where its key does', () {
+    // A key with plain `{name}` placeholders is filled by raftFormat, which
+    // replaces `{name}` alone: a value written `{count, number}` shows that
+    // text as is ("发送 {count, number} 条", macOS review of #403). Only ICU
+    // keys (icuText) read `{name, number}` / plural / select.
+    final typed = RegExp(r'\{\s*[a-zA-Z0-9_]+\s*,');
+    final broken = [
+      for (final e in raftChinese.entries)
+        if (!typed.hasMatch(e.key) && typed.hasMatch(e.value))
+          '"${e.key}" -> "${e.value}"',
+    ];
+    expect(
+      broken,
+      isEmpty,
+      reason:
+          'Write the plain placeholder of the key (`{count}`), not an ICU '
+          'type:\n${broken.join('\n')}',
+    );
+  });
+
   testWidgets(
     'zh "Committed by {name}" leaves the committer slot for the card',
     (tester) async {
