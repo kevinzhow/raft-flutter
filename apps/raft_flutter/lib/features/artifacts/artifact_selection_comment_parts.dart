@@ -110,12 +110,13 @@ class ArtifactSelectionPointerLayer extends StatelessWidget {
     final writing = selection.writing;
     return ArtifactSelectionArming(
       armKey: selection.key,
-      builder: (context, armed) => AbsorbPointer(
+      builder: (context, armed) => CustomSingleChildLayout(
+        delegate: _BesideSelection(selection.report, end: !writing),
         // Absorbed, not passed on: a press meant for what moved at the page's word reaches
-        // neither it nor the page under it (Web's `inert` with its `guardPress`).
-        absorbing: armed,
-        child: CustomSingleChildLayout(
-          delegate: _BesideSelection(selection.report, end: !writing),
+        // neither it nor the page under it (Web's `inert` with its `guardPress`). Only the
+        // card or button itself: the layout fills the frame, and the page around them stays live.
+        child: AbsorbPointer(
+          absorbing: armed,
           child: writing
               ? SizedBox(
                   key: const ValueKey('artifact-review-composer'),
@@ -475,9 +476,10 @@ class ArtifactSelectionTouchLayer extends StatelessWidget {
       bottom: liftToolbar
           ? 64 + inset
           : math.max(RaftSpace.x4, inset + RaftSpace.x2),
-      child: _guard(
-        armed: armed,
-        child: Center(
+      // The toolbar alone: the band of page on either side of it stays live.
+      child: Center(
+        child: _guard(
+          armed: armed,
           child: Semantics(
             container: true,
             label: raftText(context, 'Comment on the selection'),
