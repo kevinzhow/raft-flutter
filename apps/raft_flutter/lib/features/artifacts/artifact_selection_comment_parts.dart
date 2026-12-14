@@ -475,7 +475,11 @@ class ArtifactSelectionTouchLayer extends StatelessWidget {
           armed: armed,
           child: Semantics(
             container: true,
-            label: raftText(context, 'Comment on the selection'),
+            label: raftTextKeyed(
+              context,
+              'Comment on the selection',
+              'artifacts.review.optionsLabel',
+            ),
             child: DecoratedBox(
               key: const ValueKey('artifact-phone-selection-quote'),
               decoration: BoxDecoration(
@@ -531,7 +535,11 @@ class ArtifactSelectionTouchLayer extends StatelessWidget {
           armed: armed,
           child: Semantics(
             container: true,
-            label: raftText(context, 'Comment on the selection'),
+            label: raftTextKeyed(
+              context,
+              'Comment on the selection',
+              'artifacts.review.optionsLabel',
+            ),
             child: RaftPopoverSurface(
               key: const ValueKey('artifact-review-options'),
               child: Padding(
