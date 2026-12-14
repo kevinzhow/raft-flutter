@@ -196,10 +196,7 @@ void main() {
       view(marks: [mark('c1')], focused: (id: 'elsewhere', key: 1)),
     );
     await tester.pump();
-    expect(
-      calls().where((call) => call.contains('"focus"')),
-      noFocus,
-    );
+    expect(calls().where((call) => call.contains('"focus"')), noFocus);
   });
 
   testWidgets('the same comment chosen again jumps to it again', (

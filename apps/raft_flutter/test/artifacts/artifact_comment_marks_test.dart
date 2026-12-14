@@ -133,14 +133,20 @@ void main() {
           _comment('whole-artifact', path: null),
           _comment('whole-file'),
           _comment('other-file', path: 'other.html', anchor: anchor),
-          _comment('lines', anchor: {
-            'type': 'lines',
-            'data': {'start': 2, 'end': 4},
-          }),
-          _comment('page', anchor: {
-            'type': 'page',
-            'data': {'name': 'chart'},
-          }),
+          _comment(
+            'lines',
+            anchor: {
+              'type': 'lines',
+              'data': {'start': 2, 'end': 4},
+            },
+          ),
+          _comment(
+            'page',
+            anchor: {
+              'type': 'page',
+              'data': {'name': 'chart'},
+            },
+          ),
           _comment('here', anchor: anchor),
         ]).map((mark) => mark.id),
         ['here'],
@@ -156,19 +162,14 @@ void main() {
 
     test('a thread whose root is not loaded has no mark', () {
       expect(
-        _marks([
-          _comment('c2', anchor: _annotation('x'), replyTo: 'missing'),
-        ]),
+        _marks([_comment('c2', anchor: _annotation('x'), replyTo: 'missing')]),
         isEmpty,
       );
     });
 
     test("the reader's own drafts are dashed marks with no count", () {
       final anchor = _annotation('Third passage');
-      final marks = _marks(
-        [],
-        drafts: [_draft('d1', anchor: anchor)],
-      );
+      final marks = _marks([], drafts: [_draft('d1', anchor: anchor)]);
       expect(marks.single.toJson(), {
         'id': 'd1',
         'anchor': anchor['data'],
@@ -253,19 +254,22 @@ void main() {
       );
     });
 
-    test('a report that names only some marks leaves the rest as they were', () {
-      // Porthole answers a `focus` with a report of that mark alone, then a
-      // second one for the others: a partial report must not say a passage
-      // is back.
-      expect(
-        artifactFrameLost(
-          was: const {'c2'},
-          markIds: const ['c1', 'c2'],
-          found: const {'c1': true},
-        ),
-        {'c2'},
-      );
-    });
+    test(
+      'a report that names only some marks leaves the rest as they were',
+      () {
+        // Porthole answers a `focus` with a report of that mark alone, then a
+        // second one for the others: a partial report must not say a passage
+        // is back.
+        expect(
+          artifactFrameLost(
+            was: const {'c2'},
+            markIds: const ['c1', 'c2'],
+            found: const {'c1': true},
+          ),
+          {'c2'},
+        );
+      },
+    );
 
     test('a mark no longer shown is forgotten (another file, resolved)', () {
       expect(
