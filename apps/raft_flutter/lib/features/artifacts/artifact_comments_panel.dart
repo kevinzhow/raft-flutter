@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/rendering.dart'
+    show RenderAbstractViewport, RenderSliverMultiBoxAdaptor;
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/recipes.dart' show RaftInputGroupRecipeSize;
 
@@ -68,11 +69,16 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   String? _activeThread;
   bool _resolvedOpen = false, _landed = false;
 
-  /// The thread the list lands on, and where it sat among the threads the
-  /// last build showed (its place and how many there were). That is what says
-  /// where to jump to have a landing far down the list built at all (#406).
+  /// The thread the list lands on, and the place of its card among the list's
+  /// children as the last build made them (null: not among them). The list
+  /// lays out only the children near its viewport, so that place, against the
+  /// children it laid out, says which way a card far away is (#406).
   String? _landingThread;
-  ({int row, int rows})? _landingRow;
+  int? _landingChild;
+
+  /// Scroll offsets where the landing found its card further down
+  /// ([_landingAbove]) or further up ([_landingBelow]): it is between them.
+  double? _landingAbove, _landingBelow;
 
   ArtifactComment? _reply, _edit;
   ArtifactReviewDraft? _editDraft;
@@ -169,7 +175,9 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
       }
       _landed = true;
       _landingThread = thread.id;
-      _landingRow = null;
+      _landingChild = null;
+      _landingAbove = null;
+      _landingBelow = null;
       _resolvedOpen = thread.resolved;
       _showInSearch(thread);
       _landOn(_landingTries);
@@ -191,43 +199,85 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     }
   }
 
-  /// How many frames a landing may spend jumping toward its thread.
-  static const _landingTries = 8;
+  /// How many frames a landing may spend moving the list toward its thread.
+  /// Each one halves the stretch of the list the card can be in, so this
+  /// reaches a card thousands of screens down.
+  static const _landingTries = 24;
 
   /// Brings the landing thread into view once the list has built its card.
-  /// A card far down the list has no context to scroll to yet, so jump where
-  /// its row says it is, let the list build there, and look again on the next
-  /// frame. Web has every card in the DOM and only scrolls
-  /// (`packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:181`,
+  /// A card far from the viewport has no context to scroll to yet, so move
+  /// the list toward it ([_stepTowardLanding]), let the list build there, and
+  /// look again on the next frame. Web has every card in the DOM and only
+  /// scrolls (`packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:181`,
   /// `scrollIntoView({block: "nearest"})`).
   void _landOn(int tries) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_landing.currentContext case final target?) {
         unawaited(Scrollable.ensureVisible(target));
-      } else if (tries > 0 && _jumpNearLanding()) {
+      } else if (tries > 0 && _stepTowardLanding()) {
         _landOn(tries - 1);
       }
     });
   }
 
-  /// Jumps the list where the landing thread's place among the threads says
-  /// it is, so the list builds the cards around it. False when there is
-  /// nowhere to go: the threads say nothing yet, or the list is already there.
-  bool _jumpNearLanding() {
+  /// Moves the list toward the landing card by what it laid out where it
+  /// stands: when every child it laid out comes before the card (the reader's
+  /// drafts, the cards above), the card is further down; when every one comes
+  /// after it, further up. The list goes halfway between the nearest places
+  /// already known to be above and below the card (its ends while there are
+  /// none), so it closes in on the card whatever the heights of the cards and
+  /// drafts on the way. False when there is nowhere to go: no card to land
+  /// on, no list laid out, or no room left between the two places.
+  bool _stepTowardLanding() {
     final scroll = _discussionScroll;
-    if (_landingRow case (:final row, :final rows) when scroll.hasClients) {
-      final position = scroll.position;
-      if (rows < 2 || !position.hasContentDimensions) return false;
-      final offset = (position.maxScrollExtent * row / (rows - 1)).clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
-      );
-      if (offset == position.pixels) return false;
-      position.jumpTo(offset);
-      return true;
+    final child = _landingChild;
+    // One list on the controller: the sheet's handle may share it.
+    if (child == null || scroll.positions.length != 1) return false;
+    final position = scroll.position;
+    final laidOut = _laidOutChildren(position);
+    if (laidOut == null || !position.hasContentDimensions) return false;
+    final at = position.pixels;
+    if (child > laidOut.last) {
+      _landingAbove = at;
+      if ((_landingBelow ?? double.infinity) <= at) _landingBelow = null;
+    } else if (child < laidOut.first) {
+      _landingBelow = at;
+      if ((_landingAbove ?? double.negativeInfinity) >= at) {
+        _landingAbove = null;
+      }
+    } else {
+      return false;
     }
-    return false;
+    final from = _landingAbove ?? position.minScrollExtent;
+    final to = _landingBelow ?? position.maxScrollExtent;
+    final next = ((from + to) / 2).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if ((next - at).abs() < 1) return false;
+    position.jumpTo(next);
+    return true;
+  }
+
+  /// The places among the list's children of the first and last child it
+  /// laid out around its viewport (cards kept alive out of view are not
+  /// among them); null when no list is laid out.
+  static ({int first, int last})? _laidOutChildren(ScrollPosition position) {
+    RenderSliverMultiBoxAdaptor? list;
+    void visit(RenderObject child) {
+      if (list != null) return;
+      if (child is RenderSliverMultiBoxAdaptor) {
+        list = child;
+      } else {
+        child.visitChildren(visit);
+      }
+    }
+
+    position.context.storageContext.findRenderObject()?.visitChildren(visit);
+    final first = list?.firstChild, last = list?.lastChild;
+    if (first == null || last == null) return null;
+    return (first: list!.indexOf(first), last: list!.indexOf(last));
   }
 
   @override
@@ -1082,106 +1132,108 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     final resolvedOpen = found == null
         ? _resolvedOpen
         : _searchResolvedOpen ?? true;
-    // Where the landing thread sits among the threads this build shows: the
-    // list builds only the cards near its viewport, so one far down has no
-    // card to scroll to before [_jumpNearLanding] goes there.
-    final shown = [
-      for (final group in _fileGroups(unresolved)) ...group.threads,
-      if (resolvedOpen)
-        for (final group in _fileGroups(resolved)) ...group.threads,
+    final children = <Widget>[
+      // At a large text size the field scrolls with the list, so a phone's
+      // sheet keeps room for the comments under the head.
+      if (_searchOffered(allThreads) && RaftScaled.grows(context))
+        _searchField(context, inList: true),
+      if (found != null && threads.isEmpty)
+        Semantics(
+          liveRegion: true,
+          child: Padding(
+            key: const ValueKey('artifact-comments-search-empty'),
+            padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x1),
+            child: Text(
+              raftText(context, 'No comments match'),
+              style: RaftTokens.of(context).scale(
+                RaftTypeScale.footnote,
+                color: RaftTokens.of(context).muted,
+              ),
+            ),
+          ),
+        ),
+      if (store.reviewId != null && found == null) ...[
+        if (store.review case final review?)
+          ArtifactCommentBody(
+            body: readCommentBody(review['body']),
+            viewer: widget.data.viewer,
+          )
+        else
+          Text(raftText(context, "This review isn't on this Artifact.")),
+        RaftButton(
+          label: raftText(context, 'Show all comments'),
+          onPressed: store.showAll,
+        ),
+      ],
+      if (store.cursor != null) ...[
+        if (store.earlierFailed)
+          Text(raftText(context, "Couldn't load earlier comments.")),
+        RaftButton(
+          label: raftText(
+            context,
+            store.earlierFailed ? 'Try again' : 'Load earlier comments',
+          ),
+          onPressed: store.loadingEarlier ? null : store.earlier,
+        ),
+      ],
+      if (widget.review case final review? when found == null)
+        ..._drafts(review),
+      if (threads.isEmpty && found == null)
+        if (widget.insert == null)
+          Text(raftText(context, 'No comments yet'))
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x1),
+            child: Text(
+              raftText(context, 'No comments yet'),
+              style: RaftTokens.of(context).scale(
+                RaftTypeScale.footnote,
+                color: RaftTokens.of(context).muted,
+              ),
+            ),
+          ),
+      ..._groups(unresolved, found),
+      if (resolved.isNotEmpty) ...[
+        if (unresolved.isNotEmpty)
+          SizedBox(height: _regularSheet ? RaftSpace.x4 : RaftSpace.x2),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: RaftButton(
+            key: _resolvedDisclosure,
+            glyph: resolvedOpen
+                ? RaftGlyph.chevronDown
+                : RaftGlyph.chevronRight,
+            tone: RaftButtonRecipeVariant.ghost,
+            size: RaftButtonRecipeSize.md,
+            label: raftFormat(context, 'Resolved ({count})', {
+              'count': resolved.length,
+            }),
+            onPressed: _toggleResolved,
+          ),
+        ),
+        if (resolvedOpen) ...[
+          const SizedBox(height: RaftSpace.x2),
+          ..._groups(resolved, found),
+        ],
+      ],
     ];
-    final row = shown.indexWhere((thread) => thread.id == _landingThread);
-    _landingRow = row < 0 ? null : (row: row, rows: shown.length);
+    // Where the landing card is among the children: the list builds only the
+    // ones near its viewport, so a card far away has no context to scroll to
+    // before [_stepTowardLanding] has moved the list to it.
+    final landing = _landingThread;
+    final at = landing == null
+        ? -1
+        : children.indexWhere(
+            (child) =>
+                child.key == ValueKey(('artifact-comment-thread', landing)),
+          );
+    _landingChild = at < 0 ? null : at;
     return ListView(
       key: const ValueKey('artifact-comments-list'),
       // The report sheet's handle needs its scroll position to move detents.
       controller: _discussionScroll,
       padding: const EdgeInsets.all(RaftSpace.x3),
-      children: [
-        // At a large text size the field scrolls with the list, so a phone's
-        // sheet keeps room for the comments under the head.
-        if (_searchOffered(allThreads) && RaftScaled.grows(context))
-          _searchField(context, inList: true),
-        if (found != null && threads.isEmpty)
-          Semantics(
-            liveRegion: true,
-            child: Padding(
-              key: const ValueKey('artifact-comments-search-empty'),
-              padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x1),
-              child: Text(
-                raftText(context, 'No comments match'),
-                style: RaftTokens.of(context).scale(
-                  RaftTypeScale.footnote,
-                  color: RaftTokens.of(context).muted,
-                ),
-              ),
-            ),
-          ),
-        if (store.reviewId != null && found == null) ...[
-          if (store.review case final review?)
-            ArtifactCommentBody(
-              body: readCommentBody(review['body']),
-              viewer: widget.data.viewer,
-            )
-          else
-            Text(raftText(context, "This review isn't on this Artifact.")),
-          RaftButton(
-            label: raftText(context, 'Show all comments'),
-            onPressed: store.showAll,
-          ),
-        ],
-        if (store.cursor != null) ...[
-          if (store.earlierFailed)
-            Text(raftText(context, "Couldn't load earlier comments.")),
-          RaftButton(
-            label: raftText(
-              context,
-              store.earlierFailed ? 'Try again' : 'Load earlier comments',
-            ),
-            onPressed: store.loadingEarlier ? null : store.earlier,
-          ),
-        ],
-        if (widget.review case final review? when found == null)
-          ..._drafts(review),
-        if (threads.isEmpty && found == null)
-          if (widget.insert == null)
-            Text(raftText(context, 'No comments yet'))
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x1),
-              child: Text(
-                raftText(context, 'No comments yet'),
-                style: RaftTokens.of(context).scale(
-                  RaftTypeScale.footnote,
-                  color: RaftTokens.of(context).muted,
-                ),
-              ),
-            ),
-        ..._groups(unresolved, found),
-        if (resolved.isNotEmpty) ...[
-          if (unresolved.isNotEmpty)
-            SizedBox(height: _regularSheet ? RaftSpace.x4 : RaftSpace.x2),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: RaftButton(
-              key: _resolvedDisclosure,
-              glyph: resolvedOpen
-                  ? RaftGlyph.chevronDown
-                  : RaftGlyph.chevronRight,
-              tone: RaftButtonRecipeVariant.ghost,
-              size: RaftButtonRecipeSize.md,
-              label: raftFormat(context, 'Resolved ({count})', {
-                'count': resolved.length,
-              }),
-              onPressed: _toggleResolved,
-            ),
-          ),
-          if (resolvedOpen) ...[
-            const SizedBox(height: RaftSpace.x2),
-            ..._groups(resolved, found),
-          ],
-        ],
-      ],
+      children: children,
     );
   }
 
