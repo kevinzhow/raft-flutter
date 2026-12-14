@@ -8,6 +8,7 @@
 // wrapper page (tool/artifact-porthole-host). WP-ART0 (draft #593) proved the
 // approach on Android, iOS and macOS.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'artifact_comment_marks.dart';
 import 'artifact_frame_bridge.dart';
 import 'artifact_link_labels.dart';
 import 'artifact_selection_comments.dart';
@@ -193,6 +195,9 @@ class ArtifactFrameView extends StatefulWidget {
     this.links,
     this.annotating,
     this.onAnnotation,
+    this.marks = const [],
+    this.focusedMark,
+    this.onMarkReport,
   });
 
   final String artifactId;
@@ -232,6 +237,19 @@ class ArtifactFrameView extends StatefulWidget {
   /// The page's annotation reports, checked (Web `onAnnotation`).
   final ValueChanged<ArtifactAnnotationReport>? onAnnotation;
 
+  /// The comments the page marks on itself (Porthole `annotations.show`, Web's frame
+  /// layer `marks`, #406): given once the display is mounted, on each change, and
+  /// again for every new run of the frame, which forgets them.
+  final List<ArtifactCommentMark> marks;
+
+  /// The mark the page scrolls to and draws active (`annotations.focus`): the thread
+  /// the reader chose in the list. [key] rises with each ask, so the same mark can be
+  /// asked for again; null asks for none.
+  final ({String id, int key})? focusedMark;
+
+  /// What the page said about those marks: one was clicked, or where they are now.
+  final ValueChanged<ArtifactMarkReport>? onMarkReport;
+
   @override
   State<ArtifactFrameView> createState() => _ArtifactFrameViewState();
 }
@@ -261,6 +279,13 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
   /// when the page ends a pick on its own (a block picked, Escape), so it is asked again.
   ArtifactAnnotateMode? annotatingSent;
   bool annotatingKnown = true;
+
+  /// The marks the page was last given, encoded; null for a page that was never told
+  /// and for a new run of the frame, which forgot them (#406).
+  String? marksSent;
+
+  /// The focus the page was last asked for.
+  ({String id, int key})? focusSent;
 
   ArtifactFrameController get frame => widget.controller;
 
@@ -322,6 +347,29 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
       unawaited(frame.setScheme(dark: widget.dark, theme: widget.theme));
     }
     _ask();
+    unawaited(_mark());
+  }
+
+  /// Gives the page the comments it marks and the one the reader chose, where either
+  /// changed since the last time (#406). The marks go first and are awaited: Porthole
+  /// refuses a `focus` for a mark it was not shown.
+  Future<void> _mark() async {
+    // Only a frame that is running: the marks of a run that has ended are gone, and a
+    // run that has not started would never hear them.
+    if (web == null || frame.runs == 0) return;
+    final marks = [for (final mark in widget.marks) mark.toJson()];
+    final shown = jsonEncode(marks);
+    if (shown != (marksSent ?? '[]')) {
+      marksSent = shown;
+      await frame._run(ArtifactHostCalls.annotations('show', marks));
+      if (!mounted) return;
+    }
+    final focus = widget.focusedMark;
+    if (focus == null || focus == focusSent) return;
+    // Only a mark the page has: Porthole throws for any other id.
+    if (!widget.marks.any((mark) => mark.id == focus.id)) return;
+    focusSent = focus;
+    await frame._run(ArtifactHostCalls.annotations('focus', focus.id));
   }
 
   /// Asks the page for [ArtifactFrameView.annotating] where it changed since the last ask.
@@ -341,6 +389,11 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
   }
 
   void _onAnnotation(Map<String, Object?> detail) {
+    // What the page says about the marks it was shown (#406) is read on its own, so
+    // the selection (#403) and the marks never have to know about each other.
+    if (ArtifactMarkReport.parse(detail) case final marks?) {
+      widget.onMarkReport?.call(marks);
+    }
     final report = ArtifactAnnotationReport.parse(detail);
     if (report == null) return;
     // Porthole ends a pick with its report: the next ask starts it again (Web `pickEnded`).
@@ -566,6 +619,9 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
         _onAnnotation(detail);
       case ArtifactBridgeMessageType.initialized:
         frame._runStarted();
+        // A new run of the frame draws no mark of the last one (#406).
+        marksSent = null;
+        unawaited(_mark());
       default:
         break;
     }
