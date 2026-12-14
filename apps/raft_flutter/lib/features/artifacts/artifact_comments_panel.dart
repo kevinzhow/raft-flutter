@@ -80,6 +80,11 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   /// ([_landingAbove]) or further up ([_landingBelow]): it is between them.
   double? _landingAbove, _landingBelow;
 
+  /// Which landing a frame's step belongs to: a newer landing, or the reader
+  /// choosing a card, ends the one before it, whose steps still queued for the
+  /// frame would read the list where the newer one has just moved it.
+  int _landingGeneration = 0;
+
   ArtifactComment? _reply, _edit;
   ArtifactReviewDraft? _editDraft;
 
@@ -180,7 +185,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
       _landingBelow = null;
       _resolvedOpen = thread.resolved;
       _showInSearch(thread);
-      _landOn(_landingTries);
+      _landOn(_landingTries, ++_landingGeneration);
       break;
     }
   }
@@ -210,13 +215,13 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   /// look again on the next frame. Web has every card in the DOM and only
   /// scrolls (`packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:181`,
   /// `scrollIntoView({block: "nearest"})`).
-  void _landOn(int tries) {
+  void _landOn(int tries, int generation) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || generation != _landingGeneration) return;
       if (_landing.currentContext case final target?) {
         unawaited(Scrollable.ensureVisible(target));
       } else if (tries > 0 && _stepTowardLanding()) {
-        _landOn(tries - 1);
+        _landOn(tries - 1, generation);
       }
     });
   }
@@ -607,6 +612,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     // The page is asked again for the thread already chosen too: the reader may
     // have scrolled the page away from it since (#406).
     widget.onShowInPage?.call(id);
+    _landingGeneration++;
     if (_activeThread == id) return;
     setState(() => _activeThread = id);
     WidgetsBinding.instance.addPostFrameCallback((_) {

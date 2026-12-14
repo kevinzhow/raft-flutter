@@ -465,6 +465,38 @@ void main() {
       ]);
     });
 
+    testWidgets('replying in the chosen card leaves the page where the reader '
+        'has it', (tester) async {
+      await open(tester);
+      await load(tester);
+      await tester.tap(openComments.hitTestable());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('posted')).hitTestable());
+      await tester.pumpAndSettle();
+      expect(focused(), hasLength(1));
+
+      // Focus moving into the card (its Reply, then its reply box) is not the
+      // card chosen again (review R2 of #956).
+      await tester.tap(
+        find
+            .descendant(of: threadCard('posted'), matching: find.text('Reply'))
+            .hitTestable(),
+      );
+      await tester.pumpAndSettle();
+      final box = find.descendant(
+        of: threadCard('posted'),
+        matching: find.byType(TextField),
+      );
+      expect(box, findsOneWidget);
+      expect(focused(), hasLength(1));
+
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(box.hitTestable());
+      await tester.pumpAndSettle();
+      expect(focused(), hasLength(1));
+    });
+
     testWidgets('the same mark tapped again in the page takes the list back '
         'to its comment', (tester) async {
       await open(tester);
@@ -644,6 +676,36 @@ void main() {
         ),
       );
       await load(tester);
+      expectInList(tester, 'c10');
+    });
+
+    testWidgets('a mark tapped while the list is still on its way to another '
+        'lands on the one tapped last', (tester) async {
+      rows = [
+        for (var n = 0; n < 40; n++)
+          _comment('c$n', anchor: _annotation('Passage $n'), text: 'Note $n'),
+        for (var n = 0; n < 6; n++)
+          for (var r = 0; r < 6; r++)
+            _comment(
+              'c$n-r$r',
+              anchor: _annotation('Passage $n'),
+              replyTo: 'c$n',
+              text: 'Reply $r ${words(40)}',
+            ),
+      ];
+      await open(tester, size: const Size(1280, 900));
+      await load(tester);
+      Map<String, Object?> mark(String id) => {
+        'type': 'activated',
+        'id': id,
+        'rect': {'x': 220, 'y': 78, 'width': 32, 'height': 18},
+      };
+      // The second tap comes while the first landing's next step is still
+      // queued for the frame (review R2 of #956).
+      send('annotation', mark('c39'));
+      await tester.pump();
+      send('annotation', mark('c10'));
+      await tester.pumpAndSettle();
       expectInList(tester, 'c10');
     });
   });
