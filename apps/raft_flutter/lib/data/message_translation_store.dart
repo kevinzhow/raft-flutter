@@ -693,6 +693,10 @@ class MessageTranslationStore extends ChangeNotifier {
   bool _translatable(RaftMessage message) {
     if (message.string('messageType') == 'system') return false;
     if (message.json['pendingSend'] == true) return false;
+    // A deleted message, or one hidden for this reader, has no words of the
+    // sender's left: its one line is this client's own, in the reader's
+    // language already (Web translationEligible `!retracted`).
+    if (message.deletedPlaceholder) return false;
     final metadata = message.json['actionMetadata'];
     return metadata is! Map ||
         !const {'action-card', 'forwarded-bundle'}.contains(metadata['kind']);
