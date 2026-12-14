@@ -682,9 +682,13 @@ void main() {
         isFalse,
         reason: 'a report may not take the keyboard',
       );
-      await tester.tap(send_, warnIfMissed: false);
+      // The card's ×, enabled: only the arming keeps the press from closing it.
+      await tester.tap(
+        find.byKey(const ValueKey('artifact-review-comment-cancel')),
+        warnIfMissed: false,
+      );
       await tester.pump();
-      expect(client.requests, isNot(contains('POST $_comments')));
+      expect(box, findsOneWidget, reason: 'the press went to nothing');
       await tester.pump(_arming);
       await tester.pumpAndSettle();
       expect(
@@ -692,6 +696,32 @@ void main() {
         isTrue,
         reason: 'armed no longer: the box takes the focus (Web autoFocusKey)',
       );
+    });
+
+    testWidgets('while the card is armed, a press on the page away from it '
+        'reaches the page (R2 review, B1)', (tester) async {
+      await open(tester, platform: TargetPlatform.macOS, size: desktop);
+      await load(tester);
+      await tester.tap(find.byKey(const ValueKey('artifact-review-toggle')));
+      await tester.pump();
+      await armingReport(tester, _pickedBlock);
+      expect(box, findsOneWidget);
+      final card = tester.getRect(box);
+      final page = tester.getRect(
+        find.byKey(const ValueKey('fake-artifact-webview')),
+      );
+      final away = Offset(page.right - 40, page.bottom - 40);
+      expect(card.contains(away), isFalse);
+      FakeArtifactWebView.touches.clear();
+      final press = await tester.startGesture(away);
+      await press.up();
+      await tester.pump();
+      expect(FakeArtifactWebView.touches, [
+        'down',
+        'up',
+      ], reason: 'only the card is held for its first 500 ms, not the frame');
+      await tester.pump(_arming);
+      await tester.pumpAndSettle();
     });
   });
 
