@@ -12,6 +12,7 @@ import '../data/recent_conversations.dart';
 import '../data/search_memory.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
+import '../platform/desktop_title_bar.dart' show DesktopTitleBarScope;
 import 'artifacts/artifact_models.dart';
 import 'artifacts/artifact_content_slot.dart' show artifactSlotQuery;
 import 'list_detail_slot.dart' show showListDetail;
@@ -316,8 +317,15 @@ class QuickSwitcherHost {
       ),
     );
     route = created;
+    // A one-off lookup outside build, so no rebuild dependency.
+    final holdWindow = context
+        .getInheritedWidgetOfExactType<DesktopTitleBarScope>()
+        ?.onHeaderTextEntry;
+    holdWindow?.call(true);
     unawaited(
       navigator.push(created).whenComplete(() {
+        // Every way out completes the push (pop, removeRoute, a pick).
+        holdWindow?.call(false);
         if (identical(route, created)) {
           route = null;
           restoreTriggerFocus();

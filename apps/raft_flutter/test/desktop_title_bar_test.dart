@@ -244,6 +244,47 @@ void main() {
     }
   }, variant: macOS);
 
+  for (final close in ['Escape', 'barrier']) {
+    testWidgets(
+      'macOS: the open search holds the window still until it closes ($close)',
+      (tester) async {
+        final runner = _Runner(tester);
+        await _mountMacWorkspace(tester, integrated: true, runner: runner);
+        try {
+          List<Object?> holds() => [
+            for (final call in runner.named('setHeaderTextEntry'))
+              call.arguments,
+          ];
+          expect(holds(), isEmpty);
+          await tester.tap(find.byKey(search), kind: PointerDeviceKind.mouse);
+          await tester.pumpAndSettle();
+          expect(holds(), [
+            {'active': true},
+          ]);
+          if (close == 'Escape') {
+            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          } else {
+            final screen = tester.getRect(find.byType(RaftWorkspaceTopBar));
+            await tester.tapAt(
+              Offset(screen.left + 8, screen.bottom + 400),
+              kind: PointerDeviceKind.mouse,
+            );
+          }
+          await tester.pumpAndSettle();
+          expect(find.byKey(const Key('search-overlay-card')), findsNothing);
+          expect(holds(), [
+            {'active': true},
+            {'active': false},
+          ]);
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(kDoubleTapMinTime);
+        }
+      },
+      variant: macOS,
+    );
+  }
+
   for (final typed in ['', 'quarterly plan']) {
     testWidgets(
       'macOS: dragging in the open search field never moves the window '
@@ -260,6 +301,10 @@ void main() {
           );
           final editor = tester.widget<EditableText>(field);
           expect(editor.focusNode.hasPrimaryFocus, isTrue);
+          // The runner holds the window still while the field is open (#402).
+          expect(runner.named('setHeaderTextEntry').map((c) => c.arguments), [
+            {'active': true},
+          ]);
           if (typed.isNotEmpty) {
             tester.testTextInput.updateEditingValue(
               TextEditingValue(

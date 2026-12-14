@@ -389,6 +389,15 @@ class DesktopTitleBarController {
 
   Future<void> doubleClick() => _fire('doubleClick');
 
+  /// macOS moves the window from the title strip by itself, even for a press
+  /// that went only to Flutter. While a text field is open over the strip
+  /// (the quick switcher), the window is held still so a drag selects text
+  /// (#402); `false` gives the system its window moves back.
+  Future<void> setHeaderTextEntry(bool active) =>
+      mode == DesktopTitleBarMode.strip
+      ? _fire('setHeaderTextEntry', {'active': active})
+      : Future.value();
+
   Future<void> captionAction(String action) => _fire(action);
   Map<String, Object>? _captionRects;
   Future<void> setCaptionButtonRects(Map<String, Object> rects) async {
@@ -571,6 +580,8 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
           onDoubleTap: draggable
               ? () => unawaited(controller.doubleClick())
               : null,
+          onHeaderTextEntry: (active) =>
+              unawaited(controller.setHeaderTextEntry(active)),
           child: RaftWindowChromeScope(
             // ds-allow: native window-control bounds, independent of theme spacing.
             overlayInsets: EdgeInsets.only(
@@ -692,12 +703,16 @@ class DesktopTitleBarScope extends InheritedWidget {
     this.trailingInset = 0,
     this.onDragStart,
     this.onDoubleTap,
+    this.onHeaderTextEntry,
     required super.child,
   });
 
   final double leadingInset, trailingInset;
   final VoidCallback? onDragStart;
   final VoidCallback? onDoubleTap;
+
+  /// [DesktopTitleBarController.setHeaderTextEntry] for this window.
+  final ValueChanged<bool>? onHeaderTextEntry;
 
   static DesktopTitleBarScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<DesktopTitleBarScope>();

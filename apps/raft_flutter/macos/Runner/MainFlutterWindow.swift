@@ -525,6 +525,8 @@ final class RaftTitleBar: NSObject {
   private var integratedHeight: CGFloat?
   private var previousToolbar: NSToolbar?
   private var previousToolbarStyle: Int?
+  /// `isMovable` from before a header text entry held the window still.
+  private var movableBeforeTextEntry: Bool?
   private var previousButtonFrames: [NSWindow.ButtonType: NSRect] = [:]
   private var positioningButtons = false
   private struct PointerGesture {
@@ -802,6 +804,25 @@ final class RaftTitleBar: NSObject {
       let args = call.arguments as? [String: Any]
       let stamp = (args?["downTimestampMicros"] as? NSNumber)?.int64Value
       startDragging(downTimestampMicros: stamp)
+      result(nil)
+    case "setHeaderTextEntry":
+      // The system moves the window from the title strip by itself, even for
+      // a press that went only to Flutter: a drag in the quick switcher's
+      // field moved the window instead of selecting text (#402). Held only
+      // while that field is open, so window management keeps working.
+      guard let window, let args = call.arguments as? [String: Any],
+        let active = args["active"] as? Bool
+      else {
+        result(FlutterError(code: "invalid", message: "active is required.", details: nil))
+        return
+      }
+      if active, movableBeforeTextEntry == nil {
+        movableBeforeTextEntry = window.isMovable
+        window.isMovable = false
+      } else if !active, let movable = movableBeforeTextEntry {
+        movableBeforeTextEntry = nil
+        window.isMovable = movable
+      }
       result(nil)
     case "doubleClick":
       // The user's System Settings choice for a title bar double-click.

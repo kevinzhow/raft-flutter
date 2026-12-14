@@ -492,6 +492,30 @@ NotificationCenter.default.post(name: NSWindow.didExitFullScreenNotification, ob
 check(window.toolbar?.isVisible == true,
   "exiting fullscreen must restore the windowed toolbar for native controls")
 
+// #402: the system moved the window from the title strip on a drag in the
+// quick switcher's field. The window is held still only while that field is
+// open, so window management (Move & Resize, tiling) keeps working otherwise.
+check(window.isMovable, "the window must stay movable while no header text entry is open")
+_ = messenger.invoke("setHeaderTextEntry", ["active": true])
+check(!window.isMovable, "an open header text entry must hold the window still")
+_ = messenger.invoke("setHeaderTextEntry", ["active": true])
+_ = messenger.invoke("setHeaderTextEntry", ["active": false])
+check(window.isMovable, "a repeated open must not save the held value as the one to restore")
+_ = messenger.invoke("setHeaderTextEntry", ["active": false])
+check(window.isMovable, "a repeated close must leave the window movable")
+window.isMovable = false
+_ = messenger.invoke("setHeaderTextEntry", ["active": true])
+_ = messenger.invoke("setHeaderTextEntry", ["active": false])
+check(!window.isMovable, "closing the entry must restore a window that was not movable before it")
+window.isMovable = true
+_ = messenger.invoke("setHeaderTextEntry", ["active": true])
+_ = messenger.invoke("setIntegrated", ["enabled": true, "height": 48])
+check(!window.isMovable, "re-sending the header frame must keep an open entry's hold")
+_ = messenger.invoke("setHeaderTextEntry", ["active": false])
+check(window.isMovable, "closing the entry after a header update must make the window movable again")
+let malformed = messenger.invoke("setHeaderTextEntry", [:])
+check(malformed is FlutterError && window.isMovable, "a call without `active` must be refused and change nothing")
+
 let restored = messenger.invoke("setIntegrated", ["enabled": false, "height": 48]) as? [String: Any]
 check(restored?["integrated"] as? Bool == false, "leaving the workspace must restore the original titlebar")
 check(restored?["leadingInset"] as? Double == 0, "the standalone strip must not reserve a second gutter")
@@ -504,6 +528,6 @@ otherWindow.orderOut(nil)
 otherWindow.close()
 window.close()
 for failure in failures { print("FAIL: \(failure)") }
-print("Native integrated titlebar: 12 cases, \(failures.count) failed assertions")
+print("Native integrated titlebar: 13 cases, \(failures.count) failed assertions")
 withExtendedLifetime(titlebar) {}
 exit(failures.isEmpty ? 0 : 1)
