@@ -54,6 +54,10 @@ class _Fixture {
     : current = {
         'publiclyVisible': visible,
         'publicGuestJoinEnabled': false,
+        // Server 1.63 keeps this field only for mobile apps 1.30.0-1.34.0,
+        // which fail to parse the page without it; it is a constant and no
+        // route accepts a new value. The fixture sends `true` so a reader
+        // of it would show an "on" switch.
         'publicSearchEnabled': searchEnabled,
         'slug': 'fixture',
         'exposedChannels': [
@@ -68,13 +72,12 @@ class _Fixture {
         ],
       },
       'GET /servers/s1/public-visibility': (_) => current,
-      'PATCH /servers/s1/public-visibility': (data) => current = {
-        ...current,
-        'publiclyVisible': (data as Map)['publiclyVisible'],
-      },
-      'PATCH /servers/s1/public-search': (data) {
-        if (failSearch) throw RaftApiException('Boom', status: 500);
-        return {'publicSearchEnabled': (data as Map)['publicSearchEnabled']};
+      'PATCH /servers/s1/public-visibility': (data) {
+        if (failVisibility) throw RaftApiException('Boom', status: 500);
+        return current = {
+          ...current,
+          'publiclyVisible': (data as Map)['publiclyVisible'],
+        };
       },
       'GET /servers': (_) => [
         {
@@ -99,7 +102,7 @@ class _Fixture {
       ..servers = [server];
   }
   Map<String, dynamic> current;
-  bool failSearch = false;
+  bool failVisibility = false;
   late final _Client client;
   late final WorkspaceController w;
 }
@@ -127,51 +130,39 @@ Future<void> _pump(WidgetTester t, WorkspaceController w) async {
 bool _on(WidgetTester t, String key) =>
     t.widget<RaftSwitch>(find.byKey(ValueKey(key))).value;
 
-bool _enabled(WidgetTester t, String key) =>
-    t.widget<RaftSwitch>(find.byKey(ValueKey(key))).enabled;
-
 void main() {
-  testWidgets(
-    'Allow search engines sits under the public switch and needs a public server',
-    (t) async {
-      final f = _Fixture(searchEnabled: true);
-      await _pump(t, f.w);
-      expect(
-        find.byKey(const ValueKey('public-search-setting')),
-        findsOneWidget,
-      );
-      expect(find.text('Allow search engines'), findsOneWidget);
-      // The stored choice never reads as on, or editable, while private.
-      expect(_on(t, 'public-search-switch'), isFalse);
-      expect(_enabled(t, 'public-search-switch'), isFalse);
-    },
-  );
-
-  testWidgets('the switch PATCHes public-search and shows the answer', (
+  // Server 1.63 removed PATCH /servers/:id/public-search (every call fails)
+  // and Web 1.63 removed the switch with it. The page offers the public
+  // switch, its URL and the channel list, and nothing that asks for search
+  // indexing, whatever the readback still says about it.
+  testWidgets('the Allow search engines switch is gone, on a public server', (
     t,
   ) async {
-    final f = _Fixture(visible: true);
+    final f = _Fixture(visible: true, searchEnabled: true);
     await _pump(t, f.w);
-    expect(_on(t, 'public-search-switch'), isFalse);
-    expect(_enabled(t, 'public-search-switch'), isTrue);
-    await t.tap(find.byKey(const ValueKey('public-search-switch')));
-    await t.pumpAndSettle();
-    expect(f.client.sent('PATCH /servers/s1/public-search'), [
-      {'publicSearchEnabled': true},
-    ]);
-    expect(_on(t, 'public-search-switch'), isTrue);
-    // The other settings are untouched by it.
-    expect(f.client.sent('PATCH /servers/s1/public-visibility'), isEmpty);
-    expect(f.client.sent('PATCH /servers/s1/public-guest-join'), isEmpty);
+    expect(find.byKey(const ValueKey('public-visibility-switch')), findsOneWidget);
+    expect(find.byKey(const ValueKey('public-search-setting')), findsNothing);
+    expect(find.byKey(const ValueKey('public-search-switch')), findsNothing);
+    expect(find.text('Allow search engines'), findsNothing);
+    expect(f.client.sent('PATCH /servers/s1/public-search'), isEmpty);
+  });
+
+  testWidgets('and gone on a private server too', (t) async {
+    final f = _Fixture(searchEnabled: true);
+    await _pump(t, f.w);
+    expect(find.byKey(const ValueKey('public-search-setting')), findsNothing);
+    expect(find.text('Allow search engines'), findsNothing);
+    expect(f.client.sent('PATCH /servers/s1/public-search'), isEmpty);
   });
 
   testWidgets('a failed update keeps the old value and says why', (t) async {
-    final f = _Fixture(visible: true, searchEnabled: true)..failSearch = true;
+    final f = _Fixture(visible: true)..failVisibility = true;
     await _pump(t, f.w);
-    await t.tap(find.byKey(const ValueKey('public-search-switch')));
+    expect(_on(t, 'public-visibility-switch'), isTrue);
+    await t.tap(find.byKey(const ValueKey('public-visibility-switch')));
     await t.pumpAndSettle();
-    expect(_on(t, 'public-search-switch'), isTrue);
-    expect(find.text('Failed to update search engine access'), findsOneWidget);
+    expect(_on(t, 'public-visibility-switch'), isTrue);
+    expect(find.text('Failed to update public access'), findsOneWidget);
   });
 
   testWidgets(
