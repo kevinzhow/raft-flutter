@@ -60621,6 +60621,36 @@
         "owner": "W45-15-15",
         "reason": "Web v1.45 Agent Context View UI/host declaration composed from canonical raft_ui primitives."
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:ArtifactSelectionArming": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Timing guard only (Web useArmed): it draws nothing of its own and gives each layer the word on whether what a page's report put on screen still takes no press."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:ArtifactSelectionArming.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Timing guard only (Web useArmed): it draws nothing of its own and gives each layer the word on whether what a page's report put on screen still takes no press."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:_ArtifactSelectionArmingState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Timing guard only (Web useArmed): it draws nothing of its own and gives each layer the word on whether what a page's report put on screen still takes no press."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:_ArtifactSelectionArmingState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Timing guard only (Web useArmed): it draws nothing of its own and gives each layer the word on whether what a page's report put on screen still takes no press."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:_ArtifactSelectionArmingState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "Timing guard only (Web useArmed): it draws nothing of its own and gives each layer the word on whether what a page's report put on screen still takes no press."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:ArtifactSelectionPointerLayer": {
         "role": "entry_composition",
         "familyRefs": [
@@ -60652,6 +60682,21 @@
         ],
         "owner": "Artifact discussion",
         "reason": "Places the phone quote strip, the touch selection toolbar or the selection composer bar (Web ArtifactPhoneTalkBar quote strip, ArtifactTouchSelectionToolbar)."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:ArtifactSelectionTouchLayer._guard": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Artifact discussion",
+        "reason": "The AbsorbPointer around what the page's report put on screen while it is armed; it draws nothing else."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#method:ArtifactSelectionTouchLayer._layer": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button",
+          "popover"
+        ],
+        "owner": "Artifact discussion",
+        "reason": "Places the phone quote strip, the touch selection toolbar or the selection composer bar, armed or not (Web ArtifactPhoneTalkBar quote strip, ArtifactTouchSelectionToolbar)."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_selection_comment_parts.dart#class:_Card": {
         "role": "entry_composition",

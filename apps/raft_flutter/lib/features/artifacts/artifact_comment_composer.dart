@@ -50,6 +50,15 @@ class ArtifactCommentInsert {
   bool _applied = false;
 }
 
+/// Drops the words a box keeps on this device (Web `ArtifactCommentBox`'s `discardRef`): a new
+/// comment's card hands one in and its × calls it before closing, the one path there is to
+/// dropping them. Closed any other way, they are kept and come back when the box opens again.
+class ArtifactCommentDiscard {
+  VoidCallback? _drop;
+
+  void call() => _drop?.call();
+}
+
 typedef ArtifactReviewComposerState = ({bool engaged, bool editingDraft});
 
 class ArtifactCommentComposer extends StatefulWidget {
@@ -67,11 +76,13 @@ class ArtifactCommentComposer extends StatefulWidget {
     this.onCancel,
     this.onDone,
     this.autofocus = false,
+    this.autofocusKey,
     this.standing = false,
     this.insert,
     this.onReviewComposerChanged,
     this.pagePlace,
     this.onOwnText,
+    this.discard,
   });
 
   final ArtifactCommentStore store;
@@ -89,6 +100,10 @@ class ArtifactCommentComposer extends StatefulWidget {
   /// Sent: the comment posted or edited, null for a draft.
   final ValueChanged<ArtifactComment?>? onDone;
   final bool autofocus, standing;
+
+  /// Focus the box whenever this changes, null for not yet (Web `autoFocusKey`): a box a page's
+  /// report opened waits out its arming before it takes the focus (Porthole THREAT_MODEL §6).
+  final Object? autofocusKey;
   final ArtifactCommentInsert? insert;
   final void Function(Object, ArtifactReviewComposerState?)?
   onReviewComposerChanged;
@@ -98,6 +113,9 @@ class ArtifactCommentComposer extends StatefulWidget {
 
   /// Whether the box holds the person's own words or images (Web `onOwnText`).
   final ValueChanged<bool>? onOwnText;
+
+  /// Set to what drops the words this box keeps on this device (Web `discardRef`).
+  final ArtifactCommentDiscard? discard;
 
   @override
   State<ArtifactCommentComposer> createState() =>
@@ -117,6 +135,10 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
   int _option = 0;
   Timer? _debounce;
   bool _busy = false, _uploading = false, _preparing = false;
+
+  /// It opened with words kept on this device that the person hasn't touched yet (Web
+  /// `keptUntouched`): the box focused, they are the person's own again.
+  bool _keptUntouched = false;
   final _problem = CauseNotice();
 
   late final String _key =
@@ -154,20 +176,33 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
       }
       _text.text = body.map((part) => part.display).join();
     }
+    // Kept words it opened with, until the person is back at them: they are theirs then, and a
+    // report from the page may not take the box away (Web `keptUntouched`).
+    _keptUntouched =
+        kept != null && (_text.text.trim().isNotEmpty || _images.isNotEmpty);
     _before = _text.text;
     _text.addListener(_changed);
     _focus.addListener(_changed);
+    widget.discard?._drop = _dropKept;
     _reportReviewComposer(false);
     if (!widget.editing) unawaited(_readRecipients());
     _applyInsert();
-    if (widget.autofocus) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !widget.store.current) return;
-        _text.selection = TextSelection.collapsed(offset: _text.text.length);
-        _focus.requestFocus();
-      });
-    }
+    if (widget.autofocus || widget.autofocusKey != null) _focusSoon();
   }
+
+  /// The focus into the box after this frame (Web `focusField` on `autoFocusKey`), the caret at
+  /// the end of what is in it.
+  void _focusSoon() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.store.current) return;
+      _text.selection = TextSelection.collapsed(offset: _text.text.length);
+      _focus.requestFocus();
+    });
+  }
+
+  /// The words and images kept on this device go (Web `discardLocal`), the box keeping what is
+  /// drawn in it: it is closing.
+  void _dropKept() => unawaited(DevicePreferences.current?.remove(_key));
 
   @override
   void didUpdateWidget(covariant ArtifactCommentComposer oldWidget) {
@@ -176,6 +211,17 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
       _trackReportFocus(widget.insert != null);
     }
     if (oldWidget.insert != widget.insert) _applyInsert();
+    if (oldWidget.discard != widget.discard) {
+      if (oldWidget.discard?._drop == _dropKept) {
+        oldWidget.discard!._drop = null;
+      }
+      widget.discard?._drop = _dropKept;
+    }
+    // Armed no longer (ArtifactSelectionArming): the box takes the focus now.
+    if (widget.autofocusKey != null &&
+        widget.autofocusKey != oldWidget.autofocusKey) {
+      _focusSoon();
+    }
     final previous = oldWidget.onReviewComposerChanged;
     if (previous != widget.onReviewComposerChanged) {
       if (previous != null) {
@@ -266,8 +312,18 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
     );
   }
 
+  /// Whether the box holds the person's own words or images, as they change (Web `tellOwnText`).
+  void _tellOwnText() => widget.onOwnText?.call(
+    _text.text.trim().isNotEmpty || _images.isNotEmpty,
+  );
+
   void _changed() {
     final next = _text.text;
+    // Back at the words it opened with: they are the person's own from here on.
+    if (_keptUntouched && _focus.hasFocus) {
+      _keptUntouched = false;
+      _tellOwnText();
+    }
     if (next != _before) {
       var prefix = 0;
       while (prefix < next.length &&
@@ -295,9 +351,10 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
         }
       }
       _before = next;
+      _keptUntouched = false;
       _save();
       _problem.clear();
-      widget.onOwnText?.call(next.trim().isNotEmpty || _images.isNotEmpty);
+      _tellOwnText();
     }
     final query = _focus.hasFocus ? _query : null;
     if (_lookup != query?.group(1)) {
@@ -528,7 +585,10 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
         final id = await widget.store.api.upload(bytes, type!);
         if (!mounted || !widget.store.current) return;
         setState(() => _images.add((id: id, name: file.name)));
+        _keptUntouched = false;
         _save();
+        // An image is the person's own content too (Web: the box's image listeners tell it).
+        _tellOwnText();
       }
     } catch (_) {
       if (mounted) {
@@ -579,6 +639,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
 
   @override
   void dispose() {
+    if (widget.discard?._drop == _dropKept) widget.discard!._drop = null;
     if (widget.insert != null) _trackReportFocus(false);
     _reportReviewComposer(false, disposing: true);
     _debounce?.cancel();
@@ -696,7 +757,9 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
                             _images.remove(image);
                             _problem.clear();
                           });
+                          _keptUntouched = false;
                           _save();
+                          _tellOwnText();
                         },
                 ),
               ],

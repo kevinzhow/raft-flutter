@@ -145,6 +145,13 @@ class ArtifactFrameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Another run of the frame began (Porthole `initialized`: a reload, a restart). The surface
+  /// hears it: nothing the last run reported is the new page's.
+  void _runStarted() {
+    _runs++;
+    notifyListeners();
+  }
+
   void _set(
     ArtifactFrameStatus next, {
     ArtifactFrameFallback? fallback,
@@ -558,7 +565,7 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
       case ArtifactBridgeMessageType.annotation:
         _onAnnotation(detail);
       case ArtifactBridgeMessageType.initialized:
-        frame._runs++;
+        frame._runStarted();
       default:
         break;
     }
