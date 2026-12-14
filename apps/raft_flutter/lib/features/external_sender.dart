@@ -41,8 +41,11 @@ bool _replacesFallback(Map<dynamic, dynamic> author) =>
   );
 }
 
-/// The name a message row shows for its sender.
+/// The name a message row shows for its sender, empty when it has none: the
+/// placeholder for a message this reader hid carries no sender at all, and
+/// `RaftMessage.author`'s "System" fallback would name one that never sent it.
 String messageSenderName(BuildContext context, RaftMessage message) {
+  if (message.hiddenForMe) return '';
   final author = message.json['externalAuthor'];
   if (message.string('senderType') != 'external_projection' || author is! Map) {
     return message.author;

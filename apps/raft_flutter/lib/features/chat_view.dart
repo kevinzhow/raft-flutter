@@ -2565,10 +2565,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     final key = _messages.messageKey(m);
     m = withoutDeletedParts(m);
     final pending = WorkspaceMessages.isPendingSend(m) || m.deletedPlaceholder;
-    // A row this reader hid carries no sender at all, so it is drawn without
-    // an avatar and without a name, like a continuation (Web MessageItem
-    // HIDDEN_ROW_GROUP_DEFAULTS: showAvatar and showName false).
-    final hidden = m.hiddenForMe;
     if (m.string('messageType') == 'system') {
       return systemTile(context, m, rows, referenceDirectory, clock, key);
     }
@@ -2595,10 +2591,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       rowContext: widget.thread
           ? RaftMessageRowContext.thread
           : RaftMessageRowContext.main,
-      continuation: continuation || hidden,
+      continuation: continuation,
       followedBy: followedBy,
       followsSystem: followsSystem,
-      author: hidden ? '' : messageSenderName(context, m),
+      author: messageSenderName(context, m),
       avatar: senderAvatar(m),
       selectionLeading: selectionLeading,
       checked: selectionLeading?.value == true,
@@ -2621,10 +2617,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       modelLabel: currentAgentModel(m),
       subtitle: senderSubtitle(m),
       delegatedLabel: delegatedByLabel(context, m, continuation: continuation),
-      onAuthor: hidden ? null : senderMention(m),
-      onAuthorMenu: hidden
-          ? null
-          : senderMenuOf(context, referenceDirectory, m),
+      onAuthor: senderMention(m),
+      onAuthorMenu: senderMenuOf(context, referenceDirectory, m),
       savedIndicator: savedIndicatorOf(w, m, saveMessage),
       hoverToolbar: m.deletedPlaceholder
           ? null

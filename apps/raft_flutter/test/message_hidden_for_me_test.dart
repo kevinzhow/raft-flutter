@@ -93,11 +93,19 @@ void main() {
         find.ancestor(of: notice, matching: find.byType(RaftMessageTile)),
       );
       // Web: showAvatar false, showName false, not actionable.
-      expect(tile.continuation, isTrue);
       expect(tile.author, isEmpty);
-      expect(tile.onAuthor, isNull);
+      expect(tile.headerless, isTrue);
       expect(tile.hoverToolbar, isNull);
       expect(tile.reactions, isEmpty);
+      // The message above it keeps its own header.
+      final above = t.widget<RaftMessageTile>(
+        find.ancestor(
+          of: find.text('Body m1'),
+          matching: find.byType(RaftMessageTile),
+        ),
+      );
+      expect(above.headerless, isFalse);
+      expect(find.text('Carol'), findsOneWidget);
     },
   );
 

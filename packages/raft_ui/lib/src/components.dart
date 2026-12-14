@@ -1889,6 +1889,12 @@ class RaftMessageTile extends StatelessWidget {
   final RaftMessageFollowedBy? followedBy;
   final bool followsSystem;
 
+  /// The row carries no header: a [continuation] of the run above it, or a row
+  /// with no sender to name at all, which is a message hidden for its reader
+  /// (Web MessageItem sets `showAvatar` and `showName` false for both, and
+  /// gives each its clock in the avatar's column instead).
+  bool get headerless => continuation || author.isEmpty;
+
   /// A continuation row's "(sent by Friday)" ends its body (Web
   /// `message-delegated-continuation`).
   Widget withContinuationLabel(BuildContext context, Widget content) {
@@ -2032,7 +2038,7 @@ class RaftMessageTile extends StatelessWidget {
       onTouchTap: onTouchTap,
       onTouchDoubleTap: onTouchDoubleTap,
       rowContext: rowContext,
-      continuation: continuation,
+      continuation: headerless,
       followedBy: followedBy,
       followsSystem: followsSystem,
       bodyEndsInCode: followedBy != null && raftBodyEndsInCode(content),
