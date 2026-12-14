@@ -583,6 +583,34 @@ void main() {
       );
     });
 
+    testWidgets('Comment comes after the last line of a selection over '
+        'several lines, not at the corner of its box (nit 4)', (tester) async {
+      await open(tester, platform: TargetPlatform.macOS, size: desktop);
+      await load(tester);
+      // Three lines of words: the whole box runs to the widest line (x 8..600), the last line
+      // ends at x 200, 1136 down the page with 1000 of it scrolled past.
+      await report(tester, {
+        ..._selectedText,
+        'rect': {'x': 8, 'y': 100, 'width': 592, 'height': 54},
+        'lastLineDocumentRect': {'x': 8, 'y': 1136, 'width': 192, 'height': 18},
+        'scroll': {'x': 0, 'y': 1000},
+      });
+      final frame = tester.getRect(find.byType(CustomSingleChildLayout));
+      expect(commentNow, findsOneWidget);
+      // Within the button's own padding of the line's end: the box's end is 400 px further.
+      expect(
+        tester.getTopRight(commentNow).dx,
+        closeTo(frame.left + 200, 8),
+        reason:
+            'Web `selectionPlace`: the end of the last line, not of the box',
+      );
+      expect(
+        tester.getTopLeft(commentNow).dy,
+        closeTo(frame.top + 154 + RaftSpace.x1, 8),
+        reason: 'just under that line',
+      );
+    });
+
     testWidgets('Escape with the card open and the focus on the viewer closes '
         'the card, never the viewer (B1)', (tester) async {
       await open(tester, platform: TargetPlatform.macOS, size: desktop);

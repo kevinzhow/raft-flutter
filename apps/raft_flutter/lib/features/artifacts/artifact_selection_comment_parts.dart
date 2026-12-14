@@ -115,7 +115,7 @@ class ArtifactSelectionPointerLayer extends StatelessWidget {
         // neither it nor the page under it (Web's `inert` with its `guardPress`).
         absorbing: armed,
         child: CustomSingleChildLayout(
-          delegate: _BesideSelection(selection.report.rect, end: !writing),
+          delegate: _BesideSelection(selection.report, end: !writing),
           child: writing
               ? SizedBox(
                   key: const ValueKey('artifact-review-composer'),
@@ -144,9 +144,9 @@ class ArtifactSelectionPointerLayer extends StatelessWidget {
 /// Places the child under the selection's box (above it where there is no room), within the
 /// frame: at its end for the button, at its start for the card (Web: a popover, side bottom).
 class _BesideSelection extends SingleChildLayoutDelegate {
-  const _BesideSelection(this.rect, {required this.end});
+  const _BesideSelection(this.report, {required this.end});
 
-  final Rect rect;
+  final ArtifactSelectedReport report;
   final bool end;
   static const _gap = RaftSpace.x1, _margin = RaftSpace.x2;
 
@@ -161,6 +161,8 @@ class _BesideSelection extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size child) {
+    // The selection's last line, clipped to the frame this lays out in (Web `selectionPlace`).
+    final rect = artifactSelectionBox(report, size);
     final x = (end ? rect.right - child.width : rect.left)
         .clamp(_margin, math.max(_margin, size.width - child.width - _margin))
         .toDouble();
@@ -176,7 +178,7 @@ class _BesideSelection extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_BesideSelection old) =>
-      old.rect != rect || old.end != end;
+      !identical(old.report, report) || old.end != end;
 }
 
 class _CommentNow extends StatelessWidget {

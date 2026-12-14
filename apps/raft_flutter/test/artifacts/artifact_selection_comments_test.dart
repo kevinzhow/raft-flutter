@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/artifacts/artifact_selection_comments.dart';
@@ -140,6 +142,68 @@ void main() {
           reason: '$rect',
         );
       }
+    });
+
+    test('what follows a selection goes after its last line (nit 4)', () {
+      // Three lines of words: the whole box ends at the widest line, the last line ends well
+      // before it. Web `selectionPlace`: the Comment button comes after the last line.
+      final report = ArtifactAnnotationReport.parse({
+        ...selectedText,
+        'rect': {'x': 8, 'y': 100, 'width': 592, 'height': 54},
+        'lastLineDocumentRect': {'x': 8, 'y': 1136, 'width': 192, 'height': 18},
+        'scroll': {'x': 0, 'y': 1000},
+      }) as ArtifactSelectedReport;
+      expect(
+        artifactSelectionBox(report, const Size(600, 400)),
+        const Rect.fromLTWH(8, 136, 192, 18),
+      );
+    });
+
+    test('a line the page puts outside the frame is clipped to it (nit 4)', () {
+      // Porthole clamps `rect` to the frame; the line it sends is unclamped, so the clip is
+      // Raft's own (THREAT_MODEL §6): a page cannot draw Raft's UI away from its frame.
+      ArtifactSelectedReport lineOf(Map<String, Object?> line) =>
+          ArtifactAnnotationReport.parse({
+            ...selectedText,
+            'lastLineDocumentRect': line,
+            'scroll': {'x': 0, 'y': 0},
+          }) as ArtifactSelectedReport;
+      expect(
+        artifactSelectionBox(
+          lineOf({'x': -500, 'y': -500, 'width': 100, 'height': 20}),
+          const Size(600, 400),
+        ),
+        Rect.zero,
+        reason: 'above and left of the frame: nothing of it shows',
+      );
+      expect(
+        artifactSelectionBox(
+          lineOf({'x': 400, 'y': 380, 'width': 9000, 'height': 9000}),
+          const Size(600, 400),
+        ),
+        const Rect.fromLTRB(400, 380, 600, 400),
+        reason: 'past the frame on both sides: clipped to it, edge by edge',
+      );
+    });
+
+    test('an older shell sends no line, and its box is the place (nit 4)', () {
+      // The frame host and the app ship apart: a shell before Porthole 0.14.11 sends neither.
+      final older = {...selectedText}
+        ..remove('lastLineDocumentRect')
+        ..remove('scroll');
+      final report =
+          ArtifactAnnotationReport.parse(older) as ArtifactSelectedReport;
+      expect(report.lastLine, isNull);
+      expect(report.scroll, isNull);
+      expect(artifactSelectionBox(report, const Size(600, 400)), report.rect);
+      // A scroll that is not a pair of numbers is no scroll, and the line it came with is unused.
+      final hostile = ArtifactAnnotationReport.parse({
+        ...selectedText,
+        'lastLineDocumentRect': {'x': 8, 'y': 1136, 'width': 192, 'height': 18},
+        'scroll': {'x': 0, 'y': double.nan},
+      }) as ArtifactSelectedReport;
+      expect(hostile.scroll, isNull);
+      expect(artifactSelectionBox(hostile, const Size(600, 400)), hostile.rect);
     });
 
     test(
