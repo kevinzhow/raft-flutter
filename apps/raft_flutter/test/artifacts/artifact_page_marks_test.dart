@@ -220,6 +220,32 @@ void main() {
     expect(calls().where((call) => call.contains('"focus"')).length, 2);
   });
 
+  testWidgets('a new run of the frame is focused again on the comment the '
+      'reader chose: the reloaded page is at the top', (tester) async {
+    await mount(tester, marks: [mark('c1')]);
+    await ready(tester);
+    await tester.pumpWidget(
+      view(marks: [mark('c1')], focused: (id: 'c1', key: 1)),
+    );
+    await tester.pump();
+    expect(calls().where((call) => call.contains('"focus"')).length, 1);
+
+    // The page ran again (a retry, a reload for an expired view): it draws neither
+    // the marks nor the reader's place, so both go again. #403's `frameGone` drops
+    // the selection on the same report.
+    send('initialized', null);
+    await tester.pump();
+    await tester.pump();
+    expect(calls().where((call) => call.contains('"show"')).length, 2);
+    expect(
+      calls().where((call) => call.contains('"focus"')).length,
+      2,
+      reason:
+          'the chosen comment is still chosen, and the new page is at the top',
+    );
+    expect(calls().last, 'RaftArtifactHost.annotations("focus", "c1")');
+  });
+
   testWidgets('a mark clicked in the page, and where the page found them, '
       'come back; a selection still goes to the selection', (tester) async {
     await mount(tester, marks: [mark('c1')]);
