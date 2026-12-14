@@ -3,6 +3,7 @@
 // a touch screen's Comment toolbar and its reply bar over the keyboard), ArtifactPhoneTalkBar.tsx
 // (the phone's quote strip at the page's foot), ArtifactComposeCard.tsx (what the card says it is
 // on, then ×, then the box).
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -11,13 +12,78 @@ import 'package:raft_ui/raft_ui.dart';
 import 'artifact_selection_comments.dart';
 
 /// The comment box for an open selection; the viewer makes it (its store, drafts, file, page).
+/// [armed]: the box is there at the page's word and takes no focus yet (Web `autoFocusKey`).
 typedef ArtifactSelectionComposerBuilder = Widget Function(
   BuildContext context,
-  ArtifactPageSelection selection,
-);
+  ArtifactPageSelection selection, {
+  required bool armed,
+});
 
 /// Web `CARD`: one width for every card, never wider than the frame leaves it.
 const _cardWidth = 320.0;
+
+/// How long what a page's report put on screen takes no press and no focus (Web
+/// `PAGE_COMMENT_ARM_MS`, Porthole THREAT_MODEL §6).
+const artifactSelectionArmMs = 500;
+
+/// Armed for [artifactSelectionArmMs] from each new [armKey], from its first frame (Web
+/// `useArmed`). While armed, what the builder draws takes no press (each one wraps it in an
+/// [AbsorbPointer]), so a report that moved a button under the pointer never takes the person's
+/// click, and a box a report opened takes the focus only once it is over. A press the person
+/// makes on what has been still since before then opens and focuses at once: the key is the
+/// selection's, and pressing Comment on it keeps that key.
+///
+/// It sits above the choice between the Comment button and the box, so pressing Comment is not
+/// a new arming.
+class ArtifactSelectionArming extends StatefulWidget {
+  const ArtifactSelectionArming({
+    super.key,
+    required this.armKey,
+    required this.builder,
+  });
+
+  final int armKey;
+  final Widget Function(BuildContext context, bool armed) builder;
+
+  @override
+  State<ArtifactSelectionArming> createState() =>
+      _ArtifactSelectionArmingState();
+}
+
+class _ArtifactSelectionArmingState extends State<ArtifactSelectionArming> {
+  bool armed = true;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _arm();
+  }
+
+  @override
+  void didUpdateWidget(ArtifactSelectionArming old) {
+    super.didUpdateWidget(old);
+    if (old.armKey != widget.armKey) _arm();
+  }
+
+  void _arm() {
+    _timer?.cancel();
+    armed = true;
+    // A timer, not an event: the guard is a fixed time from when it appeared (Web `useArmed`).
+    _timer = Timer(const Duration(milliseconds: artifactSelectionArmMs), () {
+      if (mounted) setState(() => armed = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, armed);
+}
 
 /// With a pointer, in the frame's own coordinates (Porthole's boxes are its viewport's CSS px):
 /// a settled selection's Comment button at its end, and the comment card at its start once
@@ -28,35 +94,49 @@ class ArtifactSelectionPointerLayer extends StatelessWidget {
     required this.comments,
     required this.selection,
     required this.composer,
+    required this.onCancel,
   });
 
   final ArtifactSelectionComments comments;
   final ArtifactPageSelection selection;
   final ArtifactSelectionComposerBuilder composer;
 
+  /// The card's ×: what is written in the box goes with it (Web ArtifactComposeCard's `cancel`,
+  /// `discardLocal` then `onClose`), nothing kept for it on this device.
+  final VoidCallback onCancel;
+
   @override
   Widget build(BuildContext context) {
     final writing = selection.writing;
-    return CustomSingleChildLayout(
-      delegate: _BesideSelection(selection.report.rect, end: !writing),
-      child: writing
-          ? SizedBox(
-              key: const ValueKey('artifact-review-composer'),
-              width: _cardWidth,
-              child: _Card(
-                selection: selection,
-                onClose: comments.commentSent,
-                composer: composer,
-              ),
-            )
-          : RaftPopoverSurface(
-              key: const ValueKey('artifact-review-options'),
-              // The surface paints no padding of its own (popover_surface.dart).
-              child: Padding(
-                padding: const EdgeInsets.all(RaftSpace.x1),
-                child: _CommentNow(onPressed: comments.commentNow),
-              ),
-            ),
+    return ArtifactSelectionArming(
+      armKey: selection.key,
+      builder: (context, armed) => AbsorbPointer(
+        // Absorbed, not passed on: a press meant for what moved at the page's word reaches
+        // neither it nor the page under it (Web's `inert` with its `guardPress`).
+        absorbing: armed,
+        child: CustomSingleChildLayout(
+          delegate: _BesideSelection(selection.report.rect, end: !writing),
+          child: writing
+              ? SizedBox(
+                  key: const ValueKey('artifact-review-composer'),
+                  width: _cardWidth,
+                  child: _Card(
+                    selection: selection,
+                    onClose: onCancel,
+                    composer: composer,
+                    armed: armed,
+                  ),
+                )
+              : RaftPopoverSurface(
+                  key: const ValueKey('artifact-review-options'),
+                  // The surface paints no padding of its own (popover_surface.dart).
+                  child: Padding(
+                    padding: const EdgeInsets.all(RaftSpace.x1),
+                    child: _CommentNow(onPressed: comments.commentNow),
+                  ),
+                ),
+        ),
+      ),
     );
   }
 }
@@ -137,11 +217,13 @@ class _Card extends StatelessWidget {
     required this.selection,
     required this.onClose,
     required this.composer,
+    required this.armed,
   });
 
   final ArtifactPageSelection selection;
   final VoidCallback onClose;
   final ArtifactSelectionComposerBuilder composer;
+  final bool armed;
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +265,7 @@ class _Card extends StatelessWidget {
                   ),
                 ],
               ),
-              composer(context, selection),
+              composer(context, selection, armed: armed),
             ],
           ),
         ),
@@ -202,6 +284,7 @@ class _QuoteLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
+    final quote = artifactSelectionQuote(selection.report.anchor);
     return Row(
       spacing: RaftSpace.x2,
       children: [
@@ -218,7 +301,8 @@ class _QuoteLine extends StatelessWidget {
         ),
         Expanded(
           child: Text(
-            artifactSelectionQuote(selection.report.anchor) ?? '',
+            // The page's own words, isolated as Web's `PageText` isolates them.
+            quote == null ? '' : artifactPageText(quote),
             key: textKey,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -242,6 +326,7 @@ class ArtifactSelectionTouchLayer extends StatelessWidget {
     required this.selection,
     required this.strip,
     required this.composer,
+    required this.onCancel,
     this.liftToolbar = false,
   });
 
@@ -252,60 +337,76 @@ class ArtifactSelectionTouchLayer extends StatelessWidget {
   final bool strip;
   final ArtifactSelectionComposerBuilder composer;
 
+  /// The bar's ×: what is written in the box goes with it (as the card's × does).
+  final VoidCallback onCancel;
+
   /// The drafts bar floats at the foot: the toolbar goes above it.
   final bool liftToolbar;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ArtifactSelectionArming(armKey: selection.key, builder: _layer);
+
+  /// Nothing the page's report put there takes a press while it is armed (Web's `inert` on the
+  /// toolbar, the quote strip and the bar); the page under it hears none of it either.
+  Widget _guard({required bool armed, required Widget child}) =>
+      AbsorbPointer(absorbing: armed, child: child);
+
+  Widget _layer(BuildContext context, bool armed) {
     final t = RaftTokens.of(context);
     if (selection.writing) {
       return Positioned(
         left: 0,
         right: 0,
         bottom: 0,
-        child: Semantics(
-          container: true,
-          label: raftText(context, 'Comment'),
-          child: DecoratedBox(
-            key: const ValueKey('artifact-review-composer'),
-            decoration: BoxDecoration(
-              color: t.popover,
-              border: Border(top: BorderSide(color: t.ui.lineSeam)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: RaftSpace.x2,
-                  end: RaftSpace.x2,
-                  bottom: RaftSpace.x2,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _QuoteLine(
-                            selection: selection,
-                            textKey: const ValueKey(
-                              'artifact-review-composer-quote',
+        child: _guard(
+          armed: armed,
+          child: Semantics(
+            container: true,
+            label: raftText(context, 'Comment'),
+            child: DecoratedBox(
+              key: const ValueKey('artifact-review-composer'),
+              decoration: BoxDecoration(
+                color: t.popover,
+                border: Border(top: BorderSide(color: t.ui.lineSeam)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: RaftSpace.x2,
+                    end: RaftSpace.x2,
+                    bottom: RaftSpace.x2,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _QuoteLine(
+                              selection: selection,
+                              textKey: const ValueKey(
+                                'artifact-review-composer-quote',
+                              ),
                             ),
                           ),
-                        ),
-                        RaftButton(
-                          key: const ValueKey('artifact-review-comment-cancel'),
-                          glyph: RaftGlyph.x,
-                          semanticLabel: raftText(context, 'Cancel'),
-                          tone: RaftButtonRecipeVariant.ghost,
-                          size: RaftButtonRecipeSize.iconSm,
-                          onPressed: comments.commentSent,
-                        ),
-                      ],
-                    ),
-                    composer(context, selection),
-                  ],
+                          RaftButton(
+                            key: const ValueKey(
+                              'artifact-review-comment-cancel',
+                            ),
+                            glyph: RaftGlyph.x,
+                            semanticLabel: raftText(context, 'Cancel'),
+                            tone: RaftButtonRecipeVariant.ghost,
+                            size: RaftButtonRecipeSize.iconSm,
+                            onPressed: onCancel,
+                          ),
+                        ],
+                      ),
+                      composer(context, selection, armed: armed),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -318,39 +419,42 @@ class ArtifactSelectionTouchLayer extends StatelessWidget {
         left: 0,
         right: 0,
         bottom: 0,
-        child: Semantics(
-          container: true,
-          label: raftText(context, 'Comment on the selection'),
-          child: DecoratedBox(
-            key: const ValueKey('artifact-phone-selection-quote'),
-            decoration: BoxDecoration(
-              color: t.ui.layerCard,
-              border: Border(top: BorderSide(color: t.ui.lineSeam)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: ConstrainedBox(
-                // ds-allow: Web strip `min-h-10` (ArtifactPhoneTalkBar.tsx:593)
-                constraints: const BoxConstraints(minHeight: 40),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: RaftSpace.x3,
-                    end: RaftSpace.x1,
-                  ),
-                  child: Row(
-                    spacing: RaftSpace.x1,
-                    children: [
-                      Expanded(
-                        child: _QuoteLine(
-                          selection: selection,
-                          textKey: const ValueKey(
-                            'artifact-phone-selection-quote-text',
+        child: _guard(
+          armed: armed,
+          child: Semantics(
+            container: true,
+            label: raftText(context, 'Comment on the selection'),
+            child: DecoratedBox(
+              key: const ValueKey('artifact-phone-selection-quote'),
+              decoration: BoxDecoration(
+                color: t.ui.layerCard,
+                border: Border(top: BorderSide(color: t.ui.lineSeam)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: ConstrainedBox(
+                  // ds-allow: Web strip `min-h-10` (ArtifactPhoneTalkBar.tsx:593)
+                  constraints: const BoxConstraints(minHeight: 40),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: RaftSpace.x3,
+                      end: RaftSpace.x1,
+                    ),
+                    child: Row(
+                      spacing: RaftSpace.x1,
+                      children: [
+                        Expanded(
+                          child: _QuoteLine(
+                            selection: selection,
+                            textKey: const ValueKey(
+                              'artifact-phone-selection-quote-text',
+                            ),
                           ),
                         ),
-                      ),
-                      _CommentNow(onPressed: comments.commentNow),
-                      _Clear(onPressed: comments.commentSent),
-                    ],
+                        _CommentNow(onPressed: comments.commentNow),
+                        _Clear(onPressed: comments.commentSent),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -359,24 +463,33 @@ class ArtifactSelectionTouchLayer extends StatelessWidget {
         ),
       );
     }
+    // Web ArtifactTouchSelectionToolbar: `bottom-[calc(4rem+env(safe-area-inset-bottom))]` over
+    // the drafts bar, else `bottom-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))]`. The
+    // toolbar clears the home indicator, as the quote strip and the bar do with their SafeArea.
+    final inset = MediaQuery.paddingOf(context).bottom;
     return Positioned(
       left: RaftSpace.x3,
       right: RaftSpace.x3,
-      bottom: liftToolbar ? 64 : RaftSpace.x4,
-      child: Center(
-        child: Semantics(
-          container: true,
-          label: raftText(context, 'Comment on the selection'),
-          child: RaftPopoverSurface(
-            key: const ValueKey('artifact-review-options'),
-            child: Padding(
-              padding: const EdgeInsets.all(RaftSpace.x1),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _CommentNow(onPressed: comments.commentNow),
-                  _Clear(onPressed: comments.commentSent),
-                ],
+      bottom: liftToolbar
+          ? 64 + inset
+          : math.max(RaftSpace.x4, inset + RaftSpace.x2),
+      child: _guard(
+        armed: armed,
+        child: Center(
+          child: Semantics(
+            container: true,
+            label: raftText(context, 'Comment on the selection'),
+            child: RaftPopoverSurface(
+              key: const ValueKey('artifact-review-options'),
+              child: Padding(
+                padding: const EdgeInsets.all(RaftSpace.x1),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _CommentNow(onPressed: comments.commentNow),
+                    _Clear(onPressed: comments.commentSent),
+                  ],
+                ),
               ),
             ),
           ),

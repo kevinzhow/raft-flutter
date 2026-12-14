@@ -199,6 +199,15 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   late final _selection = ArtifactSelectionComments(
     takePageSelection: () => unawaited(frame.clearSelection()),
   )..addListener(_selectionChanged);
+
+  /// Drops the words the open selection card keeps on this device: its × calls it.
+  final _selectionDiscard = ArtifactCommentDiscard();
+
+  /// The runs of the frame already seen: another one is another page (`frameGone`).
+  int _frameRuns = 0;
+
+  /// Whether the drafts bar is at the page's foot, so the touch toolbar sits above it.
+  bool _draftsWaiting = false;
   ({int version, String? publisher})? newer;
   RaftForegroundPeriodic? poll;
   ArtifactCommentStore? discussion;
@@ -302,7 +311,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       ),
       openedVersion: shown.version,
     )..addListener(_discussionScopeChanged);
-    if (data!.capabilities.comment) review = ArtifactReviewStore(discussion!);
+    if (data!.capabilities.comment) {
+      review = ArtifactReviewStore(discussion!)..addListener(_draftsChanged);
+    }
     if (widget.target.commentId != null || widget.target.reviewId != null) {
       panel = _Panel.comments;
       discussionLanding = true;
@@ -319,10 +330,17 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         _commentsIntent = null;
         report = null;
         _removeReportSheet();
+        review?.removeListener(_draftsChanged);
         review?.dispose();
         review = null;
         discussion?.dispose();
         discussion = null;
+        // Nothing can be commented on without the discussion: the selection goes and so does
+        // comment mode, whose Comment button and picking have nowhere to send a comment.
+        _selection
+          ..frameGone()
+          ..done();
+        _draftsWaiting = false;
       }
       // The Details stays: it is not a composer. [reportSheet] is one, so it
       // goes with the session; the Details' Status prose and its presence
@@ -568,6 +586,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     unawaited(_ownSharing?.dispose());
     poll?.dispose();
     viewerSession.removeListener(_discussionAvailability);
+    review?.removeListener(_draftsChanged);
     review?.dispose();
     discussion?.dispose();
     commentsFocus.dispose();
@@ -585,6 +604,14 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     if (mounted) setState(() {});
   }
 
+  /// The drafts bar comes and goes at the page's foot (ArtifactReviewBatchBar draws itself from
+  /// the same store): the touch selection's toolbar sits above it while it is there.
+  void _draftsChanged() {
+    final waiting = review?.drafts.isNotEmpty == true;
+    if (!mounted || waiting == _draftsWaiting) return;
+    setState(() => _draftsWaiting = waiting);
+  }
+
   /// Whether the person may comment on what they select in the shown file (Web `canComment`).
   bool _selectionCommentable(ArtifactViewerData data) =>
       _commentableFile(data) != null && _framed(data) && _webView;
@@ -597,6 +624,22 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   String _selectionFrame(ArtifactViewerData data) =>
       '${data.card.id}@${data.card.version}:$shownPath#$frameAttempt/${frame.runs}';
 
+  /// The frame on screen now, or an empty name where there is none: what Escape is about.
+  String _selectionFrameNow() {
+    final shown = data;
+    return shown == null ? '' : _selectionFrame(shown);
+  }
+
+  /// Escape on the open comment card (Web `escapeTopCard` on the dismissal layer): it closes,
+  /// its words kept on this device, and the page's selection goes with it. True when it did.
+  bool _closeSelectionCard() {
+    final shown = data;
+    final open = shown == null ? null : _openSelection(shown);
+    if (open == null || !open.writing) return false;
+    _selection.commentSent();
+    return true;
+  }
+
   /// The open selection in the shown frame, where the person may comment on it.
   ArtifactPageSelection? _openSelection(ArtifactViewerData data) =>
       _selectionCommentable(data) && frame.ready
@@ -606,8 +649,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   Widget _selectionComposer(
     BuildContext context,
     ArtifactViewerData data,
-    ArtifactPageSelection selection,
-  ) {
+    ArtifactPageSelection selection, {
+    required bool armed,
+  }) {
     final file = _commentableFile(data);
     final store = discussion;
     if (file == null || store == null) return const SizedBox.shrink();
@@ -624,15 +668,32 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         report.commentAnchor,
       ),
       pagePlace: report.place,
-      autofocus: true,
+      // Web `autoFocusKey`: the box a report opened (a picked block) takes the focus once its
+      // arming is over, never in its first moments; the box the person's own press opened (the
+      // selection is no longer armed by then) takes it at once, so a phone raises the keyboard.
+      autofocusKey: armed ? null : selection.key,
+      discard: _selectionDiscard,
       onOwnText: (own) => _selection.composerHasOwnText = own,
       onDone: (_) => _selection.commentSent(),
       onReviewComposerChanged: _reviewComposerChanged,
     );
   }
 
+  /// The selection card's ×: the words it keeps on this device go first, then it closes (Web
+  /// ArtifactComposeCard). Closed any other way (Escape, Back, a press outside), they are kept.
+  void _cancelSelectionComposer() {
+    _selectionDiscard();
+    _selection.commentSent();
+  }
+
   void _frameChanged() {
     if (!mounted) return;
+    // A new run of the page (a reload, a restart): what the last run reported is gone with it,
+    // strip and all, and the same words selected in the new page are a new selection.
+    if (frame.runs != _frameRuns) {
+      _frameRuns = frame.runs;
+      _selection.frameGone();
+    }
     if (frame.findRequests > 0 && !finding && frame.ready) finding = true;
     setState(() {});
   }
@@ -672,6 +733,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         _mountDiscussion();
         firstFrame = result.frame;
         frameAttempt++;
+        // Another version's page: the selection made in the one before it is gone.
+        _selection.frameGone();
         _frameLinksAsked.clear();
         pinned = result.card.pinned ? result.card.version : null;
         shownPath = null;
@@ -1414,6 +1477,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   void _retryFrame() => setState(() {
     firstFrame = null;
     frameAttempt++;
+    // Another attempt is another page: nothing the failed one reported stands.
+    _selection.frameGone();
   });
 
   ArtifactFrameHost get _host => ArtifactFrameHost(
@@ -1555,14 +1620,22 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         else if (selection != null)
           CallbackShortcuts(
             bindings: {
-              const SingleActivator(LogicalKeyboardKey.escape):
-                  _selection.commentSent,
+              // Web ArtifactSelectionComposer `close`: the box goes, its words kept on this
+              // device (only its × drops them) and the page's selection taken with it; the
+              // Comment button alone goes as the selection it is for, the page keeping the
+              // words it has highlighted (`clearSelection`).
+              const SingleActivator(
+                LogicalKeyboardKey.escape,
+              ): selection.writing
+                  ? _selection.commentSent
+                  : _selection.clearSelection,
             },
             child: ArtifactSelectionPointerLayer(
               comments: _selection,
               selection: selection,
-              composer: (context, selection) =>
-                  _selectionComposer(context, data, selection),
+              onCancel: _cancelSelectionComposer,
+              composer: (context, selection, {required armed}) =>
+                  _selectionComposer(context, data, selection, armed: armed),
             ),
           ),
       ],
@@ -1642,6 +1715,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   List<RaftMenuEntry> _menu(
     BuildContext context,
     ArtifactViewerData data, {
+    RaftMenuEntry? menuReview,
     RaftMenuEntry? menuComments,
     RaftMenuEntry? menuDetails,
     bool openActionInHeader = false,
@@ -1719,6 +1793,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             );
           },
         ),
+      ?menuReview,
       ?menuComments,
       ?menuDetails,
       if (_commentableFile(data) case final file?)
@@ -1738,6 +1813,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         ),
       if (!widget.inCollection ||
           widget.page ||
+          menuReview != null ||
           menuComments != null ||
           menuDetails != null)
         const RaftMenuEntry.separator(),
@@ -2537,6 +2613,25 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             context,
             data,
             openActionInHeader: openActionInHeader,
+            // Web `useReviewMenuFold`: the head with no room for comment mode's toggle has it
+            // here instead, checked while picking is on (ArtifactViewerMenu's checkbox item).
+            // Exactly where the head has none, as Details is (`foldDetails`): never both.
+            menuReview:
+                showComments &&
+                    foldComments &&
+                    frame.ready &&
+                    _selectionCommentable(data) &&
+                    _frameKind(data) == ArtifactKind.html &&
+                    !RaftInteraction.of(context).touch
+                ? RaftMenuEntry(
+                    label: tr('Comment'),
+                    glyph: RaftGlyph.squareDashedMousePointer,
+                    checked: _selection.mode == ArtifactCommentMode.commenting,
+                    onPressed: _selection.mode == ArtifactCommentMode.commenting
+                        ? _selection.done
+                        : _selection.enterCommenting,
+                  )
+                : null,
             // Header room, not the discussion's arrangement: [foldComments]
             // measures this header, and the window stands in for it only where
             // the viewer is the whole window (the page and the full-bleed
@@ -2689,6 +2784,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           shownPath = path;
           _commentsIntent = null;
           finding = false;
+          // Another file is another page; comment mode stays, as Web's status does.
+          _selection.frameGone();
           if (widget.page) panel = _Panel.none;
         }),
         onClose: () => setState(() => panel = _Panel.none),
@@ -2872,9 +2969,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             comments: _selection,
             selection: touchSelection,
             strip: phoneLine,
-            liftToolbar: draftReview?.drafts.isNotEmpty == true,
-            composer: (context, selection) =>
-                _selectionComposer(context, data, selection),
+            onCancel: _cancelSelectionComposer,
+            liftToolbar: draftReview != null && _draftsWaiting,
+            composer: (context, selection, {required armed}) =>
+                _selectionComposer(context, data, selection, armed: armed),
           ),
       ],
     );
@@ -2977,7 +3075,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () {
           if (raftDismissTopPopup(context)) return;
-          if (_selection.handleEscape()) return;
+          // Web's `escapeTopCard` before everything else: the card that is open goes first,
+          // wherever in the viewer the focus is, and the key never reaches what is around it.
+          if (_closeSelectionCard()) return;
+          if (_selection.handleEscape(_selectionFrameNow())) return;
           if (finding) {
             setState(() => finding = false);
           } else if (panel == _Panel.comments) {

@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/artifacts/artifact_session.dart';
 import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
 import 'package:raft_ui/raft_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import '../support/artifact_fake_client.dart';
@@ -90,11 +92,38 @@ Map<String, Object?> _posted(Object? input) => {
   'resolvedBy': null,
 };
 
+/// How long what a page's report put on screen takes no press (Web `PAGE_COMMENT_ARM_MS`).
+const _arming = Duration(milliseconds: 500);
+
+/// The viewer's own focus node (its `Focus(autofocus: true)` around the whole viewer): where the
+/// focus is while the person is reading, and after Raft's own chrome gave it back.
+FocusNode viewerFocusNode(WidgetTester tester) => tester
+    .widgetList<Focus>(
+      find.descendant(
+        of: find.byType(CallbackShortcuts),
+        matching: find.byType(Focus),
+      ),
+    )
+    .firstWhere((node) => node.autofocus && node.focusNode != null)
+    .focusNode!;
+
+/// The page's words as Web's `PageText` shows them (`<bdi dir="auto">`).
+String isolated(String text) => '\u2068$text\u2069';
+
 void main() {
   late ArtifactFakeClient client;
   late WorkspaceController w;
 
-  setUp(() {
+  /// How often the viewer was asked to close (`onClose`): Escape on a card never asks.
+  var closed = 0;
+
+  setUpAll(() => SharedPreferences.setMockInitialValues({}));
+
+  setUp(() async {
+    closed = 0;
+    // The box keeps unsent words on this device: the card's × is the one thing that drops them.
+    SharedPreferences.setMockInitialValues({});
+    DevicePreferences.adopt(await SharedPreferences.getInstance());
     FakeArtifactWebView.reset();
     WebViewPlatform.instance = FakeArtifactWebView();
     client = ArtifactFakeClient();
@@ -116,6 +145,7 @@ void main() {
   });
 
   tearDown(() async {
+    DevicePreferences.reset();
     w.dispose();
     await client.dispose();
   });
@@ -124,6 +154,7 @@ void main() {
     WidgetTester tester, {
     required TargetPlatform platform,
     Size size = const Size(390, 844),
+    bool inline = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -139,8 +170,9 @@ void main() {
           body: ArtifactWorkspaceViewer(
             session: ArtifactSession.of(w),
             target: const ArtifactLinkTarget(artifactId),
-            page: phone,
-            onClose: () {},
+            page: phone && !inline,
+            inline: inline,
+            onClose: () => closed++,
             operatingSystem: platform == TargetPlatform.android
                 ? 'android'
                 : 'macos',
@@ -174,10 +206,20 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> report(WidgetTester tester, Map<String, Object?> detail) async {
+  /// A report from the page, its UI armed from the frame it appears in (Web `useArmed`).
+  Future<void> armingReport(
+    WidgetTester tester,
+    Map<String, Object?> detail,
+  ) async {
     send('annotation', detail);
     await tester.pump();
     await tester.pump();
+  }
+
+  /// A report, and the arming waited out: a person's press lands after it.
+  Future<void> report(WidgetTester tester, Map<String, Object?> detail) async {
+    await armingReport(tester, detail);
+    await tester.pump(_arming);
   }
 
   Iterable<String> annotationCalls() => FakeArtifactWebView.scripts.where(
@@ -211,7 +253,7 @@ void main() {
       expect(
         find.descendant(
           of: strip,
-          matching: find.text('Plain words to select'),
+          matching: find.text(isolated('Plain words to select')),
         ),
         findsOneWidget,
       );
@@ -221,7 +263,10 @@ void main() {
       expect(strip, findsNothing);
       expect(box, findsOneWidget);
       expect(
-        find.descendant(of: box, matching: find.text('Plain words to select')),
+        find.descendant(
+          of: box,
+          matching: find.text(isolated('Plain words to select')),
+        ),
         findsOneWidget,
       );
 
@@ -284,6 +329,122 @@ void main() {
       expect(annotationCalls().last, clearSelection);
     });
 
+    testWidgets('Escape with the box open closes the box, never the viewer, '
+        'and the words stay for the next time it opens (B1)', (tester) async {
+      await open(tester, platform: TargetPlatform.android);
+      await load(tester);
+      await report(tester, _selectedText);
+      await tester.tap(find.descendant(of: strip, matching: commentNow));
+      await tester.pumpAndSettle();
+      await tester.enterText(input, 'Half a thought');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(box, findsNothing);
+      expect(closed, 0, reason: 'the key never reached the viewer');
+      expect(
+        find.byKey(const ValueKey('fake-artifact-webview')),
+        findsOneWidget,
+      );
+      // Web artifactDismissLayer: Raft's own Escape closes the box and keeps its words on this
+      // device; only the box's × drops them.
+      await report(tester, _selectedText);
+      await tester.tap(find.descendant(of: strip, matching: commentNow));
+      await tester.pumpAndSettle();
+      expect(find.text('Half a thought'), findsOneWidget);
+    });
+
+    testWidgets('\u00d7 drops the words kept for the box: the same words '
+        'selected again open an empty one (B2)', (tester) async {
+      await open(tester, platform: TargetPlatform.android);
+      await load(tester);
+      await report(tester, _selectedText);
+      await tester.tap(find.descendant(of: strip, matching: commentNow));
+      await tester.pumpAndSettle();
+      await tester.enterText(input, 'Cancelled private note');
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('artifact-review-comment-cancel')),
+      );
+      await tester.pumpAndSettle();
+      expect(box, findsNothing);
+      await report(tester, _selectedText);
+      await tester.tap(find.descendant(of: strip, matching: commentNow));
+      await tester.pumpAndSettle();
+      expect(box, findsOneWidget);
+      expect(find.text('Cancelled private note'), findsNothing);
+      expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+    });
+
+    testWidgets('a restored draft is the person\'s own words: a new selection '
+        'leaves the box where it is (B2)', (tester) async {
+      await open(tester, platform: TargetPlatform.android);
+      await load(tester);
+      await report(tester, _selectedText);
+      await tester.tap(find.descendant(of: strip, matching: commentNow));
+      await tester.pumpAndSettle();
+      await tester.enterText(input, 'Kept words');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await report(tester, _selectedText);
+      await tester.tap(find.descendant(of: strip, matching: commentNow));
+      await tester.pumpAndSettle();
+      expect(find.text('Kept words'), findsOneWidget);
+      // The page reports another selection: the box with the person's words stays on the one
+      // it was opened for (Web `composerHasOwnText`).
+      await report(tester, {
+        ..._selectedText,
+        'anchor': {..._textAnchor, 'label': 'Something else'},
+      });
+      expect(box, findsOneWidget);
+      expect(find.text('Kept words'), findsOneWidget);
+    });
+
+    testWidgets('a new run of the page takes the strip with it, and the same '
+        'words selected in the new one are a new selection (B3)', (
+      tester,
+    ) async {
+      await open(tester, platform: TargetPlatform.android);
+      await load(tester);
+      await report(tester, _selectedText);
+      expect(strip, findsOneWidget);
+      send('initialized', null);
+      await tester.pump();
+      await tester.pump();
+      expect(strip, findsNothing, reason: 'the page that reported it is gone');
+      await report(tester, _selectedText);
+      expect(strip, findsOneWidget);
+      await tester.tap(find.descendant(of: strip, matching: commentNow));
+      await tester.pumpAndSettle();
+      expect(box, findsOneWidget, reason: 'the new run\'s selection opens');
+    });
+
+    testWidgets('what the page put on screen takes no press for its first '
+        '500 ms; the press after it opens the box and the keyboard (B4)', (
+      tester,
+    ) async {
+      await open(tester, platform: TargetPlatform.android);
+      await load(tester);
+      await armingReport(tester, _selectedText);
+      expect(strip, findsOneWidget);
+      await tester.tap(
+        find.descendant(of: strip, matching: commentNow),
+        warnIfMissed: false,
+      );
+      await tester.pump();
+      expect(box, findsNothing, reason: 'armed: the press is absorbed');
+      await tester.pump(_arming);
+      await tester.tap(find.descendant(of: strip, matching: commentNow));
+      await tester.pumpAndSettle();
+      expect(box, findsOneWidget);
+      expect(
+        tester.widget<TextField>(input).focusNode!.hasFocus,
+        isTrue,
+        reason: 'the person\'s own tap focuses at once (iOS keyboard)',
+      );
+    });
+
     // Android 17, WebView 145: the page's frame moved under a new parent while the long-press
     // that selected was still down, and Flutter's platform view dropped the rest of that touch;
     // the WebView, its selection never ended, took no touch after it.
@@ -337,7 +498,7 @@ void main() {
       expect(
         find.descendant(
           of: box,
-          matching: find.text('“Plain words to select”'),
+          matching: find.text('“${isolated('Plain words to select')}”'),
         ),
         findsOneWidget,
       );
@@ -371,7 +532,10 @@ void main() {
       await report(tester, _pickedBlock);
       await tester.pumpAndSettle();
       expect(
-        find.descendant(of: box, matching: find.text('h2#plans Plans')),
+        find.descendant(
+          of: box,
+          matching: find.text(isolated('h2#plans Plans')),
+        ),
         findsOneWidget,
       );
       expect(
@@ -397,6 +561,139 @@ void main() {
         reason: 'the box gone, the next block can be picked',
       );
     });
+  });
+
+  group('with a pointer: Escape, another file, a picked block', () {
+    const desktop = Size(1280, 900);
+
+    testWidgets('Escape on the Comment button takes the selection and leaves '
+        'the words the page has highlighted (B1)', (tester) async {
+      await open(tester, platform: TargetPlatform.macOS, size: desktop);
+      await load(tester);
+      await report(tester, _selectedText);
+      expect(commentNow, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(commentNow, findsNothing);
+      expect(closed, 0);
+      expect(
+        annotationCalls(),
+        isNot(contains(clearSelection)),
+        reason: 'Web `clearSelection`: the page keeps its own selection',
+      );
+    });
+
+    testWidgets('Escape with the card open and the focus on the viewer closes '
+        'the card, never the viewer (B1)', (tester) async {
+      await open(tester, platform: TargetPlatform.macOS, size: desktop);
+      await load(tester);
+      await report(tester, _selectedText);
+      await tester.tap(commentNow);
+      await tester.pumpAndSettle();
+      expect(box, findsOneWidget);
+      // The focus where Raft's own chrome leaves it, not in the card: Web's `escapeTopCard`
+      // closes the card on top wherever in the surface the focus is.
+      viewerFocusNode(tester).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(box, findsNothing);
+      expect(closed, 0);
+    });
+
+    testWidgets('another file takes the selection with it, and the Escape '
+        'after it closes the files panel (B3)', (tester) async {
+      client.answers['GET /artifacts/$artifactId'] = (_) => artifactViewerJson(
+        files: [
+          {
+            'path': 'probe.html',
+            'kind': 'html',
+            'sizeBytes': 3780,
+            'entry': true,
+          },
+          {'path': 'notes.md', 'kind': 'markdown', 'sizeBytes': 20},
+        ],
+      );
+      await open(tester, platform: TargetPlatform.macOS, size: desktop);
+      await load(tester);
+      await report(tester, _selectedText);
+      expect(commentNow, findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('artifact-viewer-menu-trigger')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Files'));
+      await tester.pumpAndSettle();
+      final panel = find.byKey(const ValueKey('artifact-files-panel'));
+      expect(panel, findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('artifact-files-row-notes.md')),
+      );
+      await tester.pumpAndSettle();
+      expect(commentNow, findsNothing, reason: 'another page, no selection');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(
+        panel,
+        findsNothing,
+        reason: 'the selection made in the file before it took no Escape',
+      );
+      expect(closed, 0);
+    });
+
+    testWidgets('a picked block\'s card takes no press and no focus for its '
+        'first 500 ms, then focuses itself (B4)', (tester) async {
+      await open(tester, platform: TargetPlatform.macOS, size: desktop);
+      await load(tester);
+      await tester.tap(find.byKey(const ValueKey('artifact-review-toggle')));
+      await tester.pump();
+      await armingReport(tester, _pickedBlock);
+      expect(box, findsOneWidget);
+      expect(
+        tester.widget<TextField>(input).focusNode!.hasFocus,
+        isFalse,
+        reason: 'a report may not take the keyboard',
+      );
+      await tester.tap(send_, warnIfMissed: false);
+      await tester.pump();
+      expect(client.requests, isNot(contains('POST $_comments')));
+      await tester.pump(_arming);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(input).focusNode!.hasFocus,
+        isTrue,
+        reason: 'armed no longer: the box takes the focus (Web autoFocusKey)',
+      );
+    });
+  });
+
+  testWidgets('comment mode is in the \u22ef menu where the head has no room '
+      'for its toggle (nit 1)', (tester) async {
+    await open(
+      tester,
+      platform: TargetPlatform.macOS,
+      size: const Size(420, 900),
+      inline: true,
+    );
+    await load(tester);
+    expect(
+      find.byKey(const ValueKey('artifact-review-toggle')),
+      findsNothing,
+      reason: 'the head folded it away',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('artifact-viewer-menu-trigger')),
+    );
+    await tester.pumpAndSettle();
+    final entry = find.text('Comment');
+    expect(entry, findsOneWidget);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(
+      annotationCalls().last,
+      'RaftArtifactHost.annotations("start", {"elements":true,"text":false})',
+      reason: 'comment mode is on: the page picks a block',
+    );
   });
 
   testWidgets('a reader who may not comment gets no selection and no ask', (

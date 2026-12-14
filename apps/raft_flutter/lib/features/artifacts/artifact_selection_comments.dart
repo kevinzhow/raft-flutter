@@ -72,6 +72,8 @@ final class ArtifactSelectedReport extends ArtifactAnnotationReport {
     final anchor = storedArtifactAnchor(detail['anchor']);
     final rect = _rect(detail['rect']);
     if (anchor == null || rect == null) return null;
+    // The page's word is checked here, before anything is drawn from it or sent (Porthole
+    // THREAT_MODEL §6): a box that isn't a box has no place on screen.
     return ArtifactSelectedReport(
       anchor: anchor,
       rect: rect,
@@ -110,11 +112,18 @@ final class ArtifactCancelledReport extends ArtifactAnnotationReport {
   const ArtifactCancelledReport();
 }
 
+/// A box the page reported (Porthole `AnnotationRect`, CSS px): a real one, each side a finite
+/// number and neither side negative; null for anything else, so nothing is ever laid out from a
+/// `NaN` or an infinity the page sent.
 Rect? _rect(Object? value) {
   if (value is! Map) return null;
   final x = value['x'], y = value['y'];
   final width = value['width'], height = value['height'];
   if (x is! num || y is! num || width is! num || height is! num) return null;
+  if (!x.isFinite || !y.isFinite || !width.isFinite || !height.isFinite) {
+    return null;
+  }
+  if (width < 0 || height < 0) return null;
   return Rect.fromLTWH(
     x.toDouble(),
     y.toDouble(),
@@ -130,49 +139,67 @@ Map<String, Object?>? storedArtifactAnchor(Object? value) {
   final kind = value['kind'], label = value['label'];
   final selectors = value['selectors'];
   if (kind != 'element' && kind != 'text') return null;
-  if (label is! String || selectors is! List) return null;
+  if (label is! String || selectors is! List || selectors.isEmpty) return null;
   final kept = <Map<String, Object?>>[];
   for (final selector in selectors) {
     final copy = _selector(selector);
     if (copy == null) return null;
     kept.add(copy);
   }
-  final context = value['context'];
-  final headings = context is Map ? context['headings'] : null;
-  final region = context is Map ? context['region'] : null;
-  return {
-    'kind': kind,
-    'label': label,
-    'selectors': kept,
-    if (context is Map)
-      'context': {
-        if (headings is List) 'headings': [...headings.whereType<String>()],
-        if (region is String) 'region': region,
-      },
-  };
+  final context = keptArtifactAnchorContext(value['context']);
+  return {'kind': kind, 'label': label, 'selectors': kept, 'context': ?context};
+}
+
+/// The most of an anchor's `context` Raft keeps (shared `ARTIFACT_ANCHOR_CONTEXT_LIMITS`,
+/// Porthole's `ANNOTATION_LIMITS`): headings, each heading's length, and the region's.
+const _contextLimits = (headings: 6, heading: 80, region: 80);
+
+/// An anchor's section as the server keeps it (shared `artifactAnchorContextSchema` with its
+/// `.catch(undefined)`, server webCommon.ts): its headings and region, blanks left out; null for
+/// a context past Porthole's limits, which the server drops whole, and for one with nothing left.
+/// The server trims what a person can't see out of the words themselves.
+Map<String, Object?>? keptArtifactAnchorContext(Object? value) {
+  if (value is! Map) return null;
+  final headings = value['headings'], region = value['region'];
+  if (headings is! List?) return null;
+  if (region is! String?) return null;
+  if (headings != null && headings.length > _contextLimits.headings) {
+    return null;
+  }
+  final kept = <String>[];
+  for (final heading in headings ?? const []) {
+    if (heading is! String || heading.length > _contextLimits.heading) {
+      return null;
+    }
+    if (heading.trim().isNotEmpty) kept.add(heading);
+  }
+  if (region != null && region.length > _contextLimits.region) return null;
+  final keptRegion = region != null && region.trim().isNotEmpty ? region : null;
+  if (kept.isEmpty && keptRegion == null) return null;
+  return {if (kept.isNotEmpty) 'headings': kept, 'region': ?keptRegion};
 }
 
 Map<String, Object?>? _selector(Object? value) {
   if (value is! Map) return null;
-  return switch (value['type']) {
-    'CssSelector' when value['value'] is String => {
-      'type': 'CssSelector',
-      'value': value['value'],
-    },
-    'TextQuoteSelector' when value['exact'] is String => {
-      'type': 'TextQuoteSelector',
-      'exact': value['exact'],
-      if (value['prefix'] case final String prefix) 'prefix': prefix,
-      if (value['suffix'] case final String suffix) 'suffix': suffix,
-    },
-    'TextPositionSelector' when value['start'] is int && value['end'] is int =>
-      {
-        'type': 'TextPositionSelector',
-        'start': value['start'],
-        'end': value['end'],
-      },
-    _ => null,
-  };
+  switch (value['type']) {
+    case 'CssSelector' when value['value'] is String:
+      return {'type': 'CssSelector', 'value': value['value']};
+    case 'TextQuoteSelector' when value['exact'] is String:
+      return {
+        'type': 'TextQuoteSelector',
+        'exact': value['exact'],
+        if (value['prefix'] case final String prefix) 'prefix': prefix,
+        if (value['suffix'] case final String suffix) 'suffix': suffix,
+      };
+    // Where the text was, as the server takes it (webCommon.ts `annotationData`): whole numbers,
+    // neither negative, and the end no earlier than the start.
+    case 'TextPositionSelector':
+      final start = value['start'], end = value['end'];
+      if (start is! int || end is! int || start < 0 || end < start) return null;
+      return {'type': 'TextPositionSelector', 'start': start, 'end': end};
+    default:
+      return null;
+  }
 }
 
 // Porthole's PLACE_PAGE and PLACE_HASH (shared artifactCommentPlace.ts), character for character.
@@ -213,7 +240,9 @@ String? artifactPlacedFilePath(
   }
   bool has(String name) => files.any((file) => file.path == name);
   if (path.isEmpty) {
-    return files.where((file) => file.entry).firstOrNull?.path;
+    // Web `entryFileOf`: the file marked entry, else the first (an older answer marks none).
+    return (files.where((file) => file.entry).firstOrNull ?? files.firstOrNull)
+        ?.path;
   }
   if (has(path)) return path;
   if (has('$path.html')) return '$path.html';
@@ -223,6 +252,11 @@ String? artifactPlacedFilePath(
   }
   return null;
 }
+
+/// Words the page gave, isolated from Raft's around them (Web `PageText`, `<bdi dir="auto">`):
+/// the first strong character in them decides their direction, and a bidi control the page left
+/// in the selection (a `U+202E`) turns nothing around them.
+String artifactPageText(String text) => '\u2068$text\u2069';
 
 /// The words a selection quotes, on one line (Web `selectionQuoteText`): its quote, else its
 /// label; null when nothing visible is left.
@@ -249,8 +283,12 @@ String? _quote(Map<String, Object?> anchor) {
 /// “quoted”; a picked block by its label.
 String artifactSelectionPlace(Map<String, Object?> anchor) {
   final quote = anchor['kind'] == 'text' ? _quote(anchor) : null;
-  if (quote != null && quote.isNotEmpty) return '“$quote”';
-  return anchor['label'] as String? ?? '';
+  // Raft's quotation marks around the page's own words, which are isolated inside them (Web's
+  // `artifacts.review.quote`, `“{quote}”`, with the quote in a `PageText`).
+  if (quote != null && quote.isNotEmpty) {
+    return '“${artifactPageText(quote)}”';
+  }
+  return artifactPageText(anchor['label'] as String? ?? '');
 }
 
 /// Web `ArtifactReviewStatus` without `reviewing` (the app has no review screen).
@@ -359,7 +397,7 @@ class ArtifactSelectionComments extends ChangeNotifier {
         _selection = null;
         notifyListeners();
       case ArtifactCancelledReport():
-        handleEscape();
+        handleEscape(frame);
     }
   }
 
@@ -397,6 +435,19 @@ class ArtifactSelectionComments extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The frame the selection was made in is gone: another version, another file, a retry, or a
+  /// new run of the page (Porthole `initialized`). What was pointed at went with the page that
+  /// reported it, and the new page's own report is new: the same words selected in it are not
+  /// the ones already used here. Comment mode stays, as Web's `status` does across a file.
+  void frameGone() {
+    final had =
+        _selection != null || _ownText || _heard != null || _spent != null;
+    _heard = _spent = null;
+    _selection = null;
+    _ownText = false;
+    if (had) notifyListeners();
+  }
+
   void enterCommenting() => _setMode(ArtifactCommentMode.commenting);
 
   void done() => _setMode(ArtifactCommentMode.browsing);
@@ -413,9 +464,15 @@ class ArtifactSelectionComments extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Escape, in Raft or in the page (Web `handleEscape`): an open box keeps it for itself; a
-  /// selection goes; then comment mode. True when it did something.
-  bool handleEscape() {
+  /// Escape, in Raft or in the page (Web `handleEscape`), with [frame] the one on screen: an open
+  /// box keeps it for itself (the viewer closes the box before it comes here, as Web's
+  /// `escapeTopCard` does); a selection goes; then comment mode. True when it did something.
+  ///
+  /// A selection made in a frame that is no longer there is nobody's: it goes without taking the
+  /// key, which is then the file panel's, the discussion's or the viewer's, as if nothing were
+  /// selected.
+  bool handleEscape(String frame) {
+    if (_selection != null && _selection!.frame != frame) frameGone();
     final open = _selection;
     if (open != null && open.writing) return false;
     if (open != null) {

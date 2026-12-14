@@ -61,6 +61,9 @@ const pickedBlock = {
 ArtifactSelectedReport selected(Map<String, Object?> detail) =>
     ArtifactAnnotationReport.parse(detail)! as ArtifactSelectedReport;
 
+/// The page's words as Web's `PageText` shows them (`<bdi dir="auto">`).
+String isolated(String text) => '\u2068$text\u2069';
+
 void main() {
   group('the stored anchor is Web storedAnchor\'s shape', () {
     test('a text selection: kind, label, selectors, context', () {
@@ -124,6 +127,97 @@ void main() {
       );
     });
 
+    test('a box that is not one is no report', () {
+      for (final rect in [
+        {'x': 8, 'y': double.nan, 'width': 10, 'height': 10},
+        {'x': 8, 'y': 0, 'width': double.infinity, 'height': 10},
+        {'x': 8, 'y': 0, 'width': -1, 'height': 10},
+        {'x': 8, 'y': 0, 'width': 10, 'height': -1},
+      ]) {
+        expect(
+          ArtifactAnnotationReport.parse({...selectedText, 'rect': rect}),
+          isNull,
+          reason: '$rect',
+        );
+      }
+    });
+
+    test(
+      'an anchor needs a selector, and a position is whole and in order',
+      () {
+        Object? anchorWith(List<Object?> selectors) => {
+          'kind': 'text',
+          'label': 'x',
+          'selectors': selectors,
+        };
+        expect(storedArtifactAnchor(anchorWith([])), isNull);
+        expect(
+          storedArtifactAnchor(
+            anchorWith([
+              {'type': 'TextPositionSelector', 'start': -1, 'end': 4},
+            ]),
+          ),
+          isNull,
+        );
+        expect(
+          storedArtifactAnchor(
+            anchorWith([
+              {'type': 'TextPositionSelector', 'start': 9, 'end': 4},
+            ]),
+          ),
+          isNull,
+        );
+        expect(
+          storedArtifactAnchor(
+            anchorWith([
+              {'type': 'TextPositionSelector', 'start': 4, 'end': 4},
+            ]),
+          ),
+          isNotNull,
+        );
+      },
+    );
+
+    test(
+      'a section past Porthole\'s limits is left out and the place kept',
+      () {
+        Map<String, Object?>? section(Object? context) =>
+            storedArtifactAnchor({
+                  'kind': 'element',
+                  'label': 'h2 Plans',
+                  'selectors': [
+                    {'type': 'CssSelector', 'value': '#plans'},
+                  ],
+                  'context': context,
+                })?['context']
+                as Map<String, Object?>?;
+        expect(
+          section({'headings': List.filled(7, 'Deep'), 'region': 'Main'}),
+          isNull,
+          reason: 'at most 6 headings (ARTIFACT_ANCHOR_CONTEXT_LIMITS)',
+        );
+        expect(
+          section({
+            'headings': ['a' * 81],
+          }),
+          isNull,
+        );
+        expect(section({'region': 'r' * 81}), isNull);
+        expect(
+          section({
+            'headings': ['Pricing', '  '],
+            'region': ' ',
+          }),
+          {
+            'headings': ['Pricing'],
+          },
+          reason: 'blank words are none',
+        );
+        expect(section({'headings': <String>[]}), isNull);
+        expect(section({'headings': List.filled(6, 'Deep')}), isNotNull);
+      },
+    );
+
     test('a place keeps only Porthole\'s page and hash', () {
       expect(
         keptArtifactCommentPlace({
@@ -151,15 +245,42 @@ void main() {
     expect(path('./notes.md.html'), 'notes.md');
     expect(path('./missing.html'), isNull);
     expect(artifactPlacedFilePath(files, null), isNull);
+    // Web `entryFileOf`: an answer that marks no entry still has a first file.
+    expect(
+      artifactPlacedFilePath(
+        const [
+          ArtifactFile(path: 'start.html', kind: ArtifactKind.html),
+          ArtifactFile(path: 'notes.md', kind: ArtifactKind.markdown),
+        ],
+        {'page': './'},
+      ),
+      'start.html',
+    );
   });
 
   test('what the strip and the box say the comment is on', () {
     final text = selected(selectedText).anchor;
     expect(artifactSelectionQuote(text), 'Plain words to select');
-    expect(artifactSelectionPlace(text), '“Plain words to select”');
+    // Web `artifacts.review.quote` with its `<bdi dir="auto">`: Raft's quotation marks around
+    // the page's own words, which are isolated inside them.
+    expect(
+      artifactSelectionPlace(text),
+      '“${isolated('Plain words to select')}”',
+    );
     final block = selected(pickedBlock).anchor;
     expect(artifactSelectionQuote(block), 'h2#plans Plans');
-    expect(artifactSelectionPlace(block), 'h2#plans Plans');
+    expect(artifactSelectionPlace(block), isolated('h2#plans Plans'));
+    expect(
+      artifactSelectionPlace({
+        'kind': 'text',
+        'label': 'x',
+        'selectors': [
+          {'type': 'TextQuoteSelector', 'exact': 'Pay \u202eonly \$1'},
+        ],
+      }),
+      '“${isolated('Pay \u202eonly \$1')}”',
+      reason: 'a bidi control the page kept turns nothing around the quote',
+    );
     expect(
       artifactSelectionQuote({
         'kind': 'text',
@@ -308,22 +429,56 @@ void main() {
         'comment mode ends; an open box keeps it', () {
       comments.enterCommenting();
       report(selectedText);
-      expect(comments.handleEscape(), isTrue);
+      expect(comments.handleEscape(frame), isTrue);
       expect(comments.selectionIn(frame), isNull);
       expect(taken, 0, reason: 'the page keeps its own selection');
       report(selectedText);
       expect(comments.selectionIn(frame), isNull, reason: 'already used');
       expect(comments.mode, ArtifactCommentMode.commenting);
-      expect(comments.handleEscape(), isTrue);
+      expect(comments.handleEscape(frame), isTrue);
       expect(comments.mode, ArtifactCommentMode.browsing);
-      expect(comments.handleEscape(), isFalse);
+      expect(comments.handleEscape(frame), isFalse);
 
       report({'type': 'unselected'});
       report(selectedText);
       comments.commentNow();
-      expect(comments.handleEscape(), isFalse);
+      expect(comments.handleEscape(frame), isFalse);
       report({'type': 'cancelled'});
       expect(comments.selectionIn(frame)?.writing, isTrue);
+    });
+
+    test('an Escape with another frame on screen is nobody\'s: the selection '
+        'made in the one before it goes and the key goes on', () {
+      report(selectedText);
+      expect(
+        comments.handleEscape('f2'),
+        isFalse,
+        reason: 'the file panel, the discussion or the viewer takes it',
+      );
+      expect(comments.selectionIn(frame), isNull, reason: 'dropped with it');
+      expect(taken, 0);
+    });
+
+    test('a new run of the page drops the selection, and the same words '
+        'selected in it are a new selection', () {
+      report(selectedText);
+      comments.commentNow();
+      comments.frameGone();
+      expect(comments.selectionIn(frame), isNull);
+      expect(taken, 0, reason: 'the page it was in is gone');
+      report(selectedText);
+      expect(
+        comments.selectionIn(frame),
+        isNotNull,
+        reason: 'the new page\'s report is new',
+      );
+    });
+
+    test('comment mode stays across a new page, as Web\'s status does', () {
+      comments.enterCommenting();
+      report(pickedBlock);
+      comments.frameGone();
+      expect(comments.mode, ArtifactCommentMode.commenting);
     });
 
     test('comment mode off drops the selection', () {
