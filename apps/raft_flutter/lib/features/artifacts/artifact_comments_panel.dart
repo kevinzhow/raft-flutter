@@ -32,6 +32,7 @@ class ArtifactCommentsPanel extends StatefulWidget {
     this.insert,
     this.clock,
     this.onReviewComposerChanged,
+    this.onShowInPage,
   });
 
   final ArtifactCommentStore store;
@@ -44,6 +45,11 @@ class ArtifactCommentsPanel extends StatefulWidget {
   final DateTime Function()? clock;
   final void Function(Object, ArtifactReviewComposerState?)?
   onReviewComposerChanged;
+
+  /// A thread the reader chose here: the framed page scrolls to its mark and draws
+  /// it active (#406, Web `focusedMark`). A thread with no mark there is reported
+  /// too; the page is simply not asked for it.
+  final ValueChanged<String>? onShowInPage;
 
   @override
   State<ArtifactCommentsPanel> createState() => _ArtifactCommentsPanelState();
@@ -128,6 +134,14 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
       _reply = null;
       _edit = null;
       _editDraft = null;
+    }
+    // The list was pointed at another comment while it stayed open (a mark tapped in
+    // the page, #406; the phone status line): it lands on that one now.
+    if (widget.initialComment != oldWidget.initialComment &&
+        widget.initialComment != null) {
+      _landed = false;
+      _activeThread = null;
+      _storeChanged();
     }
   }
 
@@ -476,6 +490,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   void _activateThread(String id, BuildContext cardContext) {
     if (_activeThread == id) return;
     setState(() => _activeThread = id);
+    widget.onShowInPage?.call(id);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _activeThread != id) return;
       _revealNearestEdge(cardContext);

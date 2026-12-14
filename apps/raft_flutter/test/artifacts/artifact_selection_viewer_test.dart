@@ -274,8 +274,13 @@ void main() {
     await tester.pump(_arming);
   }
 
+  /// What the frame asked the page to report, and the selections it took away: the
+  /// comments' own marks (#406, `show` and `focus`) are not this feature's.
   Iterable<String> annotationCalls() => FakeArtifactWebView.scripts.where(
-    (script) => script.startsWith('RaftArtifactHost.annotations('),
+    (script) =>
+        script.startsWith('RaftArtifactHost.annotations(') &&
+        !script.contains('annotations("show"') &&
+        !script.contains('annotations("focus"'),
   );
 
   Map<String, Object?> sentTarget(String key) =>
