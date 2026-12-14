@@ -78,8 +78,10 @@ class RaftCommentCard extends StatelessWidget {
       child: Focus(
         skipTraversal: true,
         canRequestFocus: false,
+        // Focus coming into a card already chosen (its Reply, its reply box)
+        // is not the reader choosing it again: only a press on the card is.
         onFocusChange: (focused) {
-          if (focused) onActivate?.call();
+          if (focused && !active) onActivate?.call();
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
