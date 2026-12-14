@@ -3,11 +3,9 @@
 // Web v1.21.23-source.1 zh-cn.ts wording verbatim: the public server page, Public access settings and
 // the public-page marks added since v1.21.12-source.1.
 const Map<String, String> zhCatalogW23Public = <String, String>{
-  // settings.publicVisibility.*
-  "Allow search engines": "允许搜索引擎收录",
-  "Search engines can show the channels visible to anyone, and their threads, in search results. Turning it off stops this, though results already listed can take a while to drop out. The channels stay public.":
-      "搜索引擎可以在搜索结果中展示任何人可见的频道及其消息列。关闭后会停止收录，已出现的搜索结果可能需要一段时间才会消失；频道仍然公开。",
-  "Failed to update search engine access": "无法更新搜索引擎收录设置",
+  // settings.publicVisibility.*. The "Allow search engines" switch and its
+  // failure line are gone with server 1.63's PATCH /servers/:id/public-search
+  // and Web 1.63's own removal of the switch.
   // pages.publicServer.backToChannels
   "Back to channels": "返回频道列表",
   // channel.publicPageReadable, layout.server.publicPageLive

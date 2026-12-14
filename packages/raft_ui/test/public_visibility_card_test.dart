@@ -20,16 +20,11 @@ void main() {
           RaftPublicVisibilityCard(
             publiclyVisible: true,
             onPublic: (_) {},
-            searchEngines: true,
-            onSearchEngines: (_) {},
             channels: const [],
           ),
         ),
       );
-      for (final key in const [
-        'public-visibility-switch',
-        'public-search-switch',
-      ]) {
+      for (final key in const ['public-visibility-switch']) {
         final s = find.byKey(ValueKey(key));
         if (s.evaluate().isEmpty) continue;
         final row = t.widget<Row>(

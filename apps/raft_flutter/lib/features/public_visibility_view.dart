@@ -19,9 +19,13 @@ import 'management_support.dart'
 
 /// Settings > Server Profile: SettingsPanel.tsx PublicVisibilitySection.
 /// Owner only, behind `public_server_v0`. GET/PATCH
-/// /servers/:id/public-visibility and PATCH /servers/:id/public-search (Allow
-/// search engines). The Guest-join switch is gone: server v1.24.0 removed
-/// PATCH /servers/:id/public-guest-join and Web 1.24 no longer offers it.
+/// /servers/:id/public-visibility. The Guest-join switch is gone: server
+/// v1.24.0 removed PATCH /servers/:id/public-guest-join and Web 1.24 no
+/// longer offers it. The "Allow search engines" switch is gone the same way:
+/// server 1.63 removed PATCH /servers/:id/public-search and Web 1.63 removed
+/// the switch. The readback still carries `publicSearchEnabled`, a constant
+/// the server keeps so mobile apps 1.30.0-1.34.0 can parse this page; it is
+/// not read here.
 /// Turning public on asks for confirmation with the exposed channel
 /// list. The server list carries `publicPageLive` (the globe after the server
 /// name and on public channels), so it is reloaded after the visibility
@@ -227,12 +231,6 @@ class _PublicVisibilitySectionState extends State<PublicVisibilitySection> {
         publicUrl: url,
         copied: copied,
         onCopy: url == null ? null : () => copy(url),
-        searchEngines: r?['publicSearchEnabled'] == true,
-        onSearchEngines: idle && visible
-            ? (on) => patch('$base/public-search', {
-                'publicSearchEnabled': on,
-              }, 'Failed to update search engine access').catchError((_) {})
-            : null,
         loading: loading,
         channels: channels,
         error: error,

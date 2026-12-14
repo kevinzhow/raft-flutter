@@ -11,10 +11,10 @@ Total capabilities: 911 (443 endpoint/network keys, 468 client-side).
 
 | Status | Count |
 | --- | ---: |
-| ✅ covered | 721 |
+| ✅ covered | 720 |
 | ⚠️ partial | 54 |
 | ❌ missing | 1 |
-| ➖ na | 135 |
+| ➖ na | 136 |
 
 | Area | ✅ | ⚠️ | ❌ | ➖ |
 | --- | ---: | ---: | ---: | ---: |
@@ -34,7 +34,7 @@ Total capabilities: 911 (443 endpoint/network keys, 468 client-side).
 | Account and profile | 59 | 3 | 0 | 14 |
 | Onboarding and auth | 38 | 4 | 0 | 19 |
 | Joint channels | 15 | 2 | 0 | 4 |
-| Public and guest | 19 | 1 | 0 | 4 |
+| Public and guest | 18 | 1 | 0 | 5 |
 | Global UI and cross-cutting | 48 | 4 | 0 | 33 |
 
 ### Top gaps by user impact
@@ -938,7 +938,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ✅ | Read a public message attachment (inline image, preview text/PDF, ?download=1) | `GET /public/servers/:id/attachments/:id` | PublicServerPage ReadOnlyAttachmentUrlContext (packages/web/src/components/message/ReadOnlyMessageAttachments.tsx)[gate: public server; anonymous or signed-in non-member] | public_attachments.dart PublicAttachments / PublicAttachmentUrls |  |
 | ✅ | Read a public channel's messages and load older | `GET /public/servers/:id/channels/:id/messages` | packages/web/src/pages/PublicServerPage.tsx \| PublicServerPage channel list + MessageTimeline top sentinel[gate: public server] | public_server_view.dart channel timeline |  |
 | ✅ | Read a public thread read-only and load older replies | `GET /public/servers/:id/threads/:id/messages` | packages/web/src/pages/PublicServerPage.tsx \| PublicServerPage thread panel (read-only)[gate: public server] | public_server_view.dart thread panel |  |
-| ✅ | Allow or stop search engines listing the public channels | `PATCH /servers/:id/public-search` | packages/web/src/features/settings/server/PublicVisibilitySection.tsx \| Server Profile > Public access > Allow search engines switch[gate: owner only, flag public_server_v0; the server flag public_server_search_index_v0 decides whether the server accepts it] | public_visibility_view.dart search switch |  |
+| ➖ | Allow or stop search engines listing the public channels | `PATCH /servers/:id/public-search` | packages/web/src/features/settings/server/PublicVisibilitySection.tsx \| Server Profile > Public access > Allow search engines switch[gate: owner only, flag public_server_v0; the server flag public_server_search_index_v0 decides whether the server accepts it] |  | N/A: Removed from the product. Server 1.63 removed the route (packages/server/src/routes/servers.ts: "PATCH /:id/public-search stays removed") and Web 1.63 removed the switch and its reducer field; GET /servers/:id/public-visibility still answers with a constant `publicSearchEnabled: false` only so mobile apps 1.30.0-1.34.0 can parse the page. The Flutter page offers no such control and never calls the route. The webEntry above is the pinned Web v1.45.0 reference, which still had it. |
 | ➖ | Count a public page view, channel open or thread open (RFC-067) | `POST /public-visits/:id` | packages/web/src/analytics/publicVisits.ts recordPublicVisit[gate: logged-out browser visitors] |  | N/A: 2026-11-29. Kevin 2654e77c. This flow is specific to the Web client. |
 | ➖ | Join a public server as a Guest (with agreement step) | `POST /public/servers/:id/join-as-guest` | packages/web/src/pages/PublicServerPage.tsx \| PublicServerPage 'Join as Guest' + confirm (data-testid public-server-join-guest)[gate: server_guest_v0 + public guest join enabled; signed in] |  | N/A: Removed in server v1.24.0 (route gone; Web 1.24 dropped the feature); removed from Flutter in the v1.24 compatibility patch. |
 | ✅ | Translate the public messages on screen for an anonymous or non-member visitor | `POST /public/servers/:id/message-translations:batch` | packages/web/src/store/translationStore.ts \| translationStore requestTranslations with publicTranslationSlug[gate: server.translationEnabled and a configured provider] | message_translation_store.dart usePublicServer(): slug-scoped batch route |  |

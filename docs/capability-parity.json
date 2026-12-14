@@ -16614,17 +16614,12 @@
    "area": "public-guest",
    "capability": "Allow or stop search engines listing the public channels",
    "background": false,
-   "status": "covered",
+   "status": "na",
    "webEntry": "packages/web/src/features/settings/server/PublicVisibilitySection.tsx | Server Profile > Public access > Allow search engines switch",
    "gate": "owner only, flag public_server_v0; the server flag public_server_search_index_v0 decides whether the server accepts it",
-   "flutterEntry": "public_visibility_view.dart search switch",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/public_visibility_view.dart",
-     "needle": "/public-search"
-    }
-   ],
-   "justification": "",
+   "flutterEntry": "",
+   "flutterRefs": [],
+   "justification": "Removed from the product. Server 1.63 removed the route (packages/server/src/routes/servers.ts: \"PATCH /:id/public-search stays removed\") and Web 1.63 removed the switch and its reducer field; GET /servers/:id/public-visibility still answers with a constant `publicSearchEnabled: false` only so mobile apps 1.30.0-1.34.0 can parse the page. The Flutter page offers no such control and never calls the route. The webEntry above is the pinned Web v1.45.0 reference, which still had it.",
    "impact": "",
    "size": ""
   },

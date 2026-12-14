@@ -140,7 +140,10 @@ void main() {
   ) async {
     final f = _Fixture(visible: true, searchEnabled: true);
     await _pump(t, f.w);
-    expect(find.byKey(const ValueKey('public-visibility-switch')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('public-visibility-switch')),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('public-search-setting')), findsNothing);
     expect(find.byKey(const ValueKey('public-search-switch')), findsNothing);
     expect(find.text('Allow search engines'), findsNothing);

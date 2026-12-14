@@ -1776,8 +1776,6 @@ class RaftPublicVisibilityCard extends StatelessWidget {
     this.publicUrl,
     this.copied = false,
     this.onCopy,
-    this.searchEngines = false,
-    this.onSearchEngines,
     this.loading = false,
     this.error,
   });
@@ -1789,12 +1787,6 @@ class RaftPublicVisibilityCard extends StatelessWidget {
   final String? publicUrl;
   final bool copied;
   final VoidCallback? onCopy;
-
-  /// Allow search engines to list the public channels
-  /// (`publicSearchEnabled`); only meaningful while the server is public.
-  /// A null [onSearchEngines] disables the switch.
-  final bool searchEngines;
-  final ValueChanged<bool>? onSearchEngines;
   final bool loading;
   final String? error;
 
@@ -1851,16 +1843,6 @@ class RaftPublicVisibilityCard extends StatelessWidget {
       ],
     );
     final hairline = t.colors['line-hairline'] ?? t.colors['line-muted']!;
-    Widget secondLevel(Key key, Widget child) => Padding(
-      key: key,
-      padding: const EdgeInsets.only(left: 4),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: hairline)),
-        ),
-        child: Padding(padding: const EdgeInsets.only(left: 16), child: child),
-      ),
-    );
     return RaftCard(
       padding: const EdgeInsets.all(RaftSpace.x4),
       child: Column(
@@ -1892,19 +1874,6 @@ class RaftPublicVisibilityCard extends StatelessWidget {
               ],
             ),
           ],
-          // Public server SEO: also second level. It never makes anything
-          // readable; it only decides whether public content may be indexed.
-          const SizedBox(height: 16),
-          secondLevel(
-            const ValueKey('public-search-setting'),
-            switchRow(
-              'Allow search engines',
-              'Search engines can show the channels visible to anyone, and their threads, in search results. Turning it off stops this, though results already listed can take a while to drop out. The channels stay public.',
-              publiclyVisible && searchEngines,
-              onSearchEngines,
-              const ValueKey('public-search-switch'),
-            ),
-          ),
           const SizedBox(height: 16),
           Container(
             key: const ValueKey('public-visibility-channels'),
