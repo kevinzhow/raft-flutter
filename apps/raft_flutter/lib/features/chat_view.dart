@@ -2597,9 +2597,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       avatar: senderAvatar(m),
       selectionLeading: selectionLeading,
       checked: selectionLeading?.value == true,
-      content: inlineQuoteFallbackMarkdown(
-        translation.translatedContent ?? m.content,
-      ),
+      content: messageRowText(context, w, m, translation.translatedContent),
       body: quoteActionActive
           ? RaftSelectionShortcutScope(
               onQuote: canQuoteSelection(m) ? quoteSelectedText(m) : null,

@@ -122,10 +122,12 @@ extension _ChatTimelineSemantics on _RaftChatViewState {
             selection.active)) {
       return null;
     }
+    message = withoutDeletedParts(message);
     final translations = w.services.translations.present(message);
     final prose = presentMessageProse(message, translations.translatedContent);
     final semanticsContent = messageSemanticsContent(message);
-    final pending = WorkspaceMessages.isPendingSend(message);
+    final pending =
+        WorkspaceMessages.isPendingSend(message) || message.deletedPlaceholder;
     return TimelineRowPreview(
       height: extent.height,
       collapse: extent.collapse,

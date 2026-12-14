@@ -36,6 +36,24 @@ import 'delegated_message.dart' show messageDeletedNotice;
 import 'external_sender.dart' show messageSenderName;
 import 'forwarded_source.dart';
 
+/// The row's body as plain text: the one line a deleted or hidden message
+/// shows, else its own words. Web renders `deletedNotice` as the row's body,
+/// so this is what a screen reader reads there too, and
+/// [withoutDeletedParts] has emptied the words it replaced.
+String messageRowText(
+  BuildContext context,
+  WorkspaceController controller,
+  RaftMessage message, [
+  String? translated,
+]) => message.deletedPlaceholder
+    ? messageDeletedNotice(
+        context,
+        message,
+        senderName: messageSenderName(context, message),
+        viewerId: controller.client.user?.id,
+      )
+    : inlineQuoteFallbackMarkdown(translated ?? message.content);
+
 String? messageSemanticsContent(RaftMessage message) =>
     switch (message.json['actionMetadata']) {
       {'kind': 'action-card' || 'forwarded-bundle'} => '',

@@ -235,8 +235,7 @@ void main() {
   testWidgets('a deleted row keeps its line alone, and quotes nothing', (
     tester,
   ) async {
-    final handle = tester.ensureSemantics();
-    addTearDown(handle.dispose);
+    final semantics = tester.ensureSemantics();
     await mount(
       tester,
       quoter: const {
@@ -274,7 +273,11 @@ void main() {
       findsWidgets,
     );
     expect(find.bySemanticsLabel(RegExp('Context:')), findsNothing);
-    expect(find.text('spec.pdf', findRichText: true), findsWidgets);
+    expect(
+      find.textContaining('re: spec.pdf', findRichText: true),
+      findsWidgets,
+    );
+    semantics.dispose();
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });

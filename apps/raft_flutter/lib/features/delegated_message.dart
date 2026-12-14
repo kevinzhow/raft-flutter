@@ -71,12 +71,19 @@ String? delegatedByLabel(
 }
 
 /// What a deleted or hidden message still shows: its place and time (a deleted
-/// one its sender too); no reactions or attachments (Web MessageItem empties
-/// the row it reads and sets `actionable` false).
+/// one its sender too); none of the words it replaced, and no reactions or
+/// attachments (Web MessageItem draws `{...message, content: "", attachments:
+/// [], reactions: []}` and sets `actionable` false).
+///
+/// Emptying the content is what keeps a permalink in those words from
+/// resolving to a quoted card under the notice, and the words themselves out
+/// of what a screen reader reads; [messageRowText] gives the row the line it
+/// shows instead.
 RaftMessage withoutDeletedParts(RaftMessage message) =>
     message.deletedPlaceholder
     ? RaftMessage({
         ...message.json,
+        'content': '',
         'reactions': const [],
         'attachments': const [],
       })
