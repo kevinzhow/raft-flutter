@@ -61,6 +61,13 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
   final _resolvedDisclosure = GlobalKey();
   String? _activeThread;
   bool _resolvedOpen = false, _landed = false;
+
+  /// The thread the list lands on, and where it sat among the threads the
+  /// last build showed (its place and how many there were). That is what says
+  /// where to jump to have a landing far down the list built at all (#406).
+  String? _landingThread;
+  ({int row, int rows})? _landingRow;
+
   ArtifactComment? _reply, _edit;
   ArtifactReviewDraft? _editDraft;
 
@@ -153,15 +160,51 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
         continue;
       }
       _landed = true;
+      _landingThread = thread.id;
+      _landingRow = null;
       _resolvedOpen = thread.resolved;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final target = _landing.currentContext;
-        if (mounted && target != null) {
-          unawaited(Scrollable.ensureVisible(target));
-        }
-      });
+      _landOn(_landingTries);
       break;
     }
+  }
+
+  /// How many frames a landing may spend jumping toward its thread.
+  static const _landingTries = 8;
+
+  /// Brings the landing thread into view once the list has built its card.
+  /// A card far down the list has no context to scroll to yet, so jump where
+  /// its row says it is, let the list build there, and look again on the next
+  /// frame. Web has every card in the DOM and only scrolls
+  /// (`packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:181`,
+  /// `scrollIntoView({block: "nearest"})`).
+  void _landOn(int tries) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_landing.currentContext case final target?) {
+        unawaited(Scrollable.ensureVisible(target));
+      } else if (tries > 0 && _jumpNearLanding()) {
+        _landOn(tries - 1);
+      }
+    });
+  }
+
+  /// Jumps the list where the landing thread's place among the threads says
+  /// it is, so the list builds the cards around it. False when there is
+  /// nowhere to go: the threads say nothing yet, or the list is already there.
+  bool _jumpNearLanding() {
+    final scroll = _discussionScroll;
+    if (_landingRow case (:final row, :final rows) when scroll.hasClients) {
+      final position = scroll.position;
+      if (rows < 2 || !position.hasContentDimensions) return false;
+      final offset = (position.maxScrollExtent * row / (rows - 1)).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      if (offset == position.pixels) return false;
+      position.jumpTo(offset);
+      return true;
+    }
+    return false;
   }
 
   @override
@@ -705,13 +748,12 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     );
   }
 
-  Iterable<Widget> _groups(
+  /// The threads by file in the order the list shows them (Web `groupThreads`):
+  /// the whole Artifact first, then each file in the version's order, files no
+  /// longer in it after them as they come; each file's in page order.
+  List<({String? path, List<ArtifactCommentThread> threads})> _fileGroups(
     List<ArtifactCommentThread> threads,
-    ArtifactCommentSearchResult? found,
-  ) sync* {
-    final regularSheet = _regularSheet;
-    // Web `groupThreads`: the whole Artifact first, then each file in the
-    // version's order, files no longer in it after them as they come.
+  ) {
     final groups = <String?, List<ArtifactCommentThread>>{null: []};
     for (final thread in threads) {
       (groups[thread.first.place.path] ??= []).add(thread);
@@ -730,10 +772,21 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
             final byFile => byFile,
           },
         );
-    for (final (index, (group: group, index: _)) in populatedGroups.indexed) {
+    return [
+      for (final (group: group, index: _) in populatedGroups)
+        (path: group.key, threads: _inPageOrder(group.value)),
+    ];
+  }
+
+  Iterable<Widget> _groups(
+    List<ArtifactCommentThread> threads,
+    ArtifactCommentSearchResult? found,
+  ) sync* {
+    final regularSheet = _regularSheet;
+    for (final (index, group) in _fileGroups(threads).indexed) {
       if (regularSheet && index > 0) yield const SizedBox(height: RaftSpace.x4);
       final heading = _groupHeading(
-        group.key ?? raftText(context, 'Whole Artifact'),
+        group.path ?? raftText(context, 'Whole Artifact'),
       );
       yield regularSheet
           ? heading
@@ -741,7 +794,7 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
               padding: const EdgeInsets.only(bottom: RaftSpace.x2),
               child: heading,
             );
-      for (final thread in _inPageOrder(group.value)) {
+      for (final thread in group.threads) {
         yield Padding(
           key: ValueKey(('artifact-comment-thread', thread.id)),
           padding: regularSheet
@@ -1004,6 +1057,16 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     final resolvedOpen = found == null
         ? _resolvedOpen
         : _searchResolvedOpen ?? true;
+    // Where the landing thread sits among the threads this build shows: the
+    // list builds only the cards near its viewport, so one far down has no
+    // card to scroll to before [_jumpNearLanding] goes there.
+    final shown = [
+      for (final group in _fileGroups(unresolved)) ...group.threads,
+      if (resolvedOpen)
+        for (final group in _fileGroups(resolved)) ...group.threads,
+    ];
+    final row = shown.indexWhere((thread) => thread.id == _landingThread);
+    _landingRow = row < 0 ? null : (row: row, rows: shown.length);
     return ListView(
       key: const ValueKey('artifact-comments-list'),
       // The report sheet's handle needs its scroll position to move detents.

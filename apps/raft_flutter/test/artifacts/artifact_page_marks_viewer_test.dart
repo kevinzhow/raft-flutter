@@ -108,6 +108,7 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     Size size = const Size(1280, 1400),
+    ArtifactLinkTarget target = const ArtifactLinkTarget(artifactId),
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -119,7 +120,7 @@ void main() {
         home: Scaffold(
           body: ArtifactWorkspaceViewer(
             session: ArtifactSession.of(w),
-            target: const ArtifactLinkTarget(artifactId),
+            target: target,
             page: size.width < 768,
             onClose: () {},
             operatingSystem: 'android',
@@ -162,6 +163,43 @@ void main() {
       .toList();
 
   final openComments = find.byKey(const ValueKey('artifact-comments-trigger'));
+  final commentsList = find.byKey(const ValueKey('artifact-comments-list'));
+
+  Finder threadCard(String id) =>
+      find.byKey(ValueKey(('artifact-comment-thread', id)));
+
+  /// A thread's card where the reader can see it: built, and its head inside
+  /// the list's own viewport.
+  void expectInList(WidgetTester tester, String id) {
+    expect(threadCard(id), findsOneWidget, reason: 'the card was never built');
+    final card = tester.getRect(threadCard(id));
+    final list = tester.getRect(commentsList);
+    expect(
+      card.top,
+      inInclusiveRange(list.top - 1, list.bottom),
+      reason: 'the card $card is outside the list $list',
+    );
+    expect(card.bottom, greaterThan(list.top));
+  }
+
+  /// More comments than one screen of the list holds, the last far below it.
+  void manyComments({bool lastResolved = false}) {
+    rows = [
+      for (var n = 0; n < 30; n++)
+        _comment(
+          'c$n',
+          anchor: _annotation('Passage $n'),
+          text: 'Note $n',
+          resolvedAt: lastResolved && n == 29 ? '2026-12-02T00:00:00Z' : null,
+        ),
+    ];
+  }
+
+  const landOnLast = ArtifactLinkTarget.activity(
+    artifactId,
+    null,
+    commentId: 'c29',
+  );
 
   testWidgets('the page is marked for the comments on the file it shows, and '
       'not for the others', (tester) async {
@@ -283,5 +321,43 @@ void main() {
       'scroll': {'x': 0, 'y': 0},
     });
     expect(_lostPin, findsNothing);
+  });
+
+  testWidgets('the list opened on a comment far down scrolls to it', (
+    tester,
+  ) async {
+    manyComments();
+    await open(tester, target: landOnLast);
+    await load(tester);
+    expectInList(tester, 'c29');
+  });
+
+  testWidgets('a mark tapped in the page scrolls the open list to its '
+      'comment far down', (tester) async {
+    manyComments();
+    await open(tester);
+    await load(tester);
+    await tester.tap(openComments.hitTestable());
+    await tester.pumpAndSettle();
+    expect(
+      threadCard('c29'),
+      findsNothing,
+      reason: 'the last comment is far below the first screen',
+    );
+
+    await report(tester, {
+      'type': 'activated',
+      'id': 'c29',
+      'rect': {'x': 220, 'y': 78, 'width': 32, 'height': 18},
+    });
+    expectInList(tester, 'c29');
+  });
+
+  testWidgets('a landing on a resolved comment far down opens the resolved '
+      'group and scrolls to it', (tester) async {
+    manyComments(lastResolved: true);
+    await open(tester, target: landOnLast);
+    await load(tester);
+    expectInList(tester, 'c29');
   });
 }
