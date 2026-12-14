@@ -302,12 +302,17 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   /// The list closed, whichever way (its close, Esc, another panel in its
   /// place, the report flow): what it had is read (Web
-  /// `useArtifactCommentReading`, on `panelOpen` turning false). Moving
+  /// `useArtifactCommentReading`, on `panelOpen` turning false), and the
+  /// comment chosen in it is chosen no more, so a new run of the page is not
+  /// put back on it (#406; the list's own choice went with it). Moving
   /// between the aside and the phone's sheet keeps it open, and so keeps
   /// its marks.
   void _noteListClosed() {
     final open = panel == _Panel.comments;
-    if (_listWasOpen && !open) discussion?.looked();
+    if (_listWasOpen && !open) {
+      discussion?.looked();
+      _focusedMark = null;
+    }
     _listWasOpen = open;
   }
 
@@ -351,6 +356,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       } else {
         if (panel == _Panel.comments) panel = _Panel.none;
         _commentsIntent = null;
+        _focusedMark = null;
         report = null;
         _removeReportSheet();
         review?.removeListener(_draftsChanged);
@@ -570,11 +576,24 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   /// Opens the comments on the thread of [id] where there is one: the phone status
   /// line (Web `openStatusTarget`) and a mark tapped in the page (#406, Web
-  /// `openThreadFromFrame` with the list open: one list at a time).
+  /// `openThreadFromFrame` with the list open: one list at a time). The comment
+  /// chosen in the list before is chosen no more: a mark tapped in the page is
+  /// under the finger already, and no jump to come back to (Web `inFrame`).
   void _openCommentInList(String? id) {
     if (!current || discussion?.current != true) return;
     _statusComment = id;
+    _focusedMark = null;
     _openComments(fromMore: false);
+  }
+
+  /// Another page is shown (another version, another file): the comment chosen
+  /// in the page before is chosen no more (Web clears its active thread for
+  /// another version, `ArtifactCommentsContext.tsx:409-417`), and where the page
+  /// before could not find a passage says nothing of this one, which reports
+  /// its own.
+  void _anotherPage() {
+    _focusedMark = null;
+    discussion?.showFrameLost(const {});
   }
 
   void _toggleComments({bool fromMore = false}) {
@@ -824,6 +843,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         frameAttempt++;
         // Another version's page: the selection made in the one before it is gone.
         _selection.frameGone();
+        _anotherPage();
         _frameLinksAsked.clear();
         pinned = result.card.pinned ? result.card.version : null;
         shownPath = null;
@@ -2884,6 +2904,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           finding = false;
           // Another file is another page; comment mode stays, as Web's status does.
           _selection.frameGone();
+          _anotherPage();
           if (widget.page) panel = _Panel.none;
         }),
         onClose: () => setState(() => panel = _Panel.none),
