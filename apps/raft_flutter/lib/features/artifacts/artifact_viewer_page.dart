@@ -363,10 +363,15 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         _focusedMark = null;
         report = null;
         _removeReportSheet();
-        review?.removeListener(_draftsChanged);
-        review?.dispose();
+        review
+          ?..removeListener(_draftsChanged)
+          ..removeListener(_commentsChanged)
+          ..dispose();
         review = null;
-        discussion?.dispose();
+        discussion
+          ?..removeListener(_discussionScopeChanged)
+          ..removeListener(_commentsChanged)
+          ..dispose();
         discussion = null;
         // Nothing can be commented on without the discussion: the selection goes and so does
         // comment mode, whose Comment button and picking have nowhere to send a comment.
@@ -699,9 +704,14 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     unawaited(_ownSharing?.dispose());
     poll?.dispose();
     viewerSession.removeListener(_discussionAvailability);
-    review?.removeListener(_draftsChanged);
-    review?.dispose();
-    discussion?.dispose();
+    review
+      ?..removeListener(_draftsChanged)
+      ..removeListener(_commentsChanged)
+      ..dispose();
+    discussion
+      ?..removeListener(_discussionScopeChanged)
+      ..removeListener(_commentsChanged)
+      ..dispose();
     commentsFocus.dispose();
     moreFocus.dispose();
     _reviewComposerState.dispose();

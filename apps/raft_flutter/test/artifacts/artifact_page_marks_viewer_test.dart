@@ -747,6 +747,33 @@ void main() {
       expect(heard, ['comments']);
     });
 
+    testWidgets('after a connect every object is watched again before any '
+        'watcher reads: one that lets go as it reads is not watched after '
+        'its unwatch', (tester) async {
+      final watch = RaftObjectWatch.of(client);
+      late final VoidCallback stopSecond;
+      final stopFirst = watch.watch('artifact', 'pt_first', (signal) {
+        if (signal == RaftObjectWatch.resync) stopSecond();
+      });
+      stopSecond = watch.watch('artifact', 'pt_second', (_) {});
+      addTearDown(stopFirst);
+      client.emitted.clear();
+
+      client.ingress.add(const RaftEvent('connected', {}));
+      // Web objectWatch.ts `onConnect`: every watch, then every resync.
+      expect(
+        [
+          for (final (name, payload) in client.emitted)
+            '$name ${(payload! as Map)['id']}',
+        ],
+        [
+          'object:watch pt_first',
+          'object:watch pt_second',
+          'object:unwatch pt_second',
+        ],
+      );
+    });
+
     testWidgets('a viewer opened by the short id watches by the own id, the '
         'one the pings carry', (tester) async {
       const short = '/artifacts/$artifactShort';
