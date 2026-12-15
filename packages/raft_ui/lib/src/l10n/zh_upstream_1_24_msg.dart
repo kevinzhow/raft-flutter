@@ -59,6 +59,10 @@ const Map<String, String> zhCatalogUpstream124Msg = <String, String>{
   "Copy edited text": "复制改好的文字",
   "This message can't be edited": "这条消息不能编辑",
   "Couldn't start editing. Try again.": "没能开始编辑，请再试一次。",
+  // The phone's edit bar (message.edit.editing, cancel), Web v1.63.0-source.1
+  // zh-cn.ts.
+  "Editing": "正在编辑",
+  "Cancel edit": "取消编辑",
   // External identities (message.externalIdentity.*, message.author.*).
   // The chat app a bridge connects (message.externalIdentity.provider.feishu),
   // Web v1.63.0-source.1 zh-cn.ts. Slack's own label is already in the catalog.

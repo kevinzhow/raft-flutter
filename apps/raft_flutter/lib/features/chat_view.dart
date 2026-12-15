@@ -57,6 +57,7 @@ import 'message_context_menu_sections.dart';
 import 'message_menu_targets.dart';
 import 'message_edit_session.dart';
 import 'message_inline_editor.dart';
+import 'message_phone_edit.dart';
 import '../data/reaction_favorite.dart';
 import 'message_sender_menu.dart';
 import 'message_preparation.dart';
@@ -2495,10 +2496,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       scope,
     );
     // Being edited here: the box takes the text's place (design 2b).
+    final composerScope = w.draftScope(thread: widget.thread);
     final editor = messageInlineEditor(
       w,
       m,
-      composerScope: w.draftScope(thread: widget.thread),
+      composerScope: composerScope,
       suggestions: composerDirectory,
       card: () => presentMessageProse(m, ''),
     );
@@ -2554,7 +2556,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       coarsePointer: RaftDensityScope.of(context) == RaftDensity.touch,
       popupOpen: pickerMessageId == m.id || menuMessageId == m.id,
       highlighted:
-          _messages.state.highlightedMessageId == m.id || searchActive == m.id,
+          _messages.state.highlightedMessageId == m.id ||
+          searchActive == m.id ||
+          editedInComposer(w, m, composerScope),
       searchMatch: searchActive == m.id,
       collapseLongMessages: choice.collapse && !editing,
       initiallyExpanded: choice.open,
@@ -3310,163 +3314,178 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           else if (channelFooter != null)
             channelFooter
           else
-            ComposerSlot(
+            ConversationComposer(
               controller: w,
-              thread: thread,
-              handoff: (handle: composerHandle, active: currentComposer),
-              inputs:
-                  w.uploads(thread: thread).isNotEmpty ||
-                      raftComposerAccessory(context, w, thread: thread) != null
-                  ? null
-                  : (
-                      (
-                        w,
-                        thread,
-                        composeScope,
-                        composeAuthority,
-                        composeWindow,
-                      ),
-                      composerDirectory,
-                      presentationActive,
-                      (usesStructuredQuotes, thread ? w.threadChannelId : null),
-                      (alsoCreateTask, composerHint, onlyOne, manyBody),
-                    ),
-              builder: (context, voice) => RaftComposer(
-                // Web MessageInput drag-and-drop, paste and keyboard images.
-                frame: (_, composer, enabled) => ComposerFileDropTarget(
-                  controller: w,
-                  thread: thread,
-                  active: () => enabled && presentedComposer(),
-                  child: composer,
-                ),
-                pasteAttachmentsAvailable: ClipboardAttachments.available,
-                onPasteAttachments: () => pasteComposerAttachments(
-                  context,
-                  w,
-                  thread: thread,
-                  active: presentedComposer,
-                ),
-                onContentInserted: (content) => insertComposerContent(
-                  context,
-                  w,
-                  content,
-                  thread: thread,
-                  active: presentedComposer,
-                ),
-                clearOnSubmit: true,
-                dictation: voice,
-                accessoryRow: raftComposerAccessory(context, w, thread: thread),
-                // Main conversations take initial keyboard focus. Selecting a
-                // channel in Activity/Search keeps focus in that list until the
-                // user enters the preview's composer; threads keep their policy.
-                autofocus:
-                    (thread || w.section == 'chat' || w.section == 'home') &&
-                    RaftDensityScope.of(context) == RaftDensity.desktop,
-                canAutofocus: () =>
-                    presentedComposer() &&
-                    w.client.user != null &&
-                    w.can('viewChannel', resource: w.channel),
-                handle: composerHandle,
-                liveMarkdownFlag: ComposerLiveMarkdownFlag.of(w),
-                structuredQuotes: usesStructuredQuotes,
-                quoteSender: usesStructuredQuotes ? quoteSender : null,
-                initialDraft: w.drafts[w.draftScope(thread: thread)] ?? '',
-                draftRevision: w.draftRevision(thread: thread),
-                onDraftChanged: (text) {
-                  if (currentComposer()) w.saveDraft(text, thread: thread);
-                },
-                key: ValueKey(
-                  'compose-${thread ? _messages.threadParentMessageId : w.channel?.id}',
-                ),
-                taskAction: !thread && w.channel?.type != 'thread'
-                    ? ComposerTaskModeTarget(
-                        channelId: w.channel?.id,
-                        onTurnOn: () => setState(() => alsoCreateTask = true),
-                        child: RaftComposerTaskToggle(
-                          key: const Key('composer-as-task'),
-                          checked: alsoCreateTask,
-                          label: raftText(context, 'As task'),
-                          onChanged:
-                              presentedComposer() &&
-                                  !w.conversationPausedFor(thread: thread) &&
-                                  w.channel?.archived != true
-                              ? (checked) => setState(() {
-                                  taskChoiceRevision++;
-                                  alsoCreateTask = checked;
-                                })
-                              : null,
-                        ),
-                      )
-                    : null,
-                onAttach: () {
-                  if (presentedComposer()) attach();
-                },
-                onImagePick: () {
-                  if (presentedComposer()) {
-                    attach(mediaOnly: true);
-                  }
-                },
-                hasAttachments: w.uploads(thread: thread).isNotEmpty,
-                attachments: composerAttachmentsFor(
-                  context,
-                  w,
-                  thread: thread,
-                  onPreview: previewDraftImage,
-                ),
-                submitSpinner: w
-                    .uploads(thread: thread)
-                    .any(
-                      (d) =>
-                          d.checking ||
-                          (d.error == null && d.id == null && !d.queued),
-                    ),
-                submitTooltip: offline
-                    ? workspaceOfflineMessagesReason(context)
-                    : w.conversationPausedFor(thread: thread)
-                    ? raftText(context, 'Channel conversion in progress')
-                    : composerSendBlockTitle(
-                        context,
-                        w.uploads(thread: thread),
-                      ),
-                onSendBlocked:
-                    offline || w.conversationPausedFor(thread: thread)
+              scope: composeScope,
+              suggestions: composerDirectory,
+              handle: composerHandle,
+              composer: ComposerSlot(
+                controller: w,
+                thread: thread,
+                handoff: (handle: composerHandle, active: currentComposer),
+                inputs:
+                    w.uploads(thread: thread).isNotEmpty ||
+                        raftComposerAccessory(context, w, thread: thread) !=
+                            null
                     ? null
-                    : () => raiseComposerSendBlockNotice(
-                        context,
-                        w,
-                        thread: thread,
+                    : (
+                        (
+                          w,
+                          thread,
+                          composeScope,
+                          composeAuthority,
+                          composeWindow,
+                        ),
+                        composerDirectory,
+                        presentationActive,
+                        (
+                          usesStructuredQuotes,
+                          thread ? w.threadChannelId : null,
+                        ),
+                        (alsoCreateTask, composerHint, onlyOne, manyBody),
                       ),
-                hint: composerHint,
-                enabled:
-                    !offline &&
-                    presentationActive &&
-                    (thread
-                        ? _messages.threadParentMessageId != null &&
-                              _messages.threadSourceChannel?.archived != true &&
-                              switch (_messages.threadSourceChannel) {
-                                final parent? =>
-                                  threadParentTakesReplies(parent) == true,
-                                null => false,
-                              }
-                        : w.channel?.archived != true),
-                canSend:
-                    !offline &&
-                    !w.conversationPausedFor(thread: thread) &&
-                    !w.sharedBlocked(thread: thread) &&
-                    w.uploadsReady(thread: thread),
-                loadSuggestions: () => composerDirectory.suggestions,
-                suggestionsChanged: composerDirectory.suggestionChanges,
-                onSuggestionsRequested: (prefix) {
-                  if (presentedComposer()) {
-                    composerDirectory.request(prefix);
-                  }
-                },
-                onForceTaskSendWithMentions: !thread
-                    ? (text, mentions) =>
-                          sendCurrent(text, mentions, forceTask: true)
-                    : null,
-                onSendWithMentions: sendCurrent,
-                onSend: (text) => sendCurrent(text, const []),
+                builder: (context, voice) => RaftComposer(
+                  // Web MessageInput drag-and-drop, paste and keyboard images.
+                  frame: (_, composer, enabled) => ComposerFileDropTarget(
+                    controller: w,
+                    thread: thread,
+                    active: () => enabled && presentedComposer(),
+                    child: composer,
+                  ),
+                  pasteAttachmentsAvailable: ClipboardAttachments.available,
+                  onPasteAttachments: () => pasteComposerAttachments(
+                    context,
+                    w,
+                    thread: thread,
+                    active: presentedComposer,
+                  ),
+                  onContentInserted: (content) => insertComposerContent(
+                    context,
+                    w,
+                    content,
+                    thread: thread,
+                    active: presentedComposer,
+                  ),
+                  clearOnSubmit: true,
+                  dictation: voice,
+                  accessoryRow: raftComposerAccessory(
+                    context,
+                    w,
+                    thread: thread,
+                  ),
+                  // Main conversations take initial keyboard focus. Selecting a
+                  // channel in Activity/Search keeps focus in that list until the
+                  // user enters the preview's composer; threads keep their policy.
+                  autofocus:
+                      (thread || w.section == 'chat' || w.section == 'home') &&
+                      RaftDensityScope.of(context) == RaftDensity.desktop,
+                  canAutofocus: () =>
+                      presentedComposer() &&
+                      w.client.user != null &&
+                      w.can('viewChannel', resource: w.channel),
+                  handle: composerHandle,
+                  liveMarkdownFlag: ComposerLiveMarkdownFlag.of(w),
+                  structuredQuotes: usesStructuredQuotes,
+                  quoteSender: usesStructuredQuotes ? quoteSender : null,
+                  initialDraft: w.drafts[w.draftScope(thread: thread)] ?? '',
+                  draftRevision: w.draftRevision(thread: thread),
+                  onDraftChanged: (text) {
+                    if (currentComposer()) w.saveDraft(text, thread: thread);
+                  },
+                  key: ValueKey(
+                    'compose-${thread ? _messages.threadParentMessageId : w.channel?.id}',
+                  ),
+                  taskAction: !thread && w.channel?.type != 'thread'
+                      ? ComposerTaskModeTarget(
+                          channelId: w.channel?.id,
+                          onTurnOn: () => setState(() => alsoCreateTask = true),
+                          child: RaftComposerTaskToggle(
+                            key: const Key('composer-as-task'),
+                            checked: alsoCreateTask,
+                            label: raftText(context, 'As task'),
+                            onChanged:
+                                presentedComposer() &&
+                                    !w.conversationPausedFor(thread: thread) &&
+                                    w.channel?.archived != true
+                                ? (checked) => setState(() {
+                                    taskChoiceRevision++;
+                                    alsoCreateTask = checked;
+                                  })
+                                : null,
+                          ),
+                        )
+                      : null,
+                  onAttach: () {
+                    if (presentedComposer()) attach();
+                  },
+                  onImagePick: () {
+                    if (presentedComposer()) {
+                      attach(mediaOnly: true);
+                    }
+                  },
+                  hasAttachments: w.uploads(thread: thread).isNotEmpty,
+                  attachments: composerAttachmentsFor(
+                    context,
+                    w,
+                    thread: thread,
+                    onPreview: previewDraftImage,
+                  ),
+                  submitSpinner: w
+                      .uploads(thread: thread)
+                      .any(
+                        (d) =>
+                            d.checking ||
+                            (d.error == null && d.id == null && !d.queued),
+                      ),
+                  submitTooltip: offline
+                      ? workspaceOfflineMessagesReason(context)
+                      : w.conversationPausedFor(thread: thread)
+                      ? raftText(context, 'Channel conversion in progress')
+                      : composerSendBlockTitle(
+                          context,
+                          w.uploads(thread: thread),
+                        ),
+                  onSendBlocked:
+                      offline || w.conversationPausedFor(thread: thread)
+                      ? null
+                      : () => raiseComposerSendBlockNotice(
+                          context,
+                          w,
+                          thread: thread,
+                        ),
+                  hint: composerHint,
+                  enabled:
+                      !offline &&
+                      presentationActive &&
+                      (thread
+                          ? _messages.threadParentMessageId != null &&
+                                _messages.threadSourceChannel?.archived !=
+                                    true &&
+                                switch (_messages.threadSourceChannel) {
+                                  final parent? =>
+                                    threadParentTakesReplies(parent) == true,
+                                  null => false,
+                                }
+                          : w.channel?.archived != true),
+                  canSend:
+                      !offline &&
+                      !w.conversationPausedFor(thread: thread) &&
+                      !w.sharedBlocked(thread: thread) &&
+                      w.uploadsReady(thread: thread),
+                  loadSuggestions: () => composerDirectory.suggestions,
+                  suggestionsChanged: composerDirectory.suggestionChanges,
+                  onSuggestionsRequested: (prefix) {
+                    if (presentedComposer()) {
+                      composerDirectory.request(prefix);
+                    }
+                  },
+                  onForceTaskSendWithMentions: !thread
+                      ? (text, mentions) =>
+                            sendCurrent(text, mentions, forceTask: true)
+                      : null,
+                  onSendWithMentions: sendCurrent,
+                  onSend: (text) => sendCurrent(text, const []),
+                ),
               ),
             ),
         ],

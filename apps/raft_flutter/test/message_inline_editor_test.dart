@@ -41,7 +41,7 @@ class _Client extends RaftClient {
 /// useMessageEditor.tsx's notices. What the edit does underneath is
 /// MessageEditSession (message_edit_session_test.dart).
 void main() {
-  const desktop = Size(1200, 900), phone = Size(390, 844);
+  const desktop = Size(1200, 900);
   // An unfolded phone: touch, and wide enough for the desktop layout.
   const foldable = Size(856, 944);
   late DateTime now;
@@ -440,14 +440,6 @@ void main() {
       await open(t, flag: false);
       await menu(t, 'm1');
       expect(menuCopyLink(), findsOne);
-      expect(menuEdit(), findsNothing);
-    });
-
-    testWidgets('on a phone the menu has no Edit yet (the phone edit comes '
-        'separately): its long press offers Delete only', (t) async {
-      await open(t, size: phone);
-      await menu(t, 'm1');
-      expect(menuDelete(), findsOne);
       expect(menuEdit(), findsNothing);
     });
 

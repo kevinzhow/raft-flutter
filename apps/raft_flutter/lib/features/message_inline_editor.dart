@@ -2,7 +2,8 @@
 // 2b). Web components/message/InlineMessageEditor.tsx (the box in place of the
 // text and the line under it) and the notices of useMessageEditor.tsx (the
 // conflict, a save's refusal, the toasts an edit ends with). The edit itself
-// is MessageEditSession. A phone is offered no Edit (MessageMenuTargets).
+// is MessageEditSession. On a phone the same box takes the conversation
+// composer's place (message_phone_edit.dart).
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -20,10 +21,12 @@ const _rateLimited =
     "You're editing too fast. Save again in "
     '{seconds, plural, one {# second} other {# seconds}}.';
 
-/// Edit [message] in its row (Web `beginEdit` in MessageItem.tsx), from the
-/// row whose conversation composer is [composerScope]. [context] words the
-/// toast the edit may end with.
-void startInlineMessageEdit(
+/// Edit [message] (Web `beginEdit` in MessageItem.tsx) from the row whose
+/// conversation composer is [composerScope]: in the row on a desktop, in
+/// place of that composer below 768 wide. The edit stays where it opened
+/// while it lasts, as Web's does. [context] words the toast the edit may
+/// end with.
+void startMessageEdit(
   BuildContext context,
   WorkspaceController w,
   RaftMessage message, {
@@ -35,7 +38,10 @@ void startInlineMessageEdit(
     context,
     message,
     composerScope: composerScope,
-    surface: MessageEditSurface.inline,
+    surface:
+        MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint
+        ? MessageEditSurface.composer
+        : MessageEditSurface.inline,
   );
 }
 
@@ -118,12 +124,17 @@ class _EditToasts {
 /// The compact composer on the message's text, Enter (or the send key the
 /// person chose) to save and Esc to cancel, with the line that says so; the
 /// conflict notice under it when another device changed the message.
+///
+/// With [bar], the box in place of the conversation composer on a phone
+/// (Web ConversationMessageInput.tsx `PhoneMessageEdit`): [bar] rides above
+/// its card, the conflict notice above it all, and no line under it.
 class MessageInlineEditor extends StatefulWidget {
   const MessageInlineEditor({
     super.key,
     required this.session,
     required this.edit,
     required this.suggestions,
+    this.bar,
   });
 
   final MessageEditSession session;
@@ -131,6 +142,9 @@ class MessageInlineEditor extends StatefulWidget {
 
   /// The conversation's people and channels, for @ and #.
   final ComposerDirectory suggestions;
+
+  /// The phone's "Editing" bar.
+  final Widget? bar;
 
   @override
   State<MessageInlineEditor> createState() => _MessageInlineEditorState();
@@ -231,7 +245,7 @@ class _MessageInlineEditorState extends State<MessageInlineEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final id = edit.messageId, conflict = edit.conflict;
+    final id = edit.messageId, conflict = edit.conflict, bar = widget.bar;
     final t = RaftTokens.of(context);
     final linkStyle = t.scale(t.typeSlot('caption'));
     final style = linkStyle.copyWith(color: t.ui.foregroundMuted);
@@ -251,17 +265,53 @@ class _MessageInlineEditorState extends State<MessageInlineEditor> {
             onPressed: onPressed,
           ),
         );
+    final conflictNotice = conflict == null
+        ? null
+        : RaftBanner(
+            key: const ValueKey('message-edit-conflict'),
+            status: RaftBannerRecipeStatus.warning,
+            size: RaftBannerRecipeSize.sm,
+            title: 'This message was just edited on another device.',
+            actions: [
+              RaftButton(
+                key: const ValueKey('message-edit-show-current'),
+                label: 'See current version',
+                uiVariant: RaftButtonVariant.ghost,
+                uiSize: RaftButtonSize.md,
+                onPressed: () {
+                  edit.showCurrent();
+                  handle.focus();
+                },
+              ),
+              RaftButton(
+                key: const ValueKey('message-edit-overwrite'),
+                label: 'Overwrite with mine',
+                uiVariant: RaftButtonVariant.outline,
+                uiSize: RaftButtonSize.md,
+                onPressed: () => unawaited(overwrite()),
+              ),
+            ],
+          );
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: escape,
       child: Padding(
-        key: ValueKey('message-edit-inline-$id'),
-        padding: const EdgeInsets.symmetric(vertical: RaftSpace.x1),
+        key: ValueKey(
+          bar == null ? 'message-edit-inline-$id' : 'message-edit-composer-$id',
+        ),
+        padding: bar == null
+            ? const EdgeInsets.symmetric(vertical: RaftSpace.x1)
+            : EdgeInsets.zero,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // A phone's box keeps Web's notice above it (PhoneMessageEdit).
+            if (bar != null && conflictNotice != null) ...[
+              conflictNotice,
+              const SizedBox(height: RaftSpace.x2),
+            ],
             if (refusal case final words?) ...[
               RaftBanner(
                 status: RaftBannerRecipeStatus.warning,
@@ -286,72 +336,53 @@ class _MessageInlineEditorState extends State<MessageInlineEditor> {
                 draftRevision: seed,
                 onDraftChanged: edit.updateText,
                 handle: handle,
+                accessoryRow: bar,
                 loadSuggestions: () => widget.suggestions.suggestions,
                 suggestionsChanged: widget.suggestions.suggestionChanges,
                 onSuggestionsRequested: widget.suggestions.request,
                 onSend: save,
               ),
             ),
-            const SizedBox(height: RaftSpace.x1),
-            // Its words are clickable for a mouse and leave the focus in the
-            // box, as the send button does, so Esc still cancels.
-            TextFieldTapRegion(
-              child: ExcludeFocus(
-                child: Text.rich(
-                  key: ValueKey('message-edit-hint-$id'),
-                  TextSpan(
-                    children: raftRichText(
-                      context,
-                      'Esc to <cancel>cancel</cancel> · {saveKey} to '
-                      '<save>save</save>',
-                      {
-                        'cancel': (words) => link('cancel', words, edit.cancel),
-                        'save': (words) => link(
-                          'save',
-                          words,
-                          // As the save button: an empty or composing
-                          // draft sends nothing (Web requestSubmit).
-                          edit.canSave ? handle.submit : null,
-                        ),
-                      },
-                      values: {
-                        'saveKey': sendKey == RaftComposerSendKey.modifiedEnter
-                            ? raftModifiedEnterLabel(context)
-                            : 'Enter',
-                      },
+            if (bar == null) ...[
+              const SizedBox(height: RaftSpace.x1),
+              // Its words are clickable for a mouse and leave the focus in
+              // the box, as the send button does, so Esc still cancels.
+              TextFieldTapRegion(
+                child: ExcludeFocus(
+                  child: Text.rich(
+                    key: ValueKey('message-edit-hint-$id'),
+                    TextSpan(
+                      children: raftRichText(
+                        context,
+                        'Esc to <cancel>cancel</cancel> · {saveKey} to '
+                        '<save>save</save>',
+                        {
+                          'cancel': (words) =>
+                              link('cancel', words, edit.cancel),
+                          'save': (words) => link(
+                            'save',
+                            words,
+                            // As the save button: an empty or composing
+                            // draft sends nothing (Web requestSubmit).
+                            edit.canSave ? handle.submit : null,
+                          ),
+                        },
+                        values: {
+                          'saveKey':
+                              sendKey == RaftComposerSendKey.modifiedEnter
+                              ? raftModifiedEnterLabel(context)
+                              : 'Enter',
+                        },
+                      ),
                     ),
+                    style: style,
                   ),
-                  style: style,
                 ),
               ),
-            ),
-            if (conflict != null) ...[
-              const SizedBox(height: RaftSpace.x2),
-              RaftBanner(
-                key: const ValueKey('message-edit-conflict'),
-                status: RaftBannerRecipeStatus.warning,
-                size: RaftBannerRecipeSize.sm,
-                title: 'This message was just edited on another device.',
-                actions: [
-                  RaftButton(
-                    key: const ValueKey('message-edit-show-current'),
-                    label: 'See current version',
-                    uiVariant: RaftButtonVariant.ghost,
-                    uiSize: RaftButtonSize.md,
-                    onPressed: () {
-                      edit.showCurrent();
-                      handle.focus();
-                    },
-                  ),
-                  RaftButton(
-                    key: const ValueKey('message-edit-overwrite'),
-                    label: 'Overwrite with mine',
-                    uiVariant: RaftButtonVariant.outline,
-                    uiSize: RaftButtonSize.md,
-                    onPressed: () => unawaited(overwrite()),
-                  ),
-                ],
-              ),
+              if (conflictNotice != null) ...[
+                const SizedBox(height: RaftSpace.x2),
+                conflictNotice,
+              ],
             ],
           ],
         ),

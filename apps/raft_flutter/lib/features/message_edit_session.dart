@@ -216,6 +216,7 @@ class MessageEditSession extends ChangeNotifier {
 
   final WorkspaceController _w;
   final _ended = StreamController<MessageEditEnded>.broadcast(sync: true);
+  final _handedOff = StreamController<String>.broadcast(sync: true);
   StreamSubscription<RaftEvent>? _events;
   void Function()? _stopWorkspaceEnds;
   bool _disposed = false;
@@ -230,6 +231,9 @@ class MessageEditSession extends ChangeNotifier {
 
   /// The toasts of edits that end without keeping their text.
   Stream<MessageEditEnded> get toasts => _ended.stream;
+
+  /// The composer (its draft scope) each edit that ended handed its text to.
+  Stream<String> get handoffs => _handedOff.stream;
 
   _Authority get _authorityNow =>
       (_w.client.generation, _w.client.user?.id, _w.client.serverId);
@@ -576,6 +580,7 @@ class MessageEditSession extends ChangeNotifier {
       scope: scope,
       whileTrue: () => (drafts[scope] ?? '').trim().isNotEmpty,
     );
+    if (!_handedOff.isClosed) _handedOff.add(scope);
   }
 
   /// `saved` is in the message now (our save, answered or echoed): a box
@@ -655,6 +660,7 @@ class MessageEditSession extends ChangeNotifier {
     if (edit != null) _close(edit);
     _owners[_w] = null;
     unawaited(_ended.close());
+    unawaited(_handedOff.close());
     super.dispose();
   }
 }

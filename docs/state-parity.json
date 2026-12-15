@@ -60912,6 +60912,60 @@
         "familyRefs": [],
         "owner": "message edit/delete v1.63",
         "reason": "Overwrite with mine refused (too many edits, a failure) says why through the shared toast (Web toast.warning) and keeps the box."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#class:ConversationComposer": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "Web ConversationMessageInput.tsx: a conversation's composer, or below 768 wide the edit's box in its place while the composer stays mounted and hidden (Visibility with maintainState)."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#method:ConversationComposer.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "Creates the state that follows the open edit and its hand-offs."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#class:_ConversationComposerState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "Follows MessageEditSession: rebuilds when an edit opens or ends, and gives the composer the focus with the caret after the text when an edit hands its text to it (Web MessageInput takeHandoff)."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#method:_ConversationComposerState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "Follows a new workspace's edit session."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#method:_ConversationComposerState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "The edit's box (MessageInlineEditor with the Editing bar) in a RaftBackDismiss so system back cancels it, above the hidden conversation composer."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#class:_ComposerHost": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "The conversation composer's own host surface and inset (RaftComposerRecipe), so the box that takes its place sits where it did."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#method:_ComposerHost.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "Draws RaftComposerRecipe.hostDecoration and hostInset around the edit's box."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#class:_EditingBar": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "ConversationMessageInput.tsx:35-50 accessory bar: pencil RaftIcon, Editing caption, the text as it was on one line, and a RaftComposerAction × (Cancel edit)."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#method:_EditingBar.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "Lays out the bar from caption type tokens and RaftSpace gaps; × is the composer's own icon action."
       }
     },
     "entries": {
@@ -65796,7 +65850,7 @@
           "apps/raft_flutter/lib/features/message_inline_editor.dart#method:_EditToasts._show"
         ],
         "mountStatus": "source_reviewed",
-        "reason": "A message edit that ends without keeping its text says why through the shared toast (useMessageEditor.tsx). Reached from the message menu's Edit on a desktop row (MessageMenuTargets.run); widget tests drive that real entry at 1200x900 (message_inline_editor_test.dart), no native capture."
+        "reason": "A message edit that ends without keeping its text says why through the shared toast (useMessageEditor.tsx). Reached from the message menu's Edit (MessageMenuTargets.run): in place on a desktop row, in the composer's place on a phone; widget tests drive that real entry at 1200x900 (message_inline_editor_test.dart), no native capture."
       },
       "surface:_MessageInlineEditorState.overwrite": {
         "owner": "message edit/delete v1.63",
@@ -65805,7 +65859,7 @@
           "apps/raft_flutter/lib/features/message_inline_editor.dart#method:_MessageInlineEditorState.overwrite"
         ],
         "mountStatus": "source_reviewed",
-        "reason": "A refused Overwrite with mine says why through the shared toast (useMessageEditor.tsx). Reached from the message menu's Edit on a desktop row (MessageMenuTargets.run); widget tests drive that real entry at 1200x900 (message_inline_editor_test.dart), no native capture."
+        "reason": "A refused Overwrite with mine says why through the shared toast (useMessageEditor.tsx). Reached from the message menu's Edit (MessageMenuTargets.run): in place on a desktop row, in the composer's place on a phone; widget tests drive that real entry at 1200x900 (message_inline_editor_test.dart), no native capture."
       }
     },
     "requirements": {

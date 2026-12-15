@@ -93,11 +93,9 @@ class MessageMenuTargets {
           message.content.trim().isNotEmpty,
       viewContext: viewContext,
       delete: delete,
-      // In place on a desktop; the phone's edit is not offered yet.
+      // In place on a desktop, in the composer's place on a phone.
       edit:
           delete == MessageDeleteScope.everyone &&
-              MediaQuery.sizeOf(context).width >=
-                  RaftLayoutMetrics.desktopBreakpoint &&
               canEditMessage(message, w.client.user?.id, now)
           ? composer
           : null,
@@ -222,7 +220,7 @@ class MessageMenuTargets {
     }
     if (choice == 'edit') {
       if (edit case final scope?) {
-        startInlineMessageEdit(context, w, message, composerScope: scope);
+        startMessageEdit(context, w, message, composerScope: scope);
       }
       return;
     }
