@@ -309,6 +309,40 @@ void main() {
   );
 
   testWidgets(
+    'a message hidden for me leaves the saved list, a placeholder is read back',
+    (tester) async {
+      await tester.pumpWidget(page('saved'));
+      await tester.pumpAndSettle();
+      final queries = w.savedQueries.length;
+      client.emit('message:hidden', {
+        'messageId': 'saved0',
+        'channelId': 'ch0',
+        'hidden': true,
+      });
+      await tester.pump();
+      expect(find.text('Saved body 0'), findsNothing);
+      expect(w.savedQueries, hasLength(queries));
+      await tester.pumpWidget(away());
+      await tester.pumpAndSettle();
+      expect(heldSaved()?.needsRevalidate, isFalse);
+      // A thread root the server keeps as its placeholder: this window has
+      // none of its own, so it reads the list again on return.
+      client.emit('message:hidden', {
+        'messageId': 'saved1',
+        'channelId': 'ch1',
+        'hidden': true,
+        'hiddenForMe': true,
+      });
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(heldSaved()?.needsRevalidate, isTrue);
+      expect(
+        heldSaved()?.snapshot.rows.any((row) => row['messageId'] == 'saved1'),
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets(
     'an edit while away patches the held saved row and does not fetch',
     (tester) async {
       await tester.pumpWidget(page('saved'));

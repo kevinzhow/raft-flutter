@@ -1,11 +1,20 @@
 import 'dart:collection';
 
-import 'package:raft_client/raft_client.dart' show RaftClient;
+import 'package:raft_client/raft_client.dart' show RaftClient, RaftEvent;
 import 'package:raft_sync/raft_sync.dart'
     show canonicalUint64, canonicalWireSeq, ReadStateLedger;
 
 import 'activity_done_state.dart';
 import 'activity_object_rows.dart';
+import 'message_hidden_for_me.dart' show hiddenMessageNeedsReread;
+
+/// A live message event that takes its row out of a server-backed list: a
+/// deletion, or a delete for me the reader's own copy can act on without the
+/// server's placeholder ([hiddenMessageNeedsReread]).
+bool dropsSavedRow(RaftEvent event) =>
+    event.name == 'message:deleted' ||
+    (event.name == 'message:hidden' &&
+        !hiddenMessageNeedsReread(event.payload));
 
 /// Source inboxStore getInboxItemKey: one row per conversation scope.
 String? activityItemKey(Map row) {

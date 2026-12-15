@@ -383,14 +383,7 @@ class WorkspaceSession
     ensureSyncIdentity();
     if (!ownsClient &&
         !isReadStateEvent(event) &&
-        !const {
-          'message:new',
-          'message:updated',
-          'message:hidden',
-          'thread:updated',
-          'reaction_viewer:updated',
-          'channel:removed',
-        }.contains(event.name)) {
+        !borrowedPresentationEvents.contains(event.name)) {
       return;
     }
     _lastServerEvent = DateTime.now();
@@ -510,11 +503,8 @@ class WorkspaceSession
         event.name == ThreadReplyUpdatedEvent.name) {
       if (!messages.consumeMessageEvent(event)) return;
       mutated = true;
-    } else if (event.name == 'message:hidden') {
-      // Delete for me reaches this person's own devices only, and changes
-      // nothing when the message was never held here.
-      if (messages.consumeMessageEvent(event)) mutated = true;
-    } else if (event.name == 'thread:updated') {
+    } else if (event.name == 'message:hidden' ||
+        event.name == 'thread:updated') {
       if (messages.consumeMessageEvent(event)) mutated = true;
     }
     if (event.name == 'sync:resume:response' && event.payload is Map) {

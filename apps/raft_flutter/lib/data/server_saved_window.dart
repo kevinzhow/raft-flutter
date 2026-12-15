@@ -1,5 +1,6 @@
 import 'package:raft_client/raft_client.dart';
 
+import 'message_hidden_for_me.dart' show hiddenMessageNeedsReread;
 import 'resource_row_reconcile.dart';
 import 'resource_snapshot_cache.dart';
 import 'server_page_window.dart';
@@ -100,10 +101,7 @@ List<Map<String, dynamic>>? _withoutMessage(
   String id,
 ) {
   if (!rows.any((row) => row['messageId'] == id)) return null;
-  return [
-    for (final row in rows)
-      if (row['messageId'] != id) row,
-  ];
+  return rows.where((row) => row['messageId'] != id).toList();
 }
 
 Map<String, ResourceViewWindow> _editWindows(
@@ -259,33 +257,25 @@ class ServerSavedWindow extends ServerPageWindow {
 
   @override
   void onSessionEvent(RaftEvent event) {
-    final name = event.name;
-    if (name == 'connected') {
+    if (event.name == 'connected') {
       needsRevalidate = true;
       return;
     }
-    const handled = {
-      'message:updated',
-      'message:deleted',
-      'message:hidden',
-      'channel:removed',
-      'channel:authority-updated',
-      'channel:members-updated',
-      'channel:updated',
-    };
-    if (!handled.contains(name) || otherServer(event.payload)) return;
-    switch (name) {
+    if (otherServer(event.payload)) return;
+    switch (event.name) {
       case 'message:updated':
         _patch(event.payload);
-      case 'message:deleted':
+      // Delete for me: the row goes, as a deletion's does; a hide the server
+      // answers with a placeholder ([hiddenMessageNeedsReread]) is read back.
+      case 'message:hidden' when hiddenMessageNeedsReread(event.payload):
+        needsRevalidate = true;
+      case 'message:deleted' || 'message:hidden':
         _delete(event.payload);
-      case 'message:hidden':
-        _hide(event.payload);
       case 'channel:removed':
         _onChannel(event.payload, removed: true);
       case 'channel:updated':
         _onChannel(event.payload, updated: true);
-      default:
+      case 'channel:authority-updated' || 'channel:members-updated':
         _onChannel(event.payload, authority: true);
     }
   }
@@ -304,22 +294,6 @@ class ServerSavedWindow extends ServerPageWindow {
       totalCount: snapshot.totalCount,
       viewWindows: windows,
     );
-  }
-
-  /// Delete for me: the message leaves this reader's lists, as the server's
-  /// own reads now do. A thread root that keeps its replies stays, as the
-  /// server's placeholder; this window has no placeholder of its own to put
-  /// there, so it reads the list again instead of inventing one.
-  void _hide(Object? payload) {
-    if (payload is! Map || payload['hidden'] != true) {
-      needsRevalidate = true;
-      return;
-    }
-    if (payload['hiddenForMe'] == true) {
-      needsRevalidate = true;
-      return;
-    }
-    _delete(payload);
   }
 
   void _delete(Object? payload) {

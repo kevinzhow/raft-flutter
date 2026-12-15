@@ -31,6 +31,12 @@ HiddenForMe? readHiddenForMe(Object? payload) {
   );
 }
 
+/// A hide a server-backed list cannot apply on its own: the server keeps its
+/// placeholder ([HiddenForMe.hiddenForMe]), or the payload is not one this
+/// client reads. Such a list reads itself again, as a reload would.
+bool hiddenMessageNeedsReread(Object? payload) =>
+    readHiddenForMe(payload)?.hiddenForMe ?? true;
+
 /// Web `applyMessageHiddenForMe`: this person hid a message, here or on
 /// another device. It leaves the lists on this device, as the server's reads
 /// now do, and the replies quoting it ask again (their quote reads hidden,

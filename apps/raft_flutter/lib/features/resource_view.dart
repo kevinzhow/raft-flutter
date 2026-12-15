@@ -1607,7 +1607,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         patchMessage(event.payload);
         return;
       }
-      if (widget.section == 'saved' && event.name == 'message:deleted') {
+      if (widget.section == 'saved' && dropsSavedRow(event)) {
         dropSavedMessage(event.payload);
         return;
       }

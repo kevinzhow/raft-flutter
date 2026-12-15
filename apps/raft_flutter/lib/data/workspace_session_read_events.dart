@@ -5,6 +5,20 @@ import 'package:raft_sync/raft_sync.dart' show maxSafeInteger;
 
 import 'workspace_session.dart';
 
+/// What a borrowed presentation (a session that does not own the client, such
+/// as a task surface) still takes from the live stream beside read state: the
+/// message, thread and membership facts its own lists are drawn from.
+/// `message:hidden` is here because a delete for me must leave every list on
+/// this device, not only the owning window's.
+const borrowedPresentationEvents = {
+  'message:new',
+  'message:updated',
+  'message:hidden',
+  'thread:updated',
+  'reaction_viewer:updated',
+  'channel:removed',
+};
+
 bool isReadStateEvent(RaftEvent event) =>
     event.name == 'read_state:updated' ||
     event.name == 'read_state:updated_bulk';
