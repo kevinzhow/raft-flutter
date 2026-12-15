@@ -13359,9 +13359,9 @@
    "capability": "Refresh Activity when the desktop wakes or the app returns to the foreground.",
    "background": true,
    "status": "partial",
-   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/store/resumeActivityReread.ts installResumeActivityReread",
-   "gate": "Linux logind or a normal foreground lifecycle transition; a visible, signed-in workspace owns the wake refresh.",
-   "flutterEntry": "Linux logind feeds LiveSessionRecovery for the visible main workspace; workspace_session.dart reuses the existing Activity freshness and in-flight guard.",
+   "webEntry": "Web 1.63.0 (9f157daf4) | packages/web/src/store/resumeActivityReread.ts installResumeActivityReread",
+   "gate": "Visible signed-in workspace after Linux logind wake, a lifecycle transition or a long gap in the connected watchdog.",
+   "flutterEntry": "LiveSessionRecovery handles Linux logind in main and companion roots, hidden duration and delayed watchdog ticks. workspace_session.dart applies the 2.5 second guard from the last reset start and checks for in-flight reads.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/platform/linux_system_wakes.dart",
@@ -13373,11 +13373,11 @@
     },
     {
      "file": "apps/raft_flutter/lib/data/source_activity_unread_store.dart",
-     "needle": "Future<void> refreshOnResume()"
+     "needle": "Future<void> refreshOnResume("
     }
    ],
-   "justification": "Flutter also refreshes on a foreground lifecycle transition. Native system-wake signals without a lifecycle transition are wired for the main Linux workspace with logind. Secondary desktop windows still use foreground recovery. Browser freeze, cache restore and hidden-time floors are Web behavior.",
-   "impact": "On another desktop, Activity may wait for a focus change or server event after an unattended wake.",
+   "justification": "Resume pays pending reads even after a short focus change. Otherwise the hidden threshold is 60 seconds on desktop and 5 seconds on mobile. Linux wake bypasses the hidden threshold.",
+   "impact": "Native wake without lifecycle transitions on Windows and macOS depends on the connected watchdog or a later event. Hardware suspend remains unverified.",
    "size": "M"
   },
   {
