@@ -183,6 +183,13 @@ void main() {
           'serverId': 'a',
           'requestId': id,
         });
+        if (lateEcho && action == 'done') {
+          f.client.event('typing:start', {
+            'serverId': 'a',
+            'channelId': 'other',
+          });
+          f.client.event('presence:updated', {'serverId': 'elsewhere'});
+        }
         f.client.event('activity_done:updated', {
           'serverId': 'a',
           'rowKind': 'object',
@@ -279,6 +286,8 @@ void main() {
         }
         if (lateEcho) {
           echo('done', ids.first);
+          await f.flush(t);
+          expect(store.acceptedRows, hasLength(1));
           echo('undone', ids.last);
         }
         await t.pump(const Duration(seconds: 3));
@@ -300,6 +309,19 @@ void main() {
           store.windowSince(0)!['objectMentionUnreadCount'],
           newer ? 1 : 0,
         );
+        if (lateEcho) {
+          // The same object and frontier can legitimately be Done again.
+          f.client.event('activity_done:updated', {
+            'serverId': 'a',
+            'rowKind': 'object',
+            'objectKind': 'artifact',
+            'rowId': 'art1',
+            'done': true,
+            'position': '9',
+          });
+          await f.flush(t);
+          expect(store.acceptedRows, isEmpty);
+        }
       } finally {
         await f.close(t);
       }

@@ -388,13 +388,13 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   // routes/objects.ts emits activity:changed with the request id immediately
   // before the matching Done, which has no id. A superseded local Done echo
   // must not remove the row already restored by our Undo refresh.
-  String? _supersededObjectKey;
+  // Unrelated frames can intervene. Match the object and the original Done
+  // frontier once, and bound orphaned pairs if receiver pushes are disabled.
+  final _supersededObjects = <(String, BigInt?), DateTime>{};
 
   void _event(RaftEvent event) {
     if (_disposed) return;
     _workspaceChanged();
-    final superseded = _supersededObjectKey;
-    _supersededObjectKey = null;
     final payload = event.payload;
     if (payload is Map &&
         payload['serverId'] is String &&
@@ -402,7 +402,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return;
     }
     if (event.name == RemoteActivityDone.name) {
-      _receiveRemoteDone(event, superseded);
+      _receiveRemoteDone(event);
       return;
     }
     if (_scope != null && _quietByFullMovementRule(event)) return;
@@ -431,10 +431,18 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       workspace.client,
       event,
     );
-    if (ownObjectWrite?.path == ObjectActivityPaths.undone &&
-        payload is Map &&
-        payload['cause'] != 'undone') {
-      _supersededObjectKey = ownObjectWrite?.key;
+    if (ownObjectWrite != null && ownObjectWrite.superseded) {
+      final now = clock();
+      _supersededObjects.removeWhere((_, until) => !now.isBefore(until));
+      final key = (
+        ownObjectWrite.key,
+        canonicalUint64(ownObjectWrite.throughSeq),
+      );
+      _supersededObjects.remove(key);
+      if (_supersededObjects.length >= 64) {
+        _supersededObjects.remove(_supersededObjects.keys.first);
+      }
+      _supersededObjects[key] = now.add(const Duration(seconds: 5));
     }
     if (ownObjectWrite == null || !_applyOwnObjectWrite(ownObjectWrite)) {
       _handleEvent(event);
@@ -444,19 +452,20 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
   /// The shared totals may describe a longer or filtered list than the
   /// cached first page. A Done on either must respect the other's newer row.
-  void _receiveRemoteDone(RaftEvent event, String? superseded) {
+  void _receiveRemoteDone(RaftEvent event) {
     final done = RemoteActivityDone.read(
       event.payload,
       workspace.client.serverId,
     );
-    if (done == null ||
-        !hasAcceptedWindow ||
-        done.done && done.key == superseded) {
-      return;
+    if (done == null) return;
+    final now = clock();
+    if (done.isObject && done.done) {
+      final until = _supersededObjects.remove((done.key, done.position));
+      if (until != null && now.isBefore(until)) return;
     }
+    if (!hasAcceptedWindow) return;
     final active = _undoWant(_activeRowRereads, done);
     final queued = _undoWant(_rowRereads, done);
-    final now = clock();
     if (!done.done) {
       final through = _remoteDone.release(done, now);
       // Object Undo also emits activity:changed. Never send an object id
@@ -473,8 +482,22 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       }
       return;
     }
-    if (queued != null) _rowRereads.remove(done.id);
-    if (done.position == null) active?.retired = true;
+    final waiting = _rowRereads[done.id];
+    final reading = _activeRowRereads[done.id];
+    if (!done.isObject) {
+      final through = done.position;
+      if (waiting is _InboxInsertWant &&
+          (waiting is! _InboxUndoWant || queued != null) &&
+          (through == null || waiting.seq == null || waiting.seq! <= through)) {
+        _rowRereads.remove(done.id);
+      }
+      // With a position the answer itself may already contain newer activity.
+      if (through == null &&
+          reading is _InboxInsertWant &&
+          (reading is! _InboxUndoWant || active != null)) {
+        reading.retired = true;
+      }
+    }
     final window = _window;
     bool matches(Map row) => RemoteActivityDone.keyOf(row) == done.key;
     final listed = _rows.where(matches).firstOrNull;
@@ -496,10 +519,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         done,
         now,
         releasedThrough: (queued ?? active)?.releasedThrough,
-        restoring:
-            queued != null ||
-            _rowRereads.containsKey(done.id) ||
-            _activeRowRereads.containsKey(done.id),
+        restoring: !done.isObject && (waiting != null || reading != null),
       );
       return;
     }
@@ -771,7 +791,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _cancelRowRereads();
     _inPlace.reset();
     _remoteDone.clear();
-    _supersededObjectKey = null;
+    _supersededObjects.clear();
     _live.clear();
     for (final timer in _settling.values) {
       timer.cancel();
@@ -1135,7 +1155,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   void _rereadWindowFor(Iterable<InboxWant> wants) {
     var needed = false;
     for (final want in wants) {
-      if (want is _InboxUndoWant && want.retired ||
+      if (want is _InboxInsertWant && want.retired ||
           _remoteDone.holdsReread(want.channelId, want.seq, clock())) {
         continue;
       }
@@ -1168,7 +1188,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       final id = activityScopeId(row);
       final want = wants[id];
       if (id == null || want == null) continue;
-      if (want is _InboxUndoWant && want.retired ||
+      if (want is _InboxInsertWant && want.retired ||
           _remoteDone.covers(row, clock())) {
         continue;
       }
@@ -1205,8 +1225,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     );
     if (missing.any((want) => want is! _InboxInsertWant)) return false;
     for (final want in missing.whereType<_InboxInsertWant>()) {
-      if (!(want is _InboxUndoWant && want.retired) &&
-          !_remoteDone.holdsReread(want.channelId, null, clock()) &&
+      if (!want.retired &&
+          !_remoteDone.holdsReread(want.channelId, want.seq, clock()) &&
           want.attempts < 2 &&
           !_rowRereads.containsKey(want.channelId)) {
         want.attempts++;
@@ -1950,6 +1970,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
 class _InboxInsertWant extends InboxWant {
   _InboxInsertWant({required super.channelId});
+
+  bool retired = false;
 }
 
 class _InboxUndoWant extends _InboxInsertWant {
@@ -1959,5 +1981,4 @@ class _InboxUndoWant extends _InboxInsertWant {
 
   final String key;
   final BigInt? releasedThrough;
-  bool retired = false;
 }
