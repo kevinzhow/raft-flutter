@@ -19,7 +19,7 @@ class ReadWriteQueue {
   final Map<String, PendingRead> _pending = {};
   final Map<String, Future<void>> _inFlight = {};
   final Map<String, _Suppression> _suppressed = {};
-  final _manualUnread = <String, ({Object token, bool held})>{};
+  final _manualUnread = <String, ({Object? token, bool held})>{};
   final Map<String, PendingUnreadReceipt> _receipts = {};
   final _acknowledgedReads =
       <String, ({String identity, int version, BigInt through})>{};
@@ -179,11 +179,18 @@ class ReadWriteQueue {
   void settleManualUnread(String id, Object token, {required bool hold}) {
     if (!identical(_manualUnread[id]?.token, token)) return;
     if (hold) {
-      _manualUnread[id] = (token: token, held: true);
+      // Opening the chat during the unread POST may have queued a read.
+      // Its floor and retry must not override the accepted unread.
+      forgetSuppression(id);
+      forgetPending(id);
+      _manualUnread[id] = (token: null, held: true);
     } else {
       forgetManualUnread(id);
     }
   }
+
+  bool acceptedManualUnread(String id) =>
+      holdsManualUnread(id) && _manualUnread[id]?.token == null;
 
   void forgetManualUnread(String id) => _manualUnread.remove(id);
 
