@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -194,6 +196,54 @@ void main() {
     expect(find.text('(edited)'), findsNothing);
     expect(tileOf(t, 'Body m2').editedLabel, isNull);
     expect(tileOf(t, 'Body m2').headerless, isTrue);
+  });
+
+  testWidgets('the marker appears when the flag answer lands after a frame', (
+    t,
+  ) async {
+    final (w, transport) = (await t.runAsync(() => fixture('member')))!;
+    addTearDown(w.dispose);
+    final answer = Completer<Map<String, Object?>>();
+    transport.routes['POST /feature-flags/evaluate'] = (_) => answer.future;
+    transport.routes['GET /agents'] = (_) => [];
+    transport.routes['GET /servers/s1/members'] = (_) => [];
+    transport.routes['GET /tasks'] = (_) => [];
+    w.messageDomain.ledger.switchServer('s1');
+    // The edited row heads its own group whatever the flag says (it is the
+    // first of the day), so rule 4 changes no grouping when the answer lands
+    // and only the row's own cache stands between the flag and the marker.
+    w.messageDomain.ledger.ingest([
+      row('m1', 0, editedAt: '2026-11-01T10:30:00Z'),
+      row('m2', 1),
+    ], expectedGeneration: w.messageDomain.ledger.generation);
+    w.messageDomain.visibleIds['c1'] = {'m1', 'm2'};
+    t.view.physicalSize = const Size(1200, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(body: RaftChatView(controller: w)),
+      ),
+    );
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Body m1'), findsOneWidget);
+    expect(find.text('(edited)'), findsNothing);
+
+    answer.complete({
+      'evaluations': [
+        {'key': RaftFeatureFlags.messageEditDelete, 'enabled': true},
+      ],
+    });
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('(edited)'), findsOneWidget);
+    expect(tileOf(t, 'Body m1').editedLabel, '(edited)');
   });
 
   testWidgets('a retracted message shows no marker of its own', (t) async {

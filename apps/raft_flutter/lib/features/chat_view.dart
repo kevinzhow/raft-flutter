@@ -2777,6 +2777,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     usesStructuredQuotes,
     canAuthorPlainSelection(w, widget.thread),
     widget.thread ? w.threadChannelId : null,
+    // A row (and the thread parent) is cached by how it is drawn: the flag's
+    // answer lands after the first frame and adds the marker to rows whose
+    // grouping it leaves alone.
+    messageMutationsOn(w),
   );
 
   int? windowIndexOf(String id) =>

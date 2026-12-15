@@ -39,12 +39,15 @@ class MessageEditDeleteFlag extends ServerRolloutFlags {
 bool messageOpensOwnGroupAfterMutation(RaftMessage message) =>
     message.editedAt != null || message.retracted;
 
+/// Whether [w]'s server has edit/delete on. The answer arrives after the
+/// first frame, so every cache keyed on how a row is drawn carries it.
+bool messageMutationsOn(WorkspaceController w) =>
+    MessageEditDeleteFlag.of(w).enabled;
+
 /// Rule 4's predicate (Web `computeMessageGrouping`) while the feature is on
 /// for [w]'s server, and nothing while it is off.
 bool Function(RaftMessage)? messageGroupOpeners(WorkspaceController w) =>
-    MessageEditDeleteFlag.of(w).enabled
-    ? messageOpensOwnGroupAfterMutation
-    : null;
+    messageMutationsOn(w) ? messageOpensOwnGroupAfterMutation : null;
 
 /// Web MessageItem `showEditedMarker`: the words after a message's time and
 /// the tooltip they carry, or none — the feature off, a message its author
