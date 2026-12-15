@@ -179,9 +179,12 @@ class MessageEdit {
   }
 }
 
-/// The one edit open in a root workspace (Web's `useMessageEditStore`),
-/// shared by the presentations that borrow it. It hears the workspace and
-/// its live events only while an edit is open.
+/// A root workspace's edits, shared by the presentations that borrow it.
+/// One edit is open per client (Web's `useMessageEditStore`, one per tab):
+/// opening one in a task panel ends the one open in the main workspace, and
+/// the other way round. An edit's rows, drafts and toasts are those of the
+/// workspace it was opened from, and it ends with that workspace. It hears
+/// the workspace and the live events only while it is open.
 class MessageEditSession extends ChangeNotifier {
   MessageEditSession._(this._w) {
     if (_w.services.isDisposed()) {
@@ -192,6 +195,9 @@ class MessageEditSession extends ChangeNotifier {
   }
 
   static final _owners = Expando<MessageEditSession>('message edit session');
+
+  /// The edit open on each client, whichever workspace opened it.
+  static final _openOn = Expando<MessageEdit>('open message edit');
 
   /// The session of [w]'s root workspace, which ends it.
   static MessageEditSession of(WorkspaceController w) {
@@ -208,10 +214,15 @@ class MessageEditSession extends ChangeNotifier {
   final _ended = StreamController<MessageEditEnded>.broadcast(sync: true);
   StreamSubscription<RaftEvent>? _events;
   void Function()? _stopSessionEnds;
-  MessageEdit? _open;
   bool _disposed = false;
 
+  /// The client's open edit when it was opened here, else null.
   MessageEdit? get open => _open;
+
+  MessageEdit? get _open {
+    final edit = _openOn[_w.client];
+    return edit != null && identical(edit._session, this) ? edit : null;
+  }
 
   /// The toasts of edits that end without keeping their text.
   Stream<MessageEditEnded> get toasts => _ended.stream;
@@ -220,8 +231,9 @@ class MessageEditSession extends ChangeNotifier {
       (_w.client.generation, _w.client.user?.id, _w.client.serverId);
 
   /// Open the box on [message] with its visible text (Web `beginEdit` in
-  /// MessageItem.tsx); any other open edit ends. Null once the workspace is
-  /// gone. [context] words its notices in the reader's language.
+  /// MessageItem.tsx); the client's other open edit ends, wherever it was
+  /// opened. Null once the workspace is gone. [context] words its notices in
+  /// the reader's language.
   MessageEdit? start(
     BuildContext context,
     RaftMessage message, {
@@ -229,8 +241,8 @@ class MessageEditSession extends ChangeNotifier {
     required MessageEditSurface surface,
   }) {
     if (_disposed || _w.services.isDisposed()) return null;
-    final previous = _open;
-    if (previous != null) _close(previous);
+    final previous = _openOn[_w.client];
+    if (previous != null) previous._session._close(previous);
     final edit = MessageEdit._(
       this,
       _authorityNow,
@@ -242,7 +254,7 @@ class MessageEditSession extends ChangeNotifier {
       mutationWindowMinutes(message) ?? 2,
       message.content,
     );
-    _open = edit;
+    _openOn[_w.client] = edit;
     _w.addListener(_workspaceChanged);
     _events = _w.client.events.listen(_event);
     // A sign-out or the client going ends it at once (client.dart
@@ -270,7 +282,11 @@ class MessageEditSession extends ChangeNotifier {
 
   void _workspaceChanged() {
     final edit = _open;
-    if (edit != null) _holds(edit);
+    if (edit == null || !_holds(edit)) return;
+    // A change learned without a live event (the sync log after being away)
+    // reaches the rows: Web hears both through one path.
+    final row = _w.messageDomain.ledger.message(edit.channelId, edit.messageId);
+    if (row != null) _seen(edit, RaftMessage(row));
   }
 
   void _changed() {
@@ -280,7 +296,7 @@ class MessageEditSession extends ChangeNotifier {
   /// Ends [edit] once, if it is the open one.
   void _close(MessageEdit edit) {
     if (!identical(_open, edit)) return;
-    _open = null;
+    _openOn[_w.client] = null;
     _w.removeListener(_workspaceChanged);
     unawaited(_events?.cancel());
     _events = null;
@@ -517,28 +533,25 @@ class MessageEditSession extends ChangeNotifier {
     _changed();
   }
 
-  /// Another device's edit, delete or hide while the box is open
-  /// (useMessageEditor.tsx:192-214).
+  /// Another device's edit or delete while the box is open
+  /// (useMessageEditor.tsx:192-214). A hide on another device leaves it
+  /// open, as on Web: its row goes, or keeps a placeholder with no revision.
   void _event(RaftEvent event) {
     final edit = _open, payload = event.payload;
-    if (edit == null) return;
-    if (event.name == 'message:hidden') {
-      if (readHiddenForMe(payload)?.messageId == edit.messageId &&
-          _holds(edit)) {
-        _deletedElsewhere(edit);
-      }
-      return;
+    if (edit != null &&
+        event.name == 'message:updated' &&
+        payload is Map &&
+        payload['id'] == edit.messageId &&
+        _holds(edit)) {
+      _seen(edit, RaftMessage(Map<String, dynamic>.from(payload)));
     }
-    if (event.name != 'message:updated' ||
-        payload is! Map ||
-        payload['id'] != edit.messageId ||
-        !_holds(edit)) {
-      return;
-    }
-    final patch = RaftMessage(Map<String, dynamic>.from(payload));
+  }
+
+  /// The message's copy as another device left it.
+  void _seen(MessageEdit edit, RaftMessage patch) {
     if (patch.retracted) return _deletedElsewhere(edit);
     final revision = patch.bodyRevision, base = edit._base;
-    final content = payload['content'];
+    final content = patch.json['content'];
     // Our own save's echo can arrive before its answer: not another device.
     if (edit._saving ||
         revision == null ||

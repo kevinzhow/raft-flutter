@@ -192,6 +192,40 @@ void main() {
     return w.messageDomain.timeline().firstWhere((m) => m.id == id).content;
   }
 
+  /// A task's panel: its own workspace on the session's client
+  /// (task_surface_controller.dart), holding the same rows.
+  WorkspaceController panel() {
+    final surface = WorkspaceController(client, ownsClient: false)
+      ..server = w.server
+      ..channel = w.channels[0]
+      ..channels = [...w.channels];
+    addTearDown(surface.dispose);
+    final ledger = surface.messageDomain.ledger..switchServer('s1');
+    ledger.ingest([
+      own('m1', 'Hello'),
+      own('m2', 'Second'),
+    ], expectedGeneration: ledger.generation);
+    return surface;
+  }
+
+  MessageEdit beginIn(WorkspaceController surface, String id) =>
+      MessageEditSession.of(surface).start(
+        page,
+        RaftMessage(surface.messageDomain.ledger.message('c1', id)!),
+        composerScope: 'c1',
+        surface: MessageEditSurface.inline,
+      )!;
+
+  /// A change the workspace learns without a live event (the sync log after
+  /// being away: workspace_live_sync.dart `applyMessage`, `hideMessage`).
+  void learn(String name, Map<String, Object?> payload) {
+    if (w.messageDomain.session.messages.consumeMessageEvent(
+      RaftEvent(name, payload),
+    )) {
+      w.notifyListeners();
+    }
+  }
+
   /// Another device changed or deleted the message (server `message:updated`).
   void updatedElsewhere(String id, Map<String, Object?> change) =>
       client.emit('message:updated', {...own(id, 'unused'), ...change});
@@ -626,8 +660,8 @@ void main() {
     }
   });
 
-  testWidgets('another device deleting or hiding it ends the edit: changed '
-      'text goes to the composer, unchanged text just closes '
+  testWidgets('another device deleting it ends the edit: changed text goes '
+      'to the composer, unchanged text just closes '
       '(useMessageEditor.tsx:192-199)', (t) async {
     await mount(t);
     answerOpen('m1', 'Hello', 3);
@@ -649,24 +683,65 @@ void main() {
     expect(session.open, isNull);
     expect(w.drafts['c1'], 'Edited');
     expect(w.composerErrorFor(), deletedNotice);
-    w.saveDraft('');
-
-    begin('m1').updateText('Edited again');
-    client.emit('message:hidden', {
-      'messageId': 'm2',
-      'channelId': 'c1',
-      'hidden': true,
-    });
-    expect(session.open, isNotNull, reason: 'another message');
-    client.emit('message:hidden', {
-      'messageId': 'm1',
-      'channelId': 'c1',
-      'hidden': true,
-    });
-    expect(session.open, isNull);
-    expect(w.drafts['c1'], 'Edited again');
     await settle(t);
     expect(toasts, isEmpty, reason: 'the late copies change nothing');
+  });
+
+  testWidgets('hiding it on another device leaves the edit open, as on Web '
+      '(messageHiddenForMe.ts:47-54 reaches no edit)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    answerOpen('m2', 'Second', 1);
+    for (final (id, keepsReplies) in [('m1', false), ('m2', true)]) {
+      final edit = begin(id)..updateText('Edited');
+      await settle(t);
+      final hidden = {
+        'messageId': id,
+        'channelId': 'c1',
+        'hidden': true,
+        if (keepsReplies) 'hiddenForMe': true,
+      };
+      client.emit('message:hidden', hidden);
+      learn('message:hidden', hidden);
+      expect(session.open, same(edit), reason: id);
+      expect(edit.text, 'Edited', reason: id);
+      expect(w.drafts['c1'], isNull, reason: id);
+      expect(w.composerErrorFor(), isNull, reason: id);
+    }
+    expect(toasts, isEmpty);
+  });
+
+  testWidgets('an edit or a delete learned from the sync log after being '
+      'away, not a live event, reaches the open edit (Web '
+      'messageUpdatedApply.ts: one path for both)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('Mine');
+    learn('message:updated', {
+      ...own('m1', 'Theirs'),
+      'bodyRevision': '5',
+      'editedAt': now.toUtc().toIso8601String(),
+    });
+    expect(edit.conflict, (content: 'Theirs', bodyRevision: BigInt.from(5)));
+    expect(edit.text, 'Mine');
+
+    edit.cancel();
+    w.saveDraft('Draft');
+    final again = begin('m1');
+    await settle(t);
+    again.updateText('Edited');
+    learn('message:updated', {
+      ...own('m1', 'This message was deleted by its author.'),
+      'bodyRevision': '6',
+      'deletedAt': now.toUtc().toIso8601String(),
+      'deletedBy': 'author',
+    });
+    expect(session.open, isNull);
+    expect(w.drafts['c1'], 'Edited\n\nDraft');
+    expect(w.composerErrorFor(), deletedNotice);
+    expect(toasts, isEmpty);
   });
 
   testWidgets('the text goes to the composer once when the refusal and the '
@@ -822,6 +897,88 @@ void main() {
     expect(session.open, same(edit), reason: 'a panel closing ends nothing');
     await settle(t);
     expect(edit!.base, isNotNull);
+  });
+
+  testWidgets('one edit per client: opening one in a task panel ends the one '
+      'open in the workspace and the other way round; its text goes to the '
+      "panel's composer (Web: one edit per tab)", (t) async {
+    await mount(t);
+    final answer = Completer<Object?>();
+    api.routes['GET /messages/m1/edit'] = (_) => answer.future;
+    answerOpen('m2', 'Second', 1);
+    final surface = panel();
+    final there = MessageEditSession.of(surface);
+    expect(there, isNot(same(session)));
+
+    final first = begin('m1')..updateText('Typed here');
+    final second = beginIn(surface, 'm2');
+    expect(session.open, isNull);
+    expect(there.open, same(second));
+    answer.complete(copy('Hello', 3));
+    await settle(t);
+    expect(first.base, isNull, reason: 'its late answer changes nothing');
+    expect(second.base, (content: 'Second', bodyRevision: BigInt.one));
+
+    second.updateText('Edited there');
+    updatedElsewhere('m2', {
+      'deletedAt': now.toUtc().toIso8601String(),
+      'deletedBy': 'author',
+    });
+    expect(surface.drafts['c1'], 'Edited there');
+    expect(w.drafts['c1'], isNull);
+
+    final third = beginIn(surface, 'm2');
+    expect(there.open, same(third));
+    final fourth = begin('m1');
+    expect(there.open, isNull);
+    expect(session.open, same(fourth));
+    await settle(t);
+  });
+
+  testWidgets('closing a task panel ends only the edit opened there', (
+    t,
+  ) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    answerOpen('m2', 'Second', 1);
+    final here = begin('m1');
+    await settle(t);
+    panel().dispose();
+    expect(session.open, same(here), reason: 'not opened there');
+
+    final surface = panel();
+    final there = MessageEditSession.of(surface);
+    beginIn(surface, 'm2').updateText('Edited');
+    await settle(t);
+    expect(session.open, isNull);
+    surface.dispose();
+    expect(there.open, isNull);
+    updatedElsewhere('m2', {
+      'deletedAt': now.toUtc().toIso8601String(),
+      'deletedBy': 'author',
+    });
+    expect(w.drafts['c1'], isNull, reason: 'it ended with its panel');
+    expect(session.open, isNull);
+  });
+
+  testWidgets('the workspace that owns the client going without a sign-out '
+      'ends an edit open in a task panel, and nothing listens after (the '
+      'shape of PR3 review R2 P1)', (t) async {
+    await mount(t);
+    answerOpen('m2', 'Second', 1);
+    final surface = panel();
+    final there = MessageEditSession.of(surface);
+    beginIn(surface, 'm2').updateText('Edited');
+    await settle(t);
+    w.dispose();
+    expect(there.open, isNull);
+    updatedElsewhere('m2', {
+      'deletedAt': now.toUtc().toIso8601String(),
+      'deletedBy': 'author',
+    });
+    expect(surface.drafts['c1'], isNull, reason: 'it ended: it hears nothing');
+    surface.dispose();
+    expect(client.live.hasListener, isFalse);
   });
 
   testWidgets('the box text is never a draft: not stored, not on the Drafts '
