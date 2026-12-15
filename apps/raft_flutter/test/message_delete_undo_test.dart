@@ -492,6 +492,33 @@ void main() {
     await wait(t, const Duration(seconds: 8));
   });
 
+  testWidgets('deletes made only in a task surface go when the workspace '
+      'that owns the session goes, and show nothing after', (t) async {
+    await t.pumpWidget(const SizedBox());
+    now = t.binding.clock.now();
+    await open(t, []);
+    answerDeletes();
+    final surface = WorkspaceController(w.client, ownsClient: false)
+      ..server = w.server;
+    addTearDown(surface.dispose);
+    final ledger = surface.messageDomain.ledger..switchServer('s1');
+    ledger.ingest([
+      own('m2', senderId: 'carol'),
+    ], expectedGeneration: ledger.generation);
+
+    MessageDeleteUndo.of(surface).start(
+      page,
+      RaftMessage(ledger.message('c1', 'm2')!),
+      MessageDeleteScope.me,
+    );
+    expect(toasts.title, 'Deleted for you');
+    w.dispose();
+    await wait(t, atOnce);
+    expect(sent(), ['PUT /messages/m2/hidden']);
+    await wait(t, const Duration(seconds: 8));
+    expect(toasts.title, isNull, reason: 'no failure once the session went');
+  });
+
   testWidgets('a borrowed presentation shares the Undo toast, and a refusal '
       'after it closes still brings the row back', (t) async {
     await t.pumpWidget(const SizedBox());

@@ -91,8 +91,8 @@ class _UndoToast {
 /// Every workspace on one session shares its deletes (Web has one per
 /// session): the main one, a task's panel and a view that borrows a
 /// workspace's rows show one Undo toast, and a panel that closes ends none of
-/// them. They all go when the workspace that owns the session goes, and as
-/// the session ends.
+/// them. They all go as the session ends: at sign-out, or when its client
+/// goes with the workspace that owns it.
 class MessageDeleteUndo {
   MessageDeleteUndo._(this._w);
 
@@ -103,13 +103,7 @@ class MessageDeleteUndo {
     while (w.presentationSource != null) {
       w = w.presentationSource!;
     }
-    final existing = _ofWorkspace[w];
-    if (existing != null) return existing;
-    final client = w.client;
-    if (w.ownsClient) {
-      w.services.disposeWithSession(() => _SessionDeletes._of[client]?._end());
-    }
-    return _ofWorkspace[w] = MessageDeleteUndo._(w);
+    return _ofWorkspace[w] ??= MessageDeleteUndo._(w);
   }
 
   final WorkspaceController _w;
@@ -373,10 +367,10 @@ class _SessionDeletes with WidgetsBindingObserver {
     }
   }
 
-  /// The session ends (Web `endMessageDeletesForSignOut`: the client calls
-  /// this before it clears the credentials) or the workspace that owns it
-  /// goes: everything waiting goes now, with the token of this moment, and
-  /// nothing shows after. The next session starts its own.
+  /// The session ends (Web `endMessageDeletesForSignOut`): the client calls
+  /// this before it clears the credentials, at sign-out or as it is
+  /// disposed. Everything waiting goes now, with the token of this moment,
+  /// and nothing shows after. The next session starts its own.
   void _end() {
     if (_ended) return;
     _held.clear();

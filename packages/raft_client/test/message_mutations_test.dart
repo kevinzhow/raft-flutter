@@ -578,8 +578,9 @@ void main() {
   });
 
   group("a desktop window's shared session", () {
-    Future<(RaftClient, _Adapter, _SharedAuthority, List<String>)>
-    window() async {
+    Future<(RaftClient, _Adapter, _SharedAuthority, List<String>)> window([
+      _SharedAuthority? shared,
+    ]) async {
       final adapter = _Adapter();
       adapter.answers['GET /auth/me'] = (200, {'id': 'me'}, const {});
       adapter.answers['DELETE /messages/m1'] = (
@@ -587,7 +588,7 @@ void main() {
         {'messageId': 'm1', 'deletedAt': _until},
         const {},
       );
-      final authority = _SharedAuthority();
+      final authority = shared ?? _SharedAuthority();
       final client = RaftClient(
         origin: 'https://example.invalid',
         sessionStore: MemorySessionStore(),
@@ -623,6 +624,52 @@ void main() {
       await client.logout();
       await pumpEventQueue();
       expect(ended, ['ended']);
+    });
+
+    test('a window that closes ends its own session, not the other '
+        "windows'", () async {
+      final (closing, closingAdapter, authority, closed) = await window();
+      final (staying, _, _, stayed) = await window(authority);
+      await closing.dispose();
+      expect(closed, ['ended']);
+      final call = closingAdapter.calls.singleWhere(
+        (call) => call.path == '/messages/m1',
+      );
+      expect(call.headers['Authorization'], 'Bearer shared-a');
+      expect(stayed, isEmpty);
+      expect(staying.signedIn, isTrue);
+    });
+  });
+
+  group('a client that is disposed', () {
+    test('ends its session first: what waits goes with its token, and a '
+        'sign-out before it ended it already', () async {
+      final (client, adapter, _) = await _client();
+      adapter.answers['DELETE /messages/m1'] = (
+        200,
+        {'messageId': 'm1', 'deletedAt': _until},
+        const {},
+      );
+      var ended = 0;
+      client.whenSessionEnds(() {
+        ended++;
+        unawaited(client.deleteForEveryone('m1', leaving: true));
+      });
+      await client.dispose();
+      expect(ended, 1);
+      final call = adapter.calls.singleWhere(
+        (call) => call.path == '/messages/m1',
+      );
+      expect(call.headers['Authorization'], 'Bearer a');
+    });
+
+    test('after a sign-out runs nothing again', () async {
+      final (client, _, _) = await _client();
+      var ended = 0;
+      client.whenSessionEnds(() => ended++);
+      await client.logout();
+      await client.dispose();
+      expect(ended, 1);
     });
   });
 

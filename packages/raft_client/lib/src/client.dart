@@ -1480,25 +1480,23 @@ class RaftClient {
 
   final _sessionEnding = <void Function()>{};
 
-  /// Runs [callback] as this session starts to end, before its credentials
-  /// are cleared, so a write it still owes can go with them
-  /// ([requestLeaving]; Web sends the message deletes waiting for their Undo
-  /// before a sign-out clears the token). Returns the function that stops it.
+  /// Runs [callback] once, as this session starts to end (signed out, or this
+  /// client disposed), before its credentials are cleared, so a write it
+  /// still owes can go with them ([requestLeaving]; Web sends the message
+  /// deletes waiting for their Undo before a sign-out clears the token).
+  /// Returns the function that stops it.
   void Function() whenSessionEnds(void Function() callback) {
     _sessionEnding.add(callback);
     return () => _sessionEnding.remove(callback);
   }
 
-  /// The credentials this ran for: a sign-out that retires a shared session
-  /// reaches it twice.
-  int? _sessionEndingRan;
-
-  /// Runs [whenSessionEnds] callbacks, once for these credentials, before
-  /// they are cleared.
+  /// Runs the [whenSessionEnds] callbacks before the credentials are cleared,
+  /// each once: a sign-out that retires a shared session reaches this twice,
+  /// and a sign-out followed by dispose again.
   void _endingSession() {
-    if (_sessionEndingRan == _authenticationGeneration) return;
-    _sessionEndingRan = _authenticationGeneration;
-    for (final callback in [..._sessionEnding]) {
+    final callbacks = [..._sessionEnding];
+    _sessionEnding.clear();
+    for (final callback in callbacks) {
       try {
         callback();
       } catch (error, stack) {
@@ -3375,6 +3373,10 @@ class RaftClient {
   Future<void> dispose() => _disposing ??= _dispose();
 
   Future<void> _dispose() async {
+    // This client's session ends with it (a desktop window's own share; the
+    // other windows keep theirs): what waits on that goes while the
+    // credentials are still here.
+    _endingSession();
     _closed = true;
     final dictationClosed = _dictationSessions.isEmpty
         ? null
