@@ -137,8 +137,11 @@ class MessageEdit {
   void showCurrent() {
     final current = _conflict;
     if (current == null || _saving || !_session._holds(this)) return;
+    // The box starts over from theirs: a save tried before is not ours to
+    // find in a later copy.
     _base = current;
     _conflict = null;
+    _attempt = null;
     _replaceText(current.content);
     _session._changed();
   }
@@ -414,7 +417,10 @@ class MessageEditSession extends ChangeNotifier {
     final current = refused?.current;
     switch (refused?.refusal) {
       case MessageMutationRefusal.revisionConflict when current != null:
-        edit._conflict = current;
+        // Refused, so it can't land later.
+        edit
+          .._attempt = null
+          .._conflict = current;
         _changed();
         return (refusal: MessageEditRefusal.conflict, retrySeconds: null);
       case MessageMutationRefusal.rateLimited:

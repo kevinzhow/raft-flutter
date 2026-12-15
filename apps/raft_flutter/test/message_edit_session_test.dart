@@ -473,6 +473,43 @@ void main() {
     expect(w.drafts['c1'], 'Edited again', reason: 'the text is kept');
   });
 
+  testWidgets("a save the server refused, or one left for another device's "
+      'version, is not ours when a later edit says the same (Martin P2-4 on '
+      '#969)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    api.routes['PATCH /messages/m1'] = (_) => refused(
+      409,
+      'message_revision_conflict',
+      {'bodyRevision': '4', 'content': 'Theirs'},
+    );
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('v2');
+    expect((await save(t, edit, 'v2'))?.refusal, MessageEditRefusal.conflict);
+    updatedElsewhere('m1', {'content': 'v2', 'bodyRevision': '5'});
+    expect(session.open, same(edit));
+    expect(edit.conflict, (content: 'v2', bodyRevision: BigInt.from(5)));
+
+    // The answer was lost, then See current version: what was tried is over.
+    answerOpen('m2', 'Second', 1);
+    api.routes['PATCH /messages/m2'] = (_) =>
+        throw DioException.connectionError(
+          requestOptions: RequestOptions(path: '/messages/m2'),
+          reason: 'offline',
+        );
+    final again = begin('m2');
+    await settle(t);
+    again.updateText('v2');
+    expect((await save(t, again, 'v2'))?.refusal, MessageEditRefusal.failed);
+    updatedElsewhere('m2', {'content': 'Theirs', 'bodyRevision': '2'});
+    again.showCurrent();
+    again.updateText('Brand new');
+    updatedElsewhere('m2', {'content': 'v2', 'bodyRevision': '3'});
+    expect(again.conflict, (content: 'v2', bodyRevision: BigInt.from(3)));
+    expect(again.text, 'Brand new');
+  });
+
   testWidgets('past the window, at the edit limit or deleted elsewhere, '
       'changed text goes to the composer before the draft, once, with its '
       'notice until the draft is sent or emptied '
