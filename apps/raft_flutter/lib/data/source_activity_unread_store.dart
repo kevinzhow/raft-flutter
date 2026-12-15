@@ -829,6 +829,13 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       _settling.remove(scope);
       if (_disposed || authority != _scope || epoch != _authorityEpoch) return;
       if (_projectReadStateRows()) notifyListeners();
+      if (_canReadOnlyRow(scope)) {
+        final row = _rows.firstWhere((row) => activityScopeId(row) == scope);
+        if (_count(row['unreadCount']) > 0 || row['hasMention'] == true) {
+          _requestRowReread(scope);
+        }
+        return;
+      }
       final skip = readPersistedSkipsReread(
         _rows,
         scope,

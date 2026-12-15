@@ -2,6 +2,7 @@ import 'package:raft_client/raft_client.dart' show RaftClient;
 import 'package:raft_sync/raft_sync.dart'
     show canonicalUint64, canonicalWireSeq, ReadStateLedger;
 
+import 'activity_done_state.dart';
 import 'activity_object_rows.dart';
 
 /// Source inboxStore getInboxItemKey: one row per conversation scope.
@@ -124,6 +125,42 @@ List<Map<String, dynamic>> stabilizeRows(
   ];
 }
 
+/// Web inboxRowPosition compares display positions within the same row.
+/// A read cursor can already cover a message the preview does not show.
+bool olderActivityDisplay(Map served, Map shown) {
+  if (!const {'channel', 'dm', 'thread'}.contains(served['kind']) ||
+      activityScopeId(served) == null ||
+      activityItemKey(served) != activityItemKey(shown) ||
+      ActivityDoneState.isJoint(served) ||
+      ActivityDoneState.isJoint(shown)) {
+    return false;
+  }
+  final next = canonicalUint64(served['latestActivitySeq']);
+  final current = canonicalUint64(shown['latestActivitySeq']);
+  return next != null && current != null && next < current;
+}
+
+/// Restore only retained rows by time. Keep the server order of the others.
+void placeKeptActivityRows(
+  List<Map<String, dynamic>> rows,
+  Iterable<Map<String, dynamic>> kept,
+) {
+  DateTime? time(Map row) {
+    if (activityScopeId(row) == null) return null;
+    final value =
+        row[row['kind'] == 'thread' ? 'lastActivityAt' : 'lastMessageAt'];
+    return value is String ? DateTime.tryParse(value) : null;
+  }
+
+  for (final row in kept.toList().reversed) {
+    final at = time(row);
+    final index = at == null
+        ? 0
+        : rows.indexWhere((other) => !(time(other)?.isAfter(at) ?? false));
+    rows.insert(index < 0 ? rows.length : index, row);
+  }
+}
+
 /// The newest activity frontier a row is known to contain.
 BigInt? activityFrontier(Map row) {
   final frontier = row['readState'];
@@ -188,14 +225,11 @@ ActivityReconcile reconcileActivityWindow({
     final key = keyOf(row);
     final local = key == null ? null : localFrontiers[key];
     final existing = key == null ? null : currentByKey[key];
-    if (local == null || existing == null) {
+    final served = local == null ? null : activityFrontier(row);
+    if (existing == null ||
+        !olderActivityDisplay(row, existing) &&
+            (local == null || served != null && served >= local.seq)) {
       if (key != null) localFrontiers.remove(key);
-      refreshed.add(row);
-      continue;
-    }
-    final served = activityFrontier(row);
-    if (served != null && served >= local.seq) {
-      localFrontiers.remove(key);
       refreshed.add(row);
       continue;
     }
@@ -204,15 +238,14 @@ ActivityReconcile reconcileActivityWindow({
     (newestFirst ? newer : refreshed).add(withServedTaskWaiting(existing, row));
   }
   if (newer.isNotEmpty) {
-    // Keep the presented order of newer local rows ahead of the stale window
-    // instead of moving them back down to their served position.
+    // Keep the presented order when timestamps tie or are absent.
     final currentOrder = {
       for (final (index, key) in currentByKey.keys.indexed) key: index,
     };
     newer.sort(
       (a, b) => currentOrder[keyOf(a)]!.compareTo(currentOrder[keyOf(b)]!),
     );
-    refreshed.insertAll(0, newer);
+    placeKeptActivityRows(refreshed, newer);
   }
   final seen = <String>{};
   final merged = <Map<String, dynamic>>[];
