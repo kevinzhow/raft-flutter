@@ -688,13 +688,14 @@ class WorkspaceController extends ChangeNotifier
     String? scope,
     bool Function()? whileTrue,
   }) {
+    if (scope != null) {
+      if (_editor.raiseComposerNotice(scope, message, whileTrue: whileTrue)) {
+        notifyListeners();
+      }
+      return;
+    }
     // ignore: raft_lints/avoid_imperative_notice_state -- Compatibility entry forwards to the editor's visit-bound CauseNotices; the root stores no error value.
-    _editor.setComposerError(
-      message,
-      thread: thread,
-      scope: scope,
-      whileTrue: whileTrue,
-    );
+    _editor.setComposerError(message, thread: thread, whileTrue: whileTrue);
   }
 
   Map<String, String?> get shareHolds => _editor.shareHolds;

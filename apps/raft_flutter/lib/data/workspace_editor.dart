@@ -268,17 +268,16 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
   void setComposerError(
     String? message, {
     bool thread = false,
-    String? scope,
     bool Function()? whileTrue,
   }) {
-    final target = scope ?? entrypoints.draftScope(thread: thread);
-    if (target == null) return;
-    if (_raiseComposerNotice(target, message, whileTrue: whileTrue)) {
+    final scope = entrypoints.draftScope(thread: thread);
+    if (scope == null) return;
+    if (raiseComposerNotice(scope, message, whileTrue: whileTrue)) {
       context.changed();
     }
   }
 
-  bool _raiseComposerNotice(
+  bool raiseComposerNotice(
     String scope,
     String? message, {
     bool Function()? whileTrue,
@@ -405,7 +404,7 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
       limit: entrypoints.uploadLimits,
       upload: (id, draft, progress) => uploadDraft(client, id, draft, progress),
       persist: saveDraftScope,
-      notice: (message) => _raiseComposerNotice(scope, message),
+      notice: (message) => raiseComposerNotice(scope, message),
     );
   }
 
