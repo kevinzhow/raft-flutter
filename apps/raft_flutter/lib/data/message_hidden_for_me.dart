@@ -1,14 +1,15 @@
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart' show mergeMessageProjection;
 
+import 'local_message_deletes.dart';
 import 'received_message_quote.dart' show refreshReceivedQuotesNaming;
 import 'workspace_messages.dart';
 
 // Delete for me (#proj-chat:#65, server #18123) as it lands on this device:
 // `message:hidden` to the person's own devices, and a `message` delete in
 // /api/sync/changes after being away. Web's messageHiddenForMe.ts is this
-// module's source; this client offers no delete action of its own, so there is
-// nothing optimistic to reconcile — the server's word is the only one.
+// module's source. The PUT's answer (message_mutation_apply.dart) lands here
+// too, so the three agree.
 
 /// The server's placeholder for a row this person hid: the ids, `hiddenForMe`
 /// and no words. [mergeMessageProjection] adds the place and time of the copy
@@ -42,6 +43,10 @@ bool applyMessageHiddenForMe(
   final conversation = channelId != null && channelId.isNotEmpty
       ? channelId
       : _channelHolding(messages, messageId);
+  // Web `markHiddenForMe`: a read that still carries the row (a page asked
+  // for before the hide) leaves it out on this device too.
+  LocalMessageDeletes.of(ledger)
+      .hide(messageId, conversation, keepsReplies: hiddenForMe);
   if (conversation == null) return changed;
   if (messages.session.revocations.revokedChannels.contains(conversation)) {
     return changed;

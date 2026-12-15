@@ -5,6 +5,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart';
 
 import 'conversation_window.dart';
+import 'local_message_deletes.dart';
 export 'conversation_window.dart' show MessageWindowAuthority;
 import 'thread_window_snapshot.dart';
 import 'message_window_snapshot.dart';
@@ -364,6 +365,13 @@ class WorkspaceMessageWindows {
   /// Called after existing state mutations; only changed windows publish.
   void synchronize() {
     if (_disposed) return;
+    final deleted = LocalMessageDeletes.of(ledger).takeChanged().toSet();
+    for (final thread in _threads.values) {
+      if (deleted.contains(thread.threadChannelId)) {
+        deleted.add(thread.parentChannelId);
+      }
+    }
+    deleted.forEach(_dirty);
     final due = windowsDueForSync(
       ledger,
       _windows,
@@ -394,11 +402,15 @@ class WorkspaceMessageWindows {
       (visibleIds[id]?.contains(messageId) ?? false) &&
       ledger.contains(id, messageId);
 
+  /// This device's own deletes first, in every window, then pending sends.
   List<RaftMessage> project(
     List<RaftMessage> rows,
     String? scope, {
     bool context = false,
-  }) => context || scope == null ? rows : sends.project(rows, scope);
+  }) {
+    final shown = LocalMessageDeletes.of(ledger).apply(rows);
+    return context || scope == null ? shown : sends.project(shown, scope);
+  }
 
   ConversationWindowSnapshot _read(ConversationWindowScope scope) {
     if (layout(scope).$1) return presentation(scope.parentMessageId != null);

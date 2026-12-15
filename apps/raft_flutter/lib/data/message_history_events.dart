@@ -198,6 +198,38 @@ class MessageHistoryEvents {
     );
   }
 
+  /// Delete for me, answered: the saved copy of the row goes too, in turn
+  /// with this receiver's other writes, so a revisit after a restart shows
+  /// what the server's reads now show before they answer.
+  static void forget(WorkspaceMessageHost host, String channel, String id) {
+    final w = host.messageDomain;
+    final db = MessageHistoryPages.storage(w.device.cache);
+    if (db == null ||
+        w.transport.client.user == null ||
+        w.transport.client.serverId == null) {
+      return;
+    }
+    final current = _current(w, channels: [channel]), probe = _probe(w);
+    unawaited(
+      db.receiver
+          .run(() async {
+            if (!current()) return;
+            final scope = await db.knownScope(
+              probe.origin,
+              probe.principal,
+              probe.server,
+              channel,
+            );
+            if (scope != null && current()) await db.forget(scope, id);
+          })
+          .catchError((Object cause, StackTrace trace) {
+            if (current()) {
+              _saveFailed(w, cause, trace, LocalErrorOperation.liveMessage);
+            }
+          }),
+    );
+  }
+
   static Future<MessageHistoryScope?> _scope(
     WorkspaceMessageHost host,
     MessageHistoryStorage db,

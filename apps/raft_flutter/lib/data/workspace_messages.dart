@@ -5,6 +5,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart';
 
 import 'conversation_window.dart';
+import 'local_message_deletes.dart';
 import 'message_window_snapshot.dart';
 import 'received_message_quote.dart';
 import 'message_history_snapshots.dart';
@@ -313,7 +314,11 @@ class WorkspaceMessages implements WorkspaceMessageHost {
   String? get threadResolutionError =>
       threadIdentity == null ? null : state.threadResolutionError;
 
-  RaftMessage? get presentedThreadParent => state.threadIdentity == null
+  /// The open thread's root as drawn, with this device's own delete.
+  RaftMessage? get presentedThreadParent =>
+      LocalMessageDeletes.of(ledger).shown(_threadParent);
+
+  RaftMessage? get _threadParent => state.threadIdentity == null
       ? state.threadParent
       : threadIdentity != null &&
             state.threadParent?.id == threadIdentity!.parentMessageId &&

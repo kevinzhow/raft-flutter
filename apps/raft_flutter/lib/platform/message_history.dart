@@ -911,6 +911,22 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     });
   });
 
+  @override
+  Future<void> forget(
+    MessageHistoryScope scope,
+    String messageId,
+  ) => order(() async {
+    await _ready();
+    await db.transaction(() async {
+      final revision = await _revision(scope, advance: true);
+      await db.customStatement(
+        "UPDATE raft_history_rows SET tombstone=1,revision=?,payload='{}',byte_size=0 WHERE $_where AND message_id=? AND tombstone=0",
+        [revision, ...scope.key, messageId],
+      );
+      await HistoryShadows(db).refresh(scope);
+    });
+  });
+
   /// A row that arrives live after the saved tail. Sequences are server-wide,
   /// so a channel's own numbers are sparse, and its live room delivers every
   /// one of its messages in order: when the tail is proved through its own

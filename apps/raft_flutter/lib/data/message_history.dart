@@ -221,6 +221,7 @@ abstract interface class MessageHistoryStorage {
 
   /// Commit after the receiver admitted the response through its scope ticket.
   Future<void> acceptPage(MessageHistoryPage page);
+
   /// [live] marks rows that arrived on a connected socket: each one extends
   /// the saved tail it follows instead of leaving a gap before it.
   Future<bool> acceptEvents(
@@ -230,6 +231,11 @@ abstract interface class MessageHistoryStorage {
     int? requestedRevision,
     bool live = false,
   });
+
+  /// A message this reader hid (Delete for me) leaves the saved history, as
+  /// it left the server's reads: a page that comes back without it would
+  /// drop it the same way.
+  Future<void> forget(MessageHistoryScope scope, String messageId);
 
   /// Compatibility snapshots are imported without inventing continuity.
   Future<void> importWindow(
