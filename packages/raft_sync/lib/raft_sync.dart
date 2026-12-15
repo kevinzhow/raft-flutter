@@ -295,15 +295,16 @@ class MessageLedger {
   }) {
     if (expectedGeneration != generation || _serverId == null) return false;
     final id = message['id'], channelId = message['channelId'];
+    final held = _channels[channelId]?[id];
+    // A copy older than the body held changes nothing: no revision for the
+    // readers to apply, and false to the caller, as for a row not held.
     if (id is! String ||
         channelId is! String ||
-        _channels[channelId]?[id] == null) {
+        held == null ||
+        isOlderMessageCopy(held, message)) {
       return false;
     }
-    _channels[channelId]![id] = mergeMessageProjection(
-      _channels[channelId]![id],
-      message,
-    );
+    _channels[channelId]![id] = mergeMessageProjection(held, message);
     _changed(channelId, messageId: id);
     return true;
   }

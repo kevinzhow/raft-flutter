@@ -130,6 +130,14 @@ bool _olderBodyRevision(
   return known != null && next != null && next < known;
 }
 
+/// Whether [mergeMessageProjection] drops [incoming] whole, keeping
+/// [previous]: an author's copy older than the body held. A placeholder for
+/// a hide always applies.
+bool isOlderMessageCopy(
+  Map<String, dynamic>? previous,
+  Map<String, dynamic> incoming,
+) => incoming['hiddenForMe'] != true && _olderBodyRevision(previous, incoming);
+
 Map<String, dynamic> mergeMessageProjection(
   Map<String, dynamic>? previous,
   Map<String, dynamic> incoming,

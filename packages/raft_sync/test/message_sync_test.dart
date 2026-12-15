@@ -155,6 +155,33 @@ void main() {
       'tenth',
     );
   });
+  test('a copy dropped for its older bodyRevision changes nothing: no '
+      'revision, no change for readers, and not applied (Martin P3-4 on '
+      '#964)', () {
+    final ledger = MessageLedger()..switchServer('s1');
+    final generation = ledger.generation;
+    ledger.ingest([
+      {...row('a', 2), 'content': 'third', 'bodyRevision': '3'},
+    ], expectedGeneration: generation);
+    final before = ledger.revision;
+    final older = {
+      'id': 'a',
+      'channelId': 'c1',
+      'content': 'second',
+      'bodyRevision': '2',
+    };
+    expect(ledger.ingestUpdate(older, expectedGeneration: generation), isFalse);
+    expect(ledger.revision, before);
+    expect(ledger.changesAfter(before), isEmpty);
+
+    final newer = {...older, 'content': 'fourth', 'bodyRevision': '4'};
+    expect(ledger.ingestUpdate(newer, expectedGeneration: generation), isTrue);
+    expect(ledger.revision, greaterThan(before));
+    expect(
+      [for (final change in ledger.changesAfter(before)!) change.messageId],
+      ['a'],
+    );
+  });
   test('deletion and delegation facts survive a copy that lacks them', () {
     final ledger = MessageLedger()..switchServer('s1');
     final generation = ledger.generation;
