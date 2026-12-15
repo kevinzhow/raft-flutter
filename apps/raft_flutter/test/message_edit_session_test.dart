@@ -592,6 +592,42 @@ void main() {
     expect(toasts, isEmpty);
   });
 
+  testWidgets('a save whose echo came while it was on its way and whose '
+      'answer was then lost landed: with newer text typed meanwhile, the box '
+      'stays on its revision and no failure is said (Martin P3 on #969)', (
+    t,
+  ) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    final reply = Completer<Object?>();
+    api.routes['PATCH /messages/m1'] = (_) => reply.future;
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('v2');
+    final saving = edit.save('v2');
+    await settle(t);
+    updatedElsewhere('m1', {'content': 'v2', 'bodyRevision': '4'});
+    edit.updateText('v3, typed while saving');
+    reply.completeError(
+      DioException.connectionError(
+        requestOptions: RequestOptions(path: '/messages/m1'),
+        reason: 'dropped after it was saved',
+      ),
+    );
+    await settle(t);
+    expect(await saving, isNull, reason: 'it landed: nothing to say');
+    expect(session.open, same(edit), reason: 'the newer text stays open');
+    expect(edit.text, 'v3, typed while saving');
+    expect(edit.base, (content: 'v2', bodyRevision: BigInt.from(4)));
+    expect(edit.conflict, isNull, reason: 'the change was ours');
+    expect(toasts, isEmpty);
+
+    api.routes['PATCH /messages/m1'] = (_) => saved('m1', 5);
+    expect(await save(t, edit, 'v3, typed while saving'), isNull);
+    expect(patches().last['expectedRevision'], '4');
+    expect(session.open, isNull);
+  });
+
   testWidgets('past the window, at the edit limit or deleted elsewhere, '
       'changed text goes to the composer before the draft, once, with its '
       'notice until the draft is sent or emptied '

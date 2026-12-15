@@ -453,9 +453,13 @@ class MessageEditSession extends ChangeNotifier {
         .._saving = false;
     }
     if (!_holds(edit)) return null;
-    // Its own echo, or another device's change, heard on its way.
+    // Its own echo, or another device's change, heard on its way. An echo of
+    // this save, heard before its answer was lost, means it landed: no
+    // refusal to word, whether the box closed or keeps text typed since.
+    final sent = edit._attempt;
     _checkLedger(edit);
     _changed();
+    if (sent != null && edit._attempt == null) return null;
     return identical(_open, edit) ? kept : null;
   }
 
