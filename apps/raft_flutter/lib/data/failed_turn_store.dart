@@ -403,10 +403,18 @@ class FailedTurnStore implements Listenable {
   void dispose() {
     unawaited(_subscription?.cancel());
     _subscription = null;
+    _stopWorkspaceEnd?.call();
+    _stopWorkspaceEnd = null;
     _quotaTimer?.cancel();
+    _quotaTimer = null;
+    // Reads and detail answers still under way are dropped.
+    _workspace++;
     _listeners.clear();
     _watchers.clear();
     _held.clear();
     _pushedAt.clear();
+    _epochs.clear();
+    _retrying.clear();
+    _details.clear();
   }
 }

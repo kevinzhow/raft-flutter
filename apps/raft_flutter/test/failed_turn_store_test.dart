@@ -362,6 +362,25 @@ void main() {
       expect(_turns(s.store), isEmpty);
     });
 
+    test(
+      'dispose lets go of the workspace hook and drops reads under way',
+      () async {
+        final s = _Server()..answer = [_notice(canManage: true)];
+        s.store.watch(_chan);
+        await pumpEventQueue();
+        s.queueReads = true;
+        unawaited(s.store.refresh(_chan));
+        s.store.dispose();
+        expect(s.workspaceEnds, isEmpty);
+        s.pending.single.complete([_notice(turnId: 'late', canManage: true)]);
+        await pumpEventQueue();
+        expect(_turns(s.store), isEmpty);
+        expect(s.details, [
+          'turn-1',
+        ], reason: 'no detail read for the late one');
+      },
+    );
+
     test('the workspace ending forgets every notice and detail; reads under '
         'way are dropped', () async {
       final s = _Server()..answer = [_notice(canManage: true)];
