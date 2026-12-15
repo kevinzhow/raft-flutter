@@ -243,6 +243,16 @@ abstract interface class MessageHistoryStorage {
     String messageId,
   );
 
+  /// A thread's saved window keeps its own copy of the root (`parent`):
+  /// [patch] (the root's id and changed fields) is merged into every saved
+  /// copy, as the root row itself took it.
+  Future<void> updateThreadParent(
+    String origin,
+    String principal,
+    String server,
+    Map<String, dynamic> patch,
+  );
+
   /// Compatibility snapshots are imported without inventing continuity.
   Future<void> importWindow(
     String origin,

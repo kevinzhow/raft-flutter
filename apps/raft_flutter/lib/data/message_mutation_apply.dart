@@ -4,6 +4,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart' show mergeMessageProjection;
 
 import 'local_message_deletes.dart';
+import 'message_hidden_for_me.dart' show updateThreadRootCopies;
 import 'message_history_events.dart';
 import 'workspace_messages.dart';
 
@@ -69,6 +70,7 @@ void applyDeletedForEveryone(
       mergeMessageProjection(parent.json, row),
     );
   }
+  updateThreadRootCopies(m, row);
   LocalMessageDeletes.of(m.ledger).restore(messageId);
   MessageHistoryEvents.store(m, row, updateOnly: true);
   unawaited(

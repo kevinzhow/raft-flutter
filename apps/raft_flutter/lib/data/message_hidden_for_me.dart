@@ -50,6 +50,13 @@ bool applyMessageHiddenForMe(
   // for before the hide) leaves it out on this device too.
   LocalMessageDeletes.of(ledger)
       .hide(messageId, conversation, keepsReplies: hiddenForMe);
+  final root =
+      conversation ??
+      messages.messageWindows.threads[messageId]?.parentChannelId;
+  if (root != null &&
+      !messages.session.revocations.revokedChannels.contains(root)) {
+    updateThreadRootCopies(messages, hiddenPlaceholder(messageId, root));
+  }
   if (conversation == null) {
     // No loaded conversation holds it; a saved one may.
     MessageHistoryEvents.forget(messages, messageId);
@@ -129,6 +136,16 @@ bool _hideThreadParent(WorkspaceMessages messages, String messageId) {
     ),
   );
   return true;
+}
+
+/// The copies of a thread's root kept outside the ledger, beside the open
+/// panel's: the one each saved thread window keeps. [patch] (the root's id
+/// and changed fields) merges into each as the root row took it.
+void updateThreadRootCopies(
+  WorkspaceMessages messages,
+  Map<String, dynamic> patch,
+) {
+  MessageHistoryEvents.updateThreadParent(messages, patch);
 }
 
 /// Web `channelHolding`: the loaded conversation whose rows include it.

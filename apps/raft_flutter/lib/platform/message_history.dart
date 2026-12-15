@@ -951,6 +951,54 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     });
   });
 
+  @override
+  Future<void> updateThreadParent(
+    String origin,
+    String principal,
+    String server,
+    Map<String, dynamic> patch,
+  ) => order(() async {
+    await _ready();
+    await db.transaction(() async {
+      // The thread window's marker and its rollback copy both carry it.
+      final copies = await _query(
+        "SELECT rowid,json_extract(payload,'\$.parent') AS parent FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND ((kind='thread-window' AND id=?) OR (kind=? AND json_extract(payload,'\$.parentMessageId')=?)) AND json_valid(payload) AND json_type(payload,'\$.parent')='object'",
+        [origin, principal, server, patch['id'], markerKind, patch['id']],
+      );
+      if (copies.isEmpty) return;
+      // Guarded as HistoryShadows guards its own rewrite of these copies.
+      final key = [origin, principal, server];
+      final guarded = (await _query(
+        'SELECT 1 FROM raft_history_compat_write WHERE origin=? AND principal=? AND server=?',
+        key,
+      )).isNotEmpty;
+      if (!guarded) {
+        await db.customStatement(
+          'INSERT INTO raft_history_compat_write VALUES(?,?,?)',
+          key,
+        );
+      }
+      for (final copy in copies) {
+        final parent = jsonDecode(copy.read<String>('parent'));
+        if (parent is! Map || parent['id'] != patch['id']) continue;
+        final merged = mergeMessageProjection(
+          Map<String, dynamic>.from(parent),
+          patch,
+        );
+        await db.customStatement(
+          "UPDATE workspace_cache SET payload=json_set(payload,'\$.parent',json(?)) WHERE rowid=?",
+          [jsonEncode(merged), copy.read<int>('rowid')],
+        );
+      }
+      if (!guarded) {
+        await db.customStatement(
+          'DELETE FROM raft_history_compat_write WHERE origin=? AND principal=? AND server=?',
+          key,
+        );
+      }
+    });
+  });
+
   /// A row that arrives live after the saved tail. Sequences are server-wide,
   /// so a channel's own numbers are sparse, and its live room delivers every
   /// one of its messages in order: when the tail is proved through its own

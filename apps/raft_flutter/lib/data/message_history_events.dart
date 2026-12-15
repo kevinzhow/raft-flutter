@@ -201,7 +201,17 @@ class MessageHistoryEvents {
   /// Delete for me: the saved copy of the row goes too, in turn with this
   /// receiver's other writes, so a revisit after a restart shows what the
   /// server's reads now show before they answer.
-  static void forget(WorkspaceMessageHost host, String id) {
+  static void forget(WorkspaceMessageHost host, String id) =>
+      _write(host, (db, probe) {
+        return db.forget(probe.origin, probe.principal, probe.server, id);
+      });
+
+  /// One write to the saved history in turn with this receiver's others,
+  /// dropped when the session, server or account moved on meanwhile.
+  static void _write(
+    WorkspaceMessageHost host,
+    Future<void> Function(MessageHistoryStorage, MessageHistoryScope) write,
+  ) {
     final w = host.messageDomain;
     final db = MessageHistoryPages.storage(w.device.cache);
     if (db == null ||
@@ -213,9 +223,7 @@ class MessageHistoryEvents {
     unawaited(
       db.receiver
           .run(() async {
-            if (current()) {
-              await db.forget(probe.origin, probe.principal, probe.server, id);
-            }
+            if (current()) await write(db, probe);
           })
           .catchError((Object cause, StackTrace trace) {
             if (current()) {
@@ -224,6 +232,21 @@ class MessageHistoryEvents {
           }),
     );
   }
+
+  /// A thread's root changed outside its own window (deleted or hidden):
+  /// the copy of it each saved thread window keeps follows, so reopening that
+  /// thread after a restart doesn't draw the root as it was.
+  static void updateThreadParent(
+    WorkspaceMessageHost host,
+    Map<String, dynamic> patch,
+  ) => _write(host, (db, probe) {
+    return db.updateThreadParent(
+      probe.origin,
+      probe.principal,
+      probe.server,
+      patch,
+    );
+  });
 
   static Future<MessageHistoryScope?> _scope(
     WorkspaceMessageHost host,

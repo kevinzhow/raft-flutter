@@ -501,4 +501,106 @@ void main() {
       expect(rows.map((m) => m.id), isNot(contains('m98')));
     },
   );
+
+  /// A thread on root m100 visited earlier and closed: its saved window
+  /// carries its own copy of the root, as `saveWindow(thread: true)` writes it.
+  Future<void> saveThreadOfM100(HistoryAuditCase c) async {
+    const origin = 'https://verify.invalid';
+    final channelWindow = await c.cache.read(
+      origin,
+      'alice',
+      'server',
+      'window',
+      'chat',
+    );
+    await c.cache.write(origin, 'alice', 'server', 'thread-window', 'm100', {
+      'version': 1,
+      'windowKind': 'tail',
+      'authority': (channelWindow as Map)['authority'],
+      'parentChannelId': 'chat',
+      'threadChannelId': 'th100',
+      'messages': [
+        {
+          'id': 'r1',
+          'channelId': 'th100',
+          'seq': '101',
+          'content': 'Reply',
+          'senderType': 'user',
+          'senderId': 'bob',
+        },
+      ],
+      'hasMore': false,
+      'historyLimited': false,
+      'parent': c.w.messageDomain.ledger.message('chat', 'm100'),
+    });
+  }
+
+  Future<Map?> savedThreadRoot(HistoryAuditCase c) async {
+    await c.cache.messageHistory.receiver.settled;
+    await c.w.flushCache();
+    await c.cache.messageHistory.receiver.settled;
+    final page = await c.cache.read(
+      'https://verify.invalid',
+      'alice',
+      'server',
+      'thread-window',
+      'm100',
+    );
+    return (page as Map?)?['parent'] as Map?;
+  }
+
+  Future<void> closeCase(HistoryAuditCase c) async {
+    c.w.dispose();
+    await c.client.dispose();
+    await c.cache.close();
+  }
+
+  test('a closed thread saved earlier shows its root deleted', () async {
+    final c = HistoryAuditCase();
+    await c.seed();
+    await saveThreadOfM100(c);
+    expect((await savedThreadRoot(c))?['content'], 'Body 100');
+    final w = c.w.messageDomain;
+    deleteForEveryoneLocally(
+      w,
+      RaftMessage(w.ledger.message('chat', 'm100')!),
+      at,
+    );
+    applyDeletedForEveryone(
+      w,
+      messageId: 'm100',
+      channelId: 'chat',
+      deletedAt: at,
+    );
+    final root = RaftMessage(
+      Map<String, dynamic>.from((await savedThreadRoot(c))!),
+    );
+    expect(root.deletedAt, at);
+    expect(root.deletedBy, MessageDeletedBy.author);
+    await closeCase(c);
+  });
+
+  test(
+    'a closed thread saved earlier shows its hidden root as the placeholder',
+    () async {
+      final c = HistoryAuditCase();
+      await c.seed();
+      await saveThreadOfM100(c);
+      expect(
+        hiddenLive(c, const {
+          'messageId': 'm100',
+          'channelId': 'chat',
+          'hidden': true,
+          'hiddenForMe': true,
+        }),
+        isTrue,
+      );
+      final root = (await savedThreadRoot(c))!;
+      expect(root['hiddenForMe'], isTrue);
+      expect(root['content'], '');
+      expect(root['senderId'], isNull);
+      expect(root['seq'], '100');
+      await closeCase(c);
+    },
+  );
 }
