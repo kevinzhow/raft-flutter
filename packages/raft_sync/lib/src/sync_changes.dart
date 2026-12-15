@@ -166,6 +166,9 @@ class SyncChangesPlan {
   /// Messages changed in place (`message` upserts), newest per id.
   final messages = <String, Map<String, dynamic>>{};
 
+  /// Messages this person hid for themselves while away (`message` deletes).
+  final hiddenMessageIds = <String>{};
+
   void addAll() {
     snapshots.addAll(SyncListSnapshot.values);
   }
@@ -226,7 +229,13 @@ SyncChangesPlan planSyncChanges(List changes, [SyncChangesPlan? into]) {
       continue;
     }
     if (entity == 'message') {
-      // Upserts only, each the message list's row; a row that is not this
+      // A delete: this person hid it for themselves (delete for me).
+      if (op == 'delete') {
+        plan.messages.remove(id);
+        plan.hiddenMessageIds.add(id);
+        continue;
+      }
+      // Upserts, each the message list's row; a row that is not this
       // message's is dropped (the live update or the next read brings it).
       final row = op == 'upsert' ? raw['row'] : null;
       if (row is Map && row['id'] == id && row['channelId'] is String) {
@@ -335,6 +344,7 @@ class SyncChangesSession {
     required this.isTransient,
     this.applyConversation,
     this.applyMessage,
+    this.hideMessage,
     this.deferReset,
     this.onCursorDropped,
     this.channelScopeChanged,
@@ -362,6 +372,10 @@ class SyncChangesSession {
 
   /// Replace a held message by id with its current row.
   final void Function(Map<String, dynamic> row)? applyMessage;
+
+  /// This person hid a message for themselves while away: drop what is held
+  /// under that id (delete for me; the change carries only the id).
+  final void Function(String messageId)? hideMessage;
 
   /// Run a reset's snapshots later (a reset can reach every client at once).
   final void Function(void Function() run, Set<SyncListSnapshot> snapshots)?
@@ -553,6 +567,9 @@ class SyncChangesSession {
     }
     for (final row in plan.messages.values) {
       applyMessage?.call(row);
+    }
+    for (final id in plan.hiddenMessageIds) {
+      hideMessage?.call(id);
     }
     if (!plan.snapshots.contains(SyncListSnapshot.channels)) {
       for (final id in plan.channelIds) {

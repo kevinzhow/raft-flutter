@@ -307,6 +307,16 @@ class WorkspaceLiveSync {
           s.context.changed();
         }
       },
+      // A `message` delete: this person hid it for themselves while away
+      // (Web `hideMessage`). The change carries only the id, so the
+      // conversation holding it is found here.
+      hideMessage: (messageId) {
+        client.invalidateReadsForEvent(
+          RaftEvent('message:hidden', {'messageId': messageId, 'hidden': true}),
+        );
+        if (s.context.disposed) return;
+        if (s.messages.hideMessageForMe(messageId)) s.context.changed();
+      },
       channelScopeChanged: (id, op) =>
           unawaited(ChannelAccessLoss.of(client).applyScopeChange(id, op)),
       onCursorDropped: () => _reloadAll(s),

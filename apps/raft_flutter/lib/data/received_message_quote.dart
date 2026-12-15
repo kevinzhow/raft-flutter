@@ -307,6 +307,51 @@ void hydrateLiveReceivedQuote(
   unawaited(_resolveLiveReceivedQuote(m, pending));
 }
 
+/// Web `refreshQuotesNaming`: the loaded replies that quote [messageId] ask
+/// the server again for their quotes (`GET /messages/:id/resolved-quotes`),
+/// whose answer says what each quote shows now — in its conversation, and, for
+/// a thread root, in its thread, where a reply may quote the root it hangs
+/// under. Same-conversation quotes only, so only those rows are looked at.
+void refreshReceivedQuotesNaming(
+  WorkspaceMessages m,
+  String channelId,
+  String messageId, {
+  String? threadChannelId,
+}) {
+  final windows = m.messageWindows;
+  final conversations = <String>{
+    channelId,
+    if (threadChannelId != null && threadChannelId != channelId)
+      threadChannelId,
+  };
+  for (final conversation in conversations) {
+    for (final row in m.ledger.messages(conversation)) {
+      final id = row['id'], body = row['content'];
+      if (id is! String ||
+          id == messageId ||
+          body is! String ||
+          !body.contains('msg=')) {
+        continue;
+      }
+      if (!RaftQuoteDraft.parse(body).parts
+          .whereType<RaftQuoteReference>()
+          .any((quote) => _quoteNames(quote.messageId, messageId))) {
+        continue;
+      }
+      // The held proof was read for the words this message had; dropping it
+      // puts the row back to a plain blockquote until the new answer lands.
+      windows.presented(row, RaftMessage(row));
+      hydrateLiveReceivedQuote(m, conversation, id, null);
+    }
+  }
+}
+
+/// Web `quoteRefNames`: a quote's reference is the whole id or its short form.
+bool _quoteNames(String reference, String messageId) {
+  final id = messageId.toLowerCase(), named = reference.toLowerCase();
+  return named == id || named.length == 8 && id.startsWith(named);
+}
+
 Future<void> _resolveLiveReceivedQuote(
   WorkspaceMessages m,
   _ReceivedQuoteCarrier pending,

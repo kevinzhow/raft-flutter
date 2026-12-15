@@ -18,6 +18,7 @@ class _Harness {
   final rosters = <String>[];
   final scopes = <String>[];
   final messages = <Map<String, dynamic>>[];
+  final hidden = <String>[];
   final timers = <Duration>[];
   final timerCallbacks = <void Function()>[];
   var dropped = 0;
@@ -45,6 +46,7 @@ class _Harness {
     isTransient: (error) => error is _Transient,
     applyConversation: (id, state) => patch?.call(id, state) ?? false,
     applyMessage: messages.add,
+    hideMessage: hidden.add,
     onCursorDropped: () => dropped++,
     channelScopeChanged: (id, op) => scopes.add('$id:$op'),
     timer: (delay, callback) {
@@ -270,6 +272,50 @@ void main() {
       expect(plan.messages['m1']!['content'], 'new');
     },
   );
+
+  test('a pull hands each hidden message to the client, once', () async {
+    final h = _Harness([
+      page('c0'),
+      page(
+        'c1',
+        changes: [
+          {
+            'seq': 1,
+            'entity': 'message',
+            'id': 'm1',
+            'op': 'upsert',
+            'row': {'id': 'm1', 'channelId': 'c', 'content': 'before'},
+          },
+          {'seq': 2, 'entity': 'message', 'id': 'm1', 'op': 'delete'},
+        ],
+      ),
+    ]);
+    await h.session.start();
+    expect(await h.session.pull(), SyncPullResult.applied);
+    await settle();
+    expect(h.hidden, ['m1']);
+    expect(h.messages, isEmpty);
+  });
+
+  test('a message delete is a hide for this person, not an upsert', () {
+    // Delete for me while away (#proj-chat:#65): the change carries only the
+    // id, and a row held under it is dropped, never patched.
+    final plan = planSyncChanges([
+      {
+        'seq': 1,
+        'entity': 'message',
+        'id': 'm1',
+        'op': 'upsert',
+        'row': {'id': 'm1', 'channelId': 'c', 'content': 'before'},
+      },
+      {'seq': 2, 'entity': 'message', 'id': 'm1', 'op': 'delete'},
+      {'seq': 3, 'entity': 'message', 'id': 'm2', 'op': 'delete'},
+    ]);
+    expect(plan.hiddenMessageIds, {'m1', 'm2'});
+    expect(plan.messages, isEmpty);
+    // A `message` change asks for no list snapshot either way.
+    expect(plan.snapshots, isEmpty);
+  });
 
   test(
     'conversation state merges per kind; malformed parts reload the lists',

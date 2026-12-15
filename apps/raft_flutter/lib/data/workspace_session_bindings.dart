@@ -108,6 +108,10 @@ abstract interface class WorkspaceSessionMessages {
   Future<void> syncVisibleScopes({BigInt? through});
   void consumeThreadUpdate(Map<String, dynamic> payload);
   bool consumeMessageEvent(RaftEvent event);
+
+  /// This person hid a message for themselves (a `message` delete in
+  /// /api/sync/changes, which carries only the id).
+  bool hideMessageForMe(String messageId);
   Future<void> resumeResponse(
     Map payload, {
     required VoidCallback refreshUnread,

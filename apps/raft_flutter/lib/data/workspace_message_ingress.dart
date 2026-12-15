@@ -4,6 +4,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart';
 
 import 'message_gap_sync.dart';
+import 'message_hidden_for_me.dart';
 import 'received_message_quote.dart';
 import 'task_discussion_read.dart';
 import 'thread_reply_updates.dart';
@@ -130,6 +131,19 @@ bool consumeWorkspaceMessageEvent(
       return true;
     }
     return false;
+  }
+  if (event.name == 'message:hidden') {
+    // Delete for me, from this person's other device (Web socketBridge
+    // `message:hidden`): the row leaves this device's lists, or becomes the
+    // server's placeholder when its thread keeps the replies.
+    final hidden = readHiddenForMe(event.payload);
+    if (hidden == null) return false;
+    return applyMessageHiddenForMe(
+      messages,
+      messageId: hidden.messageId,
+      channelId: hidden.channelId,
+      hiddenForMe: hidden.hiddenForMe,
+    );
   }
   if (event.name == ThreadReplyUpdatedEvent.name) {
     final update = ThreadReplyUpdatedEvent.read(event.payload);

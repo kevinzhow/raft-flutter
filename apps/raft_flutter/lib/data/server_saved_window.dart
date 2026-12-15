@@ -39,7 +39,11 @@ Map<String, dynamic> _mergeFields(Map<String, dynamic> row, Map payload) {
   return merged;
 }
 
-bool _rowHit(Map<String, dynamic> row, Object? payload, {required bool byMessageId}) {
+bool _rowHit(
+  Map<String, dynamic> row,
+  Object? payload, {
+  required bool byMessageId,
+}) {
   if (payload is! Map) return false;
   if (byMessageId) {
     final rowId = row['messageId'];
@@ -96,7 +100,10 @@ List<Map<String, dynamic>>? _withoutMessage(
   String id,
 ) {
   if (!rows.any((row) => row['messageId'] == id)) return null;
-  return [for (final row in rows) if (row['messageId'] != id) row];
+  return [
+    for (final row in rows)
+      if (row['messageId'] != id) row,
+  ];
 }
 
 Map<String, ResourceViewWindow> _editWindows(
@@ -260,6 +267,7 @@ class ServerSavedWindow extends ServerPageWindow {
     const handled = {
       'message:updated',
       'message:deleted',
+      'message:hidden',
       'channel:removed',
       'channel:authority-updated',
       'channel:members-updated',
@@ -271,6 +279,8 @@ class ServerSavedWindow extends ServerPageWindow {
         _patch(event.payload);
       case 'message:deleted':
         _delete(event.payload);
+      case 'message:hidden':
+        _hide(event.payload);
       case 'channel:removed':
         _onChannel(event.payload, removed: true);
       case 'channel:updated':
@@ -294,6 +304,22 @@ class ServerSavedWindow extends ServerPageWindow {
       totalCount: snapshot.totalCount,
       viewWindows: windows,
     );
+  }
+
+  /// Delete for me: the message leaves this reader's lists, as the server's
+  /// own reads now do. A thread root that keeps its replies stays, as the
+  /// server's placeholder; this window has no placeholder of its own to put
+  /// there, so it reads the list again instead of inventing one.
+  void _hide(Object? payload) {
+    if (payload is! Map || payload['hidden'] != true) {
+      needsRevalidate = true;
+      return;
+    }
+    if (payload['hiddenForMe'] == true) {
+      needsRevalidate = true;
+      return;
+    }
+    _delete(payload);
   }
 
   void _delete(Object? payload) {

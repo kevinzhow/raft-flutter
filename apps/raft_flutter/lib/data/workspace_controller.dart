@@ -16,6 +16,7 @@ import 'workspace_session_context.dart';
 import 'workspace_domain_ports.dart';
 import 'workspace_message_ingress.dart';
 import 'announcement_store.dart';
+import 'message_hidden_for_me.dart';
 import 'message_task_cache.dart';
 import 'message_translation_store.dart';
 import 'thread_agent_followers.dart';
@@ -1550,6 +1551,9 @@ class _WorkspaceSessionBindings
     presentation: this,
     messages: w.messageDomain,
   );
+  @override
+  bool hideMessageForMe(String messageId) =>
+      applyMessageHiddenForMe(w.messageDomain, messageId: messageId);
   @override
   void confirmMessageSend(Map<String, dynamic> row) =>
       w.composer.sends.confirm(row);

@@ -386,6 +386,7 @@ class WorkspaceSession
         !const {
           'message:new',
           'message:updated',
+          'message:hidden',
           'thread:updated',
           'reaction_viewer:updated',
           'channel:removed',
@@ -509,6 +510,10 @@ class WorkspaceSession
         event.name == ThreadReplyUpdatedEvent.name) {
       if (!messages.consumeMessageEvent(event)) return;
       mutated = true;
+    } else if (event.name == 'message:hidden') {
+      // Delete for me reaches this person's own devices only, and changes
+      // nothing when the message was never held here.
+      if (messages.consumeMessageEvent(event)) mutated = true;
     } else if (event.name == 'thread:updated') {
       if (messages.consumeMessageEvent(event)) mutated = true;
     }

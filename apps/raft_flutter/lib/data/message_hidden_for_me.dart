@@ -1,0 +1,105 @@
+import 'package:raft_client/raft_client.dart';
+
+import 'received_message_quote.dart' show refreshReceivedQuotesNaming;
+import 'workspace_messages.dart';
+
+// Delete for me (#proj-chat:#65, server #18123) as it lands on this device:
+// `message:hidden` to the person's own devices, and a `message` delete in
+// /api/sync/changes after being away. Web's messageHiddenForMe.ts is this
+// module's source; this client offers no delete action of its own, so there is
+// nothing optimistic to reconcile — the server's word is the only one.
+
+/// The server's `{messageId, channelId, hidden: true}` and, for a thread root
+/// that keeps its replies, `hiddenForMe: true` (Web [readHiddenForMe]).
+typedef HiddenForMe = ({String messageId, String channelId, bool hiddenForMe});
+
+/// Web `readHiddenForMe`: the event's own shape, else null. Anything short of
+/// `hidden: true` with both ids is not this event.
+HiddenForMe? readHiddenForMe(Object? payload) {
+  if (payload is! Map || payload['hidden'] != true) return null;
+  final messageId = payload['messageId'], channelId = payload['channelId'];
+  if (messageId is! String ||
+      messageId.isEmpty ||
+      channelId is! String ||
+      channelId.isEmpty) {
+    return null;
+  }
+  return (
+    messageId: messageId,
+    channelId: channelId,
+    hiddenForMe: payload['hiddenForMe'] == true,
+  );
+}
+
+/// Web `applyMessageHiddenForMe`: this person hid a message, here or on
+/// another device. It leaves the lists on this device, as the server's reads
+/// now do, and the replies quoting it ask again (their quote reads hidden,
+/// drawn as deleted). A thread root that keeps its replies ([hiddenForMe])
+/// stays as the server's placeholder instead: one muted line, no words, which
+/// is exactly what a reload would bring. With no [channelId] (a sync change
+/// carries only the id), the conversation that holds it.
+///
+/// True when something was held and changed.
+bool applyMessageHiddenForMe(
+  WorkspaceMessages messages, {
+  required String messageId,
+  String? channelId,
+  bool hiddenForMe = false,
+}) {
+  final ledger = messages.ledger;
+  final conversation = channelId != null && channelId.isNotEmpty
+      ? channelId
+      : _channelHolding(messages, messageId);
+  if (conversation == null) return false;
+  if (messages.session.revocations.revokedChannels.contains(conversation)) {
+    return false;
+  }
+  // Read before the row goes: a root carries the thread whose replies may
+  // quote it.
+  final thread = _threadChannelOf(messages, conversation, messageId);
+  var changed = false;
+  if (hiddenForMe) {
+    // The placeholder replaces the row outright (mergeMessageProjection keeps
+    // nothing of a copy that has words, a sender or a quote of its own).
+    changed = ledger.ingestUpdate({
+      'id': messageId,
+      'channelId': conversation,
+      'hiddenForMe': true,
+      'content': '',
+    }, expectedGeneration: ledger.generation);
+  } else if (ledger.message(conversation, messageId) != null) {
+    ledger.remove(conversation, messageId);
+    messages.visibleIds[conversation]?.remove(messageId);
+    changed = true;
+  }
+  refreshReceivedQuotesNaming(
+    messages,
+    conversation,
+    messageId,
+    threadChannelId: thread,
+  );
+  return changed;
+}
+
+/// Web `channelHolding`: the loaded conversation whose rows include it.
+String? _channelHolding(WorkspaceMessages messages, String messageId) {
+  for (final channelId in messages.ledger.channelIds) {
+    if (messages.ledger.message(channelId, messageId) != null) return channelId;
+  }
+  return null;
+}
+
+/// The row's own thread channel, for a root whose replies may quote it (Web
+/// `refreshQuotesNaming`'s `root?.threadId`).
+String? _threadChannelOf(
+  WorkspaceMessages messages,
+  String channelId,
+  String messageId,
+) {
+  final row = messages.ledger.message(channelId, messageId);
+  final own = row == null ? null : RaftMessage(row).threadId;
+  if (own != null && own.isNotEmpty) return own;
+  final summary = messages.summariesByChannel[channelId]?[messageId];
+  final thread = summary is Map ? summary['threadChannelId'] : null;
+  return thread is String && thread.isNotEmpty ? thread : null;
+}
