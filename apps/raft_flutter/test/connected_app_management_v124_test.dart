@@ -459,73 +459,55 @@ void main() {
     expect(tester.getRect(dangerRow), dangerBeforeFailure);
   });
 
-  testWidgets(
-    'review submits the visible text revision and a rejection reason',
-    (tester) async {
-      const path = '/integrations/clients/garden/prompt-text';
-      var rejected = false;
-      final client = _AppsClient((method, route, _) {
-        if (route == '/feature-flags/evaluate') return _textConsent;
-        if (route == '$path/review') {
-          rejected = true;
-          return const <String, Object>{};
-        }
-        if (route == path) {
-          return {
-            'can_review': true,
-            'current': _revision('live', 'Garden Notes'),
-            if (!rejected) 'pending': _revision('submitted', 'Garden Planner'),
-          };
-        }
-        if (route == '/integrations/marketplace') {
-          return [_promptApp];
-        }
-        if (route == '/integrations/marketplace/listings') {
-          return {
-            'items': [
-              {'id': 'app:garden', 'kind': 'app', 'app': _promptApp},
-            ],
-            'total': 1,
-          };
-        }
-        return const <Object>[];
-      });
-      await _mount(tester, client);
-      await _tap(
-        tester,
-        find.byKey(const ValueKey('connected-apps-tab-discover')),
-      );
-      await _tap(
-        tester,
-        find.byKey(const ValueKey('apps-marketplace-row-app:garden')),
-      );
-      final live = tester.getTopLeft(find.text('Live now'));
-      final submitted = tester.getTopLeft(find.text('Submitted for review'));
-      expect(submitted.dy, live.dy);
-      expect(submitted.dx, greaterThan(live.dx));
-      final livePrompt = find.textContaining('- Garden Notes (service').first;
-      expect(tester.getTopLeft(livePrompt).dy - live.dy, greaterThan(32));
-      await _tap(tester, find.text('Reject text update'));
-      expect(client.posts[path], isNull);
-      await tester.enterText(
-        find.byKey(const ValueKey('app-prompt-text-reject-reason')),
-        '  Clarify the description  ',
-      );
-      await _tap(
-        tester,
-        find.byKey(const ValueKey('app-prompt-text-reject-confirm')),
-      );
-      expect(client.posts['$path/review'], [
-        {
-          'decision': 'reject',
-          'expected_revision_id': 'submitted',
-          'reason': 'Clarify the description',
-        },
-      ]);
-      expect(find.text('Reject text update'), findsNothing);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+  /// Raft's own review route is gone in server v1.63 (`routes/integrations.ts`
+  /// keeps only the GET and the developer's `prompt-text/confirm`), and the GET
+  /// no longer answers `can_review` (`appPromptText.api.test.ts`: `"can_review"
+  /// in state` is false, and the GET 404s for anyone but the app's own Server
+  /// admin). Review moved to App Admin, which this client has no surface for,
+  /// so Web deleted its reviewer panel with the route.
+  testWidgets('a Marketplace listing offers no review of a pending text', (
+    tester,
+  ) async {
+    const path = '/integrations/clients/garden/prompt-text';
+    final client = _AppsClient((method, route, _) {
+      if (route == '/feature-flags/evaluate') return _textConsent;
+      if (route == path) {
+        // A server that still answers the way v1.45 did.
+        return {
+          'can_review': true,
+          'current': _revision('live', 'Garden Notes'),
+          'pending': _revision('submitted', 'Garden Planner'),
+        };
+      }
+      if (route == '/integrations/marketplace') {
+        return [_promptApp];
+      }
+      if (route == '/integrations/marketplace/listings') {
+        return {
+          'items': [
+            {'id': 'app:garden', 'kind': 'app', 'app': _promptApp},
+          ],
+          'total': 1,
+        };
+      }
+      return const <Object>[];
+    });
+    await _mount(tester, client);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('connected-apps-tab-discover')),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('apps-marketplace-row-app:garden')),
+    );
+    expect(find.text('Approve text update'), findsNothing);
+    expect(find.text('Reject text update'), findsNothing);
+    expect(find.text('Agent prompt text'), findsNothing);
+    expect(find.text('Submitted for review'), findsNothing);
+    expect(client.posts['$path/review'], isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('listing opens while it checks whether text needs approval', (
     tester,

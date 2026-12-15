@@ -962,7 +962,6 @@ void registerCloseDialogTests(TestPart part) {
     'claude-limit-resets-dialog',
     'claude-limit-reset-confirm-dialog',
     'connected-app-bot-remove-dialog',
-    'app-prompt-text-reject-dialog',
     'link-preview-consents-dialog',
     'link-preview-consents-revoke-dialog',
   };

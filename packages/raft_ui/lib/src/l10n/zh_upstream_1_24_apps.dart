@@ -58,17 +58,7 @@ const Map<String, String> zhCatalogUpstream124Apps = <String, String>{
   "Raft rejected the text update, so agents keep using the last confirmed text. Reason: {reason}":
       "Raft 拒绝了这次文字更新，Agent 继续使用上次确认的文字。原因：{reason}",
   "Rejected text": "被拒绝的文字",
-  "Agent prompt text": "Agent prompt 文字",
-  "The developer changed the text this app adds to agent prompts. Approved text goes live, then each Server's admins confirm it.":
-      "开发者修改了此应用加进 Agent prompt 的文字。批准后新文字上线，再由各个服务器的管理员确认。",
   "Live now": "当前上线",
-  "Approve text update": "批准文字更新",
-  "Reject text update": "拒绝文字更新",
-  "Reason for rejecting": "拒绝原因",
-  "The developer sees this.": "开发者会看到这段说明。",
-  "Rejecting...": "正在拒绝…",
-  "Couldn't review the text update.": "无法审核文字更新。",
-  "Nothing is waiting for review any more.": "已经没有待审核的文字更新了。",
   "An app needs your review": "有应用需要你处理",
   "Recommended for you": "为你推荐",
   "Connect GitHub: agents push code and open pull requests; you review and merge.":

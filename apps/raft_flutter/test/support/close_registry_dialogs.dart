@@ -34,17 +34,6 @@ const dialogSurfaces = <CloseSurface>[
     status: 'ok',
   ),
   CloseSurface(
-    'app-prompt-text-reject-dialog',
-    kind: SurfaceKind.dialog,
-    webOutside: WebOutside.stays,
-    web: 'AppPromptTextPanels.tsx uses ConfirmDialog for the required reason',
-    phone: {_x, _esc, _sys},
-    fold: {_x, _esc, _sys},
-    desktop: {_x, _esc, _sys},
-    files: ['lib/features/connected_app_prompt_text_panel.dart'],
-    status: 'ok',
-  ),
-  CloseSurface(
     'app-update-review-dialog',
     kind: SurfaceKind.dialog,
     webOutside: WebOutside.stays,

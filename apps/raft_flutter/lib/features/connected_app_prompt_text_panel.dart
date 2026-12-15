@@ -15,7 +15,6 @@ class ConnectedAppPromptTextPanel extends StatefulWidget {
     required this.workspace,
     required this.clientId,
     required this.service,
-    this.onReviewed,
     this.onPendingText,
     this.onConfirmed,
     this.published = false,
@@ -24,7 +23,6 @@ class ConnectedAppPromptTextPanel extends StatefulWidget {
   final WorkspaceController workspace;
   final String clientId;
   final String? service;
-  final Future<void> Function()? onReviewed;
   final ValueChanged<ConnectedAppPromptText>? onPendingText;
   final VoidCallback? onConfirmed;
   final bool published;
@@ -38,15 +36,11 @@ class _ConnectedAppPromptTextPanelState
     extends State<ConnectedAppPromptTextPanel> {
   static const _changed =
       'The text changed while you were looking at it. Review the current text, then try again.';
-  static const _reviewFailed = "Couldn't review the text update.";
-  final reason = TextEditingController();
-  final canReject = ValueNotifier(false);
   late final authority = pageIdentity(widget.workspace);
   late final issue = CauseNotice(scope: () => pageIdentity(widget.workspace));
   Map<String, dynamic> state = {};
   bool busy = false;
 
-  bool get reviewer => widget.onReviewed != null;
   bool get current => mounted && authority == pageIdentity(widget.workspace);
   String get path => '/integrations/clients/${widget.clientId}/prompt-text';
   String get snapshot => 'app-prompt-text:${widget.clientId}';
@@ -60,13 +54,6 @@ class _ConnectedAppPromptTextPanelState
       readPageSnapshot(widget.workspace, snapshot)?['state'],
     );
     read(first: true);
-  }
-
-  @override
-  void dispose() {
-    reason.dispose();
-    canReject.dispose();
-    super.dispose();
   }
 
   void accept(Map<String, dynamic> next) {
@@ -89,86 +76,6 @@ class _ConnectedAppPromptTextPanelState
 
   ConnectedAppPromptText? text(Object? raw) =>
       ConnectedAppPromptText.read(raw, service: widget.service);
-
-  Future<void> review(String revision, {String? rejection}) async {
-    if (!current || busy) return;
-    setState(() {
-      busy = true;
-      issue.clear();
-    });
-    try {
-      await client.post(
-        '$path/review',
-        data: {
-          'decision': rejection == null ? 'approve' : 'reject',
-          'expected_revision_id': revision,
-          'reason': ?rejection,
-        },
-      );
-      if (!current) return;
-      reason.clear();
-      canReject.value = false;
-      await read();
-      if (current) await widget.onReviewed?.call();
-    } catch (error) {
-      if (!current) return;
-      final String message;
-      if (error is RaftApiException &&
-          (error.status == 404 ||
-              (error.status == 409 &&
-                  error.details['code'] == 'PROMPT_TEXT_REVIEW_STALE'))) {
-        await read();
-        if (!current) return;
-        message = error.status == 404
-            ? 'Nothing is waiting for review any more.'
-            : _changed;
-      } else {
-        message = userErrorText(error, fallback: _reviewFailed, where: path);
-      }
-      if (rejection != null) throw StateError(tr(message));
-      setState(() => issue.raise(tr(message)));
-    } finally {
-      if (current) setState(() => busy = false);
-    }
-  }
-
-  Future<void> reject() async {
-    setState(issue.clear);
-    await RaftConfirmDialog.show(
-      context,
-      RaftConfirmDialog(
-        surfaceKey: const ValueKey('app-prompt-text-reject-dialog'),
-        title: tr('Reject text update'),
-        plainMessage: true,
-        confirmLabel: tr('Reject'),
-        confirmVariant: RaftButtonRecipeVariant.warning,
-        loadingLabel: tr('Rejecting...'),
-        confirmEnabled: canReject,
-        confirmKey: const ValueKey('app-prompt-text-reject-confirm'),
-        content: RaftField(
-          label: tr('Reason for rejecting'),
-          hint: tr('The developer sees this.'),
-          required: true,
-          child: RaftTextarea(
-            fieldKey: const ValueKey('app-prompt-text-reject-reason'),
-            controller: reason,
-            rows: 3,
-            maxLength: 2000,
-            growsWithScale: true,
-            onChanged: (value) => canReject.value = value.trim().isNotEmpty,
-          ),
-        ),
-        onConfirm: () async {
-          final revision = managementMap(state['pending'])['id'];
-          if (revision is! String || state['can_review'] != true) {
-            throw StateError(tr('Nothing is waiting for review any more.'));
-          }
-          await review(revision, rejection: reason.text.trim());
-        },
-      ),
-      overModal: true,
-    );
-  }
 
   Future<void> confirm(String revision) async {
     if (!current || busy) return;
@@ -224,7 +131,6 @@ class _ConnectedAppPromptTextPanelState
     final activeText = text(active);
     final pendingText = text(pending);
     final activeId = active['id'];
-    final pendingId = pending['id'];
     const pendingBadge = 'Text update pending Raft review';
     final comparison = ConnectedAppPromptComparison(
       before: activeText,
@@ -233,51 +139,6 @@ class _ConnectedAppPromptTextPanelState
       afterTitle: 'Submitted for review',
     );
     final message = issue.message;
-    if (reviewer) {
-      final canReview =
-          state['can_review'] == true &&
-          pendingId is String &&
-          pendingText != null;
-      if (!canReview && message == null) return const SizedBox.shrink();
-      return RaftConnectedAppDetailSection(
-        title: 'Agent prompt text',
-        cream: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: RaftSpace.x3,
-          children: [
-            if (canReview) ...[
-              RaftConnectedAppParagraph(
-                tr(
-                  "The developer changed the text this app adds to agent prompts. Approved text goes live, then each Server's admins confirm it.",
-                ),
-                small: true,
-              ),
-              _badge(pendingBadge),
-              comparison,
-            ],
-            if (message != null) RaftErrorBanner(message, small: true),
-            if (canReview)
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: RaftSpace.x2,
-                runSpacing: RaftSpace.x2,
-                children: [
-                  RaftButton(
-                    label: tr('Reject text update'),
-                    tone: RaftButtonRecipeVariant.outline,
-                    onPressed: busy ? null : reject,
-                  ),
-                  RaftButton(
-                    label: tr(busy ? 'Approving...' : 'Approve text update'),
-                    onPressed: busy ? null : () => review(pendingId),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      );
-    }
     final needsConfirmation =
         activeId is String &&
         activeText != null &&

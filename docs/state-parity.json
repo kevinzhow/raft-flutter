@@ -6523,7 +6523,7 @@
     },
     {
       "id": "settings.integrations.prompt-text",
-      "title": "App prompt text review and confirmation",
+      "title": "App prompt text pending notice and confirmation",
       "webEntry": "packages/web/src/components/settings/AppPromptTextPanels.tsx",
       "flutterEntry": "apps/raft_flutter/lib/features/connected_app_prompt_text_panel.dart",
       "states": [
@@ -6541,7 +6541,7 @@
           "flutter": "missing",
           "parityCase": [],
           "status": "na",
-          "justification": "Feature off and no review or confirmation due both omit the panel."
+          "justification": "Feature off and no pending text or confirmation due both omit the panel."
         },
         {
           "state": "error",
@@ -6551,7 +6551,7 @@
           "status": "gap",
           "gapKind": "case-missing",
           "size": "S",
-          "justification": "A failed mutation shows the cause with the pending text or in the reason dialog."
+          "justification": "A failed confirmation shows the cause with the pending text."
         }
       ]
     },
@@ -57151,12 +57151,6 @@
         "owner": "WP-APPS",
         "reason": "Apps mount or composition of existing Raft controls."
       },
-      "apps/raft_flutter/lib/features/connected_app_prompt_text_panel.dart#method:_ConnectedAppPromptTextPanelState.reject": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Apps mount or composition of existing Raft controls."
-      },
       "apps/raft_flutter/lib/features/human_login_sheet.dart#class:_LoginLookupLoading": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -65339,15 +65333,6 @@
         "kind": "surface_factory_candidate",
         "declarationRefs": [
           "apps/raft_flutter/lib/features/connected_app_bot.dart#method:_ConnectedAppBotState.confirmRemove"
-        ],
-        "mountStatus": "source_reviewed",
-        "reason": "A user action mounts this app surface in the Raft workspace."
-      },
-      "surface:apps/raft_flutter/lib/features/connected_app_prompt_text_panel.dart#method:_ConnectedAppPromptTextPanelState.reject": {
-        "owner": "WP-APPS",
-        "kind": "surface_factory_candidate",
-        "declarationRefs": [
-          "apps/raft_flutter/lib/features/connected_app_prompt_text_panel.dart#method:_ConnectedAppPromptTextPanelState.reject"
         ],
         "mountStatus": "source_reviewed",
         "reason": "A user action mounts this app surface in the Raft workspace."

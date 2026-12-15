@@ -6,7 +6,6 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/app_link_store.dart';
 import 'package:raft_flutter/features/connected_app_bot.dart';
-import 'package:raft_flutter/features/connected_app_prompt_text_panel.dart';
 import 'package:raft_flutter/features/link_preview_consents.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -21,14 +20,6 @@ import 'support/close_surface.dart';
 WorkspaceController _workspace(WidgetTester tester) {
   final client = ScreenFixtureClient(
     (method, path, _) => switch (path) {
-      '/integrations/clients/garden/prompt-text' => {
-        'can_review': true,
-        'pending': {
-          'id': 'revision',
-          'name': 'Garden',
-          'when_to_use': 'Plan planting',
-        },
-      },
       '/integrations/link-preview-consents' => {
         'allowed': [
           {
@@ -119,20 +110,6 @@ void main() {
         'Remove',
       );
       return _probe('connected-app-bot-remove-dialog');
-    },
-    'app-prompt-text-reject-dialog': (tester, size) async {
-      await _openDetail(
-        tester,
-        size,
-        ConnectedAppPromptTextPanel(
-          workspace: _workspace(tester),
-          clientId: 'garden',
-          service: 'garden',
-          onReviewed: () async {},
-        ),
-        'Reject text update',
-      );
-      return _probe('app-prompt-text-reject-dialog');
     },
     for (final revoke in [false, true])
       (revoke

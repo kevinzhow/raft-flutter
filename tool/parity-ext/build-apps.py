@@ -40,18 +40,6 @@ permissions.update({
     'new_scopes': ['agent:read'],
     'requested_groups': ['server'],
 })
-prompt_listing = {
-    **marketplace[0],
-    'promptTextRevisionId': 'live',
-    'whenToUse': 'Summarize Slack conversations.',
-}
-prompt_revisions = {
-    'can_review': True,
-    'current': {'id': 'live', 'name': prompt_listing['name'],
-                'when_to_use': prompt_listing['whenToUse']},
-    'pending': {'id': 'submitted', 'name': prompt_listing['name'],
-                'when_to_use': 'Summarize Slack conversations for this server.'},
-}
 share_link = {
     'id': 'visual-share-link',
     'clientId': local_app['id'],
@@ -126,7 +114,6 @@ def successful_install(listing):
     }
 
 
-stale_prompt_text = 'The text changed while you were looking at it. Review the current text, then try again.'
 install_permissions_changed = "This app's permissions just changed. Review the current permissions, then confirm again."
 recommended_app = {
     **marketplace[0],
@@ -390,18 +377,6 @@ route_sets = {
         },
     },
     'recommended': {'GET /integrations/marketplace': [*marketplace, recommended_app]},
-    'prompt-review': {
-        'GET /integrations/marketplace': [prompt_listing, *marketplace[1:]],
-        'GET /integrations/marketplace/listings': {
-            'items': [marketplace_entry(app)
-                      for app in [prompt_listing, *marketplace[1:]]],
-            'total': len(marketplace),
-        },
-        'GET /integrations/clients/market_slack/prompt-text': prompt_revisions,
-        'POST /integrations/clients/market_slack/prompt-text/review': {
-            '$status': 409, '$body': {'code': 'PROMPT_TEXT_REVIEW_STALE'},
-        },
-    },
     'install-step-up': {
         'GET /integrations/marketplace': [install_with_bot, *marketplace[1:]],
         'GET /integrations/marketplace/listings': {
@@ -537,8 +512,6 @@ review_permissions = tap_text(
     '[data-testid="connected-app-item-market_github"] button:has-text("Review permissions")',
 )
 revoke_preview = tap_text('Revoke', '[data-testid="link-preview-consents-allowed"] button:has-text("Revoke")')
-reject_prompt = tap_text('Reject text update', '[data-testid="app-prompt-text-review"] button:has-text("Reject text update")')
-approve_prompt = tap_text('Approve text update', '[data-testid="app-prompt-text-review"] button:has-text("Approve text update")')
 install = (
     {'type': 'click', 'target': 'button:has-text("Install to this server")'},
     {'type': 'tap', 'key': 'connected-app-install'},
@@ -677,9 +650,6 @@ case('dialog', 'developer-edit', '[data-testid="connected-app-editor-content"]',
      [scope('my-apps', 'myapps'), edit_local_app], verify_key='connected-app-editor')
 case('dialog', 'add-app-menu', '[data-testid="register-app-menu"]',
      [tap('register-app-menu-trigger')], verify_text='Create a Raft app')
-case('dialog', 'reject-prompt-text', '[data-testid="app-prompt-text-reject-reason"]',
-     [market, detail, reject_prompt], route_set='prompt-review', flags='prompt-text',
-     verify_key='app-prompt-text-reject-dialog')
 case('dialog', 'link-previews', '[data-testid="link-preview-manage-dialog"]', [manage_previews],
      verify_key='link-preview-consents-dialog')
 case('dialog', 'link-previews-revoke', '[data-testid="link-preview-revoke-dialog"]',
@@ -820,14 +790,6 @@ case('route', 'publish-withdrawn', '[data-testid="connected-app-private-share-ca
              {'type': 'reveal', 'key': share_input, 'scroll': 'fully-visible'},
          ),
      ])
-case('route', 'reject-prompt-text', '[data-testid="app-prompt-text-reject-reason"]',
-     [market, detail, reject_prompt], shell='apps', route_set='prompt-review',
-     flags='prompt-text', verify_key='app-prompt-text-reject-dialog')
-case('route', 'stale-prompt-text',
-     f'[data-testid="app-prompt-text-review"]:has-text("{stale_prompt_text}")',
-     [market, detail, approve_prompt], shell='apps', route_set='prompt-review',
-     metadata_selector='[data-testid="app-prompt-text-review"]',
-     flags='prompt-text', verify_text=stale_prompt_text)
 case('route', 'install-step-up', '[data-testid="second-factor-step-up-dialog"]',
      [market, detail, install], shell='apps', route_set='install-step-up',
      flags='prompt-text', verify_text="Verify it's you")

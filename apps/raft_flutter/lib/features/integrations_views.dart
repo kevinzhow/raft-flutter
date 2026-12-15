@@ -33,7 +33,6 @@ import 'connected_app_consent.dart';
 import 'connected_app_bot.dart';
 import 'discover_apps.dart';
 import 'installed_app_detail.dart';
-import 'connected_app_prompt_text_panel.dart';
 import 'installed_app_permissions.dart';
 import 'installed_app_privacy.dart' show InstalledAppAccess;
 import 'link_preview_consents.dart';
@@ -1152,14 +1151,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                     groupLabel: (g) => _groupLabel(modal, g),
                   ),
                 ),
-                if (showPromptText)
-                  ConnectedAppPromptTextPanel(
-                    key: ValueKey(('review', id)),
-                    workspace: w,
-                    clientId: id,
-                    service: listing['clientId'] as String?,
-                    onReviewed: reload,
-                  ),
                 RaftConnectedAppDetailSection(
                   title: 'Distribution',
                   cream: true,
