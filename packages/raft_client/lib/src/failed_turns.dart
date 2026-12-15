@@ -256,21 +256,21 @@ extension FailedTurns on RaftClient {
     return detail is String && detail.trim().isNotEmpty ? detail.trim() : null;
   }
 
-  /// POST `/agents/:id/failed-turns/:turnId/retry` on the notice's server,
-  /// from the conversation it shows in. Completes when the server took it
-  /// (retrying, already retrying, already cleared); a 429 comes back at once.
+  /// POST `/agents/:id/failed-turns/:turnId/retry` from the conversation the
+  /// notice shows in, on the current workspace (Web `api.post`): in a joint
+  /// channel the notice names the agent's server, but the conversation is
+  /// this server's, and the server checks it against the caller's. Completes
+  /// when the server took it (retrying, already retrying, already cleared);
+  /// a 429 comes back at once.
   Future<void> retryFailedTurn(FailedTurnNotice notice) async {
     try {
-      await requestForServer(
-        'POST',
-        notice.serverId,
+      await postNoWait(
         '/agents/${Uri.encodeComponent(notice.agentId)}/failed-turns/'
-            '${Uri.encodeComponent(notice.turnId)}/retry',
+        '${Uri.encodeComponent(notice.turnId)}/retry',
         data: {
           'channelId': notice.channelId,
           'parentMessageId': notice.parentMessageId,
         },
-        waitOut429: false,
       );
     } on RaftApiException catch (error) {
       if (error.staleScope) rethrow;

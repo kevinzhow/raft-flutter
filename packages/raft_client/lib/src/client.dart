@@ -1865,6 +1865,11 @@ class RaftClient {
   Future<dynamic> post(String path, {dynamic data}) =>
       request('POST', path, data: data);
 
+  /// [post] whose 429 comes back at once (see [_request]): a press the
+  /// person repeats themselves.
+  Future<dynamic> postNoWait(String path, {dynamic data}) =>
+      _request('POST', path, data: data, waitOut429: false);
+
   /// [waitOut429] false: a 429 comes back at once (see [_request]).
   Future<dynamic> patch(String path, {dynamic data, bool waitOut429 = true}) =>
       waitOut429

@@ -52,6 +52,11 @@ class _Server {
   final reads = <FailedTurnConversation>[];
   List<FailedTurnNotice> answer = const [];
   Completer<List<FailedTurnNotice>>? hold;
+
+  /// With [queueReads], every read waits for its own completer here.
+  bool queueReads = false;
+  final pending = <Completer<List<FailedTurnNotice>>>[];
+  final workspaceEnds = <void Function()>[];
   bool readFails = false;
   final retries = <String>[];
   Object? retryError;
@@ -67,7 +72,16 @@ class _Server {
       if (readFails) throw const RaftApiException('no', status: 404);
       final held = hold;
       if (held != null) return held.future;
+      if (queueReads) {
+        final read = Completer<List<FailedTurnNotice>>();
+        pending.add(read);
+        return read.future;
+      }
       return answer;
+    },
+    whenWorkspaceEnds: (callback) {
+      workspaceEnds.add(callback);
+      return () => workspaceEnds.remove(callback);
     },
     readDetail: (agentId, turnId) async {
       details.add(turnId);
@@ -288,6 +302,87 @@ void main() {
       expect(await s.store.retry(_notice()), FailedTurnRetryRefusal.changed);
       await pumpEventQueue();
       expect(s.reads.length, 2);
+    });
+  });
+
+  group('Martin R1 on #972', () {
+    test('with auto-resume, a reset reads the conversation again (Retry may '
+        'now be offered)', () {
+      fakeAsync((async) {
+        final s = _Server()..store.autoResume = true;
+        final start = DateTime.utc(2026, 12, 15, 11);
+        s.now = start;
+        s.answer = [
+          _notice(
+            failureClass: 'quota_exhausted',
+            createdAt: '2026-12-15T10:00:00Z',
+            resetsAt: '2026-12-15T11:00:30Z',
+          ),
+        ];
+        s.store.watch(_chan);
+        async.flushMicrotasks();
+        s.now = start.add(const Duration(seconds: 31));
+        async.elapse(const Duration(seconds: 31));
+        expect(s.reads.length, 2);
+        expect(_turns(s.store), ['turn-1']);
+      });
+    });
+
+    test('auto-resume turning on reads what is watched again', () async {
+      final s = _Server();
+      s.store.watch(_chan);
+      await pumpEventQueue();
+      s.store.autoResume = true;
+      await pumpEventQueue();
+      expect(s.reads.length, 2);
+    });
+
+    test('an older read answering after a newer one is dropped', () async {
+      final s = _Server()..queueReads = true;
+      s.store.watch(_chan);
+      unawaited(s.store.refresh(_chan));
+      expect(s.pending.length, 2);
+      s.pending[1].complete(const []);
+      await pumpEventQueue();
+      s.pending[0].complete([_notice(turnId: 'stale')]);
+      await pumpEventQueue();
+      expect(_turns(s.store), isEmpty);
+    });
+
+    test('a read from before an unwatch does not come back after a new '
+        'watch', () async {
+      final s = _Server()..queueReads = true;
+      final stop = s.store.watch(_chan);
+      stop();
+      s.store.watch(_chan);
+      s.pending[1].complete(const []);
+      await pumpEventQueue();
+      s.pending[0].complete([_notice(turnId: 'stale')]);
+      await pumpEventQueue();
+      expect(_turns(s.store), isEmpty);
+    });
+
+    test('the workspace ending forgets every notice and detail; reads under '
+        'way are dropped', () async {
+      final s = _Server()..answer = [_notice(canManage: true)];
+      s.store.watch(_chan);
+      await pumpEventQueue();
+      await pumpEventQueue();
+      expect(s.store.detail('turn-1'), isNotNull);
+      s.queueReads = true;
+      unawaited(s.store.refresh(_chan));
+      // As RaftClient runs them: once, then forgotten.
+      final ends = List.of(s.workspaceEnds);
+      s.workspaceEnds.clear();
+      for (final end in ends) {
+        end();
+      }
+      expect(_turns(s.store), isEmpty);
+      expect(s.store.detail('turn-1'), isNull);
+      s.pending.single.complete([_notice(turnId: 'old-server')]);
+      await pumpEventQueue();
+      expect(_turns(s.store), isEmpty);
+      expect(s.workspaceEnds, hasLength(1), reason: 'listening again');
     });
   });
 }

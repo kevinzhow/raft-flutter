@@ -195,7 +195,8 @@ void main() {
       expect(await client.failedTurnDetail('agent-1', 'turn-1'), isNull);
     });
 
-    test('retry goes to the notice\'s server from its conversation', () async {
+    test('retry goes from its conversation on the current workspace (a '
+        'joint channel\'s notice names the agent\'s server)', () async {
       final (client, adapter, slept) = await _client();
       const path = 'POST /agents/agent-1/failed-turns/turn-1/retry';
       adapter.answers[path] = (
@@ -207,7 +208,7 @@ void main() {
         FailedTurnNotice.read(_notice(parentMessageId: 'root-1'))!,
       );
       final call = adapter.calls.last;
-      expect(call.headers['X-Server-Id'], 'srv-agent');
+      expect(call.headers['X-Server-Id'], 'srv-current');
       expect(call.data, {'channelId': 'chan-1', 'parentMessageId': 'root-1'});
       expect(slept, isEmpty);
     });

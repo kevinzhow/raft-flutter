@@ -39,8 +39,13 @@ class FailedTurnStore implements Listenable {
     required this.readNotices,
     required this.readDetail,
     required this.sendRetry,
+    this.whenWorkspaceEnds,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
+
+  /// Runs a callback once as the client's workspace ends (a server switch, a
+  /// sign-in or sign-out): what was held belongs to the old one.
+  final void Function() Function(void Function())? whenWorkspaceEnds;
 
   final Stream<RaftEvent> events;
 
@@ -61,6 +66,7 @@ class FailedTurnStore implements Listenable {
             client.failedTurns(c.channelId, parentMessageId: c.parentMessageId),
         readDetail: client.failedTurnDetail,
         sendRetry: client.retryFailedTurn,
+        whenWorkspaceEnds: client.whenWorkspaceEnds,
       );
 
   final _listeners = <VoidCallback>[];
@@ -74,6 +80,13 @@ class FailedTurnStore implements Listenable {
   /// Managers' diagnostic text by turn (null: none or not readable).
   final _details = <String, String?>{};
   bool _autoResume = false;
+
+  /// Per conversation, the latest read started: an older read that answers
+  /// later, or one from before an unwatch, is dropped.
+  final _epochs = <FailedTurnConversation, int>{};
+  int _epoch = 0;
+  int _workspace = 0;
+  void Function()? _stopWorkspaceEnd;
   StreamSubscription<RaftEvent>? _subscription;
   Timer? _quotaTimer;
 
@@ -95,6 +108,11 @@ class FailedTurnStore implements Listenable {
   set autoResume(bool value) {
     if (value == _autoResume) return;
     _autoResume = value;
+    // A read made under the other setting may have dropped (or kept) quota
+    // notices: read what is watched again.
+    for (final conversation in _watchers.keys.toList()) {
+      unawaited(refresh(conversation));
+    }
     _changed();
   }
 
@@ -107,6 +125,7 @@ class FailedTurnStore implements Listenable {
   VoidCallback watch(FailedTurnConversation conversation) {
     _watchers[conversation] = (_watchers[conversation] ?? 0) + 1;
     _subscription ??= events.listen(receive);
+    _listenForWorkspaceEnd();
     unawaited(refresh(conversation));
     var done = false;
     return () {
@@ -120,9 +139,12 @@ class FailedTurnStore implements Listenable {
       _watchers.remove(conversation);
       _held.remove(conversation);
       _pushedAt.remove(conversation);
+      _epochs.remove(conversation);
       if (_watchers.isEmpty) {
         unawaited(_subscription?.cancel());
         _subscription = null;
+        _stopWorkspaceEnd?.call();
+        _stopWorkspaceEnd = null;
         _quotaTimer?.cancel();
         _quotaTimer = null;
         _retrying.clear();
@@ -137,6 +159,8 @@ class FailedTurnStore implements Listenable {
   /// failed read holds nothing (a 404 is the flag off or a conversation the
   /// viewer can't read): never a notice made up.
   Future<void> refresh(FailedTurnConversation conversation) async {
+    if (!_watchers.containsKey(conversation)) return;
+    final epoch = _epochs[conversation] = ++_epoch;
     final started = _now();
     List<FailedTurnNotice> notices;
     try {
@@ -144,7 +168,7 @@ class FailedTurnStore implements Listenable {
     } on Object {
       notices = const [];
     }
-    if (!_watchers.containsKey(conversation)) return;
+    if (_epochs[conversation] != epoch) return;
     final now = _now();
     final pushed = _pushedAt[conversation] ?? const <String, DateTime>{};
     bool pushedSince(String agentId) =>
@@ -250,13 +274,14 @@ class FailedTurnStore implements Listenable {
   Future<void> _loadDetail(FailedTurnNotice notice) async {
     if (_details.containsKey(notice.turnId)) return;
     _details[notice.turnId] = null;
+    final workspace = _workspace;
     String? text;
     try {
       text = await readDetail(notice.agentId, notice.turnId);
     } on Object {
       return;
     }
-    if (text == null || _watchers.isEmpty) return;
+    if (text == null || _watchers.isEmpty || workspace != _workspace) return;
     _details[notice.turnId] = text;
     _changed();
   }
@@ -332,19 +357,46 @@ class FailedTurnStore implements Listenable {
       _quotaTimer = null;
       final at = _now();
       if (!at.isBefore(due)) {
+        // Web: at a reset the conversation is read again, also when the
+        // notice stays (auto-resume): the server may now offer Retry.
         for (final MapEntry(key: conversation, value: agents)
             in _held.entries.toList()) {
-          final expired = agents.values
-              .where((held) => _expiresLocally(held.notice, at))
-              .map((held) => held.notice.agentId)
-              .toList();
-          if (expired.isEmpty) continue;
-          expired.forEach(agents.remove);
+          final reset = agents.values.where(
+            (held) =>
+                held.notice.failureClass == FailedTurnClass.quotaExhausted &&
+                held.notice.resetsAt != null &&
+                !at.isBefore(held.notice.resetsAt!),
+          );
+          if (reset.isEmpty) continue;
+          agents.removeWhere((_, held) => _expiresLocally(held.notice, at));
           unawaited(refresh(conversation));
         }
       }
       _changed();
     });
+  }
+
+  void _listenForWorkspaceEnd() {
+    final register = whenWorkspaceEnds;
+    if (register == null || _stopWorkspaceEnd != null) return;
+    _stopWorkspaceEnd = register(() {
+      _stopWorkspaceEnd = null;
+      _clearWorkspace();
+      if (_watchers.isNotEmpty) _listenForWorkspaceEnd();
+    });
+  }
+
+  /// The workspace ended: nothing held, pushed, pending or read carries over
+  /// (a manager's detail of the old server least of all); reads under way
+  /// are dropped.
+  void _clearWorkspace() {
+    _workspace++;
+    _held.clear();
+    _pushedAt.clear();
+    _retrying.clear();
+    _details.clear();
+    _epochs.clear();
+    _changed();
   }
 
   /// Stops listening (tests; a client's store is never disposed).
