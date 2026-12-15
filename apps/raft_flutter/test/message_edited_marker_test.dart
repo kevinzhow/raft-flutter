@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/feature_flag_client_facts.dart';
@@ -180,6 +183,50 @@ void main() {
       edited.compactHeading(edited.visibleReactions),
       contains('(edited)'),
     );
+  });
+
+  testWidgets('the marker stands off the time by the header gap and its own '
+      'margin and padding, in the meta face (Web EditedMarker)', (t) async {
+    await pumpChat(t, flag: true, editedAt: '2026-11-01T10:30:00Z');
+    final marker = find.text('(edited)');
+    // For review only (RAFT_PR6_SHOTS names a directory), not a golden.
+    final dir = Platform.environment['RAFT_PR6_SHOTS'];
+    if (dir != null) {
+      await t.runAsync(() async {
+        RenderObject? box = t.renderObject(marker);
+        while (box is! RenderRepaintBoundary) {
+          box = box!.parent;
+        }
+        final image = await box.toImage(pixelRatio: 2);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        final tag = Platform.environment['RAFT_PR6_SHOT_TAG'] ?? 'now';
+        await File('$dir/edited-marker-$tag.png')
+            .writeAsBytes(png!.buffer.asUint8List());
+      });
+    }
+    final tile = find.ancestor(
+      of: marker,
+      matching: find.byType(RaftMessageTile),
+    );
+    final time = find.descendant(
+      of: tile,
+      matching: find.text(t.widget<RaftMessageTile>(tile).timestamp),
+    );
+    // A child of MessageItemHeader like the time: the header's gap (6), then
+    // its own `ms-0.5` and `px-0.5` (2 + 2) before the words.
+    expect(t.getRect(marker).left - t.getRect(time).right, 10);
+    TextStyle styleOf(Finder text) => t
+        .widget<RaftCssText>(
+          find.ancestor(of: text, matching: find.byType(RaftCssText)).first,
+        )
+        .style!;
+    // MessageItemMeta with the meta size class, as the model label: the
+    // body face, not the clock's mono.
+    final tokens = RaftTokens.of(t.element(marker));
+    expect(styleOf(marker).fontFamily, tokens.bodyFont);
+    expect(styleOf(time).fontFamily, isNot(tokens.bodyFont));
+    expect(styleOf(marker).fontSize, styleOf(time).fontSize);
   });
 
   testWidgets('without the flag an edited message looks like any other', (

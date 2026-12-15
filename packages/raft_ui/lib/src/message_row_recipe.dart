@@ -1233,9 +1233,9 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                   softWrap: false,
                   style: recipe.time,
                 ),
-                // Web EditedMarker `ms-0.5`: a hair of space off the time,
-                // not the header's own gap between clusters.
-                const SizedBox(width: 2),
+                // On Web the marker is a header child of its own: the
+                // header's gap, then the marker's `ms-0.5`.
+                SizedBox(width: recipe.headerGap + 2),
                 widget.editedMarker!,
               ],
             ),

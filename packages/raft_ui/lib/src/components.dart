@@ -2037,11 +2037,16 @@ class RaftMessageTile extends StatelessWidget {
               coarsePointer: coarsePointer,
               message: editedTooltip ?? editedLabel!,
               excludeFromSemantics: compactSemantics,
-              child: RaftCssText(
-                editedLabel!,
-                maxLines: 1,
-                softWrap: false,
-                style: recipe.time,
+              // Web `MessageItemMeta` with the meta size class and `px-0.5`,
+              // like the model label: not the clock's face.
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: RaftCssText(
+                  editedLabel!,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: recipe.modelLabelStyle,
+                ),
               ),
             ),
       semanticsLabel: compactSemantics

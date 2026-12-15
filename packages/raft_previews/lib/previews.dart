@@ -83,6 +83,19 @@ Widget messageReadStatusPreview() => const Padding(
     readStatus: RaftMessageReadStatus(),
   ),
 );
+@RaftPreviews('Edited message')
+Widget messageEditedPreview() => const Padding(
+  padding: EdgeInsets.all(24),
+  child: RaftTooltipProvider(
+    child: RaftMessageTile(
+      author: 'Alice',
+      timestamp: '10:00 AM',
+      editedLabel: '(edited)',
+      editedTooltip: 'Edited Oct 15, 2026, 10:02 AM',
+      content: 'A message its author fixed after sending.',
+    ),
+  ),
+);
 @RaftPreviews('Composer')
 Widget composerPreview() => const _InteractivePreview('Composer');
 @RaftPreviews('Empty state')
