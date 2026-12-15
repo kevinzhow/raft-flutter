@@ -55,6 +55,8 @@ import 'guest_shell.dart' show guestDisallowedChannel, isGuest;
 import 'lounge_channel_presentation.dart';
 import 'message_context_menu_sections.dart';
 import 'message_menu_targets.dart';
+import 'message_edit_session.dart';
+import 'message_inline_editor.dart';
 import '../data/reaction_favorite.dart';
 import 'message_sender_menu.dart';
 import 'message_preparation.dart';
@@ -559,6 +561,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         composerDirectory.dispose();
         agentPresentation.dispose();
         referenceDirectory.dispose();
+        MessageEditSession.of(oldWidget.controller)
+            .removeListener(chromeChanged);
         bindMessageDirectories();
         w.addListener(sync);
       }
@@ -906,6 +910,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     agentPresentation = MessageAgentPresentation(w, referenceDirectory)
       ..addListener(chromeChanged);
     taskProjection = MessageTaskProjection(w)..addListener(chromeChanged);
+    MessageEditSession.of(w).addListener(chromeChanged);
     bindComposerDirectory();
   }
 
@@ -985,6 +990,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     referenceDirectory.dispose();
     w.services.translations.removeListener(chromeChanged);
     MessageEditDeleteFlag.of(w).removeListener(chromeChanged);
+    MessageEditSession.of(w).removeListener(chromeChanged);
     w.removeListener(sync);
     adapter.dispose();
     viewport.dispose();
@@ -2486,7 +2492,16 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       w,
       scope,
     );
-    final body = translatedBody(m, translation, fontSize);
+    // Being edited here: the box takes the text's place (design 2b).
+    final editor = messageInlineEditor(
+      w,
+      m,
+      composerScope: w.draftScope(thread: widget.thread),
+      suggestions: composerDirectory,
+      card: () => presentMessageProse(m, ''),
+    );
+    final editing = editor != null;
+    final body = editor ?? translatedBody(m, translation, fontSize);
     final edited = messageEditedMarker(context, w, m, times.mediumDateTime);
     return RaftMessageTile(
       key: ValueKey('message-$key'),
@@ -2501,7 +2516,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       selectionLeading: selectionLeading,
       checked: selectionLeading?.value == true,
       content: messageRowText(context, w, m, translation.translatedContent),
-      body: quoteActionActive
+      body: quoteActionActive && !editing
           ? RaftSelectionShortcutScope(
               onQuote: canQuoteSelection(m) ? quoteSelectedText(m) : null,
               child: body,
@@ -2520,7 +2535,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       onAuthor: senderMention(m),
       onAuthorMenu: senderMenuOf(context, referenceDirectory, m),
       savedIndicator: savedIndicatorOf(w, m, saveMessage),
-      hoverToolbar: m.deletedPlaceholder
+      hoverToolbar: m.deletedPlaceholder || editing
           ? null
           : IgnorePointer(
               ignoring: pending,
@@ -2541,7 +2556,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       highlighted:
           _messages.state.highlightedMessageId == m.id || searchActive == m.id,
       searchMatch: searchActive == m.id,
-      collapseLongMessages: choice.collapse,
+      collapseLongMessages: choice.collapse && !editing,
       initiallyExpanded: choice.open,
       onMessageExpanded: (open, row) {
         session.choose(m.id, open);
@@ -2555,21 +2570,27 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       // Source renders a badge only for deactivated/departed identities.
       // Sender type is already represented by the scoped avatar, not an Agent badge.
       departureLabel: senderDepartureLabel(m),
-      onActions: () {
-        if (!pending) actions(m, parentTile: parent);
-      },
-      onActionsAt: (anchor) {
-        if (!pending) actions(m, anchor: anchor, parentTile: parent);
-      },
+      // The box's own clicks and presses only edit its text.
+      onActions: editing
+          ? null
+          : () {
+              if (!pending) actions(m, parentTile: parent);
+            },
+      onActionsAt: editing
+          ? null
+          : (anchor) {
+              if (!pending) actions(m, anchor: anchor, parentTile: parent);
+            },
       onThread: parent || widget.thread || pending
           ? null
           : () => _messages.threads.openThread(m),
       // Web 1.24 touch taps: a tap opens the thread, a double tap the
       // reaction bar at the finger; not in select mode or on a pending row.
-      onTouchTap: parent || widget.thread || pending || selection.active
+      onTouchTap:
+          parent || widget.thread || pending || selection.active || editing
           ? null
           : () => _messages.threads.openThread(m),
-      onTouchDoubleTap: canReact && !pending && !selection.active
+      onTouchDoubleTap: canReact && !pending && !selection.active && !editing
           ? (at) => openReactionPicker(m, null, at: at)
           : null,
       threadPreview: inlineThreadReplies(m, parentTile: parent),

@@ -13,6 +13,8 @@ import 'external_sender.dart';
 import 'forward_messages_dialog.dart';
 import 'guest_shell.dart' show isGuest;
 import 'message_delete_dialog.dart';
+import 'message_edit_session.dart';
+import 'message_inline_editor.dart';
 import 'message_mutation.dart';
 import 'message_select_text_sheet.dart';
 
@@ -30,6 +32,7 @@ class MessageMenuTargets {
     required this.selectText,
     required this.viewContext,
     required this.delete,
+    required this.edit,
   });
 
   /// [threadPanel]: the row is in a thread panel (its parent or a reply).
@@ -60,6 +63,12 @@ class MessageMenuTargets {
       hostChannel: hostChannel,
       threadPanel: threadPanel,
     );
+    // Neither while this message is edited: its box ends that edit.
+    final now = sourceTimeNow(), edited = MessageEditSession.of(w).open;
+    final delete = edited?.messageId == message.id
+        ? null
+        : messageDeleteOffer(w, message, active: active, now: now);
+    final composer = w.draftScope(thread: threadPanel);
     return MessageMenuTargets._(
       threadChannelId: own is String ? own : null,
       // In a thread panel every row offers the thread's own Mark as Unread
@@ -83,12 +92,15 @@ class MessageMenuTargets {
           message.string('messageType') != 'system' &&
           message.content.trim().isNotEmpty,
       viewContext: viewContext,
-      delete: messageDeleteOffer(
-        w,
-        message,
-        active: active,
-        now: sourceTimeNow(),
-      ),
+      delete: delete,
+      // In place on a desktop; the phone's edit is not offered yet.
+      edit:
+          delete == MessageDeleteScope.everyone &&
+              MediaQuery.sizeOf(context).width >=
+                  RaftLayoutMetrics.desktopBreakpoint &&
+              canEditMessage(message, w.client.user?.id, now)
+          ? composer
+          : null,
     );
   }
 
@@ -175,6 +187,10 @@ class MessageMenuTargets {
   /// Delete's widest scope, judged as the menu opens; null: no Delete.
   final MessageDeleteScope? delete;
 
+  /// Edit's conversation composer (its draft scope), judged with Delete:
+  /// where unsaved text goes. Null: no Edit.
+  final String? edit;
+
   /// Runs [choice] when it is one of these entries. Mark as Unread is one
   /// `POST /channels/{id}/unread` and a count reload, as Web's; a failure
   /// leaves the reloaded counts and no message, as Web's.
@@ -201,6 +217,12 @@ class MessageMenuTargets {
       final view = viewContext;
       if (view != null) {
         unawaited(AgentContextViewStore.of(w).openFor(view));
+      }
+      return;
+    }
+    if (choice == 'edit') {
+      if (edit case final scope?) {
+        startInlineMessageEdit(context, w, message, composerScope: scope);
       }
       return;
     }

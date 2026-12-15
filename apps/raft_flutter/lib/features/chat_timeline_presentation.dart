@@ -14,6 +14,7 @@ import '../data/workspace_controller.dart';
 import 'saved_sidebar_entry.dart';
 import 'timeline_row_reuse.dart';
 import 'chat_body_preparation.dart';
+import 'message_edit_session.dart';
 import 'agent_read_badge.dart';
 import 'system_message_grouping.dart';
 import 'timeline_boundary_change.dart';
@@ -341,6 +342,7 @@ class ChatTimelinePresentation {
     final id = message.id;
     final reacted = w.reactionViewer.reacted(id);
     final pending = w.pendingReactionTargets(id);
+    final edit = MessageEditSession.of(w).open;
     return (
       agentMentionReadRevision(w, message),
       SavedCountStore.of(w).isSaved(id),
@@ -350,6 +352,8 @@ class ChatTimelinePresentation {
       reacted == null && pending == null
           ? null
           : _ReactionRevision(reacted, pending),
+      // Only the edited row turns into its box and back.
+      edit?.messageId == id ? edit : null,
     );
   }
 

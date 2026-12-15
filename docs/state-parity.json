@@ -60843,6 +60843,75 @@
         "familyRefs": [],
         "owner": "Message timeline",
         "reason": "One attachment of a timeline row: AttachmentView in the row's send state (sendStateAttachment), moved out of chat_view's messageTile unchanged."
+      },
+      "apps/raft_flutter/lib/features/message_inline_editor.dart#function:messageInlineEditor": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "Web InlineMessageEditor.tsx in MessageItem: the box in place of the text of the message edited from this row (its composer scope), with a forward's card kept under it."
+      },
+      "apps/raft_flutter/lib/features/message_inline_editor.dart#class:MessageInlineEditor": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "message edit/delete v1.63",
+        "reason": "The in-place edit box: the compact RaftComposer, the Esc/save line and the conflict RaftBanner with its RaftButtons, all from raft_ui."
+      },
+      "apps/raft_flutter/lib/features/message_inline_editor.dart#method:MessageInlineEditor.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "message edit/delete v1.63",
+        "reason": "Creates the state of the in-place edit box."
+      },
+      "apps/raft_flutter/lib/features/message_inline_editor.dart#class:_MessageInlineEditorState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "message edit/delete v1.63",
+        "reason": "Holds the box's handle, its seed revision and the last refused save's sentence (Web MessageInput's error banner)."
+      },
+      "apps/raft_flutter/lib/features/message_inline_editor.dart#method:_MessageInlineEditorState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "message edit/delete v1.63",
+        "reason": "Follows the edit's seed when See current version replaces the box's text."
+      },
+      "apps/raft_flutter/lib/features/message_inline_editor.dart#method:_MessageInlineEditorState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "message edit/delete v1.63",
+        "reason": "Draws the refusal RaftBanner above the box, the compact RaftComposer (no attach, image or task actions), the Esc/save line and the conflict RaftBanner with See current version and Overwrite with mine."
+      },
+      "apps/raft_flutter/lib/features/message_inline_editor.dart#local-function:CLASS:_MessageInlineEditorState/METHOD:build/FUNCTION:link": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "The line's cancel and save words: muted RaftTextLinks that never take the box's focus (Web's hint buttons)."
+      },
+      "apps/raft_flutter/lib/features/message_inline_editor.dart#method:_EditToasts._show": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "An edit that ends without keeping its text says why through the shared toast: read-only (with Copy edited text), can't be edited, couldn't start."
+      },
+      "apps/raft_flutter/lib/features/message_inline_editor.dart#method:_MessageInlineEditorState.overwrite": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "Overwrite with mine refused (too many edits, a failure) says why through the shared toast (Web toast.warning) and keeps the box."
       }
     },
     "entries": {
@@ -65719,6 +65788,24 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "Desktop mounts AgentContextViewHost as ChannelSideSection.context in ChannelSideArea; phone mounts AgentContextViewPhoneOverlay above WorkspaceTaskHost covering headers, threads, side cards, and navigation."
+      },
+      "surface:_EditToasts._show": {
+        "owner": "message edit/delete v1.63",
+        "kind": "toast",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/message_inline_editor.dart#method:_EditToasts._show"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "A message edit that ends without keeping its text says why through the shared toast (useMessageEditor.tsx). Reached from the message menu's Edit on a desktop row (MessageMenuTargets.run); widget tests drive that real entry at 1200x900 (message_inline_editor_test.dart), no native capture."
+      },
+      "surface:_MessageInlineEditorState.overwrite": {
+        "owner": "message edit/delete v1.63",
+        "kind": "toast",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/message_inline_editor.dart#method:_MessageInlineEditorState.overwrite"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "A refused Overwrite with mine says why through the shared toast (useMessageEditor.tsx). Reached from the message menu's Edit on a desktop row (MessageMenuTargets.run); widget tests drive that real entry at 1200x900 (message_inline_editor_test.dart), no native capture."
       }
     },
     "requirements": {

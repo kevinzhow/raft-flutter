@@ -43,6 +43,22 @@ const Map<String, String> zhCatalogUpstream124Msg = <String, String>{
       "这条消息已经改过 {count} 次，不能再改。改好的文字放进了输入框，可以作为新消息发出。",
   "This message was deleted on another device. Your edited text is in the box.":
       "这条消息已在别的设备上删除，改好的文字放进了输入框。",
+  // The message edit box and its notices (message.edit.placeholder, hint,
+  // rateLimited, conflict, showCurrent, overwrite, readOnlyUnsaved, readOnly,
+  // copyText, unavailable, openFailed), Web v1.63.0-source.1 zh-cn.ts.
+  "Edit message": "编辑消息",
+  "Esc to <cancel>cancel</cancel> · {saveKey} to <save>save</save>":
+      "Esc <cancel>取消</cancel> · {saveKey} <save>保存</save>",
+  "You're editing too fast. Save again in {seconds, plural, one {# second} other {# seconds}}.":
+      "改得太快了，{seconds} 秒后再保存。",
+  "This message was just edited on another device.": "这条消息刚在别的设备上改过。",
+  "See current version": "看看现在的版本",
+  "Overwrite with mine": "用我的覆盖",
+  "You can't post here now, so your edit wasn't saved.": "你现在不能在这里发言，修改没有保存。",
+  "You can't post here now.": "你现在不能在这里发言。",
+  "Copy edited text": "复制改好的文字",
+  "This message can't be edited": "这条消息不能编辑",
+  "Couldn't start editing. Try again.": "没能开始编辑，请再试一次。",
   // External identities (message.externalIdentity.*, message.author.*).
   // The chat app a bridge connects (message.externalIdentity.provider.feishu),
   // Web v1.63.0-source.1 zh-cn.ts. Slack's own label is already in the catalog.

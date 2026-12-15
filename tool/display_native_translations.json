@@ -527,4 +527,93 @@
     "ja": "このメッセージは別のデバイスで削除されました。編集した文章は入力欄に入れました。",
     "zh-tw": "這則訊息已在別的裝置上刪除，改好的文字放進了輸入框。"
   }
+,
+  "Edit message": {
+    "es": "Editar mensaje",
+    "pt-br": "Editar mensagem",
+    "ru": "Изменить сообщение",
+    "ko": "메시지 수정",
+    "ja": "メッセージを編集",
+    "zh-tw": "編輯訊息"
+  },
+  "Esc to <cancel>cancel</cancel> · {saveKey} to <save>save</save>": {
+    "es": "Esc para <cancel>cancelar</cancel> · {saveKey} para <save>guardar</save>",
+    "pt-br": "Esc para <cancel>cancelar</cancel> · {saveKey} para <save>salvar</save>",
+    "ru": "Esc — <cancel>отменить</cancel> · {saveKey} — <save>сохранить</save>",
+    "ko": "Esc로 <cancel>취소</cancel> · {saveKey}로 <save>저장</save>",
+    "ja": "Esc で<cancel>キャンセル</cancel> · {saveKey} で<save>保存</save>",
+    "zh-tw": "Esc <cancel>取消</cancel> · {saveKey} <save>儲存</save>"
+  },
+  "You're editing too fast. Save again in {seconds, plural, one {# second} other {# seconds}}.": {
+    "es": "Estás editando demasiado rápido. Vuelve a guardar en {seconds, plural, one {# segundo} other {# segundos}}.",
+    "pt-br": "Você está editando rápido demais. Salve de novo em {seconds, plural, one {# segundo} other {# segundos}}.",
+    "ru": "Слишком частые изменения. Сохраните снова через {seconds} с.",
+    "ko": "너무 빨리 수정하고 있어요. {seconds}초 후에 다시 저장하세요.",
+    "ja": "編集が速すぎます。{seconds} 秒後にもう一度保存してください。",
+    "zh-tw": "改得太快了，{seconds} 秒後再儲存。"
+  },
+  "This message was just edited on another device.": {
+    "es": "Este mensaje se acaba de editar en otro dispositivo.",
+    "pt-br": "Esta mensagem acabou de ser editada em outro dispositivo.",
+    "ru": "Это сообщение только что изменили на другом устройстве.",
+    "ko": "이 메시지가 방금 다른 기기에서 수정되었어요.",
+    "ja": "このメッセージは別のデバイスで編集されたところです。",
+    "zh-tw": "這則訊息剛在別的裝置上改過。"
+  },
+  "See current version": {
+    "es": "Ver versión actual",
+    "pt-br": "Ver versão atual",
+    "ru": "Показать текущую версию",
+    "ko": "현재 버전 보기",
+    "ja": "現在の版を見る",
+    "zh-tw": "看看現在的版本"
+  },
+  "Overwrite with mine": {
+    "es": "Sobrescribir con el mío",
+    "pt-br": "Substituir pela minha",
+    "ru": "Заменить моим",
+    "ko": "내 내용으로 덮어쓰기",
+    "ja": "自分の文章で上書き",
+    "zh-tw": "用我的覆蓋"
+  },
+  "You can't post here now, so your edit wasn't saved.": {
+    "es": "Ahora no puedes publicar aquí, así que tu edición no se guardó.",
+    "pt-br": "Você não pode publicar aqui agora, então sua edição não foi salva.",
+    "ru": "Сейчас вы не можете писать здесь, поэтому изменение не сохранено.",
+    "ko": "지금은 여기에 글을 쓸 수 없어서 수정 내용이 저장되지 않았어요.",
+    "ja": "現在ここでは投稿できないため、編集は保存されませんでした。",
+    "zh-tw": "你現在不能在這裡發言，修改沒有儲存。"
+  },
+  "You can't post here now.": {
+    "es": "Ahora no puedes publicar aquí.",
+    "pt-br": "Você não pode publicar aqui agora.",
+    "ru": "Сейчас вы не можете писать здесь.",
+    "ko": "지금은 여기에 글을 쓸 수 없어요.",
+    "ja": "現在ここでは投稿できません。",
+    "zh-tw": "你現在不能在這裡發言。"
+  },
+  "Copy edited text": {
+    "es": "Copiar texto editado",
+    "pt-br": "Copiar texto editado",
+    "ru": "Скопировать изменённый текст",
+    "ko": "수정한 내용 복사",
+    "ja": "編集した文章をコピー",
+    "zh-tw": "複製改好的文字"
+  },
+  "This message can't be edited": {
+    "es": "Este mensaje no se puede editar",
+    "pt-br": "Esta mensagem não pode ser editada",
+    "ru": "Это сообщение нельзя изменить",
+    "ko": "이 메시지는 수정할 수 없어요",
+    "ja": "このメッセージは編集できません",
+    "zh-tw": "這則訊息不能編輯"
+  },
+  "Couldn't start editing. Try again.": {
+    "es": "No se pudo empezar a editar. Inténtalo de nuevo.",
+    "pt-br": "Não foi possível começar a editar. Tente de novo.",
+    "ru": "Не удалось начать редактирование. Попробуйте ещё раз.",
+    "ko": "수정을 시작하지 못했어요. 다시 시도해 주세요.",
+    "ja": "編集を開始できませんでした。もう一度お試しください。",
+    "zh-tw": "沒能開始編輯，請再試一次。"
+  }
 }
