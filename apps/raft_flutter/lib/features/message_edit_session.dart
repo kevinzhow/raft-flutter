@@ -278,8 +278,8 @@ class MessageEditSession extends ChangeNotifier {
 
   /// Whether [edit] is open and its sign-in, server and conversation still
   /// current; when they are not, it ends silently (Web `registerServerReset`,
-  /// messageEditStore.ts:155-158). A revoked conversation's composers are
-  /// retired with it, a thread's too (session_scope.dart).
+  /// messageEditStore.ts:155-158). A revoked conversation retires its
+  /// composers, a thread's too (session_scope.dart): nothing goes to them.
   bool _holds(MessageEdit edit) {
     if (!identical(_open, edit)) return false;
     if (_current(edit)) return true;
@@ -420,7 +420,7 @@ class MessageEditSession extends ChangeNotifier {
         .._sending = null
         .._saving = false;
     }
-    if (!identical(_open, edit)) return null;
+    if (!_holds(edit)) return null;
     // Its own echo, or another device's change, heard on its way.
     _checkLedger(edit);
     _changed();

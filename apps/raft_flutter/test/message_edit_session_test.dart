@@ -629,33 +629,38 @@ void main() {
   });
 
   testWidgets('an edit whose conversation is revoked ends without a word: '
-      "a thread reply's text goes to no composer (Martin P2-2 on #969)", (
-    t,
-  ) async {
+      "a thread reply's text goes to no composer, and a save that lands "
+      'shows nowhere (Martin P2-2 on #969)', (t) async {
     await mount(t);
     final ledger = w.messageDomain.ledger;
-    ledger.ingest([
-      own('m3', 'Reply', channel: 't1'),
-    ], expectedGeneration: ledger.generation);
-    answerOpen('m3', 'Reply', 1);
-    final reply = Completer<Object?>();
-    api.routes['PATCH /messages/m3'] = (_) => reply.future;
-    final edit = session.start(
-      page,
-      RaftMessage(ledger.message('t1', 'm3')!),
-      composerScope: 'thread:root1',
-      surface: MessageEditSurface.inline,
-    )!;
-    await settle(t);
-    edit.updateText('Edited reply');
-    final saving = edit.save('Edited reply');
-    await settle(t);
-    w.sessionScope.revokeChannel('t1');
-    reply.complete(refused(409, 'message_mutation_window_expired'));
-    await settle(t);
-    expect(await saving, isNull);
-    expect(session.open, isNull);
-    expect(w.drafts['thread:root1'], isNull);
+    for (final (id, channel, answer) in [
+      ('m3', 't1', refused(409, 'message_mutation_window_expired')),
+      ('m4', 't2', saved('m4', 2)),
+    ]) {
+      ledger.ingest([
+        own(id, 'Reply', channel: channel),
+      ], expectedGeneration: ledger.generation);
+      answerOpen(id, 'Reply', 1);
+      final reply = Completer<Object?>();
+      api.routes['PATCH /messages/$id'] = (_) => reply.future;
+      final edit = session.start(
+        page,
+        RaftMessage(ledger.message(channel, id)!),
+        composerScope: 'thread:root-$id',
+        surface: MessageEditSurface.inline,
+      )!;
+      await settle(t);
+      edit.updateText('Edited reply');
+      final saving = edit.save('Edited reply');
+      await settle(t);
+      w.sessionScope.revokeChannel(channel);
+      reply.complete(answer);
+      await settle(t);
+      expect(await saving, isNull, reason: id);
+      expect(session.open, isNull, reason: id);
+      expect(w.drafts['thread:root-$id'], isNull, reason: id);
+      expect(ledger.message(channel, id), isNull, reason: id);
+    }
     expect(toasts, isEmpty);
   });
 
