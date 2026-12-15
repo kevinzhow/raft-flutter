@@ -1,14 +1,11 @@
 import '../data/inbox_in_place_unread.dart'
-    show
-        inboxReadInplaceFlagKey,
-        inboxRowPositionFlagKey,
-        peopleActivityRowsFlagKey;
+    show inboxReadInplaceFlagKey, peopleActivityRowsFlagKey;
 import '../data/task_waiting_on_you.dart' show taskWaitingFlagKey;
 import '../data/workspace_controller.dart';
 import 'server_rollout_flags.dart';
 
 /// The Web flags that gate Activity (`serverFeatureFlags.ts`): the Activity
-/// in-place persisted read, targeted row reconciliation, and row movement. They
+/// in-place persisted read, waiting tasks and row movement. They
 /// default off until evaluated. A missing or
 /// invalid evaluation keeps the last accepted value instead of turning it off.
 ///
@@ -40,7 +37,6 @@ class ActivityRolloutFlags extends ServerRolloutFlags {
   static const inboxReadInplaceKey = inboxReadInplaceFlagKey;
   static const keys = [
     inboxReadInplaceKey,
-    inboxRowPositionFlagKey,
     taskWaitingFlagKey,
     peopleActivityRowsFlagKey,
   ];

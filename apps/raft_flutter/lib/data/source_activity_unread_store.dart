@@ -443,7 +443,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       // An answer requested for an earlier Undo cannot serve the new one.
       active?.retired = true;
       final undo = _InboxUndoWant(done, through);
-      if (_canRestoreUndo(undo)) {
+      if (_canInsertRow(undo.channelId)) {
         _rowRereads[done.id] = undo;
         _scheduleRowReread();
       }
@@ -656,11 +656,41 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     if (id is String && _canReadOnlyRow(id)) {
       if (message != null &&
           !quietLineLeavesActivityRow(message, workspace.client.user?.id)) {
+        // A reply can arrive as both message:new and thread:updated.
+        final row = _rows.firstWhere((r) => activityScopeId(r) == id);
+        final last = row['kind'] == 'thread'
+            ? row['latestActivityMessageId']
+            : row['lastMessageId'];
+        if (message['id'] case final String mid
+            when mid == last || _inPlace.counted.isCounted(id, mid)) {
+          return;
+        }
         _patchInPlace(event);
-        _requestRowReread(id, message);
+        _requestRowReread(id, message: message);
       }
       // A listed DM's message:new already handles its companion dm:new.
       if (message != null || event.name == 'dm:new') return;
+    }
+    if (id is String && _canInsertRow(id)) {
+      final context = message?['conversationContext'];
+      final thread =
+          event.name == 'thread:updated' ||
+          context is Map &&
+              const {'thread', 'task'}.contains(context['channelType']);
+      final joint =
+          context is Map &&
+          (context['channelType'] == 'joint' ||
+              context['parentChannelType'] == 'joint');
+      final validReply =
+          event.name != 'thread:updated' ||
+          payload is Map &&
+              payload['threadChannelId'] == id &&
+              (message?['serverId'] == null ||
+                  message?['serverId'] == workspace.client.serverId);
+      if (!joint && validReply) {
+        _requestRowReread(id, message: message, insert: true, thread: thread);
+        return;
+      }
     }
     if (hasListeners) _expect(event.name, payload);
     _patchInPlace(event);
@@ -765,7 +795,12 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     final delta = (shown ?? seeded)!.delta;
     if (shown != null) _rows = shown.rows;
     if (seeded != null && window != null) {
-      _window = {...window, 'items': seeded.rows};
+      _window = {
+        ...window,
+        'items': seeded.rows,
+        if (window['activeUnreadCount'] case final num n)
+          'activeUnreadCount': (n.toInt() + delta).clamp(0, 1 << 53),
+      };
     }
     _total = _total == null ? null : (_total! + delta).clamp(0, 1 << 53);
     if (_window case final Map<String, dynamic> kept?) {
@@ -828,23 +863,42 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       hasListeners &&
       _inFlight == null &&
       !_background.pending &&
-      !_background.owed &&
-      _rolloutOn(inboxRowPositionFlagKey);
+      !_background.owed;
 
-  bool _canRestoreUndo(_InboxUndoWant want) {
+  bool _canInsertRow(String id) {
     final window = _window;
     if (!_canRereadRows ||
-        !_rowIdPattern.hasMatch(want.channelId) ||
+        !_rowIdPattern.hasMatch(id) ||
         window == null ||
-        window['hasMore'] != false ||
-        !rowDeepEquals(window['items'], _rows) ||
-        _rows.any((row) => activityScopeId(row) == want.channelId)) {
+        _holdsUnread(id) ||
+        _rows.any((row) => activityScopeId(row) == id) ||
+        !rowDeepEquals(window['items'], _rows)) {
       return false;
     }
+    if (window['hasMore'] == true) return window['groups'] is List;
     final objects = _rows.where(isActivityObjectRow).length;
     return window['totalCount'] == _rows.length - objects &&
-        ActivityObjectCounts.fromWindow(window).objectCount == objects &&
-        !_holdsUnread(want.channelId);
+        ActivityObjectCounts.fromWindow(window).objectCount == objects;
+  }
+
+  // Web inboxRowInsert: a facet with unseen rows might already include this
+  // one in its totals. Its unread contribution isn't known on this page.
+  bool _fitsWindow(Map row) {
+    final time = _rowTime(row);
+    if (time == null) return false;
+    if (_window!['hasMore'] != true) return true;
+    if (!_rows.any((r) => _rowTime(r)?.isBefore(time) == true)) return false;
+    Object? group(Map r) =>
+        r[r['kind'] == 'thread' ? 'parentChannelId' : 'channelId'];
+    final id = group(row);
+    final groups = _window!['groups'] as List;
+    final facet = groups
+        .whereType<Map>()
+        .where((g) => g['channelId'] == id)
+        .firstOrNull;
+    return facet == null ||
+        _validCount(facet['count']) ==
+            _rows.where((r) => group(r) == id).length;
   }
 
   bool _canReadOnlyRow(Object? id) {
@@ -901,15 +955,25 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
   /// Web's row read waits for the server read model, batching scopes asked
   /// for during the delay. The window stays live until the answer arrives.
-  void _requestRowReread(String id, [Map message = const {}]) {
-    final seq = InboxConvergence.seqOf(message['seq']);
+  void _requestRowReread(
+    String id, {
+    Map? message,
+    bool insert = false,
+    bool thread = false,
+  }) {
+    final seq = InboxConvergence.seqOf(message?['seq']);
     final waitingSeq = _rowRereads[id]?.seq;
     if (waitingSeq == null || seq != null && seq > waitingSeq) {
-      _rowRereads[id] = InboxWant(
-        channelId: id,
-        seq: seq,
-        messageId: message['id'] is String ? message['id'] as String : null,
-      );
+      final mid = message?['id'];
+      final want = insert
+          ? _InboxInsertWant(channelId: id)
+          : InboxWant(channelId: id);
+      want.seq = seq;
+      if (mid is String) want.messageId = mid;
+      // Thread following decides membership. Only channels and DMs retry an
+      // omitted row while the server projection catches up.
+      if (thread) want.attempts = 2;
+      _rowRereads[id] = want;
     }
     if (_rowRereads.length > 50) {
       _cancelRowRereads();
@@ -952,9 +1016,9 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     }
     if (_background.deferWhileHidden()) return;
     if (!wants.values.every(
-      (want) => want is _InboxUndoWant
-          ? _canRestoreUndo(want)
-          : _canReadOnlyRow(want.channelId),
+      (want) =>
+          _canReadOnlyRow(want.channelId) ||
+          want is _InboxInsertWant && _canInsertRow(want.channelId),
     )) {
       _rereadWindowFor(wants.values);
       return;
@@ -978,7 +1042,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       if (revision != _revision ||
           request != _request ||
           readGeneration != workspace.readState.generation ||
-          !_rolloutOn(inboxRowPositionFlagKey) ||
           !_acceptTargetedRows(value, wants)) {
         _rereadWindowFor(wants.values);
       }
@@ -1011,7 +1074,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   }
 
   /// A row answer never supplies page metadata. Update only the matching
-  /// frontiers or restore a known removed row to a complete settled window.
+  /// frontiers or insert an unlisted row into a settled All window.
   bool _acceptTargetedRows(Object? value, Map<String, InboxWant> wants) {
     final window = _window;
     if (window == null || value is! Map || value['items'] is! List) {
@@ -1028,26 +1091,34 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       final id = activityScopeId(row);
       final want = wants[id];
       if (id == null || want == null) continue;
-      if (want is _InboxUndoWant &&
-          (want.retired || _remoteDone.covers(row, clock()))) {
+      if (want is _InboxUndoWant && want.retired ||
+          _remoteDone.covers(row, clock())) {
         continue;
       }
       final prior = originals[id];
-      final frontier = activityFrontier(row);
-      final current = prior == null ? null : activityFrontier(prior);
+      // The read-state ledger can already be ahead of the visible preview.
+      final frontier = canonicalUint64(row['latestActivitySeq']);
+      final current = canonicalUint64(prior?['latestActivitySeq']);
+      final asked = want.seq;
+      if (asked != null && frontier != null && frontier < asked) {
+        // A lagging insert follows the same bounded retry as an omitted one.
+        if (prior == null && want is _InboxInsertWant) continue;
+        return false;
+      }
       if (served.containsKey(id) ||
           _validCount(row['unreadCount']) == null ||
           frontier == null ||
           current != null && frontier < current ||
           !want.satisfiedBy([row]) ||
-          (want is _InboxUndoWant
-              ? !_canRestoreUndo(want) ||
-                    !_ordinaryRowType(row) ||
-                    RemoteActivityDone.keyOf(row) != want.key ||
-                    _rowTime(row) == null ||
+          !_ordinaryRowType(row) ||
+          (prior == null
+              ? want is! _InboxInsertWant ||
+                    !_canInsertRow(id) ||
+                    want is _InboxUndoWant &&
+                        RemoteActivityDone.keyOf(row) != want.key ||
+                    !_fitsWindow(row) ||
                     !_canHoldOmitted(row, unread: false)
-              : prior == null ||
-                    activityItemKey(row) != activityItemKey(prior))) {
+              : activityItemKey(row) != activityItemKey(prior))) {
         return false;
       }
       served[id] = row;
@@ -1055,9 +1126,9 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     final missing = wants.values.where(
       (want) => !served.containsKey(want.channelId),
     );
-    if (missing.any((want) => want is! _InboxUndoWant)) return false;
-    for (final want in missing.whereType<_InboxUndoWant>()) {
-      if (!want.retired &&
+    if (missing.any((want) => want is! _InboxInsertWant)) return false;
+    for (final want in missing.whereType<_InboxInsertWant>()) {
+      if (!(want is _InboxUndoWant && want.retired) &&
           !_remoteDone.holdsReread(want.channelId, null, clock()) &&
           want.attempts < 2 &&
           !_rowRereads.containsKey(want.channelId)) {
@@ -1073,16 +1144,47 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       final prior = originals[id];
       final projected = _projectWindowRow(row, retained: prior);
       updates[id] = projected;
-      if (prior == null) restored.add(projected);
-      delta += _count(projected['unreadCount']) - _count(prior?['unreadCount']);
+      if (prior == null) {
+        restored.add(projected);
+      } else {
+        delta +=
+            _count(projected['unreadCount']) - _count(prior['unreadCount']);
+      }
     }
     _inPlace.counted.noteServed(served.values, reset: false);
     _served = [for (final row in _served) served[activityScopeId(row)] ?? row];
-    List<Map<String, dynamic>> replace(Iterable<Map<String, dynamic>> source) =>
-        [for (final row in source) updates[activityScopeId(row)] ?? row];
+    List<Map<String, dynamic>> replace(Iterable<Map<String, dynamic>> source) {
+      final next = <Map<String, dynamic>>[];
+      final moved = <Map<String, dynamic>>[];
+      for (final row in source) {
+        final update = updates[activityScopeId(row)];
+        if (update != null &&
+            _rowTime(update) != null &&
+            _rowTime(row) != _rowTime(update)) {
+          moved.add(update);
+        } else {
+          next.add(update ?? row);
+        }
+      }
+      for (final row in moved) {
+        _insertRestoredRow(next, row);
+      }
+      return next;
+    }
+
     _rows = replace(_rows);
-    _total = (_total! + delta).clamp(0, 1 << 53);
-    _window = {...window, 'items': replace(items), 'totalUnreadCount': _total};
+    final added = restored.fold<int>(
+      0,
+      (sum, row) => sum + _count(row['unreadCount']),
+    );
+    _total = (_total! + delta + added).clamp(0, 1 << 53);
+    _window = {
+      ...window,
+      'items': replace(items),
+      'totalUnreadCount': _total,
+      if (window['activeUnreadCount'] case final num n)
+        'activeUnreadCount': (n.toInt() + delta).clamp(0, 1 << 53),
+    };
     for (final row in restored) {
       _insertRestoredRow(_rows, row);
       _insertRestoredRow(_served, served[activityScopeId(row)]!);
@@ -1766,7 +1868,11 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   }
 }
 
-class _InboxUndoWant extends InboxWant {
+class _InboxInsertWant extends InboxWant {
+  _InboxInsertWant({required super.channelId});
+}
+
+class _InboxUndoWant extends _InboxInsertWant {
   _InboxUndoWant(RemoteActivityDone event, this.releasedThrough)
     : key = event.key,
       super(channelId: event.id);

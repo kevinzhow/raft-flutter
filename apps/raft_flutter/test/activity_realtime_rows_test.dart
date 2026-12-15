@@ -18,7 +18,6 @@ import 'support/activity_row_actions.dart' show activityNewCount;
 
 const _target = 'b40d6509-a3d1-47e1-89bd-8372808da8cb';
 const _other = '76803c25-3a2b-41cf-94e7-7df33c681018';
-const _flag = 'inbox_row_position_v1';
 
 Map<String, dynamic> _row(
   String id, {
@@ -83,14 +82,6 @@ void _remoteDone(RootFixture fixture, String? position) {
   });
 }
 
-void _enableTargetedReads(RootFixture fixture) {
-  fixture.overrides['POST /feature-flags/evaluate'] = (_) => {
-    'evaluations': [
-      {'key': _flag, 'enabled': true},
-    ],
-  };
-}
-
 class _RowRereadClient extends RaftClient {
   _RowRereadClient(this.readInbox)
     : super(
@@ -147,7 +138,6 @@ void main() {
           : 'repeated remote Done fences the earlier Undo response',
       (t) async {
         final f = _fixture();
-        _enableTargetedReads(f);
         final initial = _row(_target, unread: 1, preview: 'Target before Done');
         final lagging = _row(
           _target,
@@ -231,7 +221,6 @@ void main() {
     'remote Undo restores one conversation in a complete mixed page',
     (t) async {
       final f = _fixture();
-      _enableTargetedReads(f);
       final initial = _row(_target, unread: 1, preview: 'Mixed target');
       final restored = _row(
         _target,
@@ -339,11 +328,6 @@ void main() {
         };
         final requests = <String>[];
         final answer = Completer<Map<String, Object>>();
-        f.overrides['POST /feature-flags/evaluate'] = (_) => {
-          'evaluations': [
-            {'key': _flag, 'enabled': true},
-          ],
-        };
         f.overrides['GET /channels/inbox'] = (request) {
           final ids = request.queryParameters['ids'] as String?;
           requests.add(ids ?? 'list');
@@ -430,11 +414,111 @@ void main() {
     );
   }
 
+  for (final mode in ['new', 'retry', 'behind', 'below', 'counted', 'joint']) {
+    testWidgets('unlisted Activity message reconciles its row: $mode', (
+      t,
+    ) async {
+      final f = _fixture();
+      final other = _row(_other, unread: 2, preview: 'Other conversation');
+      final incoming = {
+        ..._row(_target, unread: 1, seq: '6', preview: 'New conversation'),
+        if (mode != 'below') 'lastMessageAt': '2026-10-10T01:00:02Z',
+        if (mode == 'joint') 'channelType': 'joint',
+      };
+      final requests = <String>[];
+      final retry = mode == 'retry' || mode == 'behind';
+      final paged = mode == 'below' || mode == 'counted' || mode == 'new';
+      f.overrides['GET /channels/inbox'] = (request) {
+        final ids = request.queryParameters['ids'] as String?;
+        requests.add(ids ?? 'list');
+        if (ids != null) {
+          return {
+            'items': [
+              if (!retry || requests.length > 1)
+                incoming
+              else if (mode == 'behind')
+                {
+                  ...incoming,
+                  'latestActivitySeq': '5',
+                  'lastMessageId': 'old',
+                  'lastMessagePreview': 'Stale preview',
+                },
+            ],
+          };
+        }
+        return {
+          ..._window([other]),
+          'activeUnreadCount': 2,
+          'totalCount': paged ? 3 : 1,
+          'hasMore': paged,
+          'groups': [
+            for (final row in [other, if (mode == 'counted') incoming])
+              {
+                'channelId': row['channelId'],
+                'channelName': row['channelName'],
+                'channelType': row['channelType'],
+                'lastActivityAt': row['lastMessageAt'],
+                'count': 1,
+              },
+          ],
+        };
+      };
+      await f.mount(
+        t,
+        'light',
+        1440,
+        uri: Uri.parse(paged ? '/s/alpha' : '/s/alpha/activity'),
+      );
+      try {
+        f.client.event('rooms:joined', null);
+        await f.flush(t);
+        final store = f.workspace(t).activityUnread;
+        requests.clear();
+        f.client.event('message:new', {
+          ..._message('6', 'New conversation'),
+          if (mode == 'joint') 'conversationContext': {'channelType': 'joint'},
+        });
+        await f.flush(t);
+        for (var i = 0; i < 2; i++) {
+          await t.pump(const Duration(seconds: 2));
+          await f.flush(t);
+        }
+        if (mode == 'new' || retry) {
+          expect(requests, [_target, if (retry) _target]);
+          expect(store.acceptedRows.take(2).map((row) => row['channelId']), [
+            _target,
+            _other,
+          ]);
+          if (!paged) {
+            expect(shown('New conversation').hitTestable(), findsOneWidget);
+          }
+          final window = store.windowSince(0)!;
+          expect(window['totalCount'], paged ? 4 : 2);
+          expect(window['totalUnreadCount'], 3);
+          expect(window['activeUnreadCount'], 3);
+          expect((window['groups'] as List).first['channelId'], _target);
+          requests.clear();
+          f.client.event('message:new', _message('6', 'New conversation'));
+          await t.pump(const Duration(seconds: 2));
+          await f.flush(t);
+          expect(requests, isEmpty);
+        } else {
+          expect(requests.first, mode == 'joint' ? 'list' : _target);
+          expect(requests, contains('list'));
+          expect(store.acceptedRows.first['channelId'], _other);
+          expect(store.totalUnreadCount, 2);
+        }
+      } finally {
+        await f.close(t);
+      }
+    });
+  }
+
   for (final missing in [false, true]) {
     testWidgets(
       missing
           ? 'a missing Activity row answer falls back to the list'
-          : 'flagged Activity fetches only the live conversation row',
+          : 'Activity fetches only the live row and applies the returned rank',
       (t) async {
         final f = _fixture();
         SourceActivityUnreadStore.clock = t.binding.clock.now;
@@ -449,16 +533,14 @@ void main() {
         );
         final requests = <String>[];
         var answeredRow = false;
-        f.overrides['POST /feature-flags/evaluate'] = (_) => {
-          'evaluations': [
-            {'key': _flag, 'enabled': true},
-          ],
-        };
         f.overrides['GET /channels/inbox'] = (request) {
           final ids = request.queryParameters['ids'] as String?;
           requests.add(ids ?? 'list');
           if (ids == null) {
-            return _window([other, answeredRow ? canonical : initial]);
+            return {
+              ..._window([other, answeredRow ? canonical : initial]),
+              'activeUnreadCount': answeredRow ? 6 : 3,
+            };
           }
           answeredRow = true;
           return {
@@ -486,7 +568,15 @@ void main() {
           );
           expect(shown('Other original').hitTestable(), findsOneWidget);
           expect(activityNewCount(4).hitTestable(), findsOneWidget);
-          expect(f.workspace(t).activityUnread.totalUnreadCount, 6);
+          final store = f.workspace(t).activityUnread;
+          expect(store.totalUnreadCount, 6);
+          if (!missing) {
+            expect(store.acceptedRows.map((r) => r['channelId']), [
+              _other,
+              _target,
+            ]);
+            expect(store.windowSince(0)!['activeUnreadCount'], 6);
+          }
         } finally {
           await f.close(t);
         }
@@ -703,7 +793,6 @@ void main() {
     var read = false, caughtUp = false;
     f.overrides['POST /feature-flags/evaluate'] = (_) => {
       'evaluations': [
-        {'key': _flag, 'enabled': true},
         {'key': 'inbox_read_inplace_v1', 'enabled': true},
       ],
     };
@@ -811,7 +900,7 @@ void main() {
     });
     FeatureFlagMemory.write(
       [client.origin, 'alice', 'a', 'owner'],
-      {_flag: true, 'task_waiting_on_you_v0': true},
+      {'task_waiting_on_you_v0': true},
     );
     final w = WorkspaceController(client)
       ..server = RaftRecord({'id': 'a', 'slug': 'alpha', 'role': 'owner'})
@@ -863,10 +952,6 @@ void main() {
       requests.add(ids ?? 'list');
       return _window([listed]);
     });
-    FeatureFlagMemory.write(
-      [client.origin, 'alice', 'a', 'owner'],
-      {_flag: true},
-    );
     final w = WorkspaceController(client)
       ..server = RaftRecord({'id': 'a', 'slug': 'alpha', 'role': 'owner'})
       ..channels = [

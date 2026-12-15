@@ -150,7 +150,6 @@ void main() {
   test('retired and unrequested keys in the answer change nothing', () async {
     expect(ActivityRolloutFlags.keys, [
       ActivityRolloutFlags.inboxReadInplaceKey,
-      'inbox_row_position_v1',
       'task_waiting_on_you_v0',
       'people_activity_rows_v0',
     ]);
