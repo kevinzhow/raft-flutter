@@ -454,6 +454,25 @@ void main() {
     expect(shown('m1'), 'Mine again');
   });
 
+  testWidgets('Save takes the text it is given, typed into the box or not '
+      '(Martin P2-3 on #969)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    api.routes['PATCH /messages/m1'] = (_) => saved('m1', 4);
+    final edit = begin('m1');
+    await settle(t);
+    expect(await save(t, edit, 'Hello, edited'), isNull);
+    expect(session.open, isNull, reason: 'saved: the box closes');
+
+    answerOpen('m1', 'Hello, edited', 4);
+    api.routes['PATCH /messages/m1'] = (_) =>
+        refused(409, 'message_mutation_window_expired');
+    final again = begin('m1');
+    await settle(t);
+    expect(await save(t, again, 'Edited again'), isNull);
+    expect(w.drafts['c1'], 'Edited again', reason: 'the text is kept');
+  });
+
   testWidgets('past the window, at the edit limit or deleted elsewhere, '
       'changed text goes to the composer before the draft, once, with its '
       'notice until the draft is sent or emptied '

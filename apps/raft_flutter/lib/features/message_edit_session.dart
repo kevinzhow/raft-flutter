@@ -360,8 +360,10 @@ class MessageEditSession extends ChangeNotifier {
             content: content,
             requestId: _w.client.newRandomId(),
           );
+    // The box holds what is sent, typed into it or not.
     edit
       .._attempt = attempt
+      .._text = content
       .._sending = content
       .._saving = true;
     _changed();
