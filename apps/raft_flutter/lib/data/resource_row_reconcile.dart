@@ -211,6 +211,23 @@ Map<String, dynamic> withServedTaskWaiting(
 /// A live message can lead the Activity list only within its lag window.
 typedef ActivityLiveFrontier = ({BigInt seq, DateTime until});
 
+/// Forget expired live positions before checking omitted rows. The same
+/// answer must be able to replace those previews during reconciliation.
+Set<String> expireActivityFrontiers(
+  Map<String, ActivityLiveFrontier> frontiers,
+  DateTime Function()? clock,
+) {
+  if (frontiers.isEmpty) return const {};
+  final now = clock?.call() ?? DateTime.now();
+  final expired = <String>{};
+  frontiers.removeWhere((key, f) {
+    if (!now.isAfter(f.until)) return false;
+    expired.add(key);
+    return true;
+  });
+  return expired;
+}
+
 /// Source loadInbox background reset: keep newer locally received activity
 /// (preserveNewerThreadActivity), keep the already loaded tail of the
 /// unfiltered window (preserveLoadedInboxTail), de-duplicate by item key and

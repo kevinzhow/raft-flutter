@@ -2438,15 +2438,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
         final activityWindow = widget.section == 'activity';
-        final expiredLive = <String>{};
-        if (activityLocalFrontiers.isNotEmpty) {
-          final now = widget.clock?.call() ?? DateTime.now();
-          activityLocalFrontiers.removeWhere((key, f) {
-            if (!now.isAfter(f.until)) return false;
-            expiredLive.add(key);
-            return true;
-          });
-        }
+        final expiredLive = expireActivityFrontiers(
+          activityLocalFrontiers,
+          widget.clock,
+        );
         if (activityWindow &&
             seed == null &&
             keep &&
