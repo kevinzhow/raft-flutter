@@ -118,7 +118,7 @@ String messageDeletedNotice(
   if (message.hiddenForMe) {
     return raftText(context, 'You deleted this message (only for you)');
   }
-  if (message.json['deletedBy'] != 'author') {
+  if (message.deletedBy != MessageDeletedBy.author) {
     return raftText(context, 'This message was retracted.');
   }
   return viewerId != null &&
