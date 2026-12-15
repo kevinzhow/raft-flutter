@@ -144,6 +144,33 @@ void main() {
     expect(ledger.messages('c1').map((r) => r['id']), ['m1', 'm2', 'm3']);
   });
 
+  testWidgets('the open thread parent becomes the placeholder as well', (
+    t,
+  ) async {
+    final w = await loaded(t);
+    // The panel keeps its own copy of the root (state.threadParent), which no
+    // ledger write reaches. Web patches the one store both read.
+    w.messageDomain.state.threadParent = RaftMessage({
+      ...row('m1', 0),
+      'threadId': 'th1',
+    });
+    expect(
+      deliver(w, const {
+        'messageId': 'm1',
+        'channelId': 'c1',
+        'hidden': true,
+        'hiddenForMe': true,
+      }),
+      isTrue,
+    );
+    final parent = w.messageDomain.presentedThreadParent;
+    expect(parent?.hiddenForMe, isTrue);
+    expect(parent?.content, '');
+    expect(parent?.json['senderName'], isNull);
+    // The panel still knows which thread it is showing.
+    expect(parent?.json['threadId'], 'th1');
+  });
+
   testWidgets('a hide of a message this device never held changes nothing', (
     t,
   ) async {

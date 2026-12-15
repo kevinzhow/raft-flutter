@@ -1,4 +1,5 @@
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_sync/raft_sync.dart' show mergeMessageProjection;
 
 import 'received_message_quote.dart' show refreshReceivedQuotesNaming;
 import 'workspace_messages.dart';
@@ -31,12 +32,6 @@ HiddenForMe? readHiddenForMe(Object? payload) {
   );
 }
 
-/// A hide a server-backed list cannot apply on its own: the server keeps its
-/// placeholder ([HiddenForMe.hiddenForMe]), or the payload is not one this
-/// client reads. Such a list reads itself again, as a reload would.
-bool hiddenMessageNeedsReread(Object? payload) =>
-    readHiddenForMe(payload)?.hiddenForMe ?? true;
-
 /// Web `applyMessageHiddenForMe`: this person hid a message, here or on
 /// another device. It leaves the lists on this device, as the server's reads
 /// now do, and the replies quoting it ask again (their quote reads hidden,
@@ -63,16 +58,23 @@ bool applyMessageHiddenForMe(
   // Read before the row goes: a root carries the thread whose replies may
   // quote it.
   final thread = _threadChannelOf(messages, conversation, messageId);
-  var changed = false;
+  final placeholder = {
+    'id': messageId,
+    'channelId': conversation,
+    'hiddenForMe': true,
+    'content': '',
+  };
+  var changed = _hideThreadParent(messages, messageId, placeholder);
   if (hiddenForMe) {
     // The placeholder replaces the row outright (mergeMessageProjection keeps
-    // nothing of a copy that has words, a sender or a quote of its own).
-    changed = ledger.ingestUpdate({
-      'id': messageId,
-      'channelId': conversation,
-      'hiddenForMe': true,
-      'content': '',
-    }, expectedGeneration: ledger.generation);
+    // nothing of a copy that has words, a sender or a quote of its own, and
+    // the place and time of the one it replaces).
+    changed =
+        ledger.ingestUpdate(
+          placeholder,
+          expectedGeneration: ledger.generation,
+        ) ||
+        changed;
   } else if (ledger.message(conversation, messageId) != null) {
     ledger.remove(conversation, messageId);
     messages.visibleIds[conversation]?.remove(messageId);
@@ -85,6 +87,26 @@ bool applyMessageHiddenForMe(
     threadChannelId: thread,
   );
   return changed;
+}
+
+/// The open thread keeps its own copy of its root, which no ledger write
+/// reaches. Web has one store for both, so its panel draws the muted line as
+/// soon as the hide lands (`useShownHiddenForMe`); here the copy becomes the
+/// same placeholder. A panel is a direct reader, not a list that can leave the
+/// row out, so this holds for a plain hide too.
+bool _hideThreadParent(
+  WorkspaceMessages messages,
+  String messageId,
+  Map<String, dynamic> placeholder,
+) {
+  final parent = messages.state.threadParent;
+  if (parent == null || parent.id != messageId || parent.hiddenForMe) {
+    return false;
+  }
+  messages.state.threadParent = RaftMessage(
+    mergeMessageProjection(parent.json, placeholder),
+  );
+  return true;
 }
 
 /// Web `channelHolding`: the loaded conversation whose rows include it.
