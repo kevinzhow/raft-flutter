@@ -2,7 +2,9 @@
 // routes/messageMutations.ts and services/messageMutationService.ts; Web
 // components/message/messageMutationClient.ts): what each call sends, how
 // its answer is read, and how every refusal comes back.
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -543,6 +545,84 @@ void main() {
       );
       // Not deleted: nobody deleted it, whatever the row says.
       expect(message({'deletedBy': 'author'}).deletedBy, isNull);
+    });
+  });
+
+  group('a write sent as the session ends, over a real connection', () {
+    late HttpServer server;
+    late RaftClient client;
+    final hits = <String>[];
+    // A server that answers the delete after a while, and never answers m2.
+    setUp(() async {
+      hits.clear();
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((request) async {
+        final key = '${request.method} ${request.uri.path}';
+        hits.add(key);
+        final Object? body = switch (key) {
+          'GET /api/auth/me' => {'id': 'me'},
+          'POST /api/auth/logout' => const <String, Object>{},
+          'DELETE /api/messages/m1' => {'messageId': 'm1', 'deletedAt': _until},
+          'DELETE /api/messages/m2' => null,
+          _ => {'error': 'Unexpected endpoint'},
+        };
+        if (key == 'DELETE /api/messages/m2') return;
+        if (key == 'DELETE /api/messages/m1') {
+          await Future<void>.delayed(const Duration(milliseconds: 120));
+        }
+        request.response
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode(body));
+        await request.response.close();
+      });
+      final store = MemorySessionStore();
+      final origin = 'http://127.0.0.1:${server.port}';
+      await store.write(
+        origin,
+        Session(accessToken: 'a', refreshToken: 'r', cachedUser: {'id': 'me'}),
+      );
+      // The platform's own adapter: closing it ends its open connections.
+      client = RaftClient(
+        origin: origin,
+        sessionStore: store,
+        transport: Dio(),
+      );
+      await client.restore(cachedFirst: true);
+      await client.sessionValidated;
+      client.serverId = 'srv-a';
+    });
+    tearDown(() => server.close(force: true));
+
+    test('a workspace disposed at once still sends it, and reads the '
+        'answer', () async {
+      final deleted = client.deleteForEveryone('m1', leaving: true);
+      final disposing = client.dispose();
+      expect((await deleted).deletedAt, DateTime.parse(_until));
+      await disposing;
+      expect(hits, contains('DELETE /api/messages/m1'));
+    });
+
+    test('a sign-out followed by dispose lets it finish', () async {
+      late Future<({DateTime deletedAt})> deleted;
+      client.whenSessionEnds(
+        () => deleted = client.deleteForEveryone('m1', leaving: true),
+      );
+      await client.logout();
+      final disposing = client.dispose();
+      expect((await deleted).deletedAt, DateTime.parse(_until));
+      await disposing;
+    });
+
+    test('one that is never answered holds dispose only for a while', () async {
+      final unanswered = client.deleteForEveryone('m2', leaving: true);
+      unawaited(unanswered.then<void>((_) {}, onError: (Object _) {}));
+      final clock = Stopwatch()..start();
+      await client.dispose();
+      expect(hits, contains('DELETE /api/messages/m2'));
+      expect(
+        clock.elapsed,
+        lessThan(RaftClient.leavingGrace + const Duration(seconds: 2)),
+      );
     });
   });
 }

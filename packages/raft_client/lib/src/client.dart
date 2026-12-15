@@ -1814,10 +1814,10 @@ class RaftClient {
   /// token and server ([server], else the current one) are read now, so a
   /// sign-out that follows at once doesn't retire it, and nothing after it
   /// refreshes or retries it. Without a session it goes unauthorized and the
-  /// server refuses it.
+  /// server refuses it. [dispose] lets it finish first, for [leavingGrace].
   Future<dynamic> requestLeaving(String method, String path, {String? server}) {
     final token = _session?.accessToken, target = server ?? serverId;
-    return _request(
+    final sent = _request(
       method,
       path,
       authorized: false,
@@ -1827,7 +1827,18 @@ class RaftClient {
         'X-Server-Id': ?target,
       },
     );
+    late final Future<void> settled;
+    settled = sent
+        .then<void>((_) {}, onError: (Object _) {})
+        .whenComplete(() => _leaving.remove(settled));
+    _leaving.add(settled);
+    return sent;
   }
+
+  /// How long [dispose] waits for writes sent by [requestLeaving] before it
+  /// closes the connections under them.
+  static const leavingGrace = Duration(seconds: 5);
+  final _leaving = <Future<void>>{};
 
   Future<dynamic> post(String path, {dynamic data}) =>
       request('POST', path, data: data);
@@ -3365,6 +3376,9 @@ class RaftClient {
     _recoveryTimer?.cancel();
     _recoveryTimer = null;
     _socket?.dispose();
+    if (_leaving.isNotEmpty) {
+      await Future.wait(_leaving).timeout(leavingGrace, onTimeout: () => []);
+    }
     http.close(force: true);
     if (_persisting > 0) await _persistence.catchError((Object _) {});
     await _events.close();
