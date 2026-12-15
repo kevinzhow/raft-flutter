@@ -723,6 +723,29 @@ void main() {
     });
   });
 
+  group('what waits on a workspace', () {
+    test('ends once, as the server, the sign-in or the client changes; '
+        'not when stopped, nor for the same server again', () async {
+      final (client, _, _) = await _client();
+      client.selectServer('srv-a');
+      final ended = <String>[];
+      client.whenWorkspaceEnds(() => ended.add('switched'));
+      client.whenWorkspaceEnds(() => ended.add('stopped'))();
+      client.selectServer('srv-a');
+      expect(ended, isEmpty);
+      client.selectServer('srv-b');
+      client.selectServer('srv-c');
+      expect(ended, ['switched']);
+
+      client.whenWorkspaceEnds(() => ended.add('signed out'));
+      await client.logout();
+      expect(ended, ['switched', 'signed out']);
+      client.whenWorkspaceEnds(() => ended.add('disposed'));
+      await client.dispose();
+      expect(ended, ['switched', 'signed out', 'disposed']);
+    });
+  });
+
   group('a write sent as the session ends, over a real connection', () {
     late HttpServer server;
     late RaftClient client;

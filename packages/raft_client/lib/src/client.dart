@@ -667,7 +667,7 @@ class RaftClient {
     _user = next;
     if (principalChanged) {
       _getCache.clear();
-      _cancelDictationSessions();
+      _workspaceEnded();
     }
   }
 
@@ -705,14 +705,14 @@ class RaftClient {
     if (next == _serverId) return;
     _serverId = next;
     _getCache.clear();
-    _cancelDictationSessions();
+    _workspaceEnded();
   }
 
   int _workspaceEpoch = 0;
   int get _generation => _workspaceEpoch;
   set _generation(int next) {
     _workspaceEpoch = next;
-    _cancelDictationSessions();
+    _workspaceEnded();
   }
 
   int _authenticationEpoch = 0;
@@ -720,16 +720,26 @@ class RaftClient {
   set _authenticationGeneration(int next) {
     _getCache.clear();
     _authenticationEpoch = next;
-    _cancelDictationSessions();
+    _workspaceEnded();
   }
 
   final _dictationSessions = <RaftDictationSession>{};
+  final _workspaceEnding = <void Function()>{};
 
-  void _cancelDictationSessions() {
-    if (_dictationSessions.isEmpty) return;
+  /// Runs [callback] once, as the workspace it was registered in ends: the
+  /// server, the person signed in or [generation] changes (a server switch,
+  /// a sign-in or sign-out, this client disposed), when dictation ends too.
+  /// Returns the function that stops it.
+  void Function() whenWorkspaceEnds(void Function() callback) {
+    _workspaceEnding.add(callback);
+    return () => _workspaceEnding.remove(callback);
+  }
+
+  void _workspaceEnded() {
     for (final session in _dictationSessions.toList()) {
       unawaited(session.cancel());
     }
+    _runOnce(_workspaceEnding);
   }
 
   int get generation => _generation;
@@ -1493,14 +1503,16 @@ class RaftClient {
   /// Runs the [whenSessionEnds] callbacks before the credentials are cleared,
   /// each once: a sign-out that retires a shared session reaches this twice,
   /// and a sign-out followed by dispose again.
-  void _endingSession() {
-    final callbacks = [..._sessionEnding];
-    _sessionEnding.clear();
-    for (final callback in callbacks) {
+  void _endingSession() => _runOnce(_sessionEnding);
+
+  static void _runOnce(Set<void Function()> callbacks) {
+    final running = [...callbacks];
+    callbacks.clear();
+    for (final callback in running) {
       try {
         callback();
       } catch (error, stack) {
-        // Reported, and the sign-out goes on.
+        // Reported, and the sign-out or switch goes on.
         Zone.current.handleUncaughtError(error, stack);
       }
     }

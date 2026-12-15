@@ -961,6 +961,32 @@ void main() {
     expect(session.open, isNull);
   });
 
+  testWidgets('a server switch ends an edit open in a task panel at once, '
+      'and it hears nothing after (messageEditStore.ts:155-158; Martin P2-1 '
+      'on #969)', (t) async {
+    await mount(t);
+    answerOpen('m2', 'Second', 1);
+    final surface = panel();
+    final there = MessageEditSession.of(surface);
+    var told = 0;
+    there.addListener(() => told++);
+    beginIn(surface, 'm2').updateText('Edited');
+    await settle(t);
+    told = 0;
+    w.beginServerSelectionProjection(RaftRecord({'id': 's2'}));
+    expect(there.open, isNull, reason: 'before any workspace is told');
+    expect(told, 1);
+    w.notifyListeners();
+    surface.notifyListeners();
+    updatedElsewhere('m2', {
+      'deletedAt': now.toUtc().toIso8601String(),
+      'deletedBy': 'author',
+    });
+    expect(told, 1, reason: 'it hears nothing after');
+    expect(surface.drafts['c1'], isNull);
+    expect(toasts, isEmpty);
+  });
+
   testWidgets('the workspace that owns the client going without a sign-out '
       'ends an edit open in a task panel, and nothing listens after (the '
       'shape of PR3 review R2 P1)', (t) async {
