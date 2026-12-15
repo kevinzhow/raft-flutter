@@ -50525,19 +50525,19 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
-      "apps/raft_flutter/lib/features/message_delete_undo.dart#method:MessageDeleteUndo.start": {
+      "apps/raft_flutter/lib/features/message_delete_undo.dart#method:_SessionDeletes.start": {
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "message edit/delete v1.63",
         "reason": "A delete close to its window's end says a plain \"Deleted\" through the shared toast."
       },
-      "apps/raft_flutter/lib/features/message_delete_undo.dart#method:MessageDeleteUndo._showUndo": {
+      "apps/raft_flutter/lib/features/message_delete_undo.dart#method:_SessionDeletes._showUndo": {
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "message edit/delete v1.63",
         "reason": "Waiting message deletes share one Undo toast (Web messageDeleteUndo.ts)."
       },
-      "apps/raft_flutter/lib/features/message_delete_undo.dart#local-function:CLASS:MessageDeleteUndo/METHOD:_refused/FUNCTION:open": {
+      "apps/raft_flutter/lib/features/message_delete_undo.dart#local-function:CLASS:_SessionDeletes/METHOD:_refused/FUNCTION:open": {
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "message edit/delete v1.63",
@@ -64390,7 +64390,7 @@
         "owner": "message edit/delete v1.63",
         "kind": "toast",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/message_delete_undo.dart#method:MessageDeleteUndo.start"
+          "apps/raft_flutter/lib/features/message_delete_undo.dart#method:_SessionDeletes.start"
         ],
         "mountStatus": "unresolved",
         "reason": "A delete close to its window's end says a plain \"Deleted\" through the shared toast. Its entry (the delete dialog) lands with PR4; no real-entry capture yet."
@@ -64399,16 +64399,16 @@
         "owner": "message edit/delete v1.63",
         "kind": "toast",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/message_delete_undo.dart#method:MessageDeleteUndo._showUndo"
+          "apps/raft_flutter/lib/features/message_delete_undo.dart#method:_SessionDeletes._showUndo"
         ],
         "mountStatus": "unresolved",
         "reason": "Waiting message deletes share one Undo toast (Web messageDeleteUndo.ts). Its entry (the delete dialog) lands with PR4; no real-entry capture yet."
       },
-      "surface:apps/raft_flutter/lib/features/message_delete_undo.dart#local-function:CLASS:MessageDeleteUndo/METHOD:_refused/FUNCTION:open": {
+      "surface:apps/raft_flutter/lib/features/message_delete_undo.dart#local-function:CLASS:_SessionDeletes/METHOD:_refused/FUNCTION:open": {
         "owner": "message edit/delete v1.63",
         "kind": "toast",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/message_delete_undo.dart#local-function:CLASS:MessageDeleteUndo/METHOD:_refused/FUNCTION:open"
+          "apps/raft_flutter/lib/features/message_delete_undo.dart#local-function:CLASS:_SessionDeletes/METHOD:_refused/FUNCTION:open"
         ],
         "mountStatus": "unresolved",
         "reason": "A refused or failed message delete says why through the shared toast. Its entry (the delete dialog) lands with PR4; no real-entry capture yet."

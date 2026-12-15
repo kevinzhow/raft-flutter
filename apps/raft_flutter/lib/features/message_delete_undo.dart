@@ -22,8 +22,9 @@ import 'message_mutation.dart';
 // - The toast's own time is the wait (messageDeleteUndoWait). It pauses while
 //   the pointer or focus is on it, and the request goes once the toast is gone:
 //   its time up, closed, swiped, or pushed out by another toast. Also at once
-//   when the app goes to the background, when this workspace goes, and as
-//   the session ends, before its credentials are cleared.
+//   when the app goes to the background, when the workspace that owns the
+//   session goes, and as the session ends, before its credentials are
+//   cleared.
 // - Every waiting delete shares that toast ("Deleted 2 messages"), which starts
 //   its time again; its Undo brings them all back. Our own refusal toasts wait
 //   until it is gone rather than push it out.
@@ -48,7 +49,10 @@ const _windowExpired =
 const _defaultWindowMinutes = 2;
 
 class _Waiting {
-  _Waiting(this.message, this.scope, this.serverId, this.notices);
+  _Waiting(this.w, this.message, this.scope, this.serverId, this.notices);
+
+  /// The workspace whose rows it changed.
+  final WorkspaceController w;
   final RaftMessage message;
   final MessageDeleteScope scope;
 
@@ -61,6 +65,13 @@ class _Waiting {
 
   /// A delete for everyone goes on its own before its window ends.
   Timer? deadline;
+
+  /// Its rows, while its workspace is there: a closed task panel's rows are
+  /// gone, and the server's `message:updated` brings the outcome to the rest.
+  WorkspaceMessages? get rows {
+    final m = w.messageDomain;
+    return m.context.disposed ? null : m;
+  }
 }
 
 /// The one Undo toast and the deletes waiting on it, oldest first.
@@ -75,35 +86,33 @@ class _UndoToast {
   RaftToastHandle? handle;
 }
 
-/// The deletes of one workspace's session waiting for their Undo.
-class MessageDeleteUndo with WidgetsBindingObserver {
-  MessageDeleteUndo._(this._w) {
-    WidgetsBinding.instance.addObserver(this);
-    _stopSessionEnd = _w.client.whenSessionEnds(_end);
-  }
+/// Where a delete starts: `MessageDeleteUndo.of(w).start(...)`.
+///
+/// Every workspace on one session shares its deletes (Web has one per
+/// session): the main one, a task's panel and a view that borrows a
+/// workspace's rows show one Undo toast, and a panel that closes ends none of
+/// them. They all go when the workspace that owns the session goes, and as
+/// the session ends.
+class MessageDeleteUndo {
+  MessageDeleteUndo._(this._w);
 
-  static final _owners = Expando<MessageDeleteUndo>('message delete undo');
+  static final _ofWorkspace = Expando<MessageDeleteUndo>('message delete undo');
 
   static MessageDeleteUndo of(WorkspaceController w) {
-    final existing = _owners[w];
+    // A borrowed view's rows are its source's.
+    while (w.presentationSource != null) {
+      w = w.presentationSource!;
+    }
+    final existing = _ofWorkspace[w];
     if (existing != null) return existing;
-    final created = _owners[w] = MessageDeleteUndo._(w);
-    w.services.disposeWithSession(created._dispose);
-    return created;
+    final client = w.client;
+    if (w.ownsClient) {
+      w.services.disposeWithSession(() => _SessionDeletes._of[client]?._end());
+    }
+    return _ofWorkspace[w] = MessageDeleteUndo._(w);
   }
 
   final WorkspaceController _w;
-  late final void Function() _stopSessionEnd;
-  _UndoToast? _undo;
-  final _held = <({String? serverId, void Function() open})>[];
-
-  /// Signed out, or the workspace is gone: answers still on their way show
-  /// nothing.
-  bool _ended = false;
-
-  WorkspaceMessages get _m => _w.messageDomain;
-
-  bool _shownHere(_Waiting entry) => !_ended && _w.server?.id == entry.serverId;
 
   /// Confirmed in the dialog: change this device now, send after the Undo
   /// toast (or at once near the window's end). [context] is the page's.
@@ -111,19 +120,52 @@ class MessageDeleteUndo with WidgetsBindingObserver {
     BuildContext context,
     RaftMessage message,
     MessageDeleteScope scope,
+  ) => _SessionDeletes.of(_w.client).start(_w, context, message, scope);
+}
+
+/// The deletes of one session waiting for their Undo.
+class _SessionDeletes with WidgetsBindingObserver {
+  _SessionDeletes._(this._client) {
+    WidgetsBinding.instance.addObserver(this);
+    _stopSessionEnd = _client.whenSessionEnds(_end);
+  }
+
+  static final _of = Expando<_SessionDeletes>('session message deletes');
+
+  static _SessionDeletes of(RaftClient client) =>
+      _of[client] ??= _SessionDeletes._(client);
+
+  final RaftClient _client;
+  late final void Function() _stopSessionEnd;
+  _UndoToast? _undo;
+  final _held = <({String? serverId, void Function() open})>[];
+
+  /// Signed out, or the workspace that owns the session is gone: answers
+  /// still on their way show nothing.
+  bool _ended = false;
+
+  bool _shownHere(_Waiting entry) =>
+      !_ended && _client.serverId == entry.serverId;
+
+  void start(
+    WorkspaceController w,
+    BuildContext context,
+    RaftMessage message,
+    MessageDeleteScope scope,
   ) {
     if (_ended || _undo?.items.containsKey(message.id) == true) return;
     final now = sourceTimeNow();
     final entry = _Waiting(
+      w,
       message,
       scope,
-      _w.server?.id,
+      _client.serverId,
       downloadNotices(context),
     );
     if (scope == MessageDeleteScope.everyone) {
-      deleteForEveryoneLocally(_m, message, now);
+      deleteForEveryoneLocally(w.messageDomain, message, now);
     } else {
-      hideForMeLocally(_m, message);
+      hideForMeLocally(w.messageDomain, message);
     }
     final host = RaftToastHost.maybeOf(context);
     if (host == null || sendsDeleteAtOnce(message, scope, now)) {
@@ -202,7 +244,7 @@ class MessageDeleteUndo with WidgetsBindingObserver {
     final held = [..._held];
     _held.clear();
     for (final toast in held) {
-      if (toast.serverId == _w.server?.id) toast.open();
+      if (toast.serverId == _client.serverId) toast.open();
     }
   }
 
@@ -241,7 +283,7 @@ class MessageDeleteUndo with WidgetsBindingObserver {
   /// Undo: nothing was sent; the rows come back on this device.
   void _undoAll() {
     for (final entry in _takeAll()) {
-      restoreLocalDelete(_m, entry.message.id);
+      if (entry.rows case final m?) restoreLocalDelete(m, entry.message.id);
     }
   }
 
@@ -251,13 +293,13 @@ class MessageDeleteUndo with WidgetsBindingObserver {
     ({DateTime deletedAt})? deleted;
     try {
       if (entry.scope == MessageDeleteScope.me) {
-        hidden = await _w.client.hideForMe(
+        hidden = await _client.hideForMe(
           id,
           serverId: server,
           leaving: leaving,
         );
       } else {
-        deleted = await _w.client.deleteForEveryone(
+        deleted = await _client.deleteForEveryone(
           id,
           serverId: server,
           leaving: leaving,
@@ -267,17 +309,19 @@ class MessageDeleteUndo with WidgetsBindingObserver {
       _refused(entry, error);
       return;
     }
+    final m = entry.rows;
+    if (m == null) return;
     if (hidden != null && _shownHere(entry)) {
       applyMessageHiddenForMe(
-        _m,
+        m,
         messageId: id,
         channelId: hidden.channelId,
         hiddenForMe: hidden.hiddenForMe,
       );
-      notifyMessageChange(_m);
+      notifyMessageChange(m);
     } else if (deleted != null && _shownHere(entry)) {
       applyDeletedForEveryone(
-        _m,
+        m,
         messageId: id,
         channelId: entry.message.channelId,
         deletedAt: deleted.deletedAt,
@@ -285,7 +329,7 @@ class MessageDeleteUndo with WidgetsBindingObserver {
     } else if (deleted != null && !_ended) {
       // Another server shows: its rows aren't here, and `message:updated`
       // brings the delete when it shows again.
-      restoreLocalDelete(_m, id);
+      restoreLocalDelete(m, id);
     }
   }
 
@@ -293,7 +337,7 @@ class MessageDeleteUndo with WidgetsBindingObserver {
   /// the Undo toast, if that shows).
   void _refused(_Waiting entry, Object error) {
     if (_ended) return;
-    restoreLocalDelete(_m, entry.message.id);
+    if (entry.rows case final m?) restoreLocalDelete(m, entry.message.id);
     if (!_shownHere(entry)) return;
     final refusal = error is MessageMutationException
         ? error.refusal
@@ -330,11 +374,16 @@ class MessageDeleteUndo with WidgetsBindingObserver {
   }
 
   /// The session ends (Web `endMessageDeletesForSignOut`: the client calls
-  /// this before it clears the credentials) or the workspace goes: everything
-  /// waiting goes now, with the token of this moment, and nothing shows after.
+  /// this before it clears the credentials) or the workspace that owns it
+  /// goes: everything waiting goes now, with the token of this moment, and
+  /// nothing shows after. The next session starts its own.
   void _end() {
+    if (_ended) return;
     _held.clear();
     _ended = true;
+    if (identical(_of[_client], this)) _of[_client] = null;
+    _stopSessionEnd();
+    WidgetsBinding.instance.removeObserver(this);
     _flushAll(leaving: true);
   }
 
@@ -347,11 +396,5 @@ class MessageDeleteUndo with WidgetsBindingObserver {
         state == AppLifecycleState.detached) {
       _flushAll();
     }
-  }
-
-  void _dispose() {
-    _end();
-    _stopSessionEnd();
-    WidgetsBinding.instance.removeObserver(this);
   }
 }

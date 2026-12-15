@@ -26,7 +26,7 @@ void main() {
   late WorkspaceController w;
   late MessageAdapter api;
 
-  /// Alice's own message, sent [sentAgo] ago, its window ending [left] from
+  /// Alice's own message, its window ending [left] from
   /// now (the server's 2 minutes).
   Map<String, dynamic> own(
     String id, {
@@ -371,6 +371,7 @@ void main() {
     toasts.pause(true);
     await wait(t, const Duration(seconds: 17));
     expect(shown()['m1'], isFalse);
+    w.client.selectServer('s2');
     w.server = RaftRecord({'id': 's2', 'role': 'member'});
     toasts.clear();
     await wait(t, atOnce);
@@ -440,27 +441,92 @@ void main() {
     expect(toasts.title, isNull);
   });
 
-  testWidgets('a surface that closes sends what waits', (t) async {
+  testWidgets('the workspace that owns the client sends what waits when it '
+      'goes', (t) async {
     await t.pumpWidget(const SizedBox());
     now = t.binding.clock.now();
     await open(t, [own('m2', senderId: 'carol')]);
     answerDeletes();
+
+    delete('m2', MessageDeleteScope.me);
+    w.dispose();
+    await wait(t, atOnce);
+    expect(sent(), ['PUT /messages/m2/hidden']);
+  });
+
+  testWidgets("a task surface's deletes share the workspace's Undo toast, and "
+      'closing the surface ends none of them', (t) async {
+    await t.pumpWidget(const SizedBox());
+    now = t.binding.clock.now();
+    await open(t, [own('m1')]);
+    answerDeletes();
+    refuse('PUT /messages/m2/hidden', 500, 'internal');
     // A task's thread surface: its own workspace on the session's client.
     final surface = WorkspaceController(w.client, ownsClient: false)
       ..server = w.server;
+    addTearDown(surface.dispose);
     final ledger = surface.messageDomain.ledger..switchServer('s1');
     ledger.ingest([
       own('m2', senderId: 'carol'),
     ], expectedGeneration: ledger.generation);
 
+    delete('m1', MessageDeleteScope.everyone);
     MessageDeleteUndo.of(surface).start(
       page,
       RaftMessage(ledger.message('c1', 'm2')!),
       MessageDeleteScope.me,
     );
+    expect(toasts.title, 'Deleted 2 messages');
     surface.dispose();
     await wait(t, atOnce);
-    expect(sent(), ['PUT /messages/m2/hidden']);
+    expect(sent(), isEmpty, reason: 'the session goes on: they wait');
+    expect(toasts.title, 'Deleted 2 messages');
+    await wait(t, undoWait);
+    expect(sent(), ['DELETE /messages/m1', 'PUT /messages/m2/hidden']);
+    expect(shown()['m1'], isTrue);
+    expect(
+      toasts.title,
+      "Couldn't delete the message for you. Try again.",
+      reason: 'the refusal still shows on this server',
+    );
+    await wait(t, const Duration(seconds: 8));
+  });
+
+  testWidgets('a borrowed presentation shares the Undo toast, and a refusal '
+      'after it closes still brings the row back', (t) async {
+    await t.pumpWidget(const SizedBox());
+    now = t.binding.clock.now();
+    await open(t, [
+      own('m1', left: const Duration(seconds: 20)),
+      own('m2', senderId: 'carol'),
+    ]);
+    answerDeletes();
+    refuse('DELETE /messages/m1', 409, 'message_mutation_window_expired');
+    // A route-local presentation borrowing this workspace's rows.
+    final mirror = WorkspaceController(
+      w.client,
+      presentationSource: w,
+      ownsClient: false,
+    );
+    addTearDown(mirror.dispose);
+
+    delete('m2', MessageDeleteScope.me);
+    MessageDeleteUndo.of(mirror)
+        .start(page, stored('m1'), MessageDeleteScope.everyone);
+    expect(toasts.title, 'Deleted 2 messages');
+    expect(shown()['m1'], isTrue);
+    mirror.dispose();
+    toasts.pause(true);
+    await wait(t, const Duration(seconds: 17));
+    expect(sent(), ['DELETE /messages/m1']);
+    expect(shown()['m1'], isFalse, reason: 'the refused row is back');
+    toasts.clear();
+    await wait(t, atOnce);
+    expect(
+      toasts.title,
+      "Sent more than 2 minutes ago, so it can't be deleted",
+    );
+    await wait(t, const Duration(seconds: 8));
   });
 
   testWidgets('Sign out in the app sends a waiting delete before the session '
