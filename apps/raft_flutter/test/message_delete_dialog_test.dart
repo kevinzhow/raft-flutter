@@ -380,6 +380,38 @@ void main() {
     expect(toasts.title, isNull);
   });
 
+  for (final (change, apply) in <(String, void Function(WorkspaceController))>[
+    (
+      'the conversation',
+      (w) => w.channel = RaftChannel({'id': 'c2', 'name': 'b', 'joined': true}),
+    ),
+    (
+      'the server',
+      (w) => w.server = RaftRecord({'id': 's2', 'role': 'member'}),
+    ),
+  ]) {
+    testWidgets('a confirm after $change changed under the open dialog '
+        'deletes nothing', (t) async {
+      await open(t);
+      final channel = w.channel, server = w.server;
+      await pickDelete(t, 'm1');
+      apply(w);
+      await t.tap(find.byKey(const ValueKey('message-delete-confirm-m1')));
+      await t.pumpAndSettle();
+      expect(dialog('m1'), findsNothing);
+      expect(toasts.title, isNull, reason: 'no Undo toast');
+      await wait(t, const Duration(seconds: 10));
+      expect(sent(), isEmpty);
+      w
+        ..channel = channel
+        ..server = server;
+      w.notifyListeners();
+      await t.pumpAndSettle();
+      expect(find.text('Body m1'), findsOne, reason: 'the row is untouched');
+      expect(find.text('You deleted this message'), findsNothing);
+    });
+  }
+
   testWidgets('Cancel closes the dialog and changes nothing', (t) async {
     await open(t);
     await pickDelete(t, 'm1');

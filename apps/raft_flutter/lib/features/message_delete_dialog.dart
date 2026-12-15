@@ -10,6 +10,7 @@ import 'external_sender.dart' show messageSenderName;
 import 'icu_message.dart';
 import 'message_delete_undo.dart';
 import 'message_mutation.dart';
+import 'private_route_guard.dart' show workspaceAuthority;
 
 /// Web DeleteMessageDialog.tsx (#proj-chat:#55, #65; design c, v8+):
 ///
@@ -25,6 +26,8 @@ import 'message_mutation.dart';
 /// opens doesn't delete. The red confirm closes the dialog at once; what
 /// follows (the row changing, the Undo toast, the request after it) is
 /// [MessageDeleteUndo]. [context] is the page's, where its toasts show.
+/// The dialog sits on the root navigator, so a confirm after the session,
+/// server or conversation changed under it deletes nothing.
 Future<void> showMessageDeleteDialog(
   BuildContext context,
   WorkspaceController w,
@@ -32,6 +35,7 @@ Future<void> showMessageDeleteDialog(
   required bool forEveryone,
 }) async {
   var scope = forEveryone ? MessageDeleteScope.everyone : MessageDeleteScope.me;
+  final authority = workspaceAuthority(w);
   final confirmed = await RaftConfirmDialog.show(
     context,
     RaftConfirmDialog(
@@ -63,7 +67,9 @@ Future<void> showMessageDeleteDialog(
       initialFocusCancel: true,
     ),
   );
-  if (confirmed == true && context.mounted) {
+  if (confirmed == true &&
+      context.mounted &&
+      authority == workspaceAuthority(w)) {
     MessageDeleteUndo.of(w).start(context, message, scope);
   }
 }
@@ -129,7 +135,7 @@ class _ScopeChoiceState extends State<_ScopeChoice> {
     }) => t
         .scale(
           scale,
-          color: off ? t.ui.foregroundDisabled : t.strong,
+          color: off ? t.ui.foregroundDisabled : t.ui.foreground,
           weight: weight,
         )
         .copyWith(fontFamilyFallback: t.fontFallback);
