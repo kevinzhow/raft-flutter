@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/feature_flag_client_facts.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/message_grouping.dart';
 import 'package:raft_flutter/features/message_mutation.dart';
@@ -244,6 +246,98 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('(edited)'), findsOneWidget);
     expect(tileOf(t, 'Body m1').editedLabel, '(edited)');
+  });
+
+  testWidgets('a view given another workspace follows that one\'s flag and '
+      'lets go of the first one\'s', (t) async {
+    // Two workspaces, as when the shell hands the mounted view a new
+    // controller: the first knows the flag is on, the second has not heard.
+    Future<WorkspaceController> workspace(
+      FutureOr<Object?> Function() flag,
+    ) async {
+      final (w, transport) = (await t.runAsync(() => fixture('member')))!;
+      addTearDown(w.dispose);
+      transport.routes['POST /feature-flags/evaluate'] = (_) => flag();
+      transport.routes['GET /agents'] = (_) => [];
+      transport.routes['GET /servers/s1/members'] = (_) => [];
+      transport.routes['GET /tasks'] = (_) => [];
+      w.messageDomain.ledger.switchServer('s1');
+      // The edited row heads its own group whatever the flag says.
+      w.messageDomain.ledger.ingest([
+        row('m1', 0, editedAt: '2026-11-01T10:30:00Z'),
+        row('m2', 1),
+      ], expectedGeneration: w.messageDomain.ledger.generation);
+      w.messageDomain.visibleIds['c1'] = {'m1', 'm2'};
+      return w;
+    }
+
+    Map<String, Object?> on() => {
+      'evaluations': [
+        {'key': RaftFeatureFlags.messageEditDelete, 'enabled': true},
+      ],
+    };
+    final answer = Completer<Map<String, Object?>>();
+    final first = await workspace(on);
+    final second = await workspace(() => answer.future);
+    t.view.physicalSize = const Size(1200, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    Future<void> show(Widget body) async {
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(body: body),
+        ),
+      );
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await t.pumpAndSettle();
+    }
+
+    Future<bool> offersDelete() async {
+      await t.tapAt(
+        t.getCenter(find.text('Body m2')),
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await t.pumpAndSettle();
+      final offered = find
+          .byKey(const ValueKey('message-menu-delete'))
+          .evaluate()
+          .isNotEmpty;
+      await t.tapAt(const Offset(5, 5));
+      await t.pumpAndSettle();
+      return offered;
+    }
+
+    // Whether the view still listens.
+    bool heard(WorkspaceController w) =>
+        // ignore: invalid_use_of_protected_member
+        MessageEditDeleteFlag.of(w).hasListeners;
+
+    await show(RaftChatView(controller: first));
+    expect(find.text('(edited)'), findsOneWidget);
+    expect(await offersDelete(), isTrue);
+
+    // The same mounted view, now given the second workspace.
+    await show(RaftChatView(controller: second));
+    expect(find.text('(edited)'), findsNothing);
+    expect(await offersDelete(), isFalse);
+    expect(heard(first), isFalse, reason: 'the first flag is let go');
+
+    // Its answer reaches the view without anything else changing.
+    answer.complete(on());
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('(edited)'), findsOneWidget);
+    expect(await offersDelete(), isTrue);
+
+    await show(const SizedBox());
+    expect(heard(second), isFalse);
+    expect(heard(first), isFalse);
   });
 
   testWidgets('a retracted message shows no marker of its own', (t) async {

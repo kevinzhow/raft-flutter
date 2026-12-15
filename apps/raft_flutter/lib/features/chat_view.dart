@@ -525,9 +525,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     selection = MessageSelection(w, thread: widget.thread)
       ..addListener(selectionChanged);
     w.services.translations.addListener(chromeChanged);
-    // The marker and rule 4 appear as soon as the server answers for
-    // `message_edit_delete_v0`, without another list read.
-    MessageEditDeleteFlag.of(w).addListener(chromeChanged);
     bindThreadSearch();
     w.addListener(sync);
     sync();
@@ -561,6 +558,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         composerDirectory.dispose();
         agentPresentation.dispose();
         referenceDirectory.dispose();
+        MessageEditDeleteFlag.of(oldWidget.controller)
+            .removeListener(chromeChanged);
         MessageEditSession.of(oldWidget.controller)
             .removeListener(chromeChanged);
         bindMessageDirectories();
@@ -910,6 +909,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     agentPresentation = MessageAgentPresentation(w, referenceDirectory)
       ..addListener(chromeChanged);
     taskProjection = MessageTaskProjection(w)..addListener(chromeChanged);
+    // The marker and rule 4 appear as soon as the server answers for
+    // `message_edit_delete_v0`, without another list read.
+    MessageEditDeleteFlag.of(w).addListener(chromeChanged);
     MessageEditSession.of(w).addListener(chromeChanged);
     bindComposerDirectory();
   }
