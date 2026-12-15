@@ -2508,9 +2508,9 @@
    "capability": "Apply Activity Done and Undo from another device",
    "background": false,
    "status": "partial",
-   "webEntry": "packages/web/src/store/inboxDoneEvent.ts | activity_done:updated",
-   "gate": "A same-server conversation in the accepted first Activity page",
-   "flutterEntry": "source_activity_unread_store.dart applies a covered Done to the Activity first page and badge; activity_done_state.dart holds it through stale responses. Undo can reinsert one freshly served row in an eligible complete All window",
+   "webEntry": "Web 1.63.0 (9f157daf4) | packages/web/src/store/inboxDoneEvent.ts | activity_done:updated",
+   "gate": "A same-server Activity row with an accepted window",
+   "flutterEntry": "source_activity_unread_store.dart and ResourceView remove covered conversations and objects from the accepted page, filtered views and loaded tails. activity_done_state.dart fences stale responses.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/activity_done_state.dart",
@@ -2521,8 +2521,8 @@
      "needle": "void _receiveRemoteDone"
     }
    ],
-   "justification": "The accepted All page drops a covered conversation in place and preserves joint conversations and newer activity. Undo can re-read only the affected conversation after a covered Done, with inbox_row_position_v1 on, the complete All window settled, and no manual unread hold.",
-   "impact": "Undo for rows without a recent local hold, objects, and immediate updates to filtered or paged windows remain open.",
+   "justification": "Undo can request one conversation in eligible All windows even without a prior local Done. Joint rows and activity newer than the Done position are preserved.",
+   "impact": "Object Undo relies on the companion activity change. Filtered windows and uncertain page membership may require a list refresh. Live cross-device delivery remains unverified.",
    "size": "M"
   },
   {
@@ -12935,7 +12935,7 @@
    "status": "covered",
    "webEntry": "packages/web/src/store/inboxStore.ts | Activity page / rail > ThreadsInbox (Web v1.45 adds Tasks with filter=all and scope=tasks; task conversation rows, scoped counts and paging; unscoped badge refresh stays separate)",
    "gate": "any member",
-   "flutterEntry": "activity_filter_choice.dart (filter, scope, page size 50) and ResourceView Activity wiring. ActivityReadHold keeps an opened row read against the pending pre-open list response at the same or older activity. source_activity_unread_store.dart keeps the unscoped badge separate and uses ids to reconcile a live message in a listed row of the accepted first window when inbox_row_position_v1 is enabled",
+   "flutterEntry": "activity_filter_choice.dart (filter, scope, page size 50) and ResourceView Activity wiring. ActivityReadHold guards pending lists. source_activity_unread_store.dart separates the unscoped badge and reconciles eligible listed and unlisted rows by ids without a rollout flag. Ambiguous membership, joint rows or unsafe counts fall back to a window refresh.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/activity_filter_choice.dart",

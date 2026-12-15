@@ -131,7 +131,6 @@ void main() {
     t,
   ) async {
     final f = _fixture();
-    _enableTargetedReads(f);
     final restored = _row(_target, unread: 3, preview: 'Previously absent');
     final other = _row(_other, unread: 2, preview: 'Other conversation');
     final requests = <String>[];
@@ -447,7 +446,15 @@ void main() {
     );
   }
 
-  for (final mode in ['new', 'retry', 'behind', 'below', 'counted', 'joint']) {
+  for (final mode in [
+    'new',
+    'retry',
+    'behind',
+    'done',
+    'below',
+    'counted',
+    'joint',
+  ]) {
     testWidgets('unlisted Activity message reconciles its row: $mode', (
       t,
     ) async {
@@ -511,12 +518,16 @@ void main() {
           ..._message('6', 'New conversation'),
           if (mode == 'joint') 'conversationContext': {'channelType': 'joint'},
         });
+        if (mode == 'done') _remoteDone(f, '6');
         await f.flush(t);
         for (var i = 0; i < 2; i++) {
           await t.pump(const Duration(seconds: 2));
           await f.flush(t);
         }
-        if (mode == 'new' || retry) {
+        if (mode == 'done') {
+          expect(store.acceptedRows.map((row) => row['channelId']), [_other]);
+          expect(store.totalUnreadCount, 2);
+        } else if (mode == 'new' || retry) {
           expect(requests, [_target, if (retry) _target]);
           expect(store.acceptedRows.take(2).map((row) => row['channelId']), [
             _target,

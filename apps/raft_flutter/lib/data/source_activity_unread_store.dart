@@ -467,7 +467,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       }
       active?.retired = true;
       final undo = _InboxUndoWant(done, through);
-      if (_canInsertRow(undo.channelId)) {
+      if (_canInsertRow(undo.channelId) && !_rowRereads.containsKey(done.id)) {
         _rowRereads[done.id] = undo;
         _scheduleRowReread();
       }
@@ -496,7 +496,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         done,
         now,
         releasedThrough: (queued ?? active)?.releasedThrough,
-        restoring: queued != null || active != null,
+        restoring:
+            queued != null ||
+            _rowRereads.containsKey(done.id) ||
+            _activeRowRereads.containsKey(done.id),
       );
       return;
     }
