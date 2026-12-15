@@ -2,7 +2,23 @@ import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
 import '../data/raft_permalink.dart';
+import '../platform/raft_deployment_links.dart';
 import '../data/workspace_controller.dart';
+
+/// A row's own permalink quote: the link in its body and the address that
+/// link parses to, or none — a row that came from another server quotes a
+/// message this one cannot read.
+({String rawUrl, RaftPermalink parsed})? quotedPermalink(
+  WorkspaceController w,
+  RaftMessage m,
+) {
+  if (m.json['sourceServerId'] != null &&
+      m.json['sourceServerId'] != w.server?.id) {
+    return null;
+  }
+  return RaftDeploymentLinks.of(w.client)
+      .quote(m.content, w.server?.string('slug'));
+}
 
 /// What a quoted message permalink resolved to. A null [target] means the
 /// server answered but the message is not readable (deleted, no access).

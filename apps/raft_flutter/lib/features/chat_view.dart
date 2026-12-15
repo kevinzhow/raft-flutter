@@ -39,7 +39,6 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_messages.dart';
 import '../data/message_translation_store.dart';
 import '../data/source_time_formatter.dart';
-import '../platform/raft_deployment_links.dart';
 import '../data/personal_presentation.dart';
 import '../platform/file_selection.dart';
 import 'attachment_preview_dialog.dart' show attachmentPreviewKind;
@@ -93,6 +92,7 @@ import 'agent_metadata_projection.dart';
 import 'agent_avatar_projection.dart';
 import 'profile_preview.dart';
 import 'quoted_message_preview.dart';
+import 'quoted_permalink_cache.dart' show quotedPermalink;
 import 'message_task_list.dart';
 import 'message_task_projection.dart';
 import 'saved_sidebar_entry.dart';
@@ -2393,7 +2393,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         fontSize: fontSize,
       );
     }
-    final quoted = quotedPermalink(m);
+    final quoted = quotedPermalink(w, m);
     final body = presentMessageProse(
       m,
       translation.translatedContent,
@@ -2432,15 +2432,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   }
 
   /// Web MessageItem: the first Raft permalink of this server in the text.
-  ({String rawUrl, RaftPermalink parsed})? quotedPermalink(RaftMessage m) {
-    if (m.json['sourceServerId'] != null &&
-        m.json['sourceServerId'] != w.server?.id) {
-      return null;
-    }
-    return RaftDeploymentLinks.of(w.client)
-        .quote(m.content, w.server?.string('slug'));
-  }
-
   /// Raw URL of a row's permalink whose preview could not be read.
   final Map<String, String> unavailableQuoted = {};
 
@@ -2590,9 +2581,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       scope,
     );
     final body = translatedBody(m, translation, fontSize);
-    final editedStamp = messageMutationsOn && !m.deletedPlaceholder
-        ? m.editedAt
-        : null;
+    final edited = messageEditedMarker(context, w, m, times.mediumDateTime);
     return RaftMessageTile(
       key: ValueKey('message-$key'),
       rowContext: widget.thread
@@ -2655,14 +2644,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       timestamp: times.messageTime(m.createdAt),
       continuationTimestamp: times.gutterClock(m.createdAt),
       timestampTooltip: times.mediumDateTime(m.createdAt),
-      // Web `showEditedMarker`: the feature on, the message edited, and its
-      // body its own — a deleted row's notice carries no marker.
-      editedLabel: editedStamp == null ? null : raftText(context, '(edited)'),
-      editedTooltip: editedStamp == null
-          ? null
-          : raftFormat(context, 'Edited {time}', {
-              'time': times.mediumDateTime(editedStamp),
-            }),
+      editedLabel: edited?.label,
+      editedTooltip: edited?.tooltip,
       // Source renders a badge only for deactivated/departed identities.
       // Sender type is already represented by the scoped avatar, not an Agent badge.
       departureLabel: senderDepartureLabel(m),
@@ -2892,15 +2875,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// Web MessageItem `showEditedMarker` and messageGrouping rule 4: the
-  /// marker and the group it opens appear only where the server's
-  /// `message_edit_delete_v0` is on.
-  bool get messageMutationsOn => MessageEditDeleteFlag.of(w).enabled;
-
-  /// Rule 4's predicate while the feature is on, and nothing while it is off.
-  bool Function(RaftMessage)? get opensOwnGroup =>
-      messageMutationsOn ? messageOpensOwnGroupAfterMutation : null;
-
   bool standalone(RaftMessage m) =>
       _messages.threadSummaries[m.id] != null ||
       taskProjection.presentFor(m) != null ||
@@ -2976,7 +2950,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       showDates: true,
       dayKey: times.dayKey,
       standalone: standalone,
-      opensOwnGroup: opensOwnGroup,
+      opensOwnGroup: messageGroupOpeners(w),
     );
     timelineKeys.bindReadReceipts(w, changed: sync);
     final dmReadId = dmReadStatusMessageId(w, rows, thread: thread);

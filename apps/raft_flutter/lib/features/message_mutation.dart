@@ -1,5 +1,6 @@
-import 'package:flutter/foundation.dart' show Expando;
+import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 import '../data/feature_flag_client_facts.dart';
 import '../data/workspace_controller.dart';
@@ -37,3 +38,32 @@ class MessageEditDeleteFlag extends ServerRolloutFlags {
 /// 2c). A row this reader merely hid is neither (Web `isRetractedMessage`).
 bool messageOpensOwnGroupAfterMutation(RaftMessage message) =>
     message.editedAt != null || message.retracted;
+
+/// Rule 4's predicate (Web `computeMessageGrouping`) while the feature is on
+/// for [w]'s server, and nothing while it is off.
+bool Function(RaftMessage)? messageGroupOpeners(WorkspaceController w) =>
+    MessageEditDeleteFlag.of(w).enabled
+    ? messageOpensOwnGroupAfterMutation
+    : null;
+
+/// Web MessageItem `showEditedMarker`: the words after a message's time and
+/// the tooltip they carry, or none — the feature off, a message its author
+/// never changed, or a deleted row, whose notice carries no marker.
+/// [mediumDateTime] is the reader's own clock (`SourceTimeFormatter`).
+({String label, String tooltip})? messageEditedMarker(
+  BuildContext context,
+  WorkspaceController w,
+  RaftMessage message,
+  String Function(Object?) mediumDateTime,
+) {
+  final at = message.editedAt;
+  if (at == null ||
+      message.deletedPlaceholder ||
+      !MessageEditDeleteFlag.of(w).enabled) {
+    return null;
+  }
+  return (
+    label: raftText(context, '(edited)'),
+    tooltip: raftFormat(context, 'Edited {time}', {'time': mediumDateTime(at)}),
+  );
+}
