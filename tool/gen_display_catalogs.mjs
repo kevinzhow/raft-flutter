@@ -223,11 +223,16 @@ for (const language of newLocales) {
     }
   }
   for (const [source, id] of [...keyedPairs.values()].sort()) {
-    if (!Object.hasOwn(en, id)) throw new Error(`raftTextKeyed names no Web id: ${id}`);
-    if (normalize(en[id]) !== normalize(source)) {
+    // A native surface may port a key newer than the pinned Web reference.
+    const nativeSource = nativeTranslations._webKeys?.[id];
+    const english = en[id] ?? nativeSource;
+    if (english === undefined) throw new Error(`raftTextKeyed names no Web id: ${id}`);
+    if (normalize(english) !== normalize(source)) {
       throw new Error(`raftTextKeyed ${JSON.stringify(source)} is not ${id} (${JSON.stringify(en[id])})`);
     }
-    const text = catalog[id];
+    const text = nativeSource === source
+      ? fallbackTranslation(source, nativeTranslations[source], language)
+      : catalog[id];
     if (text === undefined) {
       fallbacks.push({ source, key: id, reason: 'missing Web translation' });
     } else {

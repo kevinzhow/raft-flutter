@@ -365,15 +365,15 @@
     "ru": "Feishu",
     "ko": "Feishu",
     "ja": "Feishu",
-    "zh-tw": "\u98db\u66f8"
+    "zh-tw": "飛書"
   },
   "{name} (Feishu)": {
     "es": "{name} (Feishu)",
     "pt-br": "{name} (Feishu)",
     "ru": "{name} (Feishu)",
     "ko": "{name} (Feishu)",
-    "ja": "{name}\uff08Feishu\uff09",
-    "zh-tw": "{name}\uff08\u98db\u66f8\uff09"
+    "ja": "{name}（Feishu）",
+    "zh-tw": "{name}（飛書）"
   },
   "You deleted this message (only for you)": {
     "es": "Eliminaste este mensaje (solo para ti)",
@@ -526,8 +526,7 @@
     "ko": "이 메시지가 다른 기기에서 삭제되었어요. 수정한 내용은 입력창에 넣어 두었어요.",
     "ja": "このメッセージは別のデバイスで削除されました。編集した文章は入力欄に入れました。",
     "zh-tw": "這則訊息已在別的裝置上刪除，改好的文字放進了輸入框。"
-  }
-,
+  },
   "Edit message": {
     "es": "Editar mensaje",
     "pt-br": "Editar mensagem",
@@ -631,5 +630,417 @@
     "ko": "수정 취소",
     "ja": "編集をキャンセル",
     "zh-tw": "取消編輯"
+  },
+  "{agent} couldn't reply: {reason}.": {
+    "es": "{agent} no pudo responder: {reason}.",
+    "pt-br": "{agent} não conseguiu responder: {reason}.",
+    "ru": "Агент {agent} не смог ответить: {reason}.",
+    "ko": "{agent}이(가) 응답하지 못했어요: {reason}.",
+    "ja": "{agent} は返信できませんでした：{reason}。",
+    "zh-tw": "{agent} 無法回覆：{reason}。"
+  },
+  "{agent} stopped before finishing: {reason}.": {
+    "es": "{agent} se detuvo antes de terminar: {reason}.",
+    "pt-br": "{agent} parou antes de terminar: {reason}.",
+    "ru": "Агент {agent} остановился, не закончив ответ: {reason}.",
+    "ko": "{agent}이(가) 응답을 마치기 전에 멈췄어요: {reason}.",
+    "ja": "{agent} は途中で停止しました：{reason}。",
+    "zh-tw": "{agent} 還沒說完就停了：{reason}。"
+  },
+  "{agent} couldn't reply. Its manager can fix it.": {
+    "es": "{agent} no pudo responder. Quien administra este agente puede solucionarlo.",
+    "pt-br": "{agent} não conseguiu responder. Quem gerencia o agente pode resolver isso.",
+    "ru": "Агент {agent} не смог ответить. Исправить это может тот, кто им управляет.",
+    "ko": "{agent}이(가) 응답하지 못했어요. 이 에이전트를 관리할 수 있는 사람이 해결할 수 있어요.",
+    "ja": "{agent} は返信できませんでした。このエージェントを管理できるメンバーが対処できます。",
+    "zh-tw": "{agent} 無法回覆。它的管理者可以處理。"
+  },
+  "{agent} stopped before finishing. Its manager can fix it.": {
+    "es": "{agent} se detuvo antes de terminar. Quien administra este agente puede solucionarlo.",
+    "pt-br": "{agent} parou antes de terminar. Quem gerencia o agente pode resolver isso.",
+    "ru": "Агент {agent} остановился, не закончив ответ. Исправить это может тот, кто им управляет.",
+    "ko": "{agent}이(가) 응답을 마치기 전에 멈췄어요. 이 에이전트를 관리할 수 있는 사람이 해결할 수 있어요.",
+    "ja": "{agent} は途中で停止しました。このエージェントを管理できるメンバーが対処できます。",
+    "zh-tw": "{agent} 還沒說完就停了。它的管理者可以處理。"
+  },
+  "{count, plural, one {# agent couldn't reply} other {# agents couldn't reply}}": {
+    "es": "{count, plural, one {# agente no pudo responder} other {# agentes no pudieron responder}}",
+    "pt-br": "{count, plural, one {# agente não conseguiu responder} other {# agentes não conseguiram responder}}",
+    "ru": "{count, plural, one {# агент не смог ответить} few {# агента не смогли ответить} many {# агентов не смогли ответить} other {# агента не смогли ответить}}",
+    "ko": "{count, plural, other {에이전트 #개가 응답하지 못했어요}}",
+    "ja": "{count, plural, other {エージェント # 個が返信できませんでした}}",
+    "zh-tw": "{count} 個 Agent 無法回覆"
+  },
+  "Couldn't reply": {
+    "es": "No pudo responder",
+    "pt-br": "Não conseguiu responder",
+    "ru": "Не удалось ответить",
+    "ko": "응답하지 못함",
+    "ja": "返信できませんでした",
+    "zh-tw": "無法回覆"
+  },
+  "couldn't reach {provider}": {
+    "es": "no pudo conectarse con {provider}",
+    "pt-br": "não conseguiu se conectar a {provider}",
+    "ru": "не удалось связаться с провайдером {provider}",
+    "ko": "{provider}에 연결할 수 없었어요",
+    "ja": "{provider} に接続できません",
+    "zh-tw": "無法連線到 {provider}"
+  },
+  "couldn't reach its AI provider": {
+    "es": "no pudo conectarse con su proveedor de IA",
+    "pt-br": "não conseguiu se conectar ao provedor de IA dele",
+    "ru": "не удалось связаться с ИИ-провайдером",
+    "ko": "AI 제공업체에 연결할 수 없었어요",
+    "ja": "AI プロバイダーに接続できません",
+    "zh-tw": "無法連線到它的 AI 服務商"
+  },
+  "{provider} had a problem": {
+    "es": "{provider} tuvo un problema",
+    "pt-br": "{provider} teve um problema",
+    "ru": "у провайдера {provider} произошёл сбой",
+    "ko": "{provider} 쪽에 문제가 생겼어요",
+    "ja": "{provider} で問題が発生しました",
+    "zh-tw": "{provider} 出了問題"
+  },
+  "its AI provider had a problem": {
+    "es": "su proveedor de IA tuvo un problema",
+    "pt-br": "o provedor de IA dele teve um problema",
+    "ru": "у ИИ-провайдера произошёл сбой",
+    "ko": "AI 제공업체 쪽에 문제가 생겼어요",
+    "ja": "AI プロバイダーで問題が発生しました",
+    "zh-tw": "它的 AI 服務商出了問題"
+  },
+  "{provider} didn't answer in time": {
+    "es": "{provider} no respondió a tiempo",
+    "pt-br": "{provider} não respondeu a tempo",
+    "ru": "провайдер {provider} не ответил вовремя",
+    "ko": "{provider} 응답 시간이 초과됐어요",
+    "ja": "{provider} から時間内に応答がありませんでした",
+    "zh-tw": "{provider} 沒有及時回應"
+  },
+  "its AI provider didn't answer in time": {
+    "es": "su proveedor de IA no respondió a tiempo",
+    "pt-br": "o provedor de IA dele não respondeu a tempo",
+    "ru": "ИИ-провайдер не ответил вовремя",
+    "ko": "AI 제공업체 응답 시간이 초과됐어요",
+    "ja": "AI プロバイダーから時間内に応答がありませんでした",
+    "zh-tw": "它的 AI 服務商沒有及時回應"
+  },
+  "{provider} is limiting requests": {
+    "es": "{provider} está limitando las solicitudes",
+    "pt-br": "{provider} está limitando as solicitações",
+    "ru": "провайдер {provider} ограничивает частоту запросов",
+    "ko": "{provider}에서 요청을 제한하고 있어요",
+    "ja": "{provider} がリクエストを制限しています",
+    "zh-tw": "{provider} 正在限制請求頻率"
+  },
+  "its AI provider is limiting requests": {
+    "es": "su proveedor de IA está limitando las solicitudes",
+    "pt-br": "o provedor de IA dele está limitando as solicitações",
+    "ru": "ИИ-провайдер ограничивает частоту запросов",
+    "ko": "AI 제공업체에서 요청을 제한하고 있어요",
+    "ja": "AI プロバイダーがリクエストを制限しています",
+    "zh-tw": "它的 AI 服務商正在限制請求頻率"
+  },
+  "its usage is used up · back in {duration}": {
+    "es": "alcanzó su límite de uso · disponible de nuevo en {duration}",
+    "pt-br": "o limite de uso dele foi atingido · de volta em {duration}",
+    "ru": "лимит использования исчерпан · сброс через {duration}",
+    "ko": "사용 한도에 도달했어요 · {duration} 후에 다시 쓸 수 있어요",
+    "ja": "使用量の上限に達しました · {duration}後に回復します",
+    "zh-tw": "它的用量已用完 · {duration}後恢復"
+  },
+  "its usage is used up · continues automatically at {time}": {
+    "es": "alcanzó su límite de uso · continuará automáticamente a las {time}",
+    "pt-br": "o limite de uso dele foi atingido · continuará automaticamente às {time}",
+    "ru": "лимит использования исчерпан · продолжит автоматически в {time}",
+    "ko": "사용 한도에 도달했어요 · {time}에 자동으로 계속해요",
+    "ja": "使用量の上限に達しました · {time} に自動で再開します",
+    "zh-tw": "它的用量已用完 · 將於 {time} 自動繼續"
+  },
+  "its usage is used up · continuing automatically soon": {
+    "es": "alcanzó su límite de uso · continuará automáticamente pronto",
+    "pt-br": "o limite de uso dele foi atingido · continuará automaticamente em breve",
+    "ru": "лимит использования исчерпан · скоро продолжит автоматически",
+    "ko": "사용 한도에 도달했어요 · 곧 자동으로 계속해요",
+    "ja": "使用量の上限に達しました · まもなく自動で再開します",
+    "zh-tw": "它的用量已用完 · 即將自動繼續"
+  },
+  "its usage is used up": {
+    "es": "alcanzó su límite de uso",
+    "pt-br": "o limite de uso dele foi atingido",
+    "ru": "лимит использования исчерпан",
+    "ko": "사용 한도에 도달했어요",
+    "ja": "使用量の上限に達しました",
+    "zh-tw": "它的用量已用完"
+  },
+  "it's signed out of {runtime}": {
+    "es": "tiene la sesión cerrada en {runtime}",
+    "pt-br": "está sem login no {runtime}",
+    "ru": "в среде выполнения {runtime} не выполнен вход",
+    "ko": "{runtime}에서 로그아웃됐어요",
+    "ja": "{runtime} からログアウトしています",
+    "zh-tw": "它已登出 {runtime}"
+  },
+  "it's signed out": {
+    "es": "tiene la sesión cerrada",
+    "pt-br": "está sem login",
+    "ru": "не выполнен вход",
+    "ko": "로그아웃됐어요",
+    "ja": "ログアウトしています",
+    "zh-tw": "它已登出"
+  },
+  "its API key was rejected": {
+    "es": "se rechazó su clave de API",
+    "pt-br": "a chave de API dele foi recusada",
+    "ru": "его ключ API отклонён",
+    "ko": "API 키가 거부됐어요",
+    "ja": "API キーが拒否されました",
+    "zh-tw": "它的 API 金鑰遭到拒絕"
+  },
+  "its {provider} account has a billing problem": {
+    "es": "su cuenta de {provider} tiene un problema de facturación",
+    "pt-br": "a conta do {provider} dele tem um problema de cobrança",
+    "ru": "у аккаунта {provider} проблема с оплатой",
+    "ko": "{provider} 계정에 결제 문제가 있어요",
+    "ja": "{provider} アカウントの請求に問題があります",
+    "zh-tw": "它的 {provider} 帳號有付款問題"
+  },
+  "its account has a billing problem": {
+    "es": "su cuenta tiene un problema de facturación",
+    "pt-br": "a conta dele tem um problema de cobrança",
+    "ru": "у используемого аккаунта проблема с оплатой",
+    "ko": "계정에 결제 문제가 있어요",
+    "ja": "アカウントの請求に問題があります",
+    "zh-tw": "它的帳號有付款問題"
+  },
+  "its model isn't available": {
+    "es": "su modelo no está disponible",
+    "pt-br": "o modelo dele não está disponível",
+    "ru": "его модель недоступна",
+    "ko": "모델을 사용할 수 없어요",
+    "ja": "モデルを利用できません",
+    "zh-tw": "它的模型目前無法使用"
+  },
+  "the conversation is too long for its model": {
+    "es": "la conversación es demasiado larga para su modelo",
+    "pt-br": "a conversa é longa demais para o modelo dele",
+    "ru": "чат слишком длинный для его модели",
+    "ko": "대화가 너무 길어서 모델이 처리할 수 없어요",
+    "ja": "会話が長すぎてモデルで処理できません",
+    "zh-tw": "對話太長，超出它的模型能處理的長度"
+  },
+  "the message is too large for its model": {
+    "es": "el mensaje es demasiado grande para su modelo",
+    "pt-br": "a mensagem é grande demais para o modelo dele",
+    "ru": "сообщение слишком большое для его модели",
+    "ko": "메시지가 너무 커서 모델이 처리할 수 없어요",
+    "ja": "メッセージが大きすぎてモデルで処理できません",
+    "zh-tw": "訊息太大，超出它的模型能處理的大小"
+  },
+  "something went wrong": {
+    "es": "algo salió mal",
+    "pt-br": "algo deu errado",
+    "ru": "что-то пошло не так",
+    "ko": "문제가 발생했어요",
+    "ja": "問題が発生しました",
+    "zh-tw": "出了點問題"
+  },
+  "{count}d": {
+    "es": "{count} d",
+    "pt-br": "{count} d",
+    "ru": "{count} д",
+    "ko": "{count}일",
+    "ja": "{count} 日",
+    "zh-tw": "{count} 天"
+  },
+  "{count}h": {
+    "es": "{count} h",
+    "pt-br": "{count} h",
+    "ru": "{count} ч",
+    "ko": "{count}시간",
+    "ja": "{count} 時間",
+    "zh-tw": "{count} 小時"
+  },
+  "{count}m": {
+    "es": "{count} min",
+    "pt-br": "{count} min",
+    "ru": "{count} мин",
+    "ko": "{count}분",
+    "ja": "{count} 分",
+    "zh-tw": "{count} 分鐘"
+  },
+  "1m": {
+    "es": "1 min",
+    "pt-br": "1 min",
+    "ru": "1 мин",
+    "ko": "1분",
+    "ja": "1 分",
+    "zh-tw": "1 分鐘"
+  },
+  "Retry": {
+    "es": "Reintentar",
+    "pt-br": "Tentar novamente",
+    "ru": "Повторить",
+    "ko": "다시 시도",
+    "ja": "再試行",
+    "zh-tw": "重試"
+  },
+  "Retry {agent}'s reply": {
+    "es": "Reintentar la respuesta de {agent}",
+    "pt-br": "Tentar novamente a resposta de {agent}",
+    "ru": "Повторить ответ агента {agent}",
+    "ko": "{agent} 응답 다시 시도",
+    "ja": "{agent} の返信を再試行",
+    "zh-tw": "重試 {agent} 的回覆"
+  },
+  "Retrying…": {
+    "es": "Reintentando…",
+    "pt-br": "Tentando novamente…",
+    "ru": "Повторная попытка…",
+    "ko": "다시 시도하는 중…",
+    "ja": "再試行中…",
+    "zh-tw": "正在重試…"
+  },
+  "Sign in": {
+    "es": "Iniciar sesión",
+    "pt-br": "Entrar",
+    "ru": "Войти",
+    "ko": "로그인",
+    "ja": "ログイン",
+    "zh-tw": "登入"
+  },
+  "Change model": {
+    "es": "Cambiar modelo",
+    "pt-br": "Alterar modelo",
+    "ru": "Сменить модель",
+    "ko": "모델 변경",
+    "ja": "モデルを変更",
+    "zh-tw": "更換模型"
+  },
+  "Open settings": {
+    "es": "Abrir la configuración",
+    "pt-br": "Abrir as configurações",
+    "ru": "Открыть настройки",
+    "ko": "설정 열기",
+    "ja": "設定を開く",
+    "zh-tw": "開啟設定"
+  },
+  "Reset session": {
+    "es": "Restablecer sesión",
+    "pt-br": "Redefinir sessão",
+    "ru": "Сбросить сеанс",
+    "ko": "세션 초기화",
+    "ja": "セッションをリセット",
+    "zh-tw": "重設工作階段"
+  },
+  "View logs": {
+    "es": "Ver registros",
+    "pt-br": "Ver logs",
+    "ru": "Открыть журнал",
+    "ko": "로그 보기",
+    "ja": "ログを表示",
+    "zh-tw": "檢視記錄"
+  },
+  "{manager} can change its model.": {
+    "es": "{manager} puede cambiar su modelo.",
+    "pt-br": "{manager} pode alterar o modelo dele.",
+    "ru": "{manager} может сменить модель агента.",
+    "ko": "{manager} 님이 모델을 바꿀 수 있어요.",
+    "ja": "{manager} がモデルを変更できます。",
+    "zh-tw": "{manager} 可以為它更換模型。"
+  },
+  "Its manager can change its model.": {
+    "es": "Quien administra este agente puede cambiar su modelo.",
+    "pt-br": "Quem gerencia o agente pode alterar o modelo dele.",
+    "ru": "Сменить модель агента может тот, кто им управляет.",
+    "ko": "이 에이전트를 관리할 수 있는 사람이 모델을 바꿀 수 있어요.",
+    "ja": "このエージェントを管理できるメンバーがモデルを変更できます。",
+    "zh-tw": "它的管理者可以為它更換模型。"
+  },
+  "{manager} can sign it in.": {
+    "es": "{manager} puede iniciar la sesión del agente.",
+    "pt-br": "{manager} pode fazer o login dele.",
+    "ru": "{manager} может выполнить вход за агента.",
+    "ko": "{manager} 님이 로그인해 줄 수 있어요.",
+    "ja": "{manager} が代わりにログインできます。",
+    "zh-tw": "{manager} 可以幫它登入。"
+  },
+  "Its manager can sign it in.": {
+    "es": "Quien administra este agente puede iniciar su sesión.",
+    "pt-br": "Quem gerencia o agente pode fazer o login dele.",
+    "ru": "Выполнить вход за агента может тот, кто им управляет.",
+    "ko": "이 에이전트를 관리할 수 있는 사람이 로그인해 줄 수 있어요.",
+    "ja": "このエージェントを管理できるメンバーが代わりにログインできます。",
+    "zh-tw": "它的管理者可以幫它登入。"
+  },
+  "{manager} can fix it.": {
+    "es": "{manager} puede solucionarlo.",
+    "pt-br": "{manager} pode resolver isso.",
+    "ru": "{manager} может это исправить.",
+    "ko": "{manager} 님이 해결할 수 있어요.",
+    "ja": "{manager} が対処できます。",
+    "zh-tw": "{manager} 可以處理。"
+  },
+  "Its manager can fix it.": {
+    "es": "Quien administra este agente puede solucionarlo.",
+    "pt-br": "Quem gerencia o agente pode resolver isso.",
+    "ru": "Исправить это может тот, кто управляет агентом.",
+    "ko": "이 에이전트를 관리할 수 있는 사람이 해결할 수 있어요.",
+    "ja": "このエージェントを管理できるメンバーが対処できます。",
+    "zh-tw": "它的管理者可以處理。"
+  },
+  "{manager} can reset it.": {
+    "es": "{manager} puede restablecer la sesión.",
+    "pt-br": "{manager} pode redefinir a sessão dele.",
+    "ru": "{manager} может сбросить сеанс агента.",
+    "ko": "{manager} 님이 세션을 초기화할 수 있어요.",
+    "ja": "{manager} がセッションをリセットできます。",
+    "zh-tw": "{manager} 可以重設它的工作階段。"
+  },
+  "Its manager can reset it.": {
+    "es": "Quien administra este agente puede restablecer la sesión.",
+    "pt-br": "Quem gerencia o agente pode redefinir a sessão dele.",
+    "ru": "Сбросить сеанс агента может тот, кто им управляет.",
+    "ko": "이 에이전트를 관리할 수 있는 사람이 세션을 초기화할 수 있어요.",
+    "ja": "このエージェントを管理できるメンバーがセッションをリセットできます。",
+    "zh-tw": "它的管理者可以重設它的工作階段。"
+  },
+  "{manager} can retry it.": {
+    "es": "{manager} puede reintentarlo.",
+    "pt-br": "{manager} pode tentar novamente.",
+    "ru": "{manager} может повторить попытку.",
+    "ko": "{manager} 님이 다시 시도할 수 있어요.",
+    "ja": "{manager} が再試行できます。",
+    "zh-tw": "{manager} 可以重試。"
+  },
+  "Its manager can retry it.": {
+    "es": "Quien administra este agente puede reintentarlo.",
+    "pt-br": "Quem gerencia o agente pode tentar novamente.",
+    "ru": "Повторить попытку может тот, кто управляет агентом.",
+    "ko": "이 에이전트를 관리할 수 있는 사람이 다시 시도할 수 있어요.",
+    "ja": "このエージェントを管理できるメンバーが再試行できます。",
+    "zh-tw": "它的管理者可以重試。"
+  },
+  "{agent}'s computer is offline. Retry once it's back.": {
+    "es": "La computadora de {agent} está sin conexión. Reintenta cuando vuelva a estar en línea.",
+    "pt-br": "O computador de {agent} está offline. Tente novamente quando ele voltar.",
+    "ru": "Компьютер агента {agent} не в сети. Повторите попытку, когда он снова будет в сети.",
+    "ko": "{agent}의 컴퓨터가 오프라인이에요. 컴퓨터가 다시 연결되면 다시 시도해 주세요.",
+    "ja": "{agent} のコンピューターがオフラインです。オンラインに戻ってから再試行してください。",
+    "zh-tw": "{agent} 所在的電腦已離線，等它重新上線後再重試。"
+  },
+  "{agent} was retried several times just now. Try again in a few minutes.": {
+    "es": "Se reintentó la respuesta de {agent} varias veces hace un momento. Vuelve a intentarlo en unos minutos.",
+    "pt-br": "Já houve várias novas tentativas para {agent} agora há pouco. Tente de novo daqui a alguns minutos.",
+    "ru": "Ответ агента {agent} только что уже несколько раз повторяли. Попробуйте снова через несколько минут.",
+    "ko": "방금 {agent}의 응답을 여러 번 다시 시도했어요. 몇 분 후에 다시 시도해 주세요.",
+    "ja": "{agent} は先ほど何度も再試行されています。数分後にもう一度お試しください。",
+    "zh-tw": "{agent} 剛剛已經重試了好幾次，請過幾分鐘再試。"
+  },
+  "_webKeys": {
+    "message.failedTurn.reason.runtime": "something went wrong",
+    "message.failedTurn.duration.days": "{count}d"
   }
 }
