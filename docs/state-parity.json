@@ -64436,8 +64436,8 @@
         "declarationRefs": [
           "apps/raft_flutter/lib/features/message_delete_undo.dart#method:_SessionDeletes.start"
         ],
-        "mountStatus": "unresolved",
-        "reason": "A delete close to its window's end says a plain \"Deleted\" through the shared toast. Its entry (the delete dialog) lands with PR4; no real-entry capture yet."
+        "mountStatus": "source_reviewed",
+        "reason": "A delete close to its window's end says a plain \"Deleted\" through the shared toast. Reached from the message menu's Delete and its dialog (message_delete_dialog.dart); widget tests drive that real entry at 1200x900 and 390x844 (message_delete_dialog_test.dart), no native capture."
       },
       "surface:MessageDeleteUndo._showUndo": {
         "owner": "message edit/delete v1.63",
@@ -64445,8 +64445,8 @@
         "declarationRefs": [
           "apps/raft_flutter/lib/features/message_delete_undo.dart#method:_SessionDeletes._showUndo"
         ],
-        "mountStatus": "unresolved",
-        "reason": "Waiting message deletes share one Undo toast (Web messageDeleteUndo.ts). Its entry (the delete dialog) lands with PR4; no real-entry capture yet."
+        "mountStatus": "source_reviewed",
+        "reason": "Waiting message deletes share one Undo toast (Web messageDeleteUndo.ts). Reached from the message menu's Delete and its dialog (message_delete_dialog.dart); widget tests drive that real entry at 1200x900 and 390x844 (message_delete_dialog_test.dart), no native capture."
       },
       "surface:apps/raft_flutter/lib/features/message_delete_undo.dart#local-function:CLASS:_SessionDeletes/METHOD:_refused/FUNCTION:open": {
         "owner": "message edit/delete v1.63",
@@ -64454,8 +64454,8 @@
         "declarationRefs": [
           "apps/raft_flutter/lib/features/message_delete_undo.dart#local-function:CLASS:_SessionDeletes/METHOD:_refused/FUNCTION:open"
         ],
-        "mountStatus": "unresolved",
-        "reason": "A refused or failed message delete says why through the shared toast. Its entry (the delete dialog) lands with PR4; no real-entry capture yet."
+        "mountStatus": "source_reviewed",
+        "reason": "A refused or failed message delete says why through the shared toast. Reached from the message menu's Delete and its dialog (message_delete_dialog.dart); widget tests drive that real entry at 1200x900 and 390x844 (message_delete_dialog_test.dart), no native capture."
       },
       "surface:showMessageDeleteDialog": {
         "owner": "message edit/delete v1.63",
