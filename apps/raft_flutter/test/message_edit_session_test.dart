@@ -510,6 +510,41 @@ void main() {
     expect(again.text, 'Brand new');
   });
 
+  testWidgets('what the workspace heard while opening or saving is read as '
+      'it settles (Martin P2-5 on #969)', (t) async {
+    await mount(t);
+    final opening = Completer<Object?>();
+    api.routes['GET /messages/m1/edit'] = (_) => opening.future;
+    final edit = begin('m1')..updateText('Mine');
+    learn('message:updated', {...own('m1', 'Theirs'), 'bodyRevision': '4'});
+    opening.complete(copy('Hello', 3));
+    await settle(t);
+    expect(edit.conflict, (content: 'Theirs', bodyRevision: BigInt.from(4)));
+    expect(edit.canSave, isFalse);
+    edit.cancel();
+
+    // Our own save's echo, heard before its answer was lost.
+    answerOpen('m2', 'Second', 1);
+    final reply = Completer<Object?>();
+    api.routes['PATCH /messages/m2'] = (_) => reply.future;
+    final again = begin('m2');
+    await settle(t);
+    again.updateText('v2');
+    final saving = again.save('v2');
+    await settle(t);
+    learn('message:updated', {...own('m2', 'v2'), 'bodyRevision': '2'});
+    reply.completeError(
+      DioException.connectionError(
+        requestOptions: RequestOptions(path: '/messages/m2'),
+        reason: 'dropped after it was saved',
+      ),
+    );
+    await settle(t);
+    expect(await saving, isNull, reason: 'it landed: nothing to say');
+    expect(session.open, isNull);
+    expect(toasts, isEmpty);
+  });
+
   testWidgets('past the window, at the edit limit or deleted elsewhere, '
       'changed text goes to the composer before the draft, once, with its '
       'notice until the draft is sent or emptied '
@@ -840,23 +875,24 @@ void main() {
       'delete echo both arrive', (t) async {
     await mount(t);
     answerOpen('m1', 'Hello', 3);
+    answerOpen('m2', 'Second', 1);
     final deleted = {
       'deletedAt': now.toUtc().toIso8601String(),
       'deletedBy': 'author',
     };
-    for (final echoFirst in [true, false]) {
+    for (final (id, echoFirst) in [('m1', true), ('m2', false)]) {
       w.saveDraft('Draft');
       final answer = Completer<Object?>();
-      api.routes['PATCH /messages/m1'] = (_) => answer.future;
-      final edit = begin('m1');
+      api.routes['PATCH /messages/$id'] = (_) => answer.future;
+      final edit = begin(id);
       await settle(t);
       edit.updateText('Edited');
       final saving = edit.save('Edited');
       await settle(t);
-      if (echoFirst) updatedElsewhere('m1', deleted);
+      if (echoFirst) updatedElsewhere(id, deleted);
       answer.complete(refused(409, 'message_deleted'));
       await settle(t);
-      if (!echoFirst) updatedElsewhere('m1', deleted);
+      if (!echoFirst) updatedElsewhere(id, deleted);
       expect(await saving, isNull);
       expect(
         w.drafts['c1'],

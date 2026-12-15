@@ -287,9 +287,14 @@ class MessageEditSession extends ChangeNotifier {
 
   void _workspaceChanged() {
     final edit = _open;
-    if (edit == null || !_holds(edit)) return;
-    // A change learned without a live event (the sync log after being away)
-    // reaches the rows: Web hears both through one path.
+    if (edit != null && _holds(edit)) _checkLedger(edit);
+  }
+
+  /// The message as the workspace holds it: a change learned without a live
+  /// event (the sync log after being away), or one heard while opening or
+  /// saving, which the edit could not take then. Web hears both through one
+  /// path.
+  void _checkLedger(MessageEdit edit) {
     final row = _w.messageDomain.ledger.message(edit.channelId, edit.messageId);
     if (row != null) _seen(edit, RaftMessage(row));
   }
@@ -338,6 +343,7 @@ class MessageEditSession extends ChangeNotifier {
         edit._conflict = snapshot;
       }
     }
+    _checkLedger(edit);
     _changed();
   }
 
@@ -370,8 +376,9 @@ class MessageEditSession extends ChangeNotifier {
       .._sending = content
       .._saving = true;
     _changed();
+    MessageEditSaved? saved;
+    MessageEditKept? kept;
     try {
-      final MessageEditSaved saved;
       try {
         saved = await _w.client.saveEdit(
           edit.messageId,
@@ -380,32 +387,36 @@ class MessageEditSession extends ChangeNotifier {
           requestId: attempt.requestId,
         );
       } on Object catch (error) {
-        return _refused(edit, error, content);
+        kept = _refused(edit, error, content);
       }
       // A save that landed shows, even when its box was closed meanwhile;
       // not once its sign-in, server or conversation is gone.
-      if (!_current(edit)) return null;
-      applySavedEdit(
-        _w.messageDomain,
-        messageId: edit.messageId,
-        channelId: edit.channelId,
-        content: content,
-        saved: saved,
-      );
-      edit._attempt = null;
-      if (_holds(edit)) {
-        _keepEditingAfterSaved(edit, (
+      if (saved != null && _current(edit)) {
+        applySavedEdit(
+          _w.messageDomain,
+          messageId: edit.messageId,
+          channelId: edit.channelId,
           content: content,
-          bodyRevision: saved.bodyRevision,
-        ));
+          saved: saved,
+        );
+        edit._attempt = null;
+        if (_holds(edit)) {
+          _keepEditingAfterSaved(edit, (
+            content: content,
+            bodyRevision: saved.bodyRevision,
+          ));
+        }
       }
-      return null;
     } finally {
       edit
         .._sending = null
         .._saving = false;
-      if (identical(_open, edit)) _changed();
     }
+    if (!identical(_open, edit)) return null;
+    // Its own echo, or another device's change, heard on its way.
+    _checkLedger(edit);
+    _changed();
+    return identical(_open, edit) ? kept : null;
   }
 
   MessageEditKept? _refused(MessageEdit edit, Object error, String content) {
