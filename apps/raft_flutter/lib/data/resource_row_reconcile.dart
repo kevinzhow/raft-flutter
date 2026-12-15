@@ -6,15 +6,15 @@ import 'package:raft_sync/raft_sync.dart'
 
 import 'activity_done_state.dart';
 import 'activity_object_rows.dart';
-import 'message_hidden_for_me.dart' show hiddenMessageNeedsReread;
+import 'message_hidden_for_me.dart' show readHiddenForMe;
 
 /// A live message event that takes its row out of a server-backed list: a
-/// deletion, or a delete for me the reader's own copy can act on without the
-/// server's placeholder ([hiddenMessageNeedsReread]).
+/// deletion, or a delete for me. A Saved read filters every personal hide
+/// (savedService.ts `visibleAfterPersonalHides`) and keeps none of the
+/// timeline's thread-root placeholder, so both kinds of hide drop the row.
 bool dropsSavedRow(RaftEvent event) =>
     event.name == 'message:deleted' ||
-    (event.name == 'message:hidden' &&
-        !hiddenMessageNeedsReread(event.payload));
+    (event.name == 'message:hidden' && readHiddenForMe(event.payload) != null);
 
 /// Source inboxStore getInboxItemKey: one row per conversation scope.
 String? activityItemKey(Map row) {

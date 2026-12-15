@@ -308,39 +308,52 @@ void main() {
     },
   );
 
-  testWidgets(
-    'a message hidden for me leaves the saved list, a placeholder is read back',
-    (tester) async {
-      await tester.pumpWidget(page('saved'));
-      await tester.pumpAndSettle();
-      final queries = w.savedQueries.length;
-      client.emit('message:hidden', {
-        'messageId': 'saved0',
-        'channelId': 'ch0',
-        'hidden': true,
-      });
-      await tester.pump();
-      expect(find.text('Saved body 0'), findsNothing);
-      expect(w.savedQueries, hasLength(queries));
-      await tester.pumpWidget(away());
-      await tester.pumpAndSettle();
-      expect(heldSaved()?.needsRevalidate, isFalse);
-      // A thread root the server keeps as its placeholder: this window has
-      // none of its own, so it reads the list again on return.
-      client.emit('message:hidden', {
-        'messageId': 'saved1',
-        'channelId': 'ch1',
-        'hidden': true,
-        'hiddenForMe': true,
-      });
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(heldSaved()?.needsRevalidate, isTrue);
-      expect(
-        heldSaved()?.snapshot.rows.any((row) => row['messageId'] == 'saved1'),
-        isTrue,
-      );
-    },
-  );
+  testWidgets('a message hidden for me leaves the saved list, open or held', (
+    tester,
+  ) async {
+    await tester.pumpWidget(page('saved'));
+    await tester.pumpAndSettle();
+    final queries = w.savedQueries.length;
+    // A Saved read filters every personal hide, with none of the timeline's
+    // thread-root exception (savedService.ts `visibleAfterPersonalHides`,
+    // not `visibleOnPersonalTimeline`): the row goes either way, placeholder
+    // or not, and the list this reader is looking at must not keep its words.
+    client.emit('message:hidden', {
+      'messageId': 'saved0',
+      'channelId': 'ch0',
+      'hidden': true,
+    });
+    client.emit('message:hidden', {
+      'messageId': 'saved1',
+      'channelId': 'ch1',
+      'hidden': true,
+      'hiddenForMe': true,
+    });
+    await tester.pump();
+    expect(find.text('Saved body 0'), findsNothing);
+    expect(find.text('Saved body 1'), findsNothing);
+    expect(w.savedQueries, hasLength(queries));
+    await tester.pumpWidget(away());
+    await tester.pumpAndSettle();
+    final window = heldSaved();
+    expect(window?.needsRevalidate, isFalse);
+    client.emit('message:hidden', {
+      'messageId': 'saved2',
+      'channelId': 'ch2',
+      'hidden': true,
+      'hiddenForMe': true,
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      window?.snapshot.rows.any((row) => row['messageId'] == 'saved2'),
+      isFalse,
+    );
+    expect(window?.needsRevalidate, isFalse);
+    // A payload this client cannot read is left to the next read.
+    client.emit('message:hidden', {'messageId': 'saved3', 'hidden': true});
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(window?.needsRevalidate, isTrue);
+  });
 
   testWidgets(
     'an edit while away patches the held saved row and does not fetch',

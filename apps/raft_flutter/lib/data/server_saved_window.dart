@@ -1,6 +1,6 @@
 import 'package:raft_client/raft_client.dart';
 
-import 'message_hidden_for_me.dart' show hiddenMessageNeedsReread;
+import 'message_hidden_for_me.dart' show readHiddenForMe;
 import 'resource_row_reconcile.dart';
 import 'resource_snapshot_cache.dart';
 import 'server_page_window.dart';
@@ -265,9 +265,9 @@ class ServerSavedWindow extends ServerPageWindow {
     switch (event.name) {
       case 'message:updated':
         _patch(event.payload);
-      // Delete for me: the row goes, as a deletion's does; a hide the server
-      // answers with a placeholder ([hiddenMessageNeedsReread]) is read back.
-      case 'message:hidden' when hiddenMessageNeedsReread(event.payload):
+      // Delete for me: the row goes, as a deletion's does (a Saved read
+      // filters every hide); a payload this client cannot read is left to it.
+      case 'message:hidden' when readHiddenForMe(event.payload) == null:
         needsRevalidate = true;
       case 'message:deleted' || 'message:hidden':
         _delete(event.payload);
