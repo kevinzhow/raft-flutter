@@ -37,6 +37,10 @@ void runRaftAppRoot(List<String> args, {DesktopWindows? desktopWindows}) {
   if (desktopWindows != null && desktopWindows.isChild) {
     RaftApp childApp({Uri? initialLocation}) => RaftApp(
       initialLocation: initialLocation ?? desktopWindows.initialLocation,
+      nativeContent: NativeContentCoordinator(
+        ownsSystemIntegration: false,
+        systemWakes: linuxSystemWakes(),
+      ),
       onStartupReady: allowFirstFrame,
       services: AppServices.updatesDisabledForTestOrPreview(
         desktopWindows: desktopWindows,

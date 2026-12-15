@@ -1000,7 +1000,8 @@ class WorkspaceController extends ChangeNotifier
   /// Source `recoverLiveSession` on return to the foreground: reconnect a
   /// dropped or silent socket (its `rooms:joined` resumes and gap-syncs), or
   /// resume and gap-sync on the live one; then refresh live counts.
-  void resumeLiveSession() => _session.resumeLiveSession();
+  void resumeLiveSession({bool rereadActivity = true}) =>
+      _session.resumeLiveSession(rereadActivity: rereadActivity);
 
   bool canVisitSection(String name) => _presentation.canVisitSection(name);
 

@@ -75,6 +75,26 @@ void main() {
     await c.ingress.close();
     await c.dispose();
   });
+  test('only time hidden counts toward the Activity resume floor', () {
+    final recovery = LiveSessionRecovery(clock: () => at);
+    addTearDown(recovery.dispose);
+    for (final mobile in [true, false]) {
+      final floor = Duration(seconds: mobile ? 5 : 60);
+      const tick = Duration(milliseconds: 1);
+      at = at.add(floor);
+      expect(recovery.takeResumeRead(mobile: mobile), isFalse);
+      recovery.noteHidden();
+      at = at.add(floor - tick);
+      expect(recovery.takeResumeRead(mobile: mobile), isFalse);
+      recovery.noteHidden();
+      at = at.add(floor - tick);
+      recovery.noteHidden();
+      at = at.add(tick);
+      expect(recovery.takeResumeRead(mobile: mobile), isTrue);
+      expect(recovery.takeResumeRead(mobile: mobile), isFalse);
+    }
+  });
+
   test('[BP-RT-044] silence requires both windows and reconnects once while pending', () {
     at = at.add(const Duration(seconds: 110));
     w.services.liveConnection!.check();

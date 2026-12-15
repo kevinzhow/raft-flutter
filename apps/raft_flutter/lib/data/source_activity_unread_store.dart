@@ -1259,8 +1259,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     return _convergence.whenReached(want, timeout);
   }
 
-  /// How long a window this store accepted counts as current for the reads a
-  /// return to the foreground would otherwise repeat.
+  /// How long a resume handshake's reply can reuse the accepted page.
   static const freshness = Duration(seconds: 5);
 
   /// Whether this store is reading the inbox, or accepted a window of its own
@@ -1271,17 +1270,18 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     return at != null && clock().difference(at) < freshness;
   }
 
-  /// Return to the foreground: read the window now, in parallel with the
-  /// socket's resume handshake, unless it was read within [freshness]. Reads
-  /// an event's retries still owe are not skipped: they are already due.
-  Future<void> refreshOnResume() {
+  /// A wake or long absence requests a reset alongside the socket handshake.
+  /// A shorter absence still pays a realtime read owed while hidden.
+  Future<void> refreshOnResume({bool reread = true}) {
     if (_disposed || !_started || _scope == null || _denied) {
       return Future.value();
     }
     // A realtime read owed while hidden is paid now, fresh window or not.
     final owed = _background.takeOwed();
     if (_inFlight != null) return _inFlight!;
-    if (!owed && hasAcceptedWindow && isFresh) return Future.value();
+    if (!owed && (!reread || _background.recentlyReset)) {
+      return Future.value();
+    }
     return refresh();
   }
 

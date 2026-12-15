@@ -152,9 +152,10 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         ? null
         : WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
-    _liveRecovery = LiveSessionRecovery(
-      systemWakes: ownsSystemIntegration ? systemWakes : null,
-    )..bind(_workspace);
+    // Each desktop engine has an independent session, even though only the
+    // primary window owns notifications and presence.
+    _liveRecovery = LiveSessionRecovery(systemWakes: systemWakes)
+      ..bind(_workspace);
     if (!ownsSystemIntegration) {
       if (_isDesktop) _hookInput();
       await _resolveInitialForeground();
@@ -1130,8 +1131,16 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     onForegroundChanged?.call();
   }
 
+  void resumeLiveSession(WorkspaceController workspace) {
+    workspace.resumeLiveSession(
+      rereadActivity:
+          _liveRecovery?.takeResumeRead(mobile: !_isDesktop) ?? true,
+    );
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden) _liveRecovery?.noteHidden();
     _setAppForeground(state == AppLifecycleState.resumed);
     if (_linuxProbe) {
       stderr.writeln('raft-probe lifecycle=$state');

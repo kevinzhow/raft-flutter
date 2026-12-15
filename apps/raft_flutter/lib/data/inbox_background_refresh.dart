@@ -54,14 +54,19 @@ class InboxBackgroundRefresh {
   /// A reset read of any kind started now.
   void noteResetStarted() => _lastResetStartedAt = now();
 
+  /// Web requestInboxResumeRefresh uses the same start-time guard as events.
+  bool get recentlyReset => _wait > Duration.zero;
+
+  Duration get _wait {
+    final last = _lastResetStartedAt;
+    return last == null ? Duration.zero : last.add(interval).difference(now());
+  }
+
   /// The single entry point for realtime-triggered re-reads.
   void request() {
     if (_waitsForShow()) return;
     if (_timer != null) return;
-    final last = _lastResetStartedAt;
-    final wait = last == null
-        ? Duration.zero
-        : last.add(interval).difference(now());
+    final wait = _wait;
     if (wait <= Duration.zero) return _run();
     if (!watched()) {
       _owed = true;
