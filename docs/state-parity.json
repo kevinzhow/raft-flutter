@@ -14687,7 +14687,7 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
-      "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.attachmentGallery": {
+      "apps/raft_flutter/lib/features/message_tile_attachments.dart#function:messageAttachmentGallery": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -14807,7 +14807,7 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.sendStateAttachment": {
+      "apps/raft_flutter/lib/features/message_tile_attachments.dart#function:sendStateAttachment": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -58408,7 +58408,7 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
-      "apps/raft_flutter/lib/features/chat_view.dart#local-function:CLASS:_RaftChatViewState/METHOD:attachmentGallery/FUNCTION:view": {
+      "apps/raft_flutter/lib/features/message_tile_attachments.dart#local-function:FUNCTION:messageAttachmentGallery/FUNCTION:view": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-THREAD",
@@ -60837,6 +60837,12 @@
         "familyRefs": [],
         "owner": "Artifact discussion",
         "reason": "Mounts the shared Artifact comment composer for a page selection with its annotation anchor."
+      },
+      "apps/raft_flutter/lib/features/message_tile_attachments.dart#function:messageTileAttachment": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Message timeline",
+        "reason": "One attachment of a timeline row: AttachmentView in the row's send state (sendStateAttachment), moved out of chat_view's messageTile unchanged."
       }
     },
     "entries": {

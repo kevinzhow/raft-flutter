@@ -41,10 +41,7 @@ import '../data/message_translation_store.dart';
 import '../data/source_time_formatter.dart';
 import '../data/personal_presentation.dart';
 import '../platform/file_selection.dart';
-import 'attachment_preview_dialog.dart' show attachmentPreviewKind;
-import 'attachment_view.dart';
-import 'media_items.dart';
-import 'attachment_shape.dart';
+import 'message_tile_attachments.dart';
 import 'message_presentation.dart';
 import 'message_translation_status.dart';
 import 'chat_navigation.dart';
@@ -1800,89 +1797,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// The media browser's context of [message]: sender, send time and text,
-  /// read when the browser opens.
-  MediaMessageInfo Function() mediaMessage(RaftMessage message) =>
-      () => MediaMessageInfo(
-        sender: message.author,
-        time: message.createdAt == null
-            ? null
-            : timeFormatter.mediumDateTime(message.createdAt),
-        text: message.content,
-      );
-
-  Widget? attachmentGallery(RaftMessage message) {
-    final all = message.attachments;
-    bool raster(Map<String, dynamic> metadata) =>
-        attachmentIsInlineImage(metadata);
-
-    final images = all.where(raster).toList();
-    // The media browser's pages in message order: the images, and the videos
-    // when the browser pages through those too.
-    final media = [
-      for (final a in all)
-        if (raster(a) || attachmentPreviewKind(a) == 'video') a,
-    ];
-    // Web MessageItem: images, then videos, then audio (each `space-y-2`),
-    // then every other attachment as a card.
-    final videos = [
-      for (final a in all)
-        if (!raster(a) && attachmentPreviewKind(a) == 'video') a,
-    ];
-    final audios = [
-      for (final a in all)
-        if (!raster(a) && attachmentPreviewKind(a) == 'audio') a,
-    ];
-    final others = [
-      for (final a in all)
-        if (!raster(a) && !videos.contains(a) && !audios.contains(a)) a,
-    ];
-    if (images.isEmpty && videos.isEmpty && audios.isEmpty) return null;
-    final pending = WorkspaceMessages.isPendingSend(message);
-    final messageId = pending ? null : message.id;
-    Widget view(Map<String, dynamic> a) => sendStateAttachment(
-      pending,
-      AttachmentView(
-        key: ValueKey('attachment-${a['id']}'),
-        controller: w,
-        metadata: a,
-        messageId: messageId,
-        pending: pending,
-        mediaMessage: mediaMessage(message),
-        galleryItems: pending ? null : media,
-      ),
-    );
-    return RaftAttachmentStack(
-      gallery: images.isEmpty
-          ? null
-          : ShapedImageGallery(
-              sessions: w.attachmentMedia.playerSessions,
-              images: images,
-              builder: (dimensions) => RaftAttachmentGallery(
-                dimensions: dimensions,
-                itemBuilder: (index, extent, fit) => sendStateAttachment(
-                  pending,
-                  AttachmentView(
-                    key: ValueKey('attachment-${images[index]['id']}'),
-                    controller: w,
-                    metadata: images[index],
-                    messageId: messageId,
-                    pending: pending,
-                    mediaMessage: mediaMessage(message),
-                    imageExtent: extent,
-                    imageFit: fit,
-                    // Web lightboxImages: the message's images, no optimistic.
-                    galleryItems: pending ? null : media,
-                  ),
-                ),
-              ),
-            ),
-      videos: [for (final a in videos) view(a)],
-      audios: [for (final a in audios) view(a)],
-      others: [for (final a in others) view(a)],
-    );
-  }
-
   AgentPresentationIdentity? senderAgent(RaftMessage message) =>
       message.string('senderType') == 'agent' &&
           (message.json['sourceServerId'] == null ||
@@ -2372,14 +2286,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     });
   }
 
-  /// Web AttachmentChip `isOptimistic`: dimmed and inert until the message
-  /// exists. One wrapper shape for every row keeps the attachment state when
-  /// the server copy replaces the optimistic row.
-  Widget sendStateAttachment(bool pending, Widget child) => IgnorePointer(
-    ignoring: pending,
-    child: Opacity(opacity: pending ? .7 : 1, child: child),
-  );
-
   /// Web MessageItem body: the pending skeleton (auto mode), the
   /// translation or the original, and the bilingual view's original below.
   Widget translatedBody(
@@ -2684,22 +2590,14 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             })
           : null,
       onLink: link,
-      attachments:
-          m.json['actionMetadata'] is Map &&
-              m.json['actionMetadata']['kind'] == 'forwarded-bundle'
-          ? []
-          : m.attachments,
-      attachmentGallery: attachmentGallery(m),
-      attachmentBuilder: (metadata) => sendStateAttachment(
-        pending,
-        AttachmentView(
-          key: ValueKey('attachment-${metadata['id']}'),
-          controller: w,
-          metadata: metadata,
-          messageId: pending ? null : m.id,
-          pending: pending,
-          mediaMessage: mediaMessage(m),
-        ),
+      attachments: messageTileAttachments(m),
+      attachmentGallery: messageAttachmentGallery(w, m, () => timeFormatter),
+      attachmentBuilder: (metadata) => messageTileAttachment(
+        w,
+        m,
+        metadata,
+        () => timeFormatter,
+        pending: pending,
       ),
       reactions: messageTileReactions(m),
       reactedEmojis: ownReactions(m),
