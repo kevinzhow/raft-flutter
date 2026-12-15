@@ -243,6 +243,32 @@ void main() {
       },
     );
 
+    test(
+      'an empty server id names no server: the current one goes, as on '
+      'Web (messageMutationClient.ts `onServer`, Martin P3-3 on #964)',
+      () async {
+        final (client, adapter, _) = await _client();
+        adapter.answers['DELETE /messages/m1'] = (
+          200,
+          {'messageId': 'm1', 'deletedAt': _until},
+          const {},
+        );
+        adapter.answers['PUT /messages/m2/hidden'] = (
+          200,
+          {'messageId': 'm2', 'channelId': 'c1', 'hidden': true},
+          const {},
+        );
+        client.serverId = 'srv-current';
+        await client.deleteForEveryone('m1', serverId: '');
+        await client.hideForMe('m2', serverId: '');
+        await client.hideForMe('m2', serverId: '', leaving: true);
+        expect(
+          [for (final call in adapter.calls) call.headers['X-Server-Id']],
+          ['srv-current', 'srv-current', 'srv-current'],
+        );
+      },
+    );
+
     test('a delete sent as the session ends still goes, with that '
         "session's token and its server", () async {
       final (client, adapter, _) = await _client();

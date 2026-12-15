@@ -232,16 +232,21 @@ extension MessageMutations on RaftClient {
     readHiddenForMe,
   );
 
+  /// An empty [serverId] names no server, so the current one goes (Web
+  /// `onServer` sends one only when it is truthy).
   Future<dynamic> _write(
     String method,
     String path,
     String? serverId,
     bool leaving,
-  ) => leaving
-      ? requestLeaving(method, path, server: serverId)
-      : serverId == null
-      ? request(method, path)
-      : requestForServer(method, serverId, path);
+  ) {
+    final server = serverId == null || serverId.isEmpty ? null : serverId;
+    return leaving
+        ? requestLeaving(method, path, server: server)
+        : server == null
+        ? request(method, path)
+        : requestForServer(method, server, path);
+  }
 
   /// Sends, and reads the answer with [read] (null: not an answer this
   /// client knows, so a failure rather than a guess). A request fenced by a
