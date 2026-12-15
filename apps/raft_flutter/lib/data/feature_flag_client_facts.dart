@@ -100,6 +100,16 @@ abstract final class RaftFeatureFlags {
   /// "(edited)" and a deleted one its author's notice (#proj-chat:#55).
   static const messageEditDelete = 'message_edit_delete_v0';
 
+  /// Web v1.63 `FAILED_TURN_NOTICE_FEATURE_FLAG_KEY` (featureFlags.ts:914):
+  /// an agent's failed turn shows under the conversation, with Retry
+  /// (#proj-runtime:#139).
+  static const failedTurnNotice = 'failed_turn_notice';
+
+  /// Web v1.63 `QUOTA_RESET_AUTO_RESUME_FEATURE_FLAG_KEY`
+  /// (featureFlags.ts:924): the server resumes a quota-blocked turn at its
+  /// reset, so its notice stays past the reset (#proj-runtime:#151).
+  static const quotaResetAutoResume = 'quota_reset_auto_resume_v0';
+
   /// featureFlags.ts:77.
   static const workspaceArtifacts = 'workspace_artifacts_v0';
 
