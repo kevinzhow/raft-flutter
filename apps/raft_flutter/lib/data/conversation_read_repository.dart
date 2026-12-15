@@ -1249,7 +1249,7 @@ class ConversationReadRepository {
         data: {'seq': read.wireSeq},
       );
     } catch (_) {
-      if (!same()) return true;
+      if (!same() || queue.acceptedManualUnread(id)) return true;
       // Source: the cursor stays queued and the 30 s floor holds the clear,
       // unless newer activity already arrived past the attempted cursor.
       final latest = latestActivity[id];
@@ -1276,7 +1276,13 @@ class ConversationReadRepository {
       }
       return true;
     }
-    _consumeLocalReadAck(id, receipt, identity);
+    final outcome = _consumeLocalReadAck(id, receipt, identity);
+    // An opening read may finish after the manual unread was accepted.
+    // Only a newer server version supersedes that mark.
+    if (queue.acceptedManualUnread(id)) {
+      if (outcome != 'accepted') return true;
+      queue.forgetManualUnread(id);
+    }
     // Only clear unread/mention when this receipt covers the latest known
     // activity; newer arrivals during the in-flight POST must survive.
     final ackSeq =

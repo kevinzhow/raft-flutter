@@ -412,6 +412,62 @@ void main() {
     });
   }
 
+  for (final opening in ['read', 'retry', 'newer', 'older']) {
+    test('a manual unread races an opening read: $opening', () async {
+      final answer = Completer<dynamic>();
+      final c = _Client()
+        ..unreadAnswer = answer.future
+        ..unreadSnapshot = {
+          'channels': {'c': 0},
+        };
+      final w = await _open(c);
+      w.setSection('home');
+      final write = SidebarReadToggle(w, 'c', channel: true).run();
+      await _settle();
+      c.failReads = opening == 'retry';
+      c.holdReads = opening == 'newer' || opening == 'older';
+      final open = w.selectChannel(w.channels.single);
+      await _settle();
+      expect(c.readBodies, ['2']);
+      c.failReads = false;
+      c.unreadSnapshot = {
+        'channels': {
+          'c': {
+            'unreadCount': 1,
+            'readState': {
+              'kind': 'present',
+              'maxReadSeq': '1',
+              'readStateVersion': 5,
+              'latestActivity': {'seq': '2'},
+            },
+          },
+        },
+      };
+      answer.complete({
+        'unreadCount': 1,
+        'maxReadSeq': 1,
+        'readStateVersion': 5,
+      });
+      await _settle();
+      if (c.holdReads) {
+        c.holdReads = false;
+        c.pendingReads.single.complete({
+          'maxReadSeq': 2,
+          'readStateVersion': opening == 'newer' ? 6 : 4,
+        });
+      }
+      await open;
+      await write;
+      expect(c.readBodies, ['2']);
+      expect(w.conversationReads.unread['c'], opening == 'newer' ? 0 : 1);
+      expect(
+        w.conversationReads.queue.holdsManualUnread('c'),
+        opening != 'newer',
+      );
+      expect(w.conversationReads.queue.receipt('c'), isNull);
+    });
+  }
+
   for (final outcome in ['failed', 'malformed', 'stale']) {
     test('an unread write that is $outcome releases its hold', () async {
       final answer = Completer<dynamic>();
