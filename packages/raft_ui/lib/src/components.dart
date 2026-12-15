@@ -2345,7 +2345,7 @@ class RaftComposerHandle {
   bool Function(RaftComposerSuggestion)? _insert;
   bool Function(String)? _quote;
   bool Function(RaftQuoteReference)? _quoteMessage;
-  bool Function()? _focus;
+  bool Function(bool toEnd)? _focus;
   RaftComposerDictationEdit? Function()? _dictation;
   bool insertMention(RaftComposerSuggestion suggestion) =>
       suggestion.isMention && (_insert?.call(suggestion) ?? false);
@@ -2360,9 +2360,10 @@ class RaftComposerHandle {
       _quoteMessage?.call(quote) ?? false;
 
   /// Puts the cursor in the composer's field (Web
-  /// requestComposerFocusOnceShown). False when there is no composer that
-  /// takes it.
-  bool focus() => _focus?.call() ?? false;
+  /// requestComposerFocusOnceShown), after its text when [toEnd] (Web
+  /// MessageInput taking an edit's hand-off). False when there is no composer
+  /// that takes it.
+  bool focus({bool toEnd = false}) => _focus?.call(toEnd) ?? false;
 
   /// Submits the draft as the send button does (Web `requestSubmit`): an
   /// empty, IME-composing, busy or blocked draft sends nothing.
@@ -2396,7 +2397,7 @@ class RaftComposerHandle {
     bool Function(RaftComposerSuggestion) insert,
     bool Function(String) quote,
     bool Function(RaftQuoteReference) quoteMessage,
-    bool Function() focus,
+    bool Function(bool toEnd) focus,
     RaftComposerDictationEdit? Function() dictation,
   ) {
     _owner = owner;
@@ -2630,8 +2631,14 @@ class _RaftComposerState extends State<RaftComposer> {
   RaftToastController? toastHost;
   bool toastAvoidActive = true;
 
-  bool focusField() {
+  bool focusField([bool toEnd = false]) {
     if (!mounted || !presentationActive || !widget.enabled) return false;
+    // A running composition keeps its caret.
+    if (toEnd && !composing) {
+      controller.selection = TextSelection.collapsed(
+        offset: controller.text.length,
+      );
+    }
     focus.requestFocus();
     return true;
   }
