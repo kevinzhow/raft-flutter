@@ -853,6 +853,19 @@
           "role": "public_api"
         }
       }
+    },
+    "failed-turn-line": {
+      "canonical": [
+        "RaftFailedTurnLine"
+      ],
+      "deprecated": {},
+      "note": "Web v1.63 failed-turn segment in the conversation working line; application copy, authorization and commands stay with the app.",
+      "canonicalBindings": {
+        "RaftFailedTurnLine": {
+          "declarationId": "packages/raft_ui/lib/src/failed_turn_line.dart#class:RaftFailedTurnLine",
+          "role": "placement_part"
+        }
+      }
     }
   },
   "recipes": {

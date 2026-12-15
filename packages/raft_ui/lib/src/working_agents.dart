@@ -185,12 +185,16 @@ class RaftWorkingSummary extends StatefulWidget {
     required this.agents,
     this.onOpenAgent,
     this.onFrame = false,
+    this.inline = false,
     this.sentence,
     this.sentenceTail,
     this.tone = RaftWorkingLineTone.normal,
     this.title,
   });
   final bool onFrame;
+
+  /// Sentence-only trigger inside a failed-turn line, without faces or inset.
+  final bool inline;
 
   /// With [sentence]: the part after " · " that is never cut (a Worker's
   /// time or warning); the sentence is cut first.
@@ -306,7 +310,7 @@ class _RaftWorkingSummaryState extends State<RaftWorkingSummary> {
         // `inset-x-5` with the trigger's `-mx-1`).
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: widget.sentence != null ? 16 : 0,
+            horizontal: widget.sentence != null && !widget.inline ? 16 : 0,
           ),
           child: RaftTouchTargetExpander(
             minSize: Size.square(compact ? 44 : 0),
@@ -317,6 +321,7 @@ class _RaftWorkingSummaryState extends State<RaftWorkingSummary> {
                   : widget.sentence != null
                   ? _LineButton(
                       agents: agents,
+                      showFaces: !widget.inline,
                       sentence: widget.sentence!,
                       tail: widget.sentenceTail,
                       tone: widget.tone,
@@ -365,10 +370,12 @@ class _LineButton extends StatelessWidget {
     required this.sentence,
     required this.onPressed,
     this.tail,
+    this.showFaces = true,
     this.tone = RaftWorkingLineTone.normal,
     this.selected = false,
   });
   final List<RaftWorkingAgent> agents;
+  final bool showFaces;
   final String sentence;
   final String? tail;
   final RaftWorkingLineTone tone;
@@ -412,11 +419,13 @@ class _LineButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              RaftWorkingFaces(
-                agents: agents.take(raftWorkingFaceLimit).toList(),
-                still: true,
-              ),
-              const SizedBox(width: 6),
+              if (showFaces) ...[
+                RaftWorkingFaces(
+                  agents: agents.take(raftWorkingFaceLimit).toList(),
+                  still: true,
+                ),
+                const SizedBox(width: 6),
+              ],
               Flexible(
                 child: tail == null
                     ? Text(

@@ -33,8 +33,10 @@ class RaftResetAgentDialog extends StatefulWidget {
     required this.canFullReset,
     required this.onConfirm,
     this.memberRuntimeOnly = false,
+    this.initialMode = 'restart',
   });
   final String agentName;
+  final String initialMode;
   final bool canFullReset, memberRuntimeOnly;
 
   /// Runs the reset for `restart`, `session` or `full`.
@@ -44,7 +46,9 @@ class RaftResetAgentDialog extends StatefulWidget {
 }
 
 class _RaftResetAgentDialogState extends State<RaftResetAgentDialog> {
-  String mode = 'restart';
+  late String mode = options.any((o) => o.$1 == widget.initialMode)
+      ? widget.initialMode
+      : options.first.$1;
 
   List<(String, String, String)> get options => widget.memberRuntimeOnly
       ? const [
