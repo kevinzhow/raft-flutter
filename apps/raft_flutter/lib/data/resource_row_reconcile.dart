@@ -148,9 +148,7 @@ void placeKeptActivityRows(
   Iterable<Map<String, dynamic>> kept,
 ) {
   DateTime? time(Map row) {
-    if (activityScopeId(row) == null) return null;
-    final value =
-        row[row['kind'] == 'thread' ? 'lastActivityAt' : 'lastMessageAt'];
+    final value = row['lastActivityAt'] ?? row['lastMessageAt'];
     return value is String ? DateTime.tryParse(value) : null;
   }
 

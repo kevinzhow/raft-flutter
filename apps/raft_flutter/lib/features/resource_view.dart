@@ -2609,7 +2609,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             globalInbox &&
             value is Map) {
           acceptActivityWindow?.call(
-            activityLocalFrontiers.isEmpty || append
+            activityLocalFrontiers.isEmpty && !append
                 ? value
                 : ActivityPageAnswer(value, fetched),
             firstPage:

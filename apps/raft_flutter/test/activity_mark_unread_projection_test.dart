@@ -320,8 +320,14 @@ Future<_Scene> _mount(
 }
 
 void main() {
-  for (final kind in ['channel', 'dm', 'thread']) {
-    testWidgets('a live $kind row yields to an older list after 90 seconds', (
+  for (final (kind, paged) in [
+    ('channel', false),
+    ('dm', false),
+    ('thread', false),
+    ('channel', true),
+  ]) {
+    final label = paged ? 'paged $kind' : kind;
+    testWidgets('a live $label row yields to an older list after 90 seconds', (
       tester,
     ) async {
       final clock = SourceActivityUnreadStore.clock;
@@ -346,8 +352,25 @@ void main() {
             : 'lastMessagePreview';
         expect(scene.page.rows.single[preview], 'Live activity');
         await tester.pump(const Duration(seconds: 89));
+        const inbox = 'GET /channels/inbox';
+        final initial = scene.api.routes[inbox]!;
+        if (paged) {
+          // A short first page causes an automatic append.
+          scene.api.routes[inbox] = (request) {
+            final tail = request.queryParameters['offset'].toString() == '1';
+            return {
+              'items': [tail ? activityRow('dm', unread: 0) : scene.served],
+              'totalCount': 2,
+              'totalUnreadCount': tail ? 1 : 0,
+              'hasMore': !tail,
+            };
+          };
+        }
         await scene.reload(tester);
-        expect(scene.page.rows.single[preview], 'Live activity');
+        scene.api.routes[inbox] = initial;
+        expect(scene.page.rows, hasLength(paged ? 2 : 1));
+        if (paged) expect(scene.page.rows.last['channelId'], 'd1');
+        expect(scene.page.rows.first[preview], 'Live activity');
         scene.expectCount(tester, 1);
 
         await tester.pump(const Duration(seconds: 2));
