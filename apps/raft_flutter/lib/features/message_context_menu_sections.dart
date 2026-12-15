@@ -144,6 +144,12 @@ Widget messageContextMenu(
           unreadIcon,
         ),
     ],
+    // Web: Delete's own last group, before View Context; not red, since the
+    // confirm is the next step.
+    [
+      if (targets.delete != null)
+        item('delete', 'Delete', raftMessageMenuIcon(RaftGlyph.trash2)),
+    ],
   ];
 
   RaftMessageContextMenu buildMenu(

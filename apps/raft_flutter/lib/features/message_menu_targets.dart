@@ -5,12 +5,15 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/quote_content.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/source_time_formatter.dart' show sourceTimeNow;
 import '../data/workspace_controller.dart';
 import 'agent_context_view_store.dart';
 import 'agent_lounge.dart' show isLoungeChannel, loungeTitle;
 import 'external_sender.dart';
 import 'forward_messages_dialog.dart';
 import 'guest_shell.dart' show isGuest;
+import 'message_delete_dialog.dart';
+import 'message_mutation.dart';
 import 'message_select_text_sheet.dart';
 
 /// The message menu entries that act beyond the row itself (Web v1.24
@@ -26,6 +29,7 @@ class MessageMenuTargets {
     required this.forward,
     required this.selectText,
     required this.viewContext,
+    required this.delete,
   });
 
   /// [threadPanel]: the row is in a thread panel (its parent or a reply).
@@ -79,6 +83,12 @@ class MessageMenuTargets {
           message.string('messageType') != 'system' &&
           message.content.trim().isNotEmpty,
       viewContext: viewContext,
+      delete: messageDeleteOffer(
+        w,
+        message,
+        active: active,
+        now: sourceTimeNow(),
+      ),
     );
   }
 
@@ -162,6 +172,9 @@ class MessageMenuTargets {
   /// Non-null when this agent message is eligible for Agent Context View.
   final OpenAgentContextView? viewContext;
 
+  /// Delete's widest scope, judged as the menu opens; null: no Delete.
+  final MessageDeleteScope? delete;
+
   /// Runs [choice] when it is one of these entries. Mark as Unread is one
   /// `POST /channels/{id}/unread` and a count reload, as Web's; a failure
   /// leaves the reloaded counts and no message, as Web's.
@@ -194,6 +207,12 @@ class MessageMenuTargets {
     if (choice == 'forward' && isGuest(w)) return;
     await switch (choice) {
       'forward' => forwardMessages(context, w, [message]),
+      'delete' when delete != null => showMessageDeleteDialog(
+        context,
+        w,
+        message,
+        forEveryone: delete == MessageDeleteScope.everyone,
+      ),
       'select-text' => showMessageSelectTextSheet(
         context,
         senderName: messageSenderName(context, message),

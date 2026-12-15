@@ -438,5 +438,69 @@
     "ko": "나에게서 메시지를 삭제하지 못했어요. 다시 시도해 주세요.",
     "ja": "自分に対してメッセージを削除できませんでした。もう一度お試しください。",
     "zh-tw": "無法從你這邊刪除這則訊息，請再試一次。"
+  },
+  "Delete this message?": {
+    "es": "¿Eliminar este mensaje?",
+    "pt-br": "Excluir esta mensagem?",
+    "ru": "Удалить это сообщение?",
+    "ko": "이 메시지를 삭제할까요?",
+    "ja": "このメッセージを削除しますか？",
+    "zh-tw": "刪除這則訊息？"
+  },
+  "Delete for everyone": {
+    "es": "Eliminar para todos",
+    "pt-br": "Excluir para todos",
+    "ru": "Удалить для всех",
+    "ko": "모두에게서 삭제",
+    "ja": "全員に対して削除",
+    "zh-tw": "對所有人刪除"
+  },
+  "Delete for me": {
+    "es": "Eliminar para mí",
+    "pt-br": "Excluir para mim",
+    "ru": "Удалить для меня",
+    "ko": "나에게서 삭제",
+    "ja": "自分に対して削除",
+    "zh-tw": "只對我刪除"
+  },
+  "Past {minutes, plural, one {# minute} other {# minutes}}": {
+    "es": "Fuera del plazo de {minutes, plural, one {# minuto} other {# minutos}}",
+    "pt-br": "Prazo de {minutes, plural, one {# minuto} other {# minutos}} esgotado",
+    "ru": "Прошло больше {minutes, plural, one {# минуты} few {# минут} many {# минут} other {# минуты}}",
+    "ko": "{minutes, plural, other {#분}} 지남",
+    "ja": "{minutes, plural, other {# 分を過ぎています}}",
+    "zh-tw": "已超過 {minutes} 分鐘"
+  },
+  "It's removed only on your side. Others still see it, and agents aren't affected.": {
+    "es": "Solo se quita de tu vista. Los demás lo siguen viendo y no afecta a los agentes.",
+    "pt-br": "Ela é removida só para você. As outras pessoas continuam vendo a mensagem, e os agentes não são afetados.",
+    "ru": "Сообщение пропадёт только у вас. Остальные по-прежнему его видят, а на агентов это не влияет.",
+    "ko": "나에게서만 삭제돼요. 다른 사람에게는 그대로 보이고, 에이전트에는 영향이 없어요.",
+    "ja": "削除されるのはあなたの画面からだけです。ほかの人には引き続き表示され、エージェントにも影響しません。",
+    "zh-tw": "只從你這邊拿掉，其他人照常看得到，Agent 不受影響。"
+  },
+  "Delete this message for you only?": {
+    "es": "¿Eliminar este mensaje solo para ti?",
+    "pt-br": "Excluir esta mensagem só para você?",
+    "ru": "Удалить это сообщение только для вас?",
+    "ko": "이 메시지를 나에게서만 삭제할까요?",
+    "ja": "このメッセージを自分に対してのみ削除しますか？",
+    "zh-tw": "只從你這邊刪除這則訊息？"
+  },
+  "Others still see it, and agents aren't affected.": {
+    "es": "Los demás lo siguen viendo y no afecta a los agentes.",
+    "pt-br": "As outras pessoas continuam vendo a mensagem, e os agentes não são afetados.",
+    "ru": "Остальные по-прежнему его видят, а на агентов это не влияет.",
+    "ko": "다른 사람에게는 그대로 보이고, 에이전트에는 영향이 없어요.",
+    "ja": "ほかの人には引き続き表示され、エージェントにも影響しません。",
+    "zh-tw": "其他人照常看得到，Agent 不受影響。"
+  },
+  "Everyone will see “{name} deleted a message” in its place. Copies already forwarded, notifications already sent, and what agents that read it remember can't be deleted.": {
+    "es": "Todos verán «{name} eliminó un mensaje» en su lugar. Las copias ya reenviadas, las notificaciones ya enviadas y lo que recuerdan los agentes que lo leyeron no se pueden eliminar.",
+    "pt-br": "Todos verão “{name} excluiu uma mensagem” no lugar dela. Cópias já encaminhadas, notificações já enviadas e o que os agentes que a leram lembram não podem ser excluídos.",
+    "ru": "На его месте все увидят «Сообщение удалено автором: {name}». Уже пересланные копии, отправленные уведомления и то, что запомнили прочитавшие его агенты, удалить нельзя.",
+    "ko": "삭제하면 원래 자리에 “{name} 님이 메시지를 삭제했어요”가 표시돼요. 이미 전달된 사본, 이미 보낸 알림, 읽은 에이전트가 기억하는 내용은 삭제할 수 없어요.",
+    "ja": "削除すると、元の場所には「{name} がメッセージを削除しました」と表示されます。転送済みのコピー、送信済みの通知、読んだエージェントが覚えている内容は削除できません。",
+    "zh-tw": "刪除後，大家會在原來的位置看到「{name} 刪除了一則訊息」。已經轉傳出去的副本、已經發出的通知，以及讀過它的 Agent 記住的內容，都刪不掉。"
   }
 }

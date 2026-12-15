@@ -18,6 +18,8 @@ import 'package:raft_flutter/features/channel_side_store.dart';
 import 'package:raft_flutter/features/guest_shell.dart';
 import 'package:raft_flutter/features/message_context_menu_sections.dart';
 import 'package:raft_flutter/features/message_menu_targets.dart';
+import 'package:raft_flutter/features/message_mutation.dart'
+    show MessageEditDeleteFlag;
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -184,6 +186,8 @@ Future<(WorkspaceController, MessageAdapter)> _setupWorkspace(
   );
   await t.runAsync(() async {
     ChannelSideFlags.of(w);
+    // The message menu reads the edit/delete flag as it opens.
+    MessageEditDeleteFlag.of(w);
     await Future<void>.delayed(const Duration(milliseconds: 20));
   });
   return (w, transport);

@@ -50543,6 +50543,50 @@
         "owner": "message edit/delete v1.63",
         "reason": "A refused or failed message delete says why through the shared toast."
       },
+      "apps/raft_flutter/lib/features/message_delete_dialog.dart#function:showMessageDeleteDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "message edit/delete v1.63",
+        "reason": "Web DeleteMessageDialog.tsx on RaftConfirmDialog.show: the danger confirm with focus on Cancel; the choice content when Delete for everyone is offered, the plain for-me message otherwise."
+      },
+      "apps/raft_flutter/lib/features/message_delete_dialog.dart#class:_ScopeChoice": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "radio_group",
+          "dialog"
+        ],
+        "owner": "message edit/delete v1.63",
+        "reason": "The dialog's Delete for everyone / Delete for me RaftRadioGroup and its helper text (RaftDialogDescription), as Web's RadioGroup rows and DialogDescription."
+      },
+      "apps/raft_flutter/lib/features/message_delete_dialog.dart#class:_ScopeChoiceState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "radio_group",
+          "dialog"
+        ],
+        "owner": "message edit/delete v1.63",
+        "reason": "Holds the picked choice and the window timer that turns Delete for everyone off when the message's window closes."
+      },
+      "apps/raft_flutter/lib/features/message_delete_dialog.dart#method:_ScopeChoice.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "radio_group",
+          "dialog"
+        ],
+        "owner": "message edit/delete v1.63",
+        "reason": "Creates the state of the dialog's delete choice."
+      },
+      "apps/raft_flutter/lib/features/message_delete_dialog.dart#method:_ScopeChoiceState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "radio_group",
+          "dialog"
+        ],
+        "owner": "message edit/delete v1.63",
+        "reason": "Draws the two RaftRadioGroupItem rows (Past N minutes beside a closed Delete for everyone) and the helper text, a polite live region."
+      },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.activityList": {
         "role": "unresolved",
         "familyRefs": [],
@@ -64412,6 +64456,15 @@
         ],
         "mountStatus": "unresolved",
         "reason": "A refused or failed message delete says why through the shared toast. Its entry (the delete dialog) lands with PR4; no real-entry capture yet."
+      },
+      "surface:showMessageDeleteDialog": {
+        "owner": "message edit/delete v1.63",
+        "kind": "dialog",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/message_delete_dialog.dart#function:showMessageDeleteDialog"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Opened by the message menu's Delete (MessageMenuTargets.run); test/message_delete_dialog_test.dart opens it from RaftChatView by right-click at 1200x900 and long press at 390x844, no native capture."
       },
       "surface:_ResourceViewState.persistActivityRead": {
         "owner": "design-system alignment",

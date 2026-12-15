@@ -160,3 +160,24 @@ bool sendsDeleteAtOnce(
   return until.difference(now) <=
       messageDeleteUndoWait + messageDeleteSendMargin;
 }
+
+/// Web MessageItem `showDeleteAction` and `deleteForEveryoneOffered`: the
+/// widest delete the message menu offers on [message], judged once, at [now],
+/// when the menu opens. Null: no Delete item (the feature off, offline, the
+/// conversation not the one presented, or nothing this reader may delete).
+/// [MessageDeleteScope.everyone]: the dialog offers the choice;
+/// [MessageDeleteScope.me]: only Delete for me.
+MessageDeleteScope? messageDeleteOffer(
+  WorkspaceController w,
+  RaftMessage message, {
+  required bool active,
+  required DateTime now,
+}) {
+  if (!active || w.client.restoredOffline || !messageMutationsOn(w)) {
+    return null;
+  }
+  if (canDeleteForEveryone(message, w.client.user?.id, now)) {
+    return MessageDeleteScope.everyone;
+  }
+  return canHideForMe(message) ? MessageDeleteScope.me : null;
+}
