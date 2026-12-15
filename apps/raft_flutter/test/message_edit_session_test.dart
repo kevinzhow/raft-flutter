@@ -775,6 +775,7 @@ void main() {
     api.routes['GET /messages/m1/edit'] = (_) => opening.future;
     final edit = begin('m1')..updateText('Edited');
     unawaited(client.logout());
+    expect(session.open, isNull, reason: 'the sign-out ends it at once');
     opening.complete(refused(409, 'message_mutation_window_expired'));
     await settle(t);
     expect(edit.base, isNull);

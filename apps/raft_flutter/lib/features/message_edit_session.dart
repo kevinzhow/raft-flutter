@@ -207,6 +207,7 @@ class MessageEditSession extends ChangeNotifier {
   final WorkspaceController _w;
   final _ended = StreamController<MessageEditEnded>.broadcast(sync: true);
   StreamSubscription<RaftEvent>? _events;
+  void Function()? _stopSessionEnds;
   MessageEdit? _open;
   bool _disposed = false;
 
@@ -244,6 +245,9 @@ class MessageEditSession extends ChangeNotifier {
     _open = edit;
     _w.addListener(_workspaceChanged);
     _events = _w.client.events.listen(_event);
+    // A sign-out or the client going ends it at once (client.dart
+    // `whenSessionEnds`); a server switch at the workspace's next notify.
+    _stopSessionEnds = _w.client.whenSessionEnds(() => _close(edit));
     _changed();
     unawaited(_begin(edit));
     return edit;
@@ -280,6 +284,8 @@ class MessageEditSession extends ChangeNotifier {
     _w.removeListener(_workspaceChanged);
     unawaited(_events?.cancel());
     _events = null;
+    _stopSessionEnds?.call();
+    _stopSessionEnds = null;
     _changed();
   }
 
