@@ -26,9 +26,6 @@ class LiveUnread {
 /// `POST /feature-flags/evaluate` key of Web step 3a (server-scoped, default off).
 const inboxReadInplaceFlagKey = 'inbox_read_inplace_v1';
 
-/// Web step 2, server-scoped and off before evaluation.
-const inboxRowPositionFlagKey = 'inbox_row_position_v1';
-
 /// Whether ordinary rows move by the whole people rule, as task rows do.
 const peopleActivityRowsFlagKey = 'people_activity_rows_v0';
 
