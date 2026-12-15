@@ -109,6 +109,140 @@ class CaptureStatusTest(unittest.TestCase):
                 popen.return_value.wait.return_value = 1
                 self.assertEqual(parity.flutter_capture([{'id': 'sample'}], 'sample', 1), 1)
 
+    def test_parallel_shards_serialize_build_startup_then_run_concurrently(self):
+        import threading
+        import time
+
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp)
+            events = []
+            release_all = threading.Event()
+
+            class FakeProc:
+                def __init__(self, idx, stdout):
+                    self.idx = idx
+                    self._done = threading.Event()
+                    events.append(('spawn', idx))
+
+                    def run():
+                        # Emit ready marker only after a short build-prep window.
+                        time.sleep(0.03)
+                        events.append(('ready', idx))
+                        stdout.write('00:00 +0: loading parity_capture_test.dart\n00:00 +0: (setUpAll)\n')
+                        stdout.flush()
+                        release_all.wait(timeout=5.0)
+                        self._done.set()
+
+                    self._thread = threading.Thread(target=run, daemon=True)
+                    self._thread.start()
+
+                def poll(self):
+                    return 0 if self._done.is_set() else None
+
+                def wait(self):
+                    release_all.set()
+                    self._thread.join(timeout=5.0)
+                    return 0
+
+            idx = {'n': 0}
+
+            def fake_popen(_cmd, *, cwd, env, stdout, stderr):
+                cur = idx['n']
+                idx['n'] += 1
+                return FakeProc(cur, stdout)
+
+            with mock.patch.object(parity, 'OUT', out), \
+                 mock.patch.object(parity, 'RESULTS', out / 'results'), \
+                 mock.patch.object(parity, 'git', return_value='fixture'), \
+                 mock.patch.object(parity.parity_case_map, 'write'), \
+                 mock.patch.object(parity.subprocess, 'Popen', side_effect=fake_popen):
+                failed = parity.flutter_capture([{'id': 'sample'}], 'sample', 3)
+
+            self.assertEqual(failed, 0)
+            # Shard 1 must not spawn until shard 0 reached (setUpAll); shard 2 waits for shard 1.
+            self.assertLess(events.index(('ready', 0)), events.index(('spawn', 1)))
+            self.assertLess(events.index(('ready', 1)), events.index(('spawn', 2)))
+
+    def test_shard_startup_wait_returns_immediately_on_early_exit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            log_path = Path(temp) / 'shard0.log'
+            log_path.write_text('compile error\n')
+            proc = mock.Mock()
+            proc.poll.return_value = 1
+            self.assertTrue(parity._wait_for_flutter_shard_ready(proc, log_path, timeout=5.0, poll=0.05))
+
+
+class PlaywrightRetriesConfigTest(unittest.TestCase):
+    def test_prepare_react_provider_enables_configurable_playwright_retries(self):
+        import os
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as temp:
+            tmp = Path(temp)
+            source = tmp / 'raft-source'
+            vt = source / 'packages/visual-testing'
+            web = source / 'packages/web'
+            (vt / 'tests').mkdir(parents=True)
+            web.mkdir(parents=True)
+            (vt / 'package.json').write_text(json.dumps({'type': 'module'}))
+            (vt / 'tests/react-provider.spec.ts').write_text(
+                'function visualFontFile(pathname: string) { return pathname; }\n'
+                'const require = createRequire(import.meta.url);\n'
+                'const packageRoot = resolve(testDir, "..");\n'
+                'async function assertVisualFontsReady(page: Page, visualFonts: VisualFontRouteState) {\n'
+                '  expect(visualFonts.unexpectedExternalUrls).toEqual([]);\n'
+                '    if (pathname.endsWith("/auth/me")) { return; }\n'
+                '    await expect(target).toBeVisible();\n'
+                '      writeFileSync(\n'
+                '        resolve(outputDir, `${visualCase.id}.metadata.json`),\n'
+                '            capturedAt: new Date().toISOString(),\n'
+                '      );\n'
+                'a.screenshot({ path: imagePath });\n'
+                'b.screenshot({ path: imagePath });\n'
+                'c.screenshot({ path: imagePath });\n'
+                'd.screenshot({ path: imagePath });\n'
+            )
+            (web / 'playwright.visual-testing.config.ts').write_text(
+                'const require = createRequire(import.meta.url);\n'
+                'const fixtureLocale = require("../visual-testing/shared/fixtureData.json").locale;\n'
+                'export default defineConfig({\n'
+                '  testDir: "../visual-testing/tests",\n'
+                '  timeout: 30_000,\n'
+                '  workers: 1,\n'
+                '  retries: 0,\n'
+                '  use: {\n'
+                '    launchOptions: { args: ["--font-render-hinting=none", "--force-device-scale-factor=3"] },\n'
+                '  },\n'
+                '  webServer: {\n'
+                '    command: `pnpm exec vite --host 127.0.0.1 --port ${port}`,\n'
+                '    url: `http://127.0.0.1:${port}`,\n'
+                '  },\n'
+                '});\n'
+            )
+            out = tmp / 'out'
+            with mock.patch.object(parity, 'RAFT_SOURCE', source), \
+                 mock.patch.object(parity, 'VT', vt), \
+                 mock.patch.object(parity, 'SHARED', vt / 'shared'), \
+                 mock.patch.object(parity, 'OUT', out), \
+                 mock.patch.object(parity, 'REACT_GEN', out / 'react-provider'), \
+                 mock.patch.object(parity, 'prepare_cases'), \
+                 mock.patch.object(parity, 'git', return_value='abc123'):
+                config_path = parity.prepare_react_provider()
+
+            config_text = config_path.read_text()
+            self.assertIn('PARITY_PLAYWRIGHT_RETRIES', config_text)
+            self.assertNotIn('retries: 0,', config_text)
+            # Extract the retries expression and evaluate it with node for default, "0", "", and "3".
+            line = next(ln for ln in config_text.splitlines() if 'retries:' in ln)
+            expr = line.split('retries:', 1)[1].strip().rstrip(',')
+            for env_val, expected in [(None, '2'), ('', '2'), ('0', '0'), ('3', '3')]:
+                env = {k: v for k, v in os.environ.items() if k != 'PARITY_PLAYWRIGHT_RETRIES'}
+                if env_val is not None:
+                    env['PARITY_PLAYWRIGHT_RETRIES'] = env_val
+                out_val = subprocess.check_output(
+                    ['node', '-e', f'console.log({expr})'], env=env, text=True).strip()
+                self.assertEqual(out_val, expected)
+
 
 if __name__ == '__main__':
     unittest.main()

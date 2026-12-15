@@ -22,6 +22,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.request
 import parity_case_map
 import raft_source
@@ -476,6 +477,10 @@ def prepare_react_provider():
          f'    cwd: {json.dumps(str(web))},\n    url: `http://127.0.0.1:${{port}}`,'),
         ('    command: `pnpm exec vite --host 127.0.0.1 --port ${port}`,',
          '    command: ' + json.dumps('node ' + str(root / 'tool/parity-baseline-web.mjs')) + ','),
+        ('  retries: 0,',
+         '  // Retry transient host network churn (e.g. Docker veth teardown causing Chromium\n'
+         '  // net::ERR_NETWORK_CHANGED on loopback Vite module/font loads) in a fresh context.\n'
+         '  retries: process.env.PARITY_PLAYWRIGHT_RETRIES ? Number(process.env.PARITY_PLAYWRIGHT_RETRIES) : 2,'),
     ]:
         config = patch_exactly_once(config, old, new, 'playwright.visual-testing.config.ts')
     (REACT_GEN / 'playwright.visual-testing.config.ts').write_text(config)
@@ -559,6 +564,29 @@ def react_capture(cases, refresh, fonts='production', text_render='android'):
     }, indent=2))
 
 
+# Expanded-reporter markers emitted only after Flutter's TestCommand finishes
+# nativeAssetsBuilder.build(), _buildTestAsset(), and NativeAssetsManifest.json
+# copy, and the test isolate has started (or exited with no matching tests).
+FLUTTER_SHARD_READY_MARKERS = ('(setUpAll)', 'No tests ran.', 'All tests passed!', 'Some tests failed.')
+FLUTTER_SHARD_READY_TIMEOUT_SECONDS = 180.0
+
+
+def _wait_for_flutter_shard_ready(proc, log_path, timeout=FLUTTER_SHARD_READY_TIMEOUT_SECONDS, poll=0.1):
+    """Wait until a flutter test shard finishes shared build/native_assets prep."""
+    deadline = time.monotonic() + timeout
+    while proc.poll() is None:
+        try:
+            text = log_path.read_text(errors='replace')
+        except OSError:
+            text = ''
+        if any(marker in text for marker in FLUTTER_SHARD_READY_MARKERS):
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(poll)
+    return True
+
+
 def flutter_capture(cases, patterns, shards):
     parity_case_map.write()  # test/parity/case_map.g.dart: every cases/**/*.dart case map
     android = RESULTS / 'android'
@@ -581,11 +609,20 @@ def flutter_capture(cases, patterns, shards):
                'PARITY_RESULT_ROOT': str(RESULTS), 'PARITY_CASES': patterns or '',
                'PARITY_RUN_INFO': run_info, 'PARITY_SHARD_INDEX': str(i),
                'PARITY_SHARD_TOTAL': str(shards)}
-        log = open(log_dir / f'shard{i}.log', 'w')
-        procs.append((subprocess.Popen(
+        log_path = log_dir / f'shard{i}.log'
+        log = open(log_path, 'w')
+        proc = subprocess.Popen(
             [str(root / 'tool/flutter'), 'test', 'test/parity/parity_capture_test.dart',
              '--no-pub', '--reporter', 'expanded'],
-            cwd=root / 'apps/raft_flutter', env=env, stdout=log, stderr=subprocess.STDOUT), log))
+            cwd=root / 'apps/raft_flutter', env=env, stdout=log, stderr=subprocess.STDOUT)
+        procs.append((proc, log))
+        if i + 1 < shards:
+            # Every `flutter test` invocation unconditionally wipes and rewrites
+            # build/native_assets/linux/ before copying native_assets.json to
+            # build/unit_test_assets/NativeAssetsManifest.json. Serialize each
+            # shard's startup prep so concurrent shards never race on that dir,
+            # while their test cases still execute in parallel.
+            _wait_for_flutter_shard_ready(proc, log_path)
     failed = 0
     for proc, log in procs:
         failed += proc.wait() != 0
