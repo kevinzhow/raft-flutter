@@ -2364,6 +2364,13 @@ class RaftComposerHandle {
   /// takes it.
   bool focus() => _focus?.call() ?? false;
 
+  /// Submits the draft as the send button does (Web `requestSubmit`): an
+  /// empty, IME-composing, busy or blocked draft sends nothing.
+  void submit() {
+    final owner = _owner;
+    if (owner != null && owner.mounted) unawaited(owner.send());
+  }
+
   /// Captures a selection in the current mounted editor for a dictation run.
   RaftComposerDictationEdit? beginDictation() => _dictation?.call();
 

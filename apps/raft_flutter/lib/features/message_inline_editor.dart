@@ -176,6 +176,9 @@ class _MessageInlineEditorState extends State<MessageInlineEditor> {
       if (edit.seed == seed) return;
       seed = edit.seed;
       seeded = edit.text;
+      // Web remounts the box on a new seed (inputKey), which drops its
+      // banner: the reason was about text that is no longer in the box.
+      refusal = null;
     });
   }
 
@@ -184,7 +187,12 @@ class _MessageInlineEditorState extends State<MessageInlineEditor> {
     if (refusal != null) setState(() => refusal = null);
     final kept = await edit.save(content);
     if (kept == null) return true;
-    if (mounted) setState(() => refusal = sentence(kept));
+    if (mounted) {
+      setState(() => refusal = sentence(kept));
+      // A mouse save took the focus; give it back so Esc still cancels
+      // (MessageInput.tsx:1830).
+      handle.focus();
+    }
     return false;
   }
 
@@ -201,8 +209,11 @@ class _MessageInlineEditorState extends State<MessageInlineEditor> {
   };
 
   Future<void> overwrite() async {
+    if (refusal != null) setState(() => refusal = null);
     final kept = await edit.overwrite();
     if (kept == null || !mounted) return;
+    // The button that took the focus went with the conflict.
+    handle.focus();
     if (sentence(kept) case final words?) {
       RaftToastHost.maybeOf(context)
           ?.show(words, tone: RaftToastRecipeTone.warning);
@@ -222,7 +233,8 @@ class _MessageInlineEditorState extends State<MessageInlineEditor> {
   Widget build(BuildContext context) {
     final id = edit.messageId, conflict = edit.conflict;
     final t = RaftTokens.of(context);
-    final style = t.scale(t.typeSlot('caption'), color: t.ui.foregroundMuted);
+    final linkStyle = t.scale(t.typeSlot('caption'));
+    final style = linkStyle.copyWith(color: t.ui.foregroundMuted);
     final sendKey = RaftComposerSendKeyScope.of(context);
     InlineSpan link(String name, String label, VoidCallback? onPressed) =>
         WidgetSpan(
@@ -233,7 +245,9 @@ class _MessageInlineEditorState extends State<MessageInlineEditor> {
             label: label,
             variant: RaftTextLinkVariant.muted,
             scale: null,
-            textStyle: style,
+            // The caption size only (typeStyle, not textStyle): the link's
+            // rest, hover and disabled colours stay its own.
+            typeStyle: linkStyle,
             onPressed: onPressed,
           ),
         );
@@ -295,7 +309,9 @@ class _MessageInlineEditorState extends State<MessageInlineEditor> {
                         'save': (words) => link(
                           'save',
                           words,
-                          edit.canSave ? () => save(edit.text.trim()) : null,
+                          // As the save button: an empty or composing
+                          // draft sends nothing (Web requestSubmit).
+                          edit.canSave ? handle.submit : null,
                         ),
                       },
                       values: {

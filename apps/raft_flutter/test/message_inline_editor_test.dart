@@ -1102,6 +1102,118 @@ void main() {
     });
   });
 
+  group('Martin R1 on #970', () {
+    testWidgets('the line\'s save, like the save button, sends nothing for '
+        'an empty box (Web requestSubmit)', (t) async {
+      await open(t);
+      await pickEdit(t, 'm1');
+      await type(t, 'm1', '   ');
+      expect(saveButton(t, 'm1').onPressed, isNull);
+      await t.tap(saveLink('m1'), kind: PointerDeviceKind.mouse);
+      await answer(t);
+      expect(patches(), isEmpty);
+      expect(editor('m1'), findsOneWidget);
+      expect(find.text("Couldn't save your edit. Try again."), findsNothing);
+    });
+
+    testWidgets('a row being edited shows no Reply in thread button and '
+        'offers no row actions to assistive tech', (t) async {
+      await open(t);
+      await pickEdit(t, 'm1');
+      expect(editor('m1'), findsOneWidget);
+      expect(find.text('Reply in thread'), findsNothing);
+      final tileWidget = t.widget<RaftMessageTile>(tile('m1'));
+      expect(tileWidget.onThread, isNull);
+      expect(tileWidget.semanticsActions, isEmpty);
+    });
+
+    testWidgets('a refused mouse save, and an Overwrite refused as too fast, '
+        'give the focus back to the box so Esc still cancels', (t) async {
+      await open(t);
+      await pickEdit(t, 'm1');
+      api.routes['PATCH /messages/m1'] = (_) => (500, {'code': 'internal'});
+      await type(t, 'm1', 'Body m1 fixed');
+      await t.tap(
+        find.descendant(
+          of: editor('m1'),
+          matching: find.byKey(const ValueKey('composer-submit')),
+        ),
+        kind: PointerDeviceKind.mouse,
+      );
+      await answer(t);
+      expect(find.text("Couldn't save your edit. Try again."), findsOneWidget);
+      expect(boxFocused(t, 'm1'), isTrue);
+
+      editedElsewhere('Theirs', 2);
+      await t.pumpAndSettle();
+      api.routes['PATCH /messages/m1'] = (_) => (429, {'code': 'rate_limited'});
+      await t.tap(overwrite(), kind: PointerDeviceKind.mouse);
+      await answer(t);
+      expect(
+        toasts.title,
+        "You're editing too fast. Save again in 60 seconds.",
+      );
+      expect(boxFocused(t, 'm1'), isTrue);
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+      expect(editor('m1'), findsNothing);
+      await wait(t, const Duration(seconds: 12));
+    });
+
+    testWidgets('a save\'s refusal goes when See current version gives the '
+        'box new text, and when Overwrite starts', (t) async {
+      await open(t);
+      await pickEdit(t, 'm1');
+      api.routes['PATCH /messages/m1'] = (_) => (500, {'code': 'internal'});
+      await type(t, 'm1', 'Mine');
+      await enter(t);
+      expect(find.text("Couldn't save your edit. Try again."), findsOneWidget);
+      editedElsewhere('Theirs', 2);
+      await t.pumpAndSettle();
+      await t.tap(showCurrent());
+      await t.pumpAndSettle();
+      expect(boxText(t, 'm1'), 'Theirs');
+      expect(find.text("Couldn't save your edit. Try again."), findsNothing);
+
+      await type(t, 'm1', 'Mine 2');
+      await enter(t);
+      expect(find.text("Couldn't save your edit. Try again."), findsOneWidget);
+      editedElsewhere('Theirs 2', 3);
+      await t.pumpAndSettle();
+      api.routes['PATCH /messages/m1'] = (_) => (429, {'code': 'rate_limited'});
+      await t.tap(overwrite());
+      await answer(t);
+      expect(
+        toasts.title,
+        "You're editing too fast. Save again in 60 seconds.",
+      );
+      expect(find.text("Couldn't save your edit. Try again."), findsNothing);
+      await wait(t, const Duration(seconds: 12));
+    });
+
+    testWidgets('the line\'s links take their variant\'s disabled and hover '
+        'colours', (t) async {
+      await open(t);
+      final gate = Completer<Object?>();
+      api.routes['GET /messages/m1/edit'] = (_) => gate.future;
+      await pickEdit(t, 'm1', answered: false);
+      final tokens = RaftTokens.of(t.element(saveLink('m1')));
+      Color? colorOf(Finder link) => t
+          .widget<Text>(find.descendant(of: link, matching: find.byType(Text)))
+          .style
+          ?.color;
+      expect(t.widget<RaftTextLink>(saveLink('m1')).onPressed, isNull);
+      expect(colorOf(saveLink('m1')), tokens.ui.foregroundDisabled);
+      final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(t.getCenter(cancelLink('m1')));
+      await t.pumpAndSettle();
+      expect(colorOf(cancelLink('m1')), tokens.ui.foreground);
+      gate.complete(copy('Body m1', 1));
+      await answer(t);
+    });
+  });
+
   testWidgets('in Chinese the box, its line and the conflict read as Web '
       'zh-cn', (t) async {
     await open(t, locale: const Locale('zh', 'CN'));

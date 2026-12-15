@@ -2548,11 +2548,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             ),
       compactSemantics: true,
       semanticsContent: messageSemanticsContent(m),
-      semanticsActions: messageSemanticsActions(
-        m,
-        parent: parent,
-        pending: pending,
-      ),
+      semanticsActions: editing
+          ? const []
+          : messageSemanticsActions(m, parent: parent, pending: pending),
       coarsePointer: RaftDensityScope.of(context) == RaftDensity.touch,
       popupOpen: pickerMessageId == m.id || menuMessageId == m.id,
       highlighted:
@@ -2583,7 +2581,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           : (anchor) {
               if (!pending) actions(m, anchor: anchor, parentTile: parent);
             },
-      onThread: parent || widget.thread || pending
+      onThread: parent || widget.thread || pending || editing
           ? null
           : () => _messages.threads.openThread(m),
       // Web 1.24 touch taps: a tap opens the thread, a double tap the
