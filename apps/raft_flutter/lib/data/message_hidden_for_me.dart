@@ -32,6 +32,16 @@ HiddenForMe? readHiddenForMe(Object? payload) {
   );
 }
 
+/// The server's placeholder for a row this person hid: the ids, `hiddenForMe`
+/// and no words. [mergeMessageProjection] adds the place and time of the copy
+/// it replaces, as `personalTimelineWireRows` does.
+Map<String, dynamic> hiddenPlaceholder(String messageId, String channelId) => {
+  'id': messageId,
+  'channelId': channelId,
+  'hiddenForMe': true,
+  'content': '',
+};
+
 /// Web `applyMessageHiddenForMe`: this person hid a message, here or on
 /// another device. It leaves the lists on this device, as the server's reads
 /// now do, and the replies quoting it ask again (their quote reads hidden,
@@ -48,30 +58,26 @@ bool applyMessageHiddenForMe(
   bool hiddenForMe = false,
 }) {
   final ledger = messages.ledger;
+  // The open thread's copy answers to the id alone, so it is hidden even when
+  // no loaded conversation holds the row any more.
+  var changed = _hideThreadParent(messages, messageId);
   final conversation = channelId != null && channelId.isNotEmpty
       ? channelId
       : _channelHolding(messages, messageId);
-  if (conversation == null) return false;
+  if (conversation == null) return changed;
   if (messages.session.revocations.revokedChannels.contains(conversation)) {
-    return false;
+    return changed;
   }
   // Read before the row goes: a root carries the thread whose replies may
   // quote it.
   final thread = _threadChannelOf(messages, conversation, messageId);
-  final placeholder = {
-    'id': messageId,
-    'channelId': conversation,
-    'hiddenForMe': true,
-    'content': '',
-  };
-  var changed = _hideThreadParent(messages, messageId, placeholder);
   if (hiddenForMe) {
     // The placeholder replaces the row outright (mergeMessageProjection keeps
     // nothing of a copy that has words, a sender or a quote of its own, and
     // the place and time of the one it replaces).
     changed =
         ledger.ingestUpdate(
-          placeholder,
+          hiddenPlaceholder(messageId, conversation),
           expectedGeneration: ledger.generation,
         ) ||
         changed;
@@ -94,17 +100,16 @@ bool applyMessageHiddenForMe(
 /// soon as the hide lands (`useShownHiddenForMe`); here the copy becomes the
 /// same placeholder. A panel is a direct reader, not a list that can leave the
 /// row out, so this holds for a plain hide too.
-bool _hideThreadParent(
-  WorkspaceMessages messages,
-  String messageId,
-  Map<String, dynamic> placeholder,
-) {
+bool _hideThreadParent(WorkspaceMessages messages, String messageId) {
   final parent = messages.state.threadParent;
   if (parent == null || parent.id != messageId || parent.hiddenForMe) {
     return false;
   }
   messages.state.threadParent = RaftMessage(
-    mergeMessageProjection(parent.json, placeholder),
+    mergeMessageProjection(
+      parent.json,
+      hiddenPlaceholder(messageId, parent.channelId),
+    ),
   );
   return true;
 }

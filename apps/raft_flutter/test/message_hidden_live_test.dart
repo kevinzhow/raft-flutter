@@ -171,6 +171,27 @@ void main() {
     expect(parent?.json['threadId'], 'th1');
   });
 
+  testWidgets('the open thread parent is hidden with no row left to find', (
+    t,
+  ) async {
+    final w = await loaded(t);
+    // A sync change carries the id alone, and the channel the panel is showing
+    // need not be loaded here any more. The panel's copy answers to the id, so
+    // it does not wait on a conversation that holds the row.
+    w.messageDomain.state.threadParent = RaftMessage({
+      ...row('m9', 5),
+      'channelId': 'c9',
+      'threadId': 'th9',
+    });
+    expect(w.messageDomain.session.messages.hideMessageForMe('m9'), isTrue);
+    final parent = w.messageDomain.presentedThreadParent;
+    expect(parent?.hiddenForMe, isTrue);
+    expect(parent?.content, '');
+    expect(parent?.json['channelId'], 'c9');
+    // Once the panel's copy is the placeholder there is nothing left to hide.
+    expect(w.messageDomain.session.messages.hideMessageForMe('m9'), isFalse);
+  });
+
   testWidgets('a hide of a message this device never held changes nothing', (
     t,
   ) async {
