@@ -207,12 +207,14 @@ extension MessageMutations on RaftClient {
 
   /// DELETE `/messages/:id`: delete your own message for everyone. With
   /// [serverId] the request names the server the delete was made on, whatever
-  /// server is current by the time it is sent.
+  /// server is current by the time it is sent. [leaving]: it goes as the
+  /// session ends ([RaftClient.requestLeaving]).
   Future<({DateTime deletedAt})> deleteForEveryone(
     String messageId, {
     String? serverId,
+    bool leaving = false,
   }) => _mutate(
-    () => _write('DELETE', _messagePath(messageId), serverId),
+    () => _write('DELETE', _messagePath(messageId), serverId, leaving),
     (body) => switch (_time(body['deletedAt'])) {
       final DateTime deletedAt => (deletedAt: deletedAt),
       null => null,
@@ -220,14 +222,23 @@ extension MessageMutations on RaftClient {
   );
 
   /// PUT `/messages/:id/hidden`: Delete for me. There is no unhide.
-  Future<HiddenForMe> hideForMe(String messageId, {String? serverId}) =>
-      _mutate(
-        () => _write('PUT', '${_messagePath(messageId)}/hidden', serverId),
-        readHiddenForMe,
-      );
+  Future<HiddenForMe> hideForMe(
+    String messageId, {
+    String? serverId,
+    bool leaving = false,
+  }) => _mutate(
+    () => _write('PUT', '${_messagePath(messageId)}/hidden', serverId, leaving),
+    readHiddenForMe,
+  );
 
-  Future<dynamic> _write(String method, String path, String? serverId) =>
-      serverId == null
+  Future<dynamic> _write(
+    String method,
+    String path,
+    String? serverId,
+    bool leaving,
+  ) => leaving
+      ? requestLeaving(method, path, server: serverId)
+      : serverId == null
       ? request(method, path)
       : requestForServer(method, serverId, path);
 

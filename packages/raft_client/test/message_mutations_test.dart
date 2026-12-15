@@ -211,6 +211,51 @@ void main() {
         );
       },
     );
+
+    test('a delete sent as the session ends still goes, with that '
+        "session's token and its server", () async {
+      final (client, adapter, _) = await _client();
+      adapter.answers['DELETE /messages/m1'] = (
+        200,
+        {'messageId': 'm1', 'deletedAt': _until},
+        const {},
+      );
+      adapter.answers['PUT /messages/m2/hidden'] = (
+        200,
+        {'messageId': 'm2', 'channelId': 'c1', 'hidden': true},
+        const {},
+      );
+      // Web endMessageDeletesForSignOut: what waits is sent as the sign-out
+      // starts, and the sign-out goes on at once and clears the session.
+      late Future<Object?> deleted, hidden;
+      client.whenSessionEnds(() {
+        deleted = client.deleteForEveryone(
+          'm1',
+          serverId: 'srv-a',
+          leaving: true,
+        );
+        hidden = client.hideForMe('m2', leaving: true);
+      });
+      await client.logout();
+      await deleted;
+      await hidden;
+      expect(
+        [
+          for (final call in adapter.calls)
+            if (call.path.startsWith('/messages/'))
+              (
+                call.method,
+                call.path,
+                call.headers['Authorization'],
+                call.headers['X-Server-Id'],
+              ),
+        ],
+        [
+          ('DELETE', '/messages/m1', 'Bearer a', 'srv-a'),
+          ('PUT', '/messages/m2/hidden', 'Bearer a', 'srv-current'),
+        ],
+      );
+    });
   });
 
   group('an answer this client cannot read is a failure', () {

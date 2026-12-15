@@ -1478,10 +1478,29 @@ class RaftClient {
     await _signOut(revoke: false);
   }
 
+  final _sessionEnding = <void Function()>{};
+
+  /// Runs [callback] as this session starts to end, before its credentials
+  /// are cleared, so a write it still owes can go with them
+  /// ([requestLeaving]; Web sends the message deletes waiting for their Undo
+  /// before a sign-out clears the token). Returns the function that stops it.
+  void Function() whenSessionEnds(void Function() callback) {
+    _sessionEnding.add(callback);
+    return () => _sessionEnding.remove(callback);
+  }
+
   Future<void> _signOut({
     Future<Session?>? revocationSession,
     required bool revoke,
   }) async {
+    for (final callback in [..._sessionEnding]) {
+      try {
+        callback();
+      } catch (error, stack) {
+        // Reported, and the sign-out goes on.
+        Zone.current.handleUncaughtError(error, stack);
+      }
+    }
     if (sharedSessionAuthority case final authority?) {
       _retireSharedSession();
       await authority.end(lastEndReason ?? SessionEndReason.userRequested);
@@ -1790,6 +1809,26 @@ class RaftClient {
     headers: {'X-Server-Id': server},
     waitOut429: waitOut429,
   );
+
+  /// A write that goes as the session ends (Web's keepalive request): its
+  /// token and server ([server], else the current one) are read now, so a
+  /// sign-out that follows at once doesn't retire it, and nothing after it
+  /// refreshes or retries it. Without a session it goes unauthorized and the
+  /// server refuses it.
+  Future<dynamic> requestLeaving(String method, String path, {String? server}) {
+    final token = _session?.accessToken, target = server ?? serverId;
+    return _request(
+      method,
+      path,
+      authorized: false,
+      workspaceScoped: false,
+      headers: {
+        if (token != null) 'Authorization': 'Bearer $token',
+        'X-Server-Id': ?target,
+      },
+    );
+  }
+
   Future<dynamic> post(String path, {dynamic data}) =>
       request('POST', path, data: data);
   Future<dynamic> patch(String path, {dynamic data}) =>
