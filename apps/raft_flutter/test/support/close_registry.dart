@@ -12,6 +12,7 @@ import 'close_registry_desktop_browser.dart';
 import 'close_registry_drafts.dart';
 import 'close_registry_external_invites.dart';
 import 'close_registry_human_avatar.dart';
+import 'close_registry_failed_turn.dart';
 import 'close_registry_limit_notice.dart';
 import 'close_registry_links.dart';
 import 'close_registry_managed_mcp.dart';
@@ -49,6 +50,7 @@ List<CloseSurface> get allCloseSurfaces => [
   ...externalInviteCloseSurfaces,
   ...humanAvatarSurfaces,
   ...limitNoticeSurfaces,
+  ...failedTurnSurfaces,
   ...linkSurfaces,
   ...mobileNavServerSurfaces,
   ...orphanedJointSurfaces,

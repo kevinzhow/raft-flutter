@@ -554,7 +554,7 @@ class FamilyRegistryTest(unittest.TestCase):
                                                'workspace-shell', 'sidebar', 'panel-header', 'search',
                                                'pull-to-refresh', 'notification-center',
                                                'message-embed', 'message-action-card', 'lightbox',
-                                         'composer-quote-chip'})
+                                         'composer-quote-chip', 'failed-turn-line'})
         self.assert_registry_ownership(json.loads(ds_audit.FAMILIES.read_text()))
         self.assertEqual(self.families['side-panel-frame']['canonical'], ['RaftSidePanelFrame'])
         self.assertEqual(self.families['comment-card']['canonical'], ['RaftCommentCard'])
