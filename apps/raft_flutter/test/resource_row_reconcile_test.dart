@@ -116,6 +116,12 @@ void main() {
       current: [shown],
       incoming: [
         {...channelRow(2), 'lastMessageAt': '2026-12-10T00:02:00Z'},
+        {
+          'kind': 'object',
+          'objectKind': 'artifact',
+          'objectId': 'art1',
+          'lastActivityAt': '2026-12-10T00:01:30Z',
+        },
         channelRow(3),
         {
           ...channelRow(1, seq: 7),
@@ -128,7 +134,8 @@ void main() {
       preserveTail: false,
       localFrontiers: {},
     );
-    expect(answer.rows[1], same(shown));
+    expect(answer.rows[1]['objectId'], 'art1');
+    expect(answer.rows[2], same(shown));
     expect(answer.unreadDelta, 2);
   });
 
