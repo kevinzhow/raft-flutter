@@ -81,14 +81,14 @@ void main() {
 
   testWidgets('remote Done drops a row only reached by paging', (tester) async {
     final (workspace, store, state) = await mountOwned(tester);
-    workspace.inbox[45] = channelRow(45, unread: 3, seq: 46);
+    workspace.inbox[45] = channelRow(45, unread: 3, seq: 1046);
     await state.load();
     await state.load(append: true);
     await tester.pumpAndSettle();
     expect(state.rows, hasLength(60));
     expect(store.totalUnreadCount, 5);
     final reads = workspace.inboxQueries.length;
-    _remoteDone(workspace, 'ch45', '46');
+    _remoteDone(workspace, 'ch45', '1046');
     await tester.pumpAndSettle();
     expect(
       (state.rows as List).map((r) => r['channelId']),
@@ -103,13 +103,13 @@ void main() {
     final (workspace, store, state) = await mountOwned(tester);
     state.filter = 'mentions';
     workspace.inbox = [
-      channelRow(40, unread: 2, seq: 30),
+      channelRow(40, unread: 2, seq: 1030),
       channelRow(3, unread: 1),
     ];
     await state.load();
     await tester.pumpAndSettle();
     expect(shown('Preview 40'), findsOneWidget);
-    _remoteDone(workspace, 'ch40', '30');
+    _remoteDone(workspace, 'ch40', '1030');
     await tester.pumpAndSettle();
     expect(shown('Preview 40'), findsNothing);
     expect(state.totalCount, 1);
@@ -124,13 +124,13 @@ void main() {
     'remote Done does not move a first-page row into the retained tail',
     (tester) async {
       final (workspace, store, state) = await mountOwned(tester);
-      workspace.inbox[0] = channelRow(0, unread: 1, seq: 10);
+      workspace.inbox[0] = channelRow(0, unread: 1, seq: 1010);
       await state.load();
       await state.load(append: true);
       await tester.pumpAndSettle();
       expect(state.rows, hasLength(60));
       expect(state.rows.first['channelId'], 'ch0');
-      _remoteDone(workspace, 'ch0', '10');
+      _remoteDone(workspace, 'ch0', '1010');
       await tester.pumpAndSettle();
       final rows = (state.rows as List).cast<Map>();
       expect(rows.map((row) => row['channelId']), [
@@ -144,8 +144,8 @@ void main() {
     tester,
   ) async {
     final (workspace, store, state) = await mountOwned(tester);
-    final covered = channelRow(3, unread: 2, seq: 30);
-    final other = channelRow(4, unread: 1, seq: 40);
+    final covered = channelRow(3, unread: 2, seq: 1030);
+    final other = channelRow(4, unread: 1, seq: 1040);
     workspace.inbox = [covered, other];
     await state.load();
     state.filter = 'unread';
@@ -158,7 +158,7 @@ void main() {
     expect(state.activityUnreadSnapshots.current.kept, contains('channel:ch3'));
     expect(shown('Preview 3'), findsOneWidget);
 
-    _remoteDone(workspace, 'ch3', '30');
+    _remoteDone(workspace, 'ch3', '1030');
     await tester.pumpAndSettle();
     expect(store.totalUnreadCount, 1);
     expect(shown('Preview 3'), findsNothing);
@@ -177,11 +177,11 @@ void main() {
       onUnreadAccepted: totals.add,
     );
     workspace.inbox = [
-      channelRow(3, unread: 2, seq: 30),
-      channelRow(4, unread: 1, seq: 40),
+      channelRow(3, unread: 2, seq: 1030),
+      channelRow(4, unread: 1, seq: 1040),
     ];
     await state.load();
-    _remoteDone(workspace, 'ch3', '30');
+    _remoteDone(workspace, 'ch3', '1030');
     await tester.pumpAndSettle();
     expect(store.totalUnreadCount, 1);
     totals.clear();
@@ -231,17 +231,17 @@ void main() {
     (tester) async {
       final (workspace, store, state) = await mountOwned(tester);
       workspace.inbox = [
-        channelRow(3, unread: 2, seq: 30),
-        {...channelRow(4, unread: 1, seq: 10), 'channelType': 'joint'},
-        channelRow(5, unread: 1, seq: 1),
+        channelRow(3, unread: 2, seq: 1030),
+        {...channelRow(4, unread: 1, seq: 1010), 'channelType': 'joint'},
+        channelRow(5, unread: 1, seq: 1001),
       ];
       await state.load();
       await tester.pumpAndSettle();
       final reads = workspace.inboxQueries.length;
 
-      _remoteDone(workspace, 'ch3', '29');
+      _remoteDone(workspace, 'ch3', '1029');
       _remoteDone(workspace, 'ch4', null);
-      _remoteDone(workspace, 'ch5', '8', server: 'other');
+      _remoteDone(workspace, 'ch5', '1008', server: 'other');
       _remoteDone(workspace, 'ch5', '01');
       await tester.pumpAndSettle();
 
@@ -258,10 +258,10 @@ void main() {
     tester,
   ) async {
     final (workspace, store, state) = await mountOwned(tester);
-    workspace.inbox = [channelRow(3, unread: 2, seq: 30)];
+    workspace.inbox = [channelRow(3, unread: 2, seq: 1030)];
     await state.load();
     await tester.pumpAndSettle();
-    _remoteDone(workspace, 'ch3', '30');
+    _remoteDone(workspace, 'ch3', '1030');
     await tester.pumpAndSettle();
     expect(shown('Preview 3'), findsNothing);
     final reads = workspace.inboxQueries.length;
