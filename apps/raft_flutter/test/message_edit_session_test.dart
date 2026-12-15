@@ -1127,6 +1127,33 @@ void main() {
     expect(toasts, isEmpty);
   });
 
+  testWidgets('opening an edit whose closing of the open one ends this '
+      'workspace opens nothing (Martin P3-3 on #969)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    final surface = panel();
+    final there = MessageEditSession.of(surface);
+    final message = RaftMessage(
+      surface.messageDomain.ledger.message('c1', 'm2')!,
+    );
+    begin('m1');
+    await settle(t);
+    session.addListener(() {
+      if (session.open == null) surface.dispose();
+    });
+    expect(
+      there.start(
+        page,
+        message,
+        composerScope: 'c1',
+        surface: MessageEditSurface.inline,
+      ),
+      isNull,
+    );
+    expect(session.open, isNull);
+    expect(there.open, isNull);
+  });
+
   testWidgets('the workspace that owns the client going without a sign-out '
       'ends an edit open in a task panel, and nothing listens after (the '
       'shape of PR3 review R2 P1)', (t) async {

@@ -244,8 +244,16 @@ class MessageEditSession extends ChangeNotifier {
     required MessageEditSurface surface,
   }) {
     if (_disposed || _w.services.isDisposed()) return null;
-    final previous = _openOn[_w.client];
-    if (previous != null) previous._session._close(previous);
+    // Closing one tells its listeners, which may open another or end this
+    // workspace.
+    for (
+      var previous = _openOn[_w.client];
+      previous != null;
+      previous = _openOn[_w.client]
+    ) {
+      previous._session._close(previous);
+      if (_disposed || _w.services.isDisposed()) return null;
+    }
     final edit = MessageEdit._(
       this,
       _authorityNow,
