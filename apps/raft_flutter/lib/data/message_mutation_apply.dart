@@ -12,7 +12,8 @@ import 'workspace_messages.dart';
 // has it (#proj-chat:#55 and #65). Web messageDeleteUndo.ts is the source:
 // `applyLocally`, `restoreLocally` and what `send` does with an answer
 // (:385-402). The answer to Delete for me goes to batch 1's
-// applyMessageHiddenForMe, as `message:hidden` and a sync change do. The
+// applyMessageHiddenForMe, as `message:hidden` and a sync change do, followed
+// by [notifyMessageChange]. The
 // requests, the Undo wait and which session or server an answer still belongs
 // to are the caller's.
 
@@ -24,7 +25,7 @@ void deleteForEveryoneLocally(
   DateTime at,
 ) {
   LocalMessageDeletes.of(m.ledger).deleteForEveryone(message, at);
-  m.context.changed();
+  notifyMessageChange(m);
 }
 
 /// Delete for me, confirmed: the row leaves its list at once, except a thread
@@ -37,13 +38,13 @@ void hideForMeLocally(WorkspaceMessages m, RaftMessage message) {
     message.channelId,
     keepsReplies: replies is int && replies > 0,
   );
-  m.context.changed();
+  notifyMessageChange(m);
 }
 
 /// Undo, or a refusal: the row is back exactly as it is stored.
 void restoreLocalDelete(WorkspaceMessages m, String messageId) {
   LocalMessageDeletes.of(m.ledger).restore(messageId);
-  m.context.changed();
+  notifyMessageChange(m);
 }
 
 /// The server deleted it for everyone: the store, the open thread's copy of
@@ -76,5 +77,14 @@ void applyDeletedForEveryone(
   unawaited(
     m.saveWindow(channelId, thread: channelId == m.state.threadChannelId),
   );
+  notifyMessageChange(m);
+}
+
+/// A change to rows every presentation draws: this presentation rebuilds,
+/// and so does the receiver that owns the shared message windows (a borrowed
+/// route-local presentation doesn't synchronize them), at once.
+void notifyMessageChange(WorkspaceMessages m) {
   m.context.changed();
+  final owner = m.windowReceiver;
+  if (!identical(owner, m)) owner.context.changed();
 }

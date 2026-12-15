@@ -649,4 +649,40 @@ void main() {
     m.windowReceiver.threads.closeThreadLocal(false);
     await t.pump(const Duration(minutes: 1));
   });
+
+  testWidgets('a delete made in a borrowed presentation reaches the source', (
+    t,
+  ) async {
+    final w = await loaded(t);
+    final other = RaftChannel({'id': 'c2', 'name': 'other', 'joined': true});
+    w.channels = [...w.channels, other];
+    final ledger = w.messageDomain.ledger;
+    ledger.ingest([
+      row('o1', 5, channelId: 'c2'),
+    ], expectedGeneration: ledger.generation);
+    w.messageDomain.visibleIds['c2'] = {'o1'};
+    final window = w.messageDomain.messageWindows.channel('c2')!;
+    // A route-local presentation borrows the source's windows; only the
+    // source synchronizes them.
+    final mirror = WorkspaceController(
+      w.client,
+      presentationSource: w,
+      ownsClient: false,
+    );
+    addTearDown(mirror.dispose);
+    var sourceNotified = 0;
+    void count() => sourceNotified++;
+    w.addListener(count);
+    addTearDown(() => w.removeListener(count));
+
+    deleteForEveryoneLocally(
+      mirror.messageDomain,
+      RaftMessage(ledger.message('c2', 'o1')!),
+      at,
+    );
+    expect(window.timeline.single.retracted, isTrue);
+    expect(sourceNotified, greaterThan(0));
+    restoreLocalDelete(mirror.messageDomain, 'o1');
+    expect(window.timeline.single.retracted, isFalse);
+  });
 }
