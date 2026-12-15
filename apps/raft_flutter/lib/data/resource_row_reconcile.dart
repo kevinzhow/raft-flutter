@@ -1,12 +1,12 @@
 import 'dart:collection';
 
-import 'package:raft_client/raft_client.dart' show RaftClient, RaftEvent;
+import 'package:raft_client/raft_client.dart'
+    show RaftClient, RaftEvent, readHiddenForMe;
 import 'package:raft_sync/raft_sync.dart'
     show canonicalUint64, canonicalWireSeq, ReadStateLedger;
 
 import 'activity_done_state.dart';
 import 'activity_object_rows.dart';
-import 'message_hidden_for_me.dart' show readHiddenForMe;
 
 /// A live message event that takes its row out of a server-backed list: a
 /// deletion, or a delete for me. A Saved read filters every personal hide

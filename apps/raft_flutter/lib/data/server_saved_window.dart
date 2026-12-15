@@ -1,6 +1,5 @@
 import 'package:raft_client/raft_client.dart';
 
-import 'message_hidden_for_me.dart' show readHiddenForMe;
 import 'resource_row_reconcile.dart';
 import 'resource_snapshot_cache.dart';
 import 'server_page_window.dart';

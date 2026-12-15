@@ -196,6 +196,24 @@ class RaftMessage extends RaftRecord {
     _ => false,
   };
 
+  /// Who deleted this message, as the server says (`deletedBy`, server 1.63);
+  /// null when it is not deleted or the server did not say.
+  MessageDeletedBy? get deletedBy => retracted
+      ? switch (json['deletedBy']) {
+          'author' => MessageDeletedBy.author,
+          'owner' => MessageDeletedBy.owner,
+          _ => null,
+        }
+      : null;
+
+  /// When the edit and delete window of this message closes, in server time
+  /// (server 1.63 puts it on every row); null when the server sent none.
+  DateTime? get mutableUntil => DateTime.tryParse(string('mutableUntil'));
+
+  /// The body revision an author's edit or delete puts on the copies it sends
+  /// (1 = never edited). Lists do not carry it, so null is "unknown", not 1.
+  BigInt? get bodyRevision => readBodyRevision(json['bodyRevision']);
+
   /// This reader hid the message and it kept its place because its thread has
   /// replies (#proj-chat:#65, server #18123): the row is the server's
   /// placeholder, carrying only id, channelId, seq, threadId, createdAt and an
@@ -213,6 +231,21 @@ class RaftMessage extends RaftRecord {
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
 }
+
+/// Who deleted a message: its author, or (RFC 077) the owner who retracted
+/// what their assistant sent for them.
+enum MessageDeletedBy { author, owner }
+
+final _bodyRevisionText = RegExp(r'^[1-9][0-9]{0,18}$');
+
+/// A message body revision as the server writes it: a positive whole number,
+/// as a string of at most 19 digits or a plain integer (Web
+/// `bodyRevisionOf`). Anything else is null.
+BigInt? readBodyRevision(Object? value) => switch (value) {
+  final int n when n > 0 => BigInt.from(n),
+  final String s when _bodyRevisionText.hasMatch(s) => BigInt.parse(s),
+  _ => null,
+};
 
 class Session {
   Session({

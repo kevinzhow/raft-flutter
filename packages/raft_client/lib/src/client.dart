@@ -138,6 +138,18 @@ Future<Uint8List> _readUpTo(Stream<List<int>> stream, int limit) async {
   return read.takeBytes();
 }
 
+final _messagePath = RegExp(r'^/messages/[^/]+$');
+
+/// A message edit refused by the server's own limit on one person's edits
+/// (30 a minute, `rate_limited`; server 1.63 messageMutationService.ts), not
+/// by the message limiter: closing that bucket would hold back every message
+/// send for the wait.
+bool _ownEditLimit(String method, String path, Object? body) =>
+    method == 'PATCH' &&
+    _messagePath.hasMatch(path) &&
+    body is Map &&
+    body['code'] == 'rate_limited';
+
 /// A 401 whose body says the password sent with the request was wrong.
 bool _passwordIncorrect(Object? body) =>
     body is Map && body['code'] == 'password_incorrect';
@@ -243,6 +255,13 @@ Map<String, dynamic> _errorDetails(Map? body, int? status) {
     // The context route's `history_limited` 404: the message behind the plan's
     // history cutoff (ids, names and short previews the viewer may read).
     'hiddenTarget',
+    // Message edit and delete refusals (server 1.63 routes/messageMutations.ts):
+    // a revision conflict's current revision and text (the person's own
+    // message, which the editor offers in place of theirs), and a window
+    // refusal's length.
+    'bodyRevision',
+    'content',
+    'mutationWindowMs',
   };
   dynamic freeze(dynamic value) {
     if (value is Map) {
@@ -282,9 +301,14 @@ Map<String, dynamic> _errorDetails(Map? body, int? status) {
       'error_description',
       'lockedUntil',
       'scheduledFor',
+      'content',
     }.contains(key)) {
       return value is String ? value : null;
     }
+    if (key == 'bodyRevision') {
+      return value is String || value is int ? value : null;
+    }
+    if (key == 'mutationWindowMs') return value is num ? value : null;
     if (key == 'providerStatus') return value is int ? value : null;
     if (key == 'retryAfterSeconds') return value is num ? value : null;
     if (key == 'revokeOnGithub') return value == true ? true : null;
@@ -2595,10 +2619,12 @@ class RaftClient {
         retryAfter =
             retryAfterOf(e.response?.headers, governor.now()) ??
             const Duration(seconds: 5);
-        governor.limitedBy(
-          ServerRateLimits.forRequest(method, path),
-          retryAfter,
-        );
+        if (!_ownEditLimit(method, path, body)) {
+          governor.limitedBy(
+            ServerRateLimits.forRequest(method, path),
+            retryAfter,
+          );
+        }
       } else {
         governor.observe(
           ServerRateLimits.forRequest(method, path),

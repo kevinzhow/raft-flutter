@@ -8,6 +8,7 @@ export 'src/client_config.dart';
 export 'src/data_export.dart';
 export 'src/hidden_history.dart';
 export 'src/legal_acceptance.dart';
+export 'src/message_mutations.dart';
 export 'src/models.dart';
 export 'src/permissions.dart';
 export 'src/rate_limit_governor.dart';

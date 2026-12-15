@@ -10,28 +10,6 @@ import 'workspace_messages.dart';
 // module's source; this client offers no delete action of its own, so there is
 // nothing optimistic to reconcile — the server's word is the only one.
 
-/// The server's `{messageId, channelId, hidden: true}` and, for a thread root
-/// that keeps its replies, `hiddenForMe: true` (Web [readHiddenForMe]).
-typedef HiddenForMe = ({String messageId, String channelId, bool hiddenForMe});
-
-/// Web `readHiddenForMe`: the event's own shape, else null. Anything short of
-/// `hidden: true` with both ids is not this event.
-HiddenForMe? readHiddenForMe(Object? payload) {
-  if (payload is! Map || payload['hidden'] != true) return null;
-  final messageId = payload['messageId'], channelId = payload['channelId'];
-  if (messageId is! String ||
-      messageId.isEmpty ||
-      channelId is! String ||
-      channelId.isEmpty) {
-    return null;
-  }
-  return (
-    messageId: messageId,
-    channelId: channelId,
-    hiddenForMe: payload['hiddenForMe'] == true,
-  );
-}
-
 /// The server's placeholder for a row this person hid: the ids, `hiddenForMe`
 /// and no words. [mergeMessageProjection] adds the place and time of the copy
 /// it replaces, as `personalTimelineWireRows` does.
