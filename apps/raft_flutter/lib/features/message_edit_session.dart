@@ -265,9 +265,10 @@ class MessageEditSession extends ChangeNotifier {
     return edit;
   }
 
-  /// Whether [edit] is open and its sign-in and server still current; when
-  /// they are not, it ends silently (Web `registerServerReset`,
-  /// messageEditStore.ts:155-158).
+  /// Whether [edit] is open and its sign-in, server and conversation still
+  /// current; when they are not, it ends silently (Web `registerServerReset`,
+  /// messageEditStore.ts:155-158). A revoked conversation's composers are
+  /// retired with it, a thread's too (session_scope.dart).
   bool _holds(MessageEdit edit) {
     if (!identical(_open, edit)) return false;
     if (_current(edit)) return true;
@@ -278,7 +279,8 @@ class MessageEditSession extends ChangeNotifier {
   bool _current(MessageEdit edit) =>
       !_disposed &&
       !_w.services.isDisposed() &&
-      edit._authority == _authorityNow;
+      edit._authority == _authorityNow &&
+      !_w.messageDomain.context.isChannelRevoked(edit.channelId);
 
   void _workspaceChanged() {
     final edit = _open;
@@ -376,7 +378,7 @@ class MessageEditSession extends ChangeNotifier {
         return _refused(edit, error, content);
       }
       // A save that landed shows, even when its box was closed meanwhile;
-      // not once its sign-in or server is gone.
+      // not once its sign-in, server or conversation is gone.
       if (!_current(edit)) return null;
       applySavedEdit(
         _w.messageDomain,
@@ -502,7 +504,6 @@ class MessageEditSession extends ChangeNotifier {
   /// 124, :150-153). A composer that isn't showing shows it on arrival.
   void _handToComposer(String scope, String text, String notice) {
     final w = _w;
-    if (w.messageDomain.context.isChannelRevoked(scope)) return;
     final drafts = w.composer.drafts, draft = drafts[scope] ?? '';
     drafts[scope] = draft.trim().isEmpty ? text : '$text\n\n$draft';
     unawaited(w.composer.saveScope(scope));

@@ -50,10 +50,15 @@ void main() {
       'This message was deleted on another device. Your edited text is in '
       'the box.';
 
-  /// Alice's own message in c1, sent 30 s ago (the server's 2-minute window).
-  Map<String, dynamic> own(String id, String content) => {
+  /// Alice's own message, in c1 unless named, sent 30 s ago (the server's
+  /// 2-minute window).
+  Map<String, dynamic> own(
+    String id,
+    String content, {
+    String channel = 'c1',
+  }) => {
     'id': id,
-    'channelId': 'c1',
+    'channelId': channel,
     'seq': id.hashCode & 0xffff,
     'senderId': 'alice',
     'senderType': 'user',
@@ -530,6 +535,37 @@ void main() {
       'deletedBy': 'author',
     });
     expect(w.drafts['thread:root1'], 'Reply, edited');
+  });
+
+  testWidgets('an edit whose conversation is revoked ends without a word: '
+      "a thread reply's text goes to no composer (Martin P2-2 on #969)", (
+    t,
+  ) async {
+    await mount(t);
+    final ledger = w.messageDomain.ledger;
+    ledger.ingest([
+      own('m3', 'Reply', channel: 't1'),
+    ], expectedGeneration: ledger.generation);
+    answerOpen('m3', 'Reply', 1);
+    final reply = Completer<Object?>();
+    api.routes['PATCH /messages/m3'] = (_) => reply.future;
+    final edit = session.start(
+      page,
+      RaftMessage(ledger.message('t1', 'm3')!),
+      composerScope: 'thread:root1',
+      surface: MessageEditSurface.inline,
+    )!;
+    await settle(t);
+    edit.updateText('Edited reply');
+    final saving = edit.save('Edited reply');
+    await settle(t);
+    w.sessionScope.revokeChannel('t1');
+    reply.complete(refused(409, 'message_mutation_window_expired'));
+    await settle(t);
+    expect(await saving, isNull);
+    expect(session.open, isNull);
+    expect(w.drafts['thread:root1'], isNull);
+    expect(toasts, isEmpty);
   });
 
   testWidgets('the notice speaks the reader language', (t) async {
