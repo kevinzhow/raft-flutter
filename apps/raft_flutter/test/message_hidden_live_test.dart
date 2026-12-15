@@ -111,6 +111,39 @@ void main() {
     expect(w.messageDomain.visibleIds['c1'], {'m1', 'm2'});
   });
 
+  testWidgets('the placeholder keeps the place, time and thread of its row', (
+    t,
+  ) async {
+    final w = await loaded(t);
+    final ledger = w.messageDomain.ledger;
+    ledger.ingest([
+      {...row('m2', 1), 'threadId': 'th2'},
+      row('m3', 2),
+    ], expectedGeneration: ledger.generation);
+    w.messageDomain.visibleIds['c1'] = {'m1', 'm2', 'm3'};
+    expect(
+      deliver(w, const {
+        'messageId': 'm2',
+        'channelId': 'c1',
+        'hidden': true,
+        'hiddenForMe': true,
+      }),
+      isTrue,
+    );
+    // The server's own placeholder carries the row's structure
+    // (personalMessageVisibility.ts `personalTimelineWireRows`: id, channelId,
+    // seq, threadId, createdAt). Without them the hidden root sorts to the top
+    // of the channel, loses its clock and forgets the thread it opened.
+    final held = ledger.message('c1', 'm2');
+    expect(held?['seq'], 2);
+    expect(
+      held?['createdAt'],
+      DateTime.utc(2026, 11, 1, 9, 1).toIso8601String(),
+    );
+    expect(held?['threadId'], 'th2');
+    expect(ledger.messages('c1').map((r) => r['id']), ['m1', 'm2', 'm3']);
+  });
+
   testWidgets('a hide of a message this device never held changes nothing', (
     t,
   ) async {

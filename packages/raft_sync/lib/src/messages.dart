@@ -98,6 +98,14 @@ const _stickyMessageFacts = [
   'editedAt',
 ];
 
+/// What the server's own placeholder carries beside the ids
+/// (personalMessageVisibility.ts `personalTimelineWireRows`): where the row
+/// sits in its channel, when it was written, and the thread it opened. A
+/// placeholder this client builds from a live event has the ids alone, so
+/// these come from the copy it replaces: without them the hidden row sorts to
+/// the top of the channel and loses its clock and its thread.
+const _placeholderStructure = ['seq', 'createdAt', 'threadId'];
+
 Map<String, dynamic> mergeMessageProjection(
   Map<String, dynamic>? previous,
   Map<String, dynamic> incoming,
@@ -109,7 +117,13 @@ Map<String, dynamic> mergeMessageProjection(
   // loaded copy would be drawn on the hidden line, and a kept sender would let
   // the author's next message continue it as one group.
   if (incoming['hiddenForMe'] == true) {
-    return Map<String, dynamic>.of(incoming);
+    final placeholder = Map<String, dynamic>.of(incoming);
+    for (final key in _placeholderStructure) {
+      if (placeholder[key] == null && previous?[key] != null) {
+        placeholder[key] = previous![key];
+      }
+    }
+    return placeholder;
   }
   final merged = <String, dynamic>{...?previous, ...incoming};
   // Canonical manifest's shared-null-preserve policy. Partial task updates
