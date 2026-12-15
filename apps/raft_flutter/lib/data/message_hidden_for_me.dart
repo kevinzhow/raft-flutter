@@ -1,15 +1,18 @@
+import 'dart:async';
+
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart' show mergeMessageProjection;
 
 import 'local_message_deletes.dart';
+import 'message_history_events.dart';
 import 'received_message_quote.dart' show refreshReceivedQuotesNaming;
 import 'workspace_messages.dart';
 
 // Delete for me (#proj-chat:#65, server #18123) as it lands on this device:
 // `message:hidden` to the person's own devices, and a `message` delete in
 // /api/sync/changes after being away. Web's messageHiddenForMe.ts is this
-// module's source. The PUT's answer (message_mutation_apply.dart) lands here
-// too, so the three agree.
+// module's source. The PUT's answer to this device's own Delete for me lands
+// here too, so the three paths change the lists and the saved history alike.
 
 /// The server's placeholder for a row this person hid: the ids, `hiddenForMe`
 /// and no words. [mergeMessageProjection] adds the place and time of the copy
@@ -47,7 +50,11 @@ bool applyMessageHiddenForMe(
   // for before the hide) leaves it out on this device too.
   LocalMessageDeletes.of(ledger)
       .hide(messageId, conversation, keepsReplies: hiddenForMe);
-  if (conversation == null) return changed;
+  if (conversation == null) {
+    // No loaded conversation holds it; a saved one may.
+    MessageHistoryEvents.forget(messages, messageId);
+    return changed;
+  }
   if (messages.session.revocations.revokedChannels.contains(conversation)) {
     return changed;
   }
@@ -75,7 +82,34 @@ bool applyMessageHiddenForMe(
     messageId,
     threadChannelId: thread,
   );
+  _save(messages, conversation, messageId, hiddenForMe);
   return changed;
+}
+
+/// The saved history follows, so a revisit after a restart shows what a
+/// reload would before the network answers: the placeholder for a kept root,
+/// nothing for any other row.
+void _save(
+  WorkspaceMessages messages,
+  String channelId,
+  String messageId,
+  bool kept,
+) {
+  if (kept) {
+    MessageHistoryEvents.store(
+      messages,
+      hiddenPlaceholder(messageId, channelId),
+      updateOnly: true,
+    );
+  } else {
+    MessageHistoryEvents.forget(messages, messageId);
+  }
+  unawaited(
+    messages.saveWindow(
+      channelId,
+      thread: channelId == messages.state.threadChannelId,
+    ),
+  );
 }
 
 /// The open thread keeps its own copy of its root, which no ledger write

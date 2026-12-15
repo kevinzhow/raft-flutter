@@ -234,8 +234,14 @@ abstract interface class MessageHistoryStorage {
 
   /// A message this reader hid (Delete for me) leaves the saved history, as
   /// it left the server's reads: a page that comes back without it would
-  /// drop it the same way.
-  Future<void> forget(MessageHistoryScope scope, String messageId);
+  /// drop it the same way. Found by its id alone, in whichever conversation
+  /// holds it (a sync change names no conversation).
+  Future<void> forget(
+    String origin,
+    String principal,
+    String server,
+    String messageId,
+  );
 
   /// Compatibility snapshots are imported without inventing continuity.
   Future<void> importWindow(

@@ -4,15 +4,16 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart' show mergeMessageProjection;
 
 import 'local_message_deletes.dart';
-import 'message_hidden_for_me.dart';
 import 'message_history_events.dart';
 import 'workspace_messages.dart';
 
 // What deleting a message changes on this device, before and after the server
 // has it (#proj-chat:#55 and #65). Web messageDeleteUndo.ts is the source:
 // `applyLocally`, `restoreLocally` and what `send` does with an answer
-// (:385-402). The requests, the Undo wait and which session or server an
-// answer still belongs to are the caller's.
+// (:385-402). The answer to Delete for me goes to batch 1's
+// applyMessageHiddenForMe, as `message:hidden` and a sync change do. The
+// requests, the Undo wait and which session or server an answer still belongs
+// to are the caller's.
 
 /// Delete for everyone, confirmed: the row reads as deleted by its author at
 /// once, at [at] on this device's clock. Nothing is stored or sent.
@@ -70,33 +71,6 @@ void applyDeletedForEveryone(
   }
   LocalMessageDeletes.of(m.ledger).restore(messageId);
   MessageHistoryEvents.store(m, row, updateOnly: true);
-  _settle(m, channelId);
-}
-
-/// The server hid it for this reader: the same change as `message:hidden`
-/// from another device (batch 1's [applyMessageHiddenForMe]), and the saved
-/// history follows, so a revisit before the network answers agrees.
-void applyHiddenForMe(WorkspaceMessages m, HiddenForMe hidden) {
-  final (:messageId, :channelId, :hiddenForMe) = hidden;
-  applyMessageHiddenForMe(
-    m,
-    messageId: messageId,
-    channelId: channelId,
-    hiddenForMe: hiddenForMe,
-  );
-  if (hiddenForMe) {
-    MessageHistoryEvents.store(
-      m,
-      hiddenPlaceholder(messageId, channelId),
-      updateOnly: true,
-    );
-  } else {
-    MessageHistoryEvents.forget(m, channelId, messageId);
-  }
-  _settle(m, channelId);
-}
-
-void _settle(WorkspaceMessages m, String channelId) {
   unawaited(
     m.saveWindow(channelId, thread: channelId == m.state.threadChannelId),
   );

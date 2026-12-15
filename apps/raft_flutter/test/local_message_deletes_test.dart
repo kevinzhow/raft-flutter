@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/local_message_deletes.dart';
+import 'package:raft_flutter/data/message_hidden_for_me.dart';
 import 'package:raft_flutter/data/message_mutation_apply.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/chat_view.dart';
@@ -331,11 +332,7 @@ void main() {
   ) async {
     final w = await loaded(t);
     hideForMeLocally(w.messageDomain, shownRow(w, 'm2')!);
-    applyHiddenForMe(w.messageDomain, (
-      messageId: 'm2',
-      channelId: 'c1',
-      hiddenForMe: false,
-    ));
+    applyMessageHiddenForMe(w.messageDomain, messageId: 'm2', channelId: 'c1');
     expect(w.messageDomain.ledger.message('c1', 'm2'), isNull);
     expect(shown(w).map((m) => m.id), ['m1', 'm3']);
     // A page read before the hide that still carries the row leaves it out
@@ -366,11 +363,7 @@ void main() {
         channelId: 'chat',
         deletedAt: at,
       );
-      applyHiddenForMe(w, (
-        messageId: 'm99',
-        channelId: 'chat',
-        hiddenForMe: false,
-      ));
+      applyMessageHiddenForMe(w, messageId: 'm99', channelId: 'chat');
       await first.cache.messageHistory.receiver.settled;
       await first.w.flushCache();
       await first.cache.messageHistory.receiver.settled;
@@ -413,6 +406,99 @@ void main() {
       await client.dispose();
       await first.client.dispose();
       await first.cache.close();
+    },
+  );
+
+  /// The app starts again on [first]'s device data while the server's pages
+  /// wait, and opens the conversation: what shows is the saved history.
+  Future<List<RaftMessage>> afterRestart(HistoryAuditCase first) async {
+    await first.cache.messageHistory.receiver.settled;
+    await first.w.flushCache();
+    await first.cache.messageHistory.receiver.settled;
+    first.w.dispose();
+    final client = HistoryAuditClient()..gate = Completer<void>();
+    final again = WorkspaceController(client, cache: first.cache)
+      ..messageDomain.ledger.switchServer('server')
+      ..server = RaftRecord({'id': 'server', 'role': 'owner'})
+      ..channels = [
+        RaftChannel({'id': 'chat', 'type': 'private', 'joined': true}),
+      ];
+    final opening = again.selectChannel(again.channels.single, autoRead: false);
+    for (var n = 0; n < 20 && again.messageDomain.messages.isEmpty; n++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final rows = again.messageDomain.timeline();
+    client.gate!.complete();
+    await opening;
+    await first.cache.messageHistory.reads.settled;
+    await again.flushCache();
+    again.dispose();
+    await client.dispose();
+    await first.client.dispose();
+    await first.cache.close();
+    return rows;
+  }
+
+  bool hiddenLive(HistoryAuditCase c, Map<String, dynamic> payload) => c
+      .w
+      .messageDomain
+      .session
+      .messages
+      .consumeMessageEvent(RaftEvent('message:hidden', payload));
+
+  test('a hide from another device stays hidden after a restart', () async {
+    final first = HistoryAuditCase();
+    await first.seed();
+    expect(
+      hiddenLive(first, const {
+        'messageId': 'm99',
+        'channelId': 'chat',
+        'hidden': true,
+      }),
+      isTrue,
+    );
+    final rows = await afterRestart(first);
+    expect(rows, isNotEmpty);
+    expect(rows.map((m) => m.id), isNot(contains('m99')));
+    expect(rows.map((m) => m.id), contains('m98'));
+  });
+
+  test(
+    'a kept root hidden from another device stays the placeholder',
+    () async {
+      final first = HistoryAuditCase();
+      await first.seed();
+      expect(
+        hiddenLive(first, const {
+          'messageId': 'm97',
+          'channelId': 'chat',
+          'hidden': true,
+          'hiddenForMe': true,
+        }),
+        isTrue,
+      );
+      final rows = await afterRestart(first);
+      final root = rows.firstWhere((m) => m.id == 'm97');
+      expect(root.hiddenForMe, isTrue);
+      expect(root.content, '');
+      expect(root.json['senderId'], isNull);
+      expect(root.json['seq'], '97');
+    },
+  );
+
+  test(
+    'a hide caught up from sync changes stays hidden after a restart',
+    () async {
+      final first = HistoryAuditCase();
+      await first.seed();
+      // /api/sync/changes carries the id alone (workspace_live_sync `hideMessage`).
+      expect(
+        first.w.messageDomain.session.messages.hideMessageForMe('m98'),
+        isTrue,
+      );
+      final rows = await afterRestart(first);
+      expect(rows, isNotEmpty);
+      expect(rows.map((m) => m.id), isNot(contains('m98')));
     },
   );
 }

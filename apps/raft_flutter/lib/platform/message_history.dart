@@ -450,6 +450,15 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     String channel,
   ) => order(() async {
     await _ready();
+    return _known(origin, principal, server, channel);
+  });
+
+  Future<MessageHistoryScope?> _known(
+    String origin,
+    String principal,
+    String server,
+    String channel,
+  ) async {
     final probe = MessageHistoryScope(
       origin: origin,
       principal: principal,
@@ -470,7 +479,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
       parentMessage: marker['parentMessageId'] as String?,
     );
     return await _denial(scope) >= 0 ? null : scope;
-  });
+  }
 
   @override
   Future<List<(MessageHistoryScope, BigInt)>> savedRanges(
@@ -913,17 +922,32 @@ class SqliteMessageHistory implements MessageHistoryStorage {
 
   @override
   Future<void> forget(
-    MessageHistoryScope scope,
+    String origin,
+    String principal,
+    String server,
     String messageId,
   ) => order(() async {
     await _ready();
     await db.transaction(() async {
-      final revision = await _revision(scope, advance: true);
-      await db.customStatement(
-        "UPDATE raft_history_rows SET tombstone=1,revision=?,payload='{}',byte_size=0 WHERE $_where AND message_id=? AND tombstone=0",
-        [revision, ...scope.key, messageId],
+      final held = await _query(
+        'SELECT DISTINCT channel FROM raft_history_rows WHERE origin=? AND principal=? AND server=? AND message_id=? AND tombstone=0',
+        [origin, principal, server, messageId],
       );
-      await HistoryShadows(db).refresh(scope);
+      for (final row in held) {
+        final scope = await _known(
+          origin,
+          principal,
+          server,
+          row.read<String>('channel'),
+        );
+        if (scope == null) continue;
+        final revision = await _revision(scope, advance: true);
+        await db.customStatement(
+          "UPDATE raft_history_rows SET tombstone=1,revision=?,payload='{}',byte_size=0 WHERE $_where AND message_id=? AND tombstone=0",
+          [revision, ...scope.key, messageId],
+        );
+        await HistoryShadows(db).refresh(scope);
+      }
     });
   });
 
