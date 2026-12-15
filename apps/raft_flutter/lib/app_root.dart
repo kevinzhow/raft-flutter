@@ -2129,7 +2129,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       unawaited(content.notifications.refreshPermission());
       final w = workspace;
       if (w == null) return;
-      w.resumeLiveSession();
+      content.resumeLiveSession(w);
     }
   }
 

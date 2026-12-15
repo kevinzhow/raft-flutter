@@ -320,11 +320,11 @@ class WorkspaceSession
 
   HeartbeatGate get _heartbeats => HeartbeatGate.of(this);
 
-  void resumeLiveSession() {
+  void resumeLiveSession({required bool rereadActivity}) {
     if (context.disposed || !ownsClient || client.serverId == null) return;
     // The Activity window and the cross-server summary are read at once, in
     // parallel with the resume handshake below (not after its reply).
-    unawaited(activityUnreadIfBound?.refreshOnResume());
+    unawaited(activityUnreadIfBound?.refreshOnResume(reread: rereadActivity));
     resumes.value++;
     final now = DateTime.now();
     final heartbeat = _lastHeartbeat, inbound = _lastServerEvent;

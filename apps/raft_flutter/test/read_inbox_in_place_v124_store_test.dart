@@ -475,7 +475,8 @@ void main() {
       expect(_inbox(f.api).length, before, reason: 'hidden: owed, not read');
       expect(f.store.totalUnreadCount, 3, reason: 'still patched in place');
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      unawaited(f.store.refreshOnResume());
+      // Even a short switch below the hidden-duration floor pays this read.
+      unawaited(f.store.refreshOnResume(reread: false));
       await _drain(tester);
       expect(_inbox(f.api).length, before + 1);
       f.store.dispose();

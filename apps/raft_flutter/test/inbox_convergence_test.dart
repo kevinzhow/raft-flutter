@@ -457,7 +457,11 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         await _drain(tester);
         expect(_inbox(api).length, before + 1);
-        await tester.pump(const Duration(seconds: 4));
+        await tester.pump(const Duration(milliseconds: 1499));
+        unawaited(store.refreshOnResume());
+        await _drain(tester);
+        expect(_inbox(api).length, before + 1);
+        await tester.pump(const Duration(milliseconds: 1));
         unawaited(store.refreshOnResume());
         await _drain(tester);
         expect(_inbox(api).length, before + 2);
@@ -467,6 +471,30 @@ void main() {
   });
 
   group('return to the foreground', () {
+    testWidgets('a delayed visible watchdog tick recovers Activity once', (
+      tester,
+    ) async {
+      _fakeTime(tester);
+      final (w, api, client) = (await tester.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      api.routes['GET /channels/inbox'] = (_) =>
+          _window([_row('c1', 'm6', 6, 2)]);
+      final store = w.activityUnread..start();
+      client.ingress.add(const RaftEvent('rooms:joined', null));
+      await _drain(tester);
+      final before = _inbox(api).length;
+      var now = tester.binding.clock.now();
+      final recovery = LiveSessionRecovery(clock: () => now)..bind(w);
+      for (final seconds in [10, 60, 10]) {
+        now = now.add(Duration(seconds: seconds));
+        await tester.pump(const Duration(seconds: 10));
+        await _drain(tester);
+      }
+      recovery.dispose();
+      expect(_inbox(api).length, before + 1);
+      store.dispose();
+    });
+
     testWidgets('a system wake rereads a visible Activity once', (
       tester,
     ) async {
