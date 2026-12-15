@@ -378,6 +378,40 @@ void main() {
     expect(w.conversationReads.queue.holdsManualUnread('c'), isFalse);
   });
 
+  for (final send in [false, true]) {
+    test('open while marking unread, send before reply: $send', () async {
+      final answer = Completer<dynamic>();
+      final c = _Client()
+        ..unreadAnswer = answer.future
+        ..unreadSnapshot = {
+          'channels': {'c': 0},
+        };
+      final w = await _open(c);
+      w.setSection('home');
+      final write = SidebarReadToggle(w, 'c', channel: true).run();
+      await _settle();
+      expect(c.calls, contains('POST:/channels/c/unread'));
+      expect(w.conversationReads.queue.holdsManualUnread('c'), isFalse);
+      await w.selectChannel(w.channels.single);
+      if (send) expect(await w.send('reply'), isTrue);
+      final before = c.reads;
+      answer.complete({
+        'unreadCount': 1,
+        'maxReadSeq': 1,
+        'readStateVersion': 5,
+      });
+      await write;
+      c.stream.add(RaftEvent('message:new', _Client.message('new', 4)));
+      await _settle();
+      if (send) {
+        expect(c.readBodies.last, '4');
+        return;
+      }
+      expect(c.reads, before);
+      expect(w.conversationReads.unread['c'], 2);
+    });
+  }
+
   for (final outcome in ['failed', 'malformed', 'stale']) {
     test('an unread write that is $outcome releases its hold', () async {
       final answer = Completer<dynamic>();

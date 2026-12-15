@@ -300,8 +300,7 @@ class ConversationReadRepository {
       ..forgetAcknowledgedRead(id)
       ..forgetPending(id)
       ..forgetSuppression(id);
-    final hold = _ownsManualUnread(id) ? queue.rememberManualUnread(id) : null;
-    if (hold == null) queue.forgetManualUnread(id);
+    final token = queue.rememberManualUnread(id, held: _ownsManualUnread(id));
     var keepHold = false;
     try {
       if (inFlight != null) await inFlight.catchError((_) {});
@@ -315,9 +314,11 @@ class ConversationReadRepository {
       keepHold = result.applied && outcome != MarkUnreadOutcome.nothing;
       return result.projected;
     } finally {
-      if (!keepHold && hold != null) {
-        queue.forgetManualUnread(id, ifCurrent: hold);
-      }
+      queue.settleManualUnread(
+        id,
+        token,
+        hold: keepHold && _ownsManualUnread(id),
+      );
       if (current()) await reconcileUnread();
     }
   }
