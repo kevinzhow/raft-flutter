@@ -398,5 +398,45 @@
     "ko": "{name} 님이 메시지를 삭제했어요",
     "ja": "{name} がメッセージを削除しました",
     "zh-tw": "{name} 刪除了一則訊息"
+  },
+  "Deleted for you": {
+    "es": "Eliminado para ti",
+    "pt-br": "Excluída para você",
+    "ru": "Удалено для вас",
+    "ko": "나에게서 삭제했어요",
+    "ja": "自分に対して削除しました",
+    "zh-tw": "已從你這邊刪除"
+  },
+  "{count, plural, one {Deleted # message} other {Deleted # messages}}": {
+    "es": "{count, plural, one {Se eliminó # mensaje} other {Se eliminaron # mensajes}}",
+    "pt-br": "{count, plural, one {# mensagem excluída} other {# mensagens excluídas}}",
+    "ru": "{count, plural, one {Удалено # сообщение} few {Удалено # сообщения} many {Удалено # сообщений} other {Удалено # сообщения}}",
+    "ko": "메시지 {count}개를 삭제했어요",
+    "ja": "{count} 件のメッセージを削除しました",
+    "zh-tw": "已刪除 {count} 則"
+  },
+  "Sent more than {minutes, plural, one {# minute} other {# minutes}} ago, so it can't be deleted": {
+    "es": "Se envió hace más de {minutes, plural, one {# minuto} other {# minutos}}, así que no se puede eliminar",
+    "pt-br": "Enviada há mais de {minutes, plural, one {# minuto} other {# minutos}}, então não pode ser excluída",
+    "ru": "Отправлено больше {minutes} мин. назад, удалить нельзя",
+    "ko": "보낸 지 {minutes}분이 넘어서 삭제할 수 없어요",
+    "ja": "送信から {minutes} 分以上たっているため、削除できません",
+    "zh-tw": "傳送已超過 {minutes} 分鐘，無法刪除"
+  },
+  "Couldn't delete the message. Try again.": {
+    "es": "No se pudo eliminar el mensaje. Inténtalo de nuevo.",
+    "pt-br": "Não foi possível excluir a mensagem. Tente de novo.",
+    "ru": "Не удалось удалить сообщение. Попробуйте ещё раз.",
+    "ko": "메시지를 삭제하지 못했어요. 다시 시도해 주세요.",
+    "ja": "メッセージを削除できませんでした。もう一度お試しください。",
+    "zh-tw": "無法刪除這則訊息，請再試一次。"
+  },
+  "Couldn't delete the message for you. Try again.": {
+    "es": "No se pudo eliminar el mensaje para ti. Inténtalo de nuevo.",
+    "pt-br": "Não foi possível excluir a mensagem para você. Tente de novo.",
+    "ru": "Не удалось удалить сообщение для вас. Попробуйте ещё раз.",
+    "ko": "나에게서 메시지를 삭제하지 못했어요. 다시 시도해 주세요.",
+    "ja": "自分に対してメッセージを削除できませんでした。もう一度お試しください。",
+    "zh-tw": "無法從你這邊刪除這則訊息，請再試一次。"
   }
 }
