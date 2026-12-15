@@ -3,10 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/agent_typing_store.dart';
+import '../data/failed_turn_store.dart';
 import '../data/personal_presentation.dart';
 import '../data/raft_location.dart' show RaftProfileKind;
 import '../data/workspace_controller.dart';
 import 'chat_agent_presentation.dart';
+import 'failed_turn_listener.dart';
+import 'failed_turn_host.dart';
+import 'failed_turn_flags.dart';
 import 'conversation_worker_state.dart';
 import 'sender_avatar_projection.dart';
 import 'worker_conversation_line.dart';
@@ -139,12 +143,18 @@ class _AgentTypingListenerState extends State<AgentTypingListener> {
             ids.toSet(),
           )
         : const <String>{};
-    return ids.isEmpty && workers.isEmpty
+    final failed =
+        channelId != null && FailedTurnFlags.of(widget.controller).enabled
+        ? FailedTurnStore.of(widget.controller.client)
+              .notices((channelId: channelId, parentMessageId: parentId))
+        : const [];
+    return ids.isEmpty && workers.isEmpty && failed.isEmpty
         ? const <Object>[]
         : [
             ...ids,
             '|',
             ...workers,
+            for (final held in failed) held.notice.agentId,
             widget.controller.services.entityDirectory.authorRevision,
           ];
   }
@@ -158,6 +168,7 @@ class _AgentTypingListenerState extends State<AgentTypingListener> {
   @override
   void initState() {
     super.initState();
+    shown = _shown();
     listened.addListener(changed);
   }
 
@@ -180,7 +191,11 @@ class _AgentTypingListenerState extends State<AgentTypingListener> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context);
+  Widget build(BuildContext context) => FailedTurnListener(
+    controller: widget.controller,
+    scope: widget.scope,
+    builder: widget.builder,
+  );
 }
 
 /// What the line shows for one conversation: the faces (the channel's
@@ -297,21 +312,51 @@ AgentTypingLineState agentTypingLineState(
   );
 }
 
+Widget? _failedTrailing(
+  BuildContext context,
+  WorkspaceController w,
+  AgentTypingLineState state,
+) {
+  if (state.faces.isEmpty) return null;
+  if (!state.inChannel) {
+    return Text(
+      state.sentence,
+      style: RaftTokens.of(context)
+          .scale(RaftTypeScale.footnote, color: RaftTokens.of(context).muted),
+    );
+  }
+  return RaftWorkingSummary(
+    inline: true,
+    agents: state.rows,
+    sentence: state.sentence,
+    onOpenAgent: (id) => w.openProfile(RaftProfileKind.agent, id),
+  );
+}
+
 /// Builds [builder] with whether the line shows for this conversation.
 Widget _whileShown(
   BuildContext context,
   WorkspaceController w,
   bool thread,
-  Widget Function(BuildContext, bool shown) builder,
+  Widget Function(BuildContext, bool shown, Widget? reserve) builder,
 ) => _withChannelWork(context, w, thread, (context, working) {
   final state = agentTypingLineState(context, w, thread, working);
+  final reserve = conversationFailedTurnLine(
+    context,
+    w,
+    _scopeOf(w, thread),
+    reserve: true,
+    working: _failedTrailing(context, w, state),
+  );
   return builder(
     context,
-    state.faces.isNotEmpty ||
+    reserve != null ||
+        state.faces.isNotEmpty ||
         thread &&
             workerLineAgentIds(w, workerConversationOf(w), {
               for (final agent in state.faces) agent.id,
             }).isNotEmpty,
+    reserve,
   );
 });
 
@@ -349,6 +394,32 @@ class AgentTypingLineHost extends StatelessWidget {
           thread,
           working,
         );
+        final failed = conversationFailedTurnLine(
+          context,
+          controller,
+          _scopeOf(controller, thread),
+          working: _failedTrailing(context, controller, state),
+        );
+        if (failed != null) {
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (fadeAboveComposer)
+                const RaftMessageListEndFade(aboveComposer: true),
+              if (workerTarget != null)
+                Align(
+                  alignment: Alignment.bottomLeft,
+                  child: WorkerConversationLine(
+                    controller: controller,
+                    target: workerTarget,
+                    typingAgentIds: {for (final a in state.faces) a.id},
+                    hidden: true,
+                  ),
+                ),
+              Align(alignment: Alignment.bottomLeft, child: failed),
+            ],
+          );
+        }
         // Out of a channel, and in one while nobody works there: the typing
         // line itself (it shows nothing while nobody types).
         final showsWorkingSummary = state.faces.isNotEmpty && state.inChannel;
@@ -433,8 +504,6 @@ class AgentTypingListEnd extends StatefulWidget {
 }
 
 class _AgentTypingListEndState extends State<AgentTypingListEnd> {
-  bool was = false;
-
   @override
   Widget build(BuildContext context) => AgentTypingListener(
     controller: widget.controller,
@@ -444,8 +513,8 @@ class _AgentTypingListEndState extends State<AgentTypingListEnd> {
       context,
       widget.controller,
       widget.thread,
-      (context, shown) {
-        if (shown && !was) {
+      (context, shown, reserve) {
+        if (shown) {
           final position = Scrollable.maybeOf(context)?.position;
           final atEnd =
               position != null &&
@@ -459,12 +528,17 @@ class _AgentTypingListEndState extends State<AgentTypingListEnd> {
             });
           }
         }
-        was = shown;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             RaftTimelineFooter(aboveComposer: widget.aboveComposer),
-            if (shown) const SizedBox(height: raftAgentTypingListEnd),
+            if (reserve != null) ...[
+              reserve,
+              const SizedBox(
+                height: raftAgentTypingListEnd - raftAgentTypingLineHeight,
+              ),
+            ] else if (shown)
+              const SizedBox(height: raftAgentTypingListEnd),
           ],
         );
       },
@@ -500,12 +574,23 @@ class AgentTypingInset extends StatelessWidget {
       context,
       controller,
       thread,
-      (context, shown) => Positioned.fill(
-        bottom: shown ? raftAgentTypingLineHeight : 0,
-        child: Stack(
-          key: agentTypingInsetKey,
-          fit: StackFit.expand,
-          children: [child],
+      (context, shown, reserve) => Positioned.fill(
+        bottom: reserve != null
+            ? 0
+            : shown
+            ? raftAgentTypingLineHeight
+            : 0,
+        child: Column(
+          children: [
+            Expanded(
+              child: Stack(
+                key: agentTypingInsetKey,
+                fit: StackFit.expand,
+                children: [child],
+              ),
+            ),
+            ?reserve,
+          ],
         ),
       ),
     ),

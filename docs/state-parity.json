@@ -6717,6 +6717,46 @@
           "caseValidity": "react-checked"
         }
       ]
+    },
+    {
+      "id": "chat.failed-turn-line",
+      "title": "Conversation failed-turn line",
+      "webEntry": "packages/web/src/components/message/AgentFailedTurnLine.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/failed_turn_line.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "no",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "Both clients keep the typing slot unchanged until notices arrive; no loading placeholder."
+        },
+        {
+          "state": "empty",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "Zero notices hide the failed segment and restore typing or Worker presentation."
+        },
+        {
+          "state": "error",
+          "web": "no",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "A failed notice read has no separate error panel, matching Web; Retry 429/503 uses the exact Web toast."
+        },
+        {
+          "state": "partial",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "Each available, named notice is shown; unnamed directory entries wait for a real name so an already drawn row never changes from a placeholder."
+        }
+      ]
     }
   ],
   "navigationCoverage": {
@@ -60984,6 +61024,206 @@
         "familyRefs": [],
         "owner": "message edit/delete v1.63",
         "reason": "Lays out the bar from caption type tokens and RaftSpace gaps; × is the composer's own icon action."
+      },
+      "apps/raft_flutter/lib/features/agent_typing_line_host.dart#function:_failedTrailing": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Preserves typing or the shared inline working-summary after a failed notice."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_actions.dart#function:runFailedTurnAction": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Routes the authorized failed-turn action to existing runtime, sign-in, reset and activity surfaces."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_host.dart#function:conversationFailedTurnLine": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Projects notices and named directory entries into the shared line; invisible twins reserve its actual layout height."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_host.dart#local-function:FUNCTION:conversationFailedTurnLine/FUNCTION:readRows": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Projects live notices into presentation rows and authorized avatar widgets."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_line.dart#class:FailedTurnLine": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_line.dart#class:_FailedTurnLineState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_line.dart#method:FailedTurnLine.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_line.dart#method:_FailedTurnLineState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_line.dart#method:_FailedTurnLineState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_listener.dart#class:FailedTurnListener": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_listener.dart#class:_FailedTurnListenerState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_listener.dart#method:FailedTurnListener.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_listener.dart#method:_FailedTurnListenerState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
+      },
+      "apps/raft_flutter/lib/features/failed_turn_listener.dart#method:_FailedTurnListenerState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#class:_RaftFailedTurnLineState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:RaftFailedTurnLine.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.link": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.list": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.liveList": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.openDrawer": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.row": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#local-function:CLASS:_RaftFailedTurnLineState/METHOD:build/FUNCTION:multiple": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#class:RaftFailedTurnLine": {
+        "role": "canonical_component",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Owns failed-turn row layout, inline actions, keyboard and touch targets, and multiple-notice popover/drawer presentation."
       }
     },
     "entries": {
@@ -65878,6 +66118,34 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "A refused Overwrite with mine says why through the shared toast (useMessageEditor.tsx). Reached from the message menu's Edit (MessageMenuTargets.run): in place on a desktop row, in the composer's place on a phone; widget tests drive that real entry at 1200x900 (message_inline_editor_test.dart), no native capture."
+      },
+      "surface:apps/raft_flutter/lib/features/failed_turn_actions.dart#function:runFailedTurnAction": {
+        "owner": "Cindy #414 PR2",
+        "kind": "surface_factory",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/failed_turn_actions.dart#function:runFailedTurnAction"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Mounted from AgentTypingLineHost for a flag-enabled conversation with live failed turns."
+      },
+      "surface:packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.openDrawer": {
+        "owner": "Cindy #414 PR2",
+        "kind": "popup",
+        "declarationRefs": [
+          "packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.openDrawer"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Mounted from AgentTypingLineHost for a flag-enabled conversation with live failed turns."
+      },
+      "surface:packages/raft_ui/lib/src/failed_turn_line.dart#class:RaftFailedTurnLine": {
+        "owner": "Cindy #414 PR2",
+        "kind": "component_surface",
+        "declarationRefs": [
+          "packages/raft_ui/lib/src/failed_turn_line.dart#class:RaftFailedTurnLine"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Mounted from AgentTypingLineHost for a flag-enabled conversation with live failed turns.",
+        "lifecycleScreenId": "chat.failed-turn-line"
       }
     },
     "requirements": {
@@ -68765,6 +69033,24 @@
         "applicability": "unknown",
         "owner": "WP-APPS",
         "reason": "Visual acceptance is unverified across themes and viewports."
+      },
+      "surface:apps/raft_flutter/lib/features/failed_turn_actions.dart#function:runFailedTurnAction:applicability": {
+        "entryId": "surface:apps/raft_flutter/lib/features/failed_turn_actions.dart#function:runFailedTurnAction",
+        "applicability": "unknown",
+        "owner": "Cindy #414 PR2",
+        "reason": "Widget tests cover light/dark, English/Chinese, wrapping, keyboard, semantics, retry and touch targets. Paired Web/Flutter visual and native platform acceptance remain pending; no visual PASS claimed."
+      },
+      "surface:packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.openDrawer:applicability": {
+        "entryId": "surface:packages/raft_ui/lib/src/failed_turn_line.dart#method:_RaftFailedTurnLineState.openDrawer",
+        "applicability": "unknown",
+        "owner": "Cindy #414 PR2",
+        "reason": "Widget tests cover light/dark, English/Chinese, wrapping, keyboard, semantics, retry and touch targets. Paired Web/Flutter visual and native platform acceptance remain pending; no visual PASS claimed."
+      },
+      "surface:packages/raft_ui/lib/src/failed_turn_line.dart#class:RaftFailedTurnLine:applicability": {
+        "entryId": "surface:packages/raft_ui/lib/src/failed_turn_line.dart#class:RaftFailedTurnLine",
+        "applicability": "unknown",
+        "owner": "Cindy #414 PR2",
+        "reason": "Widget tests cover light/dark, English/Chinese, wrapping, keyboard, semantics, retry and touch targets. Paired Web/Flutter visual and native platform acceptance remain pending; no visual PASS claimed."
       }
     },
     "knownStateAtoms": {
