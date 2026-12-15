@@ -1684,6 +1684,13 @@ final auditSurfaces = <AuditSurface>[
     representative: true,
   ),
   AuditSurface(
+    'messageEditedPreview',
+    'Edited message',
+    messageEditedPreview,
+    Size(640, 440),
+    representative: true,
+  ),
+  AuditSurface(
     'composerPreview',
     'Composer',
     composerPreview,
