@@ -71,6 +71,35 @@ Future<(RaftClient, _Adapter, List<Duration>)> _client() async {
   return (client, adapter, slept);
 }
 
+/// A desktop window's credentials, owned by the primary window.
+class _SharedAuthority implements SharedSessionAuthority {
+  final _changes = StreamController<SharedSessionSnapshot?>.broadcast();
+  final _snapshot = SharedSessionSnapshot(
+    origin: 'https://example.invalid',
+    epoch: 'e1',
+    revision: 1,
+    session: Session(
+      accessToken: 'shared-a',
+      refreshToken: 'r',
+      cachedUser: const {'id': 'me'},
+    ),
+  );
+
+  /// The primary window signed out.
+  void signOut() => _changes.add(null);
+
+  @override
+  Stream<SharedSessionSnapshot?> get changes => _changes.stream;
+  @override
+  Future<SharedSessionSnapshot?> read() async => _snapshot;
+  @override
+  Future<SharedSessionSnapshot> refresh(int revision) async => _snapshot;
+  @override
+  Future<void> end(SessionEndReason reason) async => signOut();
+  @override
+  Future<SharedSessionSnapshot> synchronizeUser() async => _snapshot;
+}
+
 Future<MessageMutationException> _refused(Future<Object?> call) async {
   try {
     await call;
@@ -545,6 +574,55 @@ void main() {
       );
       // Not deleted: nobody deleted it, whatever the row says.
       expect(message({'deletedBy': 'author'}).deletedBy, isNull);
+    });
+  });
+
+  group("a desktop window's shared session", () {
+    Future<(RaftClient, _Adapter, _SharedAuthority, List<String>)>
+    window() async {
+      final adapter = _Adapter();
+      adapter.answers['GET /auth/me'] = (200, {'id': 'me'}, const {});
+      adapter.answers['DELETE /messages/m1'] = (
+        200,
+        {'messageId': 'm1', 'deletedAt': _until},
+        const {},
+      );
+      final authority = _SharedAuthority();
+      final client = RaftClient(
+        origin: 'https://example.invalid',
+        sessionStore: MemorySessionStore(),
+        sharedSessionAuthority: authority,
+        transport: Dio()..httpClientAdapter = adapter,
+      );
+      addTearDown(client.dispose);
+      expect(await client.restore(), isTrue);
+      client.selectServer('srv-a');
+      final ended = <String>[];
+      client.whenSessionEnds(() {
+        ended.add('ended');
+        unawaited(client.deleteForEveryone('m1', leaving: true));
+      });
+      return (client, adapter, authority, ended);
+    }
+
+    test('ending because the primary window signed out still sends a '
+        "write with this session's token", () async {
+      final (_, adapter, authority, ended) = await window();
+      authority.signOut();
+      await pumpEventQueue();
+      expect(ended, ['ended']);
+      final call = adapter.calls.singleWhere(
+        (call) => call.path == '/messages/m1',
+      );
+      expect(call.headers['Authorization'], 'Bearer shared-a');
+      expect(call.headers['X-Server-Id'], 'srv-a');
+    });
+
+    test('its own sign-out ends it once', () async {
+      final (client, _, _, ended) = await window();
+      await client.logout();
+      await pumpEventQueue();
+      expect(ended, ['ended']);
     });
   });
 

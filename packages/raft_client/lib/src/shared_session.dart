@@ -131,6 +131,7 @@ extension SharedClientSession on RaftClient {
     _sharedRevoked = true;
     _lastRotatedAt = null;
     if (_session == null && user == null) return;
+    _endingSession();
     _session = null;
     user = null;
     serverId = null;

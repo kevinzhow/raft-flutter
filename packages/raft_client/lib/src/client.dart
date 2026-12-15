@@ -1489,10 +1489,15 @@ class RaftClient {
     return () => _sessionEnding.remove(callback);
   }
 
-  Future<void> _signOut({
-    Future<Session?>? revocationSession,
-    required bool revoke,
-  }) async {
+  /// The credentials this ran for: a sign-out that retires a shared session
+  /// reaches it twice.
+  int? _sessionEndingRan;
+
+  /// Runs [whenSessionEnds] callbacks, once for these credentials, before
+  /// they are cleared.
+  void _endingSession() {
+    if (_sessionEndingRan == _authenticationGeneration) return;
+    _sessionEndingRan = _authenticationGeneration;
     for (final callback in [..._sessionEnding]) {
       try {
         callback();
@@ -1501,6 +1506,13 @@ class RaftClient {
         Zone.current.handleUncaughtError(error, stack);
       }
     }
+  }
+
+  Future<void> _signOut({
+    Future<Session?>? revocationSession,
+    required bool revoke,
+  }) async {
+    _endingSession();
     if (sharedSessionAuthority case final authority?) {
       _retireSharedSession();
       await authority.end(lastEndReason ?? SessionEndReason.userRequested);
