@@ -3463,7 +3463,7 @@
    "kind": "ui",
    "id": "ui:channels.sidebar-row-indicators",
    "area": "channels",
-   "capability": "Row indicators: unread count badge, @mention marker, muted bell icon (dimmed), quiet 'new' dot, draft pencil, not-joined dimming, Slack provider badge, agent activity badge on avatar",
+   "capability": "Row indicators: unread count badge, @mention marker, muted bell icon (dimmed), quiet 'new' dot, draft pencil, not-joined dimming, bridge provider badge (Slack or Feishu), agent activity badge on avatar",
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/features/sidebar/rows/ChannelRow.tsx, packages/web/src/features/sidebar/rows/DmRow.tsx and packages/web/src/features/sidebar/rows/AgentDmRow.tsx",
@@ -3476,7 +3476,7 @@
     },
     {
      "file": "apps/raft_flutter/lib/features/workspace_view.dart",
-     "needle": "providerBadge: c.bridgeProvider == 'slack'"
+     "needle": "providerBadge: externalProviderLabel(context, c.bridgeProvider)"
     },
     {
      "file": "apps/raft_flutter/lib/features/workspace_view.dart",

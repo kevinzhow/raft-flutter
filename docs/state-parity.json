@@ -14615,7 +14615,7 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/channel_settings_strip.dart#function:slackStripMember": {
+      "apps/raft_flutter/lib/features/channel_settings_strip.dart#function:externalStripMember": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
