@@ -1,0 +1,235 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/feature_flag_client_facts.dart';
+import 'package:raft_flutter/features/chat_view.dart';
+import 'package:raft_flutter/features/message_grouping.dart';
+import 'package:raft_flutter/features/message_mutation.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+import 'message_presentation_test.dart' show fixture;
+
+/// The edited marker (#proj-chat:#55, design 2b), behind the server flag
+/// `message_edit_delete_v0`: a message its author changed shows "(edited)"
+/// after its time, with "Edited {time}" on pointing at it, and keeps its own
+/// header so that time is visible (Web EditedMarker, messageMutation.ts
+/// `opensOwnGroupAfterMutation`, MessageItem `showEditedMarker`).
+void main() {
+  Map<String, dynamic> row(String id, int minute, {String? editedAt}) => {
+    'id': id,
+    'channelId': 'c1',
+    'seq': minute + 1,
+    'senderId': 'carol',
+    'senderType': 'user',
+    'senderName': 'Carol',
+    'createdAt': DateTime.utc(2026, 11, 1, 9, minute).toIso8601String(),
+    'content': 'Body $id',
+    'editedAt': ?editedAt,
+  };
+
+  String day(DateTime d) => '${d.year}-${d.month}-${d.day}';
+  bool never(RaftMessage _) => false;
+
+  test('editedAt is the server string, and nothing else is', () {
+    expect(
+      RaftMessage(row('m1', 0, editedAt: '2026-11-01T10:30:00Z')).editedAt,
+      DateTime.utc(2026, 11, 1, 10, 30),
+    );
+    expect(RaftMessage(row('m1', 0)).editedAt, isNull);
+    // An empty or unparseable value is not an edit (Web `isoField`).
+    expect(RaftMessage(row('m1', 0, editedAt: '')).editedAt, isNull);
+    expect(RaftMessage(row('m1', 0, editedAt: 'soon')).editedAt, isNull);
+  });
+
+  test('an edited or deleted message opens its own group', () {
+    expect(messageOpensOwnGroupAfterMutation(RaftMessage(row('m1', 0))), false);
+    expect(
+      messageOpensOwnGroupAfterMutation(
+        RaftMessage(row('m1', 0, editedAt: '2026-11-01T10:30:00Z')),
+      ),
+      true,
+    );
+    expect(
+      messageOpensOwnGroupAfterMutation(
+        RaftMessage({...row('m1', 0), 'deletedAt': '2026-11-01T10:30:00Z'}),
+      ),
+      true,
+    );
+    // The reader's own hide is not one of the two (Web `isRetractedMessage`).
+    expect(
+      messageOpensOwnGroupAfterMutation(
+        RaftMessage(const {'id': 'm1', 'hiddenForMe': true}),
+      ),
+      false,
+    );
+  });
+
+  test('an edited message breaks the run it would have continued', () {
+    final first = RaftMessage(row('m1', 0));
+    final edited = RaftMessage(row('m2', 1, editedAt: '2026-11-01T10:30:00Z'));
+    final third = RaftMessage(row('m3', 2));
+    // Rule 4 applies to the message itself, never to the one before it
+    // (Web computeMessageGrouping `!opensOwnGroup?.(message)`), so the row
+    // after an edited one still continues its group.
+    expect(
+      messageContinuesGroup(
+        first,
+        edited,
+        dayKey: day,
+        standalone: never,
+        opensOwnGroup: messageOpensOwnGroupAfterMutation,
+      ),
+      isFalse,
+    );
+    expect(
+      messageContinuesGroup(
+        edited,
+        third,
+        dayKey: day,
+        standalone: never,
+        opensOwnGroup: messageOpensOwnGroupAfterMutation,
+      ),
+      isTrue,
+    );
+    // With the flag off nothing is passed and the list groups as before.
+    expect(
+      messageContinuesGroup(first, edited, dayKey: day, standalone: never),
+      isTrue,
+    );
+    // The row above an edited one sees a new group below it, so its bottom
+    // keeps a group's rhythm (Web followedByFor reads the next row's state).
+    expect(
+      messageRowGrouping(
+        first,
+        (null, edited),
+        showDates: true,
+        dayKey: day,
+        standalone: never,
+        opensOwnGroup: messageOpensOwnGroupAfterMutation,
+      ).followedBy,
+      RaftMessageFollowedBy.group,
+    );
+  });
+
+  Future<void> pumpChat(
+    WidgetTester t, {
+    required bool flag,
+    String? editedAt,
+  }) async {
+    final (w, transport) = (await t.runAsync(() => fixture('member')))!;
+    addTearDown(w.dispose);
+    transport.routes['POST /feature-flags/evaluate'] = (_) => {
+      'evaluations': [
+        {'key': RaftFeatureFlags.messageEditDelete, 'enabled': flag},
+      ],
+    };
+    transport.routes['GET /agents'] = (_) => [];
+    transport.routes['GET /servers/s1/members'] = (_) => [];
+    transport.routes['GET /tasks'] = (_) => [];
+    w.messageDomain.ledger.switchServer('s1');
+    w.messageDomain.ledger.ingest([
+      row('m1', 0),
+      row('m2', 1, editedAt: editedAt),
+    ], expectedGeneration: w.messageDomain.ledger.generation);
+    w.messageDomain.visibleIds['c1'] = {'m1', 'm2'};
+    t.view.physicalSize = const Size(1200, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(body: RaftChatView(controller: w)),
+      ),
+    );
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    await t.pumpAndSettle();
+  }
+
+  RaftMessageTile tileOf(WidgetTester t, String body) =>
+      t.widget<RaftMessageTile>(
+        find.ancestor(
+          of: find.text(body),
+          matching: find.byType(RaftMessageTile),
+        ),
+      );
+
+  testWidgets('an edited message says so after its time and keeps its header', (
+    t,
+  ) async {
+    await pumpChat(t, flag: true, editedAt: '2026-11-01T10:30:00Z');
+    expect(find.text('(edited)'), findsOneWidget);
+    final edited = tileOf(t, 'Body m2');
+    expect(edited.editedLabel, '(edited)');
+    // Web EditedMarker's tooltip: when it was edited, in full (the reader's
+    // own zone and hour cycle, like the clock's own tooltip).
+    expect(edited.editedTooltip, startsWith('Edited '));
+    expect(edited.editedTooltip, contains('2026'));
+    expect(edited.editedTooltip, contains(':30'));
+    expect(edited.editedTooltip, isNot(contains('{time}')));
+    // Rule 4: its own header, so the time the marker follows is visible.
+    expect(edited.headerless, isFalse);
+    expect(find.text('Carol'), findsNWidgets(2));
+    // The marker is part of what a screen reader reads on the row.
+    expect(
+      edited.compactHeading(edited.visibleReactions),
+      contains('(edited)'),
+    );
+  });
+
+  testWidgets('without the flag an edited message looks like any other', (
+    t,
+  ) async {
+    await pumpChat(t, flag: false, editedAt: '2026-11-01T10:30:00Z');
+    expect(find.text('(edited)'), findsNothing);
+    final edited = tileOf(t, 'Body m2');
+    expect(edited.editedLabel, isNull);
+    expect(edited.headerless, isTrue);
+    expect(find.text('Carol'), findsOneWidget);
+  });
+
+  testWidgets('a message nobody edited carries no marker', (t) async {
+    await pumpChat(t, flag: true);
+    expect(find.text('(edited)'), findsNothing);
+    expect(tileOf(t, 'Body m2').editedLabel, isNull);
+    expect(tileOf(t, 'Body m2').headerless, isTrue);
+  });
+
+  testWidgets('a retracted message shows no marker of its own', (t) async {
+    final (w, transport) = (await t.runAsync(() => fixture('member')))!;
+    addTearDown(w.dispose);
+    transport.routes['POST /feature-flags/evaluate'] = (_) => {
+      'evaluations': [
+        {'key': RaftFeatureFlags.messageEditDelete, 'enabled': true},
+      ],
+    };
+    transport.routes['GET /agents'] = (_) => [];
+    transport.routes['GET /servers/s1/members'] = (_) => [];
+    transport.routes['GET /tasks'] = (_) => [];
+    w.messageDomain.ledger.switchServer('s1');
+    w.messageDomain.ledger.ingest([
+      {
+        ...row('m1', 0, editedAt: '2026-11-01T10:30:00Z'),
+        'deletedAt': '2026-11-01T11:00:00Z',
+        'deletedBy': 'author',
+      },
+    ], expectedGeneration: w.messageDomain.ledger.generation);
+    w.messageDomain.visibleIds['c1'] = {'m1'};
+    t.view.physicalSize = const Size(1200, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(body: RaftChatView(controller: w)),
+      ),
+    );
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
+    await t.pumpAndSettle();
+    // Web `showEditedMarker`: never on a row whose body is the deleted notice.
+    expect(find.text('(edited)'), findsNothing);
+  });
+}

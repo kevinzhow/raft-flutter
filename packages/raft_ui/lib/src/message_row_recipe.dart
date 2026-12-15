@@ -626,6 +626,7 @@ class RaftMessageRow extends StatefulWidget {
     required this.content,
     this.continuationTimestamp,
     this.timestampTooltip,
+    this.editedMarker,
     this.avatar,
     this.metadata,
     this.subtitle,
@@ -666,6 +667,11 @@ class RaftMessageRow extends StatefulWidget {
 
   /// Complete date and time, shown when the continuation clock is hovered.
   final String? timestampTooltip;
+
+  /// Web MessageItem: the "(edited)" marker, right after the header's time
+  /// (`EditedMarker`). It shares the clock's header slot, which is the one the
+  /// header keeps at its end.
+  final Widget? editedMarker;
   final RaftMessageRowContext rowContext;
 
   /// Compact accessibility: when set (e.g. "Alice, 10:01 AM"), the row is one
@@ -1204,12 +1210,35 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                 style: recipe.subtitleStyle,
               ),
             ),
-          RaftCssText(
-            widget.timestamp,
-            maxLines: 1,
-            softWrap: false,
-            style: recipe.time,
-          ),
+          // The clock and the marker it carries are one header child: the
+          // header keeps its last child at the end and never shrinks it, and
+          // Web puts the marker right after the time inside that end
+          // (MessageItemHeader).
+          if (widget.editedMarker == null)
+            RaftCssText(
+              widget.timestamp,
+              maxLines: 1,
+              softWrap: false,
+              style: recipe.time,
+            )
+          else
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                RaftCssText(
+                  widget.timestamp,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: recipe.time,
+                ),
+                // Web EditedMarker `ms-0.5`: a hair of space off the time,
+                // not the header's own gap between clusters.
+                const SizedBox(width: 2),
+                widget.editedMarker!,
+              ],
+            ),
         ],
       ),
     );

@@ -76,6 +76,29 @@ void main() {
       false,
     );
   });
+  test('a live edit replaces the words and stamps editedAt in place', () {
+    final ledger = MessageLedger()..switchServer('s1');
+    final generation = ledger.generation;
+    ledger.ingest([row('a', 2)], expectedGeneration: generation);
+    // What `message:updated` carries for an author's own edit (server
+    // #17863: the saved row, with `editedAt` and the new `bodyRevision`).
+    expect(
+      ledger.ingestUpdate({
+        'id': 'a',
+        'channelId': 'c1',
+        'content': 'edited text',
+        'editedAt': '2026-11-01T10:30:00Z',
+        'bodyRevision': 2,
+      }, expectedGeneration: generation),
+      true,
+    );
+    final actual = ledger.messages('c1').single;
+    expect(actual['content'], 'edited text');
+    expect(actual['editedAt'], '2026-11-01T10:30:00Z');
+    // The row keeps its place and everything the edit did not touch.
+    expect(actual['senderName'], 'Alice');
+    expect(actual['seq'], 2);
+  });
   test('deletion and delegation facts survive a copy that lacks them', () {
     final ledger = MessageLedger()..switchServer('s1');
     final generation = ledger.generation;
@@ -86,6 +109,7 @@ void main() {
         'deletedBy': 'author',
         'delegatedBy': {'id': 'a9', 'name': 'friday'},
         'delegatedByAgentId': 'a9',
+        'editedAt': '2026-11-01T09:30:00Z',
       },
     ], expectedGeneration: generation);
     // A later partial update (another producer, a /messages/sync page) carries
@@ -102,6 +126,7 @@ void main() {
         'deletedBy': null,
         'delegatedBy': null,
         'delegatedByAgentId': null,
+        'editedAt': null,
       }, expectedGeneration: generation),
       true,
     );
@@ -111,6 +136,9 @@ void main() {
     expect(actual['delegatedBy'], {'id': 'a9', 'name': 'friday'});
     expect(actual['delegatedByAgentId'], 'a9');
     expect(actual['taskStatus'], 'done');
+    // Losing `editedAt` would take the "(edited)" marker off a message its
+    // author changed (#proj-chat:#55).
+    expect(actual['editedAt'], '2026-11-01T09:30:00Z');
     // A row that never carried them keeps saying nothing.
     expect(
       mergeMessageProjection(row('b', 3), row('b', 3))['deletedBy'],

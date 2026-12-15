@@ -1743,6 +1743,8 @@ class RaftMessageTile extends StatelessWidget {
     required this.timestamp,
     this.continuationTimestamp,
     this.timestampTooltip,
+    this.editedLabel,
+    this.editedTooltip,
     this.onThread,
     this.onTouchTap,
     this.onTouchDoubleTap,
@@ -1802,6 +1804,11 @@ class RaftMessageTile extends StatelessWidget {
   /// Clock-only continuation label and its complete date/time tooltip.
   /// [timestamp] still supplies the full header and compact semantics label.
   final String? continuationTimestamp, timestampTooltip;
+
+  /// Web `EditedMarker`: "(edited)" after the time on a message its author
+  /// changed, and the "Edited {time}" its tooltip shows. Null on a message
+  /// nobody edited, and wherever the feature is off.
+  final String? editedLabel, editedTooltip;
   final RaftMessageRowContext rowContext;
   final String? threadLabel, badge;
 
@@ -1986,6 +1993,8 @@ class RaftMessageTile extends StatelessWidget {
     ?departureLabel,
     if (badge != null && badge!.trim().isNotEmpty) badge!,
     if (timestamp.isNotEmpty) timestamp,
+    // The marker follows the time it belongs to, as it does on screen.
+    ?editedLabel,
     if (coarsePointer)
       for (final reaction in visible) '${reaction.emoji}: ${reaction.count}',
   ].join(', ');
@@ -2022,6 +2031,19 @@ class RaftMessageTile extends StatelessWidget {
       timestamp: timestamp,
       continuationTimestamp: continuationTimestamp,
       timestampTooltip: timestampTooltip,
+      editedMarker: editedLabel == null
+          ? null
+          : raftMessagePointerTooltip(
+              coarsePointer: coarsePointer,
+              message: editedTooltip ?? editedLabel!,
+              excludeFromSemantics: compactSemantics,
+              child: RaftCssText(
+                editedLabel!,
+                maxLines: 1,
+                softWrap: false,
+                style: recipe.time,
+              ),
+            ),
       semanticsLabel: compactSemantics
           ? compactHeading(visibleReactions)
           : null,

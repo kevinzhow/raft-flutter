@@ -17,6 +17,7 @@ MessageRowGrouping messageRowGrouping(
   required bool showDates,
   required String Function(DateTime) dayKey,
   required bool Function(RaftMessage) standalone,
+  bool Function(RaftMessage)? opensOwnGroup,
 }) {
   final (previous, following) = neighbours;
   final before = previous?.createdAt, stamp = message.createdAt;
@@ -31,12 +32,14 @@ MessageRowGrouping messageRowGrouping(
       message,
       dayKey: dayKey,
       standalone: standalone,
+      opensOwnGroup: opensOwnGroup,
     ),
     followedBy: messageFollowedBy(
       message,
       following,
       dayKey: dayKey,
       standalone: standalone,
+      opensOwnGroup: opensOwnGroup,
     ),
     followsSystem: previous?.string('messageType') == 'system',
   );
@@ -46,11 +49,17 @@ MessageRowGrouping messageRowGrouping(
 /// [previous]'s sender group when both are chat rows from the same sender on
 /// the same calendar day and neither is [standalone] (a thread reply or a task
 /// renders on its own with its own header).
+///
+/// Rule 4, with message edit/delete on: [opensOwnGroup] names a message that
+/// starts a group of its own. Web applies it to the message itself and never
+/// to the one before it, so the row after an edited one continues as usual;
+/// with the feature off nothing is passed and a list groups as it always did.
 bool messageContinuesGroup(
   RaftMessage? previous,
   RaftMessage message, {
   required String Function(DateTime) dayKey,
   required bool Function(RaftMessage) standalone,
+  bool Function(RaftMessage)? opensOwnGroup,
 }) {
   if (previous == null) return false;
   if (previous.string('messageType') == 'system' ||
@@ -62,6 +71,7 @@ bool messageContinuesGroup(
     return false;
   }
   if (standalone(previous) || standalone(message)) return false;
+  if (opensOwnGroup?.call(message) ?? false) return false;
   return sameMessageSender(previous, message);
 }
 
@@ -91,6 +101,7 @@ RaftMessageFollowedBy? messageFollowedBy(
   RaftMessage? following, {
   required String Function(DateTime) dayKey,
   required bool Function(RaftMessage) standalone,
+  bool Function(RaftMessage)? opensOwnGroup,
 }) {
   if (following == null) return null;
   if (following.string('messageType') == 'system') {
@@ -101,6 +112,7 @@ RaftMessageFollowedBy? messageFollowedBy(
         following,
         dayKey: dayKey,
         standalone: standalone,
+        opensOwnGroup: opensOwnGroup,
       )
       ? RaftMessageFollowedBy.compact
       : RaftMessageFollowedBy.group;

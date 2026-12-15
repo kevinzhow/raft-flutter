@@ -74,6 +74,7 @@ import 'task_v2_mode.dart' show threadComposerHint;
 import 'copy_selection_links.dart';
 import 'custom_protocol_link.dart';
 import 'message_grouping.dart';
+import 'message_mutation.dart';
 import 'message_image_export.dart';
 import 'forward_messages_dialog.dart';
 import 'channel_footer_states.dart';
@@ -525,6 +526,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     selection = MessageSelection(w, thread: widget.thread)
       ..addListener(selectionChanged);
     w.services.translations.addListener(chromeChanged);
+    // The marker and rule 4 appear as soon as the server answers for
+    // `message_edit_delete_v0`, without another list read.
+    MessageEditDeleteFlag.of(w).addListener(chromeChanged);
     bindThreadSearch();
     w.addListener(sync);
     sync();
@@ -983,6 +987,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     agentPresentation.dispose();
     referenceDirectory.dispose();
     w.services.translations.removeListener(chromeChanged);
+    MessageEditDeleteFlag.of(w).removeListener(chromeChanged);
     w.removeListener(sync);
     adapter.dispose();
     viewport.dispose();
@@ -2585,6 +2590,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       scope,
     );
     final body = translatedBody(m, translation, fontSize);
+    final editedStamp = messageMutationsOn && !m.deletedPlaceholder
+        ? m.editedAt
+        : null;
     return RaftMessageTile(
       key: ValueKey('message-$key'),
       rowContext: widget.thread
@@ -2647,6 +2655,14 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       timestamp: times.messageTime(m.createdAt),
       continuationTimestamp: times.gutterClock(m.createdAt),
       timestampTooltip: times.mediumDateTime(m.createdAt),
+      // Web `showEditedMarker`: the feature on, the message edited, and its
+      // body its own — a deleted row's notice carries no marker.
+      editedLabel: editedStamp == null ? null : raftText(context, '(edited)'),
+      editedTooltip: editedStamp == null
+          ? null
+          : raftFormat(context, 'Edited {time}', {
+              'time': times.mediumDateTime(editedStamp),
+            }),
       // Source renders a badge only for deactivated/departed identities.
       // Sender type is already represented by the scoped avatar, not an Agent badge.
       departureLabel: senderDepartureLabel(m),
@@ -2876,6 +2892,15 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
+  /// Web MessageItem `showEditedMarker` and messageGrouping rule 4: the
+  /// marker and the group it opens appear only where the server's
+  /// `message_edit_delete_v0` is on.
+  bool get messageMutationsOn => MessageEditDeleteFlag.of(w).enabled;
+
+  /// Rule 4's predicate while the feature is on, and nothing while it is off.
+  bool Function(RaftMessage)? get opensOwnGroup =>
+      messageMutationsOn ? messageOpensOwnGroupAfterMutation : null;
+
   bool standalone(RaftMessage m) =>
       _messages.threadSummaries[m.id] != null ||
       taskProjection.presentFor(m) != null ||
@@ -2951,6 +2976,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       showDates: true,
       dayKey: times.dayKey,
       standalone: standalone,
+      opensOwnGroup: opensOwnGroup,
     );
     timelineKeys.bindReadReceipts(w, changed: sync);
     final dmReadId = dmReadStatusMessageId(w, rows, thread: thread);

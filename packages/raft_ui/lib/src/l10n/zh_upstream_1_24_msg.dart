@@ -25,6 +25,10 @@ const Map<String, String> zhCatalogUpstream124Msg = <String, String>{
   "sent by a deleted assistant": "由已删除的助理代发",
   "(sent by a deleted assistant)": "（由已删除的助理代发）",
   "This message was retracted.": "这条消息已撤回。",
+  // The edited marker and its tooltip (message.edited.*), Web
+  // v1.63.0-source.1 zh-cn.ts.
+  "(edited)": "（已编辑）",
+  "Edited {time}": "编辑于 {time}",
   // A deleted message's line, worded by who deleted it (message.deleted.*),
   // Web v1.63.0-source.1 zh-cn.ts.
   "You deleted this message (only for you)": "你删除了这条消息（只对你）",

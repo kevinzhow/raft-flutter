@@ -95,6 +95,11 @@ abstract final class RaftFeatureFlags {
   /// helpers, their conversation line, ended record and panel.
   static const workerV1 = 'worker_v1';
 
+  /// Web v1.63 `MESSAGE_EDIT_DELETE_FEATURE_FLAG_KEY` (featureFlags.ts:565):
+  /// an author edits or deletes their own message, so a changed one carries
+  /// "(edited)" and a deleted one its author's notice (#proj-chat:#55).
+  static const messageEditDelete = 'message_edit_delete_v0';
+
   /// featureFlags.ts:77.
   static const workspaceArtifacts = 'workspace_artifacts_v0';
 

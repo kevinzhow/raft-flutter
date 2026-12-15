@@ -182,6 +182,11 @@ class RaftMessage extends RaftRecord {
   /// Absent from older servers.
   DateTime? get updatedAt => DateTime.tryParse(string('updatedAt'));
 
+  /// When this message was last edited, else null (server 1.63,
+  /// #proj-chat:#55; Web messageMutation.ts `editedAtOf`). An empty or
+  /// unparseable value is no edit.
+  DateTime? get editedAt => DateTime.tryParse(string('editedAt'));
+
   /// When this message was deleted, else null. RFC 077 set it when the owner
   /// retracted what their assistant sent; server 1.63 (#proj-chat:#55) sets it
   /// for an author's own delete too, with `deletedBy` saying which.

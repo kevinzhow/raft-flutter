@@ -343,6 +343,22 @@
     "ja": "離して停止",
     "zh-tw": "放開以結束"
   },
+  "(edited)": {
+    "es": "(editado)",
+    "pt-br": "(editada)",
+    "ru": "(изменено)",
+    "ko": "(수정됨)",
+    "ja": "（編集済み）",
+    "zh-tw": "（已編輯）"
+  },
+  "Edited {time}": {
+    "es": "Editado: {time}",
+    "pt-br": "Editada: {time}",
+    "ru": "Изменено {time}",
+    "ko": "{time}에 수정됨",
+    "ja": "{time} に編集",
+    "zh-tw": "編輯於 {time}"
+  },
   "Feishu": {
     "es": "Feishu",
     "pt-br": "Feishu",
