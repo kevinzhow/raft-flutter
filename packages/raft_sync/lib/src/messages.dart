@@ -106,6 +106,30 @@ const _stickyMessageFacts = [
 /// the top of the channel and loses its clock and its thread.
 const _placeholderStructure = ['seq', 'createdAt', 'threadId'];
 
+final _bodyRevisionText = RegExp(r'^[1-9][0-9]{0,18}$');
+
+/// Web messageMutation.ts `bodyRevisionOf`: a positive whole number as a
+/// string or an integer, else null.
+BigInt? _bodyRevision(Object? value) => switch (value) {
+  final int n when n > 0 => BigInt.from(n),
+  final String s when _bodyRevisionText.hasMatch(s) => BigInt.parse(s),
+  _ => null,
+};
+
+/// Web `isOlderBodyRevision`: an author's edit or delete puts its
+/// `bodyRevision` on the copies it sends (the save's answer,
+/// `message:updated`); lists and other producers don't. Compared only when
+/// both carry one (absent is not revision 1), so a slow save answer that
+/// arrives after a newer edit's echo changes nothing.
+bool _olderBodyRevision(
+  Map<String, dynamic>? previous,
+  Map<String, dynamic> incoming,
+) {
+  final known = _bodyRevision(previous?['bodyRevision']);
+  final next = _bodyRevision(incoming['bodyRevision']);
+  return known != null && next != null && next < known;
+}
+
 Map<String, dynamic> mergeMessageProjection(
   Map<String, dynamic>? previous,
   Map<String, dynamic> incoming,
@@ -124,6 +148,9 @@ Map<String, dynamic> mergeMessageProjection(
       }
     }
     return placeholder;
+  }
+  if (_olderBodyRevision(previous, incoming)) {
+    return Map<String, dynamic>.of(previous!);
   }
   final merged = <String, dynamic>{...?previous, ...incoming};
   // Canonical manifest's shared-null-preserve policy. Partial task updates

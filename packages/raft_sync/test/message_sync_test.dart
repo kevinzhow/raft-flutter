@@ -99,6 +99,62 @@ void main() {
     expect(actual['senderName'], 'Alice');
     expect(actual['seq'], 2);
   });
+  test('a copy with an older bodyRevision never overwrites a newer one; an '
+      'absent revision is not compared', () {
+    // Web tests/messageMutation.test.ts (v1.63): a slow save answer that
+    // arrives after a newer edit's echo changes nothing.
+    final ledger = MessageLedger()..switchServer('s1');
+    final generation = ledger.generation;
+    ledger.ingest([
+      {
+        ...row('a', 2),
+        'content': 'third',
+        'bodyRevision': '3',
+        'editedAt': '2026-12-02T09:01:30.000Z',
+      },
+    ], expectedGeneration: generation);
+    Map<String, dynamic> held() => ledger.messages('c1').single;
+    ledger.ingestUpdate({
+      'id': 'a',
+      'channelId': 'c1',
+      'content': 'second',
+      'bodyRevision': '2',
+      'editedAt': '2026-12-02T09:01:00.000Z',
+    }, expectedGeneration: generation);
+    expect(held()['content'], 'third');
+    expect(held()['bodyRevision'], '3');
+    expect(held()['editedAt'], '2026-12-02T09:01:30.000Z');
+    // A number and a string are the same revision space.
+    ledger.ingestUpdate({
+      'id': 'a',
+      'channelId': 'c1',
+      'content': 'second again',
+      'bodyRevision': 2,
+    }, expectedGeneration: generation);
+    expect(held()['content'], 'third');
+    ledger.ingestUpdate({
+      'id': 'a',
+      'channelId': 'c1',
+      'content': 'fourth',
+      'bodyRevision': 4,
+    }, expectedGeneration: generation);
+    expect(held()['content'], 'fourth');
+    // A copy without a revision (a list, another producer) still applies.
+    ledger.ingestUpdate({
+      'id': 'a',
+      'channelId': 'c1',
+      'content': 'from a list',
+    }, expectedGeneration: generation);
+    expect(held()['content'], 'from a list');
+    // Revisions compare as whole numbers, not as text.
+    expect(
+      mergeMessageProjection(
+        {...row('b', 3), 'content': 'tenth', 'bodyRevision': '10'},
+        {...row('b', 3), 'content': 'ninth', 'bodyRevision': '9'},
+      )['content'],
+      'tenth',
+    );
+  });
   test('deletion and delegation facts survive a copy that lacks them', () {
     final ledger = MessageLedger()..switchServer('s1');
     final generation = ledger.generation;
