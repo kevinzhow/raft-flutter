@@ -177,8 +177,8 @@ extension MessageMutations on RaftClient {
 
   /// PATCH `/messages/:id`: save an edit made from [expectedRevision].
   /// [requestId] makes a retry of the same save safe (the server answers it
-  /// again rather than editing twice). Too many edits comes back at once:
-  /// the server asks for 60 s, longer than this client waits out a 429.
+  /// again rather than editing twice). Too many edits comes back at once,
+  /// however short its wait: the edit says "Save again in N seconds".
   Future<MessageEditSaved> saveEdit(
     String messageId, {
     required String content,
@@ -192,6 +192,7 @@ extension MessageMutations on RaftClient {
         'expectedRevision': '$expectedRevision',
         'requestId': requestId,
       },
+      waitOut429: false,
     ),
     (body) => switch ((
       readBodyRevision(body['bodyRevision']),

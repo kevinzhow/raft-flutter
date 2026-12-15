@@ -406,6 +406,30 @@ void main() {
       expect(slept, isEmpty);
     });
 
+    test('too many edits comes back at once even when the wait the server '
+        'asks for is short enough to wait out (Martin P3-1 on #964)', () async {
+      final (client, adapter, slept) = await _client();
+      adapter.answers['PATCH /messages/m1'] = (
+        429,
+        {'code': 'rate_limited', 'error': 'Too many edits. Try again later.'},
+        const {'retry-after': '2'},
+      );
+      final error = await _refused(
+        client.saveEdit(
+          'm1',
+          content: 'x',
+          expectedRevision: BigInt.one,
+          requestId: 'r',
+        ),
+      );
+      // The edit shows "Save again in 2 seconds" at once: the client neither
+      // sleeps nor asks again.
+      expect(error.refusal, MessageMutationRefusal.rateLimited);
+      expect(error.retryAfter, const Duration(seconds: 2));
+      expect(adapter.calls, hasLength(1));
+      expect(slept, isEmpty);
+    });
+
     test('a window refusal carries the server window', () async {
       final (client, adapter, _) = await _client();
       adapter.answers['DELETE /messages/m1'] = (

@@ -41,7 +41,11 @@ class _Client extends RaftClient {
   int reloads = 0;
 
   @override
-  Future<dynamic> patch(String path, {dynamic data}) async {
+  Future<dynamic> patch(
+    String path, {
+    dynamic data,
+    bool waitOut429 = true,
+  }) async {
     patches.add((path, data));
     onPatch?.call(path, data);
     return {};

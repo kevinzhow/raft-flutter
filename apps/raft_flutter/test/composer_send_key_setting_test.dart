@@ -17,7 +17,11 @@ class _Client extends RaftClient {
   bool reject = false;
 
   @override
-  Future<dynamic> patch(String path, {dynamic data}) async {
+  Future<dynamic> patch(
+    String path, {
+    dynamic data,
+    bool waitOut429 = true,
+  }) async {
     requests.add((path, data));
     if (reject) throw StateError('save failed');
     return data;

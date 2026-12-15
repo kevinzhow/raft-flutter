@@ -1852,8 +1852,12 @@ class RaftClient {
 
   Future<dynamic> post(String path, {dynamic data}) =>
       request('POST', path, data: data);
-  Future<dynamic> patch(String path, {dynamic data}) =>
-      request('PATCH', path, data: data);
+
+  /// [waitOut429] false: a 429 comes back at once (see [_request]).
+  Future<dynamic> patch(String path, {dynamic data, bool waitOut429 = true}) =>
+      waitOut429
+      ? request('PATCH', path, data: data)
+      : _request('PATCH', path, data: data, waitOut429: false);
   Future<dynamic> delete(String path, {dynamic data}) =>
       request('DELETE', path, data: data);
   Future<dynamic> request(
