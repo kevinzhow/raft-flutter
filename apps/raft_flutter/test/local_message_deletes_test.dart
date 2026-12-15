@@ -6,6 +6,8 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/local_message_deletes.dart';
 import 'package:raft_flutter/data/message_hidden_for_me.dart';
 import 'package:raft_flutter/data/message_mutation_apply.dart';
+import 'package:raft_flutter/data/thread_window_snapshot.dart';
+import 'package:raft_flutter/data/workspace_message_windows.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -603,4 +605,48 @@ void main() {
       await closeCase(c);
     },
   );
+
+  testWidgets('a thread reopened from Activity draws its root deleted', (
+    t,
+  ) async {
+    final w = await loaded(t);
+    final m = w.messageDomain;
+    m.ledger.ingest([
+      row('r1', 3, channelId: 'th1', senderId: 'carol'),
+    ], expectedGeneration: m.ledger.generation);
+    m.visibleIds['th1'] = {'r1'};
+    // The thread was opened before and closed: its window and its copy of
+    // the root stay held for the next visit.
+    m.messageWindows.cacheThread(
+      liveWindowWrite,
+      'm1',
+      CachedMessageThread(
+        'c1',
+        'th1',
+        m.replyToken('c1'),
+        m.threadResourceAuthority('c1'),
+        m.ledger.generation,
+        false,
+        false,
+        RaftMessage({...row('m1', 0), 'threadId': 'th1'}),
+      ),
+    );
+    deleteForEveryoneLocally(m, shownRow(w, 'm1')!, at);
+    applyDeletedForEveryone(m, messageId: 'm1', channelId: 'c1', deletedAt: at);
+    // Activity opens a thread by its ids, with no root of its own: the held
+    // copy is the first one drawn.
+    unawaited(
+      m.windowReceiver.threads.openThreadLocal('c1', 'm1', navigate: false),
+    );
+    final parent = m.presentedThreadParent;
+    expect(parent?.id, 'm1');
+    expect(parent?.deletedAt, at);
+    expect(parent?.deletedBy, MessageDeletedBy.author);
+    // Let the visit's reads and timers finish.
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    m.windowReceiver.threads.closeThreadLocal(false);
+    await t.pump(const Duration(minutes: 1));
+  });
 }

@@ -6,6 +6,7 @@ import 'package:raft_sync/raft_sync.dart' show mergeMessageProjection;
 import 'local_message_deletes.dart';
 import 'message_history_events.dart';
 import 'received_message_quote.dart' show refreshReceivedQuotesNaming;
+import 'workspace_message_windows.dart' show liveWindowWrite;
 import 'workspace_messages.dart';
 
 // Delete for me (#proj-chat:#65, server #18123) as it lands on this device:
@@ -139,12 +140,23 @@ bool _hideThreadParent(WorkspaceMessages messages, String messageId) {
 }
 
 /// The copies of a thread's root kept outside the ledger, beside the open
-/// panel's: the one each saved thread window keeps. [patch] (the root's id
-/// and changed fields) merges into each as the root row took it.
+/// panel's: the one held for a reopen (Activity and followed threads open a
+/// thread with no root of their own and draw this one first), and the one
+/// each saved thread window keeps. [patch] (the root's id and changed fields)
+/// merges into each as the root row took it.
 void updateThreadRootCopies(
   WorkspaceMessages messages,
   Map<String, dynamic> patch,
 ) {
+  final id = patch['id'] as String, windows = messages.messageWindows;
+  final held = windows.threads[id]?.parent;
+  if (held != null) {
+    windows.cacheThreadParent(
+      liveWindowWrite,
+      id,
+      RaftMessage(mergeMessageProjection(held.json, patch)),
+    );
+  }
   MessageHistoryEvents.updateThreadParent(messages, patch);
 }
 
