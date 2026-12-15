@@ -57,6 +57,23 @@ void main() {
       })!.detail,
       'Feishu · Lagoon',
     );
+    // No provider at all: the badge falls back to Slack (MentionSuggestionList
+    // `candidate.externalProvider ?? "slack"`), and the second line names only
+    // what is known, never an empty app or a leading separator.
+    final unnamed = externalMentionSuggestion('https://example.invalid', {
+      ...member,
+      'provider': '',
+      'workspaceName': 'Lagoon',
+    });
+    expect(unnamed?.typeLabel, isNull);
+    expect(unnamed?.detail, 'Lagoon');
+    expect(
+      externalMentionSuggestion('https://example.invalid', {
+        ...member,
+        'provider': '',
+      })?.detail,
+      isNull,
+    );
     // Slack keeps its words, and a provider neither side names reads as sent.
     expect(
       externalMentionSuggestion('https://example.invalid', {

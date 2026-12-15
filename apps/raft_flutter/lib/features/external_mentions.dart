@@ -32,15 +32,18 @@ RaftComposerSuggestion? externalMentionSuggestion(
   // Web `externalMemberMentionDescription`: the member's own chat app, then
   // the workspace it comes from, which tells same-name members of two linked
   // workspaces apart (#231).
-  final provider = '${member['provider'] ?? ''}';
-  final label = externalProviderSourceLabel(provider) ?? provider;
+  // A member whose chat app is not named at all keeps the badge's own
+  // fallback (MentionSuggestionList: `externalProvider ?? "slack"`), and its
+  // second line says only what is known, never a blank app.
+  final label = externalProviderSourceLabel('${member['provider'] ?? ''}');
   final workspace = '${member['workspaceName'] ?? ''}'.trim();
+  final detail = [?label, if (workspace.isNotEmpty) workspace].join(' · ');
   return RaftComposerSuggestion(
     type: 'external',
     id: member['id'],
     name: handle,
     title: display,
-    detail: workspace.isEmpty ? label : '$label · $workspace',
+    detail: detail.isEmpty ? null : detail,
     typeLabel: label,
     avatar: externalMentionAvatar(
       origin,
