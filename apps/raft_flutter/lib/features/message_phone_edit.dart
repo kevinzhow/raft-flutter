@@ -121,7 +121,7 @@ class _ConversationComposerState extends State<ConversationComposer> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (editing)
-          RaftBackDismiss(
+          _ActiveBackDismiss(
             key: ObjectKey(edit),
             onDismiss: edit.cancel,
             child: _ComposerHost(
@@ -160,10 +160,35 @@ class _ComposerHost extends StatelessWidget {
           RaftLayoutMetrics.desktopBreakpoint,
       bottomSafeInset: raftBottomInset(context),
     );
+    // The host above the inset, so the bar's × and the save button keep their
+    // whole touch targets at the screen's edge.
     return DecoratedBox(
       decoration: recipe.hostDecoration,
-      child: Padding(padding: recipe.hostInset, child: child),
+      child: RaftTapSlopHost(
+        child: Padding(padding: recipe.hostInset, child: child),
+      ),
     );
+  }
+}
+
+/// System back cancels the edit only while its conversation is the one on
+/// screen: an open thread page or another tab over it keeps its own back
+/// (ChatView's presentationActive).
+class _ActiveBackDismiss extends StatelessWidget {
+  const _ActiveBackDismiss({
+    super.key,
+    required this.onDismiss,
+    required this.child,
+  });
+
+  final VoidCallback onDismiss;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final active =
+        Visibility.of(context) && TickerMode.valuesOf(context).enabled;
+    return RaftBackDismiss(enabled: active, onDismiss: onDismiss, child: child);
   }
 }
 

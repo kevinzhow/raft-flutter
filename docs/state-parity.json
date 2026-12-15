@@ -28161,6 +28161,12 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "packages/raft_ui/lib/src/dismiss_scope.dart#method:_RaftBackDismissState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
+      },
       "packages/raft_ui/lib/src/dismiss_scope.dart#method:_RaftDismissScopeState.build": {
         "role": "unresolved",
         "familyRefs": [],
@@ -60942,6 +60948,18 @@
         "familyRefs": [],
         "owner": "message edit/delete v1.63",
         "reason": "The edit's box (MessageInlineEditor with the Editing bar) in a RaftBackDismiss so system back cancels it, above the hidden conversation composer."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#class:_ActiveBackDismiss": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "System back cancels the phone edit only while its conversation is on screen (Visibility and TickerMode, as ChatView's presentationActive); draws nothing."
+      },
+      "apps/raft_flutter/lib/features/message_phone_edit.dart#method:_ActiveBackDismiss.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message edit/delete v1.63",
+        "reason": "Wraps the edit's box in RaftBackDismiss with enabled from the conversation's visibility; no styling."
       },
       "apps/raft_flutter/lib/features/message_phone_edit.dart#class:_ComposerHost": {
         "role": "entry_composition",

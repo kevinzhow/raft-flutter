@@ -2560,7 +2560,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           searchActive == m.id ||
           editedInComposer(w, m, composerScope),
       searchMatch: searchActive == m.id,
-      collapseLongMessages: choice.collapse && !editing,
+      // Web MessageItem.tsx:4758: no Show more while the message is edited,
+      // in its row or in the composer's place.
+      collapseLongMessages:
+          choice.collapse && !editing && !editedInComposer(w, m, composerScope),
       initiallyExpanded: choice.open,
       onMessageExpanded: (open, row) {
         session.choose(m.id, open);
