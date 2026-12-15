@@ -291,6 +291,53 @@ void main() {
     expect(patches(), isEmpty);
   });
 
+  testWidgets("the server's copy leaves a quote's words out of every "
+      'same-conversation quote (shared/quoteReply.ts '
+      'projectInlineQuoteContent): the visible words stay, untouched or '
+      'not, and a real difference is still one', (t) async {
+    await mount(t);
+    const shown = '> Hello there\n> msg=abcdef12\n\nMy reply';
+    const placeholder =
+        '> (quoted message unavailable)\n> msg=abcdef12\n\nMy reply';
+    w.messageDomain.ledger.ingest([
+      own('q1', shown),
+      own('q2', shown),
+      own('q3', shown),
+    ], expectedGeneration: w.messageDomain.ledger.generation);
+    w.messageDomain.visibleIds['c1'] = {'m1', 'm2', 'q1', 'q2', 'q3'};
+    final base = (content: shown, bodyRevision: BigInt.from(4));
+
+    answerOpen('q1', placeholder, 4);
+    final untouched = begin('q1');
+    await settle(t);
+    expect(untouched.text, shown);
+    expect(untouched.seed, 0, reason: 'nothing to re-read');
+    expect(untouched.conflict, isNull);
+    expect(untouched.base, base);
+    expect(await save(t, untouched, shown), isNull);
+    expect(patches(), isEmpty, reason: 'unchanged: no edit');
+
+    api.routes['GET /messages/q2/edit'] = (_) =>
+        Future.value(copy(placeholder, 4));
+    final touched = begin('q2');
+    touched.updateText('$shown!');
+    await settle(t);
+    expect(touched.text, '$shown!');
+    expect(touched.conflict, isNull);
+    expect(touched.base, base);
+
+    // Another device changed the reply itself: that is the conflict.
+    answerOpen(
+      'q3',
+      '> (quoted message unavailable)\n> msg=abcdef12\n\nTheir reply',
+      5,
+    );
+    final changed = begin('q3');
+    changed.updateText('$shown!');
+    await settle(t);
+    expect(changed.conflict?.bodyRevision, BigInt.from(5));
+  });
+
   testWidgets('saving the text it was made from sends nothing and closes '
       '(useMessageEditor.tsx:220-223)', (t) async {
     await mount(t);

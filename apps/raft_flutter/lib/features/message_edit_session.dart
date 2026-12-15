@@ -3,6 +3,7 @@ import 'dart:math' show max;
 
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/quote_content.dart';
 
 import '../data/message_mutation_apply.dart' show applySavedEdit;
 import '../data/workspace_controller.dart';
@@ -344,7 +345,14 @@ class MessageEditSession extends ChangeNotifier {
     if (!_holds(edit)) return;
     final snapshot = (content: start.content, bodyRevision: start.bodyRevision);
     edit._base = snapshot;
-    if (start.content != edit._openedText) {
+    if (_sameButQuoteWords(edit._openedText, start.content)) {
+      // Not Web, which takes the copy into an untouched box (and calls a
+      // touched one a conflict), so a save stores the stand-ins for good.
+      edit._base = (
+        content: edit._openedText,
+        bodyRevision: snapshot.bodyRevision,
+      );
+    } else if (start.content != edit._openedText) {
       if (edit._text == edit._openedText) {
         edit._replaceText(start.content);
       } else {
@@ -353,6 +361,30 @@ class MessageEditSession extends ChangeNotifier {
     }
     _checkLedger(edit);
     _changed();
+  }
+
+  /// The server's copy stands in for the words of every same-conversation
+  /// quote (server messageMutationService.ts `beginMessageEdit`, shared
+  /// quoteReply.ts `projectInlineQuoteContent` with no excerpts), which the
+  /// row shows: otherwise it is [shown].
+  static bool _sameButQuoteWords(String shown, String copy) {
+    if (shown == copy) return false;
+    final ours = RaftQuoteDraft.parse(shown).parts;
+    final theirs = RaftQuoteDraft.parse(copy).parts;
+    if (ours.length != theirs.length) return false;
+    for (var i = 0; i < ours.length; i++) {
+      final same = switch ((ours[i], theirs[i])) {
+        (RaftQuoteText(text: final a), RaftQuoteText(text: final b)) => a == b,
+        (
+          RaftQuoteReference(messageId: final a),
+          RaftQuoteReference(messageId: final b, :final excerpt),
+        ) =>
+          a == b && excerpt == '(quoted message unavailable)',
+        _ => false,
+      };
+      if (!same) return false;
+    }
+    return true;
   }
 
   /// useMessageEditor.tsx:217-261.
