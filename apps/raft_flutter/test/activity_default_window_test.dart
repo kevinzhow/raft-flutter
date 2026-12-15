@@ -79,6 +79,47 @@ void main() {
     return (workspace, store, tester.state(find.byType(ResourceView)));
   }
 
+  testWidgets('remote Done drops a row only reached by paging', (tester) async {
+    final (workspace, store, state) = await mountOwned(tester);
+    workspace.inbox[45] = channelRow(45, unread: 3, seq: 46);
+    await state.load();
+    await state.load(append: true);
+    await tester.pumpAndSettle();
+    expect(state.rows, hasLength(60));
+    expect(store.totalUnreadCount, 5);
+    final reads = workspace.inboxQueries.length;
+    _remoteDone(workspace, 'ch45', '46');
+    await tester.pumpAndSettle();
+    expect(
+      (state.rows as List).map((r) => r['channelId']),
+      isNot(contains('ch45')),
+    );
+    expect(state.totalCount, 59);
+    expect(store.totalUnreadCount, 2);
+    expect(workspace.inboxQueries, hasLength(reads));
+  });
+
+  testWidgets('remote Done follows the visible filtered list', (tester) async {
+    final (workspace, store, state) = await mountOwned(tester);
+    state.filter = 'mentions';
+    workspace.inbox = [
+      channelRow(40, unread: 2, seq: 30),
+      channelRow(3, unread: 1),
+    ];
+    await state.load();
+    await tester.pumpAndSettle();
+    expect(shown('Preview 40'), findsOneWidget);
+    _remoteDone(workspace, 'ch40', '30');
+    await tester.pumpAndSettle();
+    expect(shown('Preview 40'), findsNothing);
+    expect(state.totalCount, 1);
+    expect(state.totalUnreadCount, 1);
+    expect(store.totalUnreadCount, 1);
+    await state.load(keep: true);
+    await tester.pumpAndSettle();
+    expect(shown('Preview 40'), findsNothing);
+  });
+
   testWidgets(
     'remote Done does not move a first-page row into the retained tail',
     (tester) async {

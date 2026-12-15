@@ -127,6 +127,39 @@ class _RowRereadClient extends RaftClient {
 }
 
 void main() {
+  testWidgets('Undo without a prior local Done inserts an unlisted row', (
+    t,
+  ) async {
+    final f = _fixture();
+    _enableTargetedReads(f);
+    final restored = _row(_target, unread: 3, preview: 'Previously absent');
+    final other = _row(_other, unread: 2, preview: 'Other conversation');
+    final requests = <String>[];
+    f.overrides['GET /channels/inbox'] = (request) {
+      final ids = request.queryParameters['ids'] as String?;
+      requests.add(ids ?? 'list');
+      return ids == null
+          ? _window([other])
+          : {
+              'items': [restored],
+            };
+    };
+    await f.mount(t, 'light', 1440, uri: Uri.parse('/s/alpha/activity'));
+    try {
+      f.client.event('rooms:joined', null);
+      await f.flush(t);
+      requests.clear();
+      _remoteDone(f, null);
+      await t.pump(const Duration(seconds: 2));
+      await f.flush(t);
+      expect(requests, [_target]);
+      expect(shown('Previously absent'), findsOneWidget);
+      expect(f.workspace(t).activityUnread.totalUnreadCount, 5);
+    } finally {
+      await f.close(t);
+    }
+  });
+
   for (final (inFlight, laggingList) in [
     (false, true),
     (true, true),

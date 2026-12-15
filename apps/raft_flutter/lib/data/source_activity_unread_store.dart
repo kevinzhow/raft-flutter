@@ -13,6 +13,7 @@ import 'package:raft_sync/raft_sync.dart'
 
 import 'activity_done_state.dart';
 import 'activity_object_rows.dart';
+import 'activity_unread_snapshot.dart';
 import 'device_preferences.dart';
 import 'inbox_background_refresh.dart';
 import 'inbox_convergence.dart';
@@ -384,9 +385,16 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       (_readPathPattern.hasMatch(request.path) ||
           request.path == '/channels/inbox/read-all');
 
+  // routes/objects.ts emits activity:changed with the request id immediately
+  // before the matching Done, which has no id. A superseded local Done echo
+  // must not remove the row already restored by our Undo refresh.
+  String? _supersededObjectKey;
+
   void _event(RaftEvent event) {
     if (_disposed) return;
     _workspaceChanged();
+    final superseded = _supersededObjectKey;
+    _supersededObjectKey = null;
     final payload = event.payload;
     if (payload is Map &&
         payload['serverId'] is String &&
@@ -394,7 +402,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return;
     }
     if (event.name == RemoteActivityDone.name) {
-      _receiveRemoteDone(payload);
+      _receiveRemoteDone(event, superseded);
       return;
     }
     if (_scope != null && _quietByFullMovementRule(event)) return;
@@ -423,24 +431,40 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       workspace.client,
       event,
     );
+    if (ownObjectWrite?.path == ObjectActivityPaths.undone &&
+        payload is Map &&
+        payload['cause'] != 'undone') {
+      _supersededObjectKey = ownObjectWrite?.key;
+    }
     if (ownObjectWrite == null || !_applyOwnObjectWrite(ownObjectWrite)) {
       _handleEvent(event);
     }
     if (!_disposed && _pageEvent(event)) _pageEvents.add(event);
   }
 
-  /// The Done event applies to the canonical first page only. Undo releases
-  /// its hold and restores a removed row from a fresh targeted answer.
-  void _receiveRemoteDone(Object? payload) {
-    final done = RemoteActivityDone.read(payload, workspace.client.serverId);
-    if (done == null || !hasAcceptedWindow) return;
+  /// The shared totals may describe a longer or filtered list than the
+  /// cached first page. A Done on either must respect the other's newer row.
+  void _receiveRemoteDone(RaftEvent event, String? superseded) {
+    final done = RemoteActivityDone.read(
+      event.payload,
+      workspace.client.serverId,
+    );
+    if (done == null ||
+        !hasAcceptedWindow ||
+        done.done && done.key == superseded) {
+      return;
+    }
     final active = _undoWant(_activeRowRereads, done);
     final queued = _undoWant(_rowRereads, done);
     final now = clock();
     if (!done.done) {
       final through = _remoteDone.release(done, now);
-      if (through == null) return;
-      // An answer requested for an earlier Undo cannot serve the new one.
+      // Object Undo also emits activity:changed. Never send an object id
+      // through the conversation re-read endpoint.
+      if (done.isObject ||
+          through == null && (active != null || queued != null)) {
+        return;
+      }
       active?.retired = true;
       final undo = _InboxUndoWant(done, through);
       if (_canInsertRow(undo.channelId)) {
@@ -450,40 +474,76 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return;
     }
     if (queued != null) _rowRereads.remove(done.id);
+    if (done.position == null) active?.retired = true;
     final window = _window;
-    final items = window?['items'];
-    if (window == null || items is! List) return;
-    final row = items
-        .whereType<Map>()
-        .where((row) => RemoteActivityDone.keyOf(row) == done.key)
+    bool matches(Map row) => RemoteActivityDone.keyOf(row) == done.key;
+    final listed = _rows.where(matches).firstOrNull;
+    final cached = (window?['items'] as List?)
+        ?.whereType<Map>()
+        .where(matches)
         .firstOrNull;
-    if (row != null && !done.covers(row) ||
-        _rows.any(
-          (r) => RemoteActivityDone.keyOf(r) == done.key && !done.covers(r),
-        )) {
+    if (cached != null && !done.covers(cached) ||
+        listed != null && !done.covers(listed)) {
       return;
     }
+
+    // A scope (e.g. Artifacts) or Unread's kept rows may be the only
+    // presentation of this row. Drop it there before publishing a new seed.
+    _pageEvents.add(event);
+    final row = listed ?? cached;
     if (row == null) {
       _remoteDone.rememberAbsent(
         done,
         now,
         releasedThrough: (queued ?? active)?.releasedThrough,
+        restoring: queued != null || active != null,
       );
       return;
     }
     _remoteDone.remember(done, row, now);
-    final unread = _rows
-        .where(done.covers)
-        .fold<int>(0, (sum, row) => sum + _count(row['unreadCount']));
+    if (listed != null) {
+      if (done.isObject) {
+        if (activityObjectHasUnread(listed) && _objectUnread > 0) {
+          _objectUnread--;
+        }
+      } else {
+        _total = (_total! - _count(listed['unreadCount'])).clamp(0, 1 << 53);
+      }
+    }
     _rows = _rows.where((row) => !done.covers(row)).toList();
     _served = _served.where((row) => !done.covers(row)).toList();
-    _total = (_total! - unread).clamp(0, 1 << 53);
-    _window = {
-      ...ActivityDoneState.withoutRows(window, done.covers),
-      'totalUnreadCount': _total,
-    };
-    _windowSerial = ++_serials;
+    if (window != null) {
+      _window = {
+        ...ActivityDoneState.withoutRows(
+          window,
+          done.covers,
+          tail: cached == null ? listed : null,
+        ),
+        'totalUnreadCount': _total,
+      };
+      _windowSerial = ++_serials;
+    }
     notifyListeners();
+  }
+
+  /// Scoped lists are not part of the badge's accepted rows. Keep their
+  /// own Done against older answers, including rows held on Unread.
+  bool dropPageDone(
+    Object? payload,
+    List<Map<String, dynamic>> rows,
+    ActivityUnreadSnapshotStore snapshots,
+    void Function(Map<String, dynamic>) remove,
+  ) {
+    final done = RemoteActivityDone.read(payload, workspace.client.serverId);
+    if (done == null || !done.done) return false;
+    final row = rows.where(done.covers).firstOrNull;
+    final held = snapshots.current?.rows.where(done.covers).firstOrNull;
+    final shown = row ?? held;
+    if (shown == null) return false;
+    _remoteDone.remember(done, shown, clock());
+    snapshots.dropWhere(done.covers);
+    if (row != null) remove(row);
+    return true;
   }
 
   static _InboxUndoWant? _undoWant(
@@ -495,10 +555,16 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _ => null,
   };
 
-  Map withoutRemotelyDone(Map value, {String? selectedChannelId}) =>
-      _remoteDone.window(value, clock(), selectedChannelId: selectedChannelId);
-
-  bool remotelyDone(Map row) => _remoteDone.covers(row, clock());
+  Map withoutRemotelyDone(
+    Map value, {
+    String? selectedChannelId,
+    String filter = 'all',
+  }) => _remoteDone.window(
+    value,
+    clock(),
+    selectedChannelId: selectedChannelId,
+    filter: filter,
+  );
 
   List<Map<String, dynamic>> withoutRemotelyDoneRows(
     List<Map<String, dynamic>> rows,
@@ -702,6 +768,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _cancelRowRereads();
     _inPlace.reset();
     _remoteDone.clear();
+    _supersededObjectKey = null;
     _live.clear();
     for (final timer in _settling.values) {
       timer.cancel();
@@ -1885,6 +1952,6 @@ class _InboxUndoWant extends _InboxInsertWant {
       super(channelId: event.id);
 
   final String key;
-  final BigInt releasedThrough;
+  final BigInt? releasedThrough;
   bool retired = false;
 }

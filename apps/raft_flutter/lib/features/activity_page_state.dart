@@ -27,6 +27,10 @@ class ActivityPageState {
   /// The object (Artifact) counts of the accepted inbox window.
   ActivityObjectCounts objects = ActivityObjectCounts.none;
 
+  void removeObject(Map row, String filter) {
+    objects = objects.afterRead(row, filter, done: true);
+  }
+
   /// Apply the read only to the frontier that opened the viewer. Unread
   /// keeps a display copy, outside the server list and its paging offset.
   List<Map<String, dynamic>> readObject(
