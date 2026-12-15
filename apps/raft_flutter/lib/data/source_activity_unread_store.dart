@@ -1605,6 +1605,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return;
     }
     if (window['items'] is! List) return;
+    final delivered = window is ActivityPageAnswer ? window.delivered : null;
     window = withoutRemotelyDone(window);
     final rawRows = window['items'] as List;
     final served = rawRows
@@ -1626,7 +1627,9 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return;
     }
     // A served row still behind a row patched in place keeps its unread.
-    if (!local) _inPlace.counted.noteServed(served, reset: firstPage);
+    if (!local) {
+      _inPlace.counted.noteServed(delivered ?? served, reset: firstPage);
+    }
     final kept = _inPlace.keepAhead(
       served,
       _rows,
