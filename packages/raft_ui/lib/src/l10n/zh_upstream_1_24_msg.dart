@@ -34,6 +34,15 @@ const Map<String, String> zhCatalogUpstream124Msg = <String, String>{
   "You deleted this message (only for you)": "你删除了这条消息（只对你）",
   "You deleted this message": "你删除了这条消息",
   "{name} deleted a message": "{name} 删除了一条消息",
+  // An edit that can't be saved hands its text to the composer with one of
+  // these (message.edit.expired, limitReached, deletedElsewhere), Web
+  // v1.63.0-source.1 zh-cn.ts.
+  "Sent more than {minutes, plural, one {# minute} other {# minutes}} ago, so it can't be edited. Your edited text is in the box, to send as a new message.":
+      "发出已超过 {minutes} 分钟，不能再编辑。改好的文字放进了输入框，可以作为新消息发出。",
+  "This message has been edited {count} times and can't be edited again. Your edited text is in the box, to send as a new message.":
+      "这条消息已经改过 {count} 次，不能再改。改好的文字放进了输入框，可以作为新消息发出。",
+  "This message was deleted on another device. Your edited text is in the box.":
+      "这条消息已在别的设备上删除，改好的文字放进了输入框。",
   // External identities (message.externalIdentity.*, message.author.*).
   // The chat app a bridge connects (message.externalIdentity.provider.feishu),
   // Web v1.63.0-source.1 zh-cn.ts. Slack's own label is already in the catalog.

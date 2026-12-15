@@ -1,0 +1,577 @@
+import 'dart:async';
+import 'dart:math' show max;
+
+import 'package:flutter/widgets.dart';
+import 'package:raft_client/raft_client.dart';
+
+import '../data/message_mutation_apply.dart' show applySavedEdit;
+import '../data/workspace_controller.dart';
+import 'download_notices.dart' show downloadNotices;
+import 'icu_message.dart';
+import 'message_mutation.dart' show mutationWindowMinutes;
+
+// Editing your own message (#proj-chat:#55, design 2b), without its box.
+// Web's store/messageEditStore.ts (the one open edit, the hand-off to the
+// composer) and components/message/useMessageEditor.tsx (opening, saving,
+// other devices' changes) are this module's source; Web keeps the hook's
+// state in refs and the box's text in a draft, here [MessageEdit] holds both.
+// The text is never a draft: the conversation's own draft is untouched until
+// an edit that can't be saved hands its text over.
+
+/// Where the edit box is: in the message's row (desktop), or in place of the
+/// conversation's bottom composer (phone). Web `MessageEditSurface`.
+enum MessageEditSurface { inline, composer }
+
+/// Why Save left the box open (Web's `ComposerSendRefusal`); the UI words
+/// the line under the box.
+enum MessageEditRefusal { notReady, conflict, rateLimited, failed }
+
+/// Save's answer while the box stays open. [retrySeconds] is set for
+/// [MessageEditRefusal.rateLimited] only.
+typedef MessageEditKept = ({MessageEditRefusal refusal, int? retrySeconds});
+
+/// The toast an edit asks for as it ends without keeping its text.
+enum MessageEditToast { unavailable, readOnly, openFailed }
+
+/// [copyText]: the read-only toast's "Copy edited text".
+typedef MessageEditEnded = ({MessageEditToast toast, String? copyText});
+
+/// The sign-in and server an edit was opened in: its answers count only
+/// while they hold.
+typedef _Authority = (int generation, String? principal, String? server);
+
+const _expiredNotice =
+    'Sent more than {minutes, plural, one {# minute} other {# minutes}} ago, '
+    "so it can't be edited. Your edited text is in the box, to send as a new "
+    'message.';
+const _limitNotice =
+    "This message has been edited {count} times and can't be edited again. "
+    'Your edited text is in the box, to send as a new message.';
+const _deletedNotice =
+    'This message was deleted on another device. Your edited text is in the '
+    'box.';
+
+const MessageEditKept _notReady = (
+  refusal: MessageEditRefusal.notReady,
+  retrySeconds: null,
+);
+
+/// One edit (Web `MessageEditSession`): a message edited again is a new
+/// one, and a late answer for an earlier one changes nothing.
+class MessageEdit {
+  MessageEdit._(
+    this._session,
+    this._authority,
+    this._notices,
+    this.messageId,
+    this.channelId,
+    this.composerScope,
+    this.surface,
+    this.windowMinutes,
+    String text,
+  ) : _openedText = text,
+      _text = text;
+
+  final MessageEditSession _session;
+  final _Authority _authority;
+  final BuildContext? Function() _notices;
+  final String messageId;
+
+  /// The message's own conversation.
+  final String channelId;
+
+  /// The conversation's bottom composer (its draft scope), where text that
+  /// can't be saved goes.
+  final String composerScope;
+  final MessageEditSurface surface;
+
+  /// The server's window, for the "sent more than N minutes ago" notice.
+  final int windowMinutes;
+  String _openedText, _text;
+  MessageBodySnapshot? _base, _conflict;
+  bool _saving = false;
+  int _seed = 0;
+
+  /// The text a save is sending.
+  String? _sending;
+
+  /// The last save tried: a retry of the same text from the same revision
+  /// keeps its request id, so a save whose answer was lost is answered
+  /// again rather than made twice.
+  ({BigInt revision, String content, String requestId})? _attempt;
+
+  /// The text the box opened with: the visible text, or the server's copy
+  /// that replaced it.
+  String get openedText => _openedText;
+  String get text => _text;
+
+  /// The revision the next save is made from; null until the server's copy
+  /// arrives.
+  MessageBodySnapshot? get base => _base;
+
+  /// The message changed elsewhere since [base] (the conflict notice).
+  MessageBodySnapshot? get conflict => _conflict;
+  bool get saving => _saving;
+
+  /// Bumped when [text] is replaced from outside: the box re-reads it.
+  int get seed => _seed;
+
+  /// Save waits for the revision to save from, for a save on its way, and
+  /// for a conflict to be settled.
+  bool get canSave => _base != null && !_saving && _conflict == null;
+
+  /// What the box holds now.
+  void updateText(String text) {
+    if (identical(_session._open, this)) _text = text;
+  }
+
+  /// Close, the text dropped (Esc, the phone's ×).
+  void cancel() => _session._close(this);
+
+  /// Save [content]: null once the edit is over (saved, unchanged, or ended
+  /// by a refusal with its toast or hand-off), else why the box stays.
+  Future<MessageEditKept?> save(String content) =>
+      _session._save(this, content);
+
+  /// See current version: the box takes the other device's text.
+  void showCurrent() {
+    final current = _conflict;
+    if (current == null || _saving || !_session._holds(this)) return;
+    _base = current;
+    _conflict = null;
+    _replaceText(current.content);
+    _session._changed();
+  }
+
+  /// Overwrite with mine: saves the box's text from the other device's
+  /// revision.
+  Future<MessageEditKept?> overwrite() {
+    final current = _conflict;
+    if (current == null || _saving || !_session._holds(this)) {
+      return Future.value();
+    }
+    _base = current;
+    _conflict = null;
+    _session._changed();
+    return save(_text);
+  }
+
+  /// The server's copy replaces the text; it counts as untouched again.
+  void _replaceText(String text) {
+    _text = text;
+    _openedText = text;
+    _seed++;
+  }
+
+  bool _changedFrom(String text) =>
+      text.trim().isNotEmpty && text != _openedText;
+
+  /// The text to keep when the edit ends during or after a save: the box's,
+  /// else the text that was sent.
+  String _latestText(String? sent) =>
+      _text.trim().isNotEmpty || sent == null ? _text : sent;
+
+  String _word(String source, Map<String, Object?> values) {
+    final context = _notices();
+    return context == null
+        ? expandIcuMessage(source, values)
+        : icuText(context, source, values);
+  }
+}
+
+/// The one edit open in a root workspace (Web's `useMessageEditStore`),
+/// shared by the presentations that borrow it. It hears the workspace and
+/// its live events only while an edit is open.
+class MessageEditSession extends ChangeNotifier {
+  MessageEditSession._(this._w) {
+    if (_w.services.isDisposed()) {
+      dispose();
+    } else {
+      _w.services.disposeWithSession(dispose);
+    }
+  }
+
+  static final _owners = Expando<MessageEditSession>('message edit session');
+
+  /// The session of [w]'s root workspace, which ends it.
+  static MessageEditSession of(WorkspaceController w) {
+    while (w.presentationSource != null) {
+      w = w.presentationSource!;
+    }
+    final session = _owners[w] ?? MessageEditSession._(w);
+    // Once the workspace is gone it keeps none: this one opens nothing.
+    if (!session._disposed) _owners[w] = session;
+    return session;
+  }
+
+  final WorkspaceController _w;
+  final _ended = StreamController<MessageEditEnded>.broadcast(sync: true);
+  StreamSubscription<RaftEvent>? _events;
+  MessageEdit? _open;
+  bool _disposed = false;
+
+  MessageEdit? get open => _open;
+
+  /// The toasts of edits that end without keeping their text.
+  Stream<MessageEditEnded> get toasts => _ended.stream;
+
+  _Authority get _authorityNow =>
+      (_w.client.generation, _w.client.user?.id, _w.client.serverId);
+
+  /// Open the box on [message] with its visible text (Web `beginEdit` in
+  /// MessageItem.tsx); any other open edit ends. Null once the workspace is
+  /// gone. [context] words its notices in the reader's language.
+  MessageEdit? start(
+    BuildContext context,
+    RaftMessage message, {
+    required String composerScope,
+    required MessageEditSurface surface,
+  }) {
+    if (_disposed || _w.services.isDisposed()) return null;
+    final previous = _open;
+    if (previous != null) _close(previous);
+    final edit = MessageEdit._(
+      this,
+      _authorityNow,
+      downloadNotices(context),
+      message.id,
+      message.channelId,
+      composerScope,
+      surface,
+      mutationWindowMinutes(message) ?? 2,
+      message.content,
+    );
+    _open = edit;
+    _w.addListener(_workspaceChanged);
+    _events = _w.client.events.listen(_event);
+    _changed();
+    unawaited(_begin(edit));
+    return edit;
+  }
+
+  /// Whether [edit] is open and its sign-in and server still current; when
+  /// they are not, it ends silently (Web `registerServerReset`,
+  /// messageEditStore.ts:155-158).
+  bool _holds(MessageEdit edit) {
+    if (!identical(_open, edit)) return false;
+    if (_current(edit)) return true;
+    _close(edit);
+    return false;
+  }
+
+  bool _current(MessageEdit edit) =>
+      !_disposed &&
+      !_w.services.isDisposed() &&
+      edit._authority == _authorityNow;
+
+  void _workspaceChanged() {
+    final edit = _open;
+    if (edit != null) _holds(edit);
+  }
+
+  void _changed() {
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Ends [edit] once, if it is the open one.
+  void _close(MessageEdit edit) {
+    if (!identical(_open, edit)) return;
+    _open = null;
+    _w.removeListener(_workspaceChanged);
+    unawaited(_events?.cancel());
+    _events = null;
+    _changed();
+  }
+
+  void _toast(MessageEditToast toast, {String? copyText}) {
+    if (!_ended.isClosed) _ended.add((toast: toast, copyText: copyText));
+  }
+
+  /// Opening: the server's copy and revision (useMessageEditor.tsx:166-190).
+  Future<void> _begin(MessageEdit edit) async {
+    final MessageEditStart start;
+    try {
+      start = await _w.client.beginEdit(edit.messageId);
+    } on Object catch (error) {
+      if (!_holds(edit) ||
+          _endOnRefusal(edit, error, edit._text, atOpen: true)) {
+        return;
+      }
+      _close(edit);
+      _toast(MessageEditToast.openFailed);
+      return;
+    }
+    if (!_holds(edit)) return;
+    final snapshot = (content: start.content, bodyRevision: start.bodyRevision);
+    edit._base = snapshot;
+    if (start.content != edit._openedText) {
+      if (edit._text == edit._openedText) {
+        edit._replaceText(start.content);
+      } else {
+        edit._conflict = snapshot;
+      }
+    }
+    _changed();
+  }
+
+  /// useMessageEditor.tsx:217-261.
+  Future<MessageEditKept?> _save(MessageEdit edit, String content) async {
+    if (!_holds(edit)) return null;
+    final base = edit._base;
+    if (base == null || edit._saving || edit._conflict != null) {
+      return _notReady;
+    }
+    if (content == base.content) {
+      _close(edit); // Nothing changed: no edit, no "(edited)".
+      return null;
+    }
+    final last = edit._attempt;
+    final attempt =
+        last != null &&
+            last.revision == base.bodyRevision &&
+            last.content == content
+        ? last
+        : (
+            revision: base.bodyRevision,
+            content: content,
+            requestId: _w.client.newRandomId(),
+          );
+    edit
+      .._attempt = attempt
+      .._sending = content
+      .._saving = true;
+    _changed();
+    try {
+      final MessageEditSaved saved;
+      try {
+        saved = await _w.client.saveEdit(
+          edit.messageId,
+          content: content,
+          expectedRevision: base.bodyRevision,
+          requestId: attempt.requestId,
+        );
+      } on Object catch (error) {
+        return _refused(edit, error, content);
+      }
+      // A save that landed shows, even when its box was closed meanwhile;
+      // not once its sign-in or server is gone.
+      if (!_current(edit)) return null;
+      applySavedEdit(
+        _w.messageDomain,
+        messageId: edit.messageId,
+        channelId: edit.channelId,
+        content: content,
+        saved: saved,
+      );
+      edit._attempt = null;
+      if (_holds(edit)) {
+        _keepEditingAfterSaved(edit, (
+          content: content,
+          bodyRevision: saved.bodyRevision,
+        ));
+      }
+      return null;
+    } finally {
+      edit
+        .._sending = null
+        .._saving = false;
+      if (identical(_open, edit)) _changed();
+    }
+  }
+
+  MessageEditKept? _refused(MessageEdit edit, Object error, String content) {
+    if (!_holds(edit) ||
+        _endOnRefusal(edit, error, edit._latestText(content))) {
+      return null;
+    }
+    final refused = error is MessageMutationException ? error : null;
+    final current = refused?.current;
+    switch (refused?.refusal) {
+      case MessageMutationRefusal.revisionConflict when current != null:
+        edit._conflict = current;
+        _changed();
+        return (refusal: MessageEditRefusal.conflict, retrySeconds: null);
+      case MessageMutationRefusal.rateLimited:
+        final wait = refused?.retryAfter;
+        return (
+          refusal: MessageEditRefusal.rateLimited,
+          retrySeconds: wait == null
+              ? 60
+              : max(1, (wait.inMilliseconds / 1000).ceil()),
+        );
+      default:
+        return (refusal: MessageEditRefusal.failed, retrySeconds: null);
+    }
+  }
+
+  /// A refusal that ends the edit; false when the box stays (the caller
+  /// words it). [atOpen]: it answered opening, not a save
+  /// (useMessageEditor.tsx:126-164).
+  bool _endOnRefusal(
+    MessageEdit edit,
+    Object error,
+    String text, {
+    bool atOpen = false,
+  }) {
+    final refusal = error is MessageMutationException
+        ? error.refusal
+        : MessageMutationRefusal.unknown;
+    switch (refusal) {
+      case MessageMutationRefusal.windowExpired:
+        _endKeepingText(
+          edit,
+          text,
+          edit._word(_expiredNotice, {'minutes': edit.windowMinutes}),
+          MessageEditToast.unavailable,
+        );
+      case MessageMutationRefusal.editLimitReached:
+        _endKeepingText(
+          edit,
+          text,
+          edit._word(_limitNotice, {'count': messageEditLimit}),
+          MessageEditToast.unavailable,
+        );
+      case MessageMutationRefusal.messageDeleted:
+        _endKeepingText(
+          edit,
+          text,
+          edit._word(_deletedNotice, const {}),
+          atOpen ? MessageEditToast.unavailable : null,
+        );
+      case MessageMutationRefusal.channelReadOnly:
+        // The composer can't take the text either: the toast can copy it
+        // when the box was changed.
+        _close(edit);
+        _toast(
+          MessageEditToast.readOnly,
+          copyText: edit._changedFrom(text) ? text : null,
+        );
+      case MessageMutationRefusal.editUnavailable ||
+          MessageMutationRefusal.notFound ||
+          MessageMutationRefusal.assistantMutationForbidden:
+        _close(edit);
+        _toast(MessageEditToast.unavailable);
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  /// End the edit, changed text kept before the composer's draft under
+  /// [notice]; text left as it opened just closes, with [untouched] as a
+  /// toast when there is one (useMessageEditor.tsx:97-104).
+  void _endKeepingText(
+    MessageEdit edit,
+    String text,
+    String notice,
+    MessageEditToast? untouched,
+  ) {
+    _close(edit);
+    if (edit._changedFrom(text)) {
+      _handToComposer(edit.composerScope, text, notice);
+    } else if (untouched != null) {
+      _toast(untouched);
+    }
+  }
+
+  /// The text first, a blank line, then the draft that was there (2b: never
+  /// overwrite a draft), with [notice] in that composer until its draft is
+  /// sent or emptied, or the conversation is left (messageEditStore.ts:116-
+  /// 124, :150-153). A composer that isn't showing shows it on arrival.
+  void _handToComposer(String scope, String text, String notice) {
+    final w = _w;
+    if (w.messageDomain.context.isChannelRevoked(scope)) return;
+    final drafts = w.composer.drafts, draft = drafts[scope] ?? '';
+    drafts[scope] = draft.trim().isEmpty ? text : '$text\n\n$draft';
+    unawaited(w.composer.saveScope(scope));
+    // ignore: raft_lints/avoid_imperative_notice_state -- Raised with its cause: it reads null once the draft is emptied or sent, and the visit binding ends it when the conversation is left.
+    w.setComposerError(
+      notice,
+      scope: scope,
+      whileTrue: () => (drafts[scope] ?? '').trim().isNotEmpty,
+    );
+  }
+
+  /// `saved` is in the message now (our save, answered or echoed): a box
+  /// still holding that text closes; text typed after the save was tried
+  /// stays, made from `saved` (useMessageEditor.tsx:106-120).
+  void _keepEditingAfterSaved(MessageEdit edit, MessageBodySnapshot saved) {
+    final text = edit._text;
+    if (text.trim().isEmpty || text == saved.content) {
+      _close(edit);
+      return;
+    }
+    final conflict = edit._conflict;
+    edit
+      .._base = saved
+      .._conflict =
+          conflict != null && conflict.bodyRevision > saved.bodyRevision
+          ? conflict
+          : null;
+    _changed();
+  }
+
+  /// Another device's edit, delete or hide while the box is open
+  /// (useMessageEditor.tsx:192-214).
+  void _event(RaftEvent event) {
+    final edit = _open, payload = event.payload;
+    if (edit == null) return;
+    if (event.name == 'message:hidden') {
+      if (readHiddenForMe(payload)?.messageId == edit.messageId &&
+          _holds(edit)) {
+        _deletedElsewhere(edit);
+      }
+      return;
+    }
+    if (event.name != 'message:updated' ||
+        payload is! Map ||
+        payload['id'] != edit.messageId ||
+        !_holds(edit)) {
+      return;
+    }
+    final patch = RaftMessage(Map<String, dynamic>.from(payload));
+    if (patch.retracted) return _deletedElsewhere(edit);
+    final revision = patch.bodyRevision, base = edit._base;
+    final content = payload['content'];
+    // Our own save's echo can arrive before its answer: not another device.
+    if (edit._saving ||
+        revision == null ||
+        base == null ||
+        content is! String) {
+      return;
+    }
+    // The text of a save whose answer was lost, landed after all.
+    final attempt = edit._attempt;
+    if (attempt != null &&
+        attempt.content == content &&
+        revision > attempt.revision) {
+      edit._attempt = null;
+      return _keepEditingAfterSaved(edit, (
+        content: content,
+        bodyRevision: revision,
+      ));
+    }
+    if (revision > (edit._conflict ?? base).bodyRevision) {
+      edit._conflict = (content: content, bodyRevision: revision);
+      _changed();
+    }
+  }
+
+  void _deletedElsewhere(MessageEdit edit) => _endKeepingText(
+    edit,
+    edit._latestText(edit._sending),
+    edit._word(_deletedNotice, const {}),
+    null,
+  );
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    final edit = _open;
+    if (edit != null) _close(edit);
+    _owners[_w] = null;
+    unawaited(_ended.close());
+    super.dispose();
+  }
+}

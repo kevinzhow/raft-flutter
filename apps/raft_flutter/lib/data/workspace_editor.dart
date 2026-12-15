@@ -268,11 +268,12 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
   void setComposerError(
     String? message, {
     bool thread = false,
+    String? scope,
     bool Function()? whileTrue,
   }) {
-    final scope = entrypoints.draftScope(thread: thread);
-    if (scope == null) return;
-    if (_raiseComposerNotice(scope, message, whileTrue: whileTrue)) {
+    final target = scope ?? entrypoints.draftScope(thread: thread);
+    if (target == null) return;
+    if (_raiseComposerNotice(target, message, whileTrue: whileTrue)) {
       context.changed();
     }
   }

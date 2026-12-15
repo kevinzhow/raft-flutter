@@ -57,22 +57,45 @@ void applyDeletedForEveryone(
   required String channelId,
   required DateTime deletedAt,
 }) {
-  final row = {
+  LocalMessageDeletes.of(m.ledger).restore(messageId);
+  _applyOwnChange(m, {
     'id': messageId,
     'channelId': channelId,
     'deletedAt': deletedAt.toUtc().toIso8601String(),
     'deletedBy': 'author',
-  };
+  });
+}
+
+/// The server saved an edit: the row shows [content] and "(edited)" at once,
+/// made from the saved revision (Web useMessageEditor.tsx:237-240). The
+/// server's `message:updated` brings the rest.
+void applySavedEdit(
+  WorkspaceMessages m, {
+  required String messageId,
+  required String channelId,
+  required String content,
+  required MessageEditSaved saved,
+}) => _applyOwnChange(m, {
+  'id': messageId,
+  'channelId': channelId,
+  'content': content,
+  'editedAt': saved.editedAt.toUtc().toIso8601String(),
+  'bodyRevision': '${saved.bodyRevision}',
+});
+
+/// This person's own change to a row they hold: the store, the open
+/// thread's copy of its root and the saved history, merge-only.
+void _applyOwnChange(WorkspaceMessages m, Map<String, dynamic> row) {
   m.ledger.ingestUpdate(row, expectedGeneration: m.ledger.generation);
   final parent = m.state.threadParent;
-  if (parent != null && parent.id == messageId) {
+  if (parent != null && parent.id == row['id']) {
     m.state.threadParent = RaftMessage(
       mergeMessageProjection(parent.json, row),
     );
   }
   updateThreadRootCopies(m, row);
-  LocalMessageDeletes.of(m.ledger).restore(messageId);
   MessageHistoryEvents.store(m, row, updateOnly: true);
+  final channelId = row['channelId']! as String;
   unawaited(
     m.saveWindow(channelId, thread: channelId == m.state.threadChannelId),
   );

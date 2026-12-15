@@ -42,12 +42,25 @@ class MessageAdapter implements HttpClientAdapter {
     final answer = route == null
         ? (404, {'error': 'Unexpected endpoint'})
         : await route(o);
-    final (status, body) = answer is (int, Object?) ? answer : (200, answer);
+    final (status, body, headers) = switch (answer) {
+      (final int status, final Object? body) => (
+        status,
+        body,
+        const <String, String>{},
+      ),
+      (final int status, final Object? body, final Map<String, String> h) => (
+        status,
+        body,
+        h,
+      ),
+      _ => (200, answer, const <String, String>{}),
+    };
     return ResponseBody.fromString(
       jsonEncode(body),
       status,
       headers: {
         Headers.contentTypeHeader: ['application/json'],
+        for (final MapEntry(:key, :value) in headers.entries) key: [value],
       },
     );
   }

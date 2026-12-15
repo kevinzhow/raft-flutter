@@ -680,13 +680,21 @@ class WorkspaceController extends ChangeNotifier
   String? composerErrorFor({bool thread = false}) =>
       _editor.composerErrorFor(thread: thread);
 
+  /// [scope]: a composer other than the one showing (its notice shows when
+  /// it does, until it is left).
   void setComposerError(
     String? message, {
     bool thread = false,
+    String? scope,
     bool Function()? whileTrue,
   }) {
     // ignore: raft_lints/avoid_imperative_notice_state -- Compatibility entry forwards to the editor's visit-bound CauseNotices; the root stores no error value.
-    _editor.setComposerError(message, thread: thread, whileTrue: whileTrue);
+    _editor.setComposerError(
+      message,
+      thread: thread,
+      scope: scope,
+      whileTrue: whileTrue,
+    );
   }
 
   Map<String, String?> get shareHolds => _editor.shareHolds;

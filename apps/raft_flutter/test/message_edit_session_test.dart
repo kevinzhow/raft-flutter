@@ -1,0 +1,843 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/message_edit_session.dart';
+
+import 'message_presentation_test.dart' show MessageAdapter;
+
+/// A client whose live events the test sends.
+class _Client extends RaftClient {
+  _Client(MessageAdapter api)
+    : super(
+        origin: 'https://example.invalid',
+        sessionStore: MemorySessionStore(),
+        transport: Dio()..httpClientAdapter = api,
+      );
+
+  final live = StreamController<RaftEvent>.broadcast(sync: true);
+
+  @override
+  Stream<RaftEvent> get events => live.stream;
+
+  void emit(String name, Object? payload) => live.add(RaftEvent(name, payload));
+}
+
+/// Editing your own message (#proj-chat:#55, design 2b), the session without
+/// its UI. Web: components/message/useMessageEditor.tsx and
+/// store/messageEditStore.ts, which have no tests of their own; the cases
+/// follow their code.
+void main() {
+  late DateTime now;
+  late _Client client;
+  late MessageAdapter api;
+  late WorkspaceController w;
+  late BuildContext page;
+  late MessageEditSession session;
+  late List<MessageEditEnded> toasts;
+
+  const expiredNotice =
+      "Sent more than 2 minutes ago, so it can't be edited. Your edited text "
+      'is in the box, to send as a new message.';
+  const limitNotice =
+      "This message has been edited 10 times and can't be edited again. Your "
+      'edited text is in the box, to send as a new message.';
+  const deletedNotice =
+      'This message was deleted on another device. Your edited text is in '
+      'the box.';
+
+  /// Alice's own message in c1, sent 30 s ago (the server's 2-minute window).
+  Map<String, dynamic> own(String id, String content) => {
+    'id': id,
+    'channelId': 'c1',
+    'seq': id.hashCode & 0xffff,
+    'senderId': 'alice',
+    'senderType': 'user',
+    'senderName': 'alice',
+    'messageType': 'chat',
+    'createdAt': now
+        .subtract(const Duration(seconds: 30))
+        .toUtc()
+        .toIso8601String(),
+    'mutableUntil': now
+        .add(const Duration(seconds: 90))
+        .toUtc()
+        .toIso8601String(),
+    'content': content,
+  };
+
+  Future<void> mount(WidgetTester t, {Locale? locale}) async {
+    await t.pumpWidget(const SizedBox());
+    now = t.binding.clock.now();
+    api = MessageAdapter();
+    api.routes['POST /auth/login'] = (_) => {
+      'accessToken': 'fixture-only',
+      'refreshToken': 'fixture-only',
+      'user': {'id': 'alice'},
+    };
+    // Made outside the test's fake clock, as fixture() in
+    // message_presentation_test.dart is.
+    await t.runAsync(() async {
+      client = _Client(api);
+      await client.login('fixture', 'fixture');
+      client.selectServer('s1');
+      w = WorkspaceController(client);
+    });
+    addTearDown(client.live.close);
+    addTearDown(w.dispose);
+    w.server = RaftRecord({'id': 's1', 'role': 'member'});
+    w.channel = RaftChannel({'id': 'c1', 'name': 'one', 'joined': true});
+    w.channels = [
+      w.channel!,
+      RaftChannel({'id': 'c2', 'name': 'two', 'joined': true}),
+    ];
+    final ledger = w.messageDomain.ledger..switchServer('s1');
+    ledger.ingest([
+      own('m1', 'Hello'),
+      own('m2', 'Second'),
+    ], expectedGeneration: ledger.generation);
+    w.messageDomain.visibleIds['c1'] = {'m1', 'm2'};
+    session = MessageEditSession.of(w);
+    toasts = [];
+    final listening = session.toasts.listen(toasts.add);
+    addTearDown(listening.cancel);
+    await t.pumpWidget(
+      MaterialApp(
+        locale: locale,
+        supportedLocales: const [Locale('en'), Locale('zh', 'CN')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Builder(
+          builder: (context) {
+            page = context;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+  }
+
+  RaftMessage stored(String id) =>
+      RaftMessage(w.messageDomain.ledger.message('c1', id)!);
+
+  MessageEdit begin(
+    String id, {
+    String scope = 'c1',
+    MessageEditSurface surface = MessageEditSurface.inline,
+  }) =>
+      session.start(page, stored(id), composerScope: scope, surface: surface)!;
+
+  /// The server's copy at the start of an edit.
+  Map<String, dynamic> copy(String content, int revision) => {
+    'content': content,
+    'bodyRevision': '$revision',
+    'mutableUntil': now
+        .add(const Duration(seconds: 90))
+        .toUtc()
+        .toIso8601String(),
+  };
+
+  /// A saved edit's answer.
+  Map<String, dynamic> saved(String id, int revision) => {
+    'messageId': id,
+    'bodyRevision': '$revision',
+    'editedAt': now.toUtc().toIso8601String(),
+    'readBefore': {'agents': 0},
+    'mutationWindowMs': 120000,
+  };
+
+  (int, Object?) refused(
+    int status,
+    String code, [
+    Map<String, Object?> extra = const {},
+  ]) => (status, {'code': code, 'error': code, ...extra});
+
+  void answerOpen(String id, String content, int revision) =>
+      api.routes['GET /messages/$id/edit'] = (_) => copy(content, revision);
+
+  /// The mutation requests, in order.
+  List<String> sent() => [
+    for (final call in api.calls)
+      if (call.path.startsWith('/messages/')) '${call.method} ${call.path}',
+  ];
+
+  List<Map> patches() => [
+    for (final call in api.calls)
+      if (call.method == 'PATCH') call.data as Map,
+  ];
+
+  /// "At once": the request's own turn through the client, no more.
+  Future<void> settle(WidgetTester t) async {
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+  }
+
+  /// Saves and waits for the answer.
+  Future<MessageEditKept?> save(
+    WidgetTester t,
+    MessageEdit edit,
+    String content,
+  ) async {
+    final saving = edit.save(content);
+    await settle(t);
+    return saving;
+  }
+
+  /// What the conversation shows for [id].
+  String shown(String id) {
+    w.notifyListeners();
+    return w.messageDomain.timeline().firstWhere((m) => m.id == id).content;
+  }
+
+  /// Another device changed or deleted the message (server `message:updated`).
+  void updatedElsewhere(String id, Map<String, Object?> change) =>
+      client.emit('message:updated', {...own(id, 'unused'), ...change});
+
+  testWidgets('opening shows the visible text at once and Save waits for the '
+      "server's copy (useMessageEditor.tsx:166-180, :304-305)", (t) async {
+    await mount(t);
+    final answer = Completer<Object?>();
+    api.routes['GET /messages/m1/edit'] = (_) => answer.future;
+
+    final edit = begin('m1');
+    expect(session.open, same(edit));
+    expect(edit.text, 'Hello');
+    expect(edit.openedText, 'Hello');
+    expect(edit.base, isNull);
+    expect(edit.canSave, isFalse);
+    await settle(t);
+    final early = await save(t, edit, 'Hello there');
+    expect(early?.refusal, MessageEditRefusal.notReady);
+    expect(sent(), ['GET /messages/m1/edit'], reason: 'nothing to save from');
+
+    answer.complete(copy('Hello', 3));
+    await settle(t);
+    expect(edit.base, (content: 'Hello', bodyRevision: BigInt.from(3)));
+    expect(edit.conflict, isNull);
+    expect(edit.canSave, isTrue);
+    expect(edit.text, 'Hello');
+  });
+
+  testWidgets("an untouched box takes the server's text silently; a changed "
+      'one shows the conflict (useMessageEditor.tsx:173-180)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello, as the server has it', 3);
+    final untouched = begin('m1');
+    await settle(t);
+    expect(untouched.text, 'Hello, as the server has it');
+    expect(untouched.openedText, 'Hello, as the server has it');
+    expect(untouched.seed, 1, reason: 'the box re-reads its text');
+    expect(untouched.conflict, isNull);
+    expect(untouched.canSave, isTrue);
+
+    final answer = Completer<Object?>();
+    api.routes['GET /messages/m2/edit'] = (_) => answer.future;
+    final touched = begin('m2');
+    touched.updateText('Mine');
+    answer.complete(copy('Theirs', 5));
+    await settle(t);
+    final theirs = (content: 'Theirs', bodyRevision: BigInt.from(5));
+    expect(touched.text, 'Mine', reason: 'what was typed stays');
+    expect(touched.seed, 0);
+    expect(touched.conflict, theirs);
+    expect(touched.base, theirs);
+    expect(touched.canSave, isFalse, reason: 'the conflict is settled first');
+    expect(
+      (await save(t, touched, 'Mine'))?.refusal,
+      MessageEditRefusal.notReady,
+    );
+    expect(patches(), isEmpty);
+  });
+
+  testWidgets('saving the text it was made from sends nothing and closes '
+      '(useMessageEditor.tsx:220-223)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    final edit = begin('m1');
+    await settle(t);
+    expect(await save(t, edit, 'Hello'), isNull);
+    expect(session.open, isNull);
+    expect(sent(), ['GET /messages/m1/edit']);
+    expect(toasts, isEmpty);
+    expect(stored('m1').editedAt, isNull, reason: 'no "(edited)"');
+  });
+
+  testWidgets('a save sends the revision it was made from and a request id, '
+      'closes, and the row shows the new text (useMessageEditor.tsx:217-244)', (
+    t,
+  ) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    api.routes['PATCH /messages/m1'] = (_) => saved('m1', 4);
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('Hello, edited');
+    expect(await save(t, edit, 'Hello, edited'), isNull);
+
+    expect(patches().single['content'], 'Hello, edited');
+    expect(patches().single['expectedRevision'], '3');
+    expect(
+      patches().single['requestId'],
+      isA<String>().having((s) => s.isEmpty, 'empty', isFalse),
+    );
+    expect(session.open, isNull, reason: 'saved: the box closes');
+    expect(stored('m1').bodyRevision, BigInt.from(4));
+    expect(stored('m1').editedAt, isNotNull);
+    expect(shown('m1'), 'Hello, edited');
+    expect(toasts, isEmpty);
+  });
+
+  testWidgets(
+    'its own echo while saving is not another device; an echo of a '
+    'save whose answer was lost counts as saved (useMessageEditor.tsx:200-210)',
+    (t) async {
+      await mount(t);
+      answerOpen('m1', 'Hello', 3);
+      final answer = Completer<Object?>();
+      api.routes['PATCH /messages/m1'] = (_) => answer.future;
+      final edit = begin('m1');
+      await settle(t);
+      edit.updateText('v2');
+      final saving = edit.save('v2');
+      await settle(t);
+      expect(edit.saving, isTrue);
+      updatedElsewhere('m1', {'content': 'v2', 'bodyRevision': '4'});
+      expect(edit.conflict, isNull, reason: 'our own echo');
+      answer.complete(saved('m1', 4));
+      await settle(t);
+      expect(await saving, isNull);
+      expect(session.open, isNull);
+
+      // The answer is lost (no connection); the message says what was tried.
+      answerOpen('m2', 'Second', 1);
+      api.routes['PATCH /messages/m2'] = (_) =>
+          throw DioException.connectionError(
+            requestOptions: RequestOptions(path: '/messages/m2'),
+            reason: 'offline',
+          );
+      final again = begin('m2');
+      await settle(t);
+      again.updateText('Second, edited');
+      expect(
+        (await save(t, again, 'Second, edited'))?.refusal,
+        MessageEditRefusal.failed,
+      );
+      expect(session.open, same(again));
+      updatedElsewhere('m2', {
+        'content': 'Second, edited',
+        'bodyRevision': '2',
+      });
+      expect(session.open, isNull, reason: 'landed after all: no conflict');
+      expect(toasts, isEmpty);
+    },
+  );
+
+  testWidgets('text typed while a save is on its way stays, made from the '
+      'saved revision (useMessageEditor.tsx:106-120)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    final answer = Completer<Object?>();
+    api.routes['PATCH /messages/m1'] = (_) => answer.future;
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('v2');
+    final saving = edit.save('v2');
+    await settle(t);
+    edit.updateText('v3, typed while saving');
+    answer.complete(saved('m1', 4));
+    await settle(t);
+    expect(await saving, isNull);
+    expect(session.open, same(edit), reason: 'the new text stays open');
+    expect(edit.text, 'v3, typed while saving');
+    expect(edit.base, (content: 'v2', bodyRevision: BigInt.from(4)));
+    expect(edit.conflict, isNull, reason: 'the change was ours');
+    expect(edit.saving, isFalse);
+
+    api.routes['PATCH /messages/m1'] = (_) => saved('m1', 5);
+    expect(await save(t, edit, 'v3, typed while saving'), isNull);
+    expect(patches().last['expectedRevision'], '4');
+    expect(session.open, isNull);
+  });
+
+  testWidgets('a retry of the same text from the same revision keeps its '
+      'request id; other text gets a new one (useMessageEditor.tsx:224-229)', (
+    t,
+  ) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    api.routes['PATCH /messages/m1'] = (_) => refused(500, 'internal');
+    final edit = begin('m1');
+    await settle(t);
+    for (final text in ['v2', 'v2', 'v3']) {
+      expect((await save(t, edit, text))?.refusal, MessageEditRefusal.failed);
+    }
+    final ids = [for (final body in patches()) body['requestId']];
+    expect(ids[1], ids[0]);
+    expect(ids[2], isNot(ids[0]));
+    expect(session.open, same(edit), reason: 'a failure keeps the box');
+  });
+
+  testWidgets("another device's edit shows the conflict; See current version "
+      'takes it; Overwrite with mine saves from its revision '
+      '(useMessageEditor.tsx:211-213, :266-280)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('Mine');
+    updatedElsewhere('m1', {'content': 'Theirs', 'bodyRevision': '5'});
+    expect(edit.conflict, (content: 'Theirs', bodyRevision: BigInt.from(5)));
+    expect(edit.canSave, isFalse);
+    updatedElsewhere('m1', {'content': 'Older', 'bodyRevision': '4'});
+    expect(edit.conflict?.content, 'Theirs', reason: 'an older copy loses');
+    updatedElsewhere('m2', {'content': 'Other', 'bodyRevision': '9'});
+    expect(edit.conflict?.content, 'Theirs', reason: 'another message');
+
+    edit.showCurrent();
+    expect(edit.text, 'Theirs');
+    expect(edit.openedText, 'Theirs');
+    expect(edit.base, (content: 'Theirs', bodyRevision: BigInt.from(5)));
+    expect(edit.conflict, isNull);
+    expect(edit.seed, 1);
+
+    edit.updateText('Mine again');
+    updatedElsewhere('m1', {'content': 'Theirs again', 'bodyRevision': '6'});
+    api.routes['PATCH /messages/m1'] = (_) => saved('m1', 7);
+    final overwriting = edit.overwrite();
+    await settle(t);
+    expect(await overwriting, isNull);
+    expect(patches().single['content'], 'Mine again');
+    expect(patches().single['expectedRevision'], '6');
+    expect(session.open, isNull);
+    expect(shown('m1'), 'Mine again');
+  });
+
+  testWidgets('past the window, at the edit limit or deleted elsewhere, '
+      'changed text goes to the composer before the draft, once, with its '
+      'notice until the draft is sent or emptied '
+      '(messageEditStore.ts:116-124, :150-153; useMessageEditor.tsx:126-140)', (
+    t,
+  ) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    for (final (code, notice, draft, merged) in [
+      (
+        'message_mutation_window_expired',
+        expiredNotice,
+        'My draft',
+        'Edited\n\nMy draft',
+      ),
+      ('edit_limit_reached', limitNotice, '  ', 'Edited'),
+      ('message_deleted', deletedNotice, '', 'Edited'),
+    ]) {
+      w.saveDraft(draft);
+      expect(w.composerErrorFor(), isNull, reason: 'nothing handed yet');
+      api.routes['PATCH /messages/m1'] = (_) =>
+          refused(409, code, {'mutationWindowMs': 120000});
+      final edit = begin('m1');
+      await settle(t);
+      edit.updateText('Edited');
+      expect(await save(t, edit, 'Edited'), isNull, reason: code);
+      expect(session.open, isNull, reason: code);
+      expect(w.drafts['c1'], merged, reason: code);
+      expect(w.composerErrorFor(), notice, reason: code);
+      expect(toasts, isEmpty, reason: code);
+      w.saveDraft('');
+      expect(w.composerErrorFor(), isNull, reason: 'emptied: $code');
+    }
+
+    // Leaving the conversation ends the notice; coming back does not bring it
+    // back while the text stays in the draft.
+    w.saveDraft('Kept');
+    api.routes['PATCH /messages/m1'] = (_) =>
+        refused(409, 'message_mutation_window_expired');
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('Edited');
+    await save(t, edit, 'Edited');
+    expect(w.composerErrorFor(), expiredNotice);
+    w.channel = w.channels[1];
+    w.notifyListeners();
+    expect(w.composerErrorFor(), isNull);
+    w.channel = w.channels[0];
+    w.notifyListeners();
+    expect(w.drafts['c1'], 'Edited\n\nKept');
+    expect(w.composerErrorFor(), isNull, reason: 'reopened: gone');
+  });
+
+  testWidgets("the text goes to the edit's own composer even while another "
+      'conversation or a thread shows', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    api.routes['PATCH /messages/m1'] = (_) =>
+        refused(409, 'message_mutation_window_expired');
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('Edited');
+    w.channel = w.channels[1];
+    w.notifyListeners();
+    await save(t, edit, 'Edited');
+    expect(w.drafts['c2'], isNull);
+    expect(w.composerErrorFor(), isNull, reason: 'not here');
+    expect(w.drafts['c1'], 'Edited');
+    w.channel = w.channels[0];
+    w.notifyListeners();
+    expect(w.composerErrorFor(), expiredNotice, reason: 'shown on arrival');
+
+    answerOpen('m2', 'Second', 1);
+    final reply = begin('m2', scope: 'thread:root1');
+    await settle(t);
+    reply.updateText('Reply, edited');
+    updatedElsewhere('m2', {
+      'deletedAt': now.toUtc().toIso8601String(),
+      'deletedBy': 'author',
+    });
+    expect(w.drafts['thread:root1'], 'Reply, edited');
+  });
+
+  testWidgets('the notice speaks the reader language', (t) async {
+    await mount(t, locale: const Locale('zh', 'CN'));
+    answerOpen('m1', 'Hello', 3);
+    api.routes['PATCH /messages/m1'] = (_) =>
+        refused(409, 'message_mutation_window_expired');
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('Edited');
+    await save(t, edit, 'Edited');
+    expect(w.composerErrorFor(), '发出已超过 2 分钟，不能再编辑。改好的文字放进了输入框，可以作为新消息发出。');
+  });
+
+  testWidgets('save refusals that keep the box: the conflict, too fast at '
+      "once with the server's wait, any other failure "
+      '(useMessageEditor.tsx:245-256)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('Mine');
+
+    api.routes['PATCH /messages/m1'] = (_) => refused(
+      409,
+      'message_revision_conflict',
+      {'bodyRevision': '6', 'content': 'Theirs'},
+    );
+    expect((await save(t, edit, 'Mine'))?.refusal, MessageEditRefusal.conflict);
+    expect(edit.conflict, (content: 'Theirs', bodyRevision: BigInt.from(6)));
+
+    // Overwrite with mine, refused as too fast: the line comes at once, not
+    // after waiting the 7 s out, and the request went once.
+    api.routes['PATCH /messages/m1'] = (_) => (
+      429,
+      {'code': 'rate_limited', 'error': 'Too many edits.'},
+      {'retry-after': '7'},
+    );
+    MessageEditKept? kept;
+    unawaited(edit.overwrite().then((value) => kept = value));
+    expect(edit.conflict, isNull);
+    await settle(t);
+    expect(kept, (refusal: MessageEditRefusal.rateLimited, retrySeconds: 7));
+    expect(patches(), hasLength(2));
+    expect(patches().last['expectedRevision'], '6', reason: 'made on theirs');
+
+    for (final answer in [
+      refused(400, 'invalid_request'),
+      refused(409, 'idempotency_conflict'),
+      refused(500, 'internal'),
+    ]) {
+      api.routes['PATCH /messages/m1'] = (_) => answer;
+      expect((await save(t, edit, 'Mine'))?.refusal, MessageEditRefusal.failed);
+    }
+    expect(session.open, same(edit));
+    expect(edit.text, 'Mine');
+    expect(toasts, isEmpty);
+    expect(w.drafts['c1'], isNull);
+  });
+
+  testWidgets('a save refused for posting or for the message itself ends the '
+      'edit with its toast (useMessageEditor.tsx:141-160)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    for (final (code, status, toast) in [
+      ('channel_read_only', 403, MessageEditToast.readOnly),
+      ('message_not_found', 404, MessageEditToast.unavailable),
+      ('edit_unavailable', 409, MessageEditToast.unavailable),
+    ]) {
+      toasts.clear();
+      api.routes['PATCH /messages/m1'] = (_) => refused(status, code);
+      final edit = begin('m1');
+      await settle(t);
+      edit.updateText('Edited');
+      expect(await save(t, edit, 'Edited'), isNull, reason: code);
+      expect(session.open, isNull, reason: code);
+      expect(toasts, [
+        (
+          toast: toast,
+          copyText: toast == MessageEditToast.readOnly ? 'Edited' : null,
+        ),
+      ], reason: code);
+      expect(w.drafts['c1'], isNull, reason: code);
+    }
+  });
+
+  testWidgets('refusals while opening: an untouched box ends with a toast, a '
+      'changed one keeps its text (useMessageEditor.tsx:126-164, :181-186)', (
+    t,
+  ) async {
+    await mount(t);
+    for (final (code, status, typed, toast, draft) in [
+      (
+        'message_mutation_window_expired',
+        409,
+        false,
+        MessageEditToast.unavailable,
+        null,
+      ),
+      ('edit_limit_reached', 409, false, MessageEditToast.unavailable, null),
+      ('message_deleted', 409, false, MessageEditToast.unavailable, null),
+      ('message_not_found', 404, false, MessageEditToast.unavailable, null),
+      ('channel_read_only', 403, false, MessageEditToast.readOnly, null),
+      ('internal', 500, false, MessageEditToast.openFailed, null),
+      ('channel_read_only', 403, true, MessageEditToast.readOnly, null),
+      ('message_mutation_window_expired', 409, true, null, 'Edited'),
+      ('message_deleted', 409, true, null, 'Edited'),
+    ]) {
+      toasts.clear();
+      w.saveDraft('');
+      final answer = Completer<Object?>();
+      api.routes['GET /messages/m1/edit'] = (_) => answer.future;
+      begin('m1').updateText(typed ? 'Edited' : 'Hello');
+      answer.complete(refused(status, code));
+      await settle(t);
+      final why = '$code${typed ? ', typed' : ''}';
+      expect(session.open, isNull, reason: why);
+      expect(toasts, [
+        if (toast != null)
+          (
+            toast: toast,
+            copyText: toast == MessageEditToast.readOnly && typed
+                ? 'Edited'
+                : null,
+          ),
+      ], reason: why);
+      expect(w.drafts['c1'] ?? '', draft ?? '', reason: why);
+    }
+  });
+
+  testWidgets('another device deleting or hiding it ends the edit: changed '
+      'text goes to the composer, unchanged text just closes '
+      '(useMessageEditor.tsx:192-199)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    final deleted = {
+      'deletedAt': now.toUtc().toIso8601String(),
+      'deletedBy': 'author',
+      'content': 'This message was deleted by its author.',
+    };
+
+    begin('m1');
+    await settle(t);
+    updatedElsewhere('m1', deleted);
+    expect(session.open, isNull);
+    expect(w.drafts['c1'], isNull, reason: 'nothing changed: nothing kept');
+    expect(w.composerErrorFor(), isNull);
+
+    begin('m1').updateText('Edited');
+    updatedElsewhere('m1', deleted);
+    expect(session.open, isNull);
+    expect(w.drafts['c1'], 'Edited');
+    expect(w.composerErrorFor(), deletedNotice);
+    w.saveDraft('');
+
+    begin('m1').updateText('Edited again');
+    client.emit('message:hidden', {
+      'messageId': 'm2',
+      'channelId': 'c1',
+      'hidden': true,
+    });
+    expect(session.open, isNotNull, reason: 'another message');
+    client.emit('message:hidden', {
+      'messageId': 'm1',
+      'channelId': 'c1',
+      'hidden': true,
+    });
+    expect(session.open, isNull);
+    expect(w.drafts['c1'], 'Edited again');
+    await settle(t);
+    expect(toasts, isEmpty, reason: 'the late copies change nothing');
+  });
+
+  testWidgets('the text goes to the composer once when the refusal and the '
+      'delete echo both arrive', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    final deleted = {
+      'deletedAt': now.toUtc().toIso8601String(),
+      'deletedBy': 'author',
+    };
+    for (final echoFirst in [true, false]) {
+      w.saveDraft('Draft');
+      final answer = Completer<Object?>();
+      api.routes['PATCH /messages/m1'] = (_) => answer.future;
+      final edit = begin('m1');
+      await settle(t);
+      edit.updateText('Edited');
+      final saving = edit.save('Edited');
+      await settle(t);
+      if (echoFirst) updatedElsewhere('m1', deleted);
+      answer.complete(refused(409, 'message_deleted'));
+      await settle(t);
+      if (!echoFirst) updatedElsewhere('m1', deleted);
+      expect(await saving, isNull);
+      expect(
+        w.drafts['c1'],
+        'Edited\n\nDraft',
+        reason: 'echo first: $echoFirst',
+      );
+      expect(toasts, isEmpty);
+    }
+  });
+
+  testWidgets('opening another edit ends the first; a late answer for the '
+      'first changes nothing (messageEditStore.ts:62-80)', (t) async {
+    await mount(t);
+    final first = Completer<Object?>();
+    api.routes['GET /messages/m1/edit'] = (_) => first.future;
+    answerOpen('m2', 'Second', 1);
+    final one = begin('m1');
+    one.updateText('Typed in the first');
+    final two = begin('m2', surface: MessageEditSurface.composer);
+    expect(session.open, same(two));
+    expect(two.surface, MessageEditSurface.composer);
+    first.complete(refused(409, 'message_deleted'));
+    await settle(t);
+    expect(session.open, same(two));
+    expect(one.base, isNull);
+    expect(toasts, isEmpty);
+    expect(w.drafts['c1'], isNull, reason: 'the first edit is over');
+    expect(two.base, (content: 'Second', bodyRevision: BigInt.one));
+  });
+
+  testWidgets('a server switch ends the edit and drops what its answers would '
+      'show (messageEditStore.ts:155-158)', (t) async {
+    await mount(t);
+    void switchServer() {
+      w.beginServerSelectionProjection(RaftRecord({'id': 's2'}));
+      w.notifyListeners();
+    }
+
+    // Still opening.
+    final opening = Completer<Object?>();
+    api.routes['GET /messages/m1/edit'] = (_) => opening.future;
+    final early = begin('m1');
+    switchServer();
+    expect(session.open, isNull);
+    opening.complete(refused(409, 'message_deleted'));
+    await settle(t);
+    expect(early.base, isNull);
+    expect(toasts, isEmpty);
+
+    // Saving: neither a refusal's hand-off nor a saved row shows.
+    w.beginServerSelectionProjection(RaftRecord({'id': 's1'}));
+    w.notifyListeners();
+    for (final answer in [
+      refused(409, 'message_mutation_window_expired'),
+      saved('m1', 4),
+    ]) {
+      answerOpen('m1', 'Hello', 3);
+      final reply = Completer<Object?>();
+      api.routes['PATCH /messages/m1'] = (_) => reply.future;
+      final edit = begin('m1');
+      await settle(t);
+      edit.updateText('Edited');
+      final saving = edit.save('Edited');
+      await settle(t);
+      switchServer();
+      expect(session.open, isNull);
+      reply.complete(answer);
+      await settle(t);
+      expect(await saving, isNull);
+      expect(w.drafts['c1'], isNull);
+      expect(w.composerErrorFor(), isNull);
+      expect(toasts, isEmpty);
+      expect(stored('m1').content, 'Hello');
+      w.beginServerSelectionProjection(RaftRecord({'id': 's1'}));
+      w.notifyListeners();
+    }
+  });
+
+  testWidgets('signing out drops the answers; the workspace going ends the '
+      'edit and leaves nothing listening', (t) async {
+    await mount(t);
+    final opening = Completer<Object?>();
+    api.routes['GET /messages/m1/edit'] = (_) => opening.future;
+    final edit = begin('m1')..updateText('Edited');
+    unawaited(client.logout());
+    opening.complete(refused(409, 'message_mutation_window_expired'));
+    await settle(t);
+    expect(edit.base, isNull);
+    expect(w.drafts['c1'], isNull);
+    expect(toasts, isEmpty);
+
+    final message = stored('m1');
+    w.dispose();
+    expect(session.open, isNull);
+    expect(client.live.hasListener, isFalse);
+    expect(
+      MessageEditSession.of(w).start(
+        page,
+        message,
+        composerScope: 'c1',
+        surface: MessageEditSurface.inline,
+      ),
+      isNull,
+      reason: 'a workspace that is gone opens no edit',
+    );
+  });
+
+  testWidgets("a borrowed view edits through its source workspace's session", (
+    t,
+  ) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    final borrowed = WorkspaceController(
+      client,
+      presentationSource: w,
+      ownsClient: false,
+    );
+    addTearDown(borrowed.dispose);
+    expect(MessageEditSession.of(borrowed), same(session));
+    final edit = MessageEditSession.of(borrowed).start(
+      page,
+      stored('m1'),
+      composerScope: 'c1',
+      surface: MessageEditSurface.inline,
+    );
+    expect(edit, isNotNull);
+    expect(session.open, same(edit));
+    borrowed.dispose();
+    expect(session.open, same(edit), reason: 'a panel closing ends nothing');
+    await settle(t);
+    expect(edit!.base, isNotNull);
+  });
+
+  testWidgets('the box text is never a draft: not stored, not on the Drafts '
+      'page, and dropped on cancel (draftStorage.ts:17-18; '
+      'messageEditStore.ts:82-88)', (t) async {
+    await mount(t);
+    answerOpen('m1', 'Hello', 3);
+    w.saveDraft('My draft');
+    final edit = begin('m1');
+    await settle(t);
+    edit.updateText('Secret edit');
+    expect(w.drafts.values, isNot(contains('Secret edit')));
+    edit.cancel();
+    expect(session.open, isNull);
+    expect(w.drafts, {'c1': 'My draft'});
+    expect(w.composerErrorFor(), isNull);
+    expect(toasts, isEmpty);
+    expect(sent(), ['GET /messages/m1/edit']);
+  });
+}

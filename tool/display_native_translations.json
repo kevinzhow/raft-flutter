@@ -502,5 +502,29 @@
     "ko": "삭제하면 원래 자리에 “{name} 님이 메시지를 삭제했어요”가 표시돼요. 이미 전달된 사본, 이미 보낸 알림, 읽은 에이전트가 기억하는 내용은 삭제할 수 없어요.",
     "ja": "削除すると、元の場所には「{name} がメッセージを削除しました」と表示されます。転送済みのコピー、送信済みの通知、読んだエージェントが覚えている内容は削除できません。",
     "zh-tw": "刪除後，大家會在原來的位置看到「{name} 刪除了一則訊息」。已經轉傳出去的副本、已經發出的通知，以及讀過它的 Agent 記住的內容，都刪不掉。"
+  },
+  "Sent more than {minutes, plural, one {# minute} other {# minutes}} ago, so it can't be edited. Your edited text is in the box, to send as a new message.": {
+    "es": "Se envió hace más de {minutes, plural, one {# minuto} other {# minutos}}, así que no se puede editar. Tu texto editado está en el cuadro para enviarlo como mensaje nuevo.",
+    "pt-br": "Enviada há mais de {minutes, plural, one {# minuto} other {# minutos}}, então não pode ser editada. Seu texto editado está na caixa para enviar como nova mensagem.",
+    "ru": "Отправлено больше {minutes} мин. назад, поэтому его нельзя изменить. Изменённый текст — в поле ввода, его можно отправить новым сообщением.",
+    "ko": "보낸 지 {minutes}분이 넘어서 수정할 수 없어요. 수정한 내용은 입력창에 넣어 두었어요. 새 메시지로 보낼 수 있어요.",
+    "ja": "送信から {minutes} 分以上たったため、編集できません。編集した文章は入力欄に入れました。新しいメッセージとして送信できます。",
+    "zh-tw": "發出已超過 {minutes} 分鐘，不能再編輯。改好的文字放進了輸入框，可以作為新訊息發出。"
+  },
+  "This message has been edited {count} times and can't be edited again. Your edited text is in the box, to send as a new message.": {
+    "es": "Este mensaje ya se editó {count} veces y no se puede volver a editar. Tu texto editado está en el cuadro para enviarlo como mensaje nuevo.",
+    "pt-br": "Esta mensagem já foi editada {count} vezes e não pode ser editada de novo. Seu texto editado está na caixa para enviar como nova mensagem.",
+    "ru": "Это сообщение уже изменяли {count} раз, больше изменить нельзя. Изменённый текст — в поле ввода, его можно отправить новым сообщением.",
+    "ko": "이 메시지는 이미 {count}번 수정되어 더 수정할 수 없어요. 수정한 내용은 입력창에 넣어 두었어요. 새 메시지로 보낼 수 있어요.",
+    "ja": "このメッセージはすでに {count} 回編集されているため、これ以上編集できません。編集した文章は入力欄に入れました。新しいメッセージとして送信できます。",
+    "zh-tw": "這則訊息已經改過 {count} 次，不能再改。改好的文字放進了輸入框，可以作為新訊息發出。"
+  },
+  "This message was deleted on another device. Your edited text is in the box.": {
+    "es": "Este mensaje se eliminó en otro dispositivo. Tu texto editado está en el cuadro.",
+    "pt-br": "Esta mensagem foi excluída em outro dispositivo. Seu texto editado está na caixa.",
+    "ru": "Это сообщение удалено на другом устройстве. Изменённый текст — в поле ввода.",
+    "ko": "이 메시지가 다른 기기에서 삭제되었어요. 수정한 내용은 입력창에 넣어 두었어요.",
+    "ja": "このメッセージは別のデバイスで削除されました。編集した文章は入力欄に入れました。",
+    "zh-tw": "這則訊息已在別的裝置上刪除，改好的文字放進了輸入框。"
   }
 }
