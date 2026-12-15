@@ -57,6 +57,8 @@ class InboxCountedIds {
     }
   }
 
+  BigInt? deliveredPosition(String scope) => _rows[scope]?.servedSeq;
+
   /// Was this live message already applied to its row since the row's last
   /// served answer?
   bool isCounted(String scope, String messageId) =>

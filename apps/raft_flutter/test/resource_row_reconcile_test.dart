@@ -107,6 +107,31 @@ void main() {
     expect(result.rows, hasLength(40));
   });
 
+  test('a delivered preview survives a list with an older display seq', () {
+    final shown = {
+      ...channelRow(1, seq: 8, unread: 2),
+      'lastMessageAt': '2026-12-10T00:01:00Z',
+    };
+    final answer = reconcileActivityWindow(
+      current: [shown],
+      incoming: [
+        {...channelRow(2), 'lastMessageAt': '2026-12-10T00:02:00Z'},
+        channelRow(3),
+        {
+          ...channelRow(1, seq: 7),
+          'readState': {
+            'latestActivity': {'seq': '9'},
+          },
+        },
+      ],
+      hasMore: false,
+      preserveTail: false,
+      localFrontiers: {},
+    );
+    expect(answer.rows[1], same(shown));
+    expect(answer.unreadDelta, 2);
+  });
+
   test('newer local activity survives a stale response; newer served wins', () {
     final local = {...threadRow('t1', seq: '20'), 'unreadCount': 1};
     final current = [threadRow('t0'), local];

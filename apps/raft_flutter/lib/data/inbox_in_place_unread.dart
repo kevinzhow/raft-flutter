@@ -366,10 +366,10 @@ class InboxInPlaceUnread {
     bool newestFirst = true,
     bool localWindow = false,
   }) {
-    if (_highWater.isEmpty) return (rows: served, delta: 0);
+    if (current.isEmpty) return (rows: served, delta: 0);
     final shown = {for (final row in current) ?activityScopeId(row): row};
     var delta = 0;
-    final kept = <Map<String, dynamic>>[];
+    final kept = <Map<String, dynamic>>{};
     final rows = [
       for (final row in served)
         () {
@@ -377,9 +377,20 @@ class InboxInPlaceUnread {
               ? null
               : activityScopeId(row);
           final local = scope == null ? null : _highWater[scope];
-          if (local == null) return row;
           final here = shown[scope];
           final seen = canonicalUint64(row['latestActivitySeq']);
+          if (!localWindow &&
+              scope != null &&
+              here != null &&
+              seen != null &&
+              seen < (counted.deliveredPosition(scope) ?? seen) &&
+              olderActivityDisplay(row, here)) {
+            final next = withServedTaskWaiting(here, row);
+            delta += _count(next['unreadCount']) - _count(row['unreadCount']);
+            kept.add(next);
+            return next;
+          }
+          if (local == null) return row;
           final reached = seen != null && seen >= local.seq;
           if (here == null ||
               canonicalUint64(here['latestActivitySeq']) != local.seq ||
@@ -405,12 +416,8 @@ class InboxInPlaceUnread {
         }(),
     ];
     if (!newestFirst || kept.isEmpty) return (rows: rows, delta: delta);
-    return (
-      rows: [
-        ...rows.where(kept.contains),
-        ...rows.where((row) => !kept.contains(row)),
-      ],
-      delta: delta,
-    );
+    rows.removeWhere(kept.contains);
+    placeKeptActivityRows(rows, kept);
+    return (rows: rows, delta: delta);
   }
 }

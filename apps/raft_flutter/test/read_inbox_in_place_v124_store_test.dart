@@ -508,6 +508,62 @@ void main() {
     }, variant: idleDesktop);
   });
 
+  testWidgets(
+    'a lagging list cannot rewind a delivered position or its badge',
+    (tester) async {
+      final f = await _started(
+        tester,
+        rows: [
+          {..._row('c1', 8, 2), 'lastMessageAt': '2026-12-10T00:01:00Z'},
+        ],
+      );
+      addTearDown(f.store.dispose);
+      f.store.acceptWindow(
+        _window([
+          {
+            ..._row('c1', 6, 0),
+            'readState': {
+              'latestActivity': {'seq': '9'},
+            },
+          },
+          {..._row('c2', 1, 1), 'lastMessageAt': '2026-12-10T00:02:00Z'},
+        ]),
+        scope: f.store.scope,
+      );
+      expect(_shown(f, 'c1')['lastMessageId'], 'm8');
+      expect(f.store.acceptedRows.first['channelId'], 'c2');
+      expect(f.store.totalUnreadCount, 3);
+      f.store.acceptWindow(_window([_row('c1', 8, 0)]), scope: f.store.scope);
+      expect(f.store.totalUnreadCount, 0);
+    },
+  );
+
+  for (final count in [0, 2]) {
+    testWidgets('a persisted read checks only its row with $count unread', (
+      tester,
+    ) async {
+      const id = 'b40d6509-a3d1-47e1-89bd-8372808da8cb';
+      final f = await _started(
+        tester,
+        rows: [
+          {..._row(id, 6, count), 'channelType': 'channel'},
+        ],
+      );
+      addTearDown(f.store.dispose);
+      f.api.routes['POST /channels/$id/read'] = (_) => {
+        'maxReadSeq': 3,
+        'readStateVersion': 1,
+      };
+      await _elapse(tester, const Duration(seconds: 4));
+      final before = _inbox(f.api).length;
+      await f.client.post('/channels/$id/read', data: {'seq': 3});
+      await _elapse(tester, const Duration(seconds: 6));
+      expect(_inbox(f.api).skip(before).map((r) => r.queryParameters['ids']), [
+        if (count > 0) id,
+      ]);
+    });
+  }
+
   group('persisted read', () {
     Future<_Fixture> read(
       WidgetTester tester, {
