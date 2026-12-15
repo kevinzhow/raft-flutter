@@ -456,6 +456,29 @@ void main() {
       expect(slept, isEmpty);
     });
 
+    test('too many edits with no Retry-After names no wait: the edit words '
+        'it as a minute, as Web does (Martin P3-1 on #969)', () async {
+      final (client, adapter, slept) = await _client();
+      adapter.answers['PATCH /messages/m1'] = (
+        429,
+        {'code': 'rate_limited', 'error': 'Too many edits. Try again later.'},
+        const {},
+      );
+      final error = await _refused(
+        client.saveEdit(
+          'm1',
+          content: 'x',
+          expectedRevision: BigInt.one,
+          requestId: 'r',
+        ),
+      );
+      expect(error.refusal, MessageMutationRefusal.rateLimited);
+      expect(error.retryAfter, isNull);
+      expect(adapter.calls, hasLength(1));
+      expect(slept, isEmpty);
+      expect(client.governor.blockedFor(ServerRateLimits.messages.id), isNull);
+    });
+
     test('a window refusal carries the server window', () async {
       final (client, adapter, _) = await _client();
       adapter.answers['DELETE /messages/m1'] = (

@@ -2690,12 +2690,15 @@ class RaftClient {
       final status = e.response?.statusCode;
       Duration? retryAfter;
       if (status == 429) {
-        // Every client request that meets a 429 closes that limiter for the
-        // wait the server asked for, whoever sent it.
-        retryAfter =
-            retryAfterOf(e.response?.headers, governor.now()) ??
-            const Duration(seconds: 5);
-        if (!_ownEditLimit(method, path, body)) {
+        final asked = retryAfterOf(e.response?.headers, governor.now());
+        if (_ownEditLimit(method, path, body)) {
+          // Only the server's own wait: Web words one it didn't name as a
+          // minute (useMessageEditor.tsx:254).
+          retryAfter = asked;
+        } else {
+          // Every client request that meets a 429 closes that limiter for
+          // the wait the server asked for, whoever sent it.
+          retryAfter = asked ?? const Duration(seconds: 5);
           governor.limitedBy(
             ServerRateLimits.forRequest(method, path),
             retryAfter,

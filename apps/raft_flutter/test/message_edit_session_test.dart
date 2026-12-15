@@ -703,6 +703,18 @@ void main() {
     expect(patches(), hasLength(2));
     expect(patches().last['expectedRevision'], '6', reason: 'made on theirs');
 
+    // No wait named: the line says a minute, as Web's does (Martin P3-1 on
+    // #969).
+    api.routes['PATCH /messages/m1'] = (_) => (
+      429,
+      {'code': 'rate_limited', 'error': 'Too many edits.'},
+      const <String, String>{},
+    );
+    expect(await save(t, edit, 'Mine'), (
+      refusal: MessageEditRefusal.rateLimited,
+      retrySeconds: 60,
+    ));
+
     for (final answer in [
       refused(400, 'invalid_request'),
       refused(409, 'idempotency_conflict'),
