@@ -72,12 +72,12 @@ Map<String, Object> _window(List<Map<String, dynamic>> rows) => {
   'hasMore': false,
 };
 
-void _remoteDone(RootFixture fixture, String? position) {
+void _remoteDone(RootFixture fixture, String? position, {bool? done}) {
   fixture.client.event('activity_done:updated', {
     'serverId': 'a',
     'rowKind': 'channel',
     'rowId': _target,
-    'done': position != null,
+    'done': done ?? (position != null),
     'position': position,
   });
 }
@@ -450,7 +450,10 @@ void main() {
     'new',
     'retry',
     'behind',
+    'reopen',
     'done',
+    'nullQueued',
+    'nullActive',
     'below',
     'counted',
     'joint',
@@ -460,26 +463,30 @@ void main() {
     ) async {
       final f = _fixture();
       final other = _row(_other, unread: 2, preview: 'Other conversation');
+      final reopen = mode == 'reopen';
+      final seq = reopen ? '7' : '6';
+      final pending = Completer<Map<String, Object>>();
       final incoming = {
-        ..._row(_target, unread: 1, seq: '6', preview: 'New conversation'),
+        ..._row(_target, unread: 1, seq: seq, preview: 'New conversation'),
         if (mode != 'below') 'lastMessageAt': '2026-10-10T01:00:02Z',
         if (mode == 'joint') 'channelType': 'joint',
       };
       final requests = <String>[];
-      final retry = mode == 'retry' || mode == 'behind';
+      final retry = reopen || mode == 'retry' || mode == 'behind';
       final paged = mode == 'below' || mode == 'counted' || mode == 'new';
       f.overrides['GET /channels/inbox'] = (request) {
         final ids = request.queryParameters['ids'] as String?;
         requests.add(ids ?? 'list');
         if (ids != null) {
+          if (mode == 'nullActive') return pending.future;
           return {
             'items': [
               if (!retry || requests.length > 1)
                 incoming
-              else if (mode == 'behind')
+              else if (mode == 'behind' || reopen)
                 {
                   ...incoming,
-                  'latestActivitySeq': '5',
+                  'latestActivitySeq': reopen ? '6' : '5',
                   'lastMessageId': 'old',
                   'lastMessagePreview': 'Stale preview',
                 },
@@ -487,9 +494,12 @@ void main() {
           };
         }
         return {
-          ..._window([other]),
+          ..._window([
+            other,
+            if (reopen) _row(_target, unread: 0, seq: '6', preview: 'Old'),
+          ]),
           'activeUnreadCount': 2,
-          'totalCount': paged ? 3 : 1,
+          'totalCount': paged ? 3 : (reopen ? 2 : 1),
           'hasMore': paged,
           'groups': [
             for (final row in [other, if (mode == 'counted') incoming])
@@ -513,18 +523,36 @@ void main() {
         f.client.event('rooms:joined', null);
         await f.flush(t);
         final store = f.workspace(t).activityUnread;
+        if (reopen) {
+          _remoteDone(f, '6');
+          await f.flush(t);
+          expect(store.acceptedRows.single['channelId'], _other);
+        }
         requests.clear();
         f.client.event('message:new', {
-          ..._message('6', 'New conversation'),
+          ..._message(seq, 'New conversation'),
           if (mode == 'joint') 'conversationContext': {'channelType': 'joint'},
         });
         if (mode == 'done') _remoteDone(f, '6');
+        if (mode == 'nullActive') {
+          await t.pump(const Duration(seconds: 2));
+          await f.flush(t);
+          expect(requests, [_target]);
+        }
+        if (mode.startsWith('null')) {
+          _remoteDone(f, null, done: true);
+          await f.flush(t);
+          pending.complete({
+            'items': [incoming],
+          });
+        }
         await f.flush(t);
         for (var i = 0; i < 2; i++) {
           await t.pump(const Duration(seconds: 2));
           await f.flush(t);
         }
-        if (mode == 'done') {
+        if (mode == 'done' || mode.startsWith('null')) {
+          expect(requests, [if (mode == 'nullActive') _target]);
           expect(store.acceptedRows.map((row) => row['channelId']), [_other]);
           expect(store.totalUnreadCount, 2);
         } else if (mode == 'new' || retry) {
@@ -542,7 +570,7 @@ void main() {
           expect(window['activeUnreadCount'], 3);
           expect((window['groups'] as List).first['channelId'], _target);
           requests.clear();
-          f.client.event('message:new', _message('6', 'New conversation'));
+          f.client.event('message:new', _message(seq, 'New conversation'));
           await t.pump(const Duration(seconds: 2));
           await f.flush(t);
           expect(requests, isEmpty);

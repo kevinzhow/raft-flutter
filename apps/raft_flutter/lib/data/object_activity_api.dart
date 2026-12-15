@@ -5,7 +5,12 @@ import 'package:raft_sync/raft_sync.dart' show ActivityChangedEvent;
 
 import 'activity_object_rows.dart';
 
-typedef ObjectActivityWrite = ({String path, String key, String? throughSeq});
+typedef ObjectActivityWrite = ({
+  String path,
+  String key,
+  String? throughSeq,
+  bool superseded,
+});
 
 /// The routes that act on an object (Artifact) Activity row for the signed-in
 /// person in the client's active server (the client adds `/api` and the
@@ -63,6 +68,7 @@ class ObjectActivityApi {
         path: path,
         key: key,
         throughSeq: data['throughSeq'] as String?,
+        superseded: false,
       );
       if (path == ObjectActivityPaths.undone) {
         // HTTP can finish before the socket delivers Done. Undo's refresh
@@ -73,7 +79,12 @@ class ObjectActivityApi {
               pending.generation == client.generation &&
               pending.effect.key == key &&
               pending.effect.path == ObjectActivityPaths.done) {
-            pending.effect = effect;
+            pending.effect = (
+              path: path,
+              key: key,
+              throughSeq: pending.effect.throughSeq,
+              superseded: true,
+            );
           }
         }
       }
