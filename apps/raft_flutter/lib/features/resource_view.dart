@@ -1103,10 +1103,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   void sharedInboxChanged() {
     if (!mounted) return;
-    if (sharedInbox case final inbox?
-        when activityUnreadSnapshots.dropWhere(inbox.remotelyDone)) {
-      setState(() => rows = inbox.withoutRemotelyDoneRows(rows));
-    }
     if (activeLoad != null) return;
     final retryView = activityFacets.omissionView;
     activityFacets.omissionView = null;
@@ -1553,6 +1549,17 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final inbox = activityPage ? _services.activityUnreadIfBound : null;
     events = (inbox?.pageEvents ?? client.events).listen((event) {
       if (!mounted || !identical(client, w.client)) return;
+      if (event.name == RemoteActivityDone.name && inbox != null) {
+        if (inbox.dropPageDone(
+          event.payload,
+          rows,
+          activityUnreadSnapshots,
+          removeActivityRow,
+        )) {
+          setState(() {});
+        }
+        return;
+      }
       if (activityPage &&
           (event.name == 'to-answer:changed' || event.name == 'rooms:joined')) {
         final owner = w, scope = authority;
@@ -3745,7 +3752,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final followed = activityFollowState.window(value);
     final selected = advanced.channelId;
     return activityDoneState.window(
-      sharedInbox?.withoutRemotelyDone(followed, selectedChannelId: selected) ??
+      sharedInbox?.withoutRemotelyDone(
+            followed,
+            selectedChannelId: selected,
+            filter: filter,
+          ) ??
           followed,
       widget.clock?.call() ?? DateTime.now(),
       selectedChannelId: selected,
@@ -4833,6 +4844,29 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   static const double _taskDragFeedbackWidth = 292;
 
+  void removeActivityRow(Map<String, dynamic> row) {
+    final key = rowKey(row);
+    bool keep(Map item) => rowKey(item) != key;
+    activityGestureRows = activityGestureRows?.where(keep).toList();
+    rows = rows.where(keep).toList();
+    acceptedActivityItems = acceptedActivityItems.where(keep).toList();
+    if (isActivityObjectRow(row)) {
+      activityFacets.removeObject(row, filter);
+      return;
+    }
+    activityGroups = ActivityDoneState.groups(activityGroups, [
+      row,
+    ], advanced.channelId);
+    int? decrement(int? count) =>
+        count == null ? null : (count - 1).clamp(0, 1 << 53);
+    totalCount = decrement(totalCount);
+    activityAllCount = decrement(activityAllCount);
+    if (totalUnreadCount != null && row['kind'] != 'mention_action') {
+      final unread = (row['unreadCount'] as num? ?? 0).toInt();
+      totalUnreadCount = (totalUnreadCount! - unread).clamp(0, 1 << 53);
+    }
+  }
+
   Future<void> activityAction(
     Map<String, dynamic> row,
     String action,
@@ -4846,33 +4880,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final current = rows.where(matches).firstOrNull;
     if (current == null) return;
     row = current;
-    void removeRow(bool Function(Map item) keep) {
-      rows = rows.where(keep).toList();
-      acceptedActivityItems = acceptedActivityItems.where(keep).toList();
-      if (isActivityObjectRow(row)) {
-        activityFacets.objects = activityFacets.objects.afterRead(
-          row,
-          filter,
-          done: true,
-        );
-        return;
-      }
-      activityGroups = ActivityDoneState.groups(activityGroups, [
-        row,
-      ], advanced.channelId);
-      int? decrement(int? count) =>
-          count == null ? null : (count - 1).clamp(0, 1 << 53);
-      totalCount = decrement(totalCount);
-      activityAllCount = decrement(activityAllCount);
-    }
-
     if ((row['kind'] == 'mention_action' || isActivityObjectRow(row)) &&
         action == 'done') {
-      setState(() {
-        bool keep(Map item) => rowKey(item) != itemKey;
-        removeRow(keep);
-        activityGestureRows = activityGestureRows?.where(keep).toList();
-      });
+      setState(() => removeActivityRow(row));
       if (isActivityObjectRow(row)) {
         saveSnapshot();
         return writeActivityObject(row, scope, 'done');
@@ -4910,14 +4920,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         widget.clock?.call() ?? DateTime.now(),
       );
       final acceptUnread = widget.onActivityUnreadAccepted;
-      final unread = (row['unreadCount'] as num? ?? 0).toInt();
       requestGeneration++;
       activityFacetRequest++;
       setState(() {
-        removeRow((item) => ActivityDoneState.key(item) != key);
-        if (totalUnreadCount != null) {
-          totalUnreadCount = (totalUnreadCount! - unread).clamp(0, 1 << 53);
-        }
+        removeActivityRow(row);
         loading = false;
       });
       final channelId =

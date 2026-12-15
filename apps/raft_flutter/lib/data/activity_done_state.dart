@@ -1,5 +1,7 @@
 import 'package:raft_sync/raft_sync.dart' show canonicalUint64, maxSafeInteger;
 
+import 'activity_object_rows.dart';
+
 /// Marker-bound pending Done bridge from Source inboxStore. Its lifetime ends
 /// after the owned reconciliation; it is never persisted as a completed fact.
 class ActivityDoneState {
@@ -173,12 +175,30 @@ class ActivityDoneState {
     Map value,
     bool Function(Map<String, dynamic>) removedRow, {
     String? selectedChannelId,
+    String filter = 'all',
+    Map<String, dynamic>? tail,
   }) {
     final kept = <Map<String, dynamic>>[], removed = <Map<String, dynamic>>[];
+    final originalObjects = ActivityObjectCounts.fromWindow(value);
+    var objects = originalObjects;
+    void remove(Map<String, dynamic> row) {
+      if (isActivityObjectRow(row)) {
+        objects = objects.afterRead(row, filter, done: true);
+      } else {
+        removed.add(row);
+      }
+    }
+
+    // A row loaded on a later page still contributes to the first page totals.
+    if (tail != null) remove(tail);
     for (final entry
         in (value['items'] as List? ?? const []).whereType<Map>()) {
       final row = Map<String, dynamic>.from(entry);
-      (removedRow(row) ? removed : kept).add(row);
+      if (removedRow(row)) {
+        remove(row);
+      } else {
+        kept.add(row);
+      }
     }
     final unread = removed.fold<int>(
       0,
@@ -187,6 +207,11 @@ class ActivityDoneState {
     return {
       ...Map<String, dynamic>.from(value),
       'items': kept,
+      if (objects != originalObjects) ...{
+        'objectCount': objects.objectCount,
+        'objectUnreadCount': objects.objectUnreadCount,
+        'objectMentionUnreadCount': objects.objectMentionUnreadCount,
+      },
       for (final field in [
         'totalCount',
         'total',
@@ -279,8 +304,7 @@ class ActivityDoneState {
   }
 }
 
-/// A same-server Activity Done event for a conversation. Object activity has
-/// separate counters and its own restore path.
+/// Web inboxDoneEvent.ts: object and conversation positions are distinct.
 class RemoteActivityDone {
   const RemoteActivityDone._(this.id, this.key, this.done, this.position);
 
@@ -299,7 +323,10 @@ class RemoteActivityDone {
       return null;
     }
     final id = value['rowId'];
-    final key = _conversationKey(value['rowKind'], id);
+    final object = value['rowKind'] == 'object';
+    final key = object
+        ? activityObjectKey({'objectKind': value['objectKind'], 'objectId': id})
+        : _conversationKey(value['rowKind'], id);
     final done = value['done'];
     final raw = value['position'];
     final position = canonicalUint64(raw);
@@ -323,10 +350,18 @@ class RemoteActivityDone {
   static bool _thread(Map row) =>
       row['kind'] == 'thread' || row['kind'] == 'task';
 
-  static String? keyOf(Map row) => _conversationKey(
-    row['kind'],
-    row[_thread(row) ? 'threadChannelId' : 'channelId'],
+  bool get isObject => key.startsWith('object:');
+
+  static BigInt? frontier(Map row) => canonicalUint64(
+    row[isActivityObjectRow(row) ? 'doneFrontierSeq' : 'latestActivitySeq'],
   );
+
+  static String? keyOf(Map row) => isActivityObjectRow(row)
+      ? activityObjectKey(row)
+      : _conversationKey(
+          row['kind'],
+          row[_thread(row) ? 'threadChannelId' : 'channelId'],
+        );
 
   // Joint display and storage positions are different sequence domains.
   static bool _joint(Map row) =>
@@ -335,7 +370,7 @@ class RemoteActivityDone {
   bool covers(Map row) {
     if (keyOf(row) != key || _joint(row)) return false;
     final limit = position;
-    final latest = canonicalUint64(row['latestActivitySeq']);
+    final latest = frontier(row);
     return limit == null || latest != null && latest <= limit;
   }
 }
@@ -362,7 +397,9 @@ class RemoteActivityDoneHolds {
   void remember(RemoteActivityDone event, Map row, DateTime now) {
     // Null covers the listed row. Remember only its observed position so a
     // subsequent new message can reopen it.
-    final through = event.position ?? canonicalUint64(row['latestActivitySeq']);
+    final through =
+        (event.isObject ? null : event.position) ??
+        RemoteActivityDone.frontier(row);
     if (through == null) return;
     _remember(event.key, through, now);
   }
@@ -373,12 +410,14 @@ class RemoteActivityDoneHolds {
     RemoteActivityDone event,
     DateTime now, {
     BigInt? releasedThrough,
+    bool restoring = false,
   }) {
     final active = _held[event.key];
     final prior = active != null && !now.isAfter(active.until)
         ? active.through
         : null;
-    final known = prior ?? releasedThrough;
+    final known =
+        prior ?? releasedThrough ?? (restoring ? event.position : null);
     if (known == null) return;
     final next = event.position ?? known;
     _remember(event.key, prior != null && prior > next ? prior : next, now);
@@ -393,7 +432,7 @@ class RemoteActivityDoneHolds {
 
   bool covers(Map row, DateTime now) {
     final hold = _held[RemoteActivityDone.keyOf(row)];
-    final latest = canonicalUint64(row['latestActivitySeq']);
+    final latest = RemoteActivityDone.frontier(row);
     return hold != null &&
         !now.isAfter(hold.until) &&
         !RemoteActivityDone._joint(row) &&
@@ -406,19 +445,29 @@ class RemoteActivityDoneHolds {
     DateTime now,
   ) => _held.isEmpty ? rows : rows.where((r) => !covers(r, now)).toList();
 
-  Map window(Map value, DateTime now, {String? selectedChannelId}) {
+  Map window(
+    Map value,
+    DateTime now, {
+    String? selectedChannelId,
+    String filter = 'all',
+  }) {
     _held.removeWhere((_, hold) => now.isAfter(hold.until));
     if (_held.isEmpty) return value;
-    return ActivityDoneState.withoutRows(value, (row) {
-      final key = RemoteActivityDone.keyOf(row);
-      final hold = _held[key];
-      if (hold == null || RemoteActivityDone._joint(row)) return false;
-      final latest = canonicalUint64(row['latestActivitySeq']);
-      if (latest == null) return false;
-      if (latest <= hold.through) return true;
-      _held.remove(key);
-      return false;
-    }, selectedChannelId: selectedChannelId);
+    return ActivityDoneState.withoutRows(
+      value,
+      (row) {
+        final key = RemoteActivityDone.keyOf(row);
+        final hold = _held[key];
+        if (hold == null || RemoteActivityDone._joint(row)) return false;
+        final latest = RemoteActivityDone.frontier(row);
+        if (latest == null) return false;
+        if (latest <= hold.through) return true;
+        _held.remove(key);
+        return false;
+      },
+      selectedChannelId: selectedChannelId,
+      filter: filter,
+    );
   }
 }
 

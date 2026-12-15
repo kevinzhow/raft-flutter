@@ -19,6 +19,107 @@ enum _Scenario {
 }
 
 void main() {
+  testWidgets(
+    'remote Artifact Done holds by frontier, Undo waits for Activity',
+    (t) async {
+      final f = RootFixture();
+      var frontier = '9';
+      var reads = 0;
+      f.overrides['GET /announcements/active'] = (_) => {'announcements': []};
+      f.overrides['GET /channels/inbox'] = (_) {
+        reads++;
+        return {
+          'items': [
+            {
+              'kind': 'object',
+              'objectKind': 'artifact',
+              'objectId': 'art1',
+              'summary': {'title': 'Proposal', 'kind': 'html'},
+              'lastActivityAt': '2026-10-10T01:00:02Z',
+              'unreadCount': 3,
+              'hasMention': true,
+              'doneFrontierSeq': frontier,
+            },
+          ],
+          'totalCount': 0,
+          'allCount': 0,
+          'totalUnreadCount': 2,
+          'activeUnreadCount': 2,
+          'hasMore': false,
+          'objectCount': 1,
+          'objectUnreadCount': 1,
+          'objectMentionUnreadCount': 1,
+        };
+      };
+      void emit(
+        String? position, {
+        bool done = true,
+        String kind = 'artifact',
+      }) {
+        f.client.event('activity_done:updated', {
+          'serverId': 'a',
+          'rowKind': 'object',
+          'objectKind': kind,
+          'rowId': 'art1',
+          'done': done,
+          'position': position,
+        });
+      }
+
+      await f.mount(t, 'light', 1440, uri: Uri.parse('/s/alpha/activity'));
+      try {
+        f.client.event('rooms:joined', null);
+        await f.flush(t);
+        final store = f.workspace(t).activityUnread;
+        final row = find.byKey(const ValueKey('activity-object-art1'));
+        Future<void> refresh() async {
+          final read = store.refresh();
+          await f.flush(t);
+          await read;
+        }
+
+        reads = 0;
+        emit('8');
+        emit('9', kind: 'other');
+        await f.flush(t);
+        expect(row, findsOneWidget);
+        expect(store.totalUnreadCount, 3);
+        emit('9');
+        await f.flush(t);
+        expect(row, findsNothing);
+        expect(reads, 0);
+        await refresh();
+        expect(row, findsNothing);
+        expect(store.totalUnreadCount, 2);
+        final window = store.windowSince(0)!;
+        expect(window['activeUnreadCount'], 2);
+        expect(window['objectCount'], 0);
+        expect(window['objectMentionUnreadCount'], 0);
+        frontier = '10';
+        await refresh();
+        expect(row, findsOneWidget);
+        emit(null);
+        await f.flush(t);
+        expect(row, findsNothing);
+        reads = 0;
+        emit(null, done: false);
+        await t.pump(const Duration(seconds: 2));
+        await f.flush(t);
+        expect(reads, 0);
+        f.client.event('activity:changed', {
+          'serverId': 'a',
+          'source': 'object',
+        });
+        await t.pump(const Duration(seconds: 3));
+        await f.flush(t);
+        expect(row, findsOneWidget);
+        expect(store.totalUnreadCount, 3);
+      } finally {
+        await f.close(t);
+      }
+    },
+  );
+
   for (final scenario in _Scenario.values) {
     testWidgets('Artifact Undo after Done – ${scenario.name}', (t) async {
       final f = RootFixture();
