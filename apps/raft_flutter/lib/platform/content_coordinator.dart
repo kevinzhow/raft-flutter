@@ -161,7 +161,10 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       await _resolveInitialForeground();
       return;
     }
-    tray.onHidden = () => _setAppForeground(false);
+    tray.onHidden = () {
+      _liveRecovery?.noteHidden();
+      _setAppForeground(false);
+    };
     await tray.initialize(notifications.localize);
     if (_closed) return;
     dockUnread.bind(_workspace);
@@ -1140,7 +1143,10 @@ class NativeContentCoordinator with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden) _liveRecovery?.noteHidden();
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _liveRecovery?.noteHidden();
+    }
     _setAppForeground(state == AppLifecycleState.resumed);
     if (_linuxProbe) {
       stderr.writeln('raft-probe lifecycle=$state');
