@@ -19,7 +19,7 @@ class ReadWriteQueue {
   final Map<String, PendingRead> _pending = {};
   final Map<String, Future<void>> _inFlight = {};
   final Map<String, _Suppression> _suppressed = {};
-  final _manualUnread = <String, Object>{};
+  final _manualUnread = <String, ({Object token, bool held})>{};
   final Map<String, PendingUnreadReceipt> _receipts = {};
   final _acknowledgedReads =
       <String, ({String identity, int version, BigInt through})>{};
@@ -167,19 +167,31 @@ class ReadWriteQueue {
 
   // Manual unread -----------------------------------------------------------
 
-  Object rememberManualUnread(String id) => _manualUnread[id] = Object();
+  // An unread write from the sidebar can finish after the chat opens.
+  // Keep its identity without blocking reads until it is accepted. A send
+  // or explicit read cancels the token even while the chat is still closed.
+  Object rememberManualUnread(String id, {bool held = true}) {
+    final token = Object();
+    _manualUnread[id] = (token: token, held: held);
+    return token;
+  }
 
-  void forgetManualUnread(String id, {Object? ifCurrent}) {
-    if (ifCurrent == null || identical(_manualUnread[id], ifCurrent)) {
-      _manualUnread.remove(id);
+  void settleManualUnread(String id, Object token, {required bool hold}) {
+    if (!identical(_manualUnread[id]?.token, token)) return;
+    if (hold) {
+      _manualUnread[id] = (token: token, held: true);
+    } else {
+      forgetManualUnread(id);
     }
   }
 
-  bool holdsManualUnread(String id) => _manualUnread.containsKey(id);
+  void forgetManualUnread(String id) => _manualUnread.remove(id);
+
+  bool holdsManualUnread(String id) => _manualUnread[id]?.held ?? false;
 
   /// A reload keeps the mark. A different destination drops it.
   void retainManualUnreadWhere(bool Function(String) stillShown) =>
-      _manualUnread.removeWhere((id, _) => !stillShown(id));
+      _manualUnread.removeWhere((id, mark) => mark.held && !stillShown(id));
 
   bool opening(String next) {
     retainManualUnreadWhere((id) => id == next);
