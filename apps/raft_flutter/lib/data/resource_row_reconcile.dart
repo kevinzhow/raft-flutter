@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:raft_client/raft_client.dart' show RaftClient;
 import 'package:raft_sync/raft_sync.dart'
     show canonicalUint64, canonicalWireSeq, ReadStateLedger;
@@ -174,6 +176,14 @@ BigInt? activityFrontier(Map row) {
 
 int _count(Object? value) => value is num ? value.toInt() : 0;
 
+/// The page publishes projected counts and previews together. Rows held
+/// ahead by a live message are not proof of what the server delivered.
+class ActivityPageAnswer extends MapView {
+  ActivityPageAnswer(super.map, this.delivered);
+
+  final List<Map<String, dynamic>> delivered;
+}
+
 /// Result of reconciling an accepted first window with the rows on screen.
 class ActivityReconcile {
   const ActivityReconcile(this.rows, this.unreadDelta);
@@ -211,6 +221,7 @@ ActivityReconcile reconcileActivityWindow({
   required bool hasMore,
   required bool preserveTail,
   required Map<String, ActivityLiveFrontier> localFrontiers,
+  Set<String> expiredLive = const {},
   String? Function(Map row) keyOf = activityItemKey,
   bool newestFirst = true,
 }) {
@@ -226,7 +237,9 @@ ActivityReconcile reconcileActivityWindow({
     final local = key == null ? null : localFrontiers[key];
     final existing = key == null ? null : currentByKey[key];
     final served = local == null ? null : activityFrontier(row);
+    // A live-only preview stops leading after its lag window.
     if (existing == null ||
+        expiredLive.contains(key) ||
         !olderActivityDisplay(row, existing) &&
             (local == null || served != null && served >= local.seq)) {
       if (key != null) localFrontiers.remove(key);

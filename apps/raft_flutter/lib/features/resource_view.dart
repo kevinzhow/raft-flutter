@@ -2438,9 +2438,14 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
         final activityWindow = widget.section == 'activity';
+        final expiredLive = <String>{};
         if (activityLocalFrontiers.isNotEmpty) {
           final now = widget.clock?.call() ?? DateTime.now();
-          activityLocalFrontiers.removeWhere((_, f) => now.isAfter(f.until));
+          activityLocalFrontiers.removeWhere((key, f) {
+            if (!now.isAfter(f.until)) return false;
+            expiredLive.add(key);
+            return true;
+          });
         }
         if (activityWindow &&
             seed == null &&
@@ -2525,6 +2530,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                         advanced.direction == 'desc' &&
                         query.text.trim().isEmpty),
             localFrontiers: activityWindow ? activityLocalFrontiers : {},
+            expiredLive: expiredLive,
             keyOf: rowKey,
             newestFirst: advanced.direction != 'asc',
           );
@@ -2608,7 +2614,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             globalInbox &&
             value is Map) {
           acceptActivityWindow?.call(
-            value,
+            activityLocalFrontiers.isEmpty || append
+                ? value
+                : ActivityPageAnswer(value, fetched),
             firstPage:
                 !append && view == SourceActivityUnreadStore.defaultInboxView,
           );
