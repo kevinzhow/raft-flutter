@@ -13,9 +13,8 @@ import 'workspace_messages.dart';
 // `applyLocally`, `restoreLocally` and what `send` does with an answer
 // (:385-402). The answer to Delete for me goes to batch 1's
 // applyMessageHiddenForMe, as `message:hidden` and a sync change do, followed
-// by [notifyMessageChange]. The
-// requests, the Undo wait and which session or server an answer still belongs
-// to are the caller's.
+// by [notifyMessageChange]. The requests, the Undo wait and which session or
+// server an answer still belongs to are the caller's.
 
 /// Delete for everyone, confirmed: the row reads as deleted by its author at
 /// once, at [at] on this device's clock. Nothing is stored or sent.

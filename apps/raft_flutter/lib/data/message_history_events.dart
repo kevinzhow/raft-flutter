@@ -201,9 +201,15 @@ class MessageHistoryEvents {
   /// Delete for me: the saved copy of the row goes too, in turn with this
   /// receiver's other writes, so a revisit after a restart shows what the
   /// server's reads now show before they answer.
-  static void forget(WorkspaceMessageHost host, String id) =>
+  static void forget(WorkspaceMessageHost host, String id, {String? channel}) =>
       _write(host, (db, probe) {
-        return db.forget(probe.origin, probe.principal, probe.server, id);
+        return db.forget(
+          probe.origin,
+          probe.principal,
+          probe.server,
+          id,
+          channel: channel,
+        );
       });
 
   /// One write to the saved history in turn with this receiver's others,

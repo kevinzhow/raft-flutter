@@ -110,7 +110,7 @@ void _save(
       updateOnly: true,
     );
   } else {
-    MessageHistoryEvents.forget(messages, messageId);
+    MessageHistoryEvents.forget(messages, messageId, channel: channelId);
   }
   unawaited(
     messages.saveWindow(

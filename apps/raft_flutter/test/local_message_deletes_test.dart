@@ -685,4 +685,18 @@ void main() {
     restoreLocalDelete(mirror.messageDomain, 'o1');
     expect(window.timeline.single.retracted, isFalse);
   });
+
+  test('a sync-change hide of a row only the saved history holds', () async {
+    final first = HistoryAuditCase();
+    await first.seed();
+    // Not loaded in this session any more; the device still has it saved.
+    final m = first.w.messageDomain;
+    m.ledger.remove('chat', 'm96');
+    m.visibleIds['chat']!.remove('m96');
+    m.session.messages.hideMessageForMe('m96');
+    final rows = await afterRestart(first);
+    expect(rows, isNotEmpty);
+    expect(rows.map((m) => m.id), isNot(contains('m96')));
+    expect(rows.map((m) => m.id), contains('m95'));
+  });
 }

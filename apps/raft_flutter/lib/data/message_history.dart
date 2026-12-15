@@ -234,14 +234,15 @@ abstract interface class MessageHistoryStorage {
 
   /// A message this reader hid (Delete for me) leaves the saved history, as
   /// it left the server's reads: a page that comes back without it would
-  /// drop it the same way. Found by its id alone, in whichever conversation
-  /// holds it (a sync change names no conversation).
+  /// drop it the same way. In [channel] when known, else in whichever
+  /// conversation holds it (a sync change names none).
   Future<void> forget(
     String origin,
     String principal,
     String server,
-    String messageId,
-  );
+    String messageId, {
+    String? channel,
+  });
 
   /// A thread's saved window keeps its own copy of the root (`parent`):
   /// [patch] (the root's id and changed fields) is merged into every saved

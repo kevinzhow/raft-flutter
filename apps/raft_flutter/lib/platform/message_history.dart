@@ -925,13 +925,16 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     String origin,
     String principal,
     String server,
-    String messageId,
-  ) => order(() async {
+    String messageId, {
+    String? channel,
+  }) => order(() async {
     await _ready();
     await db.transaction(() async {
+      // With its conversation this is a primary-key lookup; without, a scan
+      // of the server's saved rows (no index leads with the message id).
       final held = await _query(
-        'SELECT DISTINCT channel FROM raft_history_rows WHERE origin=? AND principal=? AND server=? AND message_id=? AND tombstone=0',
-        [origin, principal, server, messageId],
+        'SELECT DISTINCT channel FROM raft_history_rows WHERE origin=? AND principal=? AND server=?${channel == null ? '' : ' AND channel=?'} AND message_id=? AND tombstone=0',
+        [origin, principal, server, ?channel, messageId],
       );
       for (final row in held) {
         final scope = await _known(
