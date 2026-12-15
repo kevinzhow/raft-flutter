@@ -10,10 +10,16 @@ class RaftComposerSendKeyScope extends InheritedWidget {
   const RaftComposerSendKeyScope({
     super.key,
     required this.sendKey,
+    this.hintShown = true,
     required super.child,
   });
 
   final RaftComposerSendKey sendKey;
+
+  /// Web `ComposerSendKeyHintShownContext`: false where a line beside the box
+  /// already names the key (the message edit box's "Esc to cancel · Ctrl+Enter
+  /// to save"), so the composer shows no "{shortcut} to send" of its own.
+  final bool hintShown;
 
   static RaftComposerSendKey of(BuildContext context) =>
       context
@@ -23,21 +29,28 @@ class RaftComposerSendKeyScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(RaftComposerSendKeyScope oldWidget) =>
-      sendKey != oldWidget.sendKey;
+      sendKey != oldWidget.sendKey || hintShown != oldWidget.hintShown;
 }
+
+/// The modified Enter as the platform names it.
+String raftModifiedEnterLabel(BuildContext context) =>
+    Theme.of(context).platform == TargetPlatform.macOS
+    ? '⌘Enter'
+    : 'Ctrl+Enter';
 
 String? raftComposerSendKeyHint(
   BuildContext context, {
   required bool hasDraft,
 }) {
+  final scope = context
+      .dependOnInheritedWidgetOfExactType<RaftComposerSendKeyScope>();
   if (!hasDraft ||
       !RaftInteraction.of(context).pointer ||
-      RaftComposerSendKeyScope.of(context) !=
-          RaftComposerSendKey.modifiedEnter) {
+      scope?.sendKey != RaftComposerSendKey.modifiedEnter ||
+      !scope!.hintShown) {
     return null;
   }
-  final shortcut = Theme.of(context).platform == TargetPlatform.macOS
-      ? '⌘Enter'
-      : 'Ctrl+Enter';
-  return raftFormat(context, '{shortcut} to send', {'shortcut': shortcut});
+  return raftFormat(context, '{shortcut} to send', {
+    'shortcut': raftModifiedEnterLabel(context),
+  });
 }

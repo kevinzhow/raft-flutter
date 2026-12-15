@@ -53,4 +53,40 @@ void main() {
       expect(find.textContaining('to send'), findsNothing);
     });
   }
+
+  testWidgets('a box whose own line names the key (the message edit box) '
+      'shows no "to send" hint, and the key still sends', (tester) async {
+    final sent = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(dark: false).copyWith(platform: TargetPlatform.linux),
+        home: Scaffold(
+          body: RaftComposerSendKeyScope(
+            sendKey: RaftComposerSendKey.modifiedEnter,
+            hintShown: false,
+            child: RaftComposer(
+              onSend: (text) async {
+                sent.add(text);
+                return true;
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'first line');
+    await tester.pump();
+    expect(find.textContaining('to send'), findsNothing);
+    final context = tester.element(field);
+    expect(raftModifiedEnterLabel(context), 'Ctrl+Enter');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(sent, isEmpty);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(sent, ['first line']);
+  });
 }
