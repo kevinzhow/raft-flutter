@@ -2634,12 +2634,23 @@ class _RaftComposerState extends State<RaftComposer> {
   bool focusField([bool toEnd = false]) {
     if (!mounted || !presentationActive || !widget.enabled) return false;
     // A running composition keeps its caret.
-    if (toEnd && !composing) {
-      controller.selection = TextSelection.collapsed(
-        offset: controller.text.length,
-      );
+    if (!toEnd || composing) {
+      activeFocus.requestFocus();
+      return true;
     }
-    focus.requestFocus();
+    // The end of the draft: with quotes, the end of the text after the last
+    // one; in the expanded editor, its own field.
+    final last = quoteFields.isEmpty
+        ? null
+        : quoteFields[quoteFields.keys.reduce((a, b) => a > b ? a : b)];
+    final text = last?.controller ?? controller;
+    text.selection = TextSelection.collapsed(offset: text.text.length);
+    final target = last == null
+        ? activeFocus
+        : expanded
+        ? last.expandedFocus
+        : last.focus;
+    target.requestFocus();
     return true;
   }
 

@@ -147,10 +147,15 @@ class RaftBackDismiss extends StatefulWidget {
     required this.onDismiss,
     required this.child,
     this.routeContext,
+    this.enabled = true,
   });
   final VoidCallback onDismiss;
   final Widget child;
   final BuildContext? routeContext;
+
+  /// False leaves Back to the page while keeping [child] mounted as it is
+  /// (an editor on a page that another one covers keeps its state).
+  final bool enabled;
 
   @override
   State<RaftBackDismiss> createState() => _RaftBackDismissState();
@@ -188,12 +193,39 @@ class _RaftBackDismissState extends State<RaftBackDismiss> {
   @override
   void initState() {
     super.initState();
+    if (widget.enabled) _enable();
+  }
+
+  @override
+  void didUpdateWidget(RaftBackDismiss oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.enabled == oldWidget.enabled) return;
+    widget.enabled ? _enable() : _disable();
+  }
+
+  void _enable() {
     _openBackPopups.add(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _attach());
   }
 
+  /// Gives Back back to the page without dismissing.
+  void _disable() {
+    _openBackPopups.remove(this);
+    final entry = _entry, route = _route;
+    _entry = null;
+    if (entry == null || route == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        route.removeLocalHistoryEntry(entry);
+      } catch (_) {
+        // The route is already gone.
+      }
+      _notifyNavigation();
+    });
+  }
+
   void _attach() {
-    if (_gone || !mounted || _entry != null) return;
+    if (_gone || !mounted || _entry != null || !widget.enabled) return;
     final route = ModalRoute.of(widget.routeContext ?? context);
     if (route == null || !route.isCurrent) return;
     final entry = LocalHistoryEntry(
