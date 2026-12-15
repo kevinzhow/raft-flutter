@@ -12,6 +12,7 @@ class RaftComposerSuggestion {
     required this.name,
     this.title,
     this.detail,
+    this.typeLabel,
     this.serverLabel,
     this.originServers = const [],
     this.guest = false,
@@ -24,6 +25,12 @@ class RaftComposerSuggestion {
   });
   final String type, id, name;
   final String? title, detail, referenceText;
+
+  /// The actor badge's words, when the kind alone does not name them: an
+  /// external row wears the chat app it comes from (Web MentionSuggestionList
+  /// `formatExternalProviderLabel(candidate.externalProvider ?? "slack")`).
+  /// Null keeps the kind's own label.
+  final String? typeLabel;
 
   /// Web `getMentionCandidateServerLabel`: the source server of a person who
   /// participates through another server (`serverName || serverSlug`). Shown

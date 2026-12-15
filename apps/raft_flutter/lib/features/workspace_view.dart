@@ -4,6 +4,7 @@ import '../data/limit_notice_queue.dart';
 import 'server_menu_model.dart';
 import 'agent_lounge.dart' show AgentLoungeFlag, loungeAgentName, loungeTitle;
 import 'agent_runtime_labels.dart' show runtimeDisplayNameOf;
+import 'external_identity.dart' show externalProviderSourceLabel;
 
 import 'dart:async';
 import 'dart:convert';
@@ -3729,7 +3730,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
       joined: c.joined,
       quietNew: reads.quietNew,
       markedUnread: reads.marked,
-      providerBadge: c.bridgeProvider == 'slack' ? tr('Slack') : null,
+      // Web `sidebarChannelVisibility` / channel row: the chip names the chat
+      // app the channel is bridged to, Slack or Feishu since v1.63.
+      providerBadge: switch (externalProviderSourceLabel(c.bridgeProvider)) {
+        final label? => tr(label),
+        null => null,
+      },
       activityMuted: c.flag('activityMuted'),
       hasDraft: (w.drafts[c.id] ?? '').isNotEmpty,
       mention: reads.mention,

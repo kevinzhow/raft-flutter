@@ -496,6 +496,7 @@ class _NoticeRow extends StatelessWidget {
           final ext = msg.externalSender!;
           final sourceLabel = switch (ext.source) {
             AgentExternalSenderSource.slack => raftText(context, 'Slack'),
+            AgentExternalSenderSource.feishu => raftText(context, 'Feishu'),
             AgentExternalSenderSource.external => raftTextKeyed(
               context,
               'External',

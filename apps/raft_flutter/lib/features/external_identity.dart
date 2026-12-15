@@ -7,12 +7,26 @@ import '../data/workspace_controller.dart';
 import 'external_mentions.dart' show restoreExternalMentionProfile;
 import 'public_avatar_url.dart';
 
-/// Web `formatExternalProviderLabel`: Slack is named, any other provider
-/// shows as sent; blank is none.
-String? externalProviderLabel(BuildContext context, String? provider) {
+/// Web `EXTERNAL_PROVIDER_LABEL_MESSAGE_IDS`: the label of each chat app a
+/// bridge connects. v1.63 put Feishu beside Slack.
+const _externalProviderLabels = <String, String>{
+  'slack': 'Slack',
+  'feishu': 'Feishu',
+};
+
+/// Web `formatExternalProviderLabel`, before the catalog: a bridge provider
+/// Raft names reads as that name, any other shows as sent; blank is none.
+/// The value is an English source string, so every caller localizes it.
+String? externalProviderSourceLabel(String? provider) {
   final value = provider?.trim();
   if (value == null || value.isEmpty) return null;
-  return value.toLowerCase() == 'slack' ? raftText(context, 'Slack') : value;
+  return _externalProviderLabels[value.toLowerCase()] ?? value;
+}
+
+/// Web `formatExternalProviderLabel`.
+String? externalProviderLabel(BuildContext context, String? provider) {
+  final label = externalProviderSourceLabel(provider);
+  return label == null ? null : raftText(context, label);
 }
 
 /// Web `EXTERNAL_ACTOR_KIND_MESSAGE_IDS` (unknown kinds read as

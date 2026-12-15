@@ -17,6 +17,7 @@ import 'agent_profile_rules.dart' show isBoundedPublicAgent;
 import 'agent_runtime_labels.dart'
     show RuntimeDeprecatedHereState, runtimeLabelWithStatus;
 import 'agent_trajectory_log.dart';
+import 'external_identity.dart' show externalProviderLabel;
 import 'model_label_catalog.dart';
 import 'agent_metadata_projection.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
@@ -522,12 +523,7 @@ Widget externalIdentityPreviewBody(
     'bot' => 'App',
     _ => 'External participant',
   });
-  final trimmed = provider?.trim();
-  final providerLabel = trimmed == null || trimmed.isEmpty
-      ? null
-      : trimmed.toLowerCase() == 'slack'
-      ? 'Slack'
-      : trimmed;
+  final providerLabel = externalProviderLabel(context, provider);
   final app = actorKind == 'bot' && appName != null && appName.isNotEmpty;
   return RaftProfilePreviewCard(
     key: const ValueKey('external-identity-preview'),

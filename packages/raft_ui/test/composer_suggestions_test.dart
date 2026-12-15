@@ -421,4 +421,44 @@ void main() {
     expect(firstRow.top - list.top, lessThan(40));
     expect(tester.takeException(), isNull);
   });
+
+  /// Web MentionSuggestionList names the badge from the candidate's own
+  /// provider (`formatExternalProviderLabel(candidate.externalProvider ??
+  /// "slack")`), so a bridge other than Slack is not called Slack.
+  testWidgets('an external row wears its own chat app on its badge', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: RaftComposer(
+              suggestions: const [
+                RaftComposerSuggestion(
+                  type: 'external',
+                  id: 'ou_7',
+                  name: 'meilin',
+                  title: 'Mei Lin',
+                  detail: 'Feishu',
+                  typeLabel: 'Feishu',
+                ),
+              ],
+              onSend: (_) async => false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '@mei');
+    await tester.pump();
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is RaftActorTypeBadge && w.label == 'Feishu',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

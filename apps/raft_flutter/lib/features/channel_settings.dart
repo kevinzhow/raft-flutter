@@ -122,8 +122,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       widget.channel;
   List<Map<String, dynamic>> members = [];
 
-  /// Slack bridge participants (`externalMembers`): display-only, counted in
-  /// the members strip beside the humans and agents.
+  /// Bridge participants (`externalMembers`): display-only, counted in the
+  /// members strip beside the humans and agents. Each carries the chat app it
+  /// comes from, which names them (Slack, Feishu).
   List<Map<String, dynamic>> externalMembers = [];
   Map<String, dynamic> sidebar = {}, notification = {}, display = {};
 
@@ -1774,14 +1775,15 @@ class _ChannelSettingsState extends State<ChannelSettings> {
               context,
               humans: humans.length,
               agents: agents.length,
-              slack: externalMembers.length,
+              external: externalMembers.length,
+              wording: externalMembersWording(externalMembers),
             ),
       loading: loadingMembers,
       members: [
         for (final m in humans) tile(m),
         for (final m in agents) tile(m),
         for (final m in externalMembers)
-          slackStripMember(context, m, origin: origin, extent: extent),
+          externalStripMember(context, m, origin: origin, extent: extent),
       ],
       onOpen: openMembers,
       onAdd: canAdd

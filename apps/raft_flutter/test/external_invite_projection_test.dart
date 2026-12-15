@@ -31,6 +31,57 @@ void main() {
     },
   );
 
+  /// v1.63 put Feishu beside Slack on `ChannelExternalMember.provider`. Web's
+  /// only filter is `mentionable !== false` (MessageInput), and its second line
+  /// is the member's own provider, then the workspace it comes from
+  /// (externalMemberMentionDescription, #231).
+  test('a Feishu participant is offered, named by its own chat app', () {
+    final member = {
+      'provider': 'feishu',
+      'id': 'ou_7',
+      'displayName': 'Mei Lin',
+      'handles': ['meilin'],
+    };
+    final suggestion = externalMentionSuggestion(
+      'https://example.invalid',
+      member,
+    );
+    expect(suggestion, isNotNull);
+    expect(suggestion!.name, 'meilin');
+    expect(suggestion.detail, 'Feishu');
+    expect(suggestion.typeLabel, 'Feishu');
+    expect(
+      externalMentionSuggestion('https://example.invalid', {
+        ...member,
+        'workspaceName': 'Lagoon',
+      })!.detail,
+      'Feishu · Lagoon',
+    );
+    // Slack keeps its words, and a provider neither side names reads as sent.
+    expect(
+      externalMentionSuggestion('https://example.invalid', {
+        ...member,
+        'provider': 'slack',
+      })!.detail,
+      'Slack',
+    );
+    expect(
+      externalMentionSuggestion('https://example.invalid', {
+        ...member,
+        'provider': 'matrix',
+      })!.detail,
+      'matrix',
+    );
+    // A member the server says is not mentionable stays out whatever its app.
+    expect(
+      externalMentionSuggestion('https://example.invalid', {
+        ...member,
+        'mentionable': false,
+      }),
+      isNull,
+    );
+  });
+
   test(
     'a guest posts in its joined channel of any type and never gets a Join',
     () async {

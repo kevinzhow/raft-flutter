@@ -20,4 +20,12 @@ const Map<String, String> zhCatalogChannelSettings = <String, String>{
   '{humans} humans · {agents} agents': '{humans} 位人类 · {agents} 个 Agent',
   '{humans} humans · {agents} agents · {slack} Slack':
       '{humans} 位人类 · {agents} 个 Agent · {slack} 位 Slack 成员',
+  // The same line for the other chat apps a bridge connects
+  // (message.chatPanel.overflow.membersSummaryWith*, *MemberLabel), Web
+  // v1.63.0-source.1 zh-cn.ts.
+  '{humans} humans · {agents} agents · {external} Feishu':
+      '{humans} 位人类 · {agents} 个 Agent · {external} 位飞书成员',
+  '{humans} humans · {agents} agents · {external} external':
+      '{humans} 位人类 · {agents} 个 Agent · {external} 位外部成员',
+  '{name} (Feishu)': '{name}（飞书）',
 };

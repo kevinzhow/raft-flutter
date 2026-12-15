@@ -88,6 +88,31 @@ void main() {
       expect(chip('plain'), findsNothing);
       await t.pumpWidget(const SizedBox());
     });
+
+    /// v1.63 put Feishu beside Slack on `Channel.bridge.provider`.
+    testWidgets('a Feishu-bridged channel names Feishu on its chip', (t) async {
+      final (w, _) = await pageFixture(t);
+      w.channels.add(
+        RaftChannel({
+          'id': 'feishu',
+          'name': 'Feishu room',
+          'joined': true,
+          'bridge': {
+            'provider': 'feishu',
+            'providerConversationId': 'oc_1',
+            'state': 'active',
+          },
+        }),
+      );
+      await mountPage(t, w, false);
+      final chip = find.descendant(
+        of: find.byKey(const ValueKey('sidebar-channel-feishu')),
+        matching: find.byType(RaftBadge),
+      );
+      expect(chip, findsOneWidget);
+      expect(t.widget<RaftBadge>(chip).label, 'Feishu');
+      await t.pumpWidget(const SizedBox());
+    });
   });
 
   group('joined channels only', () {

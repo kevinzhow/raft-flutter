@@ -328,6 +328,60 @@ void main() {
       expect(find.text('1 位人类 · 1 个 Agent · 2 位 Slack 成员'), findsOneWidget);
       expect(find.bySemanticsLabel('Sam（Slack）'), findsOneWidget);
     });
+
+    /// A bridged channel's external members are named by the chat app they
+    /// come from (Web externalMemberWording): Slack keeps its words, Feishu
+    /// gets its own, and a roster that mixes them stays neutral.
+    testWidgets('a Feishu roster says Feishu, a mixed one says external', (
+      t,
+    ) async {
+      final feishu = {
+        ...Map<String, Object?>.from(_roster),
+        'externalMembers': [
+          for (final m in _roster['externalMembers']! as List)
+            {...Map<String, Object?>.from(m as Map), 'provider': 'feishu'},
+        ],
+      };
+      await open(t, feishu);
+      expect(find.text('1 human · 1 agent · 2 Feishu'), findsOneWidget);
+      expect(find.bySemanticsLabel('Sam (Feishu)'), findsOneWidget);
+      expect(find.bySemanticsLabel('Kim (Feishu)'), findsOneWidget);
+      expect(find.textContaining('Slack'), findsNothing);
+    });
+
+    testWidgets('a roster of two chat apps keeps the neutral wording', (
+      t,
+    ) async {
+      final mixed = {
+        ...Map<String, Object?>.from(_roster),
+        'externalMembers': [
+          (_roster['externalMembers']! as List).first,
+          {
+            ...Map<String, Object?>.from(
+              (_roster['externalMembers']! as List).last as Map,
+            ),
+            'provider': 'feishu',
+          },
+        ],
+      };
+      await open(t, mixed);
+      expect(find.text('1 human · 1 agent · 2 external'), findsOneWidget);
+      expect(find.bySemanticsLabel('Sam (Slack)'), findsOneWidget);
+      expect(find.bySemanticsLabel('Kim (Feishu)'), findsOneWidget);
+    });
+
+    testWidgets('the Chinese Feishu summary and tile come from Web', (t) async {
+      final feishu = {
+        ...Map<String, Object?>.from(_roster),
+        'externalMembers': [
+          for (final m in _roster['externalMembers']! as List)
+            {...Map<String, Object?>.from(m as Map), 'provider': 'feishu'},
+        ],
+      };
+      await open(t, feishu, locale: const Locale('zh'));
+      expect(find.text('1 位人类 · 1 个 Agent · 2 位飞书成员'), findsOneWidget);
+      expect(find.bySemanticsLabel('Sam（飞书）'), findsOneWidget);
+    });
   });
 
   group('joint roster server badges', () {

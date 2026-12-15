@@ -31,6 +31,9 @@ const Map<String, String> zhCatalogUpstream124Msg = <String, String>{
   "You deleted this message": "你删除了这条消息",
   "{name} deleted a message": "{name} 删除了一条消息",
   // External identities (message.externalIdentity.*, message.author.*).
+  // The chat app a bridge connects (message.externalIdentity.provider.feishu),
+  // Web v1.63.0-source.1 zh-cn.ts. Slack's own label is already in the catalog.
+  "Feishu": "飞书",
   "App": "应用",
   "{provider} · {kind}": "{provider} · {kind}",
   "Posted as {name}": "以 {name} 名义发送",

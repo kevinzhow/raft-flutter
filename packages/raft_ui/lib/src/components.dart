@@ -4165,12 +4165,20 @@ class _MentionSuggestionBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = suggestion;
     final description = s.detail?.trim().replaceAll(RegExp(r'\s+'), ' ');
+    // The badge wears the row's own words when it has them: an external row
+    // names the chat app it comes from. A row from before the provider came
+    // with it reads as Slack, the only bridge there was, which is also the
+    // fallback Web gives a missing externalProvider.
     final badge = RaftActorTypeBadge(
-      label: raftText(context, switch (s.type) {
-        'agent' => 'Agent',
-        'external' => 'Slack',
-        _ => 'Human',
-      }),
+      label: raftText(
+        context,
+        s.typeLabel ??
+            switch (s.type) {
+              'agent' => 'Agent',
+              'external' => 'Slack',
+              _ => 'Human',
+            },
+      ),
     );
     final handle = Text(
       '@${s.name}',

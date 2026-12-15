@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'external_identity.dart' show externalProviderLabel;
 import 'external_invite_channel_members.dart';
 import '../data/cause_notice.dart';
 import '../data/channel_roster_invalidations.dart';
@@ -705,7 +706,7 @@ class _ChannelMembersState extends State<ChannelMembers> {
         human: true,
         secondaryMono: true,
         secondary: handle.isEmpty ? null : '@$handle',
-        roleLabel: raftText(context, 'Slack'),
+        roleLabel: externalProviderLabel(context, m['provider'] as String?),
         label: '${m['displayName'] ?? ''}',
         searchText:
             '${m['displayName'] ?? ''} ${handles is List ? handles.join(' ') : ''}',

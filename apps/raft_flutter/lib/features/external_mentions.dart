@@ -4,18 +4,20 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
 
+import 'external_identity.dart' show externalProviderSourceLabel;
 import 'profile_preview.dart';
 import 'public_avatar_url.dart';
 
 /// Web MessageInput: first usable provider handle, otherwise a compact name.
 /// Projection IDs are provider identities, never Raft user or agent IDs.
+/// Web's only filter is `mentionable !== false`: the server decides that per
+/// member and per chat app (channelService: outside Slack only a human is a
+/// mention target), so the provider is never a reason to leave one out.
 RaftComposerSuggestion? externalMentionSuggestion(
   String origin,
   Map<String, dynamic> member,
 ) {
-  if (member['mentionable'] == false ||
-      member['provider'] != 'slack' ||
-      member['id'] is! String) {
+  if (member['mentionable'] == false || member['id'] is! String) {
     return null;
   }
   final display = member['displayName'] as String? ?? '';
@@ -27,12 +29,19 @@ RaftComposerSuggestion? externalMentionSuggestion(
       display.replaceAll(RegExp(r'\s+'), '');
   final handle = raw.replaceAll(RegExp(r'[^\p{L}\p{N}_-]', unicode: true), '-');
   if (handle.isEmpty || (member['id'] as String).isEmpty) return null;
+  // Web `externalMemberMentionDescription`: the member's own chat app, then
+  // the workspace it comes from, which tells same-name members of two linked
+  // workspaces apart (#231).
+  final provider = '${member['provider'] ?? ''}';
+  final label = externalProviderSourceLabel(provider) ?? provider;
+  final workspace = '${member['workspaceName'] ?? ''}'.trim();
   return RaftComposerSuggestion(
     type: 'external',
     id: member['id'],
     name: handle,
     title: display,
-    detail: 'Slack',
+    detail: workspace.isEmpty ? label : '$label · $workspace',
+    typeLabel: label,
     avatar: externalMentionAvatar(
       origin,
       member,

@@ -37,20 +37,21 @@ const String _unsafeCharClass =
 
 final RegExp _raftLineUnsafeRe = RegExp('[$_unsafeCharClass]');
 
-/// Service source of an author that is not a Raft account.
+/// Service source of an author that is not a Raft account
+/// (shared `AGENT_EXTERNAL_SENDER_SOURCES`; v1.63 put Feishu beside Slack).
 enum AgentExternalSenderSource {
   slack('slack'),
+  feishu('feishu'),
   external('external');
 
   const AgentExternalSenderSource(this.wire);
 
   final String wire;
 
-  static AgentExternalSenderSource? fromWire(String value) => switch (value) {
-    'slack' => AgentExternalSenderSource.slack,
-    'external' => AgentExternalSenderSource.external,
-    _ => null,
-  };
+  static AgentExternalSenderSource? fromWire(String value) =>
+      AgentExternalSenderSource.values
+          .where((source) => source.wire == value)
+          .firstOrNull;
 }
 
 /// An author mirrored from another service (`slack:"Cindy Z"`).
@@ -915,10 +916,12 @@ _Found _generic(_Scan scan, int index) {
   );
 }
 
-const String _externalSourcePattern = '(?:slack|external)';
-const String _externalSenderSource =
+/// Shared `EXTERNAL_SOURCE`: the wire names, as the daemon writes them.
+final String _externalSourcePattern =
+    '(?:${AgentExternalSenderSource.values.map((s) => s.wire).join('|')})';
+final String _externalSenderSource =
     '($_externalSourcePattern:"(?:[^"\\\\]|\\\\.)*")';
-const String _externalSenderPlain = '@\\+($_externalSourcePattern:[^:]+?)';
+final String _externalSenderPlain = '@\\+($_externalSourcePattern:[^:]+?)';
 
 final RegExp _inboxHeaderRe = RegExp(
   r'^Inbox update: (?:(\d+) messages? pending)?',

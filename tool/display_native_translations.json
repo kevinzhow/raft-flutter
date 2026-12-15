@@ -343,6 +343,22 @@
     "ja": "離して停止",
     "zh-tw": "放開以結束"
   },
+  "Feishu": {
+    "es": "Feishu",
+    "pt-br": "Feishu",
+    "ru": "Feishu",
+    "ko": "Feishu",
+    "ja": "Feishu",
+    "zh-tw": "\u98db\u66f8"
+  },
+  "{name} (Feishu)": {
+    "es": "{name} (Feishu)",
+    "pt-br": "{name} (Feishu)",
+    "ru": "{name} (Feishu)",
+    "ko": "{name} (Feishu)",
+    "ja": "{name}\uff08Feishu\uff09",
+    "zh-tw": "{name}\uff08\u98db\u66f8\uff09"
+  },
   "You deleted this message (only for you)": {
     "es": "Eliminaste este mensaje (solo para ti)",
     "pt-br": "Você excluiu esta mensagem (só para você)",

@@ -101,6 +101,15 @@ void main() {
       ),
       'matrix · External participant',
     );
+    // v1.63's second bridge provider is named too (formatExternalProviderLabel).
+    expect(
+      externalIdentitySubtitle(
+        tester.element(find.byType(ExternalIdentityDetailPanel)),
+        'feishu',
+        'human',
+      ),
+      'Feishu · Human',
+    );
     expect(RaftExternalInitials.initials(' ada lovelace'), 'AD');
   });
 

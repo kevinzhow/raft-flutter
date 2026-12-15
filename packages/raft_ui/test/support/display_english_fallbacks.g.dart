@@ -1987,6 +1987,8 @@ const _sharedEnglishFallbacks = <String>{
   "{free} free ({percent}%). Agents may fail to save work or start until space is freed.",
   "{hours}h {minutes}m",
   "{humans} humans · {agents} agents",
+  "{humans} humans · {agents} agents · {external} Feishu",
+  "{humans} humans · {agents} agents · {external} external",
   "{humans} humans · {agents} agents · {slack} Slack",
   "{interval} · cancellation scheduled",
   "{invitee} must be an owner or admin of server \"{server}\" to be invited.",
