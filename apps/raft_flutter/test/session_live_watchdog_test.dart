@@ -159,6 +159,33 @@ void main() {
       expect(c.connects, 0);
     },
   );
+  for (final tickFirst in [true, false]) {
+    testWidgets(
+      'inactive sleep gap is paid once on focus (tick first: $tickFirst)',
+      (t) async {
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        final recovery = LiveSessionRecovery(clock: () => at)..bind(w);
+        try {
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          w.setForeground(false);
+          at = at.add(const Duration(minutes: 5));
+          if (tickFirst) {
+            await t.pump(const Duration(seconds: 10));
+            // Another ordinary tick must not lose the pending wake.
+            at = at.add(const Duration(seconds: 10));
+            await t.pump(const Duration(seconds: 10));
+          }
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          w.setForeground(true);
+          expect(recovery.takeResumeRead(mobile: false), isTrue);
+          expect(recovery.takeResumeRead(mobile: false), isFalse);
+        } finally {
+          recovery.dispose();
+        }
+      },
+    );
+  }
+
   testWidgets('watchdog starts on connect and stops while disconnected', (
     t,
   ) async {

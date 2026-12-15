@@ -30,12 +30,26 @@ class LiveSessionRecovery {
   // A brief focus change still recovers the socket and pays owed reads.
   static const _desktopFloor = Duration(minutes: 1);
 
-  void noteHidden() => _hiddenAt ??= clock();
+  void noteHidden() {
+    _hiddenAt ??= clock();
+    _lastTick = null;
+  }
+
+  // A visible but unfocused window keeps ticking. After sleep either the
+  // first tick or the return to focus can observe the gap first.
+  bool _missedTicks(DateTime now) {
+    final last = _lastTick;
+    _lastTick = now;
+    return _timer != null &&
+        _hiddenAt == null &&
+        last != null &&
+        now.difference(last) >= _desktopFloor;
+  }
 
   bool takeResumeRead({required bool mobile}) {
-    final now = _lastTick = clock();
+    final now = clock();
     final hidden = _hiddenAt;
-    final wake = _wakePending;
+    final wake = _missedTicks(now) || _wakePending;
     _hiddenAt = null;
     _wakePending = false;
     final floor = mobile ? const Duration(seconds: 5) : _desktopFloor;
@@ -77,16 +91,13 @@ class LiveSessionRecovery {
 
   void _check() {
     final now = clock();
-    final last = _lastTick;
-    _lastTick = now;
     final workspace = _workspace;
-    // A focused window can sleep without a lifecycle change or native wake
-    // signal. Reuse the connected-session watchdog, never a second timer.
-    if (workspace != null &&
-        workspace.foreground &&
-        last != null &&
-        now.difference(last) >= _desktopFloor) {
-      unawaited(workspace.activityUnreadIfBound?.refreshOnResume());
+    if (workspace != null && _missedTicks(now)) {
+      if (workspace.foreground) {
+        unawaited(workspace.activityUnreadIfBound?.refreshOnResume());
+      } else {
+        _wakePending = true;
+      }
     }
     workspace?.services.liveConnection?.check(now: now);
   }
