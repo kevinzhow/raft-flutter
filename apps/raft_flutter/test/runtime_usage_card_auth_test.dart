@@ -792,4 +792,58 @@ void main() {
       },
     );
   });
+
+  group('the install table upstream shares with the daemon', () {
+    testWidgets('a Pi installation that is missing names its installer', (
+      t,
+    ) async {
+      api.view = authView(
+        supported: const ['claude', 'codex', 'kimi', 'qoder', 'pi'],
+        runtimes: const {
+          'pi': {'kind': 'unavailable', 'reason': 'not_installed'},
+        },
+      );
+      await mount(t, 'pi', name: 'Pi');
+      await open(t);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('runtime-auth-install-line')),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                (w.data ?? '').replaceAll('​', '') ==
+                    'npm install -g @earendil-works/pi-coding-agent',
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    /// shared/src/runtimeInstallCommands.ts at v1.63.0-source.1, in its order.
+    test('every runtime upstream can install has upstream\'s command', () {
+      expect(runtimeInstallCommands, {
+        'claude': 'npm install -g @anthropic-ai/claude-code',
+        'codex': 'npm install -g @openai/codex',
+        'pi': 'npm install -g @earendil-works/pi-coding-agent',
+        'kimi-sdk':
+            'curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash',
+        'dsh': 'npm install -g @deepseek-ai/dsh',
+        'bottega': 'npm install -g @botiverse/bottega',
+        'muse': 'curl -fsSL https://dev.meta.ai/install.sh | bash',
+        'devin': 'curl -fsSL https://cli.devin.ai/install.sh | bash',
+        'cursor': 'curl https://cursor.com/install -fsS | bash',
+      });
+      expect(runtimeInstallCommands.keys, [
+        'claude',
+        'codex',
+        'pi',
+        'kimi-sdk',
+        'dsh',
+        'bottega',
+        'muse',
+        'devin',
+        'cursor',
+      ]);
+    });
+  });
 }

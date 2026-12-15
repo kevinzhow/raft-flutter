@@ -52,14 +52,24 @@ bool canViewRuntimeUsage(WorkspaceController w, Map<String, dynamic>? m) {
       w.can('editMachines');
 }
 
-/// runtimeInstallCommands.ts: the command that installs a runtime's own CLI
-/// on macOS or Linux, by Raft runtime id.
+/// shared runtimeInstallCommands.ts: the command that installs a runtime's own
+/// CLI on macOS or Linux, by Raft runtime id. A runtime without one gets no
+/// command.
+///
+/// Kimi Code's line is the one Moonshot documents: the agent runs the SDK built
+/// into Raft, but `kimi login` needs this CLI. DeepSeek Harness and Bottega:
+/// OAR's documented method, their npm packages. Cursor: its documented
+/// installer for `cursor-agent`.
 const runtimeInstallCommands = <String, String>{
   'claude': 'npm install -g @anthropic-ai/claude-code',
   'codex': 'npm install -g @openai/codex',
+  'pi': 'npm install -g @earendil-works/pi-coding-agent',
   'kimi-sdk': 'curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash',
-  // OAR's documented method for DeepSeek Harness: its official npm package.
   'dsh': 'npm install -g @deepseek-ai/dsh',
+  'bottega': 'npm install -g @botiverse/bottega',
+  'muse': 'curl -fsSL https://dev.meta.ai/install.sh | bash',
+  'devin': 'curl -fsSL https://cli.devin.ai/install.sh | bash',
+  'cursor': 'curl https://cursor.com/install -fsS | bash',
 };
 
 /// Claude's OAuth apps' window (third-party apps' use) is never listed

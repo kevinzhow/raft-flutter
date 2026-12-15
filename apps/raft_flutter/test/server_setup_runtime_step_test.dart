@@ -441,6 +441,49 @@ void main() {
       await _settle(t);
       expect(copied, ['npm install -g @deepseek-ai/dsh']);
     });
+
+    /// Cursor is one of the five runtimes upstream's table gained in v1.63
+    /// (shared/src/runtimeInstallCommands.ts), and the only surface that can
+    /// offer its line is this one: it has no runtime-auth sign-in.
+    testWidgets('a Cursor row copies the installer Cursor documents', (
+      t,
+    ) async {
+      final copied = <String>[];
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final (w, a) = (await t.runAsync(() => _fixture('owner')))!;
+      addTearDown(w.dispose);
+      _setup(
+        a,
+        runtimeStatus: 'not_ready',
+        options: [_option('claude'), _option('cursor')],
+      );
+      await _mount(t, w);
+      // Its name shares a Text.rich with the Limited badge, so it is not a
+      // whole Text of its own.
+      final row = find.textContaining('Cursor');
+      expect(row, findsOneWidget);
+      await t.ensureVisible(row);
+      await t.tap(row);
+      await _settle(t);
+      await t.ensureVisible(find.text('Copy install command'));
+      await t.tap(find.text('Copy install command'));
+      await _settle(t);
+      expect(copied, ['curl https://cursor.com/install -fsS | bash']);
+    });
   });
 
   group('W45-14-06 the first agent could not start', () {
