@@ -61317,6 +61317,12 @@
         "familyRefs": [],
         "owner": "Cindy #414 B4-D1",
         "reason": "Composes canonical settings rows, switches, input, button and confirmation dialog; native/Web visual comparison remains pending."
+      },
+      "apps/raft_flutter/lib/features/voice_dictionary_settings.dart#method:_VoiceDictionarySettingsSectionState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Cindy #414 B4-D1",
+        "reason": "Re-resolves the session's dictionary store and flag when the controller's session changes."
       }
     },
     "entries": {
