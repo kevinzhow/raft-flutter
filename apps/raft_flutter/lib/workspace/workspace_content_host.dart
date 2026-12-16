@@ -12,6 +12,8 @@ import '../features/task_surface.dart';
 import '../features/task_surface_controller.dart';
 import '../features/workspace_channel_access.dart';
 import 'workspace_panes.dart';
+import 'workspace_object_routing.dart';
+import 'workspace_auxiliary_host.dart';
 
 /// Real object bodies for the shell. The shell owns visibility and mounting;
 /// each mounted host owns its task or thread presentation until tab removal.
@@ -21,10 +23,12 @@ class WorkspaceContentHost extends StatefulWidget {
     required this.workspace,
     required this.state,
     required this.onClose,
+    this.router,
   });
   final WorkspaceController workspace;
   final WorkspaceTabState state;
   final VoidCallback onClose;
+  final OpenObjectRouter? router;
   @override
   State<WorkspaceContentHost> createState() => _WorkspaceContentHostState();
 }
@@ -188,6 +192,12 @@ class _WorkspaceContentHostState extends State<WorkspaceContentHost> {
         onClose: widget.onClose,
       );
     }
-    throw UnsupportedError('No content host for ${ref.kind}');
+    return WorkspaceAuxiliaryHost(
+      workspace: widget.workspace,
+      state: widget.state,
+      router:
+          widget.router ?? WorkspaceObjectRouting.of(widget.workspace).router,
+      onClose: widget.onClose,
+    );
   }
 }

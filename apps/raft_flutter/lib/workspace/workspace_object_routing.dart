@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import '../data/feature_flag_client_facts.dart';
 import '../data/workspace_controller.dart';
+import '../data/raft_location.dart';
+import '../features/desktop_browser_panel.dart' show openBrowserExternal;
 import '../features/server_rollout_flags.dart';
 import '../features/attachment_preview_gate.dart';
 import '../features/attachment_view.dart' show attachmentIsInlineImage;
@@ -79,6 +81,23 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
     }
     _router!.setAuthority(authority);
     _router!.ownPage = (ref) => raftOwnPageOf(ref, raftAppHostnames(w));
+    _router!.openBrowser = (url) {
+      openBrowserExternal(Uri.parse(url));
+      return true;
+    };
+    _router!.openOwnPage = (url) {
+      final uri = Uri.parse(url);
+      final next = RaftLocation.parse(
+        uri.path + (uri.hasQuery ? '?${uri.query}' : ''),
+      );
+      if (next.serverSlug != w.location.serverSlug ||
+          next.route == RaftRoute.unknown) {
+        openBrowserExternal(uri);
+        return true;
+      }
+      w.navigation.navigate(next);
+      return true;
+    };
     final pages = _router!.pages;
     pages.apps.clear();
     for (final app

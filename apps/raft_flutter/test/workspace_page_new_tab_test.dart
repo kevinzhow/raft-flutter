@@ -1,10 +1,63 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/workspace/page_object.dart';
+import 'package:raft_flutter/workspace/raft_own_page.dart';
 import 'package:raft_flutter/workspace/object_modules.dart';
 import 'package:raft_flutter/workspace/open_object.dart';
 import 'package:raft_flutter/workspace/workspace_panes.dart';
 
 void main() {
+  test(
+    'New tab dispatches own addresses and browser fallback without framing',
+    () {
+      final r = OpenObjectRouter(WorkspacePanes(workspaceObjectModules()))
+        ..anchor = 'channel:c1'
+        ..enabled = true
+        ..registered = true;
+      r.ownPage = (ref) => raftOwnPageOf(ref, ['raft.example']);
+      final calls = <String>[];
+      r.openOwnPage = (url) {
+        calls.add('own:$url');
+        return true;
+      };
+      r.openBrowser = (url) {
+        calls.add('browser:$url');
+        return true;
+      };
+      final id = r.panes.open(
+        r.anchor!,
+        ObjectRef('newTab', {'id': 'dispatch'}),
+      );
+      final options = OpenOptions(source: OpenSource.newTab, openerTab: id);
+      expect(
+        r.openInShell(
+          ObjectRef('page', {'url': 'https://raft.example/s/test/channels/c1'}),
+          options,
+        ),
+        true,
+      );
+      expect(
+        r.openInShell(
+          ObjectRef('page', {'url': 'https://example.org/'}),
+          options,
+        ),
+        true,
+      );
+      expect(calls, [
+        'own:https://raft.example/s/test/channels/c1',
+        'browser:https://example.org/',
+      ]);
+      expect(r.panes.tabs.length, 1);
+      r.registered = false;
+      expect(
+        r.openInShell(
+          ObjectRef('page', {'url': 'https://raft.example/s/test'}),
+          options,
+        ),
+        false,
+      );
+      expect(calls.length, 2);
+    },
+  );
   test('domain identity ignores forged app hints', () {
     expect(
       workspaceObjectModules().key(

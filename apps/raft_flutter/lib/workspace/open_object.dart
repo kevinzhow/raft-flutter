@@ -48,6 +48,7 @@ class OpenObjectRouter {
   final PageObjects pages;
   ({ObjectRef? artifact, bool raft}) Function(ObjectRef) ownPage = (_) =>
       (artifact: null, raft: false);
+  bool Function(String url) openOwnPage = (_) => false;
   bool Function(String url) openBrowser = (_) => false;
   final _openedAfter = <String, String>{};
   final WorkspacePanes panes;
@@ -99,7 +100,15 @@ class OpenObjectRouter {
     if (own.artifact case final artifact?) {
       return _openInShell(artifact, o);
     }
-    if (own.raft) return false;
+    if (own.raft) {
+      final url = ref.fields['url'];
+      return enabled &&
+          registered &&
+          o.source == OpenSource.newTab &&
+          panes.tabs[o.openerTab]?.ref.kind == 'newTab' &&
+          url is String &&
+          openOwnPage(url);
+    }
     final opener = o.openerTab;
     if (enabled &&
         registered &&

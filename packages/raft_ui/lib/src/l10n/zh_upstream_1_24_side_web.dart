@@ -15,6 +15,7 @@ const Map<String, String> zhCatalogUpstream124SideWeb = <String, String>{
   "Back to Artifact": "返回 Artifact",
   "Back to browser, {count} tab": "返回浏览器，{count} 个标签页",
   "Back to browser, {count} tabs": "返回浏览器，{count} 个标签页",
+  "Search or open": "搜索或打开",
   "Enter an address": "输入地址",
   "Type an address above to open a page.": "在上方输入地址即可打开网页。",
   // webPreview.panelLabel
