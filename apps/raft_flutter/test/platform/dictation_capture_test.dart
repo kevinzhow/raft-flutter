@@ -188,4 +188,24 @@ void main() {
     expect(backend.cancelled, isTrue);
     await port.dispose();
   });
+
+  // Martin's #981 gate: a composer mounted where no record plugin is registered
+  // (every ordinary widget test, a desktop build without the plugin) threw an
+  // uncaught MissingPluginException from AudioRecorder's constructor.
+  test(
+    'no plugin: unavailable, nothing uncaught, dispose does not throw',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final uncaught = <Object>[];
+      await runZonedGuarded(() async {
+        final capture = RaftBufferedCapture(RecordCaptureBackend());
+        expect(await capture.isAvailable(), isFalse);
+        await capture.dispose();
+        final unused = RecordCaptureBackend();
+        await unused.dispose();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }, (error, _) => uncaught.add(error));
+      expect(uncaught, isEmpty);
+    },
+  );
 }

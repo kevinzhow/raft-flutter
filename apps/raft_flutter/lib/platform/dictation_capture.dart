@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:record/record.dart';
 
@@ -33,7 +34,13 @@ Future<List<RaftCaptureDevice>> dictationInputDevices() async {
 }
 
 final class RecordCaptureBackend implements RaftCaptureBackend {
-  final _recorder = AudioRecorder();
+  // Created on first use, not with the backend: AudioRecorder starts its
+  // platform `create` call in its constructor, and when no plugin is
+  // registered (widget tests, an unsupported desktop) that future fails with
+  // nobody awaiting it yet — an uncaught MissingPluginException. The first
+  // call below awaits it right away, so the error reaches that caller.
+  AudioRecorder? _created;
+  AudioRecorder get _recorder => _created ??= AudioRecorder();
   StreamSubscription<RecordState>? _states;
   StreamSubscription<Uint8List>? _audio;
   StreamController<Uint8List>? _output;
@@ -132,7 +139,7 @@ final class RecordCaptureBackend implements RaftCaptureBackend {
       try {
         await audio?.cancel();
         await states?.cancel();
-        await _recorder.cancel();
+        await _created?.cancel();
         done.complete();
       } catch (error, stack) {
         done.completeError(error, stack);
@@ -147,6 +154,13 @@ final class RecordCaptureBackend implements RaftCaptureBackend {
   @override
   Future<void> dispose() async {
     await cancel();
-    await _recorder.dispose();
+    try {
+      await _created?.dispose();
+    } on PlatformException {
+      // The recorder never existed on the platform side (no plugin): nothing
+      // to release, and a dispose must not throw into an unawaited caller.
+    } on MissingPluginException {
+      // Same, on platforms that throw it outside PlatformException.
+    }
   }
 }
