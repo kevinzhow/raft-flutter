@@ -2723,7 +2723,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (widget.section == 'tasks' && widget.channelId != null) {
       if (!acceptsTaskChannel) {
         return Center(
-          child: Text(raftText(context, 'This channel is not available.')),
+          child: Text(raftText(context, 'Channel is no longer available')),
         );
       }
       final store = ChannelSideStore.of(w);
