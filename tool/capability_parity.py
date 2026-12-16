@@ -5,8 +5,10 @@ Used by docs/capability-parity.json and
 apps/raft_flutter/test/capability_parity_guard_test.dart.
 
     python3 tool/capability_parity.py extract <web-source-root> [--json]
+    python3 tool/capability_parity.py unresolved <web-source-root>
     python3 tool/capability_parity.py keys    <web-source-root>
 
+`keys` includes only resolved routes; `unresolved` lists extraction failures.
 Besides "METHOD /path" keys, `keys` prints "RAW <file>" (fetch/axios/EventSource
 outside the api client) and "SOCKET emit <event>" keys.
 
@@ -117,6 +119,44 @@ INDIRECT_PATHS: dict[tuple[str, str], list[str]] = {
     # AppServerVouchSwitch and McpAppEditor supply the two concrete paths.
     ("features/apps/AppServerVouchSwitch.tsx", "path"): [
         "/integrations/clients/${id}/server-vouch", "/mcp/apps/${id}/server-vouch",
+    ],
+    # Web v1.63. The conditional chooses the action card or its agent's page.
+    ("features/agent/externalAgentCard.ts", "path"): [
+        "/actions/${id}/external-agent-login/cancel", "/agents/${id}/external-agent-login/cancel",
+    ],
+    # Installed OAuth Apps use the defaults; McpAppDetail supplies the MCP paths.
+    ("features/apps/InstalledAppAgentAccess.tsx", "switchPath(row.agentId)"): [
+        "/integrations/agents/${id}/apps/${id}", "/mcp/agents/${id}/assignments/${id}",
+    ],
+    ("features/apps/InstalledAppAgentAccess.tsx", "vouchPath"): [
+        "/integrations/clients/${id}/server-vouch", "/mcp/apps/${id}/server-vouch",
+    ],
+    # The Activity writes moved from inboxStore.ts to inboxActivityWrites.ts.
+    ("store/inboxActivityWrites.ts", "objectActivityRoute(action)"): [
+        "/objects/activity/done", "/objects/activity/undone", "/objects/activity/read",
+    ],
+    ("store/machineStore.ts",
+     "// Every scan here is a person's Refresh: not the Computer's cached answer.\n"
+     "            `/servers/${serverId}/machines/${machineId}/workspaces?refresh=1`"): [
+        "/servers/${id}/machines/${id}/workspaces",
+    ],
+    # Browser app step-up: the requestPath helper also takes a literal action suffix.
+    ("pages/AppStepUpPage.tsx", 'requestPath(requestId, "/options")'): [
+        "/auth/app-login/step-up/requests/${id}/options",
+    ],
+    ("pages/AppStepUpPage.tsx", 'requestPath(requestId, "/verify")'): [
+        "/auth/app-login/step-up/requests/${id}/verify",
+    ],
+    ("pages/AppStepUpPage.tsx", 'requestPath(requestId, "/cancel")'): [
+        "/auth/app-login/step-up/requests/${id}/cancel",
+    ],
+    # Optional query strings belong to the same method/path key.
+    ("components/task/tasksPage/tasksPageApi.ts", '`/tasks/server/counts${query ? `?${query}` : ""}`'): [
+        "/tasks/server/counts",
+    ],
+    ("components/settings/mcpApps/accountModel/mcpAccountModelApi.ts",
+     '`/mcp/accounts/${accountId}/default${options.dryRun ? "?dryRun=1" : ""}`'): [
+        "/mcp/accounts/${id}/default",
     ],
     # Raft Desktop "this computer": desktopAttachGrant.ts posts the device-authorization steps through it.
     ("components/machine/localComputer/useLocalComputerHost.ts", "url"): [
@@ -626,7 +666,7 @@ def extract_file(path: str, rel: str) -> list[Call]:
             res = _resolve_ident(lines, line_no - 1, arg)
             if res:
                 variants = _branches(res)
-            elif rel == "utils/runtimeAuthClient.ts" and m.group(1) == "this.http" and arg == "url":
+            elif rel == "utils/runtimeAuthClient.ts" and m.group(1) in {"api", "this.http"} and arg == "url":
                 continue  # the relay wrapper forwards the path recorded at each caller
         for v in variants:
             norm = _normalise_with_index(v)
@@ -970,22 +1010,29 @@ def extract_other(root: str) -> list[str]:
 
 
 def keys(calls: list[Call], other: list[str] | None = None) -> list[str]:
-    return sorted({f"{c.method} {c.key_path}" for c in calls} | set(other or []))
+    return sorted({f"{c.method} {c.key_path}" for c in calls if c.resolved} | set(other or []))
+
+
+def unresolved_keys(calls: list[Call]) -> list[str]:
+    """Extraction failures, never feature-gap endpoint keys."""
+    return sorted({f"{c.method} {c.key_path}" for c in calls if not c.resolved})
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 3 or argv[1] not in {"extract", "keys", "flutter"}:
+    if len(argv) < 3 or argv[1] not in {"extract", "keys", "unresolved", "flutter"}:
         print(__doc__)
         return 2
     if argv[1] == "flutter":
         # flutter <repo-root> <web-source-root>
-        segs = {c.key_path.split("/")[1] for c in extract_web(argv[3])}
+        segs = {c.key_path.split("/")[1] for c in extract_web(argv[3]) if c.resolved}
         for d in extract_flutter(argv[2], segs):
             print(f"{d.method:6} {d.key_path}  {d.file}:{d.line}")
         return 0
     calls = extract_web(argv[2])
     if argv[1] == "keys":
         print("\n".join(keys(calls, extract_other(argv[2]))))
+    elif argv[1] == "unresolved":
+        print("\n".join(unresolved_keys(calls)))
     elif "--json" in argv:
         print(json.dumps([asdict(c) for c in calls], indent=1))
     else:

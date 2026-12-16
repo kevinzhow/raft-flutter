@@ -67,7 +67,7 @@ class V124Tests(unittest.TestCase):
             'a.ts': 'const url = `/servers/${s}/limit-resets/read`;\napi.get(url);\n',
             'b.ts': 'async function postOnce(url: string) {\n  await api.post(url, {});\n}\n',
         })
-        self.assertEqual(got, ['GET /servers/:id/limit-resets/read', 'POST UNRESOLVED:url'])
+        self.assertEqual(got, ['GET /servers/:id/limit-resets/read'])
 
     def test_arrow_helpers_resolve(self):
         got = self.keys({

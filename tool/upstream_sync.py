@@ -728,6 +728,16 @@ def _file_tokens_used(ix: OurIndex, field_name: str) -> list[str]:
     return ix.tokens.get(field_name, [])
 
 
+def manifest_drift(repo: Path, web: Path, pinned_version: str) -> dict:
+    manifest = json.loads((repo / "docs/capability-parity.json").read_text())
+    calls = cp.extract_web(str(web))
+    recorded = {e["id"] for e in manifest["entries"] if e["kind"] == "endpoint"}
+    return {"pinned_version": pinned_version,
+            "manifest_version": manifest.get("webSource", {}).get("version", "unknown"),
+            "resolved_unrecorded": sorted(set(cp.keys(calls, cp.extract_other(str(web)))) - recorded),
+            "unresolved": cp.unresolved_keys(calls)}
+
+
 def collect_api(ta: Path, tb: Path, ix: OurIndex, changed: dict[str, FileChange]) -> dict:
     """Web client calls of two extracted trees (see tool/capability_parity.py), checked against the app and the capability JSON."""
     if True:
@@ -1823,6 +1833,8 @@ def generate_report(mirror: Path, repo: Path, a: str, b: str, work: Path, keep_t
     extract_tree(mirror, b, tb, EXTRACT_PATHS_NEW)
     try:
         api = collect_api(ta, tb, ix, by_path)
+        pin = json.loads((repo / "docs/source-reference.json").read_text()) if (repo / "docs/source-reference.json").exists() else {}
+        api["manifest_drift"] = manifest_drift(repo, tb, pin.get("webVersion", "unknown"))
         old_events, new_events = collect_socket(ta), collect_socket(tb)
         drift = collect_behavior_drift(repo, tb)
         moves = collect_moves(ta, tb, files, ix)
@@ -2051,6 +2063,16 @@ def render_markdown(r: dict, limit_ui: int = 80) -> str:
     L.append(f"Extractor: `tool/capability_parity.py` on both trees (`packages/web/src`); recorded status from docs/capability-parity.json. "
              f"Keys {api['totals']['a']} -> {api['totals']['b']}. `ours` = the app already has a Dart literal for this path (or a covered capability).")
     L.append("")
+    drift = api.get("manifest_drift")
+    if drift:
+        L.append(_tbl(["Pinned version vs manifest version", "Resolved but unrecorded endpoints", "UNRESOLVED routes"],
+                      [[f"{drift['pinned_version']} vs {drift['manifest_version']}",
+                        len(drift['resolved_unrecorded']), len(drift['unresolved'])]]))
+        L.append("")
+        for label, field in (("Resolved but unrecorded", "resolved_unrecorded"), ("UNRESOLVED", "unresolved")):
+            if drift[field]:
+                L.append(label + ": " + ", ".join(f"`{k}`" for k in drift[field]))
+                L.append("")
     for title, kind in (("Added Web calls", "added"), ("Removed Web calls", "removed"), ("Changed path expression", "changed_path_expr")):
         items = api[kind]
         L.append(f"### {title} ({len(items)})")

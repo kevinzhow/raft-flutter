@@ -131,12 +131,36 @@ void main() {
           .map((l) => l.trim())
           .where((l) => l.isNotEmpty)
           .toSet();
+      final unresolvedResult = Process.runSync('python3', [
+        '${root.path}/tool/capability_parity.py',
+        'unresolved',
+        webSource,
+      ]);
+      expect(
+        unresolvedResult.exitCode,
+        0,
+        reason: '${unresolvedResult.stderr}',
+      );
+      final unresolved = (unresolvedResult.stdout as String)
+          .split('\n')
+          .where((line) => line.trim().isNotEmpty)
+          .toList();
+      // Resolution failures describe extractor coverage, not missing features.
+      // ignore: avoid_print
+      print(
+        'capability-parity: UNRESOLVED routes (${unresolved.length}):\n'
+        '${unresolved.join('\n')}',
+      );
       final recorded = {
         for (final e in entries)
           if (e['kind'] == 'endpoint') _s(e, 'id'),
       };
       final unrecorded = (webKeys.difference(recorded).toList()..sort());
       final stale = (recorded.difference(webKeys).toList()..sort());
+      // ignore: avoid_print
+      print(
+        'capability-parity: resolved but unrecorded (${unrecorded.length})',
+      );
       if (stale.isNotEmpty) {
         // Informational: Web dropped or renamed it; refresh the document.
         // ignore: avoid_print

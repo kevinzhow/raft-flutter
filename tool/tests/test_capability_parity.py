@@ -107,7 +107,13 @@ class ExtractTests(unittest.TestCase):
                 'function save(path: string) { api.put(path); }\n'
             ),
         })
-        self.assertEqual(cp.keys(calls), ['GET /operations', 'PUT UNRESOLVED:path'])
+        self.assertEqual(cp.keys(calls), ['GET /operations'])
+        self.assertEqual(cp.unresolved_keys(calls), ['PUT UNRESOLVED:path'])
+
+    def test_resolution_failures_are_not_endpoint_keys(self):
+        _root, calls = self.extract({'u.ts': 'api.get(path); api.get("/real");'})
+        self.assertEqual(cp.keys(calls), ['GET /real'])
+        self.assertEqual(cp.unresolved_keys(calls), ['GET UNRESOLVED:path'])
 
     def test_indirect_table_expands_known_parameter_paths(self):
         _root, calls = self.extract({

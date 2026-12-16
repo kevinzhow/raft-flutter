@@ -91,6 +91,20 @@ def make_repo(pinned='v1.2.0-source.1'):
     return repo
 
 
+class ManifestDriftTests(unittest.TestCase):
+    def test_distinguishes_manifest_drift_from_resolution_failures(self):
+        repo = make_repo()
+        self.addCleanup(__import__('shutil').rmtree, repo)
+        web = Path(tempfile.mkdtemp())
+        self.addCleanup(__import__('shutil').rmtree, web)
+        write_tree(web, {'packages/web/src/a.ts': 'api.get("/foo"); api.get("/new"); api.post(dynamicRoute);'})
+        got = us.manifest_drift(repo, web, '1.63.0')
+        self.assertEqual(got['pinned_version'], '1.63.0')
+        self.assertEqual(got['manifest_version'], 'unknown')
+        self.assertEqual(got['resolved_unrecorded'], ['GET /new'])
+        self.assertEqual(got['unresolved'], ['POST UNRESOLVED:dynamicRoute'])
+
+
 class TagTests(unittest.TestCase):
     def test_semver_sort_not_lexicographic(self):
         remote, _ = make_upstream()
@@ -419,6 +433,8 @@ class ReportTests(unittest.TestCase):
         text = md.read_text(encoding='utf-8')
         for heading in ('## 决策表', '## 逻辑漂移', '## 服务端行为变化', '## 附录: zh 文案同步清单', '### Parity cases affected'):
             self.assertIn(heading, text)
+        for column in ('Pinned version vs manifest version', 'Resolved but unrecorded endpoints', 'UNRESOLVED routes'):
+            self.assertIn(column, text)
         self.assertEqual(json.loads(js.read_text())['to']['tag'], 'v1.2.10-source.1')
 
 
