@@ -1,3 +1,5 @@
+import '../workspace/workspace_shell_mount.dart';
+
 // Where the sections beside a conversation stand. Web v1.24 ChannelSideArea
 // and rowPlan are the reference for the wide class only: there, side columns
 // stand beside the conversation and give way to their content floors. Web's
@@ -904,7 +906,9 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
               onInvoke: (_) => restore(),
             ),
         },
-        child: row,
+        child: widget.detailPane
+            ? row
+            : WorkspaceShellMount(workspace: w, child: row),
       ),
     );
   }

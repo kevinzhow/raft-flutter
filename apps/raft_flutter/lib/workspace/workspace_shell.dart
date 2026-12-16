@@ -22,6 +22,7 @@ class WorkspaceShell extends StatefulWidget {
     this.onSave,
     this.escape,
     this.persistence,
+    this.keepConversation = false,
   });
   final OpenObjectRouter router;
   final bool enabled;
@@ -32,6 +33,7 @@ class WorkspaceShell extends StatefulWidget {
   final VoidCallback? onSave;
   final bool Function(String)? escape;
   final PanePersistence? persistence;
+  final bool keepConversation;
   @override
   State<WorkspaceShell> createState() => _WorkspaceShellState();
 }
@@ -370,6 +372,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   ? widget.child
                   : Row(
                       children: [
+                        if (widget.keepConversation &&
+                            p.layout != TabLayout.phone)
+                          Expanded(child: widget.child),
                         for (final col in columns)
                           Expanded(
                             child: Column(

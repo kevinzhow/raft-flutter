@@ -34,6 +34,32 @@ void main() {
           child: const Text('legacy'),
         ),
       );
+  testWidgets('production shell keeps conversation beside opened content', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final r = router();
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: WorkspaceShell(
+          router: r,
+          enabled: true,
+          keepConversation: true,
+          label: (_) => 'Task',
+          content: (_, state) => const Text('task content'),
+          child: const Text('conversation content'),
+        ),
+      ),
+    );
+    r.openInShell(task('a'), options);
+    await t.pump();
+    expect(find.text('conversation content'), findsOneWidget);
+    expect(find.text('task content'), findsOneWidget);
+  });
   testWidgets('mount, foreground/background, visibility and disposal', (
     t,
   ) async {

@@ -63,6 +63,9 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
     };
   }
 
+  VoidCallback registerVisible(bool Function(String) visible) =>
+      registerShell(visible: visible);
+
   OpenObjectRouter? _router;
 
   /// Re-evaluate authority synchronously before every open. Old anchors are
