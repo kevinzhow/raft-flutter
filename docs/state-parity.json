@@ -18988,6 +18988,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/scoped_resource_dialog.dart#function:showScopedResourceDialog": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
+      },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.scopedMenu": {
         "role": "unresolved",
         "familyRefs": [],
@@ -63534,6 +63540,15 @@
         "kind": "surface_factory_candidate",
         "declarationRefs": [
           "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.scopedDialog"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
+      },
+      "surface:apps/raft_flutter/lib/features/scoped_resource_dialog.dart#function:showScopedResourceDialog": {
+        "owner": "design-system alignment",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/scoped_resource_dialog.dart#function:showScopedResourceDialog"
         ],
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
