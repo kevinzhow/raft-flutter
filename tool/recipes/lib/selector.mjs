@@ -13,6 +13,8 @@
 //   'group:hover' 'group/name:data-open'                  ancestor group state
 //   'peer:checked'                                        preceding sibling peer state
 //   'width>=768' 'width<768' 'height<=600'               viewport media queries (px)
+//   'device-height<=699.98'                               physical screen media query (logical px)
+//   'any:height<=600|width<768&device-height<=699.98'         OR of AND branches
 //   'motion-reduce' 'motion-safe' 'starting-style' ...    other environment conditions
 
 const DELIMS = new Set(['.', '#', ':', '[', ' ', '\t', '\n', '>', '+', '~', ',', '(', ')', '*', '&']);
@@ -336,6 +338,8 @@ export function atRuleAtoms(name, params, ctx) {
     return [`container:${p}`];
   }
   if (name !== 'media') { ctx.unknown.push(`@${name} ${p}`); return [`@${name} ${p}`]; }
+  const alternatives = splitTopLevel(p, ',');
+  if (alternatives.length > 1) return ['any:' + alternatives.map(q => atRuleAtoms(name, q, ctx).join('&')).join('|')];
   const atoms = [];
   for (const part of p.split(/\s+and\s+/)) {
     if (part.trim() === 'not (pointer: fine)') { atoms.push('not:pointer-fine'); continue; }
@@ -357,7 +361,7 @@ export function atRuleAtoms(name, params, ctx) {
       atoms.push(`${m[1]}${m[2]}${+v.toFixed(3)}`);
       continue;
     }
-    if ((m = /^(min|max)-(width|height):\s*([\d.]+)(rem|px|em)$/.exec(q))) {
+    if ((m = /^(min|max)-(width|height|device-height):\s*([\d.]+)(rem|px|em)$/.exec(q))) {
       const v = parseFloat(m[3]) * (m[4] === 'px' ? 1 : 16);
       atoms.push(`${m[2]}${m[1] === 'min' ? '>=' : '<='}${+v.toFixed(3)}`);
       continue;

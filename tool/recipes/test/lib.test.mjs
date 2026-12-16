@@ -86,3 +86,17 @@ test('enabled requires an eligible form control, not merely absence of disabled'
   assert.equal(atoms.every((atom) => atomMatches(atom, { flags: new Set(['hover']) })), false);
   assert.equal(atoms.every((atom) => atomMatches(atom, { flags: new Set(['hover', 'disabled']) })), false);
 });
+
+test('short head distinguishes window and device height at boundaries', () => {
+  const a = 'any:height<=600|width<768&device-height<=699.98';
+  const ctx = {unknown: []};
+  assert.deepEqual(atRuleAtoms('media', '(max-height: 600px), (width < 48rem) and (max-device-height: 699.98px)', ctx), [a]);
+  assert.deepEqual(ctx.unknown, []);
+  const check = (width, height, deviceHeight) => atomMatches(a, {width, height, deviceHeight, flags: new Set()});
+  assert.equal(check(1000, 600, 900), true);
+  assert.equal(check(1000, 601, 667), false);
+  assert.equal(check(767, 601, 699.98), true);
+  assert.equal(check(768, 601, 667), false);
+  assert.equal(check(767, 601, 700), false);
+  assert.equal(check(767, 601, undefined), false);
+});

@@ -10,6 +10,12 @@ const _engine = RaftRecipeEngine([
       RaftDecl('font-size', CssVar('--font', null, 'fieldFontSize')),
       RaftDecl('--list', CssSeq([CssNum(1), CssNum(2)])),
     ]),
+    RaftLayer(
+      'self',
+      ['any:height<=600|width<768&device-height<=699.98'],
+      2,
+      [RaftDecl('min-height', CssNum(32, 'px'))],
+    ),
     RaftLayer('& svg', [], 0, [RaftDecl('width', CssNum(5, 'px'))]),
     RaftLayer('self', ['hover'], 1, [RaftDecl('width', CssNum(12, 'px'))]),
     RaftLayer(
@@ -121,11 +127,19 @@ void main() {
         for (final width in [599.0, 600.0]) {
           for (final height in [699.0, 700.0]) {
             for (final container in [499.0, 500.0]) {
-              final states = RaftRecipeStates(flags, width, height, container);
-              expect(
-                _values(_resolve([0], states)),
-                _values(_engine.resolveSlot([0], states)),
-              );
+              for (final screen in [667.0, 844.0]) {
+                final states = RaftRecipeStates(
+                  flags,
+                  width,
+                  height,
+                  container,
+                  screen,
+                );
+                expect(
+                  _values(_resolve([0], states)),
+                  _values(_engine.resolveSlot([0], states)),
+                );
+              }
             }
           }
         }

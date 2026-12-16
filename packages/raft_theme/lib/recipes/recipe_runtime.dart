@@ -251,7 +251,8 @@ final class RaftUtility {
 /// (`data-open`); group/peer atoms are `group/<name>:<atom>`; `:has()` atoms
 /// are `has:<relative selector>`. Supply `dir(rtl)` when the slot inherits
 /// right-to-left direction. Media queries match against
-/// [viewportWidth] / [viewportHeight] / [containerWidth] (logical px); when
+/// [viewportWidth] / [viewportHeight] / [containerWidth] / [deviceHeight]
+/// (logical px); when
 /// those are null, width/height-conditioned rules do not apply.
 class RaftRecipeStates {
   const RaftRecipeStates([
@@ -259,6 +260,7 @@ class RaftRecipeStates {
     this.viewportWidth,
     this.viewportHeight,
     this.containerWidth,
+    this.deviceHeight,
   ]);
 
   static const RaftRecipeStates none = RaftRecipeStates();
@@ -288,29 +290,41 @@ class RaftRecipeStates {
   final double? viewportHeight;
   final double? containerWidth;
 
+  /// Screen height in logical pixels, independent of window height.
+  final double? deviceHeight;
+
   RaftRecipeStates copyWith({
     Set<String>? flags,
     double? viewportWidth,
     double? viewportHeight,
     double? containerWidth,
+    double? deviceHeight,
   }) => RaftRecipeStates(
     flags ?? this.flags,
     viewportWidth ?? this.viewportWidth,
     viewportHeight ?? this.viewportHeight,
     containerWidth ?? this.containerWidth,
+    deviceHeight ?? this.deviceHeight,
   );
 
   static final RegExp _media = RegExp(
-    r'^(width|height|container-width)(>=|<=|<|>)([\d.]+)$',
+    r'^(width|height|container-width|device-height)(>=|<=|<|>)([\d.]+)$',
   );
 
   bool matches(String atom) {
+    if (atom.startsWith('any:')) {
+      return atom
+          .substring(4)
+          .split('|')
+          .any((branch) => branch.split('&').every(matches));
+    }
     if (atom.startsWith('not:')) return !matches(atom.substring(4));
     final m = _media.firstMatch(atom);
     if (m != null) {
       final v = switch (m.group(1)) {
         'width' => viewportWidth,
         'height' => viewportHeight,
+        'device-height' => deviceHeight,
         _ => containerWidth,
       };
       if (v == null) return false;
@@ -633,16 +647,18 @@ class _SlotTemplateKey {
       flags = states.flags.toList()..sort(),
       width = states.viewportWidth,
       height = states.viewportHeight,
-      containerWidth = states.containerWidth;
+      containerWidth = states.containerWidth,
+      deviceHeight = states.deviceHeight;
   final List<int> classes;
   final List<String> flags;
-  final double? width, height, containerWidth;
+  final double? width, height, containerWidth, deviceHeight;
 
   @override
   bool operator ==(Object other) =>
       other is _SlotTemplateKey &&
       width == other.width &&
       height == other.height &&
+      deviceHeight == other.deviceHeight &&
       containerWidth == other.containerWidth &&
       listEquals(classes, other.classes) &&
       listEquals(flags, other.flags);
@@ -652,6 +668,7 @@ class _SlotTemplateKey {
     Object.hashAll(flags),
     width,
     height,
+    deviceHeight,
     containerWidth,
   );
 }
@@ -724,6 +741,7 @@ List<RaftSlotStyle> raftResolveRecipe(
     states.viewportWidth,
     states.viewportHeight,
     states.containerWidth,
+    states.deviceHeight,
   );
   final combination = combos[index];
   final slots = <RaftSlotStyle>[];

@@ -4,10 +4,11 @@ import { evaluate, serialize } from './css-value.mjs';
 
 // states: {flags: Set<string>, width?: number, height?: number, containerWidth?: number}
 export function atomMatches(atom, states) {
+  if (atom.startsWith('any:')) return atom.slice(4).split('|').some(branch => branch.split('&').every(a => atomMatches(a, states)));
   if (atom.startsWith('not:')) return !atomMatches(atom.slice(4), states);
-  const m = /^(width|height|container-width)(>=|<=|<|>)([\d.]+)$/.exec(atom);
+  const m = /^(width|height|container-width|device-height)(>=|<=|<|>)([\d.]+)$/.exec(atom);
   if (m) {
-    const v = m[1] === 'width' ? states.width : m[1] === 'height' ? states.height : states.containerWidth;
+    const v = m[1] === 'width' ? states.width : m[1] === 'height' ? states.height : m[1] === 'device-height' ? states.deviceHeight : states.containerWidth;
     if (v == null) return false;
     const n = parseFloat(m[3]);
     return m[2] === '>=' ? v >= n : m[2] === '<=' ? v <= n : m[2] === '<' ? v < n : v > n;
