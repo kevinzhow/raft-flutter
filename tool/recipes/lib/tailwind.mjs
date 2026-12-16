@@ -104,8 +104,9 @@ export function splitOutput(css, candidates = null) {
         s.kind === 'class' && s.name === 'dark' ||
         s.kind === 'pseudo-class' && s.name === 'not' && ['.light', '.dark'].includes(s.args));
       if (!supported) throw new Error(`unsupported conditional theme selector: ${rule.selector}`);
-      const key = [...new Set(atoms)].sort().join('|');
-      if (!conditionalThemeVars.has(key)) conditionalThemeVars.set(key, {atoms: key.split('|'), vars: new Map()});
+      const sortedAtoms = [...new Set(atoms)].sort();
+      const key = JSON.stringify(sortedAtoms);
+      if (!conditionalThemeVars.has(key)) conditionalThemeVars.set(key, {atoms: sortedAtoms, vars: new Map()});
       for (const d of decls) conditionalThemeVars.get(key).vars.set(d.prop, d.value);
     }
   });

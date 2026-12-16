@@ -3,6 +3,23 @@
 import { evaluate, serialize } from './css-value.mjs';
 
 // states: {flags: Set<string>, width?: number, height?: number, containerWidth?: number}
+// Construct a concrete witness for a conjunction. For OR conditions choose
+// the first branch; callers enumerate alternatives when coverage needs both.
+export function statesFor(atoms) {
+  const st = {flags: new Set()};
+  const visit = (a) => {
+    if (a.startsWith('not:')) return;
+    if (a.startsWith('any:')) { a.slice(4).split('|')[0].split('&').forEach(visit); return; }
+    const m = /^(width|height|container-width|device-height)(>=|<=|<|>)([\d.]+)$/.exec(a);
+    if (!m) { st.flags.add(a); return; }
+    const n = Number(m[3]);
+    st[{'width':'width','height':'height','container-width':'containerWidth','device-height':'deviceHeight'}[m[1]]] =
+      m[2] === '>' ? n + 1 : m[2] === '<' ? n - 1 : n;
+  };
+  atoms.forEach(visit);
+  return st;
+}
+
 export function atomMatches(atom, states) {
   if (atom.startsWith('any:')) return atom.slice(4).split('|').some(branch => branch.split('&').every(a => atomMatches(a, states)));
   if (atom.startsWith('not:')) return !atomMatches(atom.slice(4), states);

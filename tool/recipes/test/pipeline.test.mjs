@@ -186,3 +186,11 @@ test('pipeline is deterministic and committed outputs are current', { timeout: 1
 test('the raft_ui recipe router is current', () => {
   execFileSync(process.execPath, [join(tool, 'gen_router.mjs'), '--check'], { stdio: 'pipe' });
 });
+
+test('short-head deltas and screen-height witnesses reach the published artifacts', () => {
+  const docs = readFileSync(join(repo, 'docs/component-recipes.md'), 'utf8');
+  assert.match(docs, /any:height<=600.*headerHeightShort/);
+  const fixture = JSON.parse(readFileSync(join(repo, 'packages/raft_theme/test/recipes/recipe_parity_cases.g.json'), 'utf8'));
+  assert.ok(fixture.cases.some(c => c.height === 600 && JSON.stringify(c.expected).includes('headerHeightShort')));
+  assert.ok(fixture.cases.some(c => c.deviceHeight === 699.98 && c.width < 768 && JSON.stringify(c.expected).includes('headerHeightShort')));
+});

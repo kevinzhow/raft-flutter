@@ -20,9 +20,9 @@ declare -A deps=(
   [tailwind-merge]="tailwind-merge@*/node_modules/tailwind-merge"
   [cnfast]="cnfast@*/node_modules/cnfast"
   [esbuild]="esbuild@0.28.2/node_modules/esbuild"
-  [@botiverse/ricons]="@botiverse+ricons@0.2.0_*/node_modules/@botiverse/ricons"
+  [@botiverse/ricons]="@botiverse+ricons@*_*/node_modules/@botiverse/ricons"
 )
-# Match the compiler pinned by Web v1.24; flat selectors are parsed by the
+# Match the compiler pinned by Web v1.63; flat selectors are parsed by the
 # selector adapter. Never silently select a different compiler version.
 tailwind_store="${RAFT_TAILWIND_STORE:-$store}"
 mkdir -p "$here/node_modules"

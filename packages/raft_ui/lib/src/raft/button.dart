@@ -542,10 +542,12 @@ class RaftButton extends StatelessWidget {
     var recipeRoot =
         slots['root'] ?? RaftSlotStyle(const {}, const {}, const [], tokens);
     // Theme-authored structural roles refine the source shape without selecting
-    // another Button variant. Every rounded source size uses rounded-control.
+    // another Button variant. Compact keeps its distinct source radius.
     final shapeRadius = recipeRoot.borderRadius;
     final textLink = _usesTextLink(resolvedSize, resolvedVariant);
-    final radius = textLink ? null : t.themeValues?.geometry['radius.control'];
+    final radius = textLink || resolvedSize == RaftButtonSize.compact
+        ? null
+        : t.themeValues?.geometry['radius.control'];
     final stroke = textLink ? null : t.themeValues?.geometry['stroke.control'];
     recipeRoot = recipeRoot.copyWith(
       properties: {
@@ -711,8 +713,9 @@ class RaftButton extends StatelessWidget {
             ? RaftUnderlinedText(
                 raftText(context, label),
                 underlineColor:
-                    RaftColorRef.fromCss(root['text-decoration-color'])
-                        ?.resolve(tokens) ??
+                    RaftColorRef.fromCss(
+                      root['text-decoration-color'],
+                    )?.resolve(tokens) ??
                     ink,
                 underlineOffset: root.length('text-underline-offset'),
                 underlineThickness: root.length('text-decoration-thickness'),

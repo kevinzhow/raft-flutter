@@ -52,8 +52,12 @@ test('marker line height and last connector remain source-owned',()=>{
  assert.equal(run(css,{...config,last:true}).connector.display.v,'none');
 });
 
-test('DOM fixture binds the actual published Steps/Step markup and disabled class rule', async()=>{
- const req=createRequire(join(process.env.RAFT_DOM_DEPS,'package.json'));const React=req('react');
+test('DOM fixture binds the actual published Steps/Step markup and disabled class rule', async(t)=>{
+ if (!process.env.RAFT_DOM_DEPS) return t.skip('DOM dependencies unavailable; run tool/recipes/dom-deps.sh and set RAFT_DOM_DEPS');
+ const req=createRequire(join(process.env.RAFT_DOM_DEPS,'package.json'));
+ try { for (const name of ['react', 'react-dom/server', '@botiverse/raft-ui']) req.resolve(name); }
+ catch { return t.skip('DOM dependencies unavailable at RAFT_DOM_DEPS; run tool/recipes/dom-deps.sh'); }
+ const React=req('react');
  const {renderToStaticMarkup}=req('react-dom/server');
  const {Steps,Step}=await import(pathToFileURL(req.resolve('@botiverse/raft-ui')).href);
  const html=renderToStaticMarkup(React.createElement(Steps,{current:2,onUpdateCurrent:()=>{}},

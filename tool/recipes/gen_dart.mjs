@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cascade } from './lib/cascade.mjs';
+import { statesFor, cascade } from './lib/cascade.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -585,34 +585,33 @@ const canon = (n) => {
       for (const slot of r.slots) {
         const listIdx = combo.slots[slot];
         const list = model.classLists[listIdx];
-        const stateKeys = Object.keys(model.resolved[listIdx].self?.states ?? {}).slice(0, 3);
+        const allKeys = Object.keys(model.resolved[listIdx].self?.states ?? {});
+        const stateKeys = [...new Set([...allKeys.slice(0, 3), ...allKeys.filter(k => k.includes('any:') || k.includes('device-height'))])];
         for (const key of ['', ...stateKeys]) {
           const atoms = key ? key.split('+') : [];
-          const st = { flags: new Set() };
-          for (const a of atoms) {
-            const m = /^(width|height|container-width)(>=|<=|<|>)([\d.]+)$/.exec(a);
-            if (!m) { st.flags.add(a); continue; }
-            const n = parseFloat(m[3]);
-            const v = m[2] === '>=' ? n : m[2] === '>' ? n + 1 : m[2] === '<=' ? n : n - 1;
-            st[m[1] === 'width' ? 'width' : m[1] === 'height' ? 'height' : 'containerWidth'] = v;
+          const alternatives = atoms.reduce((sets, atom) => sets.flatMap(set =>
+            atom.startsWith('any:') ? atom.slice(4).split('|').map(branch => [...set, ...branch.split('&')]) : [[...set, atom]]), [[]]);
+          for (const alternative of alternatives) {
+            const st = statesFor(alternative);
+            const res = cascade(engineUtilities, list, st, { registered, isToken: (n) => tokenSet.has(n) });
+            const expected = {};
+            // Custom properties are inputs to the projected values; compare the
+            // longhands only to keep the fixture small.
+            for (const [t, ev] of res) {
+              expected[t] = Object.fromEntries([...ev].filter(([p]) => !p.startsWith('--')).map(([p, v]) => [p, canon(v)]));
+            }
+            cases.push({
+              recipe: r.name,
+              props: want,
+              slot,
+              flags: [...st.flags],
+              width: st.width ?? null,
+              height: st.height ?? null,
+              deviceHeight: st.deviceHeight ?? null,
+              containerWidth: st.containerWidth ?? null,
+              expected,
+            });
           }
-          const res = cascade(engineUtilities, list, st, { registered, isToken: (n) => tokenSet.has(n) });
-          const expected = {};
-          // Custom properties are inputs to the projected values; compare the
-          // longhands only to keep the fixture small.
-          for (const [t, ev] of res) {
-            expected[t] = Object.fromEntries([...ev].filter(([p]) => !p.startsWith('--')).map(([p, v]) => [p, canon(v)]));
-          }
-          cases.push({
-            recipe: r.name,
-            props: want,
-            slot,
-            flags: [...st.flags],
-            width: st.width ?? null,
-            height: st.height ?? null,
-            containerWidth: st.containerWidth ?? null,
-            expected,
-          });
         }
       }
     }

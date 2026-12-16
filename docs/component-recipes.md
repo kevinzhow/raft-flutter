@@ -895,6 +895,8 @@ Dart: `RaftPanelRecipe` · source: `dist/components/panel/panel.recipe.mjs` (ind
 | root | self | background-color | token(layerCanvas) |
 | root | self | **ancestor:data-slot=dialog-content+data-sheet** | background-color: token(layerPopover) |
 | root | self | **ancestor:data-slot=drawer-content** | background-color: token(layerPopover) |
+| header | self | **any:height<=600\|width<768&device-height<=699.98** | height: token(headerHeightShort) |
+| header | self | **any:height<=600\|width<768&device-height<=699.98+pointer-fine+width>=768** | height: calc((28px + (2 * token(controlAir)))) |
 | body | self | position | relative |
 | body | self | min-height | 0 |
 | body | self | overflow-x | hidden |
@@ -2113,6 +2115,8 @@ Dart: `RaftSidebarRecipe` · source: `dist/components/sidebar/sidebar.recipe.mjs
 | sidebarHeader | self | border-color | token(lineSeam) |
 | sidebarHeader | self | flex-shrink | 0 |
 | sidebarHeader | self | align-items | center |
+| sidebarHeader | self | **any:height<=600\|width<768&device-height<=699.98** | height: token(headerHeightShort) |
+| sidebarHeader | self | **any:height<=600\|width<768&device-height<=699.98+pointer-fine+width>=768** | height: calc((28px + (2 * token(controlAir)))) |
 | sidebarHeader | self | **pointer-coarse+width>=768** | height: calc((token(frameItemHeight) + (2 * token(headerAir)))); padding: right:20 left:20 |
 | sidebarHeader | self | **width<768** | color: token(foregroundOnFrame); background-color: token(layerFrame); -webkit-user-select: none; user-select: none |
 | sidebarHeader | self | **width>=768** | padding: right:20 left:20 |
@@ -13144,6 +13148,8 @@ Dart: `RaftTabBarRecipe` · source: `dist/components/tab-bar/tab-bar.recipe.mjs`
 | root | self | border-color | token(lineSeam) |
 | root | self | flex-shrink | 0 |
 | root | self | align-items | center |
+| root | self | **any:height<=600\|width<768&device-height<=699.98** | height: token(headerHeightShort) |
+| root | self | **any:height<=600\|width<768&device-height<=699.98+pointer-fine+width>=768** | height: calc((28px + (2 * token(controlAir)))) |
 | root | self | **pointer-coarse+width>=768** | height: calc((token(frameItemHeight) + (2 * token(headerAir)))); padding: right:6 left:20 |
 | root | self | **width>=768** | padding: right:6 left:20 |
 | area | self | display | flex |

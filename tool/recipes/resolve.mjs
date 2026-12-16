@@ -16,7 +16,7 @@ import { camel, evaluate, parseValue } from './lib/css-value.mjs';
 import { expand } from './lib/expand.mjs';
 import { buildRecipes, classesInOptions, enumerate, variantAxes } from './lib/recipes-eval.mjs';
 import { createCompiler, inputCss, splitOutput, twVersion, WEB_THEME_PATH } from './lib/tailwind.mjs';
-import { cascade, summarize } from './lib/cascade.mjs';
+import { cascade, summarize, statesFor } from './lib/cascade.mjs';
 import { writeDocs } from './lib/docs.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -192,23 +192,6 @@ for (const r of recipes) {
 // ------------------------------------------- 5. resolved (base + per state)
 const engineUtilities = utilities.map((u) => ({ order: u.order, layers: u.layers }));
 const engineOpts = { registered, isToken };
-
-function statesFor(atoms) {
-  const flags = new Set();
-  const st = { flags };
-  for (const a of atoms) {
-    if (a.startsWith('not:')) continue;
-    const m = /^(width|height|container-width)(>=|<=|<|>)([\d.]+)$/.exec(a);
-    if (m) {
-      const n = parseFloat(m[3]);
-      const v = m[2] === '>=' ? n : m[2] === '>' ? n + 1 : m[2] === '<=' ? n : n - 1;
-      st[m[1] === 'width' ? 'width' : m[1] === 'height' ? 'height' : 'containerWidth'] = v;
-      continue;
-    }
-    flags.add(a);
-  }
-  return st;
-}
 
 const resolved = classLists.map((list) => {
   const stateSets = new Map();
