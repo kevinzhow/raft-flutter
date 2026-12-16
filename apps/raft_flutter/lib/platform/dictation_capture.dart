@@ -38,6 +38,7 @@ final class RecordCaptureBackend implements RaftCaptureBackend {
   StreamSubscription<Uint8List>? _audio;
   StreamController<Uint8List>? _output;
   bool _stopping = false;
+  Future<void>? _cancelling;
   @override
   Future<bool> hasPermission({required bool request}) =>
       _recorder.hasPermission(request: request);
@@ -48,6 +49,9 @@ final class RecordCaptureBackend implements RaftCaptureBackend {
   ];
   @override
   Future<Stream<Uint8List>> start(String? deviceId) async {
+    await _cancelling;
+    await _states?.cancel();
+    _states = null;
     _stopping = false;
     final stream = await _recorder.startStream(
       RecordConfig(
@@ -62,15 +66,32 @@ final class RecordCaptureBackend implements RaftCaptureBackend {
     );
     final output = StreamController<Uint8List>();
     _output = output;
+    // ignore: raft_lints/avoid_unreleased_resource -- cancel detaches and cancels the subscription through a local snapshot.
     _audio = stream.listen(
-      output.add,
-      onError: output.addError,
+      (data) {
+        // Graceful stop must still deliver the recorder's drain tail.
+        if (identical(_output, output) && !output.isClosed) output.add(data);
+      },
+      onError: (Object error, StackTrace stack) {
+        if (!_stopping && identical(_output, output) && !output.isClosed) {
+          output.addError(error, stack);
+        }
+      },
       onDone: () {
+        if (identical(_output, output)) {
+          final states = _states;
+          _states = null;
+          _audio = null;
+          unawaited(states?.cancel());
+        }
         unawaited(output.close());
       },
     );
     _states = _recorder.onStateChanged().listen((state) {
-      if (!_stopping && state == RecordState.pause) {
+      if (!_stopping &&
+          identical(_output, output) &&
+          !output.isClosed &&
+          state == RecordState.pause) {
         output.addError(
           StateError('Microphone route lost or recording interrupted'),
         );
@@ -83,27 +104,49 @@ final class RecordCaptureBackend implements RaftCaptureBackend {
   @override
   Future<void> stop() async {
     _stopping = true;
-    await _recorder.stop();
-    await _states?.cancel();
-    _states = null;
+    try {
+      await _recorder.stop();
+    } finally {
+      final states = _states;
+      _states = null;
+      await states?.cancel();
+    }
   }
 
   @override
-  Future<void> cancel() async {
+  Future<void> cancel() {
+    if (_cancelling case final pending?) return pending;
     _stopping = true;
-    await _audio?.cancel();
+    final audio = _audio;
+    final states = _states;
+    final output = _output;
     _audio = null;
-    await _states?.cancel();
     _states = null;
-    await _recorder.cancel();
-    unawaited(_output?.close());
     _output = null;
+    if (audio == null && states == null && output == null) {
+      return Future.value();
+    }
+    final done = Completer<void>();
+    _cancelling = done.future;
+    unawaited(() async {
+      try {
+        await audio?.cancel();
+        await states?.cancel();
+        await _recorder.cancel();
+        done.complete();
+      } catch (error, stack) {
+        done.completeError(error, stack);
+      } finally {
+        unawaited(output?.close());
+        _cancelling = null;
+      }
+    }());
+    return done.future;
   }
 
   @override
   Future<void> dispose() async {
-    await _audio?.cancel();
-    await _states?.cancel();
+    await cancel();
     await _recorder.dispose();
   }
 }

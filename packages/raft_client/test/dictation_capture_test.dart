@@ -5,7 +5,8 @@ import 'package:raft_client/raft_client.dart';
 import 'package:test/test.dart';
 
 class Fake implements RaftCaptureBackend {
-  final frames = StreamController<Uint8List>();
+  StreamController<Uint8List> frames = StreamController<Uint8List>();
+  bool failStop = false, hangStop = false;
   bool allowed = false, cancelled = false;
   @override
   Future<bool> hasPermission({required bool request}) async => allowed;
@@ -17,6 +18,8 @@ class Fake implements RaftCaptureBackend {
   Future<Stream<Uint8List>> start(String? deviceId) async => frames.stream;
   @override
   Future<void> stop() async {
+    if (failStop) throw StateError("stop failed");
+    if (hangStop) return;
     frames.add(Uint8List.fromList([4]));
     unawaited(frames.close());
   }
@@ -32,6 +35,42 @@ class Fake implements RaftCaptureBackend {
 }
 
 void main() {
+  test('R1 failed stop releases microphone and next capture works', () async {
+    final backend = Fake()..failStop = true;
+    final port = RaftBufferedCapture(backend);
+    final sub = (await port.capture()).listen((_) {});
+    backend.frames.add(Uint8List.fromList([1]));
+    await expectLater(port.flush(), throwsStateError);
+    await sub.cancel();
+    expect(backend.cancelled, isTrue);
+    backend.frames = StreamController<Uint8List>();
+    final frames = <int>[];
+    final next = (await port.capture()).listen(frames.addAll);
+    backend.frames.add(Uint8List.fromList([2, 3]));
+    await Future<void>.delayed(Duration.zero);
+    expect(frames, [2, 3]);
+    await next.cancel();
+    await port.dispose();
+  });
+  for (final dispose in [false, true]) {
+    test('R1 drain completes on ${dispose ? "dispose" : "cancel"}', () async {
+      final backend = Fake()..hangStop = true;
+      final port = RaftBufferedCapture(backend);
+      final sub = (await port.capture()).listen((_) {});
+      final flush = port.flush();
+      await Future<void>.delayed(Duration.zero);
+      if (dispose) {
+        await port.dispose();
+      } else {
+        await sub.cancel();
+      }
+      await flush.timeout(const Duration(seconds: 1));
+      expect(backend.cancelled, isTrue);
+      await sub.cancel();
+      if (!dispose) await port.dispose();
+    });
+  }
+
   test('permission unknown, odd carry and graceful tail', () async {
     final backend = Fake();
     final port = RaftBufferedCapture(backend);

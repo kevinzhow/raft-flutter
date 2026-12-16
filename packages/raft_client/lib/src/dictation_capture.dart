@@ -72,18 +72,9 @@ final class RaftBufferedCapture implements RaftDictationCapture {
       _odd = null;
       _stopping = false;
       _done = Completer<void>();
-      final frames = StreamController<Uint8List>(
-        onCancel: () async {
-          if (!_stopping) {
-            _stopping = true;
-            await _subscription?.cancel();
-            await backend.cancel();
-            _frames = null;
-            _odd = null;
-          }
-        },
-      );
+      final frames = StreamController<Uint8List>(onCancel: _release);
       _frames = frames;
+      // ignore: raft_lints/avoid_unreleased_resource -- _release detaches and cancels the subscription through a local snapshot.
       _subscription = source.listen(
         (chunk) {
           final bytes = _odd == null
@@ -104,7 +95,7 @@ final class RaftBufferedCapture implements RaftDictationCapture {
           _subscription = null;
           _frames = null;
           unawaited(frames.close());
-          _done?.complete();
+          if (!(_done?.isCompleted ?? true)) _done!.complete();
         },
       );
       return frames.stream;
@@ -117,21 +108,41 @@ final class RaftBufferedCapture implements RaftDictationCapture {
   Future<void> flush() async {
     if (_frames == null || _stopping) return;
     _stopping = true;
-    await backend.stop();
-    await _done?.future;
+    try {
+      await backend.stop();
+      await _done?.future;
+    } catch (_) {
+      await _release();
+      rethrow;
+    }
+  }
+
+  Future<void> _release() async {
+    _stopping = true;
+    final subscription = _subscription;
+    final frames = _frames;
+    _subscription = null;
+    _frames = null;
+    _odd = null;
+    if (!(_done?.isCompleted ?? true)) _done!.complete();
+    try {
+      await subscription?.cancel();
+    } finally {
+      try {
+        if (frames != null) await backend.cancel();
+      } finally {
+        if (frames != null) unawaited(frames.close());
+      }
+    }
   }
 
   @override
   Future<void> dispose() async {
     _disposed = true;
-    _stopping = true;
-    await _subscription?.cancel();
-    _subscription = null;
-    if (_frames != null) {
-      await backend.cancel();
-      unawaited(_frames!.close());
-      _frames = null;
+    try {
+      await _release();
+    } finally {
+      await backend.dispose();
     }
-    await backend.dispose();
   }
 }

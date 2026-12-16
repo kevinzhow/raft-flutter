@@ -12,6 +12,35 @@ void main() {
   final python = Process.runSync('sh', ['-c', 'command -v python3']);
   final pythonPath = (python.stdout as String).trim();
   final hasPython = python.exitCode == 0 && pythonPath.isNotEmpty;
+  test('stop kills a capture producer ignoring SIGTERM', () async {
+    final dir = Directory.systemTemp.createTempSync('record-stuck-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final producer = File('${dir.path}/producer.py');
+    producer.writeAsStringSync('''#!$pythonPath
+import os, signal, time
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+os.write(1, bytes([1, 0]))
+time.sleep(30)
+''');
+    await Process.run('chmod', ['+x', producer.path]);
+    final pipeline = CapturePipeline(
+      parecordBin: producer.path,
+      stopTimeout: const Duration(milliseconds: 100),
+    );
+    final first = Completer<void>();
+    final stream = await pipeline.startStream(
+      const RecordConfig(encoder: AudioEncoder.pcm16bits),
+    );
+    final sub = stream.listen((_) {
+      if (!first.isCompleted) first.complete();
+    });
+    await first.future;
+    final pid = pipeline.capturePid!;
+    addTearDown(() => Process.killPid(pid, ProcessSignal.sigkill));
+    await pipeline.stop().timeout(const Duration(seconds: 3));
+    await sub.asFuture<void>();
+    expect(Process.killPid(pid, ProcessSignal.sigcont), isFalse);
+  }, skip: hasPython ? false : 'python3 required');
   test('stop must drain PCM already written by capture before closing', () async {
     final dir = Directory.systemTemp.createTempSync('record-drain-');
     addTearDown(() => dir.deleteSync(recursive: true));

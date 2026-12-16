@@ -7,7 +7,10 @@ import 'package:raft_flutter/platform/dictation_capture.dart';
 import 'package:record/record.dart';
 
 class _Backend extends RecordPlatform {
-  final pcm = StreamController<Uint8List>();
+  StreamController<Uint8List> pcm = StreamController<Uint8List>();
+  bool failStop = false;
+  int cancelCalls = 0;
+  Completer<void>? cancelGate;
   final states = StreamController<RecordState>.broadcast();
   RecordConfig? config;
   bool cancelled = false;
@@ -23,6 +26,7 @@ class _Backend extends RecordPlatform {
 
   @override
   Future<String?> stop(String id) async {
+    if (failStop) throw StateError("stop failed");
     Timer.run(() {
       pcm.add(Uint8List.fromList([2, 0]));
       unawaited(pcm.close());
@@ -32,6 +36,8 @@ class _Backend extends RecordPlatform {
 
   @override
   Future<void> cancel(String id) async {
+    cancelCalls++;
+    await cancelGate?.future;
     cancelled = true;
     unawaited(pcm.close());
   }
@@ -45,6 +51,87 @@ class _Backend extends RecordPlatform {
 }
 
 void main() {
+  for (final failedStop in [false, true]) {
+    test(
+      'R1 ${failedStop ? "failed stop" : "EOF"} detaches old state listener',
+      () async {
+        final previous = RecordPlatform.instance;
+        final platform = _Backend();
+        RecordPlatform.instance = platform;
+        addTearDown(() {
+          RecordPlatform.instance = previous;
+        });
+        final backend = RecordCaptureBackend();
+        final first = (await backend.start(null)).listen((_) {});
+        if (failedStop) {
+          platform.failStop = true;
+          await expectLater(backend.stop(), throwsStateError);
+        }
+        await platform.pcm.close();
+        await Future<void>.delayed(Duration.zero);
+        platform.pcm = StreamController<Uint8List>();
+        final errors = <Object>[];
+        final next = (await backend.start(null))
+            .listen((_) {}, onError: errors.add);
+        platform.states.add(RecordState.pause);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(errors, hasLength(1));
+        await next.cancel();
+        await first.cancel();
+        await backend.dispose();
+      },
+    );
+  }
+  test('R1 pause and downstream cancel share one platform cancel', () async {
+    final previous = RecordPlatform.instance;
+    final platform = _Backend()..cancelGate = Completer<void>();
+    RecordPlatform.instance = platform;
+    addTearDown(() {
+      RecordPlatform.instance = previous;
+    });
+    final backend = RecordCaptureBackend();
+    final sub = (await backend.start(null)).listen(
+      (_) {},
+      onError: (_) {
+        unawaited(backend.cancel());
+      },
+    );
+    platform.states.add(RecordState.pause);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    platform.cancelGate!.complete();
+    await backend.cancel();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(platform.cancelCalls, 1);
+    await sub.cancel();
+    await backend.dispose();
+  });
+
+  test('R1 delayed cancel cannot close a subsequent recording', () async {
+    final previous = RecordPlatform.instance;
+    final platform = _Backend()..cancelGate = Completer<void>();
+    RecordPlatform.instance = platform;
+    addTearDown(() {
+      RecordPlatform.instance = previous;
+    });
+    final backend = RecordCaptureBackend();
+    final first = (await backend.start(null)).listen((_) {});
+    final cancel = backend.cancel();
+    final duplicate = backend.cancel();
+    expect(identical(cancel, duplicate), isTrue);
+    await Future<void>.delayed(Duration.zero);
+    platform.cancelGate!.complete();
+    await cancel;
+    platform.pcm = StreamController<Uint8List>();
+    final bytes = <int>[];
+    final next = (await backend.start(null)).listen(bytes.addAll);
+    platform.pcm.add(Uint8List.fromList([7, 0]));
+    await Future<void>.delayed(Duration.zero);
+    expect(bytes, [7, 0]);
+    expect(platform.cancelCalls, 1);
+    await first.cancel();
+    await next.cancel();
+    await backend.dispose();
+  });
   test('entry supports all five native platforms', () {
     for (final platform in [
       TargetPlatform.android,

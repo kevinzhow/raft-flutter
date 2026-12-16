@@ -12,8 +12,13 @@ import 'process_args.dart';
 ///
 /// parecord (capture) -> amplitude -> ffmpeg (encode) -> file
 class CapturePipeline {
-  CapturePipeline({this.parecordBin = 'parecord', this.ffmpegBin = 'ffmpeg'});
+  CapturePipeline({
+    this.parecordBin = 'parecord',
+    this.ffmpegBin = 'ffmpeg',
+    this.stopTimeout = const Duration(seconds: 2),
+  });
 
+  final Duration stopTimeout;
   final String parecordBin;
   final String ffmpegBin;
 
@@ -111,8 +116,15 @@ class CapturePipeline {
     if (process != null) {
       _kill(process);
       _capture?.resume();
-      await _captureDone;
-      await process.exitCode;
+      await Future.wait([?_captureDone, process.exitCode]).timeout(
+        stopTimeout,
+        onTimeout: () async {
+          process.kill(ProcessSignal.sigkill);
+          await process.exitCode;
+          await _captureDone;
+          return [];
+        },
+      );
     }
     _capture = null;
     _captureDone = null;
@@ -124,12 +136,23 @@ class CapturePipeline {
 
     if (_ffmpeg case final process?) {
       try {
-        await _pipeDone;
+        await _pipeDone?.timeout(
+          stopTimeout,
+          onTimeout: () {
+            process.kill(ProcessSignal.sigkill);
+          },
+        );
       } catch (_) {
         // ffmpeg may have exited early on a broken pipe.
       }
       _pipeDone = null;
-      await process.exitCode;
+      await process.exitCode.timeout(
+        stopTimeout,
+        onTimeout: () async {
+          process.kill(ProcessSignal.sigkill);
+          return process.exitCode;
+        },
+      );
       _ffmpeg = null;
     }
 
