@@ -1,4 +1,3 @@
-import '../workspace/workspace_object_routing.dart';
 import 'mobile_server_tab.dart';
 import 'limit_notice.dart';
 import '../data/limit_notice_queue.dart';
@@ -72,7 +71,7 @@ import 'package:flutter/scheduler.dart';
 
 import 'resource_view.dart';
 import 'workspace_task_host.dart';
-import 'task_content_slot.dart' show taskSlotId;
+import 'task_content_slot.dart' show routeTaskOpen, taskSlotId;
 import 'page_layout.dart';
 import 'channel_side_area.dart';
 import 'channel_side_layout.dart' show ChannelSideSection;
@@ -295,23 +294,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
     Future<void> Function() reload, {
     bool fromList = true,
   }) {
-    if (WorkspaceObjectRouting.open(
-      w,
-      ObjectRef('task', {
-        'taskId': taskSurfaceItemId(row),
-        'channelId': row['channelId'],
-      }),
-      OpenOptions(
-        source: fromList ? OpenSource.list : OpenSource.conversation,
-        objectWindow: w.navigation.objectWindow,
-      ),
-    )) {
-      return;
-    }
-    final host = mobileHost;
-    if (host != null) {
-      host.openTaskSurface(row, reload, fromList: fromList);
-      return;
+    if (routeTaskOpen(w, row, fromList: fromList)) return;
+    if (mobileHost case final host?) {
+      return host.openTaskSurface(row, reload, fromList: fromList);
     }
     final channelId = row['channelId'];
     final itemId = taskSurfaceItemId(row);

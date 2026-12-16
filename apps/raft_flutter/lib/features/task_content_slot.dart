@@ -471,3 +471,21 @@ bool openTaskFromList(
   w.notifyListeners();
   return true;
 }
+
+/// Hands a task open to the workspace tabs router (Web openObject task ref)
+/// when it owns the open; false means the caller opens it the legacy way.
+bool routeTaskOpen(
+  WorkspaceController w,
+  Map<String, dynamic> row, {
+  required bool fromList,
+}) => WorkspaceObjectRouting.open(
+  w,
+  ObjectRef('task', {
+    'taskId': taskSurfaceItemId(row),
+    'channelId': row['channelId'],
+  }),
+  OpenOptions(
+    source: fromList ? OpenSource.list : OpenSource.conversation,
+    objectWindow: w.navigation.objectWindow,
+  ),
+);
