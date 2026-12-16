@@ -181,12 +181,11 @@ class WorkspacePanes {
       if (previous != null) close(previous, remember: false);
     }
     ShellPane? pane;
-    for (final p in e.panes) {
-      if (paneId != null ? p.id == paneId : p.side) {
-        pane = p;
-        break;
-      }
+    if (paneId != null) {
+      pane = e.panes.where((p) => p.id == paneId).firstOrNull;
     }
+    // No pane asked for, or the asked one is gone: the side pane, if any.
+    pane ??= e.panes.where((p) => p.side).firstOrNull;
     if (pane == null) {
       if (e.columns.length >= workspaceMaxColumns) {
         pane = e.panes.first..side = true;
@@ -279,10 +278,12 @@ class WorkspacePanes {
       front(existing);
       return existing;
     }
+    // Web tabsStore.ts:547-548: back into its pane if that pane still
+    // exists, else into the side pane.
     final id = open(
       anchor,
       closed.tab.ref,
-      paneId: closed.pane,
+      paneId: e.panes.any((p) => p.id == closed.pane) ? closed.pane : null,
       reuseId: closed.tab.id,
     );
     final pane = paneOf(id)!;
@@ -319,8 +320,10 @@ class WorkspacePanes {
     final goes =
         source != null &&
         source.tabs.length == 1 &&
-        e.columns[source.column]!.length == 1;
-    return e.columns.length + 1 - (goes ? 1 : 0) > 4 ? 'columns' : null;
+        (e.columns[source.column]?.length ?? 0) == 1;
+    return e.columns.length + 1 - (goes ? 1 : 0) > workspaceMaxColumns
+        ? 'columns'
+        : null;
   }
 
   bool changesNothing(String id, PaneDrop drop) {

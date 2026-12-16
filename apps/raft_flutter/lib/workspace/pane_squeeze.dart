@@ -61,13 +61,17 @@ DisplayPanes displayPanes(
     if (current != null) shown[current.id] = current.front;
     return DisplayPanes(TabLayout.phone, hostOf, merged, folded, shown);
   }
-  final visibleCount = ((width + 0.5) / 160).floor().clamp(
+  // A non-finite width (unbounded constraints) shows every column.
+  final room = width.isFinite ? width : double.maxFinite;
+  final visibleCount = ((room + 0.5) / 160).floor().clamp(
     1,
     columns.isEmpty ? 1 : columns.length,
   );
+  var hostColumns = 0;
   for (var i = 0; i < columns.length; i++) {
     final hostIndex =
         columnHosts?[i] ?? (i < visibleCount ? i : visibleCount - 1);
+    if (hostIndex == i) hostColumns++;
     final host = columns[hostIndex].first;
     if (hostIndex != i) {
       for (final pane in columns[i]) {
@@ -89,16 +93,23 @@ DisplayPanes displayPanes(
           ..sort((a, b) => used.indexOf(b.id).compareTo(used.indexOf(a.id)));
     shown[host] = group.first.front;
   }
-  if (entry.maximized != null) {
+  // Web paneLayout.ts:63-66: a stale maximized id is no maximized pane.
+  final maximized = entry.panes
+      .where((p) => p.id == entry.maximized)
+      .firstOrNull;
+  if (maximized != null) {
     hostOf.clear();
     merged.clear();
     folded.clear();
     shown.clear();
-    final pane = entry.panes.firstWhere((p) => p.id == entry.maximized);
-    shown[pane.id] = pane.front;
+    shown[maximized.id] = maximized.front;
   }
+  // The narrow test divides by the columns actually laid out: one when a pane
+  // is maximized (it takes the whole width, Web tabModule.ts:58-59,97), else
+  // the host columns left after merging.
+  final laidOut = maximized != null ? 1 : (hostColumns < 1 ? 1 : hostColumns);
   return DisplayPanes(
-    width / visibleCount < 280 ? TabLayout.narrow : TabLayout.wide,
+    room / laidOut < 280 ? TabLayout.narrow : TabLayout.wide,
     hostOf,
     merged,
     folded,

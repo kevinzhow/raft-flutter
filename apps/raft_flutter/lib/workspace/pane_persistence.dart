@@ -20,10 +20,12 @@ class PanePersistence {
   final PaneScope scope;
   Future<void> _writes = Future.value();
   final _records = <String, dynamic>{};
+  bool _restored = false;
   Future<WorkspacePanes> restore(ModuleRegistry registry) async {
     await _writes;
     final model = WorkspacePanes(registry);
     _records.clear();
+    _restored = true;
     try {
       final raw = jsonDecode(await storage.read(scope) ?? '{}');
       if (raw is! Map || raw['v'] != 0 || raw['anchors'] is! Map) return model;
@@ -74,6 +76,15 @@ class PanePersistence {
               : pane.tabs.first;
           e.panes.add(pane);
         }
+        // Web tabsStore.ts:246: panes stay grouped by column, in the order
+        // their columns first appear.
+        final byColumn = <String, List<ShellPane>>{};
+        for (final pane in e.panes) {
+          (byColumn[pane.column] ??= []).add(pane);
+        }
+        e.panes
+          ..clear()
+          ..addAll(byColumn.values.expand((column) => column));
         final sizes = value['sizes'];
         if (sizes is Map) {
           Map<String, double> pick(dynamic v) => v is Map
@@ -111,10 +122,11 @@ class PanePersistence {
       entry is Map && entry['at'] is num ? entry['at'] as num : 0;
   Future<void> save(WorkspacePanes model, String anchor, {required int at}) {
     final e = model.anchors[anchor];
+    final Map<String, Object?>? record;
     if (e == null || e.panes.isEmpty) {
-      _records.remove(anchor);
+      record = null;
     } else {
-      _records[anchor] = {
+      record = {
         'at': at,
         'panes': [
           for (final p in e.panes)
@@ -143,13 +155,33 @@ class PanePersistence {
         'sizes': {'columns': e.columnSizes, 'panes': e.paneSizes},
       };
     }
-    final ordered = _records.entries.toList()
-      ..sort((a, b) => _at(b.value).compareTo(_at(a.value)));
-    _records
-      ..clear()
-      ..addEntries(ordered.take(workspaceMaxAnchors));
-    final snapshot = jsonEncode({'v': 0, 'anchors': _records});
-    final write = _writes.then((_) => storage.write(scope, snapshot));
+    final write = _writes.then((_) async {
+      // Saved before restore: start from the stored anchors, so this write
+      // does not drop them.
+      if (!_restored) {
+        _restored = true;
+        try {
+          final raw = jsonDecode(await storage.read(scope) ?? '{}');
+          if (raw is Map && raw['v'] == 0 && raw['anchors'] is Map) {
+            _records.addAll({
+              ...Map<String, dynamic>.from(raw['anchors'] as Map),
+              ..._records,
+            });
+          }
+        } catch (_) {}
+      }
+      if (record == null) {
+        _records.remove(anchor);
+      } else {
+        _records[anchor] = record;
+      }
+      final ordered = _records.entries.toList()
+        ..sort((a, b) => _at(b.value).compareTo(_at(a.value)));
+      _records
+        ..clear()
+        ..addEntries(ordered.take(workspaceMaxAnchors));
+      await storage.write(scope, jsonEncode({'v': 0, 'anchors': _records}));
+    });
     _writes = write.then<void>((_) {}, onError: (Object _) {});
     return write;
   }

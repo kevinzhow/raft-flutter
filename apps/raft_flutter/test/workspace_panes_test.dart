@@ -121,6 +121,48 @@ void main() {
     s.close(c);
     expect(s.paneOf(a)!.front, b);
   });
+  // Martin #977 R1: Web tabsStore.ts:547-548 — a tab whose pane is gone
+  // reopens into the side pane; no second side pane or extra column.
+  test('reopen into a pane that is gone uses the side pane', () {
+    final s = make();
+    final a = s.open('a', task('a'));
+    final b = s.open('a', task('b'));
+    final left = s.paneOf(a)!;
+    s.move(b, PaneDrop.split('right', of: left.id));
+    expect(s.entry('a').columns.length, 2);
+    s.close(b);
+    expect(s.entry('a').columns.length, 1);
+    final back = s.reopen('a');
+    expect(back, isNotNull);
+    expect(s.entry('a').columns.length, 1);
+    expect(s.entry('a').panes.length, 1);
+    expect(s.entry('a').panes.where((p) => p.side).length, 1);
+    expect(s.paneOf(back!), left);
+  });
+
+  // Martin #977 R1: a maximized pane takes the whole width (Web
+  // tabModule.ts:58-59,97), so it is laid out wide at 500px with 2 columns.
+  test('a maximized pane is judged on the whole width', () {
+    final s = make();
+    final a = s.open('a', task('a'));
+    final b = s.open('a', task('b'));
+    s.move(b, PaneDrop.split('right', of: s.paneOf(a)!.id));
+    expect(
+      displayPanes(s.entry('a'), width: 500, height: 800).layout,
+      TabLayout.narrow,
+    );
+    s.maximize('a', s.paneOf(b)!.id);
+    final shown = displayPanes(s.entry('a'), width: 500, height: 800);
+    expect(shown.layout, TabLayout.wide);
+    expect(shown.shown.keys, [s.paneOf(b)!.id]);
+    // A stale maximized id is no maximized pane (paneLayout.ts:63-66).
+    s.entry('a').maximized = 'gone';
+    expect(
+      () => displayPanes(s.entry('a'), width: 500, height: 800),
+      returnsNormally,
+    );
+  });
+
   test('closed stack cap and LIFO; existing reopen preserves latest ref', () {
     final s = make();
     for (var i = 0; i < 22; i++) {
@@ -234,6 +276,18 @@ void main() {
       isEmpty,
     );
   });
+  // Martin #977 R1: a save before restore keeps the anchors already stored.
+  test('saving before restore keeps the stored anchors', () async {
+    final disk = MemoryStorage();
+    final s = make();
+    s.open('old', task('1'));
+    await PanePersistence(disk, scope).save(s, 'old', at: 1);
+    final fresh = make()..open('new', task('2'));
+    await PanePersistence(disk, scope).save(fresh, 'new', at: 2);
+    final r = await PanePersistence(disk, scope).restore(s.registry);
+    expect(r.anchors.keys, containsAll(['old', 'new']));
+  });
+
   test('200 anchor cap evicts least recently written, not visited', () async {
     final disk = MemoryStorage();
     final s = make();
