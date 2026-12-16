@@ -1,0 +1,390 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:raft_ui/raft_ui.dart';
+import 'package:raft_ui/recipes.dart';
+
+import 'open_object.dart';
+import 'workspace_panes.dart';
+
+/// Presentation boundary for Web WorkspaceShell / ShellPane / TabHost. The
+/// session supplies real module bodies; registration must wait for their readiness.
+class WorkspaceShell extends StatefulWidget {
+  const WorkspaceShell({
+    super.key,
+    required this.router,
+    required this.enabled,
+    required this.content,
+    required this.label,
+    required this.child,
+    this.register,
+    this.onSave,
+    this.escape,
+    this.persistence,
+  });
+  final OpenObjectRouter router;
+  final bool enabled;
+  final Widget child;
+  final Widget Function(BuildContext, WorkspaceTabState) content;
+  final String Function(PaneTab) label;
+  final VoidCallback Function(bool Function(String))? register;
+  final VoidCallback? onSave;
+  final bool Function(String)? escape;
+  final PanePersistence? persistence;
+  @override
+  State<WorkspaceShell> createState() => _WorkspaceShellState();
+}
+
+class _WorkspaceShellState extends State<WorkspaceShell> {
+  final _nodes = <String, FocusNode>{};
+  final _keys = <String, GlobalKey>{};
+  Set<String> _visible = {};
+  VoidCallback? _unregister;
+  OpenObjectRouter get r => widget.router;
+  WorkspacePanes get model => r.panes;
+  bool _focusPending = false;
+  Object? _mount;
+  Object? _restoreTicket;
+  bool _restored = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  void _restore() {
+    final persistence = widget.persistence;
+    _restored = persistence == null || !widget.enabled;
+    if (_restored) return;
+    final ticket = _restoreTicket = Object();
+    final router = r;
+    unawaited(
+      persistence!.restore(model.registry).then((saved) {
+        if (!mounted || !identical(_restoreTicket, ticket)) return;
+        // No opens are admitted during restore. Never overwrite caller seeds.
+        if (router.panes.tabs.isEmpty) {
+          router.panes.anchors.addAll(saved.anchors);
+          router.panes.tabs.addAll(saved.tabs);
+        }
+        setState(() {
+          _restored = true;
+        });
+      }),
+    );
+  }
+
+  @override
+  void didUpdateWidget(WorkspaceShell old) {
+    super.didUpdateWidget(old);
+    if (old.router != r ||
+        old.enabled != widget.enabled ||
+        old.register != widget.register ||
+        old.persistence != widget.persistence) {
+      _detach(old.router);
+      _restoreTicket = null;
+      if (old.router != r) {
+        for (final node in _nodes.values) {
+          node.dispose();
+        }
+        _nodes.clear();
+        _keys.clear();
+      }
+      _restore();
+    }
+  }
+
+  void _detach(OpenObjectRouter router) {
+    _mount = null;
+    _unregister?.call();
+    _unregister = null;
+    if (router.onChanged == _changed) {
+      router.onChanged = null;
+      if (widget.register == null) router.registered = false;
+      router.visible = (_) => false;
+    }
+    _visible = {};
+  }
+
+  void _attach() {
+    if (_mount != null) return;
+    _mount = Object();
+    r.onChanged = _changed;
+    r.visible = (id) => mounted && _visible.contains(id);
+    _unregister = widget.register?.call(r.visible);
+    r.registered = true;
+  }
+
+  void _changed(bool foreground) {
+    if (!mounted) return;
+    _focusPending = _focusPending || foreground;
+    setState(() {});
+    widget.onSave?.call();
+    final anchor = r.anchor;
+    if (anchor != null && widget.persistence != null) {
+      unawaited(
+        widget.persistence!.save(
+          model,
+          anchor,
+          at: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+    }
+  }
+
+  void _select(String id) {
+    model.front(id);
+    model.focus(r.anchor!, model.paneOf(id)!.id);
+    _changed(true);
+  }
+
+  void _close(String id) {
+    model.close(id);
+    _changed(true);
+  }
+
+  KeyEventResult _escape(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    final e = model.entry(r.anchor!);
+    final focused = _visible
+        .where((id) => _nodes[id]?.hasFocus ?? false)
+        .firstOrNull;
+    if (focused != null && (widget.escape?.call(focused) ?? false)) {
+      return KeyEventResult.handled;
+    }
+    if (e.maximized != null) {
+      model.maximize(r.anchor!, null);
+      _changed(false);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  void dispose() {
+    _restoreTicket = null;
+    _detach(r);
+    for (final node in _nodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  Widget _body(String id, DisplayPanes projection) {
+    final tab = model.tabs[id];
+    final pane = model.paneOf(id);
+    if (tab == null || pane == null) return const SizedBox.shrink();
+    final shown = _visible.contains(id);
+    final focus = _nodes.putIfAbsent(
+      id,
+      () => FocusNode(debugLabel: 'shell-$id'),
+    );
+    return KeyedSubtree(
+      key: _keys.putIfAbsent(id, GlobalKey.new),
+      child: Offstage(
+        offstage: !shown,
+        child: TickerMode(
+          enabled: shown,
+          child: ExcludeFocus(
+            excluding: !shown,
+            child: Focus(
+              focusNode: focus,
+              onFocusChange: (value) {
+                if (value) model.focus(tab.anchor, pane.id);
+              },
+              child: widget.content(
+                context,
+                WorkspaceTabState(
+                  tab: tab,
+                  layout: projection.layout,
+                  beside: false,
+                  front: pane.front == id,
+                  visible: shown,
+                  paneFocused: model.entry(tab.anchor).focused == pane.id,
+                  maximized: model.entry(tab.anchor).maximized == pane.id,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _label(String id) {
+    final tab = model.tabs[id];
+    return tab == null ? '' : widget.label(tab);
+  }
+
+  Widget _pane(ShellPane pane, DisplayPanes p) {
+    final tokens = RaftTokens.of(context);
+    final ids = [...pane.tabs, ...?p.merged[pane.id]];
+    final shown = p.shown[pane.id];
+    final folded = p.folded.contains(pane.id);
+    return RaftRecipeBox(
+      style: RaftPaneRecipe.resolve(tokens: tokens.recipeTokens).root,
+      tokens: tokens.recipeTokens,
+      child: Column(
+        children: [
+          RaftRecipeBox(
+            style: RaftTabBarRecipe.resolve(tokens: tokens.recipeTokens).root,
+            tokens: tokens.recipeTokens,
+            child: Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final id in ids) ...[
+                          RaftTabButton(
+                            label: _label(id),
+                            selected: shown == id,
+                            onPressed: () => _select(id),
+                          ),
+                          RaftButton(
+                            variant: RaftControlVariant.ghost,
+                            size: RaftButtonRecipeSize.iconMd,
+                            key: ValueKey('shell-close-$id'),
+                            tooltip: 'Close',
+                            glyph: RaftGlyph.x,
+                            onPressed: () => _close(id),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                RaftButton(
+                  variant: RaftControlVariant.ghost,
+                  size: RaftButtonRecipeSize.iconMd,
+                  key: ValueKey('shell-maximize-${pane.id}'),
+                  tooltip: model.entry(r.anchor!).maximized == pane.id
+                      ? 'Restore'
+                      : 'Maximize',
+                  glyph: RaftGlyph.maximize,
+                  onPressed: () {
+                    model.maximize(
+                      r.anchor!,
+                      model.entry(r.anchor!).maximized == pane.id
+                          ? null
+                          : pane.id,
+                    );
+                    _changed(true);
+                  },
+                ),
+              ],
+            ),
+          ),
+          if (!folded)
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [for (final id in ids) _body(id, p)],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled || !_restored || r.anchor == null) return widget.child;
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (!box.hasBoundedWidth ||
+            !box.hasBoundedHeight ||
+            box.maxWidth <= 0 ||
+            box.maxHeight <= 0) {
+          if (_mount != null) _detach(r);
+          return widget.child;
+        }
+        _attach();
+        final e = model.entry(r.anchor!);
+        final p = displayPanes(
+          e,
+          width: box.maxWidth,
+          height: box.maxHeight,
+          phone: box.maxWidth < raftBreakpointWidth(context),
+          used: model.used,
+        );
+        _visible = {
+          for (final pair in p.shown.entries)
+            if (!p.folded.contains(pair.key) && pair.value != null) pair.value!,
+        };
+        if (_focusPending) {
+          _focusPending = false;
+          final token = _mount;
+          final candidate =
+              _visible
+                  .where((id) => model.paneOf(id)?.id == e.focused)
+                  .firstOrNull ??
+              _visible.lastOrNull;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted &&
+                identical(token, _mount) &&
+                candidate != null &&
+                _visible.contains(candidate)) {
+              _nodes[candidate]?.requestFocus();
+            }
+          });
+        }
+        final columns = e.columns.values
+            .map(
+              (col) =>
+                  col.where((pane) => p.shown.containsKey(pane.id)).toList(),
+            )
+            .where((col) => col.isNotEmpty)
+            .toList();
+        final laidOut = <String>{
+          for (final col in columns)
+            for (final pane in col)
+              if (!p.folded.contains(pane.id)) ...[
+                ...pane.tabs,
+                ...?p.merged[pane.id],
+              ],
+        };
+        for (final id
+            in _nodes.keys
+                .where((id) => !model.tabs.containsKey(id))
+                .toList()) {
+          _nodes.remove(id)!.dispose();
+          _keys.remove(id);
+        }
+        return Focus(
+          onKeyEvent: _escape,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              for (final tab in model.tabs.values)
+                if (!laidOut.contains(tab.id)) _body(tab.id, p),
+              columns.isEmpty
+                  ? widget.child
+                  : Row(
+                      children: [
+                        for (final col in columns)
+                          Expanded(
+                            child: Column(
+                              children: [
+                                for (final pane in col)
+                                  if (p.folded.contains(pane.id))
+                                    _pane(pane, p)
+                                  else
+                                    Expanded(child: _pane(pane, p)),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

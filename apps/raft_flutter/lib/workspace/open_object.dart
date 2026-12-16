@@ -69,6 +69,10 @@ class OpenObjectRouter {
   bool enabled = false, registered = false;
   bool Function(String tabId) visible = (_) => false;
 
+  /// Mounted presentation observer. Called after the entire routing transaction,
+  /// including New tab replacement, rather than during intermediate mutations.
+  void Function(bool foreground)? onChanged;
+
   /// The file adapter supplies its preview gate and supported preview kinds.
   /// Unknown/unavailable preview state must leave the open to today's viewer.
   bool Function(ObjectRef ref, bool asTab) fileCanTab = (_, _) => false;
@@ -83,9 +87,17 @@ class OpenObjectRouter {
   }
 
   bool openInShell(ObjectRef ref, OpenOptions o) {
+    final accepted = _openInShell(ref, o);
+    if (accepted) {
+      onChanged?.call(!(o.background || o.middle || o.backgroundModifier));
+    }
+    return accepted;
+  }
+
+  bool _openInShell(ObjectRef ref, OpenOptions o) {
     final own = ownPage(ref);
     if (own.artifact case final artifact?) {
-      return openInShell(artifact, o);
+      return _openInShell(artifact, o);
     }
     if (own.raft) return false;
     final opener = o.openerTab;

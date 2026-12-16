@@ -3,6 +3,55 @@
   "_doc": "State parity inventory (loading / empty / error / partial) per screen and panel. Read by apps/raft_flutter/test/state_parity_guard_test.dart. screens[].states[]: state = loading|empty|error|partial; variant = optional short text; web = yes|no (does the Web component render a DISTINCT such state); flutter = yes|partial|missing; parityCase = case ids or globs without the theme suffix (e.g. components.list-pages.saved.phone-*); status = covered (needs >=1 parityCase that resolves) | gap (needs justification and size S|M|L) | intentional / na (need justification) | fixing (being fixed in the current branch: needs justification and parityCase; resolution is skipped until it is flipped to covered). Optional: gapKind = case-missing (Flutter has it, no case) | impl-diff (Flutter differs from Web) | invalid-case (case exists but the Web capture does not show the state); caseValidity = react-checked (the cached React capture was inspected and shows the state) | invalid | unchecked. navigationCoverage maps every NavigationRegistry section id and settings tab id to the screen ids that cover it (or a justification string). Add a screen entry (and its states) whenever a screen or panel is added; a registry id that is not mapped fails the guard.",
   "screens": [
     {
+      "id": "workspace.tabs-shell",
+      "title": "Workspace tabs shell (not mounted)",
+      "webEntry": "packages/web/src/workspace/shell/WorkspaceShell.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/workspace/workspace_shell.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "yes",
+          "flutter": "missing",
+          "parityCase": [],
+          "status": "gap",
+          "size": "L",
+          "justification": "Shell presentation checkpoint is not mounted in production. Real module hosts, loading and unavailable states and paired Web captures remain unfinished.",
+          "gapKind": "impl-diff"
+        },
+        {
+          "state": "empty",
+          "web": "yes",
+          "flutter": "missing",
+          "parityCase": [],
+          "status": "gap",
+          "size": "L",
+          "justification": "Shell presentation checkpoint is not mounted in production. Real module hosts, loading and unavailable states and paired Web captures remain unfinished.",
+          "gapKind": "impl-diff"
+        },
+        {
+          "state": "error",
+          "web": "yes",
+          "flutter": "missing",
+          "parityCase": [],
+          "status": "gap",
+          "size": "L",
+          "justification": "Shell presentation checkpoint is not mounted in production. Real module hosts, loading and unavailable states and paired Web captures remain unfinished.",
+          "gapKind": "impl-diff"
+        },
+        {
+          "state": "partial",
+          "web": "yes",
+          "flutter": "missing",
+          "parityCase": [],
+          "status": "gap",
+          "size": "L",
+          "justification": "Shell presentation checkpoint is not mounted in production. Real module hosts, loading and unavailable states and paired Web captures remain unfinished.",
+          "gapKind": "impl-diff"
+        }
+      ]
+    },
+
+    {
       "id": "drafts.list",
       "title": "Drafts",
       "webEntry": "packages/web/src/components/drafts/DraftsPanel.tsx",
@@ -6947,6 +6996,48 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+        "apps/raft_flutter/lib/workspace/workspace_shell.dart#class:WorkspaceShell": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Isolated unmounted shell checkpoint. No native or visual acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell.dart#class:_WorkspaceShellState": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Isolated unmounted shell checkpoint. No native or visual acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell.dart#method:WorkspaceShell.createState": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Isolated unmounted shell checkpoint. No native or visual acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell.dart#method:_WorkspaceShellState._body": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Isolated unmounted shell checkpoint. No native or visual acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell.dart#method:_WorkspaceShellState._pane": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Isolated unmounted shell checkpoint. No native or visual acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell.dart#method:_WorkspaceShellState.build": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Isolated unmounted shell checkpoint. No native or visual acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell.dart#method:_WorkspaceShellState.didUpdateWidget": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Isolated unmounted shell checkpoint. No native or visual acceptance."
+        },
       "apps/raft_flutter/lib/features/received_quote_prose.dart#function:receivedQuoteProse": {
         "role": "entry_composition",
         "familyRefs": [
@@ -61350,6 +61441,14 @@
       }
     },
     "entries": {
+        "workspace.tabs-shell": {
+          "kind": "route_or_panel_candidate",
+          "mountStatus": "unresolved",
+          "declarationRefs": ["apps/raft_flutter/lib/workspace/workspace_shell.dart#class:WorkspaceShell"],
+          "lifecycleScreenId": "workspace.tabs-shell",
+          "owner": "#414 workspace shell",
+          "reason": "Unmounted checkpoint; acceptance unfinished."
+        },
       "surface:apps/raft_flutter/lib/features/composer_voice_dictation.dart#method:_ComposerVoiceDictationState.build": {
         "owner": "chat composer",
         "kind": "banner",
