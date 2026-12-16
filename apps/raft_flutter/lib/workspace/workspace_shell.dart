@@ -294,7 +294,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.enabled || !_restored || r.anchor == null) return widget.child;
+    if (!widget.enabled || !_restored || r.anchor == null) {
+      if (_mount != null) _detach(r);
+      return widget.child;
+    }
     return LayoutBuilder(
       builder: (context, box) {
         if (!box.hasBoundedWidth ||

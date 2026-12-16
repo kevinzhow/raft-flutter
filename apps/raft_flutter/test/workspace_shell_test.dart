@@ -19,20 +19,21 @@ void main() {
         ..enabled = true;
   ObjectRef task(String id) => ObjectRef('task', {'taskId': id});
   const options = OpenOptions(source: OpenSource.conversation);
-  Widget host(OpenObjectRouter r, {bool enabled = true}) => MaterialApp(
-    theme: raftTheme(),
-    home: WorkspaceShell(
-      router: r,
-      enabled: enabled,
-      label: (tab) => tab.ref.fields['taskId'] as String,
-      content: (context, state) => Material(
-        child: TextField(
-          key: ValueKey('body-${state.tab.ref.fields['taskId']}'),
+  Widget host(OpenObjectRouter r, {bool enabled = true, bool dark = false}) =>
+      MaterialApp(
+        theme: raftTheme(dark: dark),
+        home: WorkspaceShell(
+          router: r,
+          enabled: enabled,
+          label: (tab) => tab.ref.fields['taskId'] as String,
+          content: (context, state) => Material(
+            child: TextField(
+              key: ValueKey('body-${state.tab.ref.fields['taskId']}'),
+            ),
+          ),
+          child: const Text('legacy'),
         ),
-      ),
-      child: const Text('legacy'),
-    ),
-  );
+      );
   testWidgets('mount, foreground/background, visibility and disposal', (
     t,
   ) async {
@@ -225,6 +226,47 @@ void main() {
     final restored = await t.runAsync(() => persistence.restore(seed.registry));
     expect(restored!.tabs, isEmpty);
   });
+  for (final dark in [false, true]) {
+    for (final size in [
+      const Size(390, 844),
+      const Size(856, 944),
+      const Size(1280, 800),
+      const Size(1920, 1080),
+    ]) {
+      testWidgets(
+        'losing the anchor unregisters until renderable again $size $dark',
+        (t) async {
+          t.view.physicalSize = size;
+          t.view.devicePixelRatio = 1;
+          addTearDown(t.view.reset);
+          final r = router();
+          await t.pumpWidget(host(r, dark: dark));
+          await t.pump();
+          expect(r.registered, true);
+          r.openInShell(task('a'), options);
+          await t.pump();
+          final id = r.panes.tabs.keys.single;
+          expect(r.visible(id), true);
+
+          r.anchor = null;
+          await t.pumpWidget(host(r, dark: dark));
+          expect(find.text('legacy'), findsOneWidget);
+          expect(r.registered, false);
+          expect(r.visible(id), false);
+          expect(r.onChanged, isNull);
+
+          r.anchor = 'channel:a';
+          await t.pumpWidget(host(r, dark: dark));
+          await t.pump();
+          expect(r.registered, true);
+          expect(r.visible(id), true);
+          expect(r.openInShell(task('b'), options), true);
+          await t.pump();
+          expect(find.byKey(const ValueKey('body-b')), findsOneWidget);
+        },
+      );
+    }
+  }
   testWidgets('flag off preserves legacy tree and declines opens', (t) async {
     final r = router();
     await t.pumpWidget(host(r, enabled: false));
