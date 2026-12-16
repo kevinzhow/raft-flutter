@@ -1114,6 +1114,21 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.8"
+  record_linux:
+    dependency: "direct overridden"
+    description:
+      path: "packages/record_linux_raft"
+      relative: true
+    source: path
+    version: "2.2.0"
+  record_platform_interface:
+    dependency: transitive
+    description:
+      name: record_platform_interface
+      sha256: "970b2a2c4ac4dc666adca8a41fefc3c4b0c62ef1dfc3c46ba5400def7155ac1a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.0"
   record_use:
     dependency: transitive
     description:

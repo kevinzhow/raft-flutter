@@ -19,5 +19,7 @@ workspace:
   - tool/ds_audit
 
 dependency_overrides:
+  record_linux:
+    path: packages/record_linux_raft
   media_kit:
     path: .dart_tool/patched/media_kit
