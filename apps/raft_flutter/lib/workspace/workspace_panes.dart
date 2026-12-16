@@ -398,8 +398,10 @@ class WorkspacePanes {
 
 /// Web workspace/shell/anchorKey.ts:18-36. A deep link within a conversation
 /// keeps that conversation's pane set; list pages each have their own anchor.
+final _serverPath = RegExp(r'^/s/[^/]+(?:/(.*))?$');
+
 String? workspaceAnchorOf(String pathname) {
-  final match = RegExp(r'^/s/[^/]+(?:/(.*))?$').firstMatch(pathname);
+  final match = _serverPath.firstMatch(pathname);
   if (match == null) return null;
   final parts = (match.group(1) ?? '')
       .split('/')
