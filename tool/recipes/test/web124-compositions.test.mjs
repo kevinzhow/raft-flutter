@@ -34,3 +34,12 @@ test('the Help composition follows the pinned Web surface without losing recipe 
     assert.match(header, /\bborder-b border-line-hairline\b/);
   }
 });
+
+test('selection title resolves the source label constant', () => {
+  const source = readFileSync(join(web, 'src/components/ui/SelectionPopover.tsx'), 'utf8');
+  const recipes = extractWeb124Compositions(web, ts);
+  const title = recipes.find(r => r.name === 'webSelectionPanel').options.slots.title;
+  const declared = /const LIST_LABEL_CLASS = "([^"]+)";/.exec(source);
+  if (declared) assert.equal(title, declared[1]);
+  else assert.match(title, /text-/);
+});

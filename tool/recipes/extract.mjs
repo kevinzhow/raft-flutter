@@ -346,7 +346,7 @@ const webCss = process.env.RAFT_WEB_CSS;
 let productRecipeCount = 0;
 if (webCss) {
   const web = dirname(dirname(resolve(webCss)));
-  const usesProductCompositions = ['0.95.3', '0.102.11', '0.107.0'].includes(pkg.version);
+  const usesProductCompositions = ['0.95.3', '0.102.11', '0.107.0', '0.118.0'].includes(pkg.version);
   if (usesProductCompositions) {
     const products = extractWeb124Compositions(web, ts);
     recipes.push(...products);

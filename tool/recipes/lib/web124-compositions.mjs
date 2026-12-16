@@ -57,9 +57,15 @@ export function extractWeb124Compositions(web, ts) {
   const scroll = one(elements(sections, 'ScrollArea'), 'selection ScrollArea');
   const search = one(elements(sections, 'Search'), 'selection Search');
   const surface = one(elements(fn(selection, 'SelectionPopover'), 'PopoverContent'), 'selection surface');
+  const title = one(elements(sections, 'span'), 'selection title');
+  const titleClass = opening(title).attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.text === 'className')?.initializer;
+  const titleEnv = {};
+  if (titleClass && ts.isJsxExpression(titleClass) && ts.isIdentifier(titleClass.expression) && titleClass.expression.text === 'LIST_LABEL_CLASS') {
+    titleEnv.LIST_LABEL_CLASS = value(one(nodes(selection.ast, n => ts.isVariableDeclaration(n) && n.name.getText() === 'LIST_LABEL_CLASS'), 'LIST_LABEL_CLASS').initializer);
+  }
   const sectionSlots = {root: [recipeSlot('popover', 'content')],
     header: cls(divs[0]), list: cls(scroll), content: attr(scroll, 'contentClassName'), empty: cls(divs[1]),
-    title: cls(one(elements(sections, 'span'), 'selection title')),
+    title: cls(title, titleEnv),
     clear: [recipeSlot('textLinkVariants', 'base'), cls(one(elements(sections, 'TextLink'), 'selection clear'))],
     search: cls(one(elements(sections, 'label'), 'selection search row')),
     input: cls(one(elements(sections, 'input'), 'selection input')),
