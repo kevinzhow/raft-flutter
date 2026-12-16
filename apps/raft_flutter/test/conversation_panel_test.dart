@@ -142,8 +142,10 @@ void main() {
           isEmpty,
         );
         expect(w.location.chatTab, 'tasks');
+        // The channel Tasks tab is the compact ChannelTasksPanel (Web v1.63):
+        // one-line task rows, not board cards.
         expect(
-          find.byType(RaftTaskCard).evaluate().length,
+          find.byType(RaftTaskCardRow).evaluate().length,
           inInclusiveRange(1, 15),
         );
         final retainedChip = t.widget<RaftTaskChipList>(
