@@ -21016,13 +21016,22 @@
    "area": "messages",
    "capability": "Clear all learned dictation corrections",
    "background": false,
-   "status": "missing",
+   "status": "partial",
    "webEntry": "packages/web/src/features/composer/voiceDictationDictionaryStore.ts:412 | Composer voice dictation dictionary > Clear all",
    "gate": "Signed-in user and dictation dictionary available",
-   "flutterEntry": "No corresponding Flutter entry point found.",
-   "flutterRefs": [],
-   "justification": "Searched Flutter product and client sources for dictation dictionary controls and persistence. The Web flow could not be traced to a native implementation.",
-   "impact": "Native users cannot clear all learned dictation corrections.",
+   "flutterEntry": "VoiceDictionaryCard in Settings > Voice dictation; typed RaftVoiceDictionary REST adapter and server/account fenced VoiceDictionaryStore.",
+   "flutterRefs": [
+    {
+     "file": "packages/raft_client/lib/src/voice_dictionary.dart",
+     "needle": "extension RaftVoiceDictionary"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/voice_dictionary_card.dart",
+     "needle": "class VoiceDictionaryCard"
+    }
+   ],
+   "justification": "Manual CRUD and settings implemented. Correction learning and paired Web/native visual acceptance are not covered in this batch.",
+   "impact": "Manual personal dictionary management available; automatic correction learning remains separate.",
    "size": "M"
   },
   {
@@ -21031,13 +21040,22 @@
    "area": "messages",
    "capability": "Remove an individual learned dictation correction",
    "background": false,
-   "status": "missing",
+   "status": "partial",
    "webEntry": "packages/web/src/features/composer/voiceDictationDictionaryStore.ts:383 | Composer voice dictation dictionary > Delete entry and manual correction cleanup",
    "gate": "Signed-in user and a learned correction",
-   "flutterEntry": "No corresponding Flutter entry point found.",
-   "flutterRefs": [],
-   "justification": "Searched Flutter product and client sources for dictation correction entry deletion. The Web flow could not be traced to a native implementation.",
-   "impact": "Native users cannot remove an individual learned dictation correction.",
+   "flutterEntry": "VoiceDictionaryCard in Settings > Voice dictation; typed RaftVoiceDictionary REST adapter and server/account fenced VoiceDictionaryStore.",
+   "flutterRefs": [
+    {
+     "file": "packages/raft_client/lib/src/voice_dictionary.dart",
+     "needle": "extension RaftVoiceDictionary"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/voice_dictionary_card.dart",
+     "needle": "class VoiceDictionaryCard"
+    }
+   ],
+   "justification": "Manual CRUD and settings implemented. Correction learning and paired Web/native visual acceptance are not covered in this batch.",
+   "impact": "Manual personal dictionary management available; automatic correction learning remains separate.",
    "size": "M"
   },
   {
@@ -23132,13 +23150,22 @@
    "area": "messages",
    "capability": "Load learned voice dictation corrections",
    "background": false,
-   "status": "missing",
+   "status": "partial",
    "webEntry": "packages/web/src/features/composer/voiceDictationDictionaryStore.ts:278 | Composer dictation dictionary preferences and correction store",
    "gate": "Authenticated user and dictation dictionary available",
-   "flutterEntry": "No corresponding Flutter entry point found.",
-   "flutterRefs": [],
-   "justification": "Searched Flutter product and client sources for dictation dictionary catalog and voice correction hydration. The Web flow could not be traced to a native implementation.",
-   "impact": "Native users cannot load learned voice dictation corrections.",
+   "flutterEntry": "VoiceDictionaryCard in Settings > Voice dictation; typed RaftVoiceDictionary REST adapter and server/account fenced VoiceDictionaryStore.",
+   "flutterRefs": [
+    {
+     "file": "packages/raft_client/lib/src/voice_dictionary.dart",
+     "needle": "extension RaftVoiceDictionary"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/voice_dictionary_card.dart",
+     "needle": "class VoiceDictionaryCard"
+    }
+   ],
+   "justification": "Manual CRUD and settings implemented. Correction learning and paired Web/native visual acceptance are not covered in this batch.",
+   "impact": "Manual personal dictionary management available; automatic correction learning remains separate.",
    "size": "M"
   },
   {
@@ -23322,13 +23349,22 @@
    "area": "messages",
    "capability": "Change voice dictation personal dictionary settings",
    "background": false,
-   "status": "missing",
+   "status": "partial",
    "webEntry": "packages/web/src/features/composer/voiceDictationDictionaryStore.ts, packages/web/src/features/settings/voice-dictation/PersonalDictionaryVoiceDictationCard.tsx | PersonalDictionaryVoiceDictationCard > dictionary settings",
    "gate": "Voice dictation enabled for the workspace and signed-in viewer",
-   "flutterEntry": "No matching native command and entry point found.",
-   "flutterRefs": [],
-   "justification": "Composer dictation, voice client, and account settings were searched for a personal dictionary store and matching writes. Native dictation session support is present without this dictionary workflow.",
-   "impact": "Flutter lacks a native entry to change voice dictation personal dictionary settings.",
+   "flutterEntry": "VoiceDictionaryCard in Settings > Voice dictation; typed RaftVoiceDictionary REST adapter and server/account fenced VoiceDictionaryStore.",
+   "flutterRefs": [
+    {
+     "file": "packages/raft_client/lib/src/voice_dictionary.dart",
+     "needle": "extension RaftVoiceDictionary"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/voice_dictionary_card.dart",
+     "needle": "class VoiceDictionaryCard"
+    }
+   ],
+   "justification": "Manual CRUD and settings implemented. Correction learning and paired Web/native visual acceptance are not covered in this batch.",
+   "impact": "Manual personal dictionary management available; automatic correction learning remains separate.",
    "size": "M"
   },
   {
@@ -25579,13 +25615,22 @@
    "area": "messages",
    "capability": "Add a term to the personal dictation dictionary",
    "background": false,
-   "status": "missing",
+   "status": "partial",
    "webEntry": "packages/web/src/features/composer/voiceDictationDictionaryStore.ts, packages/web/src/features/settings/voice-dictation/PersonalDictionaryVoiceDictationCard.tsx | PersonalDictionaryVoiceDictationCard > add term or composer auto-learn",
    "gate": "Active personal dictionary and accepted term",
-   "flutterEntry": "No matching native command and entry point found.",
-   "flutterRefs": [],
-   "justification": "Composer dictation, voice client, and account settings were searched for a personal dictionary store and matching writes. Native dictation session support is present without this dictionary workflow.",
-   "impact": "Flutter lacks a native entry to add a term to the personal dictation dictionary.",
+   "flutterEntry": "VoiceDictionaryCard in Settings > Voice dictation; typed RaftVoiceDictionary REST adapter and server/account fenced VoiceDictionaryStore.",
+   "flutterRefs": [
+    {
+     "file": "packages/raft_client/lib/src/voice_dictionary.dart",
+     "needle": "extension RaftVoiceDictionary"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/voice_dictionary_card.dart",
+     "needle": "class VoiceDictionaryCard"
+    }
+   ],
+   "justification": "Manual CRUD and settings implemented. Correction learning and paired Web/native visual acceptance are not covered in this batch.",
+   "impact": "Manual personal dictionary management available; automatic correction learning remains separate.",
    "size": "M"
   },
   {

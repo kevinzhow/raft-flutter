@@ -29,6 +29,7 @@ part 'get_cache.dart';
 part 'get_cache_policy.dart';
 part 'shared_session.dart';
 part 'voice_dictation.dart';
+part 'voice_dictionary.dart';
 
 abstract interface class SessionStore {
   Future<Session?> read(String origin);

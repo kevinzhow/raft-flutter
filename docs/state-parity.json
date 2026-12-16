@@ -6757,6 +6757,44 @@
           "justification": "Each notice is shown, using the localized Agent fallback when directory and source-channel roster names are unavailable, matching Web."
         }
       ]
+    },
+    {
+      "id": "settings.voice-dictionary",
+      "title": "Personal dictionary",
+      "webEntry": "packages/web/src/features/settings/voice-dictation/PersonalDictionaryVoiceDictationCard.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/voice_dictionary_card.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "Native widget coverage added; paired Web parity captures pending."
+        },
+        {
+          "state": "empty",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "Native widget coverage added; paired Web parity captures pending."
+        },
+        {
+          "state": "error",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "Native widget coverage added; paired Web parity captures pending."
+        }
+      ]
     }
   ],
   "navigationCoverage": {
@@ -6898,6 +6936,9 @@
       ],
       "app-authorizations": [
         "settings.app-authorizations"
+      ],
+      "voice-dictation": [
+        "settings.voice-dictionary"
       ]
     }
   },
@@ -61222,6 +61263,54 @@
         ],
         "owner": "Cindy #414 PR2",
         "reason": "Owns failed-turn row layout, inline actions, keyboard and touch targets, and multiple-notice popover/drawer presentation."
+      },
+      "apps/raft_flutter/lib/features/voice_dictionary_card.dart#class:VoiceDictionaryCard": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Cindy #414 B4-D1",
+        "reason": "Composes canonical settings rows, switches, input, button and confirmation dialog; native/Web visual comparison remains pending."
+      },
+      "apps/raft_flutter/lib/features/voice_dictionary_card.dart#class:_VoiceDictionaryCardState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Cindy #414 B4-D1",
+        "reason": "Composes canonical settings rows, switches, input, button and confirmation dialog; native/Web visual comparison remains pending."
+      },
+      "apps/raft_flutter/lib/features/voice_dictionary_card.dart#method:VoiceDictionaryCard.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Cindy #414 B4-D1",
+        "reason": "Composes canonical settings rows, switches, input, button and confirmation dialog; native/Web visual comparison remains pending."
+      },
+      "apps/raft_flutter/lib/features/voice_dictionary_card.dart#method:_VoiceDictionaryCardState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Cindy #414 B4-D1",
+        "reason": "Composes canonical settings rows, switches, input, button and confirmation dialog; native/Web visual comparison remains pending."
+      },
+      "apps/raft_flutter/lib/features/voice_dictionary_settings.dart#class:VoiceDictionarySettings": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Cindy #414 B4-D1",
+        "reason": "Composes canonical settings rows, switches, input, button and confirmation dialog; native/Web visual comparison remains pending."
+      },
+      "apps/raft_flutter/lib/features/voice_dictionary_settings.dart#class:_VoiceDictionarySettingsState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Cindy #414 B4-D1",
+        "reason": "Composes canonical settings rows, switches, input, button and confirmation dialog; native/Web visual comparison remains pending."
+      },
+      "apps/raft_flutter/lib/features/voice_dictionary_settings.dart#method:VoiceDictionarySettings.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Cindy #414 B4-D1",
+        "reason": "Composes canonical settings rows, switches, input, button and confirmation dialog; native/Web visual comparison remains pending."
+      },
+      "apps/raft_flutter/lib/features/voice_dictionary_settings.dart#method:_VoiceDictionarySettingsState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Cindy #414 B4-D1",
+        "reason": "Composes canonical settings rows, switches, input, button and confirmation dialog; native/Web visual comparison remains pending."
       }
     },
     "entries": {
@@ -66153,6 +66242,12 @@
         "mountStatus": "source_reviewed",
         "reason": "Mounted from AgentTypingLineHost for a flag-enabled conversation with live failed turns.",
         "lifecycleScreenId": "chat.failed-turn-line"
+      },
+      "voice-dictionary": {
+        "lifecycleScreenId": "settings.voice-dictionary",
+        "owner": "Cindy #414 B4-D1",
+        "reason": "Settings row composition; paired visual coverage pending.",
+        "mountStatus": "source_reviewed"
       }
     },
     "requirements": {

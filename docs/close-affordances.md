@@ -84,6 +84,7 @@ in `apps/raft_flutter`.
 | `channel-announcement-confirm` | dialog | x esc sysback | x esc sysback | x esc sysback | components/channel/ChannelAnnouncementField.tsx: ConfirmDialog for replace and remove, X and Escape | ok |  |
 | `channel-sidebar-section` | popup | esc scrim sysback | esc scrim sysback | esc scrim sysback | components/channel/ChannelSectionSelect.tsx: SelectContent closes on Escape and outside press | ok |  |
 | `channel-details` | panel | back esc sysback | back esc sysback | x esc | components/channel/ChannelDetailsSurface.tsx: desktop ChannelSideCard Close and Escape; phone page Back and system history | approved | fold: the pane covers the conversation and its head draws Back (screen classes, Kevin 2026-11-25) |
+| `voice-dictionary-clear-dialog` | dialog | x esc sysback | x esc sysback | x esc sysback | PersonalDictionaryVoiceDictationCard ConfirmDialog disables pointer dismissal | ok |  |
 | `connected-app-bot-remove-dialog` | dialog | x esc sysback | x esc sysback | x esc sysback | ConnectedAppBot.tsx uses ConfirmDialog for bot removal | ok |  |
 | `app-update-review-dialog` | dialog | x esc sysback | x esc sysback | x esc sysback | AppUpdateReviewDialog.tsx:226 Dialog disablePointerDismissal, NarrowDialogContent narrow="sheet": X + Esc, no outside press, every close gated on the in-flight approval | ok |  |
 | `link-preview-consents-dialog` | dialog | x esc scrim sysback | x esc scrim sysback | x esc scrim sysback | LinkPreviewConsents.tsx opens Manage in a dialog or touch sheet | ok |  |

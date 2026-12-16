@@ -23,6 +23,17 @@ const _sheetOnPhone =
 /// gated on the in-flight confirm).
 const dialogSurfaces = <CloseSurface>[
   CloseSurface(
+    'voice-dictionary-clear-dialog',
+    kind: SurfaceKind.dialog,
+    webOutside: WebOutside.stays,
+    web: 'PersonalDictionaryVoiceDictationCard ConfirmDialog disables pointer dismissal',
+    phone: {_x, _esc, _sys},
+    fold: {_x, _esc, _sys},
+    desktop: {_x, _esc, _sys},
+    files: ['lib/features/voice_dictionary_card.dart'],
+    status: 'ok',
+  ),
+  CloseSurface(
     'connected-app-bot-remove-dialog',
     kind: SurfaceKind.dialog,
     webOutside: WebOutside.stays,

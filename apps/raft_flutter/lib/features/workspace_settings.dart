@@ -1,3 +1,5 @@
+import 'voice_dictionary_settings.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -263,6 +265,12 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
       anchorRevision: widget.link.revision,
       anchorFromKeyboard: keyboardJumpRevision == widget.link.revision,
       destinations: [
+        RaftSettingsDestination(
+          'voice-dictation',
+          'Voice dictation',
+          RaftGlyph.mic,
+          (_) => VoiceDictionarySettings(controller: w),
+        ),
         RaftSettingsDestination(
           'account',
           'Account',
