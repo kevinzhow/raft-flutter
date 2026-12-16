@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:raft_client/raft_client.dart';
 
 /// The Android microphone used by one composer. Audio stays in memory as
 /// mono PCM16LE at 16 kHz, in at most 100 ms per frame.
-final class AndroidDictationCapture {
+final class AndroidDictationCapture implements RaftDictationCapture {
   static const _channel = MethodChannel('app.raft/dictation-capture');
 
   static bool get supportedPlatform =>
@@ -15,9 +16,11 @@ final class AndroidDictationCapture {
   bool _starting = false;
 
   /// Checks for a compatible microphone without opening it or asking access.
+  @override
   Future<bool> isAvailable() => _check('available');
 
   /// Call from a user action before starting dictation. This opens no recorder.
+  @override
   Future<bool> requestPermission() => _check('requestPermission');
 
   Future<bool> _check(String method) async {
@@ -31,6 +34,7 @@ final class AndroidDictationCapture {
 
   /// Starts and transfers ownership of the microphone to the stream listener.
   /// Cancel the subscription to release it without emitting trailing samples.
+  @override
   Future<Stream<Uint8List>> capture() async {
     if (!supportedPlatform || _starting || _recording != null) {
       throw StateError('The Android microphone cannot be opened.');
@@ -49,7 +53,11 @@ final class AndroidDictationCapture {
     }
   }
 
+  @override
+  Future<void> dispose() async => await _recording?._cancel();
+
   /// Releases the microphone after delivering a pending frame and its tail.
+  @override
   Future<void> flush() async => await _recording?.flush();
 }
 

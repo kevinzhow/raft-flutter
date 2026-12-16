@@ -17,6 +17,7 @@
 #include <media_kit_video/media_kit_video_plugin_c_api.h>
 #include <pasteboard/pasteboard_plugin.h>
 #include <raft_updater/raft_updater_plugin.h>
+#include <record_windows/record_windows_plugin_c_api.h>
 #include <uri_content/uri_content_plugin_c_api.h>
 #include <url_launcher_windows/url_launcher_windows.h>
 
@@ -43,6 +44,8 @@ void RegisterPlugins(flutter::PluginRegistry* registry) {
       registry->GetRegistrarForPlugin("PasteboardPlugin"));
   RaftUpdaterPluginRegisterWithRegistrar(
       registry->GetRegistrarForPlugin("RaftUpdaterPlugin"));
+  RecordWindowsPluginCApiRegisterWithRegistrar(
+      registry->GetRegistrarForPlugin("RecordWindowsPluginCApi"));
   UriContentPluginCApiRegisterWithRegistrar(
       registry->GetRegistrarForPlugin("UriContentPluginCApi"));
   UrlLauncherWindowsRegisterWithRegistrar(

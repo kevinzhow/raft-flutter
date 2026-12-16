@@ -14,6 +14,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   media_kit_video
   pasteboard
   raft_updater
+  record_windows
   uri_content
   url_launcher_windows
 )

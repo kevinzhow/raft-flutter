@@ -163,3 +163,7 @@ Before handing a branch over, run `tool/prepare-handoff`. It merges the latest `
 The shared test helper `tool/testing/system_fonts.dart` resolves system fonts under `/usr/share/fonts` by default. To use the same font files on another host, set `RAFT_TEST_FONT_DIR` to a directory with the same tree: `opentype/noto/NotoSansCJK-{Regular,Bold}.ttc` and, for parity captures, `truetype/noto/NotoColorEmoji.ttf` and `truetype/noto/NotoSans-{Regular,Bold}.ttf`. The override changes only file locations; font families, load order and capture settings stay the same.
 
 A screenshot test without all its required system fonts is reported as skipped with the missing paths and configuration hint. It emits no capture. The mobile tab bar configuration interaction test still runs without these screenshot fonts. A passing engineering gate with skipped screenshot tests does not certify those screenshots or parity coverage.
+
+## Linux dictation runtime
+
+PCM microphone capture requires `pulseaudio-utils` (`parecord` and `pactl`) and a running PulseAudio or PipeWire Pulse server. Include these runtime tools in Linux distributions of Raft. The PCM stream path does not invoke ffmpeg. Device enumeration never requests microphone permission. Android retains its native capture adapter until the record backend drain and permission lifecycle are verified on Android hardware.

@@ -16,6 +16,27 @@ const _permit = 'disposable fixture & receipt';
 const _accountHeader = 'Bearer disposable-session';
 const _quotaReset = '2026-12-11T00:00:00Z';
 
+class _CaptureBackend implements RaftCaptureBackend {
+  _CaptureBackend(this.pcm);
+  final StreamController<Uint8List> pcm;
+  @override
+  Future<bool> hasPermission({required bool request}) async => true;
+  @override
+  Future<List<RaftCaptureDevice>> devices() async => [];
+  @override
+  Future<Stream<Uint8List>> start(String? deviceId) async => pcm.stream;
+  @override
+  Future<void> stop() async {
+    pcm.add(Uint8List.fromList([3, 0]));
+    unawaited(pcm.close());
+  }
+
+  @override
+  Future<void> cancel() async => unawaited(pcm.close());
+  @override
+  Future<void> dispose() async {}
+}
+
 class _Fixtures {
   _Fixtures(this.api, this.peer);
 
@@ -396,9 +417,11 @@ void main() {
       final allowReady = Completer<void>();
       wire.holdReady = allowReady.future;
       final pcm = StreamController<Uint8List>.broadcast();
+      final capture = RaftBufferedCapture(_CaptureBackend(pcm));
       final session = client.startVoiceDictation(
         currentConversation: () => true,
-        capture: () => pcm.stream,
+        capture: capture.capture,
+        flushCapture: capture.flush,
         mode: RaftDictationMode.hold,
       );
       final events = session.events.toList();
@@ -415,11 +438,11 @@ void main() {
       final history = await events;
       await finished;
       await wire.closedByClient.future;
-      await pcm.close();
+      await capture.dispose();
 
       expect(wire.controls.map((frame) => frame['deck']), ['start', 'stop']);
       expect(capturedBeforeReady, isTrue);
-      expect(wire.pcm.expand((chunk) => chunk), [1, 0, 2, 0]);
+      expect(wire.pcm.expand((chunk) => chunk), [1, 0, 2, 0, 3, 0]);
       expect((history.last as RaftDictationSnapshot).text, '字🙂尾');
     }),
   );

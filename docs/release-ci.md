@@ -283,10 +283,10 @@ instead be installed when the corresponding feature is first used:
 ```sh
 # Ubuntu 24.04 (official signed APT repositories)
 sudo apt-get install libgtk-3-0t64 libwebkit2gtk-4.1-0 libsoup-3.0-0 \
-  libsecret-1-0 libmpv2 poppler-utils glib-networking librsvg2-common \
+  libsecret-1-0 libmpv2 poppler-utils pulseaudio-utils glib-networking librsvg2-common \
   gstreamer1.0-plugins-base gstreamer1.0-plugins-good
 # Fedora 44 (official signed RPM repositories)
-sudo dnf install gtk3 webkit2gtk4.1 libsoup3 libsecret mpv-libs poppler-utils \
+sudo dnf install gtk3 webkit2gtk4.1 libsoup3 libsecret mpv-libs poppler-utils pulseaudio-utils \
   glib-networking librsvg2 gstreamer1-plugins-base gstreamer1-plugins-good
 ```
 

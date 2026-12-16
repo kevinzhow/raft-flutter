@@ -12,6 +12,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   media_kit_video
   pasteboard
   raft_system_webview
+  record_linux
   uri_content
   url_launcher_linux
 )

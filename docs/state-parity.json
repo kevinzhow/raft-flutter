@@ -15093,7 +15093,7 @@
           "banner"
         ],
         "owner": "Artifact discussion",
-        "reason": "Connects the comment controller to the shared Android dictation action and notice."
+        "reason": "Connects the comment controller to the shared native dictation action and notice."
       },
       "apps/raft_flutter/lib/features/composer_voice_dictation.dart#class:ComposerVoiceDictation": {
         "role": "entry_composition",

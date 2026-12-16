@@ -28,3 +28,5 @@ source metadata and SHA-256 checks. The runtime license is shipped. Normal FUSE3
 no-FUSE extract-and-run, Ed25519 update signatures, zsync source binding and
 release no-clobber gates remain required. An old private-engine tag is rejected
 before AppImage backfill setup; changing the runtime requires a new source/tag.
+
+Dictation requires host `pulseaudio-utils` (`parecord`, `pactl`) and a running PulseAudio or PipeWire Pulse server. These are runtime dependencies, not bundled executables; see `docs/release-ci.md`.

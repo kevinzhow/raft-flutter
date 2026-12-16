@@ -12,7 +12,7 @@ import 'package:timezone/timezone.dart' show LocationNotFoundException;
 import '../data/cause_notice.dart';
 import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
-import '../platform/android_dictation_capture.dart';
+import '../platform/dictation_capture.dart';
 import '../platform/raft_deployment_links.dart';
 import 'activity_row_time.dart' show activityRowFormatter;
 import 'dictation_contact_hints.dart';
@@ -71,7 +71,7 @@ class ComposerVoiceDictation extends StatefulWidget {
 
   static bool supports(WorkspaceController workspace) {
     final role = workspace.server?.string('role');
-    return AndroidDictationCapture.supportedPlatform &&
+    return dictationCaptureSupported &&
         workspace.server?.id == workspace.client.serverId &&
         role != null &&
         role.isNotEmpty &&
@@ -85,7 +85,7 @@ class ComposerVoiceDictation extends StatefulWidget {
 class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   static const _holdThreshold = Duration(milliseconds: 350);
 
-  final _capture = AndroidDictationCapture();
+  final _capture = createDictationCapture();
   final _audioLevel = ValueNotifier(0.0);
   late final _dictationNotice = CauseNotice(scope: _noticeScope);
   ({Object scope, DateTime? reset, String tooltip})? _quota;
@@ -406,7 +406,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     }
   }
 
-  // Android already delivers signed PCM16LE at 16 kHz. Only the level is
+  // The capture port delivers signed PCM16LE at 16 kHz. Only the level is
   // retained. The original frame continues to the session unchanged.
   void _observeAudio(Uint8List frame) {
     var sumOfSquares = 0;
@@ -669,6 +669,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     _cancel(refresh: false);
     _quotaResetTimer?.cancel();
     _lifecycle.dispose();
+    unawaited(_capture.dispose());
     _audioLevel.dispose();
     _expansionPresentation?.removeListener(_onExpansionChanged);
     _rollout?.removeListener(_onRollout);

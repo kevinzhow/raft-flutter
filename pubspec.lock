@@ -1114,6 +1114,21 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.8"
+  record:
+    dependency: "direct overridden"
+    description:
+      path: "packages/record_raft"
+      relative: true
+    source: path
+    version: "7.2.0"
+  record_android:
+    dependency: transitive
+    description:
+      name: record_android
+      sha256: "68c8cb40628a460b2a8bdf746697bd798a71cca7b03b8dac20e752d50425900f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.3.0"
   record_darwin:
     dependency: "direct overridden"
     description:
@@ -1144,6 +1159,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.6.0"
+  record_web:
+    dependency: transitive
+    description:
+      name: record_web
+      sha256: "15852c45e3ac621090d919373faa5400ddffaf28403525359041132526a02b1d"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.0"
   record_windows:
     dependency: "direct overridden"
     description:

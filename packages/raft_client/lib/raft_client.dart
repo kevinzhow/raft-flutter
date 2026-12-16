@@ -25,3 +25,5 @@ export 'src/wire_fields.dart';
 export 'src/provider_probe.dart';
 
 export 'channel_conversion.dart';
+
+export 'src/dictation_capture.dart';
