@@ -394,7 +394,9 @@ void main() {
       expect(badge.variant, RaftBadgeRecipeVariant.muted);
     });
 
-    testWidgets('attachment chip follows the 20px source height', (tester) async {
+    testWidgets('attachment chip follows the 20px source height', (
+      tester,
+    ) async {
       await _size(tester, 1024, 768);
       await tester.pumpWidget(
         _app(SizedBox(width: 600, child: _quoted(attachment: 'a.png'))),
