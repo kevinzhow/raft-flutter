@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/source_channel_files_store.dart';
 import '../data/workspace_controller.dart';
+import '../workspace/workspace_object_routing.dart';
 import '../platform/attachment_files.dart';
 import '../platform/native_sharing.dart';
 import 'attachment_html_preview.dart';
@@ -145,6 +146,16 @@ class SourceChannelFilesActions {
 
   Future<void> preview(SourceChannelFileEntry file) async {
     if (!current(file)) return;
+    if (WorkspaceObjectRouting.open(
+      controller,
+      ObjectRef('file', {'fileId': file.id, 'file': file.metadata}),
+      OpenOptions(
+        source: OpenSource.panel,
+        objectWindow: controller.navigation.objectWindow,
+      ),
+    )) {
+      return;
+    }
     final mime = file.mimeType.toLowerCase().split(';').first.trim();
     final image = channelFileHasImagePreview(file);
     final html =

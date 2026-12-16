@@ -3,8 +3,10 @@ import 'workspace_panes.dart';
 /// Web pageIdentity.ts. Only usable registrations from the current authority
 /// may populate this map; a caller's clientId never authenticates a URL.
 class PageObjects {
-  PageObjects({this.desktop = false});
-  final bool desktop;
+  PageObjects({bool desktop = false, bool Function()? desktopAvailable})
+    : _desktop = desktopAvailable ?? (() => desktop);
+  final bool Function() _desktop;
+  bool get desktop => _desktop();
   final apps = <String, ({String clientId, String startUrl})>{};
   final shownInMain = <String>{};
 
@@ -24,15 +26,21 @@ class PageObjects {
   }
 
   String? key(ObjectRef ref) {
-    final href = ref.fields['url'] as String?;
+    final raw = ref.fields['url'];
+    if (raw != null && raw is! String) return null;
+    final href = raw as String?;
     final url = normalize(href);
     if (desktop) {
       if (url != null) {
         final app = apps[Uri.parse(url).origin];
-        if (app != null) return 'app:${app.clientId.toLowerCase()}';
+        if (app != null && app.clientId.isNotEmpty) {
+          return 'app:${app.clientId.toLowerCase()}';
+        }
       } else if (href == null || href.isEmpty) {
         final app = ref.fields['app'];
-        if (app is Map && app['clientId'] is String) {
+        if (app is Map &&
+            app['clientId'] is String &&
+            (app['clientId'] as String).isNotEmpty) {
           return 'app:${(app['clientId'] as String).toLowerCase()}';
         }
       }

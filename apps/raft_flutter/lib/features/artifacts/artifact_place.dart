@@ -14,7 +14,8 @@ import '../../data/raft_location.dart';
 import '../../data/workspace_controller.dart';
 import '../../platform/system_bars.dart';
 import '../channel_artifact_place.dart';
-import '../channel_side_area.dart' show insideChannelSideArea;
+import '../channel_side_area.dart'
+    show insideChannelSideArea, insideChannelSideSlot;
 import '../channel_side_cards.dart' show ChannelSideCards;
 import '../channel_side_web_preview.dart';
 import '../list_detail_slot.dart';
@@ -79,7 +80,7 @@ Future<void> openWorkspaceArtifact(
     OpenOptions(
       source: ListDetailHost.hosts(context)
           ? OpenSource.list
-          : insideChannelSideArea(context)
+          : insideChannelSideSlot(context)
           ? OpenSource.panel
           : OpenSource.conversation,
       objectWindow: w.navigation.objectWindow,

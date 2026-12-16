@@ -4,8 +4,10 @@ import '../data/feature_flag_client_facts.dart';
 import '../data/workspace_controller.dart';
 import '../features/server_rollout_flags.dart';
 import '../features/attachment_preview_gate.dart';
+import '../features/attachment_view.dart' show attachmentIsInlineImage;
 import '../features/attachment_preview_dialog.dart' show attachmentPreviewKind;
 import 'object_modules.dart';
+import 'raft_own_page.dart';
 import 'page_object.dart';
 import '../data/rail_places.dart';
 import '../features/rail_places_store.dart';
@@ -54,27 +56,29 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
       if (identical(_mount, token)) {
         _mount = null;
         _router?.registered = false;
+        _router?.visible = (_) => false;
       }
     };
   }
 
   OpenObjectRouter? _router;
-  String? _authority;
 
   /// Re-evaluate authority synchronously before every open. Old anchors are
   /// never reused on server/account switch, even before a flag request ends.
   OpenObjectRouter get router {
     final authority =
         '${w.client.origin}\n${w.client.user?.id}\n${w.server?.id}';
-    if (_authority != authority) {
-      _authority = authority;
-      final pages = PageObjects(desktop: desktopBrowserAvailable(w));
+    if (_router == null) {
+      final pages = PageObjects(
+        desktopAvailable: () => desktopBrowserAvailable(w),
+      );
       _router = OpenObjectRouter(
         WorkspacePanes(workspaceObjectModules(pages: pages)),
         pages: pages,
       );
     }
     _router!.setAuthority(authority);
+    _router!.ownPage = (ref) => raftOwnPageOf(ref, raftAppHostnames(w));
     final pages = _router!.pages;
     pages.apps.clear();
     for (final app
@@ -93,7 +97,7 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
     pages.shownInMain.clear();
     final anchor = workspaceAnchorOf(w.location.uri.path);
     if (anchor != null && anchor.startsWith('app:')) {
-      pages.shownInMain.add(anchor.substring(4));
+      pages.shownInMain.add(anchor.substring(4).toLowerCase());
     }
     _router!.fileCanTab = (ref, asTab) {
       if (knownAttachmentPreviewGate(w) != true) return false;
@@ -102,8 +106,15 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
       final kind = attachmentPreviewKind(file);
       final html =
           '${file['mimeType']}'.split(';').first.trim().toLowerCase() ==
-          'text/html';
-      return html || kind == 'pdf' || (asTab && kind != null);
+              'text/html' ||
+          RegExp(
+            r'\.html?$',
+            caseSensitive: false,
+          ).hasMatch('${file['filename'] ?? ''}');
+      return html ||
+          kind == 'pdf' ||
+          kind == 'document' ||
+          (asTab && (kind != null || attachmentIsInlineImage(file)));
     };
     return _router!
       ..anchor = workspaceAnchorOf(w.location.uri.path)

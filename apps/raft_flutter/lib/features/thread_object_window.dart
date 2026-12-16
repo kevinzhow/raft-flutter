@@ -321,10 +321,15 @@ void openThreadReplies(
   RaftMessage parent, {
   bool focusUnread = false,
 }) {
+  final unread = switch (w.messageDomain.threadSummaries[parent.id]) {
+    {'firstUnreadMessageId': final String id} => id,
+    _ => null,
+  };
   if (WorkspaceObjectRouting.open(
     w,
     ObjectRef('thread', {
       'parentMessageId': parent.id,
+      'focusedMessageId': focusUnread ? unread : null,
       'channelId': parent.channelId,
     }),
     OpenOptions(
@@ -335,10 +340,6 @@ void openThreadReplies(
   )) {
     return;
   }
-  final unread = switch (w.messageDomain.threadSummaries[parent.id]) {
-    {'firstUnreadMessageId': final String id} => id,
-    _ => null,
-  };
   void openHere() => unawaited(
     w.messageDomain.threads.openThread(
       parent,

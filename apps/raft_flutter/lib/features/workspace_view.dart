@@ -71,6 +71,7 @@ import 'package:flutter/scheduler.dart';
 
 import 'resource_view.dart';
 import 'workspace_task_host.dart';
+import '../workspace/open_object.dart';
 import 'task_content_slot.dart' show routeTaskOpen, taskSlotId;
 import 'page_layout.dart';
 import 'channel_side_area.dart';
@@ -286,29 +287,21 @@ class _WorkspaceViewState extends State<WorkspaceView>
       widget.mobileHost as _WorkspaceViewState?;
   TaskSurfaceSeed? taskSeed;
 
-  /// Opens [row]'s task. [fromList] says it was asked for from a list of tasks
-  /// -- the Tasks page or a channel's Tasks card -- which is what may put it in
-  /// that page's own task slot instead of over the conversation.
   void openTaskSurface(
     Map<String, dynamic> row,
     Future<void> Function() reload, {
-    bool fromList = true,
+    OpenSource source = OpenSource.list,
   }) {
-    if (routeTaskOpen(w, row, fromList: fromList)) return;
+    final fromList = source != OpenSource.conversation;
+    if (routeTaskOpen(w, row, source: source)) return;
     if (mobileHost case final host?) {
-      return host.openTaskSurface(row, reload, fromList: fromList);
+      return host.openTaskSurface(row, reload, source: source);
     }
     final channelId = row['channelId'];
     final itemId = taskSurfaceItemId(row);
     if (channelId is! String || itemId is! String || itemId.isEmpty) return;
     final legacy = row['isLegacy'] == true;
-    // Every entry point opens a task the same way: the Tasks page, a channel's
-    // Tasks card (ChannelTasksPanel.tsx:75) and a message's own task list
-    // (MessageItem.tsx:3453,4847) all open it through Web's `useOpenTask`
-    // (useOpenTask.ts:37-46), which closes the profile beside it and the other
-    // kind of task view with it -- a pre-thread task takes the read-only panel
-    // and closes the discussion open under it, any other task opens its own
-    // conversation and closes that panel.
+    // Legacy opens close the profile and the other task presentation.
     final next = taskOpenLocation(w, row, fromList, wide).withQuery({
       'profile': null,
       'legacyTask': legacy ? '$channelId:$itemId' : null,
@@ -342,10 +335,15 @@ class _WorkspaceViewState extends State<WorkspaceView>
     w.notifyListeners();
   }
 
+  void openPanelTaskSurface(
+    Map<String, dynamic> row,
+    Future<void> Function() reload,
+  ) => openTaskSurface(row, reload, source: OpenSource.panel);
+
   void openMessageTaskSurface(
     Map<String, dynamic> row,
     Future<void> Function() reload,
-  ) => openTaskSurface(row, reload, fromList: false);
+  ) => openTaskSurface(row, reload, source: OpenSource.conversation);
 
   String? lastAuthority, lastChannelId;
   Map<String, dynamic>? lastChannelAuthority;
@@ -2016,7 +2014,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                                 key: ChannelSideArea.workspaceKey(this),
                                 controller: w,
                                 profile: plannedProfile ? profile : null,
-                                onOpenTask: openTaskSurface,
+                                onOpenTask: openPanelTaskSurface,
                                 child: Column(
                                   children: [
                                     // The Computers root header sits in the
@@ -2886,7 +2884,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       key: ChannelSideArea.detailKey(this),
       controller: w,
       detailPane: true,
-      onOpenTask: openTaskSurface,
+      onOpenTask: openPanelTaskSurface,
       child: content,
     );
   }

@@ -301,6 +301,15 @@ bool insideChannelSideArea(BuildContext context, {bool requireHost = true}) {
   return requireHost ? (scope?.hosts ?? false) : scope != null;
 }
 
+bool insideChannelSideSlot(BuildContext context) =>
+    context.getInheritedWidgetOfExactType<_ChannelSideSlotScope>() != null;
+
+class _ChannelSideSlotScope extends InheritedWidget {
+  const _ChannelSideSlotScope({required super.child});
+  @override
+  bool updateShouldNotify(_ChannelSideSlotScope oldWidget) => false;
+}
+
 class _ChannelSideAreaScope extends InheritedWidget {
   const _ChannelSideAreaScope({required this.hosts, required super.child});
 
@@ -951,18 +960,22 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
     titles: _titles(context, page),
     resize: resize,
     expanded: expanded,
-    cardOf: (context, section, fold) => drag.card(
-      section,
-      _card(
-        context,
-        section,
-        fold,
-        mode,
-        page,
-        compact,
-        movesOf,
-        stacked: section == backSection,
-        back: backOf?.call(section),
+    cardOf: (context, section, fold) => _ChannelSideSlotScope(
+      child: Builder(
+        builder: (context) => drag.card(
+          section,
+          _card(
+            context,
+            section,
+            fold,
+            mode,
+            page,
+            compact,
+            movesOf,
+            stacked: section == backSection,
+            back: backOf?.call(section),
+          ),
+        ),
       ),
     ),
   );

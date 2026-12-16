@@ -477,15 +477,12 @@ bool openTaskFromList(
 bool routeTaskOpen(
   WorkspaceController w,
   Map<String, dynamic> row, {
-  required bool fromList,
+  required OpenSource source,
 }) => WorkspaceObjectRouting.open(
   w,
   ObjectRef('task', {
     'taskId': taskSurfaceItemId(row),
     'channelId': row['channelId'],
   }),
-  OpenOptions(
-    source: fromList ? OpenSource.list : OpenSource.conversation,
-    objectWindow: w.navigation.objectWindow,
-  ),
+  OpenOptions(source: source, objectWindow: w.navigation.objectWindow),
 );

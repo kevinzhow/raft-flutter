@@ -40,12 +40,14 @@ class OpenOptions {
 
 typedef ObjectOpener = bool Function(ObjectRef ref, OpenOptions options);
 
-/// A mounted shell owns this entry. No global router survives an authority
+/// A mounted shell owns this entry. Its state resets on an authority
 /// change. Native window rules remain with the existing legacy openers.
 class OpenObjectRouter {
   OpenObjectRouter(this.panes, {PageObjects? pages})
     : pages = pages ?? PageObjects();
   final PageObjects pages;
+  ({ObjectRef? artifact, bool raft}) Function(ObjectRef) ownPage = (_) =>
+      (artifact: null, raft: false);
   bool Function(String url) openBrowser = (_) => false;
   final _openedAfter = <String, String>{};
   final WorkspacePanes panes;
@@ -81,6 +83,11 @@ class OpenObjectRouter {
   }
 
   bool openInShell(ObjectRef ref, OpenOptions o) {
+    final own = ownPage(ref);
+    if (own.artifact case final artifact?) {
+      return openInShell(artifact, o);
+    }
+    if (own.raft) return false;
     final opener = o.openerTab;
     if (enabled &&
         registered &&
@@ -133,6 +140,11 @@ class OpenObjectRouter {
 
   bool _fromNewTab(ObjectRef ref, OpenOptions o, String opener) {
     if (o.otherButton || o.objectWindow) return false;
+    if (ref.kind == 'page' &&
+        pages.placement(ref, o.source.name, o.openInBrowser) ==
+            TabPlacement.main) {
+      return false;
+    }
     if (ref.kind == 'page' &&
         pages.placement(ref, o.source.name, o.openInBrowser) ==
             TabPlacement.elsewhere) {
