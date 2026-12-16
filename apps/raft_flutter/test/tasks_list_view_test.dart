@@ -84,6 +84,19 @@ void main() {
       addTearDown(w.dispose);
       await mountPage(t, w);
       final started = find.byKey(const Key('tasks-page-section-started'));
+      // Web v1.63 TasksListView uses TaskBoardColumnEmpty, even in list mode.
+      expect(
+        t
+            .widget<RaftTaskLaneEmpty>(
+              find.descendant(
+                of: started,
+                matching: find.byType(RaftTaskLaneEmpty),
+              ),
+            )
+            .board,
+        isTrue,
+      );
+
       expect(
         find.descendant(of: started, matching: find.text('No tasks')),
         findsOneWidget,

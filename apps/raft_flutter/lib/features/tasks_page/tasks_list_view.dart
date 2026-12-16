@@ -566,6 +566,7 @@ class _TasksLaneRowsState extends State<TasksLaneRows> {
     return SliverToBoxAdapter(
       child: RaftTaskLaneEmpty(
         key: const ValueKey('tasks-page-list-empty'),
+        board: true,
         label: raftText(context, 'No tasks'),
       ),
     );
