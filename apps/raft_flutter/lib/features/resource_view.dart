@@ -39,6 +39,7 @@ import '../data/server_page_window.dart';
 import '../data/server_task_window.dart';
 import '../data/server_saved_window.dart';
 import 'server_task_scope.dart';
+import 'scoped_resource_dialog.dart';
 import 'saved_page_rows.dart';
 import 'workspace_web_billing.dart';
 import 'saved_page_scope.dart';
@@ -1474,30 +1475,15 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     bool sourceModal = false,
     bool form = false,
   }) async {
-    if (!accepts(scope)) return null;
-    ModalRoute<dynamic>? owned;
-    Widget buildOwned(BuildContext context) {
-      owned = ModalRoute.of(context);
-      if (owned != null) dialogs.add(owned!);
-      if (!accepts(scope)) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (owned?.isActive == true) owned?.navigator?.removeRoute(owned!);
-        });
-        return const SizedBox.shrink();
-      }
-      return builder(context);
-    }
-
-    try {
-      return await showRaftWindow<V>(
-        context,
-        buildOwned,
-        modal: sourceModal,
-        form: form,
-      );
-    } finally {
-      dialogs.remove(owned);
-    }
+    return showScopedResourceDialog<V>(
+      context,
+      authorityChanges: w,
+      accepts: () => accepts(scope),
+      builder: builder,
+      routes: dialogs,
+      modal: sourceModal,
+      form: form,
+    );
   }
 
   /// The Web `ContextMenuPopup` / base-ui ContextMenu: a transparent dismiss

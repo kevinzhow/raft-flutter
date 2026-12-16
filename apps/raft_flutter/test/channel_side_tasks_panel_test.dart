@@ -15,11 +15,12 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/message_task_cache.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/channel_side_store.dart'
-    show ChannelTasksFilter;
+    show ChannelTasksFilter, ChannelSideCard;
 import 'package:raft_flutter/features/channel_side_tasks_panel.dart';
 import 'package:raft_flutter/features/composer_task_mode.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'channel_side_area_test.dart' show pumpArea;
 import 'support/live_frame_stability.dart';
 
 class _Adapter implements HttpClientAdapter {
@@ -720,6 +721,61 @@ void main() {
         expect(turnedOn, 0);
         expect(find.byType(RaftCreateTaskMessageDialogView), findsOneWidget);
       });
+    }
+
+    for (final revoke in ['membership', 'role']) {
+      testWidgets(
+        'side card form closes on $revoke change and retained submit cannot write',
+        (t) async {
+          final rig = await pumpArea(
+            t,
+            size: const Size(390, 844),
+            platform: TargetPlatform.android,
+          );
+          final w = rig.w;
+          final a = rig.transport;
+          rig.store.setCardOpen(ChannelSideCard.tasks, true);
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(const Key('channel-tasks-panel-new')));
+          await t.pumpAndSettle();
+          final form = find.byType(RaftCreateTaskMessageDialogView);
+          final submit = t
+              .widget<RaftCreateTaskMessageDialogView>(form)
+              .onSubmit;
+          await t.enterText(
+            find
+                .descendant(of: form, matching: find.byType(EditableText))
+                .first,
+            'Retained draft',
+          );
+          if (revoke == 'role') {
+            w.server = RaftRecord({'id': 's1', 'role': 'guest'});
+          } else {
+            w.channels = [
+              RaftChannel({
+                'id': 'c1',
+                'name': 'test',
+                'joined': false,
+                'isPrivate': true,
+              }),
+            ];
+          }
+          w.notifyListeners();
+          await t.pumpAndSettle();
+          expect(form, findsNothing);
+          await Future.sync(submit);
+          await t.pumpAndSettle();
+          expect(
+            a.calls.where(
+              (r) =>
+                  r.method == 'POST' &&
+                  (r.path.startsWith('/tasks/') ||
+                      r.path.contains('/messages')),
+            ),
+            isEmpty,
+          );
+        },
+      );
     }
 
     testWidgets('a composer of another channel is not the one asked', (

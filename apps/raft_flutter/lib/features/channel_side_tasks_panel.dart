@@ -16,6 +16,9 @@ import 'create_task_dialog.dart';
 import 'channel_side_store.dart' show ChannelTasksFilter;
 import 'message_task_list.dart' show messageTaskChipRow;
 import 'reading_anchor.dart';
+import 'scoped_resource_dialog.dart';
+import 'private_route_guard.dart'
+    show workspaceAuthority, channelAuthorityReduced;
 
 /// Work that is moving first (In Progress, In Review), then what waits (Todo,
 /// Backlog), then what is over. Web STATUS_ORDER.
@@ -54,11 +57,23 @@ void openChannelTaskCreate(
   required bool covering,
 }) {
   if (!covering && ComposerTaskModeTargets.request(channelId)) return;
+  final authority = workspaceAuthority(controller);
+  final channel = controller.channelById(channelId);
   unawaited(
-    CreateTaskDialog.show(
+    showScopedResourceDialog<void>(
       context,
-      controller: controller,
-      channelId: channelId,
+      authorityChanges: controller,
+      accepts: () =>
+          authority == workspaceAuthority(controller) &&
+          !channelAuthorityReduced(
+            channel?.json,
+            controller.channelById(channelId)?.json,
+          ),
+      form: true,
+      builder: (_) => CreateTaskDialog.forChannel(
+        controller: controller,
+        channelId: channelId,
+      ),
     ),
   );
 }
