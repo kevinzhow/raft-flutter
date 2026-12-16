@@ -6754,7 +6754,7 @@
           "flutter": "yes",
           "parityCase": [],
           "status": "intentional",
-          "justification": "Each available, named notice is shown; unnamed directory entries wait for a real name so an already drawn row never changes from a placeholder."
+          "justification": "Each notice is shown, using the localized Agent fallback when directory and source-channel roster names are unavailable, matching Web."
         }
       ]
     }

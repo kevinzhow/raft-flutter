@@ -51,9 +51,12 @@ Future<void> runFailedTurnAction(
       w.openProfile(RaftProfileKind.agent, n.agentId, agentTab: 'activity');
       return;
     }
+    Map<String, dynamic>? loadedAgent;
     bool authorized() =>
         current() &&
         (w.can('editAgents') ||
+            (loadedAgent != null &&
+                agentCreatorIsCurrentUser(loadedAgent, w.client.user?.id)) ||
             w.services.entityDirectory.authorAgents.any(
               (a) =>
                   a['id'] == n.agentId &&
@@ -89,15 +92,20 @@ Future<void> runFailedTurnAction(
       return;
     }
     final agent = Map<String, dynamic>.from(data);
+    loadedAgent = agent;
     if (action == FailedTurnAction.signIn) {
       final machine = agent['machineId'];
       final runtimeId = '${agent['runtime'] ?? ''}';
       final runtime = signInRuntimeFor(runtimeId);
       if (machine is String && runtime != null) {
         final client = runtimeAuthClientOf(w);
-        final view = await client.read(n.serverId, machine);
+        final view = await client
+            .read(n.serverId, machine)
+            .then<RuntimeAuthView?>((value) => value)
+            .catchError((Object _) => null);
         if (!context.mounted || !current()) return;
-        if (view.canActNow &&
+        if (view != null &&
+            view.canActNow &&
             view.supports(runtime) &&
             view.statusOf(runtime)?.loggedOut == true) {
           await showComputerRuntimeSignInDialog(
@@ -113,6 +121,10 @@ Future<void> runFailedTurnAction(
           return;
         }
       }
+    }
+    if (!authorized()) {
+      if (current()) showRaftToast(context, raftGenericErrorText);
+      return;
     }
     final confirm = await showAgentRuntimeEditor(
       context,

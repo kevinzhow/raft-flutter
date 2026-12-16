@@ -46,6 +46,19 @@ class FailedTurnLine extends StatefulWidget {
 }
 
 class _FailedTurnLineState extends State<FailedTurnLine> {
+  bool active = true;
+  @override
+  void deactivate() {
+    active = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    active = true;
+  }
+
   late SourceTimeFormatter clock;
   (String, String?, SourceTimeFormat?, bool)? clockKey;
   void syncClock() {
@@ -105,7 +118,8 @@ class _FailedTurnLineState extends State<FailedTurnLine> {
   @override
   Widget build(BuildContext context) {
     List<RaftFailedTurnRow> rows() => [
-      for (final r in widget.readRows?.call() ?? widget.rows) project(r),
+      if (active)
+        for (final r in widget.readRows?.call() ?? widget.rows) project(r),
     ];
     return RaftFailedTurnLine(
       rows: rows(),

@@ -27,48 +27,51 @@ Widget? conversationFailedTurnLine(
   final store = FailedTurnStore.of(w.client);
   final notices = store.notices((channelId: channel, parentMessageId: parent));
   if (notices.isEmpty) return null;
-  final directory = [
+  final fallback = raftText(context, 'Agent');
+  List<Map<String, dynamic>> directory() => [
     ...w.services.entityDirectory.authorAgents,
     ...?cachedChannelRoster(w, channel)?.agents,
+    ...?cachedChannelRoster(
+      w,
+      w.messageDomain.threadSourceChannel?.id ?? channel,
+    )?.agents,
   ];
   List<FailedTurnRow> readRows() => [
     for (final held in store.notices((
       channelId: channel,
       parentMessageId: parent,
     )))
-      if (directory.any(
-        (a) => a['id'] == held.notice.agentId && _agentName(a).isNotEmpty,
-      ))
-        () {
-          final n = held.notice;
-          final a = directory
-              .where((a) => a['id'] == n.agentId && _agentName(a).isNotEmpty)
-              .firstOrNull;
-          final name = _agentName(a);
-          final avatar = projectSenderAvatar(
-            origin: w.client.origin,
-            senderId: n.agentId,
-            senderType: 'agent',
-            agents: a == null ? const [] : [a],
-            members: const [],
-          );
-          return FailedTurnRow(
-            notice: n,
-            agent: RaftWorkingAgent(
-              id: n.agentId,
+      () {
+        final n = held.notice;
+        final a = directory()
+            .where((a) => a['id'] == n.agentId && _agentName(a).isNotEmpty)
+            .firstOrNull;
+        final resolved = _agentName(a);
+        final name = resolved.isEmpty ? fallback : resolved;
+        final avatar = projectSenderAvatar(
+          origin: w.client.origin,
+          senderId: n.agentId,
+          senderType: 'agent',
+          agents: a == null ? const [] : [a],
+          members: const [],
+        );
+        return FailedTurnRow(
+          notice: n,
+          agent: RaftWorkingAgent(
+            id: n.agentId,
+            name: name,
+            text: '',
+            avatar: RaftAvatarContent(
               name: name,
-              text: '',
-              avatar: RaftAvatarContent(
-                name: name,
-                kind: RaftAvatarContentKind.agent,
-                uploadedUrl: avatar.uploadedUrl,
-                pixelKey: avatar.pixelKey,
-              ),
+              kind: RaftAvatarContentKind.agent,
+              uploadedUrl: avatar.uploadedUrl,
+              pixelKey: avatar.pixelKey,
             ),
-            retrying: store.isRetrying(n.turnId),
-            detail: store.detail(n.turnId),
-          );
-        }(),
+          ),
+          retrying: store.isRetrying(n.turnId),
+          detail: store.detail(n.turnId),
+        );
+      }(),
   ];
   final rows = readRows();
   if (rows.isEmpty) return null;

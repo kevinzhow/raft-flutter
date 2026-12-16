@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'design_primitives.dart';
@@ -8,6 +10,7 @@ import 'popover_surface.dart';
 import 'presentation.dart';
 import 'raft/ui_tokens.dart';
 import 'theme.dart';
+import 'tap_slop.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 import 'tooltip.dart';
 import 'working_agents.dart';
@@ -62,6 +65,7 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
   final popup = MenuController();
   final anchor = GlobalKey();
   RaftPresentedRoute<void>? drawer;
+  bool active = true;
   void closeDrawer() {
     final route = drawer;
     drawer = null;
@@ -80,6 +84,7 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
 
   @override
   void dispose() {
+    active = false;
     closeDrawer();
     super.dispose();
   }
@@ -112,6 +117,7 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
       ListenableBuilder(
         listenable: widget.changes ?? const AlwaysStoppedAnimation(0),
         builder: (context, _) {
+          if (!active) return const SizedBox.shrink();
           final rows = widget.readRows?.call() ?? widget.rows;
           if (rows.length < 2) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -139,14 +145,16 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
       ),
     );
     if (!RaftInteraction.of(context).touch) return child;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: RaftTouchTargetExpander(
-          minSize: const Size(44, 44),
-          child: child,
+    return RaftTapSlopAnchor(
+      includePointerRelease: true,
+      minSize: const Size(44, 44),
+      child: RaftTouchTargetExpander(
+        minSize: const Size(44, 44),
+        child: RaftInteractive(
+          onPressed: action,
+          button: false,
+          builder: (context, state) =>
+              ExcludeFocus(child: IgnorePointer(child: child)),
         ),
       ),
     );
@@ -168,47 +176,36 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
       RaftTypeScale.footnote,
       color: RaftTokens.of(context).colors['foreground'],
     );
-    Widget text = Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(text: f.sentence),
-          if (f.othersHint case final hint?)
-            TextSpan(
-              text: '${_hintSeparator(f.sentence)}$hint',
-              style: TextStyle(color: RaftTokens.of(context).muted),
-            ),
-          if (f.actionLabel != null) ...[
-            const TextSpan(text: ' '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: link(
-                f.actionLabel!,
-                row.retrying ? null : () => act(false),
-                semantics: f.retryAriaLabel,
-              ),
-            ),
-          ],
-          if (f.showViewLogs) ...[
-            const TextSpan(text: ' · '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: link(widget.viewLogsLabel, () => act(true)),
-            ),
-          ],
-          if (!expanded && widget.working != null) ...[
-            const TextSpan(text: ' · '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: widget.working!,
-            ),
-          ],
+    final sentence = Text(f.sentence, style: style);
+    final text = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      children: [
+        if (row.detail?.isNotEmpty == true)
+          RaftTooltip(message: row.detail!, child: sentence)
+        else
+          sentence,
+        if (f.othersHint case final hint?)
+          Text(
+            '${_hintSeparator(f.sentence)}$hint',
+            style: style.copyWith(color: RaftTokens.of(context).muted),
+          ),
+        if (f.actionLabel != null)
+          link(
+            f.actionLabel!,
+            row.retrying ? null : () => act(false),
+            semantics: f.retryAriaLabel,
+          ),
+        if (f.showViewLogs) ...[
+          Text('·', style: style),
+          link(widget.viewLogsLabel, () => act(true)),
         ],
-      ),
-      style: style,
+        if (!expanded && widget.working != null) ...[
+          Text('·', style: style),
+          widget.working!,
+        ],
+      ],
     );
-    if (row.detail?.isNotEmpty == true) {
-      text = RaftTooltip(message: row.detail!, child: text);
-    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -266,6 +263,8 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
         ? multiple(context, openDrawer)
         : RaftPopoverAnchor(
             controller: popup,
+            above: true,
+            scrollChild: false,
             anchorKey: anchor,
             builder: (context, controller, _) => KeyedSubtree(
               key: anchor,
@@ -281,7 +280,10 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
                 width: 360,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * .6,
+                    maxHeight: math.min(
+                      420,
+                      MediaQuery.sizeOf(context).height * .6,
+                    ),
                   ),
                   child: liveList(context, popup.close),
                 ),

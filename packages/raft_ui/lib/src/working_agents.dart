@@ -408,7 +408,12 @@ class _LineButton extends StatelessWidget {
         onPressed: onPressed,
         button: false,
         builder: (context, state) => Container(
-          height: 24,
+          constraints: BoxConstraints(
+            minHeight: math.max(
+              24,
+              MediaQuery.textScalerOf(context).scale(13) * 18 / 13,
+            ),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(

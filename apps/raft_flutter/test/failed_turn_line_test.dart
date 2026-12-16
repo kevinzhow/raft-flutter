@@ -32,7 +32,9 @@ Widget harness(
   theme: raftTheme(dark: brightness == Brightness.dark)
       .copyWith(platform: platform),
   home: Scaffold(
-    body: Align(alignment: Alignment.bottomLeft, child: child),
+    body: RaftTapSlopHost(
+      child: Align(alignment: Alignment.bottomLeft, child: child),
+    ),
   ),
 );
 void main() {

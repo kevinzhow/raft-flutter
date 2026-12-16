@@ -22,6 +22,7 @@ class RaftPopoverAnchor extends StatefulWidget {
     this.gap = 4,
     this.collisionPadding = 5,
     this.alignRight = false,
+    this.above = false,
     this.centerVertically = false,
     this.flipVertically = true,
     this.scrollChild = true,
@@ -39,6 +40,7 @@ class RaftPopoverAnchor extends StatefulWidget {
 
   /// Web `align="end"`: the popup's right edge on the trigger's.
   final bool alignRight;
+  final bool above;
   final bool centerVertically;
   final bool flipVertically;
   final bool scrollChild;
@@ -97,6 +99,7 @@ class _RaftPopoverAnchorState extends State<RaftPopoverAnchor> {
           gap: widget.gap,
           collisionPadding: widget.collisionPadding,
           alignRight: widget.alignRight,
+          above: widget.above,
           centerVertically: widget.centerVertically,
           flipVertically: widget.flipVertically,
           scrollChild: widget.scrollChild,

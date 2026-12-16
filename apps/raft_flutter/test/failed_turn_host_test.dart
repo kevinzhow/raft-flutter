@@ -269,7 +269,7 @@ void main() {
         ),
       );
       await t.pump();
-      expect(find.byType(FailedTurnLine), findsNothing);
+      expect(find.textContaining("Agent couldn't reply."), findsOneWidget);
       rememberChannelRoster(
         w,
         w.channel!,

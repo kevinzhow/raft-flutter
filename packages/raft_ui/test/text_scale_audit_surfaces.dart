@@ -1,3 +1,4 @@
+import 'package:raft_previews/ui/failed_turn_reset_previews.dart';
 // GENERATED from the @RaftPreviews functions in packages/raft_previews/lib/ui/*_previews.dart
 // (see text_scale_audit_surfaces_test.dart, which fails when this list drifts).
 // `representative` marks the surfaces of the gated audit; the rest run only with
@@ -135,6 +136,27 @@ class AuditSurface {
 }
 
 final auditSurfaces = <AuditSurface>[
+  AuditSurface(
+    'failedTurnResetPreview',
+    'Failed turn reset session',
+    failedTurnResetPreview,
+    Size(460, 600),
+    representative: true,
+  ),
+  AuditSurface(
+    'failedTurnWorkingPreview',
+    'Failed turn inline working summary',
+    failedTurnWorkingPreview,
+    Size(390, 180),
+    representative: true,
+  ),
+  AuditSurface(
+    'failedTurnLinePreview',
+    'Failed turn line',
+    failedTurnLinePreview,
+    Size(390, 240),
+    representative: true,
+  ),
   AuditSurface(
     'sidePanelFramePreview',
     'Side panel frame',
