@@ -10979,7 +10979,7 @@
    "status": "covered",
    "webEntry": "packages/web/src/components/task/tasksPage/useTasksPageParams.ts readStoredTaskViewMode/writeStoredTaskViewMode (slock.tasks.viewMode) + ?view= param, default list (task v2 Tasks page); packages/web/src/components/task/TasksPanel.tsx for the channel Tasks tab and task v2 off",
    "gate": "",
-   "flutterEntry": "tasks_page/tasks_page_params.dart (task v2 Tasks page: the stored choice, else the list) and resource_view.dart taskLayout (channel tab, task v2 off: viewport default); the choice is kept in the device preference raft.tasks.viewMode (task_view_mode_preference.dart), shared by the server-wide page and every channel Tasks tab",
+   "flutterEntry": "Server-wide Tasks page (features/tasks_page/).",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/task_view_mode_preference.dart",
@@ -10990,15 +10990,11 @@
      "needle": "TaskViewModePreference.write"
     },
     {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "initialTaskView("
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "rememberTaskView(layout)"
+     "file": "apps/raft_flutter/lib/features/tasks_page/tasks_page_params.dart",
+     "needle": "TaskViewModePreference.read() == 'board'"
     }
    ],
-   "justification": "",
+   "justification": "Web v1.63 keeps this on the server Tasks page only (a channel's Tasks is the compact ChannelTasksPanel); Flutter likewise, in features/tasks_page/.",
    "impact": "",
    "size": ""
   },
@@ -11055,18 +11051,14 @@
    "status": "covered",
    "webEntry": "packages/web/src/components/task/TasksPanel.tsx | TasksPanel DndContext + DroppableColumn (PointerSensor/TouchSensor long-press)",
    "gate": "Channel write access with the applicable status options",
-   "flutterEntry": "resource_view.dart DragTarget<_TaskDrag> columns, canMoveTask",
+   "flutterEntry": "Server-wide Tasks page (features/tasks_page/).",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "DragTarget<_TaskDrag>"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "canMoveTask"
+     "file": "apps/raft_flutter/lib/features/tasks_page/tasks_board_view.dart",
+     "needle": "DragTarget<_BoardDrag>"
     }
    ],
-   "justification": "",
+   "justification": "Web v1.63 keeps this on the server Tasks page only (a channel's Tasks is the compact ChannelTasksPanel); Flutter likewise, in features/tasks_page/.",
    "impact": "",
    "size": ""
   },
@@ -11079,18 +11071,14 @@
    "status": "covered",
    "webEntry": "packages/web/src/components/task/TasksPanel.tsx | TasksPanel SegmentedControl Board/List",
    "gate": "",
-   "flutterEntry": "resource_view.dart 'Task view' segmented control; default by width",
+   "flutterEntry": "Server-wide Tasks page (features/tasks_page/).",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "Show Task Board"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "Show Task List"
+     "file": "apps/raft_flutter/lib/features/tasks_page/tasks_page_toolbar.dart",
+     "needle": "v == TasksPageView.list ? 'List' : 'Board'"
     }
    ],
-   "justification": "",
+   "justification": "Web v1.63 keeps this on the server Tasks page only (a channel's Tasks is the compact ChannelTasksPanel); Flutter likewise, in features/tasks_page/.",
    "impact": "",
    "size": ""
   },
@@ -11382,18 +11370,18 @@
    "status": "covered",
    "webEntry": "packages/web/src/components/task/TasksPanel.tsx | TasksPanel 'Clear All'",
    "gate": "",
-   "flutterEntry": "resource_view.dart RaftTaskFilterButton 'Clear All'",
+   "flutterEntry": "Server-wide Tasks page (features/tasks_page/).",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "Clear All"
+     "file": "apps/raft_flutter/lib/features/tasks_page/tasks_page_toolbar.dart",
+     "needle": "raftTextZh(context, 'Clear all', '\u6e05\u9664\u7b5b\u9009')"
     },
     {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "Try a different combination or clear the current selection."
+     "file": "apps/raft_flutter/lib/features/tasks_page/tasks_page.dart",
+     "needle": "raftText(context, 'No tasks match')"
     }
    ],
-   "justification": "",
+   "justification": "Web v1.63 keeps this on the server Tasks page only (a channel's Tasks is the compact ChannelTasksPanel); Flutter likewise, in features/tasks_page/.",
    "impact": "",
    "size": ""
   },
@@ -11445,18 +11433,18 @@
    "status": "covered",
    "webEntry": "packages/web/src/components/task/TasksPanel.tsx | TaskSection / TaskBoardColumn triggers (task.status.showGroup/hideGroup)",
    "gate": "",
-   "flutterEntry": "resource_view.dart collapsedTaskStatuses {'done','closed'}",
+   "flutterEntry": "Server-wide Tasks page (features/tasks_page/).",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "collapsedTaskStatuses"
+     "file": "apps/raft_flutter/lib/features/tasks_page/tasks_board_view.dart",
+     "needle": "RaftTaskBoardColumn"
     },
     {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "RaftTaskBoardColumn"
+     "file": "apps/raft_flutter/lib/features/tasks_page/tasks_page_model.dart",
+     "needle": "boardColumnFolded"
     }
    ],
-   "justification": "",
+   "justification": "Web v1.63 keeps this on the server Tasks page only (a channel's Tasks is the compact ChannelTasksPanel); Flutter likewise, in features/tasks_page/.",
    "impact": "",
    "size": ""
   },
@@ -11637,22 +11625,18 @@
    "status": "covered",
    "webEntry": "packages/web/src/components/task/TasksPanel.tsx | TasksPanel readStoredTaskViewMode/writeStoredTaskViewMode + searchParams view",
    "gate": "",
-   "flutterEntry": "resource_view.dart taskLayout segmented 'Board' / 'List'; the choice is kept in the device preference raft.tasks.viewMode (task_view_mode_preference.dart) and wins over the viewport default (Board on desktop, List on phone), shared by the server-wide page and every channel Tasks tab; the ?view= URL parameter is not carried (ui:tasks.filter-url-params is na)",
+   "flutterEntry": "Server-wide Tasks page (features/tasks_page/).",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/task_view_mode_preference.dart",
      "needle": "raft.tasks.viewMode"
     },
     {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "initialTaskView("
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/resource_view.dart",
-     "needle": "rememberTaskView(layout)"
+     "file": "apps/raft_flutter/lib/features/tasks_page/tasks_page_params.dart",
+     "needle": "TaskViewModePreference.write"
     }
    ],
-   "justification": "",
+   "justification": "Web v1.63 keeps this on the server Tasks page only (a channel's Tasks is the compact ChannelTasksPanel); Flutter likewise, in features/tasks_page/.",
    "impact": "",
    "size": ""
   },
