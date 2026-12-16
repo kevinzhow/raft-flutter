@@ -15,7 +15,7 @@
           "parityCase": [],
           "status": "gap",
           "size": "L",
-          "justification": "Shell presentation checkpoint is not mounted in production. Real module hosts, loading and unavailable states and paired Web captures remain unfinished.",
+          "justification": "Shell presentation checkpoint is not mounted in production. Task, thread and Artifact tabs reuse existing bodies. Other module hosts, production mounting and paired Web captures remain unfinished.",
           "gapKind": "impl-diff"
         },
         {
@@ -25,7 +25,7 @@
           "parityCase": [],
           "status": "gap",
           "size": "L",
-          "justification": "Shell presentation checkpoint is not mounted in production. Real module hosts, loading and unavailable states and paired Web captures remain unfinished.",
+          "justification": "Shell presentation checkpoint is not mounted in production. Task, thread and Artifact tabs reuse existing bodies. Other module hosts, production mounting and paired Web captures remain unfinished.",
           "gapKind": "impl-diff"
         },
         {
@@ -35,7 +35,7 @@
           "parityCase": [],
           "status": "gap",
           "size": "L",
-          "justification": "Shell presentation checkpoint is not mounted in production. Real module hosts, loading and unavailable states and paired Web captures remain unfinished.",
+          "justification": "Shell presentation checkpoint is not mounted in production. Task, thread and Artifact tabs reuse existing bodies. Other module hosts, production mounting and paired Web captures remain unfinished.",
           "gapKind": "impl-diff"
         },
         {
@@ -45,7 +45,7 @@
           "parityCase": [],
           "status": "gap",
           "size": "L",
-          "justification": "Shell presentation checkpoint is not mounted in production. Real module hosts, loading and unavailable states and paired Web captures remain unfinished.",
+          "justification": "Shell presentation checkpoint is not mounted in production. Task, thread and Artifact tabs reuse existing bodies. Other module hosts, production mounting and paired Web captures remain unfinished.",
           "gapKind": "impl-diff"
         }
       ]
@@ -6996,6 +6996,42 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+        "apps/raft_flutter/lib/workspace/workspace_content_host.dart#class:WorkspaceContentHost": {
+          "role": "entry_composition",
+          "familyRefs": [],
+          "owner": "workspace tabs shell",
+          "reason": "Composes existing task, thread and Artifact bodies; shell owns mounting and visibility. No new visual recipe or native acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_content_host.dart#class:_WorkspaceContentHostState": {
+          "role": "entry_composition",
+          "familyRefs": [],
+          "owner": "workspace tabs shell",
+          "reason": "Composes existing task, thread and Artifact bodies; shell owns mounting and visibility. No new visual recipe or native acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_content_host.dart#method:WorkspaceContentHost.createState": {
+          "role": "entry_composition",
+          "familyRefs": [],
+          "owner": "workspace tabs shell",
+          "reason": "Composes existing task, thread and Artifact bodies; shell owns mounting and visibility. No new visual recipe or native acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_content_host.dart#method:_WorkspaceContentHostState.build": {
+          "role": "entry_composition",
+          "familyRefs": [],
+          "owner": "workspace tabs shell",
+          "reason": "Composes existing task, thread and Artifact bodies; shell owns mounting and visibility. No new visual recipe or native acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_content_host.dart#method:_WorkspaceContentHostState.didUpdateWidget": {
+          "role": "entry_composition",
+          "familyRefs": [],
+          "owner": "workspace tabs shell",
+          "reason": "Composes existing task, thread and Artifact bodies; shell owns mounting and visibility. No new visual recipe or native acceptance."
+        },
+        "apps/raft_flutter/lib/features/task_surface.dart#method:_SourceTaskSurfaceState.didUpdateWidget": {
+          "role": "entry_composition",
+          "familyRefs": [],
+          "owner": "task surface",
+          "reason": "Updates existing discussion visibility admission when a retained shell tab is shown or hidden."
+        },
         "apps/raft_flutter/lib/workspace/workspace_shell.dart#class:WorkspaceShell": {
           "role": "unresolved",
           "familyRefs": [],

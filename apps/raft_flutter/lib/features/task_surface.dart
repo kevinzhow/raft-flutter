@@ -33,6 +33,7 @@ class SourceTaskSurface extends StatefulWidget {
     this.compact = false,
     this.inPlace = false,
     this.tasksPage = false,
+    this.presented = true,
   });
   final TaskSurfaceController owner;
 
@@ -56,6 +57,7 @@ class SourceTaskSurface extends StatefulWidget {
 
   /// Beside a list (Web TaskContentSlot): the dialog's frameless page.
   final bool inPlace, tasksPage;
+  final bool presented;
   @override
   State<SourceTaskSurface> createState() => _SourceTaskSurfaceState();
 }
@@ -74,15 +76,21 @@ class _SourceTaskSurfaceState extends State<SourceTaskSurface> {
     WidgetsBinding.instance.addPostFrameCallback((_) => presentationChanged());
   }
 
+  @override
+  void didUpdateWidget(SourceTaskSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    presentationChanged();
+  }
+
   void presentationChanged() {
     if (!mounted || !o.current) return;
     final c = o.discussion;
     c?.setConversationPresentation(
       o.presentationOwner,
       main: false,
-      thread: true,
+      thread: widget.presented,
     );
-    c?.setForeground(o.parent.foreground);
+    c?.setForeground(o.parent.foreground && widget.presented);
   }
 
   @override

@@ -94,6 +94,8 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
     required this.session,
     required this.target,
     this.conversationId,
+    this.openSequence = 0,
+    this.presented = true,
     required this.page,
     required this.onClose,
     this.seed,
@@ -120,6 +122,10 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
   final ArtifactSession session;
   final ArtifactLinkTarget target;
   final String? conversationId;
+
+  /// A shell open intent; rebuilding or showing a hidden tab does not replay it.
+  final int openSequence;
+  final bool presented;
 
   /// What a card already showed (Web `artifactCardSeed`): the title while
   /// the viewer route answers.
@@ -423,7 +429,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   bool get _commentsBeside =>
       (_paneWidth ?? double.infinity) >= RaftLayoutMetrics.desktopBreakpoint;
   bool get _commentsInSheet =>
-      _regularCommentsOpen && !_commentsBeside && widget.page;
+      _regularCommentsOpen &&
+      !_commentsBeside &&
+      widget.page &&
+      widget.presented;
 
   void _syncRegularCommentsRoute() {
     if (!mounted) return;
@@ -433,6 +442,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
       unawaited(_presentRegularComments());
     }
   }
+
+  final _commentLandings = ValueNotifier<int>(0);
 
   void _removeRegularCommentsRoute() {
     final route = _regularCommentsRoute;
@@ -455,16 +466,19 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           MediaQuery.sizeOf(context).height * .7 +
           RaftSheetMetrics.handleBox(RaftTokens.of(context)),
       dragDismissible: RaftInteraction.of(context).touch,
-      content: (context, _) => ListenableBuilder(
-        listenable: store,
-        builder: (context, _) => current && store.current
-            ? RaftSheet.fixed(
-                child: _commentsPanel(
-                  data!,
-                  onClose: () => Navigator.of(context).maybePop(),
-                ),
-              )
-            : const SizedBox.shrink(),
+      content: (context, _) => ValueListenableBuilder<int>(
+        valueListenable: _commentLandings,
+        builder: (context, _, _) => ListenableBuilder(
+          listenable: store,
+          builder: (context, _) => current && store.current
+              ? RaftSheet.fixed(
+                  child: _commentsPanel(
+                    data!,
+                    onClose: () => Navigator.of(context).maybePop(),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
       ),
     );
     _regularCommentsRoute = route;
@@ -592,6 +606,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     if (!current || discussion?.current != true) return;
     _statusComment = id;
     _listLandings++;
+    _commentLandings.value++;
     _focusedMark = null;
     _openComments(fromMore: false);
   }
@@ -690,6 +705,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   @override
   void dispose() {
+    _commentLandings.dispose();
     final regular = _regularCommentsRoute;
     _regularCommentsRoute = null;
     if (regular != null) {
@@ -901,6 +917,13 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     // does not show (a host that echoes [onVersionPicked] back is already
     // there).
     final target = widget.target;
+    if (widget.openSequence != oldWidget.openSequence &&
+        target.id == oldWidget.target.id &&
+        target.commentId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openCommentInList(target.commentId);
+      });
+    }
     if (target.id == oldWidget.target.id &&
         target.version != oldWidget.target.version &&
         target.version != pinned) {
@@ -913,7 +936,9 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   /// every 60 s while visible, through the object summaries).
   Future<void> _checkNewer() async {
     final shown = data;
-    if (shown == null || shown.card.fromAnotherServer) return;
+    if (!widget.presented || shown == null || shown.card.fromAnotherServer) {
+      return;
+    }
     final summaries = widget.session.summaries;
     final target = ArtifactLinkTarget(shown.card.id);
     summaries.invalidate(shown.card.id);
@@ -2968,7 +2993,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     review: review,
     data: data,
     conversationId: _commentChannel,
-    active: () => _commentActive(data) && panel == _Panel.comments,
+    active: () =>
+        widget.presented && _commentActive(data) && panel == _Panel.comments,
     clock: widget.commentClock,
     initialComment:
         _statusComment ?? (discussionLanding ? widget.target.commentId : null),
