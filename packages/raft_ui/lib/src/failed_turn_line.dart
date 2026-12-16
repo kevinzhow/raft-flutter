@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'design_primitives.dart';
 import 'inline_badge_editor.dart' show RaftTouchTargetExpander;
@@ -102,9 +103,11 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
       label: widget.title,
       content: (c, _) => KeyedSubtree(
         key: const ValueKey('failed-turn-drawer'),
-        child: liveList(c, () {
-          if (route.isActive) route.navigator?.removeRoute(route);
-        }),
+        child: RaftTapSlopHost(
+          child: liveList(c, () {
+            if (route.isActive) route.navigator?.removeRoute(route);
+          }),
+        ),
       ),
     );
     drawer = route;
@@ -176,35 +179,79 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
       RaftTypeScale.footnote,
       color: RaftTokens.of(context).colors['foreground'],
     );
-    final sentence = Text(f.sentence, style: style);
-    final text = Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 4,
-      children: [
-        if (row.detail?.isNotEmpty == true)
-          RaftTooltip(message: row.detail!, child: sentence)
-        else
-          sentence,
-        if (f.othersHint case final hint?)
-          Text(
-            '${_hintSeparator(f.sentence)}$hint',
-            style: style.copyWith(color: RaftTokens.of(context).muted),
+    bool overSentence = false;
+    final paragraphKey = GlobalKey();
+    final text = StatefulBuilder(
+      builder: (context, setHover) {
+        final paragraph = Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: f.sentence),
+              if (f.othersHint case final hint?)
+                TextSpan(
+                  text: '${_hintSeparator(f.sentence)}$hint',
+                  style: style.copyWith(color: RaftTokens.of(context).muted),
+                ),
+              if (f.actionLabel != null) ...[
+                const TextSpan(text: ' '),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: link(
+                    f.actionLabel!,
+                    row.retrying ? null : () => act(false),
+                    semantics: f.retryAriaLabel,
+                  ),
+                ),
+              ],
+              if (f.showViewLogs) ...[
+                const TextSpan(text: ' · '),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: link(widget.viewLogsLabel, () => act(true)),
+                ),
+              ],
+              if (!expanded && widget.working != null) ...[
+                const TextSpan(text: ' · '),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: widget.working!,
+                ),
+              ],
+            ],
           ),
-        if (f.actionLabel != null)
-          link(
-            f.actionLabel!,
-            row.retrying ? null : () => act(false),
-            semantics: f.retryAriaLabel,
-          ),
-        if (f.showViewLogs) ...[
-          Text('·', style: style),
-          link(widget.viewLogsLabel, () => act(true)),
-        ],
-        if (!expanded && widget.working != null) ...[
-          Text('·', style: style),
-          widget.working!,
-        ],
-      ],
+          style: style,
+          key: paragraphKey,
+        );
+        return row.detail?.isNotEmpty == true
+            ? MouseRegion(
+                onExit: (_) => setHover(() => overSentence = false),
+                onHover: (event) {
+                  final render = paragraphKey.currentContext
+                      ?.findRenderObject();
+                  if (render is! RenderParagraph) return;
+                  final local = render.globalToLocal(event.position);
+                  final inside = render
+                      .getBoxesForSelection(
+                        TextSelection(
+                          baseOffset: 0,
+                          extentOffset: f.sentence.length,
+                        ),
+                      )
+                      .any((box) => box.toRect().contains(local));
+                  if (inside != overSentence)
+                    setHover(() => overSentence = inside);
+                },
+                child: RaftTapSlopBackground(
+                  child: RaftTooltip(
+                    key: ValueKey(overSentence),
+                    message: row.detail!,
+                    enabled: overSentence,
+                    child: paragraph,
+                  ),
+                ),
+              )
+            : paragraph;
+      },
     );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

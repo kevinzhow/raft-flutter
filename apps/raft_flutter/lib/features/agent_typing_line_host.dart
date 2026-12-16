@@ -401,23 +401,25 @@ class AgentTypingLineHost extends StatelessWidget {
           working: _failedTrailing(context, controller, state),
         );
         if (failed != null) {
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              if (fadeAboveComposer)
-                const RaftMessageListEndFade(aboveComposer: true),
-              if (workerTarget != null)
-                Align(
-                  alignment: Alignment.bottomLeft,
-                  child: WorkerConversationLine(
-                    controller: controller,
-                    target: workerTarget,
-                    typingAgentIds: {for (final a in state.faces) a.id},
-                    hidden: true,
+          return RaftTapSlopHost(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (fadeAboveComposer)
+                  const RaftMessageListEndFade(aboveComposer: true),
+                if (workerTarget != null)
+                  Align(
+                    alignment: Alignment.bottomLeft,
+                    child: WorkerConversationLine(
+                      controller: controller,
+                      target: workerTarget,
+                      typingAgentIds: {for (final a in state.faces) a.id},
+                      hidden: true,
+                    ),
                   ),
-                ),
-              Align(alignment: Alignment.bottomLeft, child: failed),
-            ],
+                Align(alignment: Alignment.bottomLeft, child: failed),
+              ],
+            ),
           );
         }
         // Out of a channel, and in one while nobody works there: the typing

@@ -102,7 +102,10 @@ Future<void> runFailedTurnAction(
         final view = await client
             .read(n.serverId, machine)
             .then<RuntimeAuthView?>((value) => value)
-            .catchError((Object _) => null);
+            .catchError((Object error) {
+              if (staleWorkspaceFailure(error)) throw error;
+              return null;
+            });
         if (!context.mounted || !current()) return;
         if (view != null &&
             view.canActNow &&
@@ -148,6 +151,7 @@ Future<void> runFailedTurnAction(
       ),
     );
   } catch (error) {
+    if (staleWorkspaceFailure(error)) return;
     if (context.mounted && current()) {
       showRaftToast(
         context,

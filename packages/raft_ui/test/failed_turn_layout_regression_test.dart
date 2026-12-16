@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ RaftFailedTurnRow _uiRow(
   String sentence = "Niko couldn't reply: something went wrong.",
   String? actionLabel = 'Retry',
   String? detail,
+  String? othersHint,
   bool showViewLogs = false,
 }) => RaftFailedTurnRow(
   agent: RaftWorkingAgent(
@@ -26,6 +28,7 @@ RaftFailedTurnRow _uiRow(
   actionLabel: actionLabel,
   retryAriaLabel: "Retry $id's reply",
   detail: detail,
+  othersHint: othersHint,
   showViewLogs: showViewLogs,
   onAction: () {},
   onViewLogs: () {},
@@ -53,6 +56,72 @@ void main() {
       )..addFont(Future.value(data))).load();
     }
   });
+  testWidgets('hint separator follows sentence punctuation exactly', (t) async {
+    for (final ending in ['。', '！', '？', '.']) {
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: RaftFailedTurnLine(
+              rows: [
+                _uiRow(
+                  'Niko',
+                  sentence: 'Niko$ending',
+                  othersHint: 'Ask Alice',
+                  actionLabel: null,
+                ),
+              ],
+              title: '',
+              multipleLabel: '',
+              viewLogsLabel: '',
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.text(
+          'Niko$ending${ending == '.' ? ' ' : ''}Ask Alice',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets(
+    'wrapped sentence leaves room for inline action and exact hint separator',
+    (t) async {
+      for (final sentence in [
+        "Niko couldn't reply: the conversation is too long for its model.",
+        'Niko 无法回复：对话超出了它的模型能处理的长度。',
+      ]) {
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 390,
+                  child: RaftFailedTurnLine(
+                    rows: [
+                      _uiRow('Niko', sentence: sentence, actionLabel: 'Retry'),
+                    ],
+                    title: '',
+                    multipleLabel: '',
+                    viewLogsLabel: '',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final action = t.getRect(find.text('Retry'));
+        final line = t.getRect(find.byType(RaftFailedTurnLine));
+        expect(action.bottom, lessThanOrEqualTo(line.top + 40));
+      }
+    },
+  );
+
   testWidgets('desktop multi-agent popover opens above the line and composer', (
     t,
   ) async {
@@ -169,28 +238,22 @@ void main() {
       ),
     );
 
-    expect(
-      find.ancestor(of: find.text('Retry'), matching: find.byType(RaftTooltip)),
-      findsNothing,
-    );
-    expect(
-      find.ancestor(
-        of: find.text('View logs'),
-        matching: find.byType(RaftTooltip),
-      ),
-      findsNothing,
-    );
-    expect(
-      find.ancestor(
-        of: find.text('Kirby is typing…'),
-        matching: find.byType(RaftTooltip),
-      ),
-      findsNothing,
-    );
-
     final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
+    final paragraph = t.renderObject<RenderParagraph>(
+      find
+          .descendant(
+            of: find.byType(RaftFailedTurnLine),
+            matching: find.byType(RichText),
+          )
+          .first,
+    );
+    final sentencePoint = paragraph.localToGlobal(const Offset(5, 5));
+    await mouse.moveTo(sentencePoint);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('HTTP 502 Bad Gateway'), findsOneWidget);
     await mouse.moveTo(t.getCenter(find.text('Kirby is typing…')));
     await t.pump(const Duration(milliseconds: 600));
     expect(find.text('HTTP 502 Bad Gateway'), findsNothing);
