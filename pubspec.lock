@@ -1114,6 +1114,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.8"
+  record_darwin:
+    dependency: "direct overridden"
+    description:
+      path: "packages/record_darwin_raft"
+      relative: true
+    source: path
+    version: "2.0.0"
   record_linux:
     dependency: "direct overridden"
     description:
@@ -1137,6 +1144,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.6.0"
+  record_windows:
+    dependency: "direct overridden"
+    description:
+      path: "packages/record_windows_raft"
+      relative: true
+    source: path
+    version: "2.4.0"
   riverpod:
     dependency: transitive
     description:

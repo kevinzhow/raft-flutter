@@ -19,6 +19,10 @@ workspace:
   - tool/ds_audit
 
 dependency_overrides:
+  record_darwin:
+    path: packages/record_darwin_raft
+  record_windows:
+    path: packages/record_windows_raft
   record_linux:
     path: packages/record_linux_raft
   media_kit:
