@@ -8,10 +8,13 @@ import 'support/joint_channel_fixture.dart' show fixture;
 
 void main() {
   for (final dark in [false, true]) {
+    // Web v1.63 ChannelMemberList.tsx:20: `min-h-list-row` is 56px on touch
+    // and 0 with a fine pointer (v1.24's `pointer-fine:min-h-16` is gone), so
+    // a desktop row is its 8px insets around the content: 52px.
     for (final (size, platform, minimum) in [
       (const Size(856, 944), TargetPlatform.android, 56.0),
       (const Size(944, 856), TargetPlatform.android, 56.0),
-      (const Size(390, 844), TargetPlatform.linux, 64.0),
+      (const Size(390, 844), TargetPlatform.linux, 52.0),
     ]) {
       testWidgets(
         'roster uses member identity hierarchy at $size $platform dark=$dark',
