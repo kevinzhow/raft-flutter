@@ -77,6 +77,7 @@ class ChannelSideTasksPanel extends StatefulWidget {
     required this.onFilterChanged,
     required this.onOpenTask,
     required this.covering,
+    this.toolbarAction,
   });
   final WorkspaceController controller;
   final String channelId;
@@ -88,6 +89,11 @@ class ChannelSideTasksPanel extends StatefulWidget {
 
   /// The card covers the conversation (a phone): "+" cannot reach a composer.
   final bool covering;
+
+  /// Shown at the end of the filter row. The conversation Tasks tab has no
+  /// card head of its own, so its New task goes here; the side card keeps it
+  /// in the card head (Web ChannelSideCard `ownActions`).
+  final Widget? toolbarAction;
 
   @override
   State<ChannelSideTasksPanel> createState() => _ChannelSideTasksPanelState();
@@ -159,6 +165,7 @@ class _ChannelSideTasksPanelState extends State<ChannelSideTasksPanel> {
             activeAll: activeAll,
             activeMine: activeMine,
             onChanged: widget.onFilterChanged,
+            action: widget.toolbarAction,
           ),
           Expanded(
             child: visible.isEmpty && bucket != null
@@ -259,10 +266,12 @@ class _FilterBar extends StatelessWidget {
     required this.activeAll,
     required this.activeMine,
     required this.onChanged,
+    this.action,
   });
   final ChannelTasksFilter filter;
   final int activeAll, activeMine;
   final ValueChanged<ChannelTasksFilter> onChanged;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -273,30 +282,39 @@ class _FilterBar extends StatelessWidget {
       // right under the filter).
       padding: EdgeInsets.symmetric(horizontal: inset)
           .copyWith(top: RaftSpace.x3, bottom: touch ? RaftSpace.x3 : null),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: RaftSegmentedControl<ChannelTasksFilter>(
-          value: filter,
-          label: raftText(
-            context,
-            'Show all tasks or only tasks assigned to you',
+      child: Row(
+        children: [
+          // The control takes the row's width as its limit (large text in a
+          // narrow card), start-aligned as before; the action sits after it.
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: RaftSegmentedControl<ChannelTasksFilter>(
+                value: filter,
+                label: raftText(
+                  context,
+                  'Show all tasks or only tasks assigned to you',
+                ),
+                onChanged: onChanged,
+                items: [
+                  RaftSegmentedOption(
+                    value: ChannelTasksFilter.all,
+                    label: 'All',
+                    count: activeAll > 0 ? '$activeAll' : null,
+                    itemKey: const ValueKey('channel-tasks-filter-all'),
+                  ),
+                  RaftSegmentedOption(
+                    value: ChannelTasksFilter.mine,
+                    label: 'For me',
+                    count: activeMine > 0 ? '$activeMine' : null,
+                    itemKey: const ValueKey('channel-tasks-filter-mine'),
+                  ),
+                ],
+              ),
+            ),
           ),
-          onChanged: onChanged,
-          items: [
-            RaftSegmentedOption(
-              value: ChannelTasksFilter.all,
-              label: 'All',
-              count: activeAll > 0 ? '$activeAll' : null,
-              itemKey: const ValueKey('channel-tasks-filter-all'),
-            ),
-            RaftSegmentedOption(
-              value: ChannelTasksFilter.mine,
-              label: 'For me',
-              count: activeMine > 0 ? '$activeMine' : null,
-              itemKey: const ValueKey('channel-tasks-filter-mine'),
-            ),
-          ],
-        ),
+          if (action != null) ...[const SizedBox(width: RaftSpace.x2), action!],
+        ],
       ),
     );
   }

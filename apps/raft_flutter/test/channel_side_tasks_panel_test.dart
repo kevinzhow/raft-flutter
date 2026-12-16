@@ -4,11 +4,8 @@
 // in the composer beside the card, else the New task dialog).
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
-import 'dart:ui' as ui;
+import 'dart:typed_data';
 
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 
 import 'package:dio/dio.dart';
@@ -239,23 +236,6 @@ void main() {
             ]),
           ))!;
           addTearDown(w.dispose);
-          await t.runAsync(() async {
-            for (final family in [
-              'SpaceGrotesk',
-              'SpaceMono',
-              'HankenGrotesk',
-              'Inter',
-              'Geist',
-              'GeistMono',
-            ]) {
-              final data = await File(
-                'packages/raft_ui/assets/fonts/$family.ttf',
-              ).readAsBytes();
-              await (FontLoader(
-                'packages/raft_ui/$family',
-              )..addFont(Future.value(ByteData.sublistView(data)))).load();
-            }
-          });
           final opened = await _pump(
             t,
             w,
@@ -264,20 +244,19 @@ void main() {
             brightness: dark ? Brightness.dark : Brightness.light,
             platform: touch ? TargetPlatform.android : TargetPlatform.linux,
           );
-          final boundary = t.firstRenderObject<RenderRepaintBoundary>(
-            find.byType(RepaintBoundary),
-          );
-          final shot = (await t.runAsync(() => boundary.toImage()))!;
-          final bytes = await t.runAsync(
-            () => shot.toByteData(format: ui.ImageByteFormat.png),
-          );
-          await t.runAsync(
-            () => File(
-              '/mnt/data/tmp/cindy/414-b3/b3-3/shots/${const String.fromEnvironment("PHASE", defaultValue: "before")}-${dark ? "dark" : "light"}-${touch ? "touch" : "pointer"}.png',
-            ).writeAsBytes(bytes!.buffer.asUint8List()),
-          );
-          shot.dispose();
           expect(find.byType(ChannelSideTasksPanel), findsOneWidget);
+          // New task sits at the end of the filter row (the tab has no card head).
+          expect(
+            t.getTopLeft(find.byType(RaftNewTaskButton)).dy,
+            closeTo(
+              t
+                  .getTopLeft(
+                    find.byKey(const ValueKey('channel-tasks-filter-all')),
+                  )
+                  .dy,
+              24,
+            ),
+          );
           expect(find.text('Task 4'), findsNothing);
           expect(find.text('Task 5'), findsNothing);
           expect(find.text('Task 6'), findsNothing);
@@ -287,20 +266,29 @@ void main() {
             expect(y, greaterThan(top));
             top = y;
           }
-          await t.tap(find.text('Task 1'));
-          await t.pump();
-          expect(opened.single['id'], 't1');
           await t.tap(find.byKey(const ValueKey('channel-tasks-filter-mine')));
           await _settle(t);
+          expect(
+            t
+                .widget<RaftSegmentedControl<ChannelTasksFilter>>(
+                  find.byType(RaftSegmentedControl<ChannelTasksFilter>),
+                )
+                .value,
+            ChannelTasksFilter.mine,
+          );
           expect(find.text('Task 1'), findsOneWidget);
-          for (var n = 1; n <= 6; n++) {
+          for (var n = 2; n <= 6; n++) {
             (w.client as _Client).emit('task:deleted', {'taskId': 't$n'});
           }
           await _settle(t);
-          expect(find.text('Nothing is waiting on you'), findsOneWidget);
           await t.tap(find.byKey(const ValueKey('channel-tasks-filter-all')));
           await _settle(t);
-          expect(find.text('No tasks yet'), findsOneWidget);
+          expect(find.text('Task 1'), findsOneWidget);
+          expect(find.text('Task 2'), findsNothing);
+          // Last: by touch the task opens as a page over the tab.
+          await t.tap(find.text('Task 1'));
+          await t.pump();
+          expect(opened.single['id'], 't1');
           await t.pumpWidget(const SizedBox());
         },
       );

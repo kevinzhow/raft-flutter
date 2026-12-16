@@ -2728,22 +2728,25 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       }
       final store = ChannelSideStore.of(w);
       final channelId = widget.channelId!;
-      final channel = w.channels.where((c) => c.id == channelId).firstOrNull;
+      // DMs have a Tasks tab too (acceptsTaskChannel admits both).
+      final channel = [
+        ...w.channels,
+        ...w.dms,
+      ].where((c) => c.id == channelId).firstOrNull;
+      final newTask =
+          channel != null &&
+              raftCanWriteTaskChannel(w.server?.string('role'), channel)
+          ? RaftNewTaskButton(
+              onPressed: () => openChannelTaskCreate(
+                context,
+                controller: w,
+                channelId: channelId,
+                covering: true,
+              ),
+            )
+          : null;
       return Column(
         children: [
-          if (channel != null &&
-              raftCanWriteTaskChannel(w.server?.string('role'), channel))
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: RaftNewTaskButton(
-                onPressed: () => openChannelTaskCreate(
-                  context,
-                  controller: w,
-                  channelId: channelId,
-                  covering: true,
-                ),
-              ),
-            ),
           Expanded(
             child: ListenableBuilder(
               listenable: store,
@@ -2755,6 +2758,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                 onFilterChanged: store.setTaskFilter,
                 onOpenTask: (task) => unawaited(taskDetails(task)),
                 covering: true,
+                toolbarAction: newTask,
               ),
             ),
           ),
