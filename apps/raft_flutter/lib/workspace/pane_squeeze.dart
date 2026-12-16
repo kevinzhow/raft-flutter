@@ -16,7 +16,7 @@ List<String> foldedPanes(
     });
   final folded = <String>[];
   for (final i in ages.take(ages.length - 1)) {
-    if ((panes.length - folded.length) * 200 +
+    if ((panes.length - folded.length) * workspacePaneMinHeight +
             folded.length * bar +
             panes.length -
             1 <=

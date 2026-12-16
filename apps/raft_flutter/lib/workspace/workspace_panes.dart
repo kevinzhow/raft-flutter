@@ -1,6 +1,12 @@
 export 'pane_persistence.dart';
 export 'pane_squeeze.dart';
 
+/// Web workspace/shell/paneLayout.ts:12,14 and tabsStore.ts:44,46.
+const workspaceMaxColumns = 4;
+const workspacePaneMinHeight = 200.0;
+const workspaceMaxAnchors = 200;
+const workspaceMaxClosed = 20;
+
 /// Web 9f157daf workspace/tabModule.ts:47-110. Payload is immutable; modules
 /// validate it and own identity, rather than the shell guessing from a URL.
 class ObjectRef {
@@ -182,7 +188,7 @@ class WorkspacePanes {
       }
     }
     if (pane == null) {
-      if (e.columns.length >= 4) {
+      if (e.columns.length >= workspaceMaxColumns) {
         pane = e.panes.first..side = true;
       } else {
         pane = ShellPane(_id(), _id(), side: true);
@@ -249,7 +255,7 @@ class WorkspacePanes {
     final index = pane.tabs.indexOf(id);
     if (remember && tab.ref.kind != 'newTab') {
       e.closed.add(ClosedTab(tab, pane.id, index));
-      if (e.closed.length > 20) e.closed.removeAt(0);
+      if (e.closed.length > workspaceMaxClosed) e.closed.removeAt(0);
     }
     pane.tabs.remove(id);
     if (pane.front == id) {

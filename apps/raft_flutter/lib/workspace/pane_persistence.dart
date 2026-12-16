@@ -31,7 +31,7 @@ class PanePersistence {
       final ordered = records.entries.toList()
         ..sort((a, b) => _at(b.value).compareTo(_at(a.value)));
       final ids = <String>{};
-      for (final record in ordered.take(200)) {
+      for (final record in ordered.take(workspaceMaxAnchors)) {
         final value = record.value;
         if (value is! Map || value['panes'] is! List) continue;
         final e = model.entry(record.key);
@@ -46,7 +46,10 @@ class PanePersistence {
           final column = _validId(p['column'])
               ? p['column'] as String
               : p['id'] as String;
-          if (!e.columns.containsKey(column) && e.columns.length >= 4) continue;
+          if (!e.columns.containsKey(column) &&
+              e.columns.length >= workspaceMaxColumns) {
+            continue;
+          }
           final pane = ShellPane(
             p['id'] as String,
             column,
@@ -144,7 +147,7 @@ class PanePersistence {
       ..sort((a, b) => _at(b.value).compareTo(_at(a.value)));
     _records
       ..clear()
-      ..addEntries(ordered.take(200));
+      ..addEntries(ordered.take(workspaceMaxAnchors));
     final snapshot = jsonEncode({'v': 0, 'anchors': _records});
     final write = _writes.then((_) => storage.write(scope, snapshot));
     _writes = write.then<void>((_) {}, onError: (Object _) {});
