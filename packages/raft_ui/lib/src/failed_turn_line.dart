@@ -168,100 +168,14 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
     RaftFailedTurnRow row, {
     bool expanded = false,
     VoidCallback? close,
-  }) {
-    final f = row;
-    void act(bool logs) {
-      if (logs || !row.keepOpenOnAction) close?.call();
-      (logs ? row.onViewLogs : row.onAction)?.call();
-    }
-
-    final style = RaftTokens.of(context).scale(
-      RaftTypeScale.footnote,
-      color: RaftTokens.of(context).colors['foreground'],
-    );
-    bool overSentence = false;
-    final paragraphKey = GlobalKey();
-    final text = StatefulBuilder(
-      builder: (context, setHover) {
-        final paragraph = Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: f.sentence),
-              if (f.othersHint case final hint?)
-                TextSpan(
-                  text: '${_hintSeparator(f.sentence)}$hint',
-                  style: style.copyWith(color: RaftTokens.of(context).muted),
-                ),
-              if (f.actionLabel != null) ...[
-                const TextSpan(text: ' '),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: link(
-                    f.actionLabel!,
-                    row.retrying ? null : () => act(false),
-                    semantics: f.retryAriaLabel,
-                  ),
-                ),
-              ],
-              if (f.showViewLogs) ...[
-                const TextSpan(text: ' · '),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: link(widget.viewLogsLabel, () => act(true)),
-                ),
-              ],
-              if (!expanded && widget.working != null) ...[
-                const TextSpan(text: ' · '),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: widget.working!,
-                ),
-              ],
-            ],
-          ),
-          style: style,
-          key: paragraphKey,
-        );
-        return row.detail?.isNotEmpty == true
-            ? MouseRegion(
-                onExit: (_) => setHover(() => overSentence = false),
-                onHover: (event) {
-                  final render = paragraphKey.currentContext
-                      ?.findRenderObject();
-                  if (render is! RenderParagraph) return;
-                  final local = render.globalToLocal(event.position);
-                  final inside = render
-                      .getBoxesForSelection(
-                        TextSelection(
-                          baseOffset: 0,
-                          extentOffset: f.sentence.length,
-                        ),
-                      )
-                      .any((box) => box.toRect().contains(local));
-                  if (inside != overSentence)
-                    setHover(() => overSentence = inside);
-                },
-                child: RaftTapSlopBackground(
-                  child: RaftTooltip(
-                    key: ValueKey(overSentence),
-                    message: row.detail!,
-                    enabled: overSentence,
-                    child: paragraph,
-                  ),
-                ),
-              )
-            : paragraph;
-      },
-    );
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        RaftWorkingFaces(agents: [row.agent], still: true),
-        const SizedBox(width: 6),
-        Expanded(child: text),
-      ],
-    );
-  }
+  }) => _FailedTurnRow(
+    row: row,
+    expanded: expanded,
+    close: close,
+    link: link,
+    viewLogsLabel: widget.viewLogsLabel,
+    working: widget.working,
+  );
 
   Widget list(
     BuildContext context,
@@ -358,5 +272,124 @@ class _RaftFailedTurnLineState extends State<RaftFailedTurnLine> {
               ),
       ),
     );
+  }
+}
+
+class _FailedTurnRow extends StatefulWidget {
+  const _FailedTurnRow({
+    required this.row,
+    required this.expanded,
+    required this.close,
+    required this.link,
+    required this.viewLogsLabel,
+    required this.working,
+  });
+  final RaftFailedTurnRow row;
+  final bool expanded;
+  final VoidCallback? close;
+  final Widget Function(String, VoidCallback?, {String? semantics}) link;
+  final String viewLogsLabel;
+  final Widget? working;
+  @override
+  State<_FailedTurnRow> createState() => _FailedTurnRowState();
+}
+
+class _FailedTurnRowState extends State<_FailedTurnRow> {
+  final paragraphKey = GlobalKey();
+  bool overSentence = false;
+  @override
+  Widget build(BuildContext context) {
+    final row = widget.row;
+    final f = row;
+    final style = RaftTokens.of(context).scale(
+      RaftTypeScale.footnote,
+      color: RaftTokens.of(context).colors['foreground'],
+    );
+    final text = buildParagraph(context, style, f);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RaftWorkingFaces(agents: [row.agent], still: true),
+        const SizedBox(width: 6),
+        Expanded(child: text),
+      ],
+    );
+  }
+
+  Widget buildParagraph(
+    BuildContext context,
+    TextStyle style,
+    RaftFailedTurnRow f,
+  ) {
+    final row = widget.row;
+    void act(bool logs) {
+      if (logs || !row.keepOpenOnAction) widget.close?.call();
+      (logs ? row.onViewLogs : row.onAction)?.call();
+    }
+
+    final paragraph = Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: f.sentence),
+          if (f.othersHint case final hint?)
+            TextSpan(
+              text: '${_hintSeparator(f.sentence)}$hint',
+              style: style.copyWith(color: RaftTokens.of(context).muted),
+            ),
+          if (f.actionLabel != null) ...[
+            const TextSpan(text: ' '),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: widget.link(
+                f.actionLabel!,
+                row.retrying ? null : () => act(false),
+                semantics: f.retryAriaLabel,
+              ),
+            ),
+          ],
+          if (f.showViewLogs) ...[
+            const TextSpan(text: ' · '),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: widget.link(widget.viewLogsLabel, () => act(true)),
+            ),
+          ],
+          if (!widget.expanded && widget.working != null) ...[
+            const TextSpan(text: ' · '),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: widget.working!,
+            ),
+          ],
+        ],
+      ),
+      style: style,
+      key: paragraphKey,
+    );
+    return !RaftInteraction.of(context).touch && row.detail?.isNotEmpty == true
+        ? MouseRegion(
+            onExit: (_) => setState(() => overSentence = false),
+            onHover: (event) {
+              final render = paragraphKey.currentContext?.findRenderObject();
+              if (render is! RenderParagraph) return;
+              final local = render.globalToLocal(event.position);
+              final inside = render
+                  .getBoxesForSelection(
+                    TextSelection(
+                      baseOffset: 0,
+                      extentOffset: f.sentence.length,
+                    ),
+                  )
+                  .any((box) => box.toRect().contains(local));
+              if (inside != overSentence) setState(() => overSentence = inside);
+            },
+            child: RaftTooltip(
+              key: ValueKey(overSentence),
+              message: row.detail!,
+              enabled: overSentence,
+              child: paragraph,
+            ),
+          )
+        : paragraph;
   }
 }

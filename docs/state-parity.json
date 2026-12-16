@@ -61137,6 +61137,22 @@
         "owner": "Cindy #414 PR2",
         "reason": "Owns application data projection or the scoped watch and delegates visual presentation to raft_ui."
       },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#class:_FailedTurnRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "One failed-turn row: the sentence, hint and action laid out inline with stable paragraph state."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#class:_FailedTurnRowState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Keeps the row paragraph key and sentence hover state across parent rebuilds, so open popovers and tooltips stay."
+      },
       "packages/raft_ui/lib/src/failed_turn_line.dart#class:_RaftFailedTurnLineState": {
         "role": "entry_composition",
         "familyRefs": [
@@ -61144,6 +61160,30 @@
         ],
         "owner": "Cindy #414 PR2",
         "reason": "Composes the failed-turn line from shared avatar, text-link, tooltip, popover and presented-sheet primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:_FailedTurnRow.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Creates the row state."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:_FailedTurnRowState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Lays out the row from shared avatar, text-link and tooltip primitives."
+      },
+      "packages/raft_ui/lib/src/failed_turn_line.dart#method:_FailedTurnRowState.buildParagraph": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "failed-turn-line"
+        ],
+        "owner": "Cindy #414 PR2",
+        "reason": "Builds the inline Text.rich of sentence, hint and action; the tooltip covers the sentence only, and only with a pointer."
       },
       "packages/raft_ui/lib/src/failed_turn_line.dart#method:RaftFailedTurnLine.createState": {
         "role": "entry_composition",
