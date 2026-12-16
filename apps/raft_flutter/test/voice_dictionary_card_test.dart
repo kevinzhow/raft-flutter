@@ -8,8 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import '../lib/data/voice_dictionary_store.dart';
-import '../lib/features/voice_dictionary_card.dart';
+import 'package:raft_flutter/data/voice_dictionary_store.dart';
+import 'package:raft_flutter/features/voice_dictionary_card.dart';
 
 /// Answers each request from a script and records what was asked.
 class _Adapter implements HttpClientAdapter {
@@ -46,7 +46,7 @@ void main() {
         final entries = <Map<String, dynamic>>[];
         var fail = false;
         final adapter = _Adapter((r) {
-          if (fail)
+          if (fail) {
             return (
               400,
               {
@@ -55,6 +55,7 @@ void main() {
                 'details': {'reason': 'not_useful'},
               },
             );
+          }
           if (r.method == 'POST') {
             final entry = {
               'id': 'e',

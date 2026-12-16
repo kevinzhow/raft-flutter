@@ -20180,6 +20180,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/voice_dictionary_card.dart#method:_VoiceDictionaryCardState.clear": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
+      },
       "apps/raft_flutter/lib/features/storage_settings.dart#method:_StorageSettingsPageState.confirmClear": {
         "role": "unresolved",
         "familyRefs": [],
@@ -63786,6 +63792,15 @@
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
+      "surface:apps/raft_flutter/lib/features/voice_dictionary_card.dart#method:_VoiceDictionaryCardState.clear": {
+        "owner": "design-system alignment",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/voice_dictionary_card.dart#method:_VoiceDictionaryCardState.clear"
+        ],
+        "mountStatus": "unresolved",
+        "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
+      },
       "surface:apps/raft_flutter/lib/features/storage_settings.dart#method:_StorageSettingsPageState.confirmClear": {
         "owner": "design-system alignment",
         "kind": "surface_factory_candidate",
@@ -67555,6 +67570,12 @@
       },
       "surface:apps/raft_flutter/lib/features/storage_settings.dart#method:_StorageSettingsPageState.clearVideos:applicability": {
         "entryId": "surface:apps/raft_flutter/lib/features/storage_settings.dart#method:_StorageSettingsPageState.clearVideos",
+        "applicability": "unknown",
+        "owner": "design-system alignment",
+        "reason": "Real entry and applicable theme/input/state dimensions require source review and bound execution."
+      },
+      "surface:apps/raft_flutter/lib/features/voice_dictionary_card.dart#method:_VoiceDictionaryCardState.clear:applicability": {
+        "entryId": "surface:apps/raft_flutter/lib/features/voice_dictionary_card.dart#method:_VoiceDictionaryCardState.clear",
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Real entry and applicable theme/input/state dimensions require source review and bound execution."

@@ -361,7 +361,19 @@ void main() {
           'channels': {'c1': 1},
         };
         api.routes['GET /channels/threads/followed'] = (_) => {'threads': []};
-        // Provider connections, IM bridges, Labs and RaftBench follow server flags.
+        // Exercise gated settings pages with their rollout enabled, including
+        // the dictionary (flag-off with no terms intentionally has no card).
+        api.routes['GET /voice/dictation/dictionary'] = (_) => {
+          'settings': {'enabled': true, 'autoLearnEnabled': true},
+          'entries': [],
+          'limits': {
+            'maxEntries': 7,
+            'maxTermCodePoints': 12,
+            'hotwordMaxCodePoints': 8,
+            'maxInjectedHot': 3,
+            'maxInjectedTerms': 5,
+          },
+        };
         api.routes['POST /feature-flags/evaluate'] = (_) => {
           'evaluations': [
             for (final key in [
@@ -369,6 +381,7 @@ void main() {
               'provider_connections_v0',
               'server_labs_ui_v0',
               'raftbench_overview_v0',
+              'voice_dictation_dictionary_v0',
             ])
               {'key': key, 'enabled': true},
           ],

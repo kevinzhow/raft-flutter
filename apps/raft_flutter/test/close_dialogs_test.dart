@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/account_device_sessions.dart';
+import 'package:raft_flutter/data/voice_dictionary_store.dart';
+import 'package:raft_flutter/features/voice_dictionary_card.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/features/agent_detail_view.dart'
     show AgentDetailPanel;
@@ -335,6 +337,53 @@ void registerCloseDialogTests(TestPart part) {
   final harness = <String, OpenSurface>{
     'history-lower-limit-confirm': (t, size) =>
         historySettingsConfirmation(t, size),
+    'voice-dictionary-clear-dialog': (t, size) async {
+      ignoreOverflow();
+      final (w, api) = await mountWorkspace(t, size);
+      api.routes['GET /voice/dictation/dictionary'] = (_) => {
+        'settings': {'enabled': true, 'autoLearnEnabled': true},
+        'entries': [
+          {
+            'id': 'term-1',
+            'term': 'Raft',
+            'source': 'manual',
+            'createdAt': 'now',
+            'updatedAt': 'now',
+          },
+        ],
+        'limits': {
+          'maxEntries': 7,
+          'maxTermCodePoints': 12,
+          'hotwordMaxCodePoints': 8,
+          'maxInjectedHot': 3,
+          'maxInjectedTerms': 5,
+        },
+      };
+      final store = VoiceDictionaryStore.of(w.client);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(platform: closePlatform(size)),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: VoiceDictionaryCard(store: store, flagEnabled: true),
+            ),
+          ),
+        ),
+      );
+      await frames(t, 25);
+      final clear = find.widgetWithText(RaftButton, 'Clear dictionary');
+      await t.ensureVisible(clear);
+      await t.tap(clear);
+      await frames(t, 25);
+      final dialog = find.byKey(
+        const ValueKey('voice-dictionary-clear-dialog'),
+      );
+      return SurfaceProbe(
+        isOpen: () => dialog.evaluate().isNotEmpty,
+        x: find.descendant(of: dialog, matching: anyX),
+        scrim: _corner,
+      );
+    },
     'confirm-dialog': confirmDialog,
     'role-permission-help': (t, size) async {
       await openFromButton(

@@ -38,6 +38,16 @@ class _VoiceDictionarySettingsState extends State<VoiceDictionarySettings> {
 }
 
 class _DictionaryFlags extends ServerRolloutFlags {
+  bool _disposed = false;
+
+  // The settings page and session both own teardown paths.
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    super.dispose();
+  }
+
   _DictionaryFlags(super.w) {
     watchWorkspace();
   }

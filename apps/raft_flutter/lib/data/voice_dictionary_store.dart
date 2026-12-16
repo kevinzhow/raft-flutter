@@ -8,13 +8,17 @@ import 'package:raft_client/raft_client.dart';
 class VoiceDictionaryStore extends ChangeNotifier {
   VoiceDictionaryStore(this.client) {
     _bind();
-    _events = client.events.listen((_) {}, onDone: dispose);
+    _endSession = client.whenSessionEnds(dispose);
   }
   static final _stores = Expando<VoiceDictionaryStore>();
-  static VoiceDictionaryStore of(RaftClient client) =>
-      _stores[client] ??= VoiceDictionaryStore(client);
+  static VoiceDictionaryStore of(RaftClient client) {
+    final previous = _stores[client];
+    if (previous != null && !previous._disposed) return previous;
+    return _stores[client] = VoiceDictionaryStore(client);
+  }
+
   final RaftClient client;
-  StreamSubscription<RaftEvent>? _events;
+  void Function()? _endSession;
   void Function()? _unbind;
   bool _disposed = false;
   int _epoch = 0;
@@ -122,7 +126,7 @@ class VoiceDictionaryStore extends ChangeNotifier {
     _disposed = true;
     _epoch++;
     _unbind?.call();
-    unawaited(_events?.cancel());
+    _endSession?.call();
     super.dispose();
   }
 }

@@ -6,7 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 
-import '../lib/data/voice_dictionary_store.dart';
+import 'package:raft_flutter/data/voice_dictionary_store.dart';
 
 class _DeferredAdapter implements HttpClientAdapter {
   _DeferredAdapter(this.respond);
@@ -46,6 +46,22 @@ const _snapshot = {
   },
 };
 void main() {
+  test('session end retires shared store before stream closure', () async {
+    final client = RaftClient(
+      origin: 'https://example.invalid',
+      sessionStore: MemorySessionStore(),
+    );
+    addTearDown(client.dispose);
+    final store = VoiceDictionaryStore.of(client);
+    expect(VoiceDictionaryStore.of(client), same(store));
+    await client.logout();
+    final next = VoiceDictionaryStore.of(client);
+    addTearDown(next.dispose);
+    expect(next, isNot(same(store)));
+    expect(() => store.addListener(() {}), throwsFlutterError);
+    expect(next.entries, isEmpty);
+    expect(next.ready, false);
+  });
   test('load is coalesced and old server response cannot land', () async {
     final response = Completer<Map<String, dynamic>>();
     final adapter = _DeferredAdapter((_) => response.future);
