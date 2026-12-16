@@ -5,12 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_theme/recipes/recipe_runtime.dart';
 
 // The generated registry exposes this function shape; the registry is injected.
-typedef RecipeParityResolver =
-    Map<String, RaftSlotStyle> Function(
-      Map<String, String?> props, {
-      RaftRecipeStates states,
-      RaftTokenResolver? tokens,
-    });
+typedef RecipeParityResolver = Map<String, RaftSlotStyle> Function(
+  Map<String, String?> props, {
+  RaftRecipeStates states,
+  RaftTokenResolver? tokens,
+});
 
 void registerRecipeParityTests({
   required Map<String, RecipeParityResolver> recipes,

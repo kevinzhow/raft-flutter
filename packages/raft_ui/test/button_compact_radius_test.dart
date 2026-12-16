@@ -7,9 +7,8 @@ void main() {
     testWidgets('compact keeps recipe radius $platform', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: raftTheme(
-            pack: packForThemeId(raftThemePackId),
-          ).copyWith(platform: platform),
+          theme: raftTheme(pack: packForThemeId(raftThemePackId))
+              .copyWith(platform: platform),
           home: Scaffold(
             body: Center(
               child: RaftButton(

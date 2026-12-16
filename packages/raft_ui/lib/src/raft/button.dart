@@ -713,9 +713,8 @@ class RaftButton extends StatelessWidget {
             ? RaftUnderlinedText(
                 raftText(context, label),
                 underlineColor:
-                    RaftColorRef.fromCss(
-                      root['text-decoration-color'],
-                    )?.resolve(tokens) ??
+                    RaftColorRef.fromCss(root['text-decoration-color'])
+                        ?.resolve(tokens) ??
                     ink,
                 underlineOffset: root.length('text-underline-offset'),
                 underlineThickness: root.length('text-decoration-thickness'),
