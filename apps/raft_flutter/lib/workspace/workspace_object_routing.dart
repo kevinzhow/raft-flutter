@@ -14,6 +14,8 @@ import 'page_object.dart';
 import '../data/rail_places.dart';
 import '../features/rail_places_store.dart';
 import '../features/channel_side_web_preview.dart';
+import '../features/channel_side_cards.dart';
+import '../features/channel_side_store.dart';
 import 'open_object.dart';
 import 'workspace_panes.dart';
 
@@ -145,10 +147,19 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
 
   /// Same fallback contract as Web openObjectInShell: the call site's legacy
   /// body runs unchanged if the mounted router declines the open.
-  static bool open(WorkspaceController w, ObjectRef ref, OpenOptions options) =>
-      (kDebugMode && _testRouters[w] != null)
-      ? _testRouters[w]!.openInShell(ref, options)
-      : _developerTabs && of(w).router.openInShell(ref, options);
+  static bool open(WorkspaceController w, ObjectRef ref, OpenOptions options) {
+    final accepted = (kDebugMode && _testRouters[w] != null)
+        ? _testRouters[w]!.openInShell(ref, options)
+        : _developerTabs && of(w).router.openInShell(ref, options);
+    if (accepted && ref.kind == 'panel') {
+      // Retire a previously opened legacy card only after the shell accepts.
+      // A declined open must keep the existing side-stack behaviour intact.
+      for (final card in ChannelSideCard.values) {
+        if (ref.fields['panel'] == card.name) ChannelSideCards.close(w, card);
+      }
+    }
+    return accepted;
+  }
 }
 
 final _htmlFileName = RegExp(r'\.html?$', caseSensitive: false);
