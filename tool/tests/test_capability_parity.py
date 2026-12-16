@@ -115,6 +115,15 @@ class ExtractTests(unittest.TestCase):
         self.assertEqual(cp.keys(calls), ['GET /real'])
         self.assertEqual(cp.unresolved_keys(calls), ['GET UNRESOLVED:path'])
 
+    def test_keys_json_reports_keys_and_unresolved_from_one_run(self):
+        root, _calls = self.extract({'u.ts': 'api.get(path); api.get("/real");'})
+        import contextlib, io, json
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cp.main(['capability_parity.py', 'keys', root, '--json']), 0)
+        self.assertEqual(json.loads(out.getvalue()),
+                         {'keys': ['GET /real'], 'unresolved': ['GET UNRESOLVED:path']})
+
     def test_indirect_table_expands_known_parameter_paths(self):
         _root, calls = self.extract({
             'components/agent/AgentAppAccessTab.tsx': 'const act = async (path: string) => { await api.post(path, {}); };'})

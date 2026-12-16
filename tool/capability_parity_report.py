@@ -17,13 +17,13 @@ SRC = ROOT / 'docs' / 'capability-parity.json'
 DST = ROOT / 'docs' / 'capability-parity.md'
 
 ICON = {'covered': '✅', 'partial': '⚠️', 'missing': '❌', 'na': '➖'}
-ORDER = ['messages', 'threads', 'channels', 'dms', 'members-roles', 'server-settings-admin', 'billing',
+ORDER = ['messages', 'threads', 'channels', 'dms', 'members-roles', 'server-settings-admin', 'billing', 'artifacts',
          'agents-computers-runtimes', 'integrations-apps-mcp', 'tasks', 'files-attachments', 'search',
          'notifications', 'account-profile', 'onboarding-auth', 'joint-channels', 'public-guest', 'global-ui']
 TITLES = {
     'messages': 'Messages', 'threads': 'Threads', 'channels': 'Channels', 'dms': 'DMs',
     'members-roles': 'Members and roles', 'server-settings-admin': 'Server settings and admin',
-    'billing': 'Billing', 'agents-computers-runtimes': 'Agents, computers, runtimes',
+    'billing': 'Billing', 'artifacts': 'Artifacts', 'agents-computers-runtimes': 'Agents, computers, runtimes',
     'integrations-apps-mcp': 'Integrations, apps, MCP', 'tasks': 'Tasks', 'files-attachments': 'Files and attachments',
     'search': 'Search', 'notifications': 'Notifications', 'account-profile': 'Account and profile',
     'onboarding-auth': 'Onboarding and auth', 'joint-channels': 'Joint channels',
@@ -62,6 +62,10 @@ def render(doc: dict) -> str:
     per = defaultdict(Counter)
     for e in entries:
         per[e['area']][e['status']] += 1
+    unlisted = sorted(set(per) - set(ORDER))
+    if unlisted:
+        # An area missing from ORDER would silently drop its rows from the report.
+        raise SystemExit(f"capability_parity_report: add these areas to ORDER and TITLES: {', '.join(unlisted)}")
     for area in ORDER:
         if area in per:
             c = per[area]

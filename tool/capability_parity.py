@@ -6,9 +6,10 @@ apps/raft_flutter/test/capability_parity_guard_test.dart.
 
     python3 tool/capability_parity.py extract <web-source-root> [--json]
     python3 tool/capability_parity.py unresolved <web-source-root>
-    python3 tool/capability_parity.py keys    <web-source-root>
+    python3 tool/capability_parity.py keys    <web-source-root> [--json]
 
-`keys` includes only resolved routes; `unresolved` lists extraction failures.
+`keys` includes only resolved routes; `unresolved` lists extraction failures;
+`keys --json` prints {"keys": [...], "unresolved": [...]} from one run.
 Besides "METHOD /path" keys, `keys` prints "RAW <file>" (fetch/axios/EventSource
 outside the api client) and "SOCKET emit <event>" keys.
 
@@ -822,7 +823,8 @@ def extract_request_calls(src: str, lines: list[str], rel: str) -> list[Call]:
         line_no = src.count("\n", 0, m.start()) + 1
         norm = normalise_path(uu.group(1))
         for meth in methods:
-            out.append(Call(meth, norm or "UNRESOLVED", uu.group(1), rel, line_no, _enclosing(lines, line_no - 1), norm is not None))
+            key = norm or f"UNRESOLVED:{uu.group(1)[:60]}"
+            out.append(Call(meth, key, uu.group(1), rel, line_no, _enclosing(lines, line_no - 1), norm is not None))
     return out
 
 
@@ -1029,7 +1031,10 @@ def main(argv: list[str]) -> int:
             print(f"{d.method:6} {d.key_path}  {d.file}:{d.line}")
         return 0
     calls = extract_web(argv[2])
-    if argv[1] == "keys":
+    if argv[1] == "keys" and "--json" in argv:
+        # One extractor run for callers that need both lists (the guard test).
+        print(json.dumps({"keys": keys(calls, extract_other(argv[2])), "unresolved": unresolved_keys(calls)}))
+    elif argv[1] == "keys":
         print("\n".join(keys(calls, extract_other(argv[2]))))
     elif argv[1] == "unresolved":
         print("\n".join(unresolved_keys(calls)))

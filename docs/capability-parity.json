@@ -20499,14 +20499,19 @@
    "area": "artifacts",
    "capability": "Discard all pending Artifact review comments",
    "background": false,
-   "status": "missing",
+   "status": "covered",
    "webEntry": "packages/web/src/apps/artifacts/apiArtifactSource.ts:332 | ArtifactReviewContext > Discard review",
    "gate": "Artifact open with viewer-owned review drafts",
-   "flutterEntry": "No corresponding Flutter entry point found.",
-   "flutterRefs": [],
-   "justification": "Searched Flutter product and client sources for review drafts in Artifact composer and review state. The Web flow could not be traced to a native implementation.",
-   "impact": "Native users cannot discard all pending Artifact review comments.",
-   "size": "L"
+   "flutterEntry": "Pending review discard removes every unsent comment",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/artifacts/artifact_review_store.dart",
+     "needle": "await _client.delete(id == null ? _path : _draftPath(id))"
+    }
+   ],
+   "justification": "The native flow calls this endpoint (R1 review: the path is built by a helper, which the first source audit missed).",
+   "impact": "",
+   "size": ""
   },
   {
    "kind": "endpoint",
@@ -20514,14 +20519,19 @@
    "area": "artifacts",
    "capability": "Remove one pending comment from an Artifact review",
    "background": false,
-   "status": "missing",
+   "status": "covered",
    "webEntry": "packages/web/src/apps/artifacts/apiArtifactSource.ts:319 | ArtifactReviewContext > Remove one draft",
    "gate": "Artifact open with viewer-owned review draft",
-   "flutterEntry": "No corresponding Flutter entry point found.",
-   "flutterRefs": [],
-   "justification": "Searched Flutter product and client sources for individual review drafts in Artifact composer. The Web flow could not be traced to a native implementation.",
-   "impact": "Native users cannot remove one pending comment from an Artifact review.",
-   "size": "L"
+   "flutterEntry": "Pending review removes one unsent comment",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/artifacts/artifact_review_store.dart",
+     "needle": "await _client.delete(id == null ? _path : _draftPath(id))"
+    }
+   ],
+   "justification": "The native flow calls this endpoint (R1 review: the path is built by a helper, which the first source audit missed).",
+   "impact": "",
+   "size": ""
   },
   {
    "kind": "endpoint",
@@ -21468,14 +21478,23 @@
    "area": "artifacts",
    "capability": "Preview narrowing or changing the audience of an Artifact",
    "background": false,
-   "status": "missing",
+   "status": "covered",
    "webEntry": "packages/web/src/apps/artifacts/apiArtifactSource.ts:261 | ArtifactViewerMenu and ArtifactViewerDialogs > Home visibility change confirmation",
    "gate": "Viewer may change Artifact Home; selected new audience needs impact preview",
-   "flutterEntry": "No corresponding Flutter entry point found.",
-   "flutterRefs": [],
-   "justification": "Searched Flutter product and client sources for Artifact Home group move preview and home-change requests. The Web flow could not be traced to a native implementation.",
-   "impact": "Native users cannot preview narrowing or changing the audience of an Artifact.",
-   "size": "M"
+   "flutterEntry": "Home visibility dialog previews who loses access before the move is confirmed",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/artifacts/artifact_sharing_api.dart",
+     "needle": "_path(id, 'home-change', target.fields)"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/artifacts/artifact_manage_dialogs.dart",
+     "needle": "await widget.api.preview(id, to)"
+    }
+   ],
+   "justification": "The native flow calls this endpoint (R1 review: the path is built by a helper, which the first source audit missed).",
+   "impact": "",
+   "size": ""
   },
   {
    "kind": "endpoint",
@@ -21567,14 +21586,23 @@
    "area": "artifacts",
    "capability": "Read pending review comments for the current Artifact",
    "background": false,
-   "status": "missing",
+   "status": "covered",
    "webEntry": "packages/web/src/apps/artifacts/apiArtifactSource.ts:310 | ArtifactReviewContext > open review panel",
    "gate": "Artifact visible and viewer's own review draft set",
-   "flutterEntry": "No corresponding Flutter entry point found.",
-   "flutterRefs": [],
-   "justification": "Searched Flutter product and client sources for Artifact review draft state and composer. The Web flow could not be traced to a native implementation.",
-   "impact": "Native users cannot read pending review comments for the current Artifact.",
-   "size": "L"
+   "flutterEntry": "Pending-review store loads the unsent review comments",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/artifacts/artifact_review_store.dart",
+     "needle": "String get _path => '${discussion.api.path}/review/drafts'"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/artifacts/artifact_review_store.dart",
+     "needle": "commentMap(await _client.get(_path))"
+    }
+   ],
+   "justification": "The native flow calls this endpoint (R1 review: the path is built by a helper, which the first source audit missed).",
+   "impact": "",
+   "size": ""
   },
   {
    "kind": "endpoint",
@@ -21582,14 +21610,23 @@
    "area": "artifacts",
    "capability": "Preview the audience for forwarding an Artifact",
    "background": false,
-   "status": "missing",
+   "status": "covered",
    "webEntry": "packages/web/src/apps/artifacts/apiArtifactSource.ts:363 | Artifact > Forward > select a destination conversation",
    "gate": "Visible Artifact and permitted forwarding destination",
-   "flutterEntry": "No corresponding Flutter entry point found.",
-   "flutterRefs": [],
-   "justification": "Searched Flutter product and client sources for Artifact forward audience preview. The Web flow could not be traced to a native implementation.",
-   "impact": "Native users cannot preview the audience for forwarding an Artifact.",
-   "size": "M"
+   "flutterEntry": "Forward dialog shows, per destination, who cannot see the Artifact and the widening choices",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/artifacts/artifact_sharing_api.dart",
+     "needle": "_path(id, 'share-audience', {'conversationId': conversation})"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/artifacts/artifact_forward_dialog.dart",
+     "needle": "await api.audience(widget.card.id, channel.id)"
+    }
+   ],
+   "justification": "The native flow calls this endpoint (R1 review: the path is built by a helper, which the first source audit missed).",
+   "impact": "",
+   "size": ""
   },
   {
    "kind": "endpoint",

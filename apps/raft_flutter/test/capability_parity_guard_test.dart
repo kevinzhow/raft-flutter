@@ -120,21 +120,19 @@ void main() {
   test(
     'every Web endpoint is recorded in docs/capability-parity.json',
     () {
+      // One extractor run returns both the resolved keys and the routes it
+      // could not resolve (`keys --json`).
       final result = Process.runSync('python3', [
         '${root.path}/tool/capability_parity.py',
         'keys',
         webSource!,
+        '--json',
       ]);
       expect(result.exitCode, 0, reason: '${result.stderr}');
-      final webKeys = (result.stdout as String)
-          .split('\n')
-          .map((l) => l.trim())
-          .where((l) => l.isNotEmpty)
-          .toSet();
-      // Keys the extractor could not resolve (`UNRESOLVED:`), from the same
-      // run: extractor coverage, never counted as missing features.
-      final unresolved =
-          webKeys.where((key) => key.contains('UNRESOLVED:')).toList()..sort();
+      final parsed =
+          jsonDecode(result.stdout as String) as Map<String, dynamic>;
+      final webKeys = (parsed['keys'] as List).cast<String>().toSet();
+      final unresolved = (parsed['unresolved'] as List).cast<String>();
       // Resolution failures describe extractor coverage, not missing features.
       // ignore: avoid_print
       print(
@@ -145,9 +143,7 @@ void main() {
         for (final e in entries)
           if (e['kind'] == 'endpoint') _s(e, 'id'),
       };
-      final unrecorded =
-          (webKeys.difference(recorded).difference(unresolved.toSet()).toList()
-            ..sort());
+      final unrecorded = (webKeys.difference(recorded).toList()..sort());
       final stale = (recorded.difference(webKeys).toList()..sort());
       // ignore: avoid_print
       print(
