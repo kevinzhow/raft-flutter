@@ -21,9 +21,7 @@ import 'workspace_panes.dart';
   if (target != null &&
       at >= 0 &&
       (rest.isEmpty ||
-          (rest.length == 2 &&
-              rest[0] == 'v' &&
-              RegExp(r'^\d+$').hasMatch(rest[1])))) {
+          (rest.length == 2 && rest[0] == 'v' && _digits.hasMatch(rest[1])))) {
     return (
       artifact: ObjectRef('artifact', {
         'artifactId': target.id,
@@ -34,3 +32,5 @@ import 'workspace_panes.dart';
   }
   return (artifact: null, raft: raft);
 }
+
+final _digits = RegExp(r'^\d+$');

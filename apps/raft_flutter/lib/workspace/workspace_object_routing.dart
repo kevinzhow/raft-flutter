@@ -107,10 +107,7 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
       final html =
           '${file['mimeType']}'.split(';').first.trim().toLowerCase() ==
               'text/html' ||
-          RegExp(
-            r'\.html?$',
-            caseSensitive: false,
-          ).hasMatch('${file['filename'] ?? ''}');
+          _htmlFileName.hasMatch('${file['filename'] ?? ''}');
       return html ||
           kind == 'pdf' ||
           kind == 'document' ||
@@ -131,3 +128,5 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
       ? _testRouters[w]!.openInShell(ref, options)
       : _developerTabs && of(w).router.openInShell(ref, options);
 }
+
+final _htmlFileName = RegExp(r'\.html?$', caseSensitive: false);
