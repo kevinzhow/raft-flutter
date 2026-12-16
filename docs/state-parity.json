@@ -2179,8 +2179,8 @@
     {
       "id": "tasks.list",
       "title": "Tasks page (board / list)",
-      "webEntry": "packages/web/src/components/task/ChannelTasksPanel.tsx",
-      "flutterEntry": "apps/raft_flutter/lib/features/channel_side_tasks_panel.dart",
+      "webEntry": "packages/web/src/components/task/TasksPanel.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/task_surface.dart",
       "states": [
         {
           "state": "loading",
@@ -18886,12 +18886,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.channelTasksEmpty": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.createTask": {
         "role": "unresolved",
         "familyRefs": [],
@@ -18917,12 +18911,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.groupedActivity": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.groupedTasks": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -19033,18 +19021,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.taskBoard": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.taskBoardLane": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.taskDetails": {
         "role": "unresolved",

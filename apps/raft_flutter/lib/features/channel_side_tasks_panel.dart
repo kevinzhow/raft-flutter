@@ -277,45 +277,42 @@ class _FilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final inset = RaftTaskCardRow.insetOf(context);
     final touch = RaftInteraction.of(context).touch;
+    final control = RaftSegmentedControl<ChannelTasksFilter>(
+      value: filter,
+      label: raftText(context, 'Show all tasks or only tasks assigned to you'),
+      onChanged: onChanged,
+      items: [
+        RaftSegmentedOption(
+          value: ChannelTasksFilter.all,
+          label: 'All',
+          count: activeAll > 0 ? '$activeAll' : null,
+          itemKey: const ValueKey('channel-tasks-filter-all'),
+        ),
+        RaftSegmentedOption(
+          value: ChannelTasksFilter.mine,
+          label: 'For me',
+          count: activeMine > 0 ? '$activeMine' : null,
+          itemKey: const ValueKey('channel-tasks-filter-mine'),
+        ),
+      ],
+    );
     return Padding(
       // 12 above; 12 below by touch, none with a mouse (the lanes start
       // right under the filter).
       padding: EdgeInsets.symmetric(horizontal: inset)
           .copyWith(top: RaftSpace.x3, bottom: touch ? RaftSpace.x3 : null),
-      child: Row(
-        children: [
-          // The control takes the row's width as its limit (large text in a
-          // narrow card), start-aligned as before; the action sits after it.
-          Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: RaftSegmentedControl<ChannelTasksFilter>(
-                value: filter,
-                label: raftText(
-                  context,
-                  'Show all tasks or only tasks assigned to you',
-                ),
-                onChanged: onChanged,
-                items: [
-                  RaftSegmentedOption(
-                    value: ChannelTasksFilter.all,
-                    label: 'All',
-                    count: activeAll > 0 ? '$activeAll' : null,
-                    itemKey: const ValueKey('channel-tasks-filter-all'),
-                  ),
-                  RaftSegmentedOption(
-                    value: ChannelTasksFilter.mine,
-                    label: 'For me',
-                    count: activeMine > 0 ? '$activeMine' : null,
-                    itemKey: const ValueKey('channel-tasks-filter-mine'),
-                  ),
-                ],
-              ),
+      child: action == null
+          ? Align(alignment: AlignmentDirectional.centerStart, child: control)
+          // With an action (the conversation tab's New task): one line when
+          // both fit, else New task wraps under the filter (narrow screens,
+          // larger text), so neither is squeezed.
+          : Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: RaftSpace.x2,
+              runSpacing: RaftSpace.x2,
+              children: [control, action!],
             ),
-          ),
-          if (action != null) ...[const SizedBox(width: RaftSpace.x2), action!],
-        ],
-      ),
     );
   }
 }

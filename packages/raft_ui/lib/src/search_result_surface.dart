@@ -10,6 +10,7 @@ import 'recipes/button_variants.g.dart';
 import 'recipes/recipe_runtime.dart';
 import 'recipes/search_entity.g.dart';
 import 'recipes/search_message.g.dart';
+import 'text_scaling.dart';
 import 'theme.dart';
 
 /// Interactive SearchEntityResult / SearchMessageResult recipe surface.
@@ -137,11 +138,14 @@ class RaftTaskFilterButton extends StatelessWidget {
           ),
           tokens: t.recipeTokens,
         ).root;
+        final height = RaftScaled.extent(context, RaftMetrics.buttonMd);
         final slot = RaftSlotStyle(
           {
             ...root.properties,
-            'height': const CssNum(RaftMetrics.buttonMd, 'px'),
-            'min-height': const CssNum(RaftMetrics.buttonMd, 'px'),
+            // 32px at the default text size (Web), grown with larger text so
+            // the label keeps room above and below (Dynamic Type contract).
+            'height': CssNum(height, 'px'),
+            'min-height': CssNum(height, 'px'),
             'padding-top': const CssNum(0, 'px'),
             'padding-bottom': const CssNum(0, 'px'),
           },

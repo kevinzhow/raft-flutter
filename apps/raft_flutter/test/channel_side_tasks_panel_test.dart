@@ -89,6 +89,8 @@ Future<(WorkspaceController, _Adapter)> _fixture(
   List<Map<String, dynamic>> tasks, {
   bool warm = true,
   bool flag = true,
+  bool dm = false,
+  bool archived = false,
 }) async {
   final a = _Adapter();
   a.routes['POST /auth/login'] = (_) => (
@@ -120,10 +122,15 @@ Future<(WorkspaceController, _Adapter)> _fixture(
   w.channel = RaftChannel({
     'id': 'c1',
     'name': 'test',
-    'type': 'channel',
+    'type': dm ? 'dm' : 'channel',
     'joined': true,
+    if (archived) 'archivedAt': '2026-12-01T00:00:00Z',
   });
-  w.channels = [w.channel!];
+  if (dm) {
+    w.dms = [w.channel!];
+  } else {
+    w.channels = [w.channel!];
+  }
   if (warm) await MessageTaskCache.of(client).revalidate(w, 'c1');
   return (w, a);
 }
@@ -245,18 +252,14 @@ void main() {
             platform: touch ? TargetPlatform.android : TargetPlatform.linux,
           );
           expect(find.byType(ChannelSideTasksPanel), findsOneWidget);
-          // New task sits at the end of the filter row (the tab has no card head).
-          expect(
-            t.getTopLeft(find.byType(RaftNewTaskButton)).dy,
-            closeTo(
-              t
-                  .getTopLeft(
-                    find.byKey(const ValueKey('channel-tasks-filter-all')),
-                  )
-                  .dy,
-              24,
-            ),
+          // New task sits on the filter's row, or wraps right under it when
+          // the row is too narrow (test fonts are wider than the real ones).
+          final filterRect = t.getRect(
+            find.byKey(const ValueKey('channel-tasks-filter-all')),
           );
+          final newTaskTop = t.getTopLeft(find.byType(RaftNewTaskButton)).dy;
+          expect(newTaskTop, greaterThanOrEqualTo(filterRect.top - 8));
+          expect(newTaskTop, lessThanOrEqualTo(filterRect.bottom + 16));
           expect(find.text('Task 4'), findsNothing);
           expect(find.text('Task 5'), findsNothing);
           expect(find.text('Task 6'), findsNothing);
@@ -294,6 +297,66 @@ void main() {
       );
     }
   }
+  // Larger text on narrow phones: New task wraps under the filter instead of
+  // squeezing it (Martin's R1 renders: "Fo... 2" at 320 @ 2.0x, bare counts
+  // at 390 @ 3.1x).
+  for (final (size, scale) in [
+    (const Size(390, 844), 1.5),
+    (const Size(390, 844), 2.0),
+    (const Size(390, 844), 3.1),
+    (const Size(320, 640), 2.0),
+  ]) {
+    testWidgets('tab at ${size.width.toInt()} @ ${scale}x keeps the filter '
+        'labels whole', (t) async {
+      final (w, _) = (await t.runAsync(
+        () => _fixture([_task(1, 'todo'), _task(2, 'in_progress')]),
+      ))!;
+      addTearDown(w.dispose);
+      await _pump(
+        t,
+        w,
+        tab: true,
+        size: size,
+        textScale: scale,
+        platform: TargetPlatform.android,
+      );
+      expect(t.takeException(), isNull);
+      for (final key in [
+        'channel-tasks-filter-all',
+        'channel-tasks-filter-mine',
+      ]) {
+        final item = t.getRect(find.byKey(ValueKey(key)));
+        expect(item.right, lessThanOrEqualTo(size.width), reason: key);
+      }
+      expect(find.text('All'), findsOneWidget);
+      expect(find.text('For me'), findsOneWidget);
+      final button = t.getRect(find.byType(RaftNewTaskButton));
+      expect(button.right, lessThanOrEqualTo(size.width));
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('a DM Tasks tab offers New task', (t) async {
+    final (w, _) = (await t.runAsync(
+      () => _fixture([_task(1, 'todo')], dm: true),
+    ))!;
+    addTearDown(w.dispose);
+    await _pump(t, w, tab: true);
+    expect(find.byType(RaftNewTaskButton), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an archived channel Tasks tab has no New task', (t) async {
+    final (w, _) = (await t.runAsync(
+      () => _fixture([_task(1, 'todo')], archived: true),
+    ))!;
+    addTearDown(w.dispose);
+    await _pump(t, w, tab: true);
+    expect(find.text('Task 1'), findsOneWidget);
+    expect(find.byType(RaftNewTaskButton), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('tab revisit shares the warm bucket; a lost channel hides it', (
     t,
   ) async {

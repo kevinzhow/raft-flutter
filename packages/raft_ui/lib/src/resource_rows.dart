@@ -243,7 +243,15 @@ class RaftNewTaskButton extends StatelessWidget {
         spacing: 4,
         children: [
           const RaftIcon(RaftGlyph.plus, size: 12),
-          Text(raftText(context, 'New task')),
+          // Very large text in a narrow column: the label ends in an ellipsis
+          // instead of overflowing the button.
+          Flexible(
+            child: Text(
+              raftText(context, 'New task'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     ),
