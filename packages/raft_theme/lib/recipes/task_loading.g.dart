@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskLoading`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskLoading`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftTaskLoadingRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'list': list, 'row': row};
 }
 
-/// raft-ui recipe `taskLoading` (`dist/components/tasks/task-loading.recipe.mjs`, index.mjs:25254).
+/// raft-ui recipe `taskLoading` (`dist/components/tasks/task-loading.recipe.mjs`, index.mjs:25695).
 ///
 /// Used by: TaskLoadingList, TaskLoadingRow.
 abstract final class RaftTaskLoadingRecipe {
@@ -33,8 +33,8 @@ abstract final class RaftTaskLoadingRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1442, 1446, 1508],
-    [1442, 2188, 1446, 2339, 1508, 2539, 951, 965, 923, 2577],
+    [1518, 1523, 1586],
+    [1518, 2310, 1523, 2479, 1586, 2695, 999, 1013, 969, 2737],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

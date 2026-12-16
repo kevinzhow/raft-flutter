@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `field`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `field`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -22,7 +22,7 @@ class RaftFieldRecipeStyle {
     'root': root, 'item': item, 'label': label, 'description': description, 'error': error};
 }
 
-/// raft-ui recipe `field` (`dist/components/field/field.mjs`, index.mjs:9073).
+/// raft-ui recipe `field` (`dist/components/field/field.mjs`, index.mjs:9246).
 ///
 /// Used by: Field, FieldDescription, FieldError, FieldItem, FieldLabel.
 abstract final class RaftFieldRecipe {
@@ -42,15 +42,15 @@ abstract final class RaftFieldRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1654, 1442, 1446, 1507],
-    [..._classPrefix0, 2670],
-    [949, 2805, 1605, 1498, 2684, 2670, 1499],
-    [2805, 1605, 2670, 2681],
-    [2805, 1605, 2670, 1499, 2675],
-    [..._classPrefix0, 2678],
-    [949, 2805, 1605, 1498, 2684, 2678, 1499],
+    [1740, 1518, 1523, 1585],
+    [..._classPrefix0, 2834],
+    [997, 2979, 1686, 1575, 2848, 2834, 1576],
+    [2979, 1686, 2834, 2845],
+    [2979, 1686, 2834, 1576, 2839],
+    [..._classPrefix0, 2842],
+    [997, 2979, 1686, 1575, 2848, 2842, 1576],
   ];
-  static const List<int> _classPrefix0 = [1655, 1442, 1928, 1508, 153, 94, 121, 136];
+  static const List<int> _classPrefix0 = [1741, 1518, 2047, 1586, 165, 100, 127, 144];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

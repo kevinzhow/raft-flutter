@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panelHeader`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panelHeader`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -26,7 +26,7 @@ class RaftPanelHeaderRecipeStyle {
     'activity': activity, 'actions': actions};
 }
 
-/// raft-ui recipe `panelHeader` (`dist/components/panel/panel-header.recipe.mjs`, index.mjs:3112).
+/// raft-ui recipe `panelHeader` (`dist/components/panel/panel-header.recipe.mjs`, index.mjs:3205).
 ///
 /// Used by: PanelActions, PanelActivity, PanelHeader, PanelHeaderContent, PanelHeaderIcon, PanelHeading, PanelMeta, PanelSectionHeader, PanelStatus, PanelTitle.
 abstract final class RaftPanelHeaderRecipe {
@@ -52,17 +52,17 @@ abstract final class RaftPanelHeaderRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1862, 1859, 1442, 1691, 2579, 1926, 1510, 2001, 2469, 268, 270, 954, 966, 922, 2679, 2011, 2014, 2015],
-    [1442, 1691, 2579, 1926, 1510, 2001, 2469, 268, 270, 954, 966, 922, 2679, 2011, 2014, 2015, 1996, 2013, 1991, 1990, 1989, 1985, 1988, 1986, 1987, 1984, 1983, 1982, 1981],
-    [1442, 2609, 2579, 1926, 1931, 2144, 2141, 2548, 953, 970, 900, 2703, 2523, 2527, 2246, 2247, 1045, 1044, 1043],
-    [1442, 2188, 1443, 1446, 1931, 2066, 2068, 2069, 2067],
-    [1442, 2188, 1926, 1508],
-    [2754, 1498, 2690, 1491, 2679],
-    [2188, 2754, 1498, 2670, 2681, 2065, 2157],
-    [1908, 2579, 1926, 1506, 952, 945, 2335, 1498, 2670, 1495, 2237, 2681, 476, 473],
-    [1908, 2579, 1926, 1507, 1498, 2670, 2681, 476, 473, 132],
-    [1442, 2579, 1926, 1505, 2103, 543],
-    [2188, 2754, 1498, 2681, 2065, 2157, 2678],
+    [1960, 1954, 1518, 1780, 2741, 2045, 1588, 2120, 2622, 292, 295, 1002, 1014, 968, 2843, 2131, 2134, 2136],
+    [1518, 1780, 2741, 2045, 1588, 2120, 2622, 292, 295, 1002, 1014, 968, 2843, 2131, 2134, 2136, 2115, 2133, 2130, 2110, 2109, 2108, 2104, 2107, 2105, 2106, 2103, 2102, 2101, 2100],
+    [1518, 2771, 2741, 2045, 2050, 2267, 2265, 2704, 1001, 1018, 945, 2867, 2678, 2682, 2374, 2375, 1095, 1094, 1093],
+    [1518, 2310, 1519, 1523, 2050, 2190, 2192, 2193, 2191],
+    [1518, 2310, 2045, 1586],
+    [2920, 1575, 2854, 1568, 2843],
+    [2310, 2920, 1575, 2834, 2845, 2189, 2279],
+    [2023, 2741, 2045, 1584, 1000, 993, 2475, 1575, 2834, 1572, 2365, 2845, 502, 499],
+    [2023, 2741, 2045, 1585, 1575, 2834, 2845, 502, 499, 140],
+    [1518, 2741, 2045, 1583, 2228, 569],
+    [2310, 2920, 1575, 2845, 2189, 2279, 2842],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

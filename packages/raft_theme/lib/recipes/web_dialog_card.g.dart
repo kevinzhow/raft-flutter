@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webDialogCard`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webDialogCard`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -24,7 +24,7 @@ class RaftWebDialogCardRecipeStyle {
     'title': title, 'close': close, 'defaultWidth': defaultWidth, 'glyph': glyph};
 }
 
-/// raft-ui recipe `webDialogCard` (`Web src/components/ui/DialogCard.tsx sha256:0bb808b3b4694099b983cc3fb83981d6e61ee5acfb9a887078d56c0f2e31d1e0; src/components/ui/headEdges.ts sha256:aa41d09b463a41ad21f74f21ac0268c502181f553505e06637c22361f0b48d5d; src/components/ui/NarrowDialog.tsx sha256:219bc2898b929b06249d0ed5da3fe2fde5fb5e2c75a1e652f3e98e7fef869652; src/components/ui/narrowSheet.ts sha256:043a8bafadc347d462390c4c5447c83b932fd669868ffc096af1271fbb027bb7`, index.mjs:1).
+/// raft-ui recipe `webDialogCard` (`Web src/components/ui/DialogCard.tsx sha256:0bb808b3b4694099b983cc3fb83981d6e61ee5acfb9a887078d56c0f2e31d1e0; src/components/ui/headEdges.ts sha256:aa41d09b463a41ad21f74f21ac0268c502181f553505e06637c22361f0b48d5d; src/components/ui/NarrowDialog.tsx sha256:2ec2678935b9b80ea8cdd4c65a0643bd136c3387a7737d707f4082caee9dcf7e; src/components/ui/narrowSheet.ts sha256:043a8bafadc347d462390c4c5447c83b932fd669868ffc096af1271fbb027bb7`, index.mjs:1).
 ///
 /// Used by: DialogCard.
 abstract final class RaftWebDialogCardRecipe {
@@ -52,21 +52,21 @@ abstract final class RaftWebDialogCardRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1441, 2724, 1953, 2813, 1442, 2788, 190, 1446, 1976, 2322, 2326, 2541, 927, 2679, 2576, 2522, 2526, 2048],
-    [1442, 1928, 1930, 1508],
-    [2166, 1443],
-    [1442, 2188, 1446, 2341, 2124],
-    [1962, 1498, 2704, 2684, 2057, 2217],
-    [1962, 1491, 2188, 1498, 2690, 2679],
-    [179, 173, 2079, 2579],
-    [2048],
-    [2607],
-    [2057, 1442, 1928, 1930, 1508],
+    [1517, 2888, 2072, 2987, 1518, 2961, 207, 1523, 2095, 2460, 2464, 2697, 973, 2843, 2736, 2677, 2681, 2172],
+    [1518, 2047, 2049, 1586],
+    [2288, 1519],
+    [1518, 2310, 1523, 2481, 2248],
+    [2081, 1575, 2868, 2848, 2181, 2344],
+    [2081, 1568, 2310, 1575, 2854, 2843],
+    [196, 186, 2204, 2741],
+    [2172],
+    [2769],
+    [2181, 1518, 2047, 2049, 1586],
     [],
-    [2813, 1441, 1919, 2731, 977, 1951, 1687, 1975, 2797, 2049, 2752, 2741, 1406, 1417, 2211, 2326, 2545, 2549, 927, 2576, 2522, 2526, 2235, 1442, 1446, 2679, 2322, 2442, 2384, 398, 397, 396, 395, 293, 291, 297, 292, 290, 295, 296, 294, 1353, 1350, 1354],
-    [1862, 1859, 1442, 1691, 2579, 1926, 1510, 2001, 2469, 268, 270, 954, 966, 922, 2679, 2011, 2014, 2015],
-    [2481, 2459, 2363],
-    [1962, 1498, 2704, 2684, 2056],
+    [2987, 1517, 2037, 2895, 1025, 2070, 1776, 2094, 2970, 2173, 2917, 2905, 1482, 1494, 2334, 2464, 2701, 2705, 973, 2736, 2677, 2681, 2363, 1518, 1523, 2843, 2460, 2592, 2527, 424, 423, 422, 421, 319, 317, 323, 318, 316, 321, 322, 320, 1422, 1419, 1423],
+    [1960, 1954, 1518, 1780, 2741, 2045, 1588, 2120, 2622, 292, 295, 1002, 1014, 968, 2843, 2131, 2134, 2136],
+    [2634, 2611, 2503],
+    [2081, 1575, 2868, 2848, 2180],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

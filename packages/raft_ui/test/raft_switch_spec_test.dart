@@ -8,7 +8,7 @@ import 'package:raft_ui/src/recipes/recipe_runtime.dart' show RaftSlotStyle;
 import 'package:raft_ui/src/recipes/switch_recipe.g.dart';
 import 'package:raft_ui/test_themes.dart';
 
-// raft-ui 0.107.0 `Switch` (recipe `switchRecipe`): every expectation below is read from the generated recipe, resolved
+// raft-ui 0.118.0 `Switch` (recipe `switchRecipe`): every expectation below is read from the generated recipe, resolved
 // for the state the control is in, and compared with what the mounted switch paints. The anchors at the end pin the
 // recipe itself to the raft-ui source class list, so a regeneration that drifts shows up here.
 Widget _app(bool dark, Widget child) => MaterialApp(
@@ -261,7 +261,7 @@ void main() {
       ]);
     });
 
-    test('$mode the recipe is the raft-ui 0.107.0 switch', () {
+    test('$mode the recipe is the raft-ui 0.118.0 switch', () {
       // dist/components/switch/switch.mjs: size comes from --switch-width/--switch-height (foundation.css 50x30).
       final r = _recipe(dark, on: true);
       expect(

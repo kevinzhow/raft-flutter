@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panel`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panel`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -26,7 +26,7 @@ class RaftPanelRecipeStyle {
     'footer': footer};
 }
 
-/// raft-ui recipe `panel` (`dist/components/panel/panel.recipe.mjs`, index.mjs:3082).
+/// raft-ui recipe `panel` (`dist/components/panel/panel.recipe.mjs`, index.mjs:3175).
 ///
 /// Used by: MessageList, Panel, PanelBody, PanelFooter, PanelHeaderRoot, PanelScrollContent, PanelScrollViewport, PanelSection.
 abstract final class RaftPanelRecipe {
@@ -50,16 +50,16 @@ abstract final class RaftPanelRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [570, 922, 2679, 1862, 1859],
-    [615],
-    [2511, 2166, 1443, 2327],
-    [1730, 2166, 691],
-    [1730, 2166, 2331, 2333, 691, 606],
-    [2182],
-    [972, 2471, 2497, 965],
-    [2511, 1442, 2579, 1926, 2458, 922, 1862, 1859, 2469, 2359, 2007],
-    [570, 922, 2679, 1862, 1859, 1667],
-    [570, 922, 2679, 1862, 1859, 1667, 962, 966, 1997],
+    [599, 968, 2843, 1960, 1954],
+    [2739],
+    [2665, 2288, 1519, 2465],
+    [1822, 2288, 723],
+    [1822, 2288, 2470, 2473, 723, 638],
+    [2304],
+    [1020, 2624, 2650, 1013],
+    [2665, 1518, 2741, 2045, 2610, 968, 1960, 1954, 2622, 2499, 2126],
+    [599, 968, 2843, 1960, 1954, 1754],
+    [599, 968, 2843, 1960, 1954, 1754, 1010, 1014, 2116],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

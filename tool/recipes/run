@@ -15,6 +15,7 @@
 #   RAFT_UI_SOURCE   raft-ui package root (default /tmp/rui)
 #   RAFT_WEB_CSS     Pinned Web client index.css (required unless RAFT_UI_SOURCE
 #                    names its packages/web/node_modules/@botiverse/raft-ui)
+#   RAFT_DOM_DEPS    isolated npm install for DOM tests (default build/recipes/dom)
 #   RAFT_PNPM_STORE  pnpm store with the JS dependencies (see link-deps.sh)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -67,6 +68,8 @@ node "$here/steps-css.mjs" --source "$RAFT_UI_SOURCE" "${resolve_args[@]}" --wri
 node "$here/gen_router.mjs"
 
 if [[ $run_tests == 1 ]]; then
+  export RAFT_DOM_DEPS="${RAFT_DOM_DEPS:-$root/build/recipes/dom}"
+  "$here/dom-deps.sh"
   node --test "$here"/test/*.test.mjs
-  (cd "$root/packages/raft_ui" && "$root/tool/flutter" test -j 2 test/recipes)
+  (cd "$root/packages/raft_ui" && "$root/tool/flutter" test --concurrency=4 test/recipes)
 fi

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `spinner`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `spinner`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -25,7 +25,7 @@ class RaftSpinnerRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'ring': ring, 'pixel': pixel};
 }
 
-/// raft-ui recipe `spinner` (`dist/components/spinner/spinner.mjs`, index.mjs:678).
+/// raft-ui recipe `spinner` (`dist/components/spinner/spinner.mjs`, index.mjs:775).
 ///
 /// Used by: Spinner.
 abstract final class RaftSpinnerRecipe {
@@ -49,16 +49,16 @@ abstract final class RaftSpinnerRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2511, 1908, 2579, 1926, 1931, 1948, 2674, 584, 581],
-    [2579, 1532, 2616, 1542, 1503],
-    [949, 2585, 2533, 903, 2305],
-    [2511, 1908, 2579, 1926, 1931, 1948, 584, 581, 2682],
-    [2511, 1908, 2579, 1926, 1931, 1948, 2674, 585, 582],
-    [2511, 1908, 2579, 1926, 1931, 1948, 585, 582, 2682],
-    [2511, 1908, 2579, 1926, 1931, 1948, 2674, 586, 582],
-    [2511, 1908, 2579, 1926, 1931, 1948, 586, 582, 2682],
-    [2511, 1908, 2579, 1926, 1931, 1948, 2674, 587, 583],
-    [2511, 1908, 2579, 1926, 1931, 1948, 587, 583, 2682],
+    [2665, 2023, 2741, 2045, 2050, 2067, 2838, 616, 613],
+    [2741, 1611, 2778, 1622, 1581],
+    [997, 2747, 2689, 948, 2437],
+    [2665, 2023, 2741, 2045, 2050, 2067, 616, 613, 2846],
+    [2665, 2023, 2741, 2045, 2050, 2067, 2838, 617, 614],
+    [2665, 2023, 2741, 2045, 2050, 2067, 617, 614, 2846],
+    [2665, 2023, 2741, 2045, 2050, 2067, 2838, 618, 614],
+    [2665, 2023, 2741, 2045, 2050, 2067, 618, 614, 2846],
+    [2665, 2023, 2741, 2045, 2050, 2067, 2838, 619, 615],
+    [2665, 2023, 2741, 2045, 2050, 2067, 619, 615, 2846],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

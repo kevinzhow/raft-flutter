@@ -131,9 +131,14 @@ void main() {
       });
     }
     for (final size in _mouseSizes) {
-      testWidgets('default row is 64px with a mouse at $size', (tester) async {
+      testWidgets('default row follows content height with a mouse at $size', (
+        tester,
+      ) async {
         await _pump(tester, _row(), size: size, touch: false);
-        expect(tester.getSize(find.byKey(_k)).height, 64);
+        expect(
+          tester.getSize(find.byKey(_k)).height,
+          size.width < 768 ? 40 : 38,
+        );
       });
     }
     testWidgets('plain row keeps py 12 on touch and with a mouse', (

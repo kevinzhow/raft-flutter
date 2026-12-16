@@ -914,6 +914,7 @@
           "xs",
           "sm",
           "md",
+          "compact",
           "lg",
           "xl",
           "icon-xs",
@@ -3038,6 +3039,171 @@
       "reason": "Shared workspace columns, rail and Web top bar. Hosts supply navigation data and persist layout.",
       "generatedFile": "packages/raft_theme/lib/recipes/web_top_bar.g.dart",
       "axes": {}
+    },
+    "composerAnchor": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/composer_anchor.g.dart",
+      "axes": {}
+    },
+    "filterChipRow": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/filter_chip_row.g.dart",
+      "axes": {}
+    },
+    "filterMenu": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/filter_menu.g.dart",
+      "axes": {}
+    },
+    "pane": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/pane.g.dart",
+      "axes": {}
+    },
+    "paneDropOverlay": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/pane_drop_overlay.g.dart",
+      "axes": {
+        "portal": [
+          "true",
+          "false"
+        ]
+      }
+    },
+    "paneGrid": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/pane_grid.g.dart",
+      "axes": {
+        "orientation": [
+          "horizontal",
+          "vertical"
+        ],
+        "shown": [
+          "front",
+          "kept",
+          "hidden"
+        ],
+        "seam": [
+          "true",
+          "false"
+        ]
+      }
+    },
+    "quote": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/quote.g.dart",
+      "axes": {}
+    },
+    "scrubber": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/scrubber.g.dart",
+      "axes": {}
+    },
+    "siteDomain": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/site_domain.g.dart",
+      "axes": {}
+    },
+    "tab": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/tab.g.dart",
+      "axes": {
+        "front": [
+          "true",
+          "false"
+        ],
+        "titleOnly": [
+          "true",
+          "false"
+        ],
+        "reserveClose": [
+          "true",
+          "false"
+        ],
+        "pinned": [
+          "true",
+          "false"
+        ],
+        "hasPrefix": [
+          "true",
+          "false"
+        ],
+        "hasTitle": [
+          "true",
+          "false"
+        ]
+      }
+    },
+    "tabBar": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/tab_bar.g.dart",
+      "axes": {}
+    },
+    "tagFilter": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/tag_filter.g.dart",
+      "axes": {}
+    },
+    "timecode": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/timecode.g.dart",
+      "axes": {}
+    },
+    "videoControls": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.118.0 recipe retained by generation. Flutter mounting and canonical family ownership have not been verified.",
+      "generatedFile": "packages/raft_theme/lib/recipes/video_controls.g.dart",
+      "axes": {
+        "placement": [
+          "docked",
+          "overlay"
+        ],
+        "size": [
+          "icon",
+          "text"
+        ]
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
+// Source: raft-ui 0.118.0 dist/index.mjs (sha256 761c9215b867f8a0),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Barrel and registry.
 // ignore_for_file: type=lint
 
@@ -80,6 +80,7 @@ import 'description_list.g.dart';
 import 'avatar.g.dart';
 import 'code_block.g.dart';
 import 'inline_code.g.dart';
+import 'quote.g.dart';
 import 'markdown.g.dart';
 import 'message_reference.g.dart';
 import 'message_item.g.dart';
@@ -161,9 +162,13 @@ import 'announcement.g.dart';
 import 'comment.g.dart';
 import 'selection_toolbar.g.dart';
 import 'ellipsis.g.dart';
+import 'kbd_shortcut.g.dart';
 import 'meter.g.dart';
 import 'filter_chip.g.dart';
-import 'kbd_shortcut.g.dart';
+import 'filter_chip_row.g.dart';
+import 'tag_filter.g.dart';
+import 'filter_menu.g.dart';
+import 'composer_anchor.g.dart';
 import 'material_progress.g.dart';
 import 'pull_to_refresh_indicator.g.dart';
 import 'choice_list.g.dart';
@@ -172,6 +177,15 @@ import 'task_completion_control.g.dart';
 import 'kbd_button.g.dart';
 import 'web_top_bar.g.dart';
 import 'page_loading_line.g.dart';
+import 'site_domain.g.dart';
+import 'tab.g.dart';
+import 'tab_bar.g.dart';
+import 'pane.g.dart';
+import 'pane_grid.g.dart';
+import 'pane_drop_overlay.g.dart';
+import 'scrubber.g.dart';
+import 'video_controls.g.dart';
+import 'timecode.g.dart';
 import 'web_selection_panel.g.dart';
 import 'web_selection_row.g.dart';
 import 'web_menu_action.g.dart';
@@ -247,6 +261,7 @@ export 'description_list.g.dart';
 export 'avatar.g.dart';
 export 'code_block.g.dart';
 export 'inline_code.g.dart';
+export 'quote.g.dart';
 export 'markdown.g.dart';
 export 'message_reference.g.dart';
 export 'message_item.g.dart';
@@ -328,9 +343,13 @@ export 'announcement.g.dart';
 export 'comment.g.dart';
 export 'selection_toolbar.g.dart';
 export 'ellipsis.g.dart';
+export 'kbd_shortcut.g.dart';
 export 'meter.g.dart';
 export 'filter_chip.g.dart';
-export 'kbd_shortcut.g.dart';
+export 'filter_chip_row.g.dart';
+export 'tag_filter.g.dart';
+export 'filter_menu.g.dart';
+export 'composer_anchor.g.dart';
 export 'material_progress.g.dart';
 export 'pull_to_refresh_indicator.g.dart';
 export 'choice_list.g.dart';
@@ -339,6 +358,15 @@ export 'task_completion_control.g.dart';
 export 'kbd_button.g.dart';
 export 'web_top_bar.g.dart';
 export 'page_loading_line.g.dart';
+export 'site_domain.g.dart';
+export 'tab.g.dart';
+export 'tab_bar.g.dart';
+export 'pane.g.dart';
+export 'pane_grid.g.dart';
+export 'pane_drop_overlay.g.dart';
+export 'scrubber.g.dart';
+export 'video_controls.g.dart';
+export 'timecode.g.dart';
 export 'web_selection_panel.g.dart';
 export 'web_selection_row.g.dart';
 export 'web_menu_action.g.dart';
@@ -422,6 +450,7 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'avatar': RaftAvatarRecipe.resolveProps,
   'codeBlock': RaftCodeBlockRecipe.resolveProps,
   'inlineCode': RaftInlineCodeRecipe.resolveProps,
+  'quote': RaftQuoteRecipe.resolveProps,
   'markdown': RaftMarkdownRecipe.resolveProps,
   'messageReference': RaftMessageReferenceRecipe.resolveProps,
   'messageItem': RaftMessageItemRecipe.resolveProps,
@@ -503,9 +532,13 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'comment': RaftCommentRecipe.resolveProps,
   'selectionToolbar': RaftSelectionToolbarRecipe.resolveProps,
   'ellipsis': RaftEllipsisRecipe.resolveProps,
+  'kbdShortcut': RaftKbdShortcutRecipe.resolveProps,
   'meter': RaftMeterRecipe.resolveProps,
   'filterChip': RaftFilterChipRecipe.resolveProps,
-  'kbdShortcut': RaftKbdShortcutRecipe.resolveProps,
+  'filterChipRow': RaftFilterChipRowRecipe.resolveProps,
+  'tagFilter': RaftTagFilterRecipe.resolveProps,
+  'filterMenu': RaftFilterMenuRecipe.resolveProps,
+  'composerAnchor': RaftComposerAnchorRecipe.resolveProps,
   'materialProgress': RaftMaterialProgressRecipe.resolveProps,
   'pullToRefreshIndicator': RaftPullToRefreshIndicatorRecipe.resolveProps,
   'choiceList': RaftChoiceListRecipe.resolveProps,
@@ -514,6 +547,15 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'kbdButton': RaftKbdButtonRecipe.resolveProps,
   'webTopBar': RaftWebTopBarRecipe.resolveProps,
   'pageLoadingLine': RaftPageLoadingLineRecipe.resolveProps,
+  'siteDomain': RaftSiteDomainRecipe.resolveProps,
+  'tab': RaftTabRecipe.resolveProps,
+  'tabBar': RaftTabBarRecipe.resolveProps,
+  'pane': RaftPaneRecipe.resolveProps,
+  'paneGrid': RaftPaneGridRecipe.resolveProps,
+  'paneDropOverlay': RaftPaneDropOverlayRecipe.resolveProps,
+  'scrubber': RaftScrubberRecipe.resolveProps,
+  'videoControls': RaftVideoControlsRecipe.resolveProps,
+  'timecode': RaftTimecodeRecipe.resolveProps,
   'webSelectionPanel': RaftWebSelectionPanelRecipe.resolveProps,
   'webSelectionRow': RaftWebSelectionRowRecipe.resolveProps,
   'webMenuAction': RaftWebMenuActionRecipe.resolveProps,

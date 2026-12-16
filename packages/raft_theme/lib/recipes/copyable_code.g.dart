@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `copyableCode`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `copyableCode`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -22,7 +22,7 @@ class RaftCopyableCodeRecipeStyle {
     'root': root, 'code': code, 'codeInner': codeInner, 'action': action, 'iconSwap': iconSwap};
 }
 
-/// raft-ui recipe `copyableCode` (`dist/components/copyable-code/copyable-code.mjs`, index.mjs:4835).
+/// raft-ui recipe `copyableCode` (`dist/components/copyable-code/copyable-code.mjs`, index.mjs:4999).
 ///
 /// Used by: CopyableCode, CopyableCodeAction, CopyableCodeRoot.
 abstract final class RaftCopyableCodeRecipe {
@@ -43,14 +43,14 @@ abstract final class RaftCopyableCodeRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1651, 1442, 2797, 2188, 1926, 1508],
-    [..._classPrefix0, 2501],
-    [949, 2797, 2188, 2046, 988],
-    [2579],
-    [2511, 1909, 13, 17, 16, 20, 14, 15, 21, 2206, 1142, 1141, 1143, 1140, 1139, 1138, 1133, 1132, 1137, 1136, 1135, 1134, 2598, 18, 19],
-    [..._classPrefix0, 2167, 2502],
+    [1737, 1518, 2970, 2310, 2045, 1586],
+    [..._classPrefix0, 2653],
+    [997, 2970, 2310, 2170, 1036],
+    [2741],
+    [2665, 2024, 15, 19, 18, 22, 16, 17, 23, 2329, 1203, 1202, 1204, 1201, 1200, 1199, 1194, 1193, 1198, 1197, 1196, 1195, 2760, 20, 21],
+    [..._classPrefix0, 2289, 2654],
   ];
-  static const List<int> _classPrefix0 = [2188, 1443, 1496, 2540, 951, 965, 924, 2696, 2679, 2479, 1942];
+  static const List<int> _classPrefix0 = [2310, 1519, 1573, 2696, 999, 1013, 970, 2860, 2843, 2632, 2061];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `dialogSheet`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `dialogSheet`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -18,7 +18,7 @@ class RaftDialogSheetRecipeStyle {
     'body': body, 'barBody': barBody, 'bodyEnd': bodyEnd, 'bodyEndLink': bodyEndLink};
 }
 
-/// raft-ui recipe `dialogSheet` (`dist/components/dialog/dialog-sheet-context.mjs`, index.mjs:949).
+/// raft-ui recipe `dialogSheet` (`dist/components/dialog/dialog-sheet-context.mjs`, index.mjs:1080).
 ///
 /// Used by: DialogBody, DialogFooter, DialogHeader, DialogSheetContent, DialogTitle.
 abstract final class RaftDialogSheetRecipe {
@@ -42,15 +42,15 @@ abstract final class RaftDialogSheetRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1441, 1919, 2731, 977, 1951, 2797, 2049, 2752, 1683, 1975, 2545, 2549, 2442, 2384, 2745, 1412, 1417, 1233, 1370, 1242, 2211],
-    [2749, 1408, 1417, 1233, 1365, 1237, 2211],
-    [1442, 1686, 2579, 1926, 1508, 2481, 2453, 954, 966],
-    [2188, 1443, 2754],
-    [1442, 2579, 1926, 1418],
-    [2166, 1002, 2481, 2459, 1439, 2363],
-    [949, 2331],
-    [2221, 1418, 2702, 1498, 2678, 2684],
-    [2797],
+    [1517, 2037, 2895, 1025, 2070, 2970, 2173, 2917, 1772, 2094, 2701, 2705, 2592, 2527, 2910, 1488, 1494, 1296, 1439, 1305, 2334],
+    [2914, 1484, 1494, 1296, 1434, 1300, 2334],
+    [1518, 1775, 2741, 2045, 1586, 2634, 2605, 1002, 1014],
+    [2310, 1519, 2920],
+    [1518, 2741, 2045, 1495],
+    [2288, 1052, 2634, 2611, 1515, 2503],
+    [997, 2470],
+    [2348, 1495, 2866, 1575, 2842, 2848],
+    [2970],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

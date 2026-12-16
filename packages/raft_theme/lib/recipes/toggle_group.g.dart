@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `toggleGroup`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `toggleGroup`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftToggleGroupRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'item': item, 'label': label};
 }
 
-/// raft-ui recipe `toggleGroup` (`dist/components/toggle-group/toggle-group.mjs`, index.mjs:12314).
+/// raft-ui recipe `toggleGroup` (`dist/components/toggle-group/toggle-group.mjs`, index.mjs:12580).
 ///
 /// Used by: ToggleGroup, ToggleGroupItem, ToggleGroupLabel.
 abstract final class RaftToggleGroupRecipe {
@@ -33,9 +33,9 @@ abstract final class RaftToggleGroupRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1908, 2046, 1926, 1062, 1063, 1068, 1069, 1514, 2532, 907, 2343],
-    [1908, 1728, 2188, 2579, 1926, 1931, 1507, 2801, 2319, 2323, 2325, 1400, 1219, 471, 473, 2540, 953, 975, 945, 2479, 1498, 2669, 1499, 2684, 459, 1841, 702, 1329, 1328, 1330, 1334, 1332, 1333, 1331, 1325, 1326, 1481, 1222, 1225, 1221],
-    [2754],
+    [2023, 2170, 2045, 1114, 1115, 1120, 1121, 1592, 2688, 952, 2483],
+    [2023, 1820, 2310, 2741, 2045, 2050, 1585, 2974, 2457, 2461, 2463, 1474, 1281, 497, 499, 2696, 1001, 1023, 993, 2632, 1575, 2833, 1576, 2848, 485, 1936, 735, 2719, 1398, 1397, 1399, 1403, 1401, 1402, 1400, 1394, 1395, 1558, 1285, 1288, 1284],
+    [2920],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

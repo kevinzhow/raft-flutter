@@ -9,13 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 // The generated Raft look (RaftLight / RaftDark, raft_tokens.g.dart) must equal
-// the vendored official file, tool/design-source/raft-ui-0.107.0/tokens.json,
+// the vendored official file, tool/design-source/raft-ui-0.118.0/tokens.json,
 // token by token and mode by mode. The expectation is computed here from the
 // JSON with its own port of the Chromium-exact oklch conversion
 // (docs/design-tokens.md), so a drifting generator, a hand edit of the
 // generated file or a stale vendored file fails this test.
 
-const _sourceVersion = '0.107.0';
+const _sourceVersion = '0.118.0';
 const _sourceDirectory = 'tool/design-source/raft-ui-$_sourceVersion';
 
 Directory _repoRoot() {
@@ -122,6 +122,10 @@ List<double> _oklchToSrgb(double l, double c, double h) {
     _f(_f(c) * _f(math.cos(hr))),
     _f(_f(c) * _f(math.sin(hr))),
   ];
+  return _labToSrgb(lab);
+}
+
+List<double> _labToSrgb(List<double> lab) {
   final lms = [for (final v in _mul32(_oklabToLms, lab)) _f(v * v * v)];
   final lin = _mul32(
     _xyzD50ToLinSrgb,
@@ -254,6 +258,34 @@ class _TokenFile {
     }
     final text = raw as String;
     if (text.startsWith('{')) return color(_refName(text), dark: dark);
+    final variable = RegExp(r'^var\(--([a-z0-9-]+)\)$').firstMatch(text);
+    if (variable != null) return color(variable.group(1)!, dark: dark);
+    final labMix = RegExp(
+      r'^color-mix\(in oklab, var\(--([a-z0-9-]+)\) (\d+)%, var\(--([a-z0-9-]+)\)\)$',
+    ).firstMatch(text);
+    if (labMix != null) {
+      List<double> lab(String name) {
+        Object raw = tokens[name]!.raw(dark);
+        while (raw is String && raw.startsWith('{')) {
+          raw = tokens[_refName(raw)]!.raw(dark);
+        }
+        final c = (raw as Map)['components'] as List;
+        final angle = (c[2] as num) * math.pi / 180;
+        return [
+          (c[0] as num).toDouble(),
+          (c[1] as num) * math.cos(angle),
+          (c[1] as num) * math.sin(angle),
+        ];
+      }
+
+      final a = lab(labMix.group(1)!);
+      final b = lab(labMix.group(3)!);
+      final p = int.parse(labMix.group(2)!) / 100;
+      return _Rgba(
+        _labToSrgb([for (var i = 0; i < 3; i++) _f(a[i] * p + b[i] * (1 - p))]),
+        1,
+      );
+    }
     final transparentMix = RegExp(
       r'^color-mix\(in oklch, var\(--([a-z0-9-]+)\) (\d+)%, transparent\)$',
     ).firstMatch(text);
@@ -434,13 +466,13 @@ void main() {
         'raft-ui@$_sourceVersion:$value',
       );
     }
-    expect(colorNames, hasLength(238));
+    expect(colorNames, hasLength(241));
     expect(shadowNames, ['elevation-float', 'elevation-sticker', 'focus-ring']);
-    expect(metricNames, hasLength(51));
+    expect(metricNames, hasLength(53));
     expect(durationNames, hasLength(1));
     expect(easingNames, hasLength(1));
     expect(file.deprecated, isEmpty);
-    expect(file.tokens, hasLength(294));
+    expect(file.tokens, hasLength(299));
     expect(
       {
         ...colorNames,

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `switchRecipe`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `switchRecipe`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftSwitchRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'thumb': thumb};
 }
 
-/// raft-ui recipe `switchRecipe` (`dist/components/switch/switch.mjs`, index.mjs:10644).
+/// raft-ui recipe `switchRecipe` (`dist/components/switch/switch.mjs`, index.mjs:10890).
 ///
 /// Used by: Switch, SwitchThumb.
 abstract final class RaftSwitchRecipe {
@@ -33,8 +33,8 @@ abstract final class RaftSwitchRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2511, 1908, 2579, 2732, 1926, 2322, 2740, 1416, 2211, 2257, 1219, 729, 719, 725, 735, 1478, 1480, 1692, 2765, 2543, 953, 967, 907, 2342, 1405, 1192, 1190, 1200, 1201, 1477, 1479, 1481, 1218, 1216, 1195, 1193, 1196],
-    [2418, 949, 2751, 1416, 2211, 2615, 2543, 923, 2571, 1205, 1407, 1417, 1191, 1202, 1216, 1224, 1194, 1197],
+    [2665, 2023, 2741, 2896, 2045, 2460, 2904, 1493, 2334, 2387, 1281, 766, 754, 761, 772, 1555, 1557, 1781, 2932, 2699, 1001, 1015, 952, 2482, 1481, 1254, 1252, 1262, 1263, 1554, 1556, 1558, 1280, 1278, 1257, 1255, 1258],
+    [2569, 997, 2916, 1493, 2334, 2777, 2699, 969, 2731, 1267, 1483, 1494, 1253, 1264, 1278, 1287, 1256, 1259],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

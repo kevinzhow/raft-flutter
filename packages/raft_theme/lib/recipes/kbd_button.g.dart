@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `kbdButton`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `kbdButton`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftKbdButtonRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'placeholder': placeholder, 'caret': caret};
 }
 
-/// raft-ui recipe `kbdButton` (`dist/components/kbd-button/kbd-button.mjs`, index.mjs:31362).
+/// raft-ui recipe `kbdButton` (`dist/components/kbd-button/kbd-button.mjs`, index.mjs:33655).
 ///
 /// Used by: KbdButton, KbdButtonCaret, KbdButtonPlaceholder.
 abstract final class RaftKbdButtonRecipe {
@@ -33,9 +33,9 @@ abstract final class RaftKbdButtonRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2511, 1908, 2579, 1926, 1507, 768, 168, 2538, 2336, 1008, 2563, 2322, 729, 742, 2262, 2260, 2261, 1481, 1341, 1342, 1340, 1345, 1343, 1344, 1337, 1338, 1336, 1339, 1288, 1290, 1289],
-    [2474, 2801, 1498, 2669, 2681],
-    [949, 1717, 2783, 2579, 909],
+    [2665, 2023, 2741, 2045, 1585, 805, 181, 2694, 2476, 1058, 2719, 2460, 766, 779, 2392, 2390, 2391, 1558, 1410, 1411, 1409, 1414, 1412, 1413, 1406, 1407, 1405, 1408, 1357, 1359, 1358],
+    [2627, 2974, 1575, 2833, 2845],
+    [997, 1808, 2954, 2741, 955],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webSidebarSortMenu`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webSidebarSortMenu`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftWebSidebarSortMenuRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `webSidebarSortMenu` (`Web src/components/ui/SelectionPopover.tsx sha256:70e0c0cd94cd4c04e8affb90ed7f5e8648870d49d6ce5293b0595876bc296fca; src/components/layout/SidebarSortMenu.tsx sha256:4ca15f458c760350d56e603240846acc64fdfe1160e7b1f137d58fd9565a71ea`, index.mjs:1).
+/// raft-ui recipe `webSidebarSortMenu` (`Web src/components/ui/SelectionPopover.tsx sha256:68e48fd24e79864ab93b72dc425eb5a036b68d286e48ca909a54d18b33d5ade1; src/components/layout/SidebarSortMenu.tsx sha256:4ca15f458c760350d56e603240846acc64fdfe1160e7b1f137d58fd9565a71ea`, index.mjs:1).
 ///
 /// Used by: SidebarSortMenu.
 abstract final class RaftWebSidebarSortMenuRecipe {
@@ -33,7 +33,7 @@ abstract final class RaftWebSidebarSortMenuRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1966, 2327, 1814, 2322, 2539, 927, 2679, 2576, 2522, 2526, 1442, 2016, 1446, 2200, 2491],
+    [2085, 2465, 1907, 2460, 2695, 973, 2843, 2736, 2677, 2681, 1518, 2137, 1523, 2323, 2644],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `toastAction`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `toastAction`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -15,7 +15,7 @@ class RaftToastActionRecipeStyle {
     'root': root, 'content': content, 'loadingIndicator': loadingIndicator};
 }
 
-/// raft-ui recipe `toastAction` (`dist/components/toast/toast.mjs`, index.mjs:20412).
+/// raft-ui recipe `toastAction` (`dist/components/toast/toast.mjs`, index.mjs:20810).
 ///
 /// Used by: ToastAction.
 abstract final class RaftToastActionRecipe {
@@ -35,9 +35,9 @@ abstract final class RaftToastActionRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2511, 2310, 1908, 2579, 1926, 1931, 2801, 2563, 952, 945, 2335, 1498, 2669, 1491, 2686, 1378, 2757, 2271, 729, 717, 723, 758, 735, 698, 2318, 2323, 2325, 1466, 1468, 1400, 1397, 782, 794, 1053, 1055, 471, 473, 66, 457],
-    [2511, 2819, 1908, 1926, 1931, 1516, 1054],
-    [2418, 697, 1910, 2819, 1442, 1926, 1931],
+    [2665, 2448, 2023, 2741, 2045, 2050, 2974, 2719, 1000, 993, 2475, 1575, 2833, 1568, 2850, 1452, 2923, 2401, 766, 752, 759, 795, 772, 730, 2456, 2461, 2463, 1543, 1545, 1474, 1471, 820, 832, 1105, 1107, 497, 499, 70, 483],
+    [2665, 2993, 2023, 2045, 2050, 1594, 1106],
+    [2569, 729, 2025, 2993, 1518, 2045, 2050],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `sidebarMenuRecipe`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `sidebarMenuRecipe`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftSidebarMenuRecipeStyle {
     'sidebarMenuAside': sidebarMenuAside, 'sidebarMenuCount': sidebarMenuCount};
 }
 
-/// raft-ui recipe `sidebarMenuRecipe` (`dist/components/sidebar/sidebar-menu.recipe.mjs`, index.mjs:5749).
+/// raft-ui recipe `sidebarMenuRecipe` (`dist/components/sidebar/sidebar-menu.recipe.mjs`, index.mjs:5915).
 ///
 /// Used by: SidebarMenu, SidebarMenuAside, SidebarMenuCount, SidebarMenuIcon, SidebarMenuTitle.
 abstract final class RaftSidebarMenuRecipe {
@@ -41,11 +41,11 @@ abstract final class RaftSidebarMenuRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1442, 2188, 1443, 1926, 1724, 1507, 2548, 1498, 2678, 1491, 2237, 2736, 2681, 1854, 772, 2322, 1481],
-    [1442, 2579, 1926, 1931, 473, 469, 494, 2597, 476, 489, 495],
-    [2188, 2754],
-    [1442, 2579, 1926, 1506],
-    [1496, 2697, 1497, 2639, 2681],
+    [1518, 2310, 1519, 2045, 1815, 1585, 2704, 1575, 2842, 1568, 2365, 2900, 2845, 1949, 809, 2460, 1558],
+    [1518, 2741, 2045, 2050, 499, 495, 520, 2759, 502, 515, 521],
+    [2310, 2920],
+    [1518, 2741, 2045, 1584],
+    [1573, 2861, 1574, 2802, 2845],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

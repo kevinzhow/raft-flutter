@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `dialogSurface`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `dialogSurface`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftDialogSurfaceRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `dialogSurface` (`dist/components/dialog/dialog.mjs`, index.mjs:2860).
+/// raft-ui recipe `dialogSurface` (`dist/components/dialog/dialog.mjs`, index.mjs:2953).
 ///
 /// Used by: DialogSurface.
 abstract final class RaftDialogSurfaceRecipe {
@@ -33,7 +33,7 @@ abstract final class RaftDialogSurfaceRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1442, 2188, 1446, 2322, 2326, 2541, 927, 2679, 2576, 2522, 2526],
+    [1518, 2310, 1523, 2460, 2464, 2697, 973, 2843, 2736, 2677, 2681],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `dialog`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `dialog`.
 // ignore_for_file: type=lint
 
 import 'recipe_combination_table.dart';
@@ -40,7 +40,7 @@ class RaftDialogRecipeStyle {
     'footerActions': footerActions, 'title': title, 'description': description};
 }
 
-/// raft-ui recipe `dialog` (`dist/components/dialog/dialog.mjs`, index.mjs:2466).
+/// raft-ui recipe `dialog` (`dist/components/dialog/dialog.mjs`, index.mjs:2553).
 ///
 /// Used by: DialogBody, DialogContent, DialogDescription, DialogFooter, DialogFooterNote, DialogHeader, DialogOverlay, DialogTitle.
 abstract final class RaftDialogRecipe {
@@ -75,52 +75,52 @@ abstract final class RaftDialogRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1441, 1910, 2813, 920],
+    [1517, 2025, 2987, 966],
     [],
     _classPrefix1,
-    [1532, 2579, 1540, 1926, 2188, 1508, 2471, 2452, 268, 270],
-    [2188, 1443, 2331, 2471, 2455, 2347, 1435, 1498, 2704, 2679],
-    [2166, 2188, 1443, 510, 1431],
-    [2166, 2188, 1443, 2471, 2450, 2347, 1498, 2704, 2679],
-    [1442, 2579, 1926, 1932, 1358, 1360, 1356, 1357, 1508, 2471, 2347, 1435, 644, 142],
-    [1962, 2072, 2065, 2702, 1498, 2678, 2698, 2684, 2160],
-    [2214, 1442, 2579, 1926, 1932, 1508, 1358, 1360, 1356, 1357, 1361, 1362],
-    [1962, 2188, 2679, 1498, 2690, 1491],
-    [1962, 1498, 2704, 2684],
-    [1442, 2579, 1926, 1358, 1360, 1356, 1357, 1508, 2471, 2347, 1435, 644, 142, 1450, 1930],
-    [1441, 1910, 2813, 921],
-    [2511, 1924, 2814],
-    [1441, 1910, 920, 2814],
-    [1441, 1910, 2814, 921],
-    [1540, 2188, 268, 270, 1442, 1686, 2579, 1926, 1508, 954, 2471, 2488, 966, 2453, 102],
-    [2188, 1498, 2704, 1442, 2166, 1443, 2327, 2335, 1436, 2679],
-    [1442, 1926, 1932, 1358, 1360, 1356, 1357, 1508, 142, 2579, 972, 2471, 966, 2495, 1438, 645],
-    [1442, 1926, 1358, 1360, 1356, 1357, 1508, 142, 2579, 972, 2471, 966, 2495, 1438, 645, 1450, 1930],
-    [..._classPrefix1, 1352, 1355, 1351],
+    [1611, 2741, 1620, 2045, 2310, 1586, 2624, 2604, 292, 295],
+    [2310, 1519, 2470, 2624, 2607, 2487, 1511, 1575, 2868, 2843],
+    [2288, 2310, 1519, 536, 1507],
+    [2288, 2310, 1519, 2624, 2602, 2487, 1575, 2868, 2843],
+    [1518, 2741, 2045, 2051, 1427, 1429, 1425, 1426, 1586, 2624, 2487, 1511, 675, 153],
+    [2081, 2196, 2189, 2866, 1575, 2842, 2862, 2848, 2282],
+    [2341, 1518, 2741, 2045, 2051, 1586, 1427, 1429, 1425, 1426, 1430, 1431],
+    [2081, 2310, 2843, 1575, 2854, 1568],
+    [2081, 1575, 2868, 2848],
+    [1518, 2741, 2045, 1427, 1429, 1425, 1426, 1586, 2624, 2487, 1511, 675, 153, 1527, 2049],
+    [1517, 2025, 2987, 967],
+    [2665, 2043, 2988],
+    [1517, 2025, 966, 2988],
+    [1517, 2025, 2988, 967],
+    [1620, 2310, 292, 295, 1518, 1775, 2741, 2045, 1586, 1002, 2624, 2641, 1014, 2605, 108],
+    [2310, 1575, 2868, 1518, 2288, 1519, 2465, 2475, 1512, 2843],
+    [1518, 2045, 2051, 1427, 1429, 1425, 1426, 1586, 153, 2741, 1020, 2624, 1014, 2648, 1514, 676],
+    [1518, 2045, 1427, 1429, 1425, 1426, 1586, 153, 2741, 1020, 2624, 1014, 2648, 1514, 676, 1527, 2049],
+    [..._classPrefix1, 1421, 1424, 1420],
     _classPrefix2,
-    [..._classPrefix2, 1352, 1355, 1351],
+    [..._classPrefix2, 1421, 1424, 1420],
     _classPrefix3,
-    [..._classPrefix3, 1352, 1355, 1351],
+    [..._classPrefix3, 1421, 1424, 1420],
     _classPrefix4,
-    [..._classPrefix4, 1352, 1355, 1351],
+    [..._classPrefix4, 1421, 1424, 1420],
     _classPrefix5,
-    [..._classPrefix5, 1352, 1355, 1351],
+    [..._classPrefix5, 1421, 1424, 1420],
     _classPrefix6,
-    [..._classPrefix6, 1352, 1355, 1351],
+    [..._classPrefix6, 1421, 1424, 1420],
     _classPrefix7,
-    [..._classPrefix7, 1352, 1355, 1351],
+    [..._classPrefix7, 1421, 1424, 1420],
     _classPrefix8,
-    [..._classPrefix8, 1352, 1355, 1351],
+    [..._classPrefix8, 1421, 1424, 1420],
   ];
-  static const List<int> _classPrefix0 = [1441, 2724, 1953, 2813, 1442, 2788, 190, 1446, 1976, 2322, 2326, 2541, 927, 2679, 2576, 2522, 2526];
-  static const List<int> _classPrefix1 = [..._classPrefix0, 2018];
-  static const List<int> _classPrefix2 = [..._classPrefix1, 2158, 2159, 2070];
-  static const List<int> _classPrefix3 = [..._classPrefix0, 2048];
-  static const List<int> _classPrefix4 = [..._classPrefix3, 2158, 2159, 2070];
-  static const List<int> _classPrefix5 = [..._classPrefix0, 2019];
-  static const List<int> _classPrefix6 = [..._classPrefix5, 2158, 2159, 2070];
-  static const List<int> _classPrefix7 = [..._classPrefix0, 2023, 1723];
-  static const List<int> _classPrefix8 = [..._classPrefix7, 2158, 2159, 2070];
+  static const List<int> _classPrefix0 = [1517, 2888, 2072, 2987, 1518, 2961, 207, 1523, 2095, 2460, 2464, 2697, 973, 2843, 2736, 2677, 2681];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 2139];
+  static const List<int> _classPrefix2 = [..._classPrefix1, 2280, 2281, 2194];
+  static const List<int> _classPrefix3 = [..._classPrefix0, 2172];
+  static const List<int> _classPrefix4 = [..._classPrefix3, 2280, 2281, 2194];
+  static const List<int> _classPrefix5 = [..._classPrefix0, 2140];
+  static const List<int> _classPrefix6 = [..._classPrefix5, 2280, 2281, 2194];
+  static const List<int> _classPrefix7 = [..._classPrefix0, 2144, 1814];
+  static const List<int> _classPrefix8 = [..._classPrefix7, 2280, 2281, 2194];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const _combos = RaftRecipeCombinationTable(5832, [

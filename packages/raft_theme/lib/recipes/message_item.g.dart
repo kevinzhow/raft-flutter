@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageItem`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageItem`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -30,7 +30,7 @@ class RaftMessageItemRecipeStyle {
     'attachments': attachments, 'footer': footer, 'toolbar': toolbar, 'toolbarButton': toolbarButton};
 }
 
-/// raft-ui recipe `messageItem` (`dist/components/message-item/message-item.recipe.mjs`, index.mjs:13656).
+/// raft-ui recipe `messageItem` (`dist/components/message-item/message-item.recipe.mjs`, index.mjs:14016).
 ///
 /// Used by: MessageItem, MessageItemAttachments, MessageItemAvatarSlot, MessageItemBody, MessageItemContent, MessageItemContinuationTime, MessageItemDelegatedAvatar, MessageItemDelegatedBy, MessageItemDelegatedByButton, MessageItemDelegatedByName, MessageItemEdited, MessageItemEmbedded, MessageItemFooter, MessageItemGutter, MessageItemHeader, MessageItemInlineStatus, MessageItemMeta, MessageItemSearchMatch, MessageItemSender, MessageItemSenderBadges, MessageItemSenderButton, MessageItemSenderGroup, MessageItemTime, MessageItemToolbar, MessageItemToolbarButton, MessageItemTrailing.
 abstract final class RaftMessageItemRecipe {
@@ -60,36 +60,36 @@ abstract final class RaftMessageItemRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [..._classPrefix0, 973, 975, 902, 1834, 1819, 887, 567, 2259, 1313, 1821, 1809, 1810, 1775, 1776, 2322, 1463, 1464],
-    [2511, 2579, 2570, 2795],
-    [2511, 2579, 2569, 1442, 2795, 1931, 394],
-    [697, 2515, 2563, 2801, 2639, 2728, 1496, 2697, 2648],
-    [199, 2188, 1443, 2667, 2679],
-    [2060, 1442, 2188, 1925, 1507, 2327, 194, 1963, 1807, 1808],
-    [1442, 2188, 1925, 1507, 2327, 1444, 2047, 111, 115, 110, 113, 114, 112],
+    [..._classPrefix0, 1021, 1023, 947, 1927, 1912, 930, 594, 2389, 1382, 1914, 1902, 1903, 1867, 1868, 2460, 1540, 1541],
+    [2665, 2741, 2728, 2968],
+    [2665, 2741, 2727, 1518, 2968, 2050, 420],
+    [729, 2669, 2719, 2974, 2802, 2891, 1573, 2861, 2811],
+    [216, 2310, 1519, 2831, 2843],
+    [2184, 1518, 2310, 2044, 1585, 2465, 211, 2082, 1900, 1901],
+    [1518, 2310, 2044, 1585, 2465, 1521, 2171, 117, 121, 116, 119, 120, 118],
     _classPrefix1,
-    [..._classPrefix1, 1008, 1378, 2757, 1856],
-    [1908, 2579, 1926, 1506],
-    [2188, 2754, 2670, 2681],
-    [2579, 2801, 1496, 2697, 2639, 2681],
-    [2579, 2670, 2681],
-    [1909, 1544, 1925, 2203, 2578, 2802, 1805, 1806, 1803, 1804, 2670, 2684],
-    [2188, 2754],
-    [2188, 2754, 1008, 1376, 2757, 1856, 2534, 2322, 1481],
-    [2608, 1579, 2548, 2322, 922, 895, 1208, 1209, 2572, 1012],
-    [2213, 2801, 2670, 2681],
-    [697, 1427, 977, 2819, 1442, 1731, 1926, 2564, 74],
-    [2806, 2565, 75, 2667, 2679, 2566],
-    [686, 2548, 948, 2484, 2509, 987, 2703],
-    [2188, 2219],
-    [2626, 2219],
-    [2218, 1442, 1450, 1926, 1507],
-    [697, 2811, 1442, 1926, 2302, 693, 2726, 2148, 2517, 1506, 2328, 2539, 2336, 927, 2522, 2526, 2524, 2576],
-    [1908, 2579, 1926, 1931, 473, 2602, 2538, 2147, 2142, 952, 945, 2335, 2684, 1841, 702, 1317, 1179, 2322, 1481, 477],
-    [..._classPrefix0, 975, 902, 1834, 1819, 887, 567, 2259, 1313, 1821, 1809, 1810, 1775, 1776, 2322, 1463, 1464, 974],
+    [..._classPrefix1, 1058, 1452, 2923, 1951],
+    [2023, 2741, 2045, 1584],
+    [2310, 2920, 2834, 2845],
+    [2741, 2974, 1573, 2861, 2802, 2845],
+    [2741, 2834, 2845],
+    [2024, 1624, 2044, 2326, 2740, 2976, 1898, 1899, 1896, 1897, 2834, 2848],
+    [2310, 2920],
+    [2310, 2920, 1058, 1450, 2923, 1951, 2690, 2460, 1558],
+    [2770, 1659, 2704, 2460, 968, 940, 1270, 1271, 2732, 1062],
+    [2338, 2974, 2834, 2845],
+    [729, 2028, 1025, 2993, 1518, 1823, 2045, 2720, 78],
+    [2980, 2721, 79, 2831, 2843, 2724],
+    [718, 2704, 996, 2637, 2662, 1035, 2722, 2867],
+    [2310, 2346],
+    [2788, 2346],
+    [2345, 1518, 1527, 2045, 1585],
+    [729, 2985, 1518, 2045, 2434, 725, 595, 2212, 2892, 1441, 2671, 1584, 2466, 2695, 2476, 973, 2677, 2681, 2679, 2736],
+    [2023, 2741, 2045, 2050, 499, 2764, 2694, 2270, 2266, 1000, 993, 2475, 2848, 1936, 735, 1386, 1241, 2460, 1558, 503],
+    [..._classPrefix0, 1023, 947, 1927, 1912, 930, 594, 2389, 1382, 1914, 1902, 1903, 1867, 1868, 2460, 1540, 1541, 1022, 596],
   ];
-  static const List<int> _classPrefix0 = [1663, 2511, 1442, 1729, 1517, 1836, 1837, 1486, 1487, 1822, 1823, 1835, 1485, 1820, 2166, 2477, 2510];
-  static const List<int> _classPrefix1 = [2188, 2754, 2704, 1491, 2679, 2534, 2322, 1481];
+  static const List<int> _classPrefix0 = [1750, 2665, 1518, 1821, 1595, 1929, 1930, 1563, 1564, 1915, 1916, 1928, 1562, 1913, 2288, 2630, 2663];
+  static const List<int> _classPrefix1 = [2310, 2920, 2868, 1568, 2843, 2690, 2460, 1558];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

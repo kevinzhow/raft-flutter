@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskStatusStrong`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskStatusStrong`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -20,7 +20,7 @@ class RaftTaskStatusStrongRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `taskStatusStrong` (`dist/components/tasks/task-status.recipe.mjs`, index.mjs:22448).
+/// raft-ui recipe `taskStatusStrong` (`dist/components/tasks/task-status.recipe.mjs`, index.mjs:22855).
 abstract final class RaftTaskStatusStrongRecipe {
   static const String recipeName = 'taskStatusStrong';
   static const List<String> slotNames = ['base'];
@@ -42,12 +42,12 @@ abstract final class RaftTaskStatusStrongRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [],
-    [2679],
-    [2710],
-    [2708],
-    [2709],
-    [2707],
-    [2706],
+    [2843],
+    [2874],
+    [2872],
+    [2873],
+    [2871],
+    [2870],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

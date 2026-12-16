@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `skeleton`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `skeleton`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -19,7 +19,7 @@ class RaftSkeletonRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `skeleton` (`dist/components/skeleton/skeleton.mjs`, index.mjs:19545).
+/// raft-ui recipe `skeleton` (`dist/components/skeleton/skeleton.mjs`, index.mjs:19942).
 ///
 /// Used by: Skeleton.
 abstract final class RaftSkeletonRecipe {
@@ -42,9 +42,9 @@ abstract final class RaftSkeletonRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [771, 2208, 2418, 1149, 1148, 1147, 1146, 1704],
-    [771, 2208, 2418, 1149, 1148, 1147, 1146],
-    [771, 2208, 2418, 1149, 1148, 1147, 1146, 2548, 907],
+    [808, 2331, 2569, 1210, 1209, 1208, 1207, 1795],
+    [808, 2331, 2569, 1210, 1209, 1208, 1207],
+    [808, 2331, 2569, 1210, 1209, 1208, 1207, 2704, 952],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

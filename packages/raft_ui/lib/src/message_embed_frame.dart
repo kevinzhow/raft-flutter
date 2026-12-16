@@ -63,6 +63,7 @@ embed.RaftMessageEmbedRecipeStyle raftMessageEmbedSlots(
     header: slots['header']!,
     content: slots['content']!,
     footer: slots['footer']!,
+    cover: slots['cover']!,
   );
 }
 

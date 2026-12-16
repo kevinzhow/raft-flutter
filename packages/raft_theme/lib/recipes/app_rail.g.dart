@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `appRail`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `appRail`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftAppRailRecipeStyle {
     'itemLabel': itemLabel, 'itemBadge': itemBadge, 'itemIndicator': itemIndicator};
 }
 
-/// raft-ui recipe `appRail` (`dist/components/app-rail/app-rail.recipe.mjs`, index.mjs:4601).
+/// raft-ui recipe `appRail` (`dist/components/app-rail/app-rail.recipe.mjs`, index.mjs:4764).
 ///
 /// Used by: AppRailFooter, AppRailHeader, AppRailItem, AppRailItemBadge, AppRailItemIcon, AppRailItemIndicator, AppRailItemLabel, AppRailNav, AppRailRoot.
 abstract final class RaftAppRailRecipe {
@@ -41,15 +41,15 @@ abstract final class RaftAppRailRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1442, 2620, 1446, 1926, 2563, 2764, 968, 966, 925, 2685, 622],
-    [2511, 1442, 2797, 2579, 1926, 1931, 1691, 954, 966, 615],
-    [1442, 2797, 1443, 1446, 1926, 2493, 1507, 2457, 2351, 1437, 619, 614, 2103, 2133, 2101, 752, 739, 749, 764, 759, 735, 738],
-    [1442, 2797, 2579, 1446, 1926, 1931, 1724, 1507, 2351, 617, 2103, 2125],
-    [2511, 1908, 2579, 1926, 1931, 2322, 1400, 1398, 473, 2584, 2540, 953, 975, 2685, 479, 1840, 701, 1081, 1080, 1084, 1085, 1087, 1481, 621],
-    [2511, 1908, 1926, 1931],
-    [2622],
-    [697, 183, 188, 1908, 1926, 1931, 1706, 2191, 2548, 2475, 897, 2703, 1914, 1917, 2523, 2527, 1496, 2655, 1491, 1941, 2639],
-    [2418, 697, 188, 183],
+    [1518, 2782, 1523, 2045, 2931, 1016, 1014, 971, 2849, 2719, 653],
+    [2665, 1518, 2970, 2741, 2045, 2050, 1780, 1002, 1014, 646],
+    [1518, 2970, 1519, 1523, 2045, 2646, 1585, 2609, 2491, 1513, 650, 645, 2228, 2257, 2226, 789, 776, 786, 801, 796, 772, 775],
+    [1518, 2970, 2741, 1523, 2045, 2050, 1815, 1585, 2491, 648, 2228, 2249],
+    [2665, 2023, 2741, 2045, 2050, 2460, 1474, 1472, 499, 2746, 2696, 1001, 1023, 2849, 505, 1935, 734, 1133, 1132, 1136, 1137, 1140, 2376, 1558, 652],
+    [2665, 2023, 2045, 2050],
+    [2784],
+    [729, 200, 205, 2023, 2045, 2050, 1797, 2313, 2704, 2628, 2719, 942, 2867, 2029, 2035, 2675, 2682, 1573, 2820, 1568, 2802],
+    [2569, 729, 205, 200],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

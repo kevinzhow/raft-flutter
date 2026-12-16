@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `checkboxIndicator`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `checkboxIndicator`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -19,7 +19,7 @@ class RaftCheckboxIndicatorRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `checkboxIndicator` (`dist/components/checkbox/checkbox-indicator.mjs`, index.mjs:4978).
+/// raft-ui recipe `checkboxIndicator` (`dist/components/checkbox/checkbox-indicator.mjs`, index.mjs:5142).
 ///
 /// Used by: CheckboxIndicator.
 abstract final class RaftCheckboxIndicatorRecipe {
@@ -45,25 +45,26 @@ abstract final class RaftCheckboxIndicatorRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [..._classPrefix1, 1641],
+    [..._classPrefix1, 1727],
     _classPrefix1,
-    [..._classPrefix2, 1641],
+    [..._classPrefix2, 1727],
     _classPrefix2,
-    [..._classPrefix0, 960, 910, 2693],
-    [..._classPrefix0, 959, 909, 2682],
-    [..._classPrefix4, 1641],
+    [..._classPrefix3, 2719, 1008, 956, 2857],
+    [..._classPrefix3, 1007, 955, 2846, 2719],
+    [..._classPrefix4, 1727],
     _classPrefix4,
-    [..._classPrefix5, 1641],
+    [..._classPrefix5, 1727],
     _classPrefix5,
-    [..._classPrefix3, 960, 910, 2693],
-    [..._classPrefix3, 959, 909, 2682],
+    [..._classPrefix6, 2719, 1008, 956, 2857],
+    [..._classPrefix6, 1007, 955, 2846, 2719],
   ];
-  static const List<int> _classPrefix0 = [1908, 2600, 2579, 1926, 1931, 2548, 953, 473, 458, 489];
-  static const List<int> _classPrefix1 = [..._classPrefix0, 2712, 960, 907];
-  static const List<int> _classPrefix2 = [1908, 2600, 2579, 1926, 1931, 2548, 953, 967, 473, 458, 489, 923, 2712];
-  static const List<int> _classPrefix3 = [1908, 2600, 2579, 1926, 1931, 953, 473, 458, 489, 2543];
-  static const List<int> _classPrefix4 = [..._classPrefix3, 2712, 960, 907];
-  static const List<int> _classPrefix5 = [1908, 2600, 2579, 1926, 1931, 953, 967, 473, 458, 489, 2543, 923, 2712];
+  static const List<int> _classPrefix0 = [2023, 2762, 2741, 2045, 2050, 2719, 2704, 1001];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 499, 484, 515, 2876, 1008, 952];
+  static const List<int> _classPrefix2 = [..._classPrefix0, 1015, 499, 484, 515, 969, 2876];
+  static const List<int> _classPrefix3 = [2023, 2762, 2741, 2045, 2050, 2704, 1001, 499, 484, 515];
+  static const List<int> _classPrefix4 = [2023, 2762, 2741, 2045, 2050, 2719, 1001, 499, 484, 515, 2699, 2876, 1008, 952];
+  static const List<int> _classPrefix5 = [2023, 2762, 2741, 2045, 2050, 2719, 1001, 1015, 499, 484, 515, 2699, 969, 2876];
+  static const List<int> _classPrefix6 = [2023, 2762, 2741, 2045, 2050, 1001, 499, 484, 515, 2699];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

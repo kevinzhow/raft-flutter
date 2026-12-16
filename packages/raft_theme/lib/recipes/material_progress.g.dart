@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `materialProgress`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `materialProgress`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -16,7 +16,7 @@ class RaftMaterialProgressRecipeStyle {
     'root': root, 'determinate': determinate, 'arc': arc, 'arrow': arrow, 'indeterminate': indeterminate};
 }
 
-/// raft-ui recipe `materialProgress` (`dist/components/pull-to-refresh/pull-to-refresh-material-progress.mjs`, index.mjs:30716).
+/// raft-ui recipe `materialProgress` (`dist/components/pull-to-refresh/pull-to-refresh-material-progress.mjs`, index.mjs:32957).
 ///
 /// Used by: PullToRefreshIndicator.
 abstract final class RaftMaterialProgressRecipe {
@@ -37,11 +37,11 @@ abstract final class RaftMaterialProgressRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2590, 2579, 2328, 2691],
-    [2749, 1405, 1416, 2211, 2306, 1187],
-    [1430, 2629, 694],
-    [1429],
-    [1430, 2629, 695],
+    [2752, 2741, 2466, 2855],
+    [2914, 1481, 1493, 2334, 2438, 1249],
+    [1506, 2792, 726],
+    [1505],
+    [1506, 2792, 727],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

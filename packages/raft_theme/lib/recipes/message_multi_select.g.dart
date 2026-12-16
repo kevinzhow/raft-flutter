@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageMultiSelect`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageMultiSelect`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftMessageMultiSelectRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'checkbox': checkbox};
 }
 
-/// raft-ui recipe `messageMultiSelect` (`dist/components/message-item/message-multi-select.recipe.mjs`, index.mjs:14316).
+/// raft-ui recipe `messageMultiSelect` (`dist/components/message-item/message-multi-select.recipe.mjs`, index.mjs:14699).
 ///
 /// Used by: MessageMultiSelect, MessageMultiSelectCheckbox.
 abstract final class RaftMessageMultiSelectRecipe {
@@ -33,8 +33,8 @@ abstract final class RaftMessageMultiSelectRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1442, 2166, 2188, 1443, 1446],
-    [2569, 1203, 1285, 1847, 1848, 2219, 2548],
+    [1518, 2288, 2310, 1519, 1523],
+    [2727, 1265, 1354, 1942, 1943, 2346, 2704],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

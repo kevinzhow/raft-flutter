@@ -226,11 +226,11 @@ class PublishedRaftUiTokens(unittest.TestCase):
                    'dark': {**root, **blocks['.dark'], **blocks[':where(:root), .light, .dark']}}
 
     def test_token_counts(self):
-        # Published 0.107.0 adds component sizing tokens.
-        self.assertEqual(len(self.m.names('color')), 238)
+        # Published 0.118.0 includes the selection and compact control tokens.
+        self.assertEqual(len(self.m.names('color')), 241)
         self.assertTrue({'you', 'selected', 'selection', 'read-mark'} <= self.m.tokens.keys())
         self.assertEqual(self.m.names('shadow'), ['elevation-float', 'elevation-sticker', 'focus-ring'])
-        self.assertEqual(len(self.m.names('dimension')), 48)
+        self.assertEqual(len(self.m.names('dimension')), 50)
         self.assertEqual(len(self.m.names('fontWeight')), 2)
         self.assertEqual(self.m.names('number'), ['opacity-dimmed'])
         self.assertEqual(self.m.names('duration'), ['motion-drag-settle-duration'])

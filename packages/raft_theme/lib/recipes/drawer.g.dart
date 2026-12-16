@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `drawer`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `drawer`.
 // ignore_for_file: type=lint
 
 import 'recipe_combination_table.dart';
@@ -36,7 +36,7 @@ class RaftDrawerRecipeStyle {
     'description': description};
 }
 
-/// raft-ui recipe `drawer` (`dist/components/drawer/drawer.recipe.mjs`, index.mjs:3229).
+/// raft-ui recipe `drawer` (`dist/components/drawer/drawer.recipe.mjs`, index.mjs:3322).
 ///
 /// Used by: DrawerActions, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerOverlay, DrawerTitle.
 abstract final class RaftDrawerRecipe {
@@ -70,87 +70,87 @@ abstract final class RaftDrawerRecipe {
   static const List<List<int>> _lists = [
     _classPrefix1,
     _classPrefix5,
-    [2749, 1405, 1417, 2211, 1615, 1616, 1442, 2166, 2188, 1443, 1446, 2536, 2565, 1626],
+    [2914, 1481, 1494, 2334, 1698, 1699, 1518, 2288, 2310, 1519, 1523, 2692, 2721, 1711],
     _classPrefix6,
-    [2418, 1441, 1910, 2813, 2563],
-    [2579],
-    [2581, 2530, 729, 710, 543],
-    [2582],
-    [1442, 1446, 1929, 1506, 2481, 2459, 2351, 2694],
+    [2569, 1517, 2025, 2987, 2719],
+    [2741],
+    [2743, 2685, 766, 745, 569],
+    [2744],
+    [1518, 1523, 2048, 1584, 2634, 2611, 2491, 2858],
     _classPrefix7,
-    [2166, 1443],
-    [1442, 2166, 1443, 1446, 1929, 2471, 2451, 2345, 2694, 609],
-    [2224, 2498, 2481, 2458, 2353],
-    [1442, 2797, 1446, 1929, 11, 1508],
-    [2698, 2679, 2049, 2694, 1498, 2690, 1491],
-    [2698, 2049, 2694, 1498, 2669, 2684],
+    [2288, 1519],
+    [1518, 2288, 1519, 1523, 2048, 2624, 2603, 2485, 2858, 641],
+    [2351, 2651, 2634, 2610, 2493],
+    [1518, 2970, 1523, 2048, 13, 1586],
+    [2862, 2843, 2173, 2858, 1575, 2854, 1568],
+    [2862, 2173, 2858, 1575, 2833, 2848],
     _classPrefix8,
-    [..._classPrefix1, 521],
-    [..._classPrefix8, 521],
-    [..._classPrefix9, 529, 536, 1449, 1922, 2797, 2033, 519],
-    [..._classPrefix6, 2233, 1701, 2768, 875, 822, 879, 845],
+    [..._classPrefix1, 547],
+    [..._classPrefix8, 547],
+    [..._classPrefix9, 555, 562, 1526, 2040, 2970, 2156, 545],
+    [..._classPrefix6, 2361, 1791, 2936, 918, 861, 922, 884],
     _classPrefix10,
-    [1442, 1443, 1446, 609, 1929, 2694, 2166, 2331, 2471, 2451, 2345],
-    [2224, 972, 966, 2471, 2495],
-    [1442, 2797, 1929, 1508, 1449, 1450, 1932, 10],
-    [2698, 2679, 1498, 2690, 1491, 2188, 2049, 1443, 2694],
-    [2698, 1498, 2669, 2684, 2049, 2694],
-    [..._classPrefix5, 530, 537, 1300, 2228, 2071, 1919],
-    [..._classPrefix6, 2228, 2769, 856, 821, 1706, 874, 844, 881],
-    [..._classPrefix11, 2331],
-    [..._classPrefix12, 530, 537, 1300, 2228, 2071, 1919, 512],
-    [..._classPrefix11, 2332, 1607],
+    [1518, 1519, 1523, 641, 2048, 2858, 2288, 2470, 2624, 2603, 2485],
+    [2351, 1020, 1014, 2624, 2648],
+    [1518, 2970, 2048, 1586, 1526, 1527, 2051, 12],
+    [2862, 2843, 1575, 2854, 1568, 2310, 2173, 1519, 2858],
+    [2862, 1575, 2833, 2848, 2173, 2858],
+    [..._classPrefix5, 556, 563, 1369, 2356, 2195, 2037],
+    [..._classPrefix6, 2356, 2937, 898, 860, 1797, 917, 883, 924],
+    [..._classPrefix11, 2470],
+    [..._classPrefix12, 556, 563, 1369, 2356, 2195, 2037, 538],
+    [..._classPrefix11, 2471, 1688],
     _classPrefix14,
-    [..._classPrefix6, 876],
-    [1442, 1446, 1929, 1506, 2481, 2351, 2694, 2456],
-    [..._classPrefix9, 518, 534, 541, 2173, 1974, 2549, 2362, 529, 536, 1449, 1922, 2797, 2033, 519],
-    [..._classPrefix10, 2456],
-    [..._classPrefix14, 530, 537, 1300, 2228, 2071, 1919],
-    [..._classPrefix15, 518, 534, 541, 976, 2173, 1974, 2549, 519, 2362, 530, 537, 1300, 2228, 2071, 1919, 512],
+    [..._classPrefix6, 919],
+    [1518, 1523, 2048, 1584, 2634, 2491, 2858, 2608],
+    [..._classPrefix9, 544, 560, 567, 2295, 2093, 2705, 2502, 555, 562, 1526, 2040, 2970, 2156, 545],
+    [..._classPrefix10, 2608],
+    [..._classPrefix14, 556, 563, 1369, 2356, 2195, 2037],
+    [..._classPrefix15, 544, 560, 567, 1024, 2295, 2093, 2705, 545, 2502, 556, 563, 1369, 2356, 2195, 2037, 538],
     _classPrefix16,
     _classPrefix18,
-    [..._classPrefix9, 517, 535, 540, 1973, 2537, 2465, 529, 536, 1449, 1922, 2797, 2033, 519],
-    [..._classPrefix18, 2233, 1701, 2768, 875, 822, 879, 845],
-    [..._classPrefix16, 530, 537, 1300, 2228, 2071, 1919],
-    [..._classPrefix18, 2228, 2769, 856, 821, 1706, 874, 844, 881],
-    [..._classPrefix15, 517, 535, 540, 2721, 1973, 2537, 519, 2465, 530, 537, 1300, 2228, 2071, 1919, 512],
-    [..._classPrefix19, 1950],
+    [..._classPrefix9, 543, 561, 566, 2092, 2693, 2618, 555, 562, 1526, 2040, 2970, 2156, 545],
+    [..._classPrefix18, 2361, 1791, 2936, 918, 861, 922, 884],
+    [..._classPrefix16, 556, 563, 1369, 2356, 2195, 2037],
+    [..._classPrefix18, 2356, 2937, 898, 860, 1797, 917, 883, 924],
+    [..._classPrefix15, 543, 561, 566, 2885, 2092, 2693, 545, 2618, 556, 563, 1369, 2356, 2195, 2037, 538],
+    [..._classPrefix19, 2069],
     _classPrefix20,
-    [..._classPrefix9, 515, 533, 538, 1950, 529, 536, 1449, 1922, 2797, 2033, 519],
-    [..._classPrefix20, 2233, 1701, 2768, 875, 822, 879, 845],
-    [..._classPrefix19, 530, 537, 1300, 2228, 2071, 1919],
-    [..._classPrefix20, 2228, 2769, 856, 821, 1706, 874, 844, 881],
-    [..._classPrefix12, 515, 533, 538, 530, 537, 1300, 2228, 2071, 1919, 512],
-    [..._classPrefix21, 2514],
+    [..._classPrefix9, 541, 559, 564, 2069, 555, 562, 1526, 2040, 2970, 2156, 545],
+    [..._classPrefix20, 2361, 1791, 2936, 918, 861, 922, 884],
+    [..._classPrefix19, 556, 563, 1369, 2356, 2195, 2037],
+    [..._classPrefix20, 2356, 2937, 898, 860, 1797, 917, 883, 924],
+    [..._classPrefix12, 541, 559, 564, 556, 563, 1369, 2356, 2195, 2037, 538],
+    [..._classPrefix21, 2668],
     _classPrefix22,
-    [..._classPrefix9, 516, 532, 539, 2514, 529, 536, 1449, 1922, 2797, 2033, 519],
-    [..._classPrefix22, 2233, 1701, 2768, 875, 822, 879, 845],
-    [..._classPrefix21, 530, 537, 1300, 2228, 2071, 1919],
-    [..._classPrefix12, 516, 532, 539, 530, 537, 1300, 2228, 2071, 1919, 512],
+    [..._classPrefix9, 542, 558, 565, 2668, 555, 562, 1526, 2040, 2970, 2156, 545],
+    [..._classPrefix22, 2361, 1791, 2936, 918, 861, 922, 884],
+    [..._classPrefix21, 556, 563, 1369, 2356, 2195, 2037],
+    [..._classPrefix12, 542, 558, 565, 556, 563, 1369, 2356, 2195, 2037, 538],
   ];
-  static const List<int> _classPrefix0 = [2308, 2749, 1406, 1417, 1365, 1238, 1237, 1232, 2211, 1441, 1910, 2813, 2181, 2563, 2630];
-  static const List<int> _classPrefix1 = [..._classPrefix0, 920];
-  static const List<int> _classPrefix2 = [511, 514, 506, 523, 531, 524, 522, 525, 526, 528, 527, 2313, 2737, 2304, 950, 2743, 1408, 1413, 2804, 1234, 1367, 1365, 1363, 1240, 1237, 1227, 1372, 1302, 2211, 1652, 2417, 1441, 2813, 1442, 1684];
-  static const List<int> _classPrefix3 = [..._classPrefix2, 1446, 2322];
-  static const List<int> _classPrefix4 = [..._classPrefix3, 520];
-  static const List<int> _classPrefix5 = [..._classPrefix4, 513, 1301, 927, 2679, 2576, 2522, 2526];
-  static const List<int> _classPrefix6 = [2749, 1405, 2211, 1615, 1616, 2511, 2811, 2579, 1006, 2563, 703, 823, 841, 869, 828];
-  static const List<int> _classPrefix7 = [1442, 1443, 1446, 1929, 2481, 2456, 2353, 2694, 609];
-  static const List<int> _classPrefix8 = [..._classPrefix0, 921];
-  static const List<int> _classPrefix9 = [..._classPrefix2, 2322, 513, 1301, 927, 2679, 2576, 2522, 2526];
-  static const List<int> _classPrefix10 = [1442, 2164, 2579, 1449, 1926, 1930, 1508, 2488, 2694, 954, 966, 2469, 268, 270];
-  static const List<int> _classPrefix11 = [..._classPrefix7, 2166];
-  static const List<int> _classPrefix12 = [..._classPrefix4, 1301, 927, 2679, 2576, 2522, 2526];
-  static const List<int> _classPrefix13 = [..._classPrefix3, 513, 1301, 927, 2679, 2576, 2522, 2526];
-  static const List<int> _classPrefix14 = [..._classPrefix13, 518, 534, 541, 976, 2173, 1974, 2549, 519, 2362];
-  static const List<int> _classPrefix15 = [..._classPrefix3, 1301, 927, 2679, 2576, 2522, 2526];
-  static const List<int> _classPrefix16 = [..._classPrefix13, 517, 535, 540, 2721, 1973, 2537, 519, 2465];
-  static const List<int> _classPrefix17 = [..._classPrefix6, 2312];
-  static const List<int> _classPrefix18 = [..._classPrefix17, 840];
-  static const List<int> _classPrefix19 = [..._classPrefix5, 515, 533, 538];
-  static const List<int> _classPrefix20 = [..._classPrefix17, 865];
-  static const List<int> _classPrefix21 = [..._classPrefix5, 516, 532, 539];
-  static const List<int> _classPrefix22 = [..._classPrefix6, 857];
+  static const List<int> _classPrefix0 = [2441, 2914, 1482, 1494, 1434, 1301, 1300, 1295, 2334, 1517, 2025, 2987, 2303, 2719, 2793];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 966];
+  static const List<int> _classPrefix2 = [537, 540, 532, 549, 557, 550, 548, 551, 552, 554, 553, 2451, 2901, 2436, 998, 2908, 1484, 1489, 2978, 1297, 1436, 1434, 1432, 1303, 1300, 1290, 1442, 1371, 2334, 1738, 2568, 1517, 2987, 1518, 1773];
+  static const List<int> _classPrefix3 = [..._classPrefix2, 1523, 2460];
+  static const List<int> _classPrefix4 = [..._classPrefix3, 546];
+  static const List<int> _classPrefix5 = [..._classPrefix4, 539, 1370, 973, 2843, 2736, 2677, 2681];
+  static const List<int> _classPrefix6 = [2914, 1481, 2334, 1698, 1699, 2665, 2985, 2741, 1056, 2719, 737, 862, 880, 912, 867];
+  static const List<int> _classPrefix7 = [1518, 1519, 1523, 2048, 2634, 2608, 2493, 2858, 641];
+  static const List<int> _classPrefix8 = [..._classPrefix0, 967];
+  static const List<int> _classPrefix9 = [..._classPrefix2, 2460, 539, 1370, 973, 2843, 2736, 2677, 2681];
+  static const List<int> _classPrefix10 = [1518, 2286, 2741, 1526, 2045, 2049, 1586, 2641, 2858, 1002, 1014, 2622, 292, 295];
+  static const List<int> _classPrefix11 = [..._classPrefix7, 2288];
+  static const List<int> _classPrefix12 = [..._classPrefix4, 1370, 973, 2843, 2736, 2677, 2681];
+  static const List<int> _classPrefix13 = [..._classPrefix3, 539, 1370, 973, 2843, 2736, 2677, 2681];
+  static const List<int> _classPrefix14 = [..._classPrefix13, 544, 560, 567, 1024, 2295, 2093, 2705, 545, 2502];
+  static const List<int> _classPrefix15 = [..._classPrefix3, 1370, 973, 2843, 2736, 2677, 2681];
+  static const List<int> _classPrefix16 = [..._classPrefix13, 543, 561, 566, 2885, 2092, 2693, 545, 2618];
+  static const List<int> _classPrefix17 = [..._classPrefix6, 2450];
+  static const List<int> _classPrefix18 = [..._classPrefix17, 879];
+  static const List<int> _classPrefix19 = [..._classPrefix5, 541, 559, 564];
+  static const List<int> _classPrefix20 = [..._classPrefix17, 907];
+  static const List<int> _classPrefix21 = [..._classPrefix5, 542, 558, 565];
+  static const List<int> _classPrefix22 = [..._classPrefix6, 899];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const _combos = RaftRecipeCombinationTable(135, [

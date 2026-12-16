@@ -1,5 +1,5 @@
-// GENERATED from published raft-ui 0.107.0 Steps CSS; do not edit.
-// Source SHA256 ca0646f66ae2de37737aad6309af3d22a14130a2e55359a4e922639b76c6fb49
+// GENERATED from published raft-ui 0.118.0 Steps CSS; do not edit.
+// Source SHA256 d30df454b286d72a2d63e3257751c1843a3ff9e37d1a6ac1b10276aee1f29ad1
 // Regenerate with tool/recipes/run. No tv recipe or global utility indices.
 // ignore_for_file: type=lint
 import 'recipe_runtime.dart';
@@ -19,7 +19,7 @@ abstract final class RaftStepsCssRecipe {
     RaftRecipeAxis('clickable', ['false','true'], 'false', false),
     RaftRecipeAxis('disabled', ['false','true'], 'false', false),
   ];
-  static const sourceSha256 = 'ca0646f66ae2de37737aad6309af3d22a14130a2e55359a4e922639b76c6fb49';
+  static const sourceSha256 = 'd30df454b286d72a2d63e3257751c1843a3ff9e37d1a6ac1b10276aee1f29ad1';
   static const slotNames = ['root','item','main','indicator','icon','content','title','description','connector','status','buttonAfter'];
   static Map<String, RaftSlotStyle> resolve({
     RaftStepsCssStatus status = RaftStepsCssStatus.process,
@@ -95,14 +95,13 @@ const _v58 = CssKeyword('medium');
 const _v59 = CssKeyword('not-allowed');
 const _v60 = CssSeq([CssNum(20, 'px'),CssKeyword('auto')]);
 const _v61 = CssVar('--selected', null, 'selected');
-const _v62 = CssNum(1.5, 'px');
-const _v63 = CssVar('--sticker-ink', null, 'stickerInk');
-const _v64 = CssVar('--foreground-muted', null, 'foregroundMuted');
-const _v65 = CssVar('--layer-canvas', null, 'layerCanvas');
-const _v66 = CssVar('--warning', null, 'warning');
-const _v67 = CssKeyword('column');
-const _v68 = CssNum(9.5, 'px');
-const _v69 = CssNum(24, 'px');
+const _v62 = CssVar('--sticker-ink', null, 'stickerInk');
+const _v63 = CssVar('--foreground-muted', null, 'foregroundMuted');
+const _v64 = CssVar('--layer-canvas', null, 'layerCanvas');
+const _v65 = CssVar('--warning', null, 'warning');
+const _v66 = CssKeyword('column');
+const _v67 = CssNum(9.5, 'px');
+const _v68 = CssNum(24, 'px');
 
 const _d0 = _D('display', _v0);
 const _d1 = _D('line-height', _v1);
@@ -224,26 +223,22 @@ const _d116 = _D('outline-color', _v56);
 const _d117 = _D('cursor', _v59);
 const _d118 = _D('display', _v2);
 const _d119 = _D('background-color', _v61);
-const _d120 = _D('border-top-width', _v62);
-const _d121 = _D('border-top-color', _v63);
-const _d122 = _D('border-right-width', _v62);
-const _d123 = _D('border-right-color', _v63);
-const _d124 = _D('border-bottom-width', _v62);
-const _d125 = _D('border-bottom-color', _v63);
-const _d126 = _D('border-left-width', _v62);
-const _d127 = _D('border-left-color', _v63);
-const _d128 = _D('color', _v63);
-const _d129 = _D('color', _v64);
-const _d130 = _D('background-color', _v57);
-const _d131 = _D('border-top-color', _v57);
-const _d132 = _D('border-right-color', _v57);
-const _d133 = _D('border-bottom-color', _v57);
-const _d134 = _D('border-left-color', _v57);
-const _d135 = _D('color', _v65);
-const _d136 = _D('background-color', _v66);
-const _d137 = _D('bottom', _v19);
-const _d138 = _D('left', _v68);
-const _d139 = _D('top', _v69);
+const _d120 = _D('border-top-color', _v62);
+const _d121 = _D('border-right-color', _v62);
+const _d122 = _D('border-bottom-color', _v62);
+const _d123 = _D('border-left-color', _v62);
+const _d124 = _D('color', _v62);
+const _d125 = _D('color', _v63);
+const _d126 = _D('background-color', _v57);
+const _d127 = _D('border-top-color', _v57);
+const _d128 = _D('border-right-color', _v57);
+const _d129 = _D('border-bottom-color', _v57);
+const _d130 = _D('border-left-color', _v57);
+const _d131 = _D('color', _v64);
+const _d132 = _D('background-color', _v65);
+const _d133 = _D('bottom', _v19);
+const _d134 = _D('left', _v67);
+const _d135 = _D('top', _v68);
 
 const _s0 = <_D>[_d17,_d18];
 const _s1 = <_D>[_d21,_d22,_d23,_d24,_d25,_d26,_d27,_d28,_d29,_d30,_d31,_d32,_d33,_d34,_d35,_d36,_d37,_d38,_d39,_d40,_d41,_d42,_d43,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51,_d52,_d53];
@@ -616,11 +611,11 @@ const _utilities = <RaftUtility>[
     _L('self', _c5, 0, _s7),
   ]),
   _U('steps-css-8-indicator', 23, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d21,_d22,_d119,_d24,_d120,_d26,_d121,_d122,_d29,_d123,_d124,_d32,_d125,_d126,_d35,_d127,_d37,_d38,_d39,_d40,_d41,_d42,_d128,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51,_d52,_d53]),
+    _L('self', _c0, 0, <_D>[_d21,_d22,_d119,_d24,_d25,_d26,_d120,_d28,_d29,_d121,_d31,_d32,_d122,_d34,_d35,_d123,_d37,_d38,_d39,_d40,_d41,_d42,_d124,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51,_d52,_d53]),
     _L('self', _c2, 0, _s2),
   ]),
   _U('steps-css-8-icon', 24, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d21,_d128,_d44,_d45,_d46,_d47,_d16,_d55,_d56]),
+    _L('self', _c0, 0, <_D>[_d21,_d124,_d44,_d45,_d46,_d47,_d16,_d55,_d56]),
   ]),
   _U('steps-css-8-title', 25, _S.resolved, [
     _L('self', _c0, 0, <_D>[_d1,_d105,_d58,_d60,_d61,_d62,_d63,_d64,_d65,_d66,_d53,_d67]),
@@ -629,7 +624,7 @@ const _utilities = <RaftUtility>[
     _L('self', _c5, 0, _s4),
   ]),
   _U('steps-css-8-description', 26, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d70,_d129,_d45,_d71,_d72,_d59,_d67]),
+    _L('self', _c0, 0, <_D>[_d70,_d125,_d45,_d71,_d72,_d59,_d67]),
     _L('self', _c1, 0, _s5),
   ]),
   _U('steps-css-8-status', 27, _S.resolved, [
@@ -682,27 +677,27 @@ const _utilities = <RaftUtility>[
     _L('self', _c81, 0, _s26),
   ]),
   _U('steps-css-16-indicator', 32, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d21,_d22,_d130,_d24,_d120,_d26,_d131,_d122,_d29,_d132,_d124,_d32,_d133,_d126,_d35,_d134,_d37,_d38,_d39,_d40,_d41,_d42,_d135,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51,_d52,_d53]),
+    _L('self', _c0, 0, <_D>[_d21,_d22,_d126,_d24,_d25,_d26,_d127,_d28,_d29,_d128,_d31,_d32,_d129,_d34,_d35,_d130,_d37,_d38,_d39,_d40,_d41,_d42,_d131,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51,_d52,_d53]),
     _L('self', _c2, 0, _s2),
   ]),
   _U('steps-css-16-icon', 33, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d21,_d135,_d44,_d45,_d46,_d47,_d16,_d55,_d56]),
+    _L('self', _c0, 0, <_D>[_d21,_d131,_d44,_d45,_d46,_d47,_d16,_d55,_d56]),
   ]),
   _U('steps-css-16-title', 34, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d129,_d58,_d60,_d61,_d62,_d63,_d64,_d65,_d66,_d53,_d67]),
+    _L('self', _c0, 0, <_D>[_d1,_d125,_d58,_d60,_d61,_d62,_d63,_d64,_d65,_d66,_d53,_d67]),
     _L('self', _c3, 0, _s2),
     _L('self', _c4, 0, _s3),
     _L('self', _c5, 0, _s4),
   ]),
   _U('steps-css-16-status', 35, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d129,_d60,_d61,_d62,_d64,_d81,_d82,_d83,_d84,_d85,_d86]),
+    _L('self', _c0, 0, <_D>[_d1,_d125,_d60,_d61,_d62,_d64,_d81,_d82,_d83,_d84,_d85,_d86]),
   ]),
   _U('steps-css-16-buttonAfter', 36, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d129,_d60,_d61,_d62,_d64]),
+    _L('self', _c0, 0, <_D>[_d1,_d125,_d60,_d61,_d62,_d64]),
     _L('self', _c1, 0, _s8),
   ]),
   _U('steps-css-18-title', 37, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d129,_d58,_d60,_d61,_d62,_d63,_d64,_d92,_d93,_d24,_d94,_d95,_d96,_d73,_d97,_d98,_d74,_d99,_d100,_d75,_d101,_d102,_d103,_d3,_d4,_d5,_d67,_d7,_d8,_d9,_d10,_d104,_d65,_d66,_d53]),
+    _L('self', _c0, 0, <_D>[_d1,_d125,_d58,_d60,_d61,_d62,_d63,_d64,_d92,_d93,_d24,_d94,_d95,_d96,_d73,_d97,_d98,_d74,_d99,_d100,_d75,_d101,_d102,_d103,_d3,_d4,_d5,_d67,_d7,_d8,_d9,_d10,_d104,_d65,_d66,_d53]),
     _L('self', _c32, 0, _s11),
     _L('self', _c33, 0, _s12),
     _L('self', _c34, 0, _s12),
@@ -755,11 +750,11 @@ const _utilities = <RaftUtility>[
     _L('self', _c57, 0, _s22),
   ]),
   _U('steps-css-18-status', 38, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d129,_d60,_d61,_d62,_d64,_d104,_d81,_d82,_d83,_d84,_d85,_d86]),
+    _L('self', _c0, 0, <_D>[_d1,_d125,_d60,_d61,_d62,_d64,_d104,_d81,_d82,_d83,_d84,_d85,_d86]),
     _L('self', _c58, 0, _s11),
   ]),
   _U('steps-css-18-buttonAfter', 39, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d129,_d60,_d61,_d62,_d64,_d104,_d37,_d38,_d39,_d40,_d109,_d110,_d111,_d112,_d113,_d85]),
+    _L('self', _c0, 0, <_D>[_d1,_d125,_d60,_d61,_d62,_d64,_d104,_d37,_d38,_d39,_d40,_d109,_d110,_d111,_d112,_d113,_d85]),
     _L('self', _c59, 0, _s11),
     _L('self', _c60, 0, _s11),
     _L('self', _c61, 0, _s11),
@@ -806,11 +801,11 @@ const _utilities = <RaftUtility>[
     _L('self', _c72, 0, _s27),
   ]),
   _U('steps-css-24-indicator', 40, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d21,_d22,_d136,_d24,_d120,_d26,_d121,_d122,_d29,_d123,_d124,_d32,_d125,_d126,_d35,_d127,_d37,_d38,_d39,_d40,_d41,_d42,_d128,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51,_d52,_d53]),
+    _L('self', _c0, 0, <_D>[_d21,_d22,_d132,_d24,_d25,_d26,_d120,_d28,_d29,_d121,_d31,_d32,_d122,_d34,_d35,_d123,_d37,_d38,_d39,_d40,_d41,_d42,_d124,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51,_d52,_d53]),
     _L('self', _c2, 0, _s2),
   ]),
   _U('steps-css-32-root', 41, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d0,_d1,_d2,_d3,_d4,_d5,_d6,_d7,_d8,_d9,_d10,_D('flex-direction', _v67)]),
+    _L('self', _c0, 0, <_D>[_d0,_d1,_d2,_d3,_d4,_d5,_d6,_d7,_d8,_d9,_d10,_D('flex-direction', _v66)]),
   ]),
   _U('steps-css-32-item', 42, _S.resolved, [
     _L('self', _c0, 0, <_D>[_d1,_d0,_d3,_d4,_d5,_d6,_d13,_d7,_d8,_D('padding-bottom', _v36),_d10,_d14]),
@@ -833,7 +828,7 @@ const _utilities = <RaftUtility>[
     _L('self', _c0, 0, <_D>[_d70,_d43,_d45,_d71]),
   ]),
   _U('steps-css-32-connector', 48, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d27,_d30,_d33,_d36,_d26,_d29,_d32,_d35,_d94,_d73,_d74,_d34,_d76,_d137,_d138,_d85,_d139]),
+    _L('self', _c0, 0, <_D>[_d1,_d27,_d30,_d33,_d36,_d26,_d29,_d32,_d35,_d94,_d73,_d74,_d34,_d76,_d133,_d134,_d85,_d135]),
     _L('self', _c2, 0, _s2),
   ]),
   _U('steps-css-32-buttonAfter', 49, _S.resolved, [
@@ -960,11 +955,11 @@ const _utilities = <RaftUtility>[
     _L('self', _c0, 0, <_D>[_d1,_d0,_d3,_d4,_d5,_d6,_d13,_d7,_d8,_d9,_d10,_d14]),
   ]),
   _U('steps-css-36-connector', 58, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d27,_d30,_d33,_d36,_d26,_d29,_d32,_d35,_d94,_d73,_d74,_d34,_d76,_d118,_d137,_d138,_d85,_d139]),
+    _L('self', _c0, 0, <_D>[_d1,_d27,_d30,_d33,_d36,_d26,_d29,_d32,_d35,_d94,_d73,_d74,_d34,_d76,_d118,_d133,_d134,_d85,_d135]),
     _L('self', _c2, 0, _s2),
   ]),
   _U('steps-css-40-indicator', 59, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d21,_d22,_d119,_d24,_d120,_d26,_d121,_d122,_d29,_d123,_d124,_d32,_d125,_d126,_d35,_d127,_d37,_d38,_d39,_d40,_d41,_d42,_d128,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51]),
+    _L('self', _c0, 0, <_D>[_d21,_d22,_d119,_d24,_d25,_d26,_d120,_d28,_d29,_d121,_d31,_d32,_d122,_d34,_d35,_d123,_d37,_d38,_d39,_d40,_d41,_d42,_d124,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51]),
     _L('self', _c2, 0, _s2),
   ]),
   _U('steps-css-40-title', 60, _S.resolved, [
@@ -972,7 +967,7 @@ const _utilities = <RaftUtility>[
     _L('self', _c2, 0, _s2),
   ]),
   _U('steps-css-40-description', 61, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d70,_d129,_d45,_d71]),
+    _L('self', _c0, 0, <_D>[_d70,_d125,_d45,_d71]),
   ]),
   _U('steps-css-40-buttonAfter', 62, _S.resolved, [
     _L('self', _c0, 0, <_D>[_d1,_d105,_d60,_d61,_d62,_d68]),
@@ -988,18 +983,18 @@ const _utilities = <RaftUtility>[
     _L('self', _c90, 0, _s23),
   ]),
   _U('steps-css-48-indicator', 65, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d21,_d22,_d130,_d24,_d120,_d26,_d131,_d122,_d29,_d132,_d124,_d32,_d133,_d126,_d35,_d134,_d37,_d38,_d39,_d40,_d41,_d42,_d135,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51]),
+    _L('self', _c0, 0, <_D>[_d21,_d22,_d126,_d24,_d25,_d26,_d127,_d28,_d29,_d128,_d31,_d32,_d129,_d34,_d35,_d130,_d37,_d38,_d39,_d40,_d41,_d42,_d131,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51]),
     _L('self', _c2, 0, _s2),
   ]),
   _U('steps-css-48-title', 66, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d129,_d58,_d60,_d61,_d62,_d63,_d68]),
+    _L('self', _c0, 0, <_D>[_d1,_d125,_d58,_d60,_d61,_d62,_d63,_d68]),
     _L('self', _c2, 0, _s2),
   ]),
   _U('steps-css-48-buttonAfter', 67, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d129,_d60,_d61,_d62,_d68]),
+    _L('self', _c0, 0, <_D>[_d1,_d125,_d60,_d61,_d62,_d68]),
   ]),
   _U('steps-css-50-title', 68, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d129,_d58,_d60,_d61,_d62,_d63,_d68,_d92,_d93,_d24,_d94,_d95,_d96,_d73,_d97,_d98,_d74,_d99,_d100,_d75,_d101,_d102,_d103,_d3,_d4,_d5,_d6,_d7,_d8,_d9,_d10,_d104]),
+    _L('self', _c0, 0, <_D>[_d1,_d125,_d58,_d60,_d61,_d62,_d63,_d68,_d92,_d93,_d24,_d94,_d95,_d96,_d73,_d97,_d98,_d74,_d99,_d100,_d75,_d101,_d102,_d103,_d3,_d4,_d5,_d6,_d7,_d8,_d9,_d10,_d104]),
     _L('self', _c82, 0, _s11),
     _L('self', _c33, 0, _s12),
     _L('self', _c34, 0, _s12),
@@ -1042,7 +1037,7 @@ const _utilities = <RaftUtility>[
     _L('self', _c85, 0, _s16),
   ]),
   _U('steps-css-50-buttonAfter', 69, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d1,_d129,_d60,_d61,_d62,_d68,_d104,_d37,_d38,_d39,_d40,_d109,_d110,_d111,_d112,_d113,_d85]),
+    _L('self', _c0, 0, <_D>[_d1,_d125,_d60,_d61,_d62,_d68,_d104,_d37,_d38,_d39,_d40,_d109,_d110,_d111,_d112,_d113,_d85]),
     _L('self', _c59, 0, _s11),
     _L('self', _c60, 0, _s11),
     _L('self', _c61, 0, _s11),
@@ -1070,7 +1065,7 @@ const _utilities = <RaftUtility>[
     _L('self', _c86, 0, _s24),
   ]),
   _U('steps-css-56-indicator', 70, _S.resolved, [
-    _L('self', _c0, 0, <_D>[_d21,_d22,_d136,_d24,_d120,_d26,_d121,_d122,_d29,_d123,_d124,_d32,_d125,_d126,_d35,_d127,_d37,_d38,_d39,_d40,_d41,_d42,_d128,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51]),
+    _L('self', _c0, 0, <_D>[_d21,_d22,_d132,_d24,_d25,_d26,_d120,_d28,_d29,_d121,_d31,_d32,_d122,_d34,_d35,_d123,_d37,_d38,_d39,_d40,_d41,_d42,_d124,_d0,_d16,_d44,_d45,_d46,_d47,_d48,_d49,_d50,_d51]),
     _L('self', _c2, 0, _s2),
   ]),
 ];

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `saveStatus`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `saveStatus`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftSaveStatusRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'error': error};
 }
 
-/// raft-ui recipe `saveStatus` (`dist/components/save-status/save-status.mjs`, index.mjs:31272).
+/// raft-ui recipe `saveStatus` (`dist/components/save-status/save-status.mjs`, index.mjs:33565).
 ///
 /// Used by: SaveStatus, SaveStatusError.
 abstract final class RaftSaveStatusRecipe {
@@ -33,8 +33,8 @@ abstract final class RaftSaveStatusRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [949, 2188, 1418, 2217, 646, 649, 2678],
-    [949, 2805, 2675],
+    [997, 2310, 1495, 2344, 677, 680, 2842],
+    [997, 2979, 2839],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `conversationPanel`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `conversationPanel`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -14,7 +14,7 @@ class RaftConversationPanelRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'content': content, 'tabs': tabs, 'footer': footer};
 }
 
-/// raft-ui recipe `conversationPanel` (`dist/components/conversation-panel/conversation-panel.recipe.mjs`, index.mjs:5933).
+/// raft-ui recipe `conversationPanel` (`dist/components/conversation-panel/conversation-panel.recipe.mjs`, index.mjs:6099).
 ///
 /// Used by: ConversationPanelContent, ConversationPanelFooter, ConversationPanelRoot, ConversationPanelTabs, ProfilePanelBody.
 abstract final class RaftConversationPanelRecipe {
@@ -34,10 +34,10 @@ abstract final class RaftConversationPanelRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1442, 1730, 2166, 2188, 1443, 1446, 922, 1498, 2679, 1861, 1858],
-    [1442, 2166, 2188, 1443, 1446, 922],
-    [2579, 954, 966, 922, 138, 139, 141, 140, 1992, 2077, 137, 2076],
-    [2453, 922, 1861, 1858],
+    [1518, 1822, 2288, 2310, 1519, 1523, 968, 1575, 2843, 1959, 1953],
+    [1518, 2288, 2310, 1519, 1523, 968],
+    [2741, 1002, 1014, 968, 146, 147, 149, 148, 2111, 2202, 145, 2201],
+    [2605, 968, 1959, 1953],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1248,8 +1248,6 @@ class _MemberPageRowState extends State<_MemberPageRow> {
         ] else ...[
           'min-h-list-row',
           'py-list-row-inset',
-          'pointer-fine:min-h-16',
-          'pointer-fine:py-3',
         ],
         'hover:bg-fill-subtle',
       ],

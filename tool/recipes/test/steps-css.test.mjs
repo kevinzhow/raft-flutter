@@ -20,7 +20,7 @@ const run=(text,c=config,e=env(640))=>resolveSteps(parseStepsCss(text),c,e,n=>to
 
 test('all published selectors are reached by the complete library capability matrix',()=>{
  const hits=new Set();for(const c of stepsConfigurations())for(const e of stepsEnvironments(rules).environments)resolveSteps(rules,c,e,n=>tokens.has(n),hits,globals);
- assert.equal(hits.size,rules.length);assert.equal(rules.length,50);
+ assert.equal(hits.size,rules.length);assert.equal(rules.length,49);
 });
 for(const [name,extra]of [['class','.r-step__future { color: red }'],['pseudo','.r-step:nth-child(2) { color: red }'],['combinator','.r-step + .r-step { color: red }'],['property','.r-step { filter: blur(1px) }'],['media','@media (resolution > 1dppx) { .r-step { color: red } }']]){
  test('unknown '+name+' rejects instead of dropping rules',()=>assert.throws(()=>parseStepsCss(css+'\n'+extra),/unsupported|unknown/));
@@ -53,7 +53,7 @@ test('marker line height and last connector remain source-owned',()=>{
 });
 
 test('DOM fixture binds the actual published Steps/Step markup and disabled class rule', async()=>{
- const req=createRequire(join(process.env.RAFT_WEB_CSS,'../../package.json'));const React=req('react');
+ const req=createRequire(join(process.env.RAFT_DOM_DEPS,'package.json'));const React=req('react');
  const {renderToStaticMarkup}=req('react-dom/server');
  const {Steps,Step}=await import(pathToFileURL(req.resolve('@botiverse/raft-ui')).href);
  const html=renderToStaticMarkup(React.createElement(Steps,{current:2,onUpdateCurrent:()=>{}},

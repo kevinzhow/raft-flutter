@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webTopBar`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webTopBar`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -14,7 +14,7 @@ class RaftWebTopBarRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'start': start, 'center': center, 'end': end};
 }
 
-/// raft-ui recipe `webTopBar` (`dist/components/web-top-bar/web-top-bar.recipe.mjs`, index.mjs:31408).
+/// raft-ui recipe `webTopBar` (`dist/components/web-top-bar/web-top-bar.recipe.mjs`, index.mjs:33701).
 ///
 /// Used by: WebTopBarCenter, WebTopBarEnd, WebTopBarRoot, WebTopBarStart.
 abstract final class RaftWebTopBarRecipe {
@@ -34,10 +34,10 @@ abstract final class RaftWebTopBarRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1532, 1536, 1926, 1721, 2579, 954, 966, 925, 2685, 1500],
-    [1442, 1926, 1935, 2367, 2449, 618],
-    [1442, 2193, 1926, 1931],
-    [1442, 1926, 1932, 2447, 2368, 269],
+    [1611, 1615, 2045, 1812, 2741, 1002, 1014, 971, 2849, 1577, 2719],
+    [1518, 2045, 2054, 2508, 2601, 649],
+    [1518, 2315, 2045, 2050],
+    [1518, 2045, 2051, 2598, 2509, 294],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `pageLoadingLine`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `pageLoadingLine`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftPageLoadingLineRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'fill': fill};
 }
 
-/// raft-ui recipe `pageLoadingLine` (`dist/components/page-loading-line/page-loading-line.mjs`, index.mjs:31487).
+/// raft-ui recipe `pageLoadingLine` (`dist/components/page-loading-line/page-loading-line.mjs`, index.mjs:33780).
 ///
 /// Used by: PageLoadingLine.
 abstract final class RaftPageLoadingLineRecipe {
@@ -33,8 +33,8 @@ abstract final class RaftPageLoadingLineRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2418, 697, 1919, 165, 1697, 2749, 1406, 1415, 2211, 1245],
-    [949, 1730, 918, 2748, 1406, 1416, 2211],
+    [2569, 729, 2037, 178, 1786, 2914, 1482, 1492, 2334, 1308],
+    [997, 1822, 964, 2913, 1482, 1493, 2334],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panelNotice`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panelNotice`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -19,7 +19,7 @@ class RaftPanelNoticeRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'content': content, 'actions': actions};
 }
 
-/// raft-ui recipe `panelNotice` (`dist/components/panel/panel-notice.mjs`, index.mjs:21781).
+/// raft-ui recipe `panelNotice` (`dist/components/panel/panel-notice.mjs`, index.mjs:22179).
 ///
 /// Used by: PanelNotice, PanelNoticeActions, PanelNoticeContent.
 abstract final class RaftPanelNoticeRecipe {
@@ -42,15 +42,15 @@ abstract final class RaftPanelNoticeRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [..._classPrefix0, 907],
-    [2188, 1443],
-    [1442, 2579, 1926, 179, 1510],
-    [..._classPrefix0, 947],
-    [..._classPrefix0, 905],
-    [..._classPrefix0, 919],
-    [..._classPrefix0, 939],
+    [..._classPrefix0, 952],
+    [1051, 2310],
+    [1050, 1518, 2741, 2045, 196, 2339, 1588, 232, 230, 234, 233, 231, 293, 296],
+    [..._classPrefix0, 995],
+    [..._classPrefix0, 950],
+    [..._classPrefix0, 965],
+    [..._classPrefix0, 987],
   ];
-  static const List<int> _classPrefix0 = [1442, 2579, 1928, 2167, 1509, 954, 966, 2469, 2494, 1498, 2669, 1499, 2679, 340, 125, 130, 126];
+  static const List<int> _classPrefix0 = [212, 1611, 2741, 1616, 2047, 1609, 2289, 1002, 1014, 2622, 2647, 1575, 2833, 1576, 2843, 366, 363, 368, 129, 134, 132, 138, 133];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

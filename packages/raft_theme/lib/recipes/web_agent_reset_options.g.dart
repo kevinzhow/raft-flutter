@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webAgentResetOptions`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webAgentResetOptions`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftWebAgentResetOptionsRecipeStyle {
     'description': description};
 }
 
-/// raft-ui recipe `webAgentResetOptions` (`Web src/components/agent/ResetAgentDialog.tsx sha256:98d774a5ff4dfe780462523c6c693de92e62da3700514cf6d396c5927522f903`, index.mjs:1).
+/// raft-ui recipe `webAgentResetOptions` (`Web src/components/agent/ResetAgentDialog.tsx sha256:a34342e9c508ca5329030957406d828936492a824620172dc78967f3f6d34a6b`, index.mjs:1).
 ///
 /// Used by: ResetAgentDialogRadioOptions.
 abstract final class RaftWebAgentResetOptionsRecipe {
@@ -38,12 +38,12 @@ abstract final class RaftWebAgentResetOptionsRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1504],
-    [1442, 2168, 1928, 1510, 2495],
-    [2579],
-    [1442, 2188, 1446, 1505],
-    [2704, 1499, 2679],
-    [2678, 1497, 2684],
+    [1582],
+    [1518, 2290, 2047, 1588, 2648],
+    [2741],
+    [1518, 2310, 1523, 1583],
+    [2868, 1576, 2843],
+    [2842, 1574, 2848],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

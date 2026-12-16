@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `status`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `status`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -26,7 +26,7 @@ class RaftStatusRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `status` (`dist/components/status/status.mjs`, index.mjs:4551).
+/// raft-ui recipe `status` (`dist/components/status/status.mjs`, index.mjs:4714).
 ///
 /// Used by: Status.
 abstract final class RaftStatusRecipe {
@@ -50,47 +50,47 @@ abstract final class RaftStatusRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2511, 1907, 2579, 892, 970, 593, 2589, 2533, 951],
-    [..._classPrefix0, 2594],
-    [..._classPrefix0, 2595],
-    [..._classPrefix0, 2605],
-    [2511, 1907, 2579, 892, 970, 592, 2589, 2533, 951],
-    [..._classPrefix1, 2594],
-    [..._classPrefix1, 2595],
-    [..._classPrefix1, 2605],
-    [2511, 1907, 2579, 892, 970, 590, 2589, 2533, 951],
-    [..._classPrefix2, 2594],
-    [..._classPrefix2, 2595],
-    [..._classPrefix2, 2605],
-    [2511, 1907, 2579, 892, 970, 591, 2589, 2533, 951],
-    [..._classPrefix3, 2594],
-    [..._classPrefix3, 2595],
-    [..._classPrefix3, 2605],
-    [2511, 1907, 2579, 892, 970, 588, 2589, 2533, 951],
-    [..._classPrefix4, 2594],
-    [..._classPrefix4, 2595],
-    [..._classPrefix4, 2605],
-    [2511, 1907, 2579, 892, 970, 594, 2589, 2533, 951],
-    [..._classPrefix5, 2594],
-    [..._classPrefix5, 2595],
-    [..._classPrefix5, 2605],
-    [2511, 1907, 2579, 892, 970, 595, 2589, 2533, 951],
-    [..._classPrefix6, 2594],
-    [..._classPrefix6, 2595],
-    [..._classPrefix6, 2605],
-    [2511, 1907, 2579, 892, 970, 589, 2589, 2533, 951],
-    [..._classPrefix7, 2594],
-    [..._classPrefix7, 2595],
-    [..._classPrefix7, 2605],
+    [2665, 2022, 2741, 938, 1018, 625, 2751, 2689, 999],
+    [..._classPrefix0, 2756],
+    [..._classPrefix0, 2757],
+    [..._classPrefix0, 2767],
+    [2665, 2022, 2741, 938, 1018, 624, 2751, 2689, 999],
+    [..._classPrefix1, 2756],
+    [..._classPrefix1, 2757],
+    [..._classPrefix1, 2767],
+    [2665, 2022, 2741, 938, 1018, 622, 2751, 2689, 999],
+    [..._classPrefix2, 2756],
+    [..._classPrefix2, 2757],
+    [..._classPrefix2, 2767],
+    [2665, 2022, 2741, 938, 1018, 623, 2751, 2689, 999],
+    [..._classPrefix3, 2756],
+    [..._classPrefix3, 2757],
+    [..._classPrefix3, 2767],
+    [2665, 2022, 2741, 938, 1018, 620, 2751, 2689, 999],
+    [..._classPrefix4, 2756],
+    [..._classPrefix4, 2757],
+    [..._classPrefix4, 2767],
+    [2665, 2022, 2741, 938, 1018, 626, 2751, 2689, 999],
+    [..._classPrefix5, 2756],
+    [..._classPrefix5, 2757],
+    [..._classPrefix5, 2767],
+    [2665, 2022, 2741, 938, 1018, 627, 2751, 2689, 999],
+    [..._classPrefix6, 2756],
+    [..._classPrefix6, 2757],
+    [..._classPrefix6, 2767],
+    [2665, 2022, 2741, 938, 1018, 621, 2751, 2689, 999],
+    [..._classPrefix7, 2756],
+    [..._classPrefix7, 2757],
+    [..._classPrefix7, 2767],
   ];
-  static const List<int> _classPrefix0 = [2511, 1907, 2579, 892, 2534, 953, 970, 593];
-  static const List<int> _classPrefix1 = [2511, 1907, 2579, 892, 2534, 953, 970, 592];
-  static const List<int> _classPrefix2 = [2511, 1907, 2579, 892, 2534, 953, 970, 590];
-  static const List<int> _classPrefix3 = [2511, 1907, 2579, 892, 2534, 953, 970, 591];
-  static const List<int> _classPrefix4 = [2511, 1907, 2579, 892, 2534, 953, 970, 588];
-  static const List<int> _classPrefix5 = [2511, 1907, 2579, 892, 2534, 953, 970, 594];
-  static const List<int> _classPrefix6 = [2511, 1907, 2579, 892, 2534, 953, 970, 595];
-  static const List<int> _classPrefix7 = [2511, 1907, 2579, 892, 2534, 953, 970, 589];
+  static const List<int> _classPrefix0 = [2665, 2022, 2741, 938, 2690, 1001, 1018, 625];
+  static const List<int> _classPrefix1 = [2665, 2022, 2741, 938, 2690, 1001, 1018, 624];
+  static const List<int> _classPrefix2 = [2665, 2022, 2741, 938, 2690, 1001, 1018, 622];
+  static const List<int> _classPrefix3 = [2665, 2022, 2741, 938, 2690, 1001, 1018, 623];
+  static const List<int> _classPrefix4 = [2665, 2022, 2741, 938, 2690, 1001, 1018, 620];
+  static const List<int> _classPrefix5 = [2665, 2022, 2741, 938, 2690, 1001, 1018, 626];
+  static const List<int> _classPrefix6 = [2665, 2022, 2741, 938, 2690, 1001, 1018, 627];
+  static const List<int> _classPrefix7 = [2665, 2022, 2741, 938, 2690, 1001, 1018, 621];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

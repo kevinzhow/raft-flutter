@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `tasksPanel`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `tasksPanel`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -20,7 +20,7 @@ class RaftTasksPanelRecipeStyle {
     'viewport': viewport, 'empty': empty};
 }
 
-/// raft-ui recipe `tasksPanel` (`dist/components/tasks/tasks-panel.recipe.mjs`, index.mjs:25108).
+/// raft-ui recipe `tasksPanel` (`dist/components/tasks/tasks-panel.recipe.mjs`, index.mjs:25548).
 ///
 /// Used by: TasksPanelEmpty, TasksPanelRoot, TasksPanelToolbar, TasksPanelToolbarFilters, TasksPanelToolbarGroup, TasksPanelToolbarLabel, TasksPanelToolbarNewTask, TasksPanelToolbarView, TasksPanelViewport.
 abstract final class RaftTasksPanelRecipe {
@@ -45,15 +45,15 @@ abstract final class RaftTasksPanelRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [200, 1442, 2166, 2188, 1443, 1446, 922, 2679],
-    [1532, 2579, 1538, 1926, 1508, 249, 250, 251, 252, 2184, 954, 966, 922, 2471, 2507, 2080, 216],
-    [1442, 1450, 1926, 1508],
-    [999, 2553, 1934, 1442, 1450, 1926, 1508],
-    [994, 2554, 2188, 2300, 2301, 253, 1442, 1450, 1926, 1508],
-    [1000, 2553, 1933, 1442, 1450, 1926, 1508],
-    [1908, 1926, 476, 473, 326, 1728, 1507, 2540, 2478, 945, 1912, 1916, 1498, 2678, 1499, 2684, 2801],
-    [2166, 1443, 2340, 2357, 922, 2471, 216],
-    [1442, 1730, 1446, 1926, 1931],
+    [217, 1518, 2288, 2310, 1519, 1523, 968, 2843],
+    [1611, 2741, 1618, 2045, 1586, 273, 274, 275, 276, 2306, 1002, 1014, 968, 2624, 2660, 52, 2205, 240],
+    [1518, 1527, 2045, 1586],
+    [1047, 2709, 2053, 1518, 1527, 2045, 1586],
+    [1042, 2710, 2310, 2432, 2433, 277, 1518, 1527, 2045, 1586],
+    [1048, 2709, 2052, 1518, 1527, 2045, 1586],
+    [2023, 2045, 502, 499, 351, 1820, 1585, 2696, 2631, 993, 2029, 2034, 1575, 2842, 1576, 2848, 2974],
+    [2288, 1519, 2480, 2497, 968, 2624, 240],
+    [1518, 1822, 1523, 2045, 2050],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

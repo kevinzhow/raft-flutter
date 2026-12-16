@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `mobileNavServer`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `mobileNavServer`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -20,7 +20,7 @@ class RaftMobileNavServerRecipeStyle {
     'destination': destination};
 }
 
-/// raft-ui recipe `mobileNavServer` (`dist/components/mobile-nav/mobile-nav-server.mjs`, index.mjs:27563).
+/// raft-ui recipe `mobileNavServer` (`dist/components/mobile-nav/mobile-nav-server.mjs`, index.mjs:28370).
 ///
 /// Used by: MobileNavServerItem, MobileNavServerPopoverContent, MobileNavServerPopoverDestination, MobileNavServerPopoverDestinations, MobileNavServerPopoverGroup, MobileNavServerPopoverList, MobileNavServerPopoverRow, MobileNavServerPopoverRowBody, MobileNavServerPopoverRowLabel, MobileNavServerPopoverRowSubtitle.
 abstract final class RaftMobileNavServerRecipe {
@@ -45,17 +45,17 @@ abstract final class RaftMobileNavServerRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2563, 607, 82, 1314],
-    [1442, 1446, 2789, 2188, 2016, 1978],
-    [1442, 2166, 1446],
-    [1442, 2178, 1443, 1446, 2336],
-    [1442, 2579, 1446, 2336],
-    [1442, 2797, 2579, 1004, 2563, 1926, 2694, 2322, 2185, 1509, 2538, 2478, 2508, 1498, 2669, 1495, 2679, 1839, 700, 1457, 773, 471, 473, 328, 361, 81, 80],
-    [2188, 1443, 2754],
-    [1442, 2188, 1443, 1446],
-    [2188, 2754, 1496, 2697, 1497, 2681],
-    [1532, 2579, 1544, 809, 1506, 2336, 1051, 1050],
-    [2511, 1442, 2188, 1004, 2563, 1446, 1926, 1931, 2322, 1506, 2538, 2475, 2493, 1498, 2678, 1495, 2679, 1839, 700, 1457, 471, 479, 473, 491, 322, 323, 131, 135, 133],
+    [2719, 639, 88, 1383],
+    [1518, 1523, 2962, 2310, 2137, 2097],
+    [1518, 2288, 1523],
+    [1518, 2300, 1519, 1523, 2476],
+    [1518, 2741, 1523, 2476],
+    [1518, 2970, 2741, 1054, 2719, 2045, 2858, 2460, 2307, 1587, 2694, 2631, 2661, 1575, 2833, 1572, 2843, 1934, 733, 1534, 811, 497, 499, 353, 388, 87, 86],
+    [2310, 1519, 2920],
+    [1518, 2310, 1519, 1523],
+    [2310, 2920, 1573, 2861, 1574, 2845],
+    [1611, 2741, 1624, 848, 1584, 2476, 1103, 1102],
+    [2665, 1518, 2310, 1054, 2719, 1523, 2045, 2050, 2460, 1584, 2694, 2628, 2646, 1575, 2842, 1572, 2843, 1934, 733, 1534, 497, 505, 499, 517, 346, 348, 139, 143, 141],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

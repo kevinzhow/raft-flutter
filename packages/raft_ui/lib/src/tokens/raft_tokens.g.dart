@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-tokens`.
-// Source: raft-ui-0.107.0/tokens.json, raft-ui-0.107.0/styles.css (@botiverse/raft-ui 0.107.0, MIT)
+// Source: raft-ui-0.118.0/tokens.json, raft-ui-0.118.0/styles.css (@botiverse/raft-ui 0.118.0, MIT)
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 
@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import 'shadows.g.dart';
 
-/// Every raft-ui 0.107.0 token resolved for the light mode (`tokens.json`).
+/// Every raft-ui 0.118.0 token resolved for the light mode (`tokens.json`).
 ///
 /// Keys are the official CSS names without `--` (`layer-canvas`), not the 0.5.52 names;
 /// see [RaftDeprecatedTokenNames]. Opaque colours use the Chromium-exact oklch conversion
@@ -277,7 +277,10 @@ abstract final class RaftLight {
     'task-status-closed': Color(0xffc0b9b1),
     'task-status-closed-soft': Color(0xffe0dcd7),
     'task-status-closed-strong': Color(0xff3e3b38),
-    'selection': Color(0xfffff0bd),
+    'selection': Color(0xffffe698),
+    'selection-dark': Color.fromRGBO(255, 212, 64, 0.22),
+    'selection-foreground': Color(0xff141111),
+    'selection-brand': Color(0xffffe698),
     'sticker-ink': Color(0xff141111),
     'sticker-paper': Color(0xffffffff),
     'sticker-edge': Color(0x00141111),
@@ -310,6 +313,8 @@ abstract final class RaftLight {
     'card-title-line-height': 24,
     'control-height': controlHeight,
     'control-height-small': controlHeightSmall,
+    'control-height-compact': 22,
+    'control-radius-compact': 6,
     'control-height-cta': 52,
     'control-icon-size': 22,
     'control-hit-inset': 0,
@@ -355,7 +360,7 @@ abstract final class RaftLight {
   };
 }
 
-/// Every raft-ui 0.107.0 token resolved for the dark mode (`tokens.json`).
+/// Every raft-ui 0.118.0 token resolved for the dark mode (`tokens.json`).
 ///
 /// Keys are the official CSS names without `--` (`layer-canvas`), not the 0.5.52 names;
 /// see [RaftDeprecatedTokenNames]. Opaque colours use the Chromium-exact oklch conversion
@@ -625,6 +630,9 @@ abstract final class RaftDark {
     'task-status-closed-soft': Color(0xff32322f),
     'task-status-closed-strong': Color(0xff9e9e9b),
     'selection': Color.fromRGBO(255, 212, 64, 0.22),
+    'selection-dark': Color.fromRGBO(255, 212, 64, 0.22),
+    'selection-foreground': Color(0xffe5e5e2),
+    'selection-brand': Color.fromRGBO(20, 17, 17, 0.1),
     'sticker-ink': Color(0xff141111),
     'sticker-paper': Color(0xffffffff),
     'sticker-edge': Color.fromRGBO(250, 250, 247, 0.349),
@@ -657,6 +665,8 @@ abstract final class RaftDark {
     'card-title-line-height': 24,
     'control-height': controlHeight,
     'control-height-small': controlHeightSmall,
+    'control-height-compact': 22,
+    'control-radius-compact': 6,
     'control-height-cta': 52,
     'control-icon-size': 22,
     'control-hit-inset': 0,
@@ -727,6 +737,8 @@ abstract final class RaftDesktopMetrics {
   static const double cardTitleLineHeight = 22.0;
   static const double controlHeight = 34.0;
   static const double controlHeightSmall = 34.0;
+  static const double controlHeightCompact = 20.0;
+  static const double controlRadiusCompact = 4.0;
   static const double controlHeightCta = 40.0;
   static const double controlIconSize = 18.0;
   static const double controlHitInset = 5.0;
@@ -776,6 +788,8 @@ abstract final class RaftDesktopMetrics {
     'card-title-line-height': cardTitleLineHeight,
     'control-height': controlHeight,
     'control-height-small': controlHeightSmall,
+    'control-height-compact': controlHeightCompact,
+    'control-radius-compact': controlRadiusCompact,
     'control-height-cta': controlHeightCta,
     'control-icon-size': controlIconSize,
     'control-hit-inset': controlHitInset,

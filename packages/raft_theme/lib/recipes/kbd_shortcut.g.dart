@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `kbdShortcut`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `kbdShortcut`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -21,7 +21,7 @@ class RaftKbdShortcutRecipeStyle {
     'root': root, 'cap': cap, 'text': text, 'icon': icon, 'label': label};
 }
 
-/// raft-ui recipe `kbdShortcut` (`dist/components/kbd/kbd-shortcut.mjs`, index.mjs:30345).
+/// raft-ui recipe `kbdShortcut` (`dist/components/kbd/kbd-shortcut.mjs`, index.mjs:30995).
 ///
 /// Used by: KbdShortcut.
 abstract final class RaftKbdShortcutRecipe {
@@ -42,12 +42,12 @@ abstract final class RaftKbdShortcutRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1908, 2579, 1926],
-    [1041, 1706],
-    [949, 1948, 696],
-    [949, 2579],
-    [2622],
-    [1041],
+    [2023, 2741, 2045],
+    [1091, 1797],
+    [997, 2067, 728],
+    [997, 2741],
+    [2784],
+    [1091],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

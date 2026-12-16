@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `radioGroup`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `radioGroup`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -14,7 +14,7 @@ class RaftRadioGroupRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'item': item, 'indicator': indicator, 'dot': dot};
 }
 
-/// raft-ui recipe `radioGroup` (`dist/components/radio-group/radio-group.mjs`, index.mjs:10589).
+/// raft-ui recipe `radioGroup` (`dist/components/radio-group/radio-group.mjs`, index.mjs:10835).
 ///
 /// Used by: RadioGroup, RadioGroupIndicator, RadioGroupItem.
 abstract final class RaftRadioGroupRecipe {
@@ -34,10 +34,10 @@ abstract final class RaftRadioGroupRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1532, 2797, 1508, 1212, 1213, 1214, 1498, 314],
-    [2511, 1908, 2579, 2732, 1926, 1931, 2543, 2322, 1219, 729, 719, 721, 735, 2395, 689, 688, 2600, 953, 967, 923, 2679, 1481, 1218, 1216, 1225],
-    [2418, 1442, 2620, 1926, 1931],
-    [949, 2543, 903, 2594],
+    [1611, 2970, 1586, 1274, 1275, 1276, 1575, 338],
+    [2665, 2023, 2741, 2896, 2045, 2050, 2699, 2460, 1281, 766, 754, 757, 772, 2542, 721, 720, 2762, 1001, 1015, 969, 2843, 1558, 1280, 1278, 1288],
+    [2569, 1518, 2782, 2045, 2050],
+    [997, 2699, 948, 2756],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

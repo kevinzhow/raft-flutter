@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `tooltip`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `tooltip`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftTooltipRecipeStyle {
     'bodyText': bodyText, 'arrow': arrow};
 }
 
-/// raft-ui recipe `tooltip` (`dist/components/tooltip/tooltip.mjs`, index.mjs:8201).
+/// raft-ui recipe `tooltip` (`dist/components/tooltip/tooltip.mjs`, index.mjs:8370).
 ///
 /// Used by: TooltipContent, TooltipTrigger.
 abstract final class RaftTooltipRecipe {
@@ -44,15 +44,15 @@ abstract final class RaftTooltipRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2563],
-    [1924, 2818, 2418, 2322, 1182],
-    [2418, 2511, 1907, 2042, 2188, 2478, 2490, 2314, 2322, 2742, 1405, 1414, 1366, 1365, 1239, 1237, 1287, 2211, 2538, 926, 2686, 1498, 1495, 2576, 1802, 1801],
-    [949, 2188, 2678, 2800, 2806, 35, 37, 32, 28, 399, 30, 31, 33, 34, 400, 36, 29],
-    [2579, 336, 353, 349],
-    [2188, 1443],
-    [2418, 1442, 2328, 1127, 1093, 1092, 1117, 1113, 1122, 1123, 1111, 1103, 1101, 1102],
-    [2188, 2678, 2800, 2806, 35, 37, 32, 28, 399, 30, 31, 33, 34, 400, 36, 29, 1442, 1926, 1521],
-    [2563, 264],
+    [2719],
+    [2043, 2992, 2569, 2460, 1244],
+    [2569, 2665, 2022, 2166, 2310, 2631, 2643, 2452, 2460, 2907, 1481, 1491, 1435, 1434, 1302, 1300, 1356, 2334, 2694, 972, 2850, 2723, 2719, 1575, 1572, 2736, 1895, 1894],
+    [997, 2310, 2842, 2973, 2980, 37, 39, 34, 30, 425, 32, 33, 35, 36, 426, 38, 31],
+    [2741, 361, 380, 376],
+    [2310, 1519],
+    [2569, 1518, 2466, 1180, 1146, 1145, 1170, 1166, 1175, 1176, 1164, 1156, 1154, 1155],
+    [2310, 2842, 2973, 2980, 37, 39, 34, 30, 425, 32, 33, 35, 36, 426, 38, 31, 1518, 2045, 1599],
+    [2719, 288],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `descriptionList`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `descriptionList`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -20,7 +20,7 @@ class RaftDescriptionListRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'item': item, 'term': term, 'details': details};
 }
 
-/// raft-ui recipe `descriptionList` (`dist/components/description-list/description-list.mjs`, index.mjs:12567).
+/// raft-ui recipe `descriptionList` (`dist/components/description-list/description-list.mjs`, index.mjs:12833).
 ///
 /// Used by: DescriptionDetails, DescriptionItem, DescriptionList, DescriptionTerm.
 abstract final class RaftDescriptionListRecipe {
@@ -43,12 +43,12 @@ abstract final class RaftDescriptionListRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1962],
-    [254],
-    [1442, 1926, 90, 2052, 1507, 1498, 2678, 1495, 2681],
-    [1962, 1442, 2174, 2188, 1450, 1926, 1507, 1498, 2669, 2679],
-    [1962, 2797, 1532, 1925, 379, 380, 378, 96, 286, 285, 287, 289, 283, 284, 1541, 1525, 1528, 282],
-    [1962, 1442, 1450, 1925, 1526, 1530, 97, 101, 99, 98, 100, 283, 275, 288, 278, 279, 277, 276, 280, 281],
+    [2081],
+    [278],
+    [1518, 2045, 96, 2176, 1585, 1575, 2842, 1572, 2845],
+    [2081, 1518, 2296, 2310, 1527, 2045, 1585, 1575, 2833, 2843],
+    [2081, 2970, 1611, 2044, 406, 407, 405, 102, 312, 311, 313, 315, 309, 310, 1621, 1603, 1606, 308],
+    [2081, 1518, 1527, 2044, 1604, 1608, 103, 107, 105, 104, 106, 309, 301, 314, 304, 305, 303, 302, 306, 307],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

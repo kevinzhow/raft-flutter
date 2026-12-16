@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panelAction`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panelAction`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftPanelActionRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `panelAction` (`dist/components/panel/panel-action.recipe.mjs`, index.mjs:2418).
+/// raft-ui recipe `panelAction` (`dist/components/panel/panel-action.recipe.mjs`, index.mjs:2504).
 ///
 /// Used by: PanelAction, PanelSplitActionMain, PanelSplitActionMenu, PanelTitleTrigger.
 abstract final class RaftPanelActionRecipe {
@@ -33,7 +33,7 @@ abstract final class RaftPanelActionRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2511, 1908, 2794, 2579, 1926, 1931, 2328, 1498, 2639, 2563, 2322, 345, 349, 1680, 2186, 2530, 953, 975, 945, 2488, 2477, 2154, 729, 710, 2679, 1841, 702, 1481, 350, 543, 2801, 1400, 1404, 1507, 2673, 1491, 1389, 1403, 1396, 800, 799, 803, 801, 802, 798],
+    [2665, 2023, 2967, 2741, 2045, 2050, 2466, 1575, 2802, 2460, 372, 376, 1769, 2308, 2685, 1001, 1023, 993, 2641, 2630, 2276, 766, 745, 2843, 1936, 735, 1558, 377, 569, 2974, 1474, 1478, 1585, 2837, 1568, 1463, 1477, 1470, 2719, 839, 838, 842, 840, 841, 837, 2444],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `composerAttachment`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `composerAttachment`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -37,7 +37,7 @@ class RaftComposerAttachmentRecipeStyle {
     'attachmentFailedOverlay': attachmentFailedOverlay, 'attachmentRemove': attachmentRemove};
 }
 
-/// raft-ui recipe `composerAttachment` (`dist/components/composer/composer-attachment.recipe.mjs`, index.mjs:17803).
+/// raft-ui recipe `composerAttachment` (`dist/components/composer/composer-attachment.recipe.mjs`, index.mjs:18200).
 ///
 /// Used by: ComposerAttachment, ComposerAttachmentBody, ComposerAttachmentFailedOverlay, ComposerAttachmentFile, ComposerAttachmentImage, ComposerAttachmentMeta, ComposerAttachmentRemove, ComposerAttachmentTitle, ComposerAttachmentUploadProgressBar, ComposerAttachmentUploadingOverlay, ComposerAttachments, ComposerAttachmentsScrollArea.
 abstract final class RaftComposerAttachmentRecipe {
@@ -68,26 +68,26 @@ abstract final class RaftComposerAttachmentRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1442, 1450, 1508, 1787, 1786, 1762, 1815, 1777, 2455, 2366, 1763, 1778],
-    [2511, 2797, 2188],
-    [1442, 1448, 1508, 2491, 12, 2366],
+    [1518, 1527, 1586, 1880, 1879, 1854, 1908, 1869, 2607, 2507, 1855, 1870],
+    [2665, 2970, 2310],
+    [1518, 1525, 1586, 2644, 14, 2507],
     _classPrefix0,
-    [1650, 2511, 501],
-    [2511, 1442, 1701, 2775, 477, 473, 1926, 1509, 2540, 951, 965, 907, 2477, 2679, 491],
-    [2511, 949, 2593, 2579, 2327, 27, 26, 23, 22, 25, 24, 2540, 951, 965, 907],
-    [2188, 1443, 1442, 1446, 1931, 1505],
-    [949, 2754, 1498, 2678, 1499, 2679],
-    [949, 2797, 2754, 2694, 1496, 2697, 2681],
-    [..._classPrefix1, 2672, 2540, 929, 1496, 2697, 1491, 2679],
-    [697, 2819, 1698, 2327, 2516, 979, 1952, 2794, 2534, 923],
-    [949, 1730, 2536, 918],
-    [..._classPrefix1, 666, 2672, 2540, 956, 929, 1498, 2670, 1499, 2675],
-    [697, 2811, 1442, 1926, 1931, 1632, 611, 473, 189, 184, 2600, 2548, 953, 967, 923, 2679, 2304, 1850, 704, 2322, 1481, 1393, 1390, 1387, 1403, 729, 708, 735, 612, 475],
-    [..._classPrefix0, 1952],
-    [..._classPrefix0, 2516],
+    [1736, 2665, 527],
+    [2665, 1518, 1791, 2943, 503, 499, 2045, 1587, 2696, 999, 1013, 952, 2630, 2843, 517],
+    [2665, 997, 2755, 2741, 2465, 29, 28, 25, 24, 27, 26, 2696, 999, 1013, 952],
+    [2310, 1519, 1518, 1523, 2050, 1583],
+    [997, 2920, 1575, 2842, 1576, 2843],
+    [997, 2970, 2920, 2858, 1573, 2861, 2845],
+    [..._classPrefix1, 2836, 2696, 975, 1573, 2861, 1568, 2843],
+    [729, 2993, 1787, 2465, 2670, 1027, 2071, 2967, 2690, 969],
+    [997, 1822, 2692, 964],
+    [..._classPrefix1, 697, 2836, 2696, 1004, 975, 1575, 2834, 1576, 2839],
+    [729, 2985, 1518, 2045, 2050, 1717, 643, 499, 206, 201, 2762, 2704, 1001, 1015, 969, 2843, 2436, 1945, 738, 2460, 1558, 1467, 1464, 1461, 1477, 766, 743, 772, 644, 501],
+    [..._classPrefix0, 2071],
+    [..._classPrefix0, 2670],
   ];
-  static const List<int> _classPrefix0 = [697, 2724, 2811, 193, 2603, 2538, 2577, 460];
-  static const List<int> _classPrefix1 = [697, 1910, 2819, 1442, 1446, 1926, 1931, 2475];
+  static const List<int> _classPrefix0 = [729, 2888, 2985, 210, 2765, 2694, 2737, 486];
+  static const List<int> _classPrefix1 = [729, 2025, 2993, 1518, 1523, 2045, 2050, 2628];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

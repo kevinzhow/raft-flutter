@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `composerDropOverlay`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `composerDropOverlay`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftComposerDropOverlayRecipeStyle {
     'dropOverlayIconCluster': dropOverlayIconCluster, 'dropOverlayIcon': dropOverlayIcon};
 }
 
-/// raft-ui recipe `composerDropOverlay` (`dist/components/composer/composer-drop-overlay.recipe.mjs`, index.mjs:18102).
+/// raft-ui recipe `composerDropOverlay` (`dist/components/composer/composer-drop-overlay.recipe.mjs`, index.mjs:18499).
 ///
 /// Used by: ComposerDropOverlay, ComposerDropOverlayLabel, ComposerDropOverlayPrompt.
 abstract final class RaftComposerDropOverlayRecipe {
@@ -40,10 +40,10 @@ abstract final class RaftComposerDropOverlayRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [697, 1910, 2816, 1442, 1926, 1931, 2539, 953, 957, 966, 923, 894],
-    [1442, 1446, 1926, 952, 2335, 2672, 1510, 1498, 2669, 1499, 2679],
-    [2511, 1442, 1926, 1931, 1699, 2772],
-    [2540, 2338, 923, 2577, 2522, 2525, 477],
+    [729, 2025, 2990, 1518, 2045, 2050, 2695, 1001, 1005, 1014, 969, 939],
+    [1518, 1523, 2045, 1000, 2475, 2836, 1588, 1575, 2833, 1576, 2843],
+    [2665, 1518, 2045, 2050, 1789, 2940],
+    [2696, 2478, 969, 2737, 2677, 2680, 503],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

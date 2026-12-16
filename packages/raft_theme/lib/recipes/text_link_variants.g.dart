@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textLinkVariants`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textLinkVariants`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -19,7 +19,7 @@ class RaftTextLinkRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `textLinkVariants` (`dist/components/text-link/text-link.mjs`, index.mjs:2191).
+/// raft-ui recipe `textLinkVariants` (`dist/components/text-link/text-link.mjs`, index.mjs:2272).
 ///
 /// Used by: TextLink.
 abstract final class RaftTextLinkRecipe {
@@ -44,13 +44,13 @@ abstract final class RaftTextLinkRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     _classPrefix1,
-    [..._classPrefix1, 987, 782, 795, 783],
+    [..._classPrefix1, 1035, 820, 833, 821],
     _classPrefix2,
-    [..._classPrefix2, 987, 782, 795, 783],
+    [..._classPrefix2, 1035, 820, 833, 821],
   ];
-  static const List<int> _classPrefix0 = [2534, 1378, 2757, 2264, 2322, 1481, 1393, 1403];
-  static const List<int> _classPrefix1 = [..._classPrefix0, 1495, 2684, 1854];
-  static const List<int> _classPrefix2 = [..._classPrefix0, 1499, 2679];
+  static const List<int> _classPrefix0 = [2690, 1452, 2923, 2394, 2460, 1558, 1467, 1477];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 1572, 2848, 1949];
+  static const List<int> _classPrefix2 = [..._classPrefix0, 1576, 2843];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

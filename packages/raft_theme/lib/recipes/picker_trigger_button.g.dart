@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `pickerTriggerButton`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `pickerTriggerButton`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,9 +13,9 @@ class RaftPickerTriggerButtonRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `pickerTriggerButton` (`dist/components/picker-trigger-button/picker-trigger-button.mjs`, index.mjs:10022).
+/// raft-ui recipe `pickerTriggerButton` (`dist/components/picker-trigger-button/picker-trigger-button.mjs`, index.mjs:10264).
 ///
-/// Used by: PickerTriggerButton.
+/// Used by: ComboboxTagFilter, PickerTriggerButton.
 abstract final class RaftPickerTriggerButtonRecipe {
   static const String recipeName = 'pickerTriggerButton';
   static const List<String> slotNames = ['base'];
@@ -33,7 +33,7 @@ abstract final class RaftPickerTriggerButtonRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2511, 1908, 1728, 2579, 1926, 1931, 729, 745, 720, 2094, 2801, 2563, 2320, 2323, 2325, 1476, 1400, 1404, 1783, 1781, 471, 473, 66, 1507, 2540, 952, 945, 2478, 2488, 1498, 2673, 1499, 2684, 1912, 1916, 1841, 702, 1270, 1274, 1273, 1271, 1272, 1269, 1296, 1297, 1481, 1387, 1403, 1396, 1395, 458, 466, 73, 72, 1382, 1211, 383, 384, 385],
+    [2665, 2023, 1820, 2741, 2045, 2050, 766, 782, 756, 2219, 2974, 2719, 2458, 2461, 2463, 1553, 1474, 1478, 1876, 1873, 497, 499, 70, 1585, 2696, 1000, 993, 2631, 2641, 1575, 2837, 1576, 2848, 2029, 2034, 1936, 735, 1335, 1343, 1340, 1338, 1339, 1332, 836, 1333, 1334, 1365, 1366, 1558, 1461, 1477, 1470, 1469, 484, 492, 77, 76, 1456, 1273, 411, 412, 413],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

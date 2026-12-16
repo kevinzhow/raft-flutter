@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webSelectionPanel`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webSelectionPanel`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -24,7 +24,7 @@ class RaftWebSelectionPanelRecipeStyle {
     'clear': clear, 'search': search, 'input': input, 'searchIcon': searchIcon};
 }
 
-/// raft-ui recipe `webSelectionPanel` (`Web src/components/ui/SelectionPopover.tsx sha256:70e0c0cd94cd4c04e8affb90ed7f5e8648870d49d6ce5293b0595876bc296fca`, index.mjs:1).
+/// raft-ui recipe `webSelectionPanel` (`Web src/components/ui/SelectionPopover.tsx sha256:68e48fd24e79864ab93b72dc425eb5a036b68d286e48ca909a54d18b33d5ade1`, index.mjs:1).
 ///
 /// Used by: SelectionPopoverSections.
 abstract final class RaftWebSelectionPanelRecipe {
@@ -52,18 +52,18 @@ abstract final class RaftWebSelectionPanelRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     _classPrefix0,
-    [1442, 2579, 1926, 1930, 1508, 2481, 2457, 2350],
-    [1969, 2166],
-    [2336],
-    [2478, 2493, 2669, 2681],
-    [2670, 1491, 2681],
-    [2534, 1378, 2757, 2264, 2322, 1481, 1393, 1403, 1495, 2684, 1854, 2670],
-    [1442, 1699, 2107, 2579, 1926, 1508, 954, 965, 2479, 2681, 1936],
-    [1730, 2188, 1443, 945, 2669, 2679, 2322, 2385],
-    [2579, 2606],
-    [..._classPrefix0, 2758],
+    [1518, 2741, 2045, 2049, 1586, 2634, 2609, 2490],
+    [2088, 2288],
+    [2476],
+    [2631, 2646, 2833, 2845],
+    [2834, 1568, 2845],
+    [2690, 1452, 2923, 2394, 2460, 1558, 1467, 1477, 1572, 2848, 1949, 2834],
+    [1518, 1789, 2231, 2741, 2045, 1586, 1002, 1013, 2632, 2845, 2055],
+    [1822, 2310, 1519, 993, 2833, 2843, 2460, 2529],
+    [2741, 2768],
+    [..._classPrefix0, 2925],
   ];
-  static const List<int> _classPrefix0 = [1966, 2201, 2327, 1814, 2322, 2539, 927, 2679, 2576, 2522, 2526, 1442, 2016, 1446];
+  static const List<int> _classPrefix0 = [2085, 2324, 2465, 1907, 2460, 2695, 973, 2843, 2736, 2677, 2681, 1518, 2137, 1523];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webSelectionRow`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webSelectionRow`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -15,7 +15,7 @@ class RaftWebSelectionRowRecipeStyle {
     'root': root, 'leading': leading, 'label': label, 'indicator': indicator};
 }
 
-/// raft-ui recipe `webSelectionRow` (`Web src/components/ui/SelectionPopover.tsx sha256:70e0c0cd94cd4c04e8affb90ed7f5e8648870d49d6ce5293b0595876bc296fca`, index.mjs:1).
+/// raft-ui recipe `webSelectionRow` (`Web src/components/ui/SelectionPopover.tsx sha256:68e48fd24e79864ab93b72dc425eb5a036b68d286e48ca909a54d18b33d5ade1`, index.mjs:1).
 ///
 /// Used by: SelectionPopoverOptionRow.
 abstract final class RaftWebSelectionRowRecipe {
@@ -40,16 +40,16 @@ abstract final class RaftWebSelectionRowRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [..._classPrefix0, 1007, 2680],
-    [1442, 2600, 2579, 1926, 1931],
-    [2801, 2684],
-    [2579, 2679, 2606],
-    [2754],
-    [..._classPrefix1, 1491],
-    [..._classPrefix1, 1495],
+    [..._classPrefix0, 1057, 2844],
+    [1518, 2762, 2741, 2045, 2050],
+    [2974, 2848],
+    [2741, 2843, 2768],
+    [2920],
+    [..._classPrefix1, 1568],
+    [..._classPrefix1, 1572],
   ];
-  static const List<int> _classPrefix0 = [1442, 1688, 2797, 1926, 1930, 1508, 2327, 2538, 2478, 2694, 2669, 2322];
-  static const List<int> _classPrefix1 = [..._classPrefix0, 2679, 1839, 1457];
+  static const List<int> _classPrefix0 = [1518, 1777, 2970, 2045, 2049, 1586, 2465, 2694, 2631, 2858, 2833, 2460];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 2843, 1934, 1534];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

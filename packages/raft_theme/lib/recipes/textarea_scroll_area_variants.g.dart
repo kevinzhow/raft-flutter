@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textareaScrollAreaVariants`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textareaScrollAreaVariants`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftTextareaScrollAreaRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'wrapper': wrapper, 'textarea': textarea};
 }
 
-/// raft-ui recipe `textareaScrollAreaVariants` (`dist/components/textarea/textarea.mjs`, index.mjs:12385).
+/// raft-ui recipe `textareaScrollAreaVariants` (`dist/components/textarea/textarea.mjs`, index.mjs:12651).
 abstract final class RaftTextareaScrollAreaRecipe {
   static const String recipeName = 'textareaScrollAreaVariants';
   static const List<String> slotNames = ['wrapper', 'textarea'];
@@ -31,8 +31,8 @@ abstract final class RaftTextareaScrollAreaRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2797, 2176, 1545, 2531, 953, 964, 923, 2577, 2750, 1411, 1416, 1831, 1818, 1828, 1827],
-    [949, 2797, 1979, 2374, 2426, 2555, 1494, 2677, 1493, 2322, 2494, 2536, 952, 945, 2679, 2385, 1393, 1401, 1403, 1399],
+    [2970, 2298, 1625, 2686, 1001, 1012, 969, 2737, 2915, 1487, 1493, 1924, 1911, 1921, 1920],
+    [997, 2970, 2098, 2517, 2575, 2711, 1571, 2841, 1570, 2460, 2647, 2692, 1000, 993, 2843, 2529, 1467, 1475, 1477, 1473],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

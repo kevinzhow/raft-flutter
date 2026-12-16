@@ -92,6 +92,7 @@ enum RaftButtonVariant {
 
 /// `size` axis of `buttonVariants`: `xs`, `sm` and `md` are all 32px; `xl` is the 52px full-width CTA.
 enum RaftButtonSize {
+  compact,
   xs,
   sm,
   md,
@@ -110,6 +111,7 @@ enum RaftButtonSize {
       this == iconXs || this == iconSm || this == iconMd || this == iconLg;
 
   static RaftButtonSize fromRecipe(RaftButtonRecipeSize s) => switch (s) {
+    RaftButtonRecipeSize.compact => compact,
     RaftButtonRecipeSize.xs => xs,
     RaftButtonRecipeSize.sm => sm,
     RaftButtonRecipeSize.md => md,

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `previewCard`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `previewCard`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -24,7 +24,7 @@ class RaftPreviewCardRecipeStyle {
     'title': title, 'description': description, 'bodyScroll': bodyScroll, 'arrow': arrow};
 }
 
-/// raft-ui recipe `previewCard` (`dist/components/preview-card/preview-card.mjs`, index.mjs:8767).
+/// raft-ui recipe `previewCard` (`dist/components/preview-card/preview-card.mjs`, index.mjs:8940).
 ///
 /// Used by: PreviewCardArrow, PreviewCardBody, PreviewCardContent, PreviewCardHeader, PreviewCardPopup, PreviewCardSeparator, PreviewCardSubtitle, PreviewCardTitle, PreviewCardTrigger.
 abstract final class RaftPreviewCardRecipe {
@@ -50,17 +50,17 @@ abstract final class RaftPreviewCardRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [],
-    [1924, 2818, 2322, 1182, 1183],
-    [..._classPrefix0, 2785],
-    [1442, 2579, 1928, 1510, 2481, 2459, 2352, 1940],
-    [2579, 972, 965],
-    [1962, 2754, 1498, 2690, 1491, 2679],
-    [1962, 2579, 2754, 2481, 2495, 1940, 1498, 2669, 2684],
-    [2166],
-    [2594, 2528, 966, 927, 1089, 1091, 1090, 1124, 1126, 1125, 1112, 1115, 1114, 1118, 1119, 1120, 1104, 1106, 1105, 1107, 1108, 1109, 1094, 1095, 1096, 1097, 1099, 1098],
-    [..._classPrefix0, 2787, 2016],
+    [2043, 2992, 2460, 1244, 1245],
+    [..._classPrefix0, 2956],
+    [1518, 2741, 2047, 1588, 2634, 2611, 2492, 2059],
+    [2741, 1020, 1013],
+    [2081, 2920, 1575, 2854, 1568, 2843],
+    [2081, 2741, 2920, 2634, 2648, 2059, 1575, 2833, 2848],
+    [2288],
+    [2756, 2683, 1014, 973, 1142, 1144, 1143, 1177, 1179, 1178, 1165, 1168, 1167, 1171, 1172, 1173, 1157, 1159, 1158, 1160, 1161, 1162, 1147, 1148, 1149, 1150, 1152, 1151],
+    [..._classPrefix0, 2958, 2137],
   ];
-  static const List<int> _classPrefix0 = [1442, 1966, 2201, 1446, 2327, 2322, 2314, 2739, 2304, 2803, 2742, 1409, 1414, 1366, 1365, 1239, 1237, 1232, 1287, 2211, 2539, 927, 2679, 2576, 2522, 2526];
+  static const List<int> _classPrefix0 = [1518, 2085, 2324, 1523, 2465, 2460, 2452, 2903, 2436, 2977, 2907, 1485, 1491, 1435, 1434, 1302, 1300, 1295, 1356, 2334, 2695, 973, 2843, 2736, 2677, 2681];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

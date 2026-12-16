@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `filePreview`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `filePreview`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -34,7 +34,7 @@ class RaftFilePreviewRecipeStyle {
     'codeTextLine': codeTextLine, 'codeSelfClosingLine': codeSelfClosingLine, 'badge': badge, 'media': media};
 }
 
-/// raft-ui recipe `filePreview` (`dist/components/file-preview/file-preview.recipe.mjs`, index.mjs:17437).
+/// raft-ui recipe `filePreview` (`dist/components/file-preview/file-preview.recipe.mjs`, index.mjs:17834).
 ///
 /// Used by: FilePreview, FilePreviewBadge, FilePreviewCode, FilePreviewDocument, FilePreviewFile, FilePreviewMedia.
 abstract final class RaftFilePreviewRecipe {
@@ -66,28 +66,28 @@ abstract final class RaftFilePreviewRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2511, 1442, 1699, 2767, 2579, 1926, 1931],
-    [2511, 1699, 2781, 2625, 2544, 2550, 2337, 2522, 923, 2577, 2525],
-    [2511, 1442, 1699, 2781, 1926, 1931, 2544, 2550, 2522, 923, 2577, 2525],
-    [1442, 1711, 1926, 1931],
-    [2511, 192, 1442, 1446, 1926],
-    [2627],
-    [1442, 2327, 2543],
-    [2587, 915],
-    [2587, 913],
-    [2216, 1698, 2771, 2547, 951, 961, 912],
-    [192, 2627],
-    [1442, 1926, 1505, 1948],
-    [1442, 1926, 1505, 2371, 1948],
-    [949, 2374],
-    [1496, 2662, 1948, 2688],
-    [1697, 2774, 2543, 915],
-    [1697, 2771, 2543, 914],
-    [1697, 2779, 2543, 912],
-    [1697, 2770, 2543, 915],
-    [2796, 2801, 2548, 907, 2475, 2489, 2522, 2525, 1496, 2655, 1948, 1491, 2684, 697, 184, 978, 2819],
-    [2511, 1699, 2781, 2327, 2544, 2522, 907, 2577, 2525],
-    [2801, 2548, 907, 2522, 2525, 1496, 2655, 1948, 1491, 2684, 1908, 1705, 2780, 2579, 1926, 1931, 2473, 2488],
+    [2665, 1518, 1789, 2935, 2741, 2045, 2050],
+    [2665, 1789, 2951, 2787, 2700, 2706, 2477, 2677, 969, 2737, 2680],
+    [2665, 1518, 1789, 2951, 2045, 2050, 2700, 2706, 2677, 969, 2737, 2680],
+    [1518, 1802, 2045, 2050],
+    [2665, 209, 1518, 1523, 2045],
+    [2789],
+    [1518, 2465, 2699],
+    [2749, 961],
+    [2749, 959],
+    [2343, 1787, 2939, 2703, 999, 1009, 958],
+    [209, 2789],
+    [1518, 2045, 1583, 2067],
+    [1518, 2045, 1583, 2514, 2067],
+    [997, 2517],
+    [1573, 2826, 2067, 2852],
+    [1786, 2942, 2699, 961],
+    [1786, 2939, 2699, 960],
+    [1786, 2947, 2699, 958],
+    [1786, 2938, 2699, 961],
+    [2969, 2974, 2704, 952, 2628, 2642, 2677, 2680, 1573, 2818, 2067, 1568, 2848, 729, 201, 1026, 2993],
+    [2665, 1789, 2951, 2465, 2700, 2677, 952, 2737, 2680],
+    [2974, 2704, 952, 2677, 2680, 1573, 2818, 2067, 1568, 2848, 2023, 1796, 2950, 2741, 2045, 2050, 2626, 2641],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

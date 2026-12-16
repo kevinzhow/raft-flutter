@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `coachMark`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `coachMark`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -15,7 +15,7 @@ class RaftCoachMarkRecipeStyle {
     'content': content, 'action': action, 'actions': actions, 'count': count};
 }
 
-/// raft-ui recipe `coachMark` (`dist/components/coach-mark/coach-mark.mjs`, index.mjs:28211).
+/// raft-ui recipe `coachMark` (`dist/components/coach-mark/coach-mark.mjs`, index.mjs:29018).
 ///
 /// Used by: CoachMarkAction, CoachMarkActions, CoachMarkContent, CoachMarkCount.
 abstract final class RaftCoachMarkRecipe {
@@ -35,10 +35,10 @@ abstract final class RaftCoachMarkRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2511, 2785, 2188, 2016, 2328],
-    [1442, 2481, 2352],
-    [1442, 1926, 1508, 2481, 2353],
-    [2162, 1496, 2697, 1497, 2639, 2681],
+    [2665, 2956, 2310, 2137, 2466],
+    [1518, 2634, 2492],
+    [1518, 2045, 1586, 2634, 2493],
+    [2284, 1573, 2861, 1574, 2802, 2845],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

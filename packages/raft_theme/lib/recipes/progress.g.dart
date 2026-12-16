@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `progress`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `progress`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -29,7 +29,7 @@ class RaftProgressRecipeStyle {
     'root': root, 'header': header, 'label': label, 'value': value, 'track': track, 'indicator': indicator};
 }
 
-/// raft-ui recipe `progress` (`dist/components/progress/progress.mjs`, index.mjs:16326).
+/// raft-ui recipe `progress` (`dist/components/progress/progress.mjs`, index.mjs:16723).
 ///
 /// Used by: Progress, ProgressHeader, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue.
 abstract final class RaftProgressRecipe {
@@ -54,17 +54,17 @@ abstract final class RaftProgressRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [..._classPrefix0, 573],
-    [1442, 2188, 1926, 1930, 1510],
-    [2188, 2754, 2678, 1499, 2679],
-    [2579, 2639, 1496, 2697, 2681],
-    [2511, 2797, 2327, 889, 1702, 1584, 1575, 2548],
-    [949, 1730, 888, 2747, 1406, 1416, 1282, 1046, 1286, 1284, 1283, 2536, 1914, 1917],
-    [..._classPrefix0, 574],
-    [..._classPrefix0, 575],
-    [..._classPrefix0, 571],
+    [..._classPrefix0, 602],
+    [1518, 2310, 2045, 2049, 1588],
+    [2310, 2920, 2842, 1576, 2843],
+    [2741, 2802, 1573, 2861, 2845],
+    [2665, 2970, 2465, 932, 1792, 1664, 1655, 2704],
+    [997, 1822, 931, 2912, 1482, 1493, 1351, 1096, 1355, 1353, 1352, 2692, 2032, 2035],
+    [..._classPrefix0, 603],
+    [..._classPrefix0, 604],
+    [..._classPrefix0, 600],
   ];
-  static const List<int> _classPrefix0 = [1668, 1532, 2797, 2188, 1507, 576, 577, 1498, 1207];
+  static const List<int> _classPrefix0 = [1755, 1611, 2970, 2310, 1585, 605, 606, 1575, 1269];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

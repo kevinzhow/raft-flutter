@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `listRowSkeleton`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `listRowSkeleton`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftListRowSkeletonRecipeStyle {
     'descriptionBar': descriptionBar, 'metaBar': metaBar};
 }
 
-/// raft-ui recipe `listRowSkeleton` (`dist/components/list-row/list-row-skeleton.mjs`, index.mjs:27529).
+/// raft-ui recipe `listRowSkeleton` (`dist/components/list-row/list-row-skeleton.mjs`, index.mjs:28336).
 ///
 /// Used by: ListRowSkeleton.
 abstract final class RaftListRowSkeletonRecipe {
@@ -40,13 +40,13 @@ abstract final class RaftListRowSkeletonRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [561, 560, 2292, 2291, 2297, 2296],
-    [2617, 2579],
-    [2600, 2579],
-    [1907, 1716, 2046, 768],
-    [2763],
-    [2762],
-    [2782],
+    [588, 587, 2424, 2423, 2429, 2428],
+    [2779, 2741],
+    [2762, 2741],
+    [2022, 1807, 2170, 805],
+    [2930],
+    [2929],
+    [2952],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

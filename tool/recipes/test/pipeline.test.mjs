@@ -67,7 +67,7 @@ test('condition atoms follow the documented grammar', () => {
   // supply them from their actual ancestry. Never discard the predicate.
   const re = /^(not:)?([a-z-]+(\*|\^|\$|~|\|)?=[^ ]+|[a-z-]+|(width|height|container-width)(>=|<=|<|>)[\d.]+|dir\((ltr|rtl)\)|(?:is|nth-child)\(.+\)|\(.+\)|has:.+|(group|peer)(\/[\w-]+)?:.+|ancestor:.+|in:.+|container:[\w-]+ \(width (?:>=|<) [\d.]+(?:rem|px)\))$/;
   const bad = new Set();
-  for (const u of model.utilities) for (const l of u.layers) for (const a of l.atoms) if (!re.test(a)) bad.add(a);
+  for (const u of model.utilities) for (const l of u.layers) for (const a of l.atoms) for (const branch of (a.startsWith('any:') ? a.slice(4).split('|') : [a])) for (const term of branch.split('&')) if (!re.test(term.replace(/^device-height/, 'height'))) bad.add(term);
   assert.deepEqual([...bad], []);
 });
 

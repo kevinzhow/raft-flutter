@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `sidebarRecipe`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `sidebarRecipe`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -23,7 +23,7 @@ class RaftSidebarRecipeStyle {
     'sidebarViewport': sidebarViewport, 'sidebarContentInner': sidebarContentInner};
 }
 
-/// raft-ui recipe `sidebarRecipe` (`dist/components/sidebar/sidebar.recipe.mjs`, index.mjs:5072).
+/// raft-ui recipe `sidebarRecipe` (`dist/components/sidebar/sidebar.recipe.mjs`, index.mjs:5236).
 ///
 /// Used by: SidebarBody, SidebarContent, SidebarGroupLabel, SidebarHeader, SidebarHeaderTitle, SidebarRoot.
 abstract final class RaftSidebarRecipe {
@@ -49,16 +49,16 @@ abstract final class RaftSidebarRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2511, 1442, 2620, 2166, 2563, 1446, 508, 2085, 928, 2679, 1995, 966, 2063],
-    [1442, 1926, 1691, 2579, 1508, 954, 966, 2469, 928, 2679, 1996, 2013, 268, 270, 615],
-    [2418, 697, 1919, 2722, 2809, 1832],
-    [697, 1919, 2722],
-    [2754, 1491, 1498, 2690, 2679, 2013],
-    [2482, 2459, 2348, 2136, 2134, 1498, 2678, 1491, 2237, 2736, 2681],
-    [2511, 1442, 2166, 1443, 2327, 928, 1995],
-    [2511, 1442, 2166, 2188, 1443],
-    [2620, 2166, 1443, 2330, 2331],
-    [2182, 2188, 2797, 2456, 2346],
+    [2665, 1518, 2782, 2288, 2719, 1523, 534, 2209, 974, 2843, 2114, 1014, 2187],
+    [1518, 2045, 1780, 2741, 1586, 1002, 1014, 2622, 974, 2843, 2115, 2133, 2130, 292, 295, 2739],
+    [2569, 729, 2037, 2886, 2983, 1925],
+    [729, 2037, 2886],
+    [2920, 1568, 1575, 2854, 2843, 2133],
+    [2635, 2611, 2488, 2260, 2258, 1575, 2842, 1568, 2365, 2900, 2845],
+    [2665, 1518, 2288, 1519, 2465, 974, 2114],
+    [2665, 1518, 2288, 2310, 1519],
+    [2782, 2288, 1519, 2469, 2470],
+    [2304, 2310, 2970, 2608, 2486],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

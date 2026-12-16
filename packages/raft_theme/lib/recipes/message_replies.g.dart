@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageReplies`.
+// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageReplies`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftMessageRepliesRecipeStyle {
     'content': content, 'time': time};
 }
 
-/// raft-ui recipe `messageReplies` (`dist/components/message-replies/message-replies.recipe.mjs`, index.mjs:14968).
+/// raft-ui recipe `messageReplies` (`dist/components/message-replies/message-replies.recipe.mjs`, index.mjs:15365).
 ///
 /// Used by: MessageReplies, MessageRepliesItem, MessageRepliesItemContent, MessageRepliesItemSender, MessageRepliesItemTime, MessageRepliesSummary, MessageRepliesSummaryItem.
 abstract final class RaftMessageRepliesRecipe {
@@ -40,13 +40,13 @@ abstract final class RaftMessageRepliesRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1664, 1442, 2188, 2797, 1446, 2694, 1465, 1469, 2219, 1506, 952, 2478, 2493, 907, 2684, 1852, 704, 1474, 1481],
-    [1442, 2579, 1450, 1926, 1507, 2678, 1491, 2684, 1779, 444, 443, 449, 447, 448, 453, 450, 442, 454, 441, 440, 455, 445, 446, 451, 452],
-    [1908, 1926, 1505, 768, 476],
-    [1442, 2188, 1926, 1507, 2678],
-    [2188, 2578, 2754, 1499, 2684],
-    [2188, 1443, 2754, 2681],
-    [2205, 2579, 1496, 2697, 2639, 2681],
+    [1751, 1518, 2310, 2970, 1523, 2858, 1542, 1546, 2346, 1584, 1000, 2631, 2646, 952, 2848, 1947, 738, 1551, 1558],
+    [1518, 2741, 1527, 2045, 1585, 2842, 1568, 2848, 1871, 470, 469, 475, 473, 474, 479, 476, 468, 480, 467, 466, 481, 471, 472, 477, 478],
+    [2023, 2045, 1583, 805, 502],
+    [1518, 2310, 2045, 1585, 2842],
+    [2310, 2740, 2920, 1576, 2848],
+    [2310, 1519, 2920, 2845],
+    [2328, 2741, 1573, 2861, 2802, 2845],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
