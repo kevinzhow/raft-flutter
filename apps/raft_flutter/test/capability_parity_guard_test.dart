@@ -131,20 +131,10 @@ void main() {
           .map((l) => l.trim())
           .where((l) => l.isNotEmpty)
           .toSet();
-      final unresolvedResult = Process.runSync('python3', [
-        '${root.path}/tool/capability_parity.py',
-        'unresolved',
-        webSource,
-      ]);
-      expect(
-        unresolvedResult.exitCode,
-        0,
-        reason: '${unresolvedResult.stderr}',
-      );
-      final unresolved = (unresolvedResult.stdout as String)
-          .split('\n')
-          .where((line) => line.trim().isNotEmpty)
-          .toList();
+      // Keys the extractor could not resolve (`UNRESOLVED:`), from the same
+      // run: extractor coverage, never counted as missing features.
+      final unresolved =
+          webKeys.where((key) => key.contains('UNRESOLVED:')).toList()..sort();
       // Resolution failures describe extractor coverage, not missing features.
       // ignore: avoid_print
       print(
@@ -155,7 +145,9 @@ void main() {
         for (final e in entries)
           if (e['kind'] == 'endpoint') _s(e, 'id'),
       };
-      final unrecorded = (webKeys.difference(recorded).toList()..sort());
+      final unrecorded =
+          (webKeys.difference(recorded).difference(unresolved.toSet()).toList()
+            ..sort());
       final stale = (recorded.difference(webKeys).toList()..sort());
       // ignore: avoid_print
       print(

@@ -729,7 +729,12 @@ def _file_tokens_used(ix: OurIndex, field_name: str) -> list[str]:
 
 
 def manifest_drift(repo: Path, web: Path, pinned_version: str) -> dict:
-    manifest = json.loads((repo / "docs/capability-parity.json").read_text())
+    path = repo / "docs/capability-parity.json"
+    if not path.exists():
+        # A repository without the manifest (older checkouts, test fixtures) has no drift to report.
+        return {"pinned_version": pinned_version, "manifest_version": "none",
+                "resolved_unrecorded": [], "unresolved": []}
+    manifest = json.loads(path.read_text())
     calls = cp.extract_web(str(web))
     recorded = {e["id"] for e in manifest["entries"] if e["kind"] == "endpoint"}
     return {"pinned_version": pinned_version,
