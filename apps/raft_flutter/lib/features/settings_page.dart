@@ -285,7 +285,10 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
     if (shown == null && !NavigationRegistry.knowsSettingsTab(tabId)) {
       NavigationRegistry.reportFallback('settings tab', tabId);
     }
-    final active = shown ?? pages.first;
+    final active =
+        shown ??
+        pages.where((d) => d.id == 'account').firstOrNull ??
+        pages.first;
     void open(RaftSettingsDestination destination) {
       if (destination.onOpen != null) {
         destination.onOpen!();

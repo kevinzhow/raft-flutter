@@ -367,4 +367,11 @@ const settingsSearchIndex = <SettingsSearchEntry>[
     aliases: ['sessions', 'remote sign out'],
     aliasesZh: ['会话', '远程退出'],
   ),
+  SettingsSearchEntry(
+    id: 'voice-dictation-personal-dictionary',
+    page: 'voice-dictation',
+    name: 'Personal dictionary',
+    aliases: ['dictation', 'terms'],
+    aliasesZh: ['听写', '词典'],
+  ),
 ];

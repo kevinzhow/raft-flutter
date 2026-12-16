@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
@@ -47,6 +49,7 @@ class VoiceDictionaryStore extends ChangeNotifier {
   }
 
   Future<void> _run(Future<void> Function(bool Function()) action) {
+    if (_disposed) return Future.value();
     final epoch = _epoch;
     bool current() => !_disposed && epoch == _epoch;
     final future = _queue.then((_) async {
@@ -68,6 +71,7 @@ class VoiceDictionaryStore extends ChangeNotifier {
   }
 
   Future<void> load({bool force = false}) {
+    if (_disposed) return Future.value();
     if (_load != null) return _load!;
     if (ready && !force) return Future.value();
     loading = !ready;
@@ -90,12 +94,25 @@ class VoiceDictionaryStore extends ChangeNotifier {
         });
   }
 
+  static final _whitespace = RegExp(r'\s+', unicode: true);
+  static String _key(String term) =>
+      unorm.nfc(term).trim().replaceAll(_whitespace, ' ').toLowerCase();
+
+  void clearError() {
+    if (_disposed || error == null) return;
+    error = null;
+    notifyListeners();
+  }
+
   Future<void> add(String term) => _run((current) async {
     final result = await client.addVoiceDictionaryTerm(term);
     if (!current()) return;
     entries = List.unmodifiable([
       result.entry,
-      ...entries.where((e) => e.id != result.entry.id),
+      ...entries.where(
+        (e) =>
+            e.id != result.entry.id && _key(e.term) != _key(result.entry.term),
+      ),
     ]);
   });
   Future<void> remove(String id) => _run((current) async {

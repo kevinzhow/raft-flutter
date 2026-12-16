@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 
 import 'package:raft_flutter/data/voice_dictionary_store.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/voice_dictionary_settings.dart'
+    show VoiceDictationSettingsGate;
 
 class _DeferredAdapter implements HttpClientAdapter {
   _DeferredAdapter(this.respond);
@@ -45,7 +48,84 @@ const _snapshot = {
     'maxInjectedTerms': 5,
   },
 };
+
+class _GateClient extends RaftClient {
+  _GateClient()
+    : super(
+        origin: 'https://example.invalid',
+        sessionStore: MemorySessionStore(),
+      );
+  bool enabled = false;
+  @override
+  Future<dynamic> post(String path, {dynamic data}) async => {
+    'evaluations': [
+      {'key': 'voice_dictation_v1', 'enabled': enabled},
+    ],
+  };
+}
+
 void main() {
+  test(
+    'settings voice gate follows main dictation flag and non-guest role',
+    () async {
+      final client = _GateClient()..serverId = 'gate-test';
+      client.user = RaftRecord({'id': 'gate-user'});
+      final w = WorkspaceController(client)
+        ..server = RaftRecord({'id': 'gate-test', 'role': 'member'});
+      final gate = VoiceDictationSettingsGate(w);
+      addTearDown(() async {
+        gate.dispose();
+        w.dispose();
+        await client.dispose();
+      });
+      await Future<void>.delayed(Duration.zero);
+      expect(gate.allowed, false);
+      client.enabled = true;
+      gate.reevaluate();
+      await Future<void>.delayed(Duration.zero);
+      expect(gate.allowed, true);
+      w.server = RaftRecord({'id': 'gate-test', 'role': 'guest'});
+      gate.changed();
+      await Future<void>.delayed(Duration.zero);
+      expect(gate.allowed, false);
+      w.server = null;
+      gate.changed();
+      expect(gate.allowed, false);
+    },
+  );
+  test('upsert deduplicates NFC collapsed whitespace lowercase keys', () async {
+    final adapter = _DeferredAdapter(
+      (_) async => {
+        'entry': {
+          'id': 'new',
+          'term': 'Café Project',
+          'source': 'manual',
+          'createdAt': 'now',
+          'updatedAt': 'now',
+        },
+        'created': true,
+      },
+    );
+    final client = RaftClient(
+      origin: 'https://example.invalid',
+      sessionStore: MemorySessionStore(),
+      transport: Dio()..httpClientAdapter = adapter,
+    );
+    final store = VoiceDictionaryStore(client);
+    addTearDown(client.dispose);
+    addTearDown(store.dispose);
+    store.entries = [
+      VoiceDictionaryEntry.fromJson({
+        'id': 'old',
+        'term': '  CAFE\u0301   PROJECT ',
+        'source': 'manual',
+        'createdAt': 'now',
+        'updatedAt': 'now',
+      }),
+    ];
+    await store.add('Café Project');
+    expect(store.entries.map((e) => e.id), ['new']);
+  });
   test('session end retires shared store before stream closure', () async {
     final client = RaftClient(
       origin: 'https://example.invalid',
@@ -55,6 +135,11 @@ void main() {
     final store = VoiceDictionaryStore.of(client);
     expect(VoiceDictionaryStore.of(client), same(store));
     await client.logout();
+    await store.load();
+    await store.add("retired");
+    await store.remove("retired");
+    await store.clear();
+    await store.update(enabled: true);
     final next = VoiceDictionaryStore.of(client);
     addTearDown(next.dispose);
     expect(next, isNot(same(store)));

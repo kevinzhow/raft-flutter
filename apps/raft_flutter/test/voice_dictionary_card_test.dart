@@ -10,6 +10,8 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'package:raft_flutter/data/voice_dictionary_store.dart';
 import 'package:raft_flutter/features/voice_dictionary_card.dart';
+import 'package:raft_flutter/features/voice_dictionary_settings.dart' as app;
+import 'package:raft_flutter/data/workspace_controller.dart';
 
 /// Answers each request from a script and records what was asked.
 class _Adapter implements HttpClientAdapter {
@@ -39,6 +41,197 @@ class _Adapter implements HttpClientAdapter {
 }
 
 void main() {
+  for (final scenario in [
+    'sibling',
+    'revisit',
+    'semantics',
+    'clear',
+    'session',
+    'input',
+  ]) {
+    testWidgets('R1 $scenario', (t) async {
+      var count = 0;
+      final adapter = _Adapter((r) {
+        if (scenario == 'semantics' || r.method == 'DELETE') {
+          return (500, {'error': 'failed'});
+        }
+        if (r.method == 'POST') {
+          return (
+            201,
+            {
+              'entry': {
+                'id': 'added',
+                'term': (r.data as Map)['term'],
+                'source': 'manual',
+                'createdAt': 'now',
+                'updatedAt': 'now',
+              },
+              'created': true,
+            },
+          );
+        }
+        count++;
+        return (
+          200,
+          {
+            'settings': {'enabled': true, 'autoLearnEnabled': true},
+            'entries': [
+              {
+                'id': 'e',
+                'term': count == 1 ? 'Old' : 'New',
+                'source': 'manual',
+                'createdAt': 'now',
+                'updatedAt': 'now',
+              },
+            ],
+            'limits': {
+              'maxEntries': 7,
+              'maxTermCodePoints': 12,
+              'hotwordMaxCodePoints': 8,
+              'maxInjectedHot': 3,
+              'maxInjectedTerms': 5,
+            },
+          },
+        );
+      });
+      final client = RaftClient(
+        origin: 'https://example.invalid',
+        sessionStore: MemorySessionStore(),
+        transport: Dio()..httpClientAdapter = adapter,
+      );
+      final store = VoiceDictionaryStore.of(client);
+      final controller = WorkspaceController(client);
+      addTearDown(controller.dispose);
+      addTearDown(() async {
+        await t.pumpWidget(const SizedBox());
+        store.dispose();
+        await client.dispose();
+      });
+      Widget page() => MaterialApp(
+        theme: raftTheme(dark: false),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                if (scenario == 'sibling')
+                  ListenableBuilder(
+                    listenable: store,
+                    builder: (_, _) => Text('${store.loading}'),
+                  ),
+                if (scenario == 'sibling')
+                  ListenableBuilder(
+                    listenable: store,
+                    builder: (_, _) =>
+                        VoiceDictionaryCard(store: store, flagEnabled: true),
+                  )
+                else
+                  VoiceDictionaryCard(store: store, flagEnabled: true),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (scenario == 'sibling') {
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(dark: false),
+            home: Scaffold(
+              body: ListenableBuilder(
+                listenable: store,
+                builder: (_, _) => Text('${store.loading}'),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+      await t.pumpWidget(page());
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      if (scenario == 'session') {
+        Widget settings() => MaterialApp(
+          theme: raftTheme(dark: false),
+          home: Scaffold(
+            body: app.VoiceDictionarySettingsSection(controller: controller),
+          ),
+        );
+        await t.pumpWidget(settings());
+        await t.pumpAndSettle();
+        await client.logout();
+        client.serverId = 'next';
+        await t.pumpWidget(settings());
+        await t.pumpAndSettle();
+        final card = t.widget<VoiceDictionaryCard>(
+          find.byType(VoiceDictionaryCard),
+        );
+        expect(card.store, isNot(same(store)));
+        expect(t.takeException(), isNull);
+      }
+      if (scenario == 'input') {
+        RaftButton addButton() => t.widget<RaftButton>(
+          find.byWidgetPredicate((w) => w is RaftButton && w.label == 'Add'),
+        );
+        expect(addButton().onPressed, isNull);
+        await t.enterText(find.byType(RaftTextInput), '  ');
+        expect(addButton().onPressed, isNull);
+        store.error = const VoiceDictionaryRefusal(
+          VoiceDictionaryRefusalKind.full,
+        );
+        await t.enterText(find.byType(RaftTextInput), 'New term');
+        await t.pump();
+        expect(store.error, isNull);
+        expect(addButton().onPressed, isNotNull);
+        await t.testTextInput.receiveAction(TextInputAction.done);
+        await t.pumpAndSettle();
+        expect(adapter.calls.any((r) => r.method == 'POST'), true);
+        expect(
+          t.widget<RaftTextInput>(find.byType(RaftTextInput)).controller!.text,
+          isEmpty,
+        );
+      }
+      if (scenario == 'revisit') {
+        await t.pumpWidget(const SizedBox());
+        store.error = const VoiceDictionaryRefusal(
+          VoiceDictionaryRefusalKind.full,
+        );
+        await t.pumpWidget(page());
+        await t.pumpAndSettle();
+        expect(count, 2);
+        expect(find.text('New'), findsOneWidget);
+        expect(store.error, isNull);
+      }
+      if (scenario == 'semantics') {
+        final text = t.widget<Text>(
+          find.text('Couldn’t load your personal dictionary. Try again.'),
+        );
+        expect(text.semanticsLabel ?? text.data, text.data);
+      }
+      if (scenario == 'clear') {
+        Future<void> press(String label) async {
+          await t.pump();
+          final f = find.byWidgetPredicate(
+            (w) => w is RaftButton && w.label == label,
+          );
+          await t.ensureVisible(f);
+          await t.tap(f);
+          await t.pumpAndSettle();
+        }
+
+        await press('Clear dictionary');
+        final dialog = t.widget<RaftConfirmDialog>(
+          find.byType(RaftConfirmDialog),
+        );
+        expect(dialog.confirmVariant, RaftButtonRecipeVariant.danger);
+        await press('Clear all terms');
+        expect(
+          find.text('Couldn’t remove this term. Try again.'),
+          findsOneWidget,
+        );
+        await press('Cancel');
+        expect(store.error, isNull);
+      }
+    });
+  }
   for (final size in [const Size(390, 844), const Size(1280, 800)]) {
     for (final dark in [false, true]) {
       testWidgets('dictionary card $size dark=$dark scale=2', (t) async {
@@ -131,6 +324,7 @@ void main() {
         expect(find.text('No terms yet.'), findsOneWidget);
         expect(find.text('0 / 7'), findsOneWidget);
         Future<void> press(String label) async {
+          await t.pump();
           final button = find.byWidgetPredicate(
             (w) => w is RaftButton && w.label == label,
           );

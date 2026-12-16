@@ -5,17 +5,29 @@ import '../data/voice_dictionary_store.dart';
 import 'server_rollout_flags.dart';
 import 'voice_dictionary_card.dart';
 
-class VoiceDictionarySettings extends StatefulWidget {
-  const VoiceDictionarySettings({super.key, required this.controller});
+class VoiceDictionarySettingsSection extends StatefulWidget {
+  const VoiceDictionarySettingsSection({super.key, required this.controller});
   final WorkspaceController controller;
   @override
-  State<VoiceDictionarySettings> createState() =>
-      _VoiceDictionarySettingsState();
+  State<VoiceDictionarySettingsSection> createState() =>
+      _VoiceDictionarySettingsSectionState();
 }
 
-class _VoiceDictionarySettingsState extends State<VoiceDictionarySettings> {
-  late final store = VoiceDictionaryStore.of(widget.controller.client);
-  late final flags = _DictionaryFlags(widget.controller);
+class _VoiceDictionarySettingsSectionState
+    extends State<VoiceDictionarySettingsSection> {
+  late var flags = _DictionaryFlags(widget.controller);
+  late var generation = widget.controller.client.generation;
+  @override
+  void didUpdateWidget(VoiceDictionarySettingsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller ||
+        generation != widget.controller.client.generation) {
+      flags.dispose();
+      flags = _DictionaryFlags(widget.controller);
+      generation = widget.controller.client.generation;
+    }
+  }
+
   @override
   void dispose() {
     flags.dispose();
@@ -31,7 +43,7 @@ class _VoiceDictionarySettingsState extends State<VoiceDictionarySettings> {
         widget.controller.client.serverId,
         widget.controller.client.user?.id,
       )),
-      store: store,
+      store: VoiceDictionaryStore.of(widget.controller.client),
       flagEnabled: flags.enabled,
     ),
   );
@@ -54,4 +66,27 @@ class _DictionaryFlags extends ServerRolloutFlags {
   @override
   List<String> get rolloutKeys => const ['voice_dictation_dictionary_v0'];
   bool get enabled => rolloutValue(rolloutKeys.single) == true;
+}
+
+/// Web canUseComposerVoiceDictation, independent of audio capture APIs.
+class VoiceDictationSettingsGate extends ServerRolloutFlags {
+  bool _disposed = false;
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    super.dispose();
+  }
+
+  VoiceDictationSettingsGate(super.w) {
+    watchWorkspace();
+  }
+  @override
+  List<String> get rolloutKeys => const ['voice_dictation_v1'];
+  bool get allowed {
+    final role = w.server?.string('role');
+    return rolloutValue('voice_dictation_v1') == true &&
+        role != null &&
+        role != 'guest';
+  }
 }

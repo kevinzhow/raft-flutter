@@ -196,10 +196,14 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
     ),
   );
 
+  late var voiceGate = VoiceDictationSettingsGate(widget.controller);
+  late var voiceGeneration = widget.controller.client.generation;
+
   @override
   void initState() {
     super.initState();
     widget.appUpdate?.addListener(_updateChanged);
+    voiceGate.addListener(_updateChanged);
     raftbench.addListener(_updateChanged);
     if (canUseRaftBench(widget.controller.server?.string('role'))) {
       raftbench.refresh();
@@ -212,6 +216,14 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
   @override
   void didUpdateWidget(WorkspaceSettings old) {
     super.didUpdateWidget(old);
+    if (old.controller != widget.controller ||
+        voiceGeneration != widget.controller.client.generation) {
+      voiceGate.removeListener(_updateChanged);
+      voiceGate.dispose();
+      voiceGate = VoiceDictationSettingsGate(widget.controller)
+        ..addListener(_updateChanged);
+      voiceGeneration = widget.controller.client.generation;
+    }
     if (!identical(old.appUpdate, widget.appUpdate)) {
       old.appUpdate?.removeListener(_updateChanged);
       widget.appUpdate?.addListener(_updateChanged);
@@ -230,6 +242,8 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
     widget.appUpdate?.removeListener(_updateChanged);
     feedbackUnread.removeListener(_updateChanged);
     releaseFeedbackUnread();
+    voiceGate.removeListener(_updateChanged);
+    voiceGate.dispose();
     raftbench.dispose();
     super.dispose();
   }
@@ -266,12 +280,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
       anchorFromKeyboard: keyboardJumpRevision == widget.link.revision,
       destinations: [
         RaftSettingsDestination(
-          'voice-dictation',
-          'Voice dictation',
-          RaftGlyph.mic,
-          (_) => VoiceDictionarySettings(controller: w),
-        ),
-        RaftSettingsDestination(
           'account',
           'Account',
           RaftGlyph.user,
@@ -307,6 +315,13 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
               service: widget.notifications!,
               controller: w,
             ),
+          ),
+        if (voiceGate.allowed)
+          RaftSettingsDestination(
+            'voice-dictation',
+            'Voice dictation',
+            RaftGlyph.mic,
+            (_) => VoiceDictionarySettingsSection(controller: w),
           ),
         if (LinuxUriSchemeRegistration.instance.supported ||
             LinuxDependencies.instance.supported)

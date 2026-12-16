@@ -381,6 +381,7 @@ void main() {
               'provider_connections_v0',
               'server_labs_ui_v0',
               'raftbench_overview_v0',
+              'voice_dictation_v1',
               'voice_dictation_dictionary_v0',
             ])
               {'key': key, 'enabled': true},

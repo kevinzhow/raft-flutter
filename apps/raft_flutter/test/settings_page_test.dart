@@ -1,5 +1,10 @@
 import 'dart:async';
 
+import 'package:raft_flutter/features/workspace_settings.dart';
+import 'package:raft_flutter/data/personal_presentation.dart';
+
+import 'support/app_services_fixture.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -47,6 +52,43 @@ class _Client extends RaftClient {
 }
 
 void main() {
+  testWidgets(
+    'R1 denied administration falls back to account with dictionary off',
+    (t) async {
+      final client = _Client()..serverId = 's';
+      client.user = RaftRecord({'id': 'u', 'username': 'fixture'});
+      final w = WorkspaceController(client)
+        ..server = RaftRecord({'id': 's', 'slug': 's', 'role': 'member'});
+      addTearDown(() async {
+        await t.pumpWidget(const SizedBox());
+        w.dispose();
+        await client.dispose();
+      });
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(dark: false),
+          home: withAppServices(
+            Material(
+              child: WorkspaceSettings(
+                controller: w,
+                appearance: const RaftAppearance(mode: ThemeMode.light),
+                onAppearance: (_) {},
+                presentation: PersonalPresentationStore(),
+                initialTab: 'administration',
+                mobileRoot: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final page = t.widget<RaftSettingsPage>(find.byType(RaftSettingsPage));
+      expect(page.destinations.first.id, 'account');
+      expect(page.destinations.any((d) => d.id == 'voice-dictation'), false);
+      expect(find.byType(AccountSettings), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
   testWidgets('settings content follows narrow and wide input insets', (
     tester,
   ) async {
