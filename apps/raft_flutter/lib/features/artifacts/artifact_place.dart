@@ -5,6 +5,8 @@
 // in the order a click is looked up in them ([artifactPlaces]), and on a
 // phone or outside the app shell (Web follows the link to the Artifact's own
 // page there) a page.
+import '../../workspace/workspace_object_routing.dart';
+
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -67,6 +69,24 @@ Future<void> openWorkspaceArtifact(
   ArtifactLinkTarget target, {
   ArtifactCard? seed,
 }) {
+  if (WorkspaceObjectRouting.open(
+    w,
+    ObjectRef('artifact', {
+      'artifactId': target.id,
+      'version': target.version,
+      'commentId': target.commentId,
+    }),
+    OpenOptions(
+      source: ListDetailHost.hosts(context)
+          ? OpenSource.list
+          : insideChannelSideArea(context)
+          ? OpenSource.panel
+          : OpenSource.conversation,
+      objectWindow: w.navigation.objectWindow,
+    ),
+  )) {
+    return Future<void>.value();
+  }
   // Its conversation, or (one not loaded yet) the one its place names.
   final here = w.location;
   final conversation = ChannelSideCards.conversation(w);

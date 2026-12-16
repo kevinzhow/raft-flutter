@@ -1,3 +1,5 @@
+import '../workspace/workspace_object_routing.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -671,6 +673,19 @@ class _AttachmentViewState extends State<AttachmentView> {
 
   Future<void> open() async {
     if (!authorized || opening || previewRoute?.isActive == true) return;
+    if (WorkspaceObjectRouting.open(
+      w,
+      ObjectRef('file', {
+        'fileId': widget.metadata['id'],
+        'file': widget.metadata,
+      }),
+      OpenOptions(
+        source: OpenSource.conversation,
+        objectWindow: w.navigation.objectWindow,
+      ),
+    )) {
+      return;
+    }
     final revision = bindingRevision;
     opening = true;
     try {

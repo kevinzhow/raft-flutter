@@ -1,3 +1,4 @@
+import '../workspace/workspace_object_routing.dart';
 import 'mobile_server_tab.dart';
 import 'limit_notice.dart';
 import '../data/limit_notice_queue.dart';
@@ -294,6 +295,19 @@ class _WorkspaceViewState extends State<WorkspaceView>
     Future<void> Function() reload, {
     bool fromList = true,
   }) {
+    if (WorkspaceObjectRouting.open(
+      w,
+      ObjectRef('task', {
+        'taskId': taskSurfaceItemId(row),
+        'channelId': row['channelId'],
+      }),
+      OpenOptions(
+        source: fromList ? OpenSource.list : OpenSource.conversation,
+        objectWindow: w.navigation.objectWindow,
+      ),
+    )) {
+      return;
+    }
     final host = mobileHost;
     if (host != null) {
       host.openTaskSurface(row, reload, fromList: fromList);

@@ -5,6 +5,8 @@
 // a Cmd/Ctrl-click on a message's replies, or an Activity row (Cmd/Ctrl-click
 // or its menu). The window shows that thread and sends every other place to
 // the main window.
+import '../workspace/workspace_object_routing.dart';
+
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -319,6 +321,20 @@ void openThreadReplies(
   RaftMessage parent, {
   bool focusUnread = false,
 }) {
+  if (WorkspaceObjectRouting.open(
+    w,
+    ObjectRef('thread', {
+      'parentMessageId': parent.id,
+      'channelId': parent.channelId,
+    }),
+    OpenOptions(
+      source: OpenSource.conversation,
+      modified: isChatNewWindowClick(),
+      objectWindow: w.navigation.objectWindow,
+    ),
+  )) {
+    return;
+  }
   final unread = switch (w.messageDomain.threadSummaries[parent.id]) {
     {'firstUnreadMessageId': final String id} => id,
     _ => null,

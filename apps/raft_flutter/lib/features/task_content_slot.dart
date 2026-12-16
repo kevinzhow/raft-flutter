@@ -5,6 +5,8 @@
 // `?task=<channelId>:task:<taskId>`), the dialog's frameless page; Escape and
 // its × close it and focus goes back to the task's row. On a phone it is the
 // task's page in place of the list, its Back returning to it.
+import '../workspace/workspace_object_routing.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -424,6 +426,20 @@ bool openTaskFromList(
   if (!task || taskId is! String || channelId is! String) return false;
   if (canonicalParentRoute != null && (channelId.isEmpty || taskId.isEmpty)) {
     return false;
+  }
+  if (WorkspaceObjectRouting.open(
+    w,
+    ObjectRef('task', {
+      'taskId': taskId,
+      'channelId': channelId,
+      'focusedMessageId': focusedMessageId,
+    }),
+    OpenOptions(
+      source: OpenSource.list,
+      objectWindow: w.navigation.objectWindow,
+    ),
+  )) {
+    return true;
   }
   final at = w.location;
   final base = canonicalParentRoute != null

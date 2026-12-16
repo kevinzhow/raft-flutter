@@ -3,6 +3,8 @@
 // The cards are the person's (ChannelSideStore): they follow them from
 // conversation to conversation. An old `?chatTab=tasks|files` link opens its
 // card; closing the card clears the query.
+import '../workspace/workspace_object_routing.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -137,6 +139,20 @@ abstract final class ChannelSideCards {
     ChannelSideCard card, {
     required bool shown,
   }) {
+    if (WorkspaceObjectRouting.open(
+      w,
+      ObjectRef('panel', {
+        'panel': card.name,
+        'channelId': conversation(w)?.id ?? w.channel?.id,
+      }),
+      OpenOptions(
+        source: OpenSource.conversation,
+        toggle: true,
+        objectWindow: w.navigation.objectWindow,
+      ),
+    )) {
+      return;
+    }
     if (shown) {
       close(w, card);
     } else {
