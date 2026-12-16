@@ -1,3 +1,6 @@
+@TestOn('linux')
+library;
+
 import 'dart:async';
 import 'dart:io';
 
@@ -6,11 +9,14 @@ import 'package:record_platform_interface/record_platform_interface.dart';
 import 'package:record_linux/src/capture_pipeline.dart';
 
 void main() {
+  final python = Process.runSync('sh', ['-c', 'command -v python3']);
+  final pythonPath = (python.stdout as String).trim();
+  final hasPython = python.exitCode == 0 && pythonPath.isNotEmpty;
   test('stop must drain PCM already written by capture before closing', () async {
     final dir = Directory.systemTemp.createTempSync('record-drain-');
     addTearDown(() => dir.deleteSync(recursive: true));
     final producer = File('${dir.path}/producer.py');
-    producer.writeAsStringSync('''#!/usr/bin/python3
+    producer.writeAsStringSync('''#!$pythonPath
 import os, signal, time
 signal.signal(signal.SIGTERM, lambda *_: (os.write(1, bytes([3, 0]) * 80), exit(0)))
 os.write(1, bytes([1, 0]) * 1600)
@@ -47,5 +53,5 @@ time.sleep(30)
       reason:
           'flush must preserve pending PCM, including the final spoken syllable',
     );
-  });
+  }, skip: hasPython ? false : 'python3 is required for the capture producer');
 }
