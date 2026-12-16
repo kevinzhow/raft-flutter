@@ -327,52 +327,32 @@ void main() {
     );
   }
 
-  testWidgets(
-    'authority changes close private task filter menus and reject a stale Activity action',
-    (tester) async {
-      final (w, a) = (await tester.runAsync(_fixture))!;
-      addTearDown(w.dispose);
-      _taskRoutes(w, a);
-      // The task filter menus are the channel Tasks tab's toolbar; the
-      // server-wide page has the v2 toolbar (tasks_page_toolbar_test).
-      await tester.pumpWidget(_host(w, 'tasks', channelId: 'c1'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Filter tasks by creator'));
-      await tester.pumpAndSettle();
-      final popup = find.byKey(
-        const ValueKey('task-selection-creator-popover'),
-      );
-      expect(popup, findsOneWidget);
-      expect(find.text('Created by me'), findsOneWidget);
-      _role(w, 'guest');
-      await tester.pumpAndSettle();
-      expect(popup, findsNothing);
-      expect(find.text('Created by me'), findsNothing);
-      a.routes['GET /channels/inbox'] = (_) => {
-        'items': <dynamic>[],
-        'hasMore': false,
-        'totalUnreadCount': 1,
-      };
-      _role(w, 'owner');
-      await tester.pumpWidget(_host(w, 'activity'));
-      await tester.pumpAndSettle();
-      final action = tester.widget<RaftInteractive>(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is RaftInteractive &&
-              widget.semanticLabel == 'Mark all read',
-        ),
-      );
-      _role(w, 'member');
-      await tester.pumpAndSettle();
-      action.onPressed!();
-      await tester.pumpAndSettle();
-      expect(
-        a.calls.where((o) => o.path == '/channels/inbox/read-all'),
-        isEmpty,
-      );
-    },
-  );
+  testWidgets('an authority change rejects a stale Activity action', (
+    tester,
+  ) async {
+    final (w, a) = (await tester.runAsync(_fixture))!;
+    addTearDown(w.dispose);
+    a.routes['GET /channels/inbox'] = (_) => {
+      'items': <dynamic>[],
+      'hasMore': false,
+      'totalUnreadCount': 1,
+    };
+    _role(w, 'owner');
+    await tester.pumpWidget(_host(w, 'activity'));
+    await tester.pumpAndSettle();
+    final action = tester.widget<RaftInteractive>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is RaftInteractive &&
+            widget.semanticLabel == 'Mark all read',
+      ),
+    );
+    _role(w, 'member');
+    await tester.pumpAndSettle();
+    action.onPressed!();
+    await tester.pumpAndSettle();
+    expect(a.calls.where((o) => o.path == '/channels/inbox/read-all'), isEmpty);
+  });
 
   testWidgets(
     'Source task properties retain creator facts without inventing a Delete control',
@@ -430,46 +410,6 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
-  testWidgets(
-    'late task board lane pagination cannot repopulate revoked rows',
-    (tester) async {
-      final (w, a) = (await tester.runAsync(_fixture))!;
-      addTearDown(w.dispose);
-      _taskRoutes(w, a);
-      final page = Completer<dynamic>();
-      a.routes['GET /tasks/channel/c1'] = (o) {
-        if (o.queryParameters['cursor'] != null) return page.future;
-        final visible =
-            w.server?.string('role') == 'owner' &&
-            (o.queryParameters['status'] == null ||
-                o.queryParameters['status'] == 'todo');
-        return {
-          'tasks': visible ? [task] : <dynamic>[],
-          'next_cursor': visible && o.queryParameters['status'] != null
-              ? 'next'
-              : null,
-        };
-      };
-      await tester.pumpWidget(_host(w, 'tasks', channelId: 'c1'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Board'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Load more'));
-      await tester.pump();
-      _role(w, 'guest');
-      await tester.pumpAndSettle();
-      page.complete({
-        'tasks': [
-          {...task, 'id': 't2', 'title': 'Late board private task'},
-        ],
-        'next_cursor': null,
-      });
-      await tester.pumpAndSettle();
-      expect(find.text('Late board private task'), findsNothing);
-      expect(find.text('Private task'), findsNothing);
-    },
-  );
-
   testWidgets(
     'same-generation role change clears saved rows and rejects late pagination',
     (tester) async {

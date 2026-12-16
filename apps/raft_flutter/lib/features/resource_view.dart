@@ -2736,13 +2736,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       final newTask =
           channel != null &&
               raftCanWriteTaskChannel(w.server?.string('role'), channel)
+          // createTask opens the form as a scoped dialog: an authority change
+          // (channel left, role lost) closes it and a retained submit cannot
+          // write (resource_authority_test).
           ? RaftNewTaskButton(
-              onPressed: () => openChannelTaskCreate(
-                context,
-                controller: w,
-                channelId: channelId,
-                covering: true,
-              ),
+              onPressed: () => unawaited(createTask(sourceScope: authority)),
             )
           : null;
       return Column(
