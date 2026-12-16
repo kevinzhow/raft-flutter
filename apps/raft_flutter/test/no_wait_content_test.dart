@@ -24,7 +24,7 @@ import 'package:raft_ui/raft_ui.dart';
 import 'activity_incremental_refresh_test.dart'
     show ActivityClient, ActivityWorkspace, skeleton;
 import 'message_presentation_test.dart' show card, host;
-import 'task_snapshot_navigation_test.dart' show taskRow;
+import 'support/channel_task_fixture.dart' show taskRow;
 import 'support/close_support.dart';
 import 'support/search_text.dart';
 import 'support/server_tasks_wire.dart';
@@ -267,12 +267,6 @@ void main() {
             () => page('tasks'),
             find.textContaining('Task 12', findRichText: true),
             tasksPageLoading,
-          ),
-          (
-            'channel Tasks',
-            () => page('tasks', channelId: 'ch1'),
-            find.textContaining('Task 12', findRichText: true),
-            resourceLoading,
           ),
           (
             'Search with its query',

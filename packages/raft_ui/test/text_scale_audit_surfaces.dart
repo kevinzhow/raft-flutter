@@ -105,7 +105,6 @@ import 'package:raft_previews/ui/surface_progress_previews.dart';
 import 'package:raft_previews/ui/switch_previews.dart';
 import 'package:raft_previews/ui/auth_second_factor_previews.dart';
 import 'package:raft_previews/ui/task_page_previews.dart';
-import 'package:raft_previews/ui/task_section_previews.dart';
 import 'package:raft_previews/ui/task_surface_previews.dart';
 import 'package:raft_previews/ui/text_selection_toolbar_previews.dart';
 import 'package:raft_previews/ui/thread_composition_previews.dart';
@@ -1373,12 +1372,6 @@ final auditSurfaces = <AuditSurface>[
     'Source switches',
     sourceSwitchesPreview,
     Size(640, 440),
-  ),
-  AuditSurface(
-    'taskSectionPreview',
-    'Lazy task sections',
-    taskSectionPreview,
-    Size(390, 720),
   ),
   AuditSurface(
     'taskPageListWidePreview',

@@ -1,5 +1,5 @@
 // The body of a channel's Tasks card, beside the conversation (task v2, Web
-// v1.24 components/task/ChannelTasksPanel.tsx): the All / For me filter with
+// v1.63 components/task/ChannelTasksPanel.tsx): the All / For me filter with
 // the number of active tasks, then the tasks in status lanes (the work that is
 // moving first) as one-line rows with their assignee. A row opens the task in
 // its own dialog; the card's head owns the title, "+ New task" and Close.
@@ -172,12 +172,6 @@ class _ChannelSideTasksPanelState extends State<ChannelSideTasksPanel> {
                               ? 'Nothing is waiting on you'
                               : 'No tasks yet',
                         ),
-                        detail: raftText(
-                          context,
-                          mineFilter
-                              ? 'Tasks assigned to you in this channel show up here.'
-                              : 'Tasks that people and agents create in this channel show up here.',
-                        ),
                       ),
                     ),
                   )
@@ -340,7 +334,7 @@ class _LaneHeading extends StatelessWidget {
         folded ? 'Show {status}' : 'Hide {status}',
         {'status': label},
       ),
-      checked: null,
+      expanded: !folded,
       builder: (context, state) {
         final ink = state.hovered ? t.ui.foreground : t.ui.foregroundMuted;
         return ExcludeSemantics(
@@ -351,9 +345,11 @@ class _LaneHeading extends StatelessWidget {
             // ds-allow: Web ChannelTasksPanel CompactStatusGroup heading box h-10 (40px), no token
             constraints: BoxConstraints(minHeight: first && fine ? 0 : 40),
             child: Padding(
+              // ds-allow: Web v1.63 CompactStatusGroup first pointer heading uses pt-[7px]; other edges use shared inset/spacing tokens.
               padding: EdgeInsets.fromLTRB(
                 inset,
-                first && fine ? RaftSpace.x2 : RaftSpace.x4,
+                // ignore: raft_lints/off_grid_spacing -- Web CompactStatusGroup pointer first heading pt-[7px].
+                first && fine ? 7 : RaftSpace.x4,
                 inset,
                 RaftSpace.x1_5,
               ),

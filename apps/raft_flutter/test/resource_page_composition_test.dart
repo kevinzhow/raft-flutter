@@ -151,50 +151,6 @@ void main() {
   }
 
   testWidgets(
-    'desktop starts on Board and terminal groups remain reachable without revealing cards',
-    (t) async {
-      // A channel's own tasks: the workspace Tasks page is the new page now
-      // (tasks_page_test, tasks_board_view_test).
-      await mount(
-        t,
-        'tasks',
-        const Size(1200, 800),
-        channelId: 'channel-design',
-      );
-      final dynamic state = t.state(find.byType(ResourceView));
-      expect(state.taskLayout, 'board');
-      expect(find.text('Publish the visual parity report'), findsNothing);
-      expect(find.byKey(const ValueKey('task-group-done')), findsOneWidget);
-      final horizontal = find.byType(SingleChildScrollView).first;
-      await t.drag(horizontal, const Offset(-650, 0));
-      await t.pumpAndSettle();
-      await t.ensureVisible(find.byKey(const ValueKey('task-group-done')));
-      await t.tap(find.byKey(const ValueKey('task-group-done')));
-      await t.pumpAndSettle();
-      expect(find.text('Publish the visual parity report'), findsOneWidget);
-      expect(t.takeException(), isNull);
-    },
-  );
-  testWidgets(
-    'phone starts grouped List with source metadata and no overflow',
-    (t) async {
-      await mount(
-        t,
-        'tasks',
-        const Size(390, 844),
-        channelId: 'channel-design',
-      );
-      final dynamic state = t.state(find.byType(ResourceView));
-      expect(state.taskLayout, 'list');
-      expect(find.text('Publish the visual parity report'), findsNothing);
-      expect(
-        find.text('Align the tabbar capture crops between React and Android'),
-        findsOneWidget,
-      );
-      expect(t.takeException(), isNull);
-    },
-  );
-  testWidgets(
     'Saved resolves current directory names and pixel avatars inside source mini frames',
     (t) async {
       final savedAgent = (pageSavedFixture['saved'] as List)
@@ -297,28 +253,6 @@ void main() {
       await t.pumpAndSettle();
       expect(calls, hasLength(1));
       expect(finder, findsNothing);
-      expect(t.takeException(), isNull);
-    },
-  );
-  testWidgets(
-    'retained Board status mutation cannot affect a changed role or channel membership',
-    (t) async {
-      await mount(
-        t,
-        'tasks',
-        const Size(1200, 800),
-        channelId: 'channel-design',
-      );
-      final card = t.widget<RaftTaskCard>(
-        find.byKey(const ValueKey('task-msg-task-visual-214')),
-      );
-      final mutate = card.onStatus!;
-      w.channels = [];
-      w.notifyListeners();
-      await t.pumpAndSettle();
-      mutate('in_progress');
-      await t.pumpAndSettle();
-      expect(client.mutations, isEmpty);
       expect(t.takeException(), isNull);
     },
   );

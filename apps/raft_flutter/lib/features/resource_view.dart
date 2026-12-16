@@ -44,6 +44,8 @@ import 'workspace_web_billing.dart';
 import 'saved_page_scope.dart';
 import '../data/task_board_reconcile.dart';
 import '../data/task_view_mode_preference.dart';
+import 'channel_side_tasks_panel.dart';
+import 'channel_side_store.dart';
 import 'activity_card_row.dart';
 import 'activity_first_unread.dart';
 import 'activity_list_row.dart';
@@ -2042,13 +2044,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     super.didChangeDependencies();
     bindRetap();
     bindSectionActivity();
-    if (!initializedTaskLayout && widget.section == 'tasks') {
+    if (!initializedTaskLayout && serverTaskPage) {
       initializedTaskLayout = true;
-      final next = initialTaskView(MediaQuery.sizeOf(context).width);
-      if (taskLayout != next) {
-        taskLayout = next;
-        load();
-      }
+      taskLayout = initialTaskView(MediaQuery.sizeOf(context).width);
     }
   }
 
@@ -2202,7 +2200,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
     // The server Tasks page is its own page (Web TasksRoute shows TasksPage):
     // it reads through its own store, so this loader stays quiet.
-    if (serverTaskPage) return;
+    if (serverTaskPage ||
+        (widget.section == 'tasks' && widget.channelId != null)) {
+      return;
+    }
     final acceptActivityWindow = widget.onActivityWindowAccepted;
     saveSearchState();
     final request = ++requestGeneration, scope = authority;
@@ -2719,6 +2720,48 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       : buildResource(context);
 
   Widget buildResource(BuildContext context) {
+    if (widget.section == 'tasks' && widget.channelId != null) {
+      if (!acceptsTaskChannel) {
+        return Center(
+          child: Text(raftText(context, 'This channel is not available.')),
+        );
+      }
+      final store = ChannelSideStore.of(w);
+      final channelId = widget.channelId!;
+      final channel = w.channels.where((c) => c.id == channelId).firstOrNull;
+      return Column(
+        children: [
+          if (channel != null &&
+              raftCanWriteTaskChannel(w.server?.string('role'), channel))
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: RaftNewTaskButton(
+                onPressed: () => openChannelTaskCreate(
+                  context,
+                  controller: w,
+                  channelId: channelId,
+                  covering: true,
+                ),
+              ),
+            ),
+          Expanded(
+            child: ListenableBuilder(
+              listenable: store,
+              builder: (context, _) => ChannelSideTasksPanel(
+                key: ValueKey(channelId),
+                controller: w,
+                channelId: channelId,
+                filter: store.taskFilter,
+                onFilterChanged: store.setTaskFilter,
+                onOpenTask: (task) => unawaited(taskDetails(task)),
+                covering: true,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     final t = RaftTokens.of(context);
     if (snapshotted) observeListUpdates();
     // ThreadsInbox mounts ActivityInboxPanel with `theme-brutal:!border-l`.
@@ -3032,17 +3075,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             failure: error == null ? null : searchFailureKind,
             onRetry: () => load(),
           )
-        : widget.section == 'tasks' &&
-              widget.channelId != null &&
-              !loading &&
-              (taskLayout == 'board'
-                  ? lanes.values.every((lane) => lane.isEmpty)
-                  : rows.isEmpty)
-        ? channelTasksEmpty()
-        : widget.section == 'tasks' && taskLayout == 'board'
-        ? taskBoard()
-        : widget.section == 'tasks' && rows.isNotEmpty
-        ? groupedTasks()
         : widget.section == 'activity' && activityLoadFailed
         ? ActivityLoadFailed(
             key: const ValueKey('inbox-load-failed'),
@@ -4630,111 +4662,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  /// `task.status.emptyGroup`: "No {status} tasks"
-  String _emptyLaneLabel(BuildContext context, String status) => raftFormat(
-    context,
-    'No {status} tasks',
-    {'status': raftText(context, raftTaskStatusLabel(status))},
-  );
-
-  Widget groupedTasks() {
-    final t = RaftTokens.of(context), scope = authority;
-    final groups = {
-      for (final status in raftTaskStatuses) status: <Map<String, dynamic>>[],
-    };
-    for (final row in visibleRows) {
-      groups[row['status']]?.add(row);
-    }
-    // Virtualize individual cards, not entire status groups. A large group
-    // otherwise rebuilds and lays out hundreds of offscreen cards when the
-    // pager changes its accepted selection/TickerMode.
-    return ColoredBox(
-      color: taskViewportFill(t),
-      child: CustomScrollView(
-        controller: taskListScroll,
-        slivers: [
-          SliverPadding(
-            // Elegant tasksPanel viewport `max-md:pl-5 max-md:pr-3.5` on top
-            // of `p-4` (Brutal resets it).
-            padding: raftScrollPadding(
-              context,
-              MediaQuery.sizeOf(context).width <
-                          RaftLayoutMetrics.desktopBreakpoint &&
-                      t.option('listGroup.frame', or: 'framed') != 'plain'
-                  ? const EdgeInsets.fromLTRB(
-                      RaftSpace.x5,
-                      RaftSpace.x4,
-                      RaftSpace.x3 + RaftSpace.half,
-                      RaftSpace.x4,
-                    )
-                  : RaftTaskSectionRecipe(t).viewportInset,
-            ),
-            sliver: SliverMainAxisGroup(
-              slivers: [
-                for (final status in raftTaskStatuses.where(
-                  (s) => filter == 'all' || filter == s,
-                )) ...[
-                  // ignore: raft_lints/avoid_render_index_assertion -- `groups` is initialised with one list per raftTaskStatuses entry and `status` iterates raftTaskStatuses.
-                  taskSection(status, groups[status]!, scope),
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: RaftSpace.x6),
-                  ),
-                ],
-                if (hasMore && !lanePaged)
-                  SliverToBoxAdapter(
-                    child: RaftButton.text(
-                      onPressed: () => load(append: true),
-                      child: Text(raftText(context, 'Load more')),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget taskSection(
-    String status,
-    List<Map<String, dynamic>> tasks,
-    String scope,
-  ) {
-    final indices = {
-      for (final (i, row) in tasks.indexed) 'task-${row['id']}': i,
-    };
-    return RaftSliverTaskSection(
-      key: ValueKey('task-section-$status'),
-      status: status,
-      count: tasks.length,
-      collapsed: collapsedTaskStatuses.contains(status),
-      triggerKey: ValueKey('task-group-$status'),
-      emptyLabel: _emptyLaneLabel(context, status),
-      onToggle: () {
-        if (accepts(scope)) {
-          setState(() {
-            if (!collapsedTaskStatuses.remove(status)) {
-              collapsedTaskStatuses.add(status);
-            }
-          });
-        }
-      },
-      findChildIndexCallback: (key) =>
-          key is ValueKey<String> ? indices[key.value] : null,
-      footer: laneCursors[status] == null
-          ? null
-          : RaftTaskLoadMoreButton(
-              key: ValueKey('task-load-more-$status'),
-              loading: laneBusy.contains(status),
-              onPressed: () => moreLane(status),
-            ),
-      itemBuilder: (_, i) => SourceTaskRowExtent(
-        key: ValueKey('task-${tasks[i]['id']}'),
-        child: item(tasks[i], sourceScope: scope),
-      ),
-    );
-  }
-
   /// Shared-directory label for an entry that carries no sender name.
   String directorySenderLabel(dynamic id, dynamic type) {
     final row = type == 'agent'
@@ -5274,33 +5201,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                 RaftNewTaskButton(
                   onPressed: () => createTask(sourceScope: scope),
                 ),
-              RaftSegmentedControl<String>(
-                value: taskLayout,
-                visualHeight: RaftMetrics.buttonMd,
-                minimumTargetSize: RaftMetrics.buttonMd,
-                label: raftText(context, 'Task view'),
-                items: const [
-                  RaftSegmentedOption(
-                    value: 'board',
-                    label: 'Board',
-                    tooltip: 'Show Task Board',
-                    glyph: RaftGlyph.columns3,
-                  ),
-                  RaftSegmentedOption(
-                    value: 'list',
-                    label: 'List',
-                    tooltip: 'Show Task List',
-                    glyph: RaftGlyph.layoutList,
-                  ),
-                ],
-                onChanged: (layout) {
-                  if (accepts(scope) && taskLayout != layout) {
-                    taskLayout = layout;
-                    rememberTaskView(layout);
-                    load();
-                  }
-                },
-              ),
               if (!taskAdvanced.isEmpty)
                 RaftTouchTargetExpander(
                   minSize: const Size.square(RaftMetrics.touchTarget),
@@ -5432,147 +5332,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             childWhenDragging: Opacity(opacity: .4, child: card),
             child: card,
           );
-  }
-
-  /// TasksPanelViewport `bg-layer-canvas-muted theme-brutal:bg-white
-  /// dark:bg-transparent`: dark shows the ancestor surface (see build).
-  Color taskViewportFill(RaftTokens t) =>
-      t.option('listGroup.frame', or: 'framed') == 'plain'
-      ? t.canvas
-      : (t.dark ? t.sidebar.withAlpha(0) : t.sidebar);
-
-  /// TasksPanel channel mode with no task at all: the centred EmptyState
-  /// (`sortedTasks.length === 0 && isChannelMode`) instead of empty lanes.
-  Widget channelTasksEmpty() {
-    final filtered = !taskAdvanced.isEmpty;
-    return RaftProductEmptyPanel(
-      title: raftText(
-        context,
-        filtered ? 'No tasks match this filter' : 'No tasks yet',
-      ),
-      description: raftText(
-        context,
-        filtered
-            ? 'Try a different combination or clear the current selection.'
-            : 'Create one with the Create Task button.',
-      ),
-      icon: (context, size, color) =>
-          RaftIcon(RaftGlyph.checkSquare, size: size, color: color),
-    );
-  }
-
-  Widget taskBoard() {
-    final t = RaftTokens.of(context), scope = authority;
-    return ColoredBox(
-      color: taskViewportFill(t),
-      child: SingleChildScrollView(
-        controller: taskBoardScroll,
-        primary: false,
-        scrollDirection: Axis.horizontal,
-        padding: raftScrollPadding(
-          context,
-          widget.section == 'activity' || widget.section == 'saved'
-              ? RaftConversationCardRecipe(RaftTokens.of(context)).listInset
-              : EdgeInsets.symmetric(
-                  horizontal:
-                      MediaQuery.sizeOf(context).width <
-                          RaftLayoutMetrics.desktopBreakpoint
-                      ? RaftSpace.x4
-                      : t.size(
-                          'space.tasksViewportInline',
-                          fallback: RaftSpace.x5,
-                        ),
-                  vertical: RaftSpace.x4,
-                ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final status in raftTaskStatuses.where(
-              (s) => filter == 'all' || filter == s,
-            ))
-              Padding(
-                padding: const EdgeInsets.only(right: RaftSpace.x4),
-                child: DragTarget<_TaskDrag>(
-                  key: ValueKey('task-drop-$status'),
-                  onWillAcceptWithDetails: (details) =>
-                      canMoveTask(details.data.row, details.data.scope, status),
-                  onAcceptWithDetails: (details) {
-                    final payload = details.data;
-                    if (canMoveTask(payload.row, payload.scope, status)) {
-                      moveTaskStatus(
-                        command,
-                        taskById(payload.row['id']) ?? payload.row,
-                        status,
-                        payload.scope,
-                      );
-                    }
-                  },
-                  builder: (context, candidates, rejected) =>
-                      RaftTaskBoardColumn(
-                        status: status,
-                        count:
-                            '${(lanes[status] ?? []).where(matchesTask).length}',
-                        collapsed: collapsedTaskStatuses.contains(status),
-                        dropActive: candidates.isNotEmpty,
-                        triggerKey: ValueKey('task-group-$status'),
-                        onToggle: () {
-                          if (accepts(scope)) {
-                            setState(() {
-                              if (!collapsedTaskStatuses.remove(status)) {
-                                collapsedTaskStatuses.add(status);
-                              }
-                            });
-                          }
-                        },
-                        body: taskBoardLane(status, scope),
-                      ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget taskBoardLane(String status, String scope) {
-    final tasks = sortedLane((lanes[status] ?? []).where(matchesTask).toList());
-    final indices = {
-      for (final (index, row) in tasks.indexed) 'task-drag-${row['id']}': index,
-    };
-    final more = laneCursors[status] != null;
-    final empty = tasks.isEmpty;
-    return ListView.separated(
-      key: PageStorageKey(('task-lane', snapshotSection, status)),
-      primary: false,
-      // The column supplies a finite maximum height. Shrinking preserves the
-      // short-lane geometry while the sliver still mounts only visible cards.
-      shrinkWrap: true,
-      padding: EdgeInsets.zero,
-      itemCount: (empty ? 1 : tasks.length) + (more ? 1 : 0),
-      separatorBuilder: (_, _) =>
-          const SizedBox(height: RaftResourceMetrics.gap2_5),
-      findItemIndexCallback: (key) =>
-          key is ValueKey<String> ? indices[key.value] : null,
-      itemBuilder: (context, index) {
-        if (more && index == (empty ? 1 : tasks.length)) {
-          return RaftTaskLoadMoreButton(
-            loading: laneBusy.contains(status),
-            onPressed: () => moreLane(status),
-          );
-        }
-        if (empty) {
-          return RaftTaskLaneEmpty(
-            board: true,
-            label: _emptyLaneLabel(context, status),
-          );
-        }
-        return KeyedSubtree(
-          key: ValueKey('task-drag-${tasks[index]['id']}'),
-          child: draggableTask(tasks[index], scope),
-        );
-      },
-    );
   }
 
   Widget item(

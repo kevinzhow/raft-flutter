@@ -192,52 +192,6 @@ void main() {
     });
   });
 
-  group('TaskSection', () {
-    Widget section({VoidCallback? onToggle}) => RaftTaskSection(
-      status: 'in_progress',
-      count: 3,
-      triggerKey: const ValueKey('trigger'),
-      onToggle: onToggle,
-      emptyLabel: 'No In progress tasks',
-      children: const [],
-    );
-
-    testWidgets('trigger 34px with a mouse, 32px by touch; count in hint', (
-      t,
-    ) async {
-      await _mount(t, SizedBox(width: 600, child: section(onToggle: () {})));
-      expect(t.getSize(find.byKey(const ValueKey('trigger'))).height, 34);
-      final tokens = _tokens(t, find.text('3'));
-      expect(
-        t.widget<Text>(find.text('3')).style!.color,
-        tokens.ui.foregroundHint,
-      );
-      await _mount(
-        t,
-        SizedBox(width: 600, child: section(onToggle: () {})),
-        platform: TargetPlatform.android,
-      );
-      expect(t.getSize(find.byKey(const ValueKey('trigger'))).height, 32);
-    });
-
-    testWidgets('a trigger with no toggle is not a Tab stop', (t) async {
-      await _mount(t, SizedBox(width: 600, child: section()));
-      await t.sendKeyEvent(LogicalKeyboardKey.tab);
-      await t.pump();
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('trigger')),
-          matching: find.byWidgetPredicate(
-            (w) =>
-                w is DecoratedBox &&
-                (w.decoration as BoxDecoration).boxShadow?.isNotEmpty == true,
-          ),
-        ),
-        findsNothing,
-      );
-    });
-  });
-
   group('lane empty box', () {
     for (final board in [false, true]) {
       testWidgets('${board ? 'board' : 'list'}: 0.95.3 dashed box', (t) async {

@@ -1193,8 +1193,8 @@
     {
       "id": "chat.channel-tasks",
       "title": "Channel Tasks tab",
-      "webEntry": "packages/web/src/components/task/TasksPanel.tsx",
-      "flutterEntry": "apps/raft_flutter/lib/features/task_surface.dart",
+      "webEntry": "packages/web/src/components/task/ChannelTasksPanel.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/channel_side_tasks_panel.dart",
       "states": [
         {
           "state": "empty",
@@ -2179,8 +2179,8 @@
     {
       "id": "tasks.list",
       "title": "Tasks page (board / list)",
-      "webEntry": "packages/web/src/components/task/TasksPanel.tsx",
-      "flutterEntry": "apps/raft_flutter/lib/features/task_surface.dart",
+      "webEntry": "packages/web/src/components/task/ChannelTasksPanel.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/channel_side_tasks_panel.dart",
       "states": [
         {
           "state": "loading",
@@ -39512,12 +39512,6 @@
         "owner": "design-system alignment",
         "reason": "Resolved paint_owner; real-entry/family/state mapping remains unreviewed."
       },
-      "packages/raft_ui/lib/src/task.dart#class:RaftSliverTaskSection": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
       "packages/raft_ui/lib/src/task.dart#class:RaftTaskBoardColumn": {
         "role": "unresolved",
         "familyRefs": [],
@@ -39537,12 +39531,6 @@
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
       "packages/raft_ui/lib/src/task.dart#class:RaftTaskLoadMoreButton": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
-      "packages/raft_ui/lib/src/task.dart#class:RaftTaskSection": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -39596,12 +39584,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/task.dart#method:RaftSliverTaskSection.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/task.dart#method:RaftTaskBoardColumn.build": {
         "role": "unresolved",
         "familyRefs": [],
@@ -39621,12 +39603,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/task.dart#method:RaftTaskLoadMoreButton.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/task.dart#method:RaftTaskSection.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -70026,17 +70002,7 @@
         "owner": "design-system alignment",
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
       },
-      "packages/raft_ui/lib/src/task.dart#method:RaftSliverTaskSection.build|state:dark": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
       "packages/raft_ui/lib/src/task.dart#method:RaftTaskCard.build|state:dark": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/task.dart#method:RaftTaskSection.build|state:dark": {
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."

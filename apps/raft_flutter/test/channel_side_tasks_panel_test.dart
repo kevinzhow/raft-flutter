@@ -4,7 +4,12 @@
 // in the composer beside the card, else the New task dialog).
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:raft_flutter/features/resource_view.dart';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -141,10 +146,12 @@ class _Host extends StatefulWidget {
     required this.opened,
     this.initial = ChannelTasksFilter.all,
     this.filters,
+    this.tab = false,
   });
   final WorkspaceController w;
   final List<Map<String, dynamic>> opened;
   final ChannelTasksFilter initial;
+  final bool tab;
   final List<ChannelTasksFilter>? filters;
   @override
   State<_Host> createState() => _HostState();
@@ -153,17 +160,25 @@ class _Host extends StatefulWidget {
 class _HostState extends State<_Host> {
   late var filter = widget.initial;
   @override
-  Widget build(BuildContext context) => ChannelSideTasksPanel(
-    controller: widget.w,
-    channelId: 'c1',
-    filter: filter,
-    onFilterChanged: (next) {
-      widget.filters?.add(next);
-      setState(() => filter = next);
-    },
-    onOpenTask: widget.opened.add,
-    covering: false,
-  );
+  Widget build(BuildContext context) => widget.tab
+      ? ResourceView(
+          controller: widget.w,
+          section: 'tasks',
+          channelId: 'c1',
+          onMessage: (_, _) async {},
+          onTask: (row, _) => widget.opened.add(row),
+        )
+      : ChannelSideTasksPanel(
+          controller: widget.w,
+          channelId: 'c1',
+          filter: filter,
+          onFilterChanged: (next) {
+            widget.filters?.add(next);
+            setState(() => filter = next);
+          },
+          onOpenTask: widget.opened.add,
+          covering: false,
+        );
 }
 
 Future<List<Map<String, dynamic>>> _pump(
@@ -175,6 +190,7 @@ Future<List<Map<String, dynamic>>> _pump(
   Brightness brightness = Brightness.light,
   TargetPlatform? platform,
   double textScale = 1,
+  bool tab = false,
 }) async {
   t.view
     ..devicePixelRatio = 1
@@ -190,7 +206,13 @@ Future<List<Map<String, dynamic>>> _pump(
         child: child!,
       ),
       home: Scaffold(
-        body: _Host(w: w, opened: opened, initial: filter, filters: filters),
+        body: _Host(
+          w: w,
+          opened: opened,
+          initial: filter,
+          filters: filters,
+          tab: tab,
+        ),
       ),
     ),
   );
@@ -205,6 +227,104 @@ double _top(WidgetTester t, String key) =>
     t.getTopLeft(find.byKey(ValueKey(key))).dy;
 
 void main() {
+  for (final dark in [false, true]) {
+    for (final touch in [false, true]) {
+      testWidgets(
+        'conversation compact tab ${dark ? "dark" : "light"} ${touch ? "touch" : "pointer"}',
+        (t) async {
+          final (w, _) = (await t.runAsync(
+            () => _fixture([
+              for (final (i, status) in channelTasksStatusOrder.indexed)
+                _task(i + 1, status),
+            ]),
+          ))!;
+          addTearDown(w.dispose);
+          await t.runAsync(() async {
+            for (final family in [
+              'SpaceGrotesk',
+              'SpaceMono',
+              'HankenGrotesk',
+              'Inter',
+              'Geist',
+              'GeistMono',
+            ]) {
+              final data = await File(
+                'packages/raft_ui/assets/fonts/$family.ttf',
+              ).readAsBytes();
+              await (FontLoader(
+                'packages/raft_ui/$family',
+              )..addFont(Future.value(ByteData.sublistView(data)))).load();
+            }
+          });
+          final opened = await _pump(
+            t,
+            w,
+            tab: true,
+            size: touch ? const Size(390, 844) : const Size(1280, 800),
+            brightness: dark ? Brightness.dark : Brightness.light,
+            platform: touch ? TargetPlatform.android : TargetPlatform.linux,
+          );
+          final boundary = t.firstRenderObject<RenderRepaintBoundary>(
+            find.byType(RepaintBoundary),
+          );
+          final shot = (await t.runAsync(() => boundary.toImage()))!;
+          final bytes = await t.runAsync(
+            () => shot.toByteData(format: ui.ImageByteFormat.png),
+          );
+          await t.runAsync(
+            () => File(
+              '/mnt/data/tmp/cindy/414-b3/b3-3/shots/${const String.fromEnvironment("PHASE", defaultValue: "before")}-${dark ? "dark" : "light"}-${touch ? "touch" : "pointer"}.png',
+            ).writeAsBytes(bytes!.buffer.asUint8List()),
+          );
+          shot.dispose();
+          expect(find.byType(ChannelSideTasksPanel), findsOneWidget);
+          expect(find.text('Task 4'), findsNothing);
+          expect(find.text('Task 5'), findsNothing);
+          expect(find.text('Task 6'), findsNothing);
+          var top = -1.0;
+          for (final status in channelTasksStatusOrder) {
+            final y = _top(t, 'channel-tasks-group-$status');
+            expect(y, greaterThan(top));
+            top = y;
+          }
+          await t.tap(find.text('Task 1'));
+          await t.pump();
+          expect(opened.single['id'], 't1');
+          await t.tap(find.byKey(const ValueKey('channel-tasks-filter-mine')));
+          await _settle(t);
+          expect(find.text('Task 1'), findsOneWidget);
+          for (var n = 1; n <= 6; n++) {
+            (w.client as _Client).emit('task:deleted', {'taskId': 't$n'});
+          }
+          await _settle(t);
+          expect(find.text('Nothing is waiting on you'), findsOneWidget);
+          await t.tap(find.byKey(const ValueKey('channel-tasks-filter-all')));
+          await _settle(t);
+          expect(find.text('No tasks yet'), findsOneWidget);
+          await t.pumpWidget(const SizedBox());
+        },
+      );
+    }
+  }
+  testWidgets('tab revisit shares the warm bucket; a lost channel hides it', (
+    t,
+  ) async {
+    final (w, api) = (await t.runAsync(() => _fixture([_task(1, 'todo')])))!;
+    addTearDown(w.dispose);
+    await _pump(t, w, tab: true);
+    expect(find.text('Task 1'), findsOneWidget);
+    final calls = api.calls.length;
+    await t.pumpWidget(const SizedBox());
+    await _pump(t, w, tab: true);
+    expect(find.text('Task 1'), findsOneWidget);
+    expect(api.calls.length, calls);
+    await t.pumpWidget(const SizedBox());
+    w.channels = [];
+    await _pump(t, w, tab: true);
+    expect(find.text('Task 1'), findsNothing);
+    expect(find.text('This channel is not available.'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
   final tasks = [
     _task(1, 'todo', by: null),
     _task(2, 'todo', by: 'alice'),
@@ -356,7 +476,7 @@ void main() {
     expect(find.text('Builder'), findsOneWidget);
   });
 
-  testWidgets('empty For me: its own title and body', (t) async {
+  testWidgets('empty For me: title only, matching Web', (t) async {
     final (w, _) = (await t.runAsync(
       () => _fixture([_task(1, 'todo', by: 'bob')]),
     ))!;
@@ -365,7 +485,7 @@ void main() {
     expect(find.text('Nothing is waiting on you'), findsOneWidget);
     expect(
       find.text('Tasks assigned to you in this channel show up here.'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Task 1'), findsNothing);
   });
@@ -379,7 +499,7 @@ void main() {
       find.text(
         'Tasks that people and agents create in this channel show up here.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
   });
 

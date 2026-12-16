@@ -44,34 +44,4 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
-  testWidgets('task section keeps a full-width unframed trigger above cards', (
-    tester,
-  ) async {
-    await loadTaskFonts(tester);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: raftTheme(pack: packForThemeId(raftThemePackId)),
-        home: const Scaffold(
-          body: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 358,
-              child: RaftTaskSection(
-                status: 'todo',
-                count: 1,
-                triggerKey: Key('trigger'),
-                children: [SizedBox(key: Key('task'), height: 40)],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    // Actual Web DOM: no section inset, min-height 32 + product gap 10.
-    expect(tester.getRect(find.byKey(const Key('trigger'))).height, 32);
-    expect(tester.getTopLeft(find.byKey(const Key('task'))).dx, 0);
-    expect(tester.getTopLeft(find.byKey(const Key('task'))).dy, 42);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-  });
 }

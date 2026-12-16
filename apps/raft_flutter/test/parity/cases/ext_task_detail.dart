@@ -253,7 +253,6 @@ final ParityCase _case = ParityCase(
     'raft_flutter:WorkspaceView',
     'raft_flutter:ResourceView',
     'raft_flutter:SourceTaskSurface',
-    'raft_ui:RaftTaskSection',
   ],
   notes:
       'Extension suite (not official). Real WorkspaceView on the tasks section; '

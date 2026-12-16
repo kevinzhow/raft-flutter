@@ -3,11 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'device_preferences.dart';
 
-/// Device-local memory of the Tasks Board/List choice. Web TasksPanel keeps it
-/// under `slock.tasks.viewMode` and shares it between the server-wide page and
-/// every channel Tasks tab: the stored choice wins over the viewport default
-/// (Board on desktop, List on a phone). Reads use the preloaded
-/// [DevicePreferences] so the first frame already has the remembered layout.
+/// Device-local memory of the server-wide Tasks page Board/List choice.
+/// Channel tasks use ChannelTasksPanel's compact groups and never read it.
 abstract final class TaskViewModePreference {
   static const preferenceKey = 'raft.tasks.viewMode';
 
