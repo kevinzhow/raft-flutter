@@ -1,4 +1,5 @@
 import 'workspace_panes.dart';
+import 'page_object.dart';
 
 /// Web openObject.ts / shell/routeOpen.ts, pinned at 9f157daf.
 enum OpenSource { conversation, list, panel, newTab, rail, url, page }
@@ -18,6 +19,9 @@ class OpenOptions {
     this.otherButton = false,
     this.objectWindow = false,
     this.sideSlot = false,
+    this.backgroundModifier = false,
+    this.inRaft = false,
+    this.openInBrowser = false,
   });
   final OpenSource source;
   final String? conversationId, list, paneId, openerTab;
@@ -28,7 +32,10 @@ class OpenOptions {
       middle,
       otherButton,
       objectWindow,
-      sideSlot;
+      sideSlot,
+      backgroundModifier,
+      inRaft,
+      openInBrowser;
 }
 
 typedef ObjectOpener = bool Function(ObjectRef ref, OpenOptions options);
@@ -36,7 +43,11 @@ typedef ObjectOpener = bool Function(ObjectRef ref, OpenOptions options);
 /// A mounted shell owns this entry. No global router survives an authority
 /// change. Native window rules remain with the existing legacy openers.
 class OpenObjectRouter {
-  OpenObjectRouter(this.panes);
+  OpenObjectRouter(this.panes, {PageObjects? pages})
+    : pages = pages ?? PageObjects();
+  final PageObjects pages;
+  bool Function(String url) openBrowser = (_) => false;
+  final _openedAfter = <String, String>{};
   final WorkspacePanes panes;
   String? _authority;
   void setAuthority(String authority) {
@@ -49,6 +60,7 @@ class OpenObjectRouter {
     panes.anchors.clear();
     panes.used.clear();
     anchor = null;
+    _openedAfter.clear();
   }
 
   String? anchor;
@@ -69,13 +81,21 @@ class OpenObjectRouter {
   }
 
   bool openInShell(ObjectRef ref, OpenOptions o) {
+    final opener = o.openerTab;
+    if (enabled &&
+        registered &&
+        opener != null &&
+        o.source == OpenSource.newTab &&
+        panes.tabs[opener]?.ref.kind == 'newTab') {
+      return _fromNewTab(ref, o, opener);
+    }
     final at = anchor;
     if (!enabled ||
         !registered ||
         at == null ||
         o.objectWindow ||
         o.otherButton ||
-        o.modified ||
+        (o.modified && !o.inRaft) ||
         o.source == OpenSource.list ||
         o.source == OpenSource.url) {
       return false;
@@ -88,9 +108,11 @@ class OpenObjectRouter {
       return false;
     }
     if (kind == 'thread' && !o.asTab && existing == null) return false;
-    // Page identity/placement requires the App domain adapter supplied by the
-    // page module PR. Do not guess an installed App from an arbitrary URL.
-    if (kind == 'page') return false;
+    if (kind == 'page' &&
+        pages.placement(ref, o.source.name, o.openInBrowser) !=
+            TabPlacement.tab) {
+      return false;
+    }
     if (kind == 'file' && !fileCanTab(ref, o.asTab)) return false;
     if (o.toggle &&
         existing != null &&
@@ -106,6 +128,58 @@ class OpenObjectRouter {
       background: o.background || o.middle,
       paneId: side ? null : o.paneId ?? panes.entry(at).focused,
     );
+    return true;
+  }
+
+  bool _fromNewTab(ObjectRef ref, OpenOptions o, String opener) {
+    if (o.otherButton || o.objectWindow) return false;
+    if (ref.kind == 'page' &&
+        pages.placement(ref, o.source.name, o.openInBrowser) ==
+            TabPlacement.elsewhere) {
+      final url = ref.fields['url'];
+      return url is String && openBrowser(url);
+    }
+    if (ref.kind == 'panel' &&
+        !['tasks', 'files'].contains(ref.fields['panel'])) {
+      return false;
+    }
+    if (ref.kind == 'file' && !fileCanTab(ref, o.asTab)) return false;
+    final key = panes.registry.key(ref);
+    final original = panes.tabs[opener]!;
+    final pane = panes.paneOf(opener)!;
+    if (key == null) return false;
+    final background = o.background || o.middle || o.backgroundModifier;
+    final existing = panes.tabOf(original.anchor, key);
+    if (existing != null) {
+      panes.open(original.anchor, ref, background: background);
+      if (!background) {
+        panes.focus(original.anchor, panes.paneOf(existing)!.id);
+        panes.close(opener, remember: false);
+      }
+      return true;
+    }
+    final index = pane.tabs.indexOf(opener);
+    final front = pane.front;
+    final id = panes.open(
+      original.anchor,
+      ref,
+      paneId: pane.id,
+      background: true,
+    );
+    pane.tabs.remove(id);
+    var at = index + 1;
+    if (background) {
+      while (at < pane.tabs.length && _openedAfter[pane.tabs[at]] == opener) {
+        at++;
+      }
+      _openedAfter[id] = opener;
+    }
+    pane.tabs.insert(background ? at : index, id);
+    if (!background) {
+      panes.close(opener, remember: false);
+      pane.front = front == opener ? id : front;
+      panes.focus(original.anchor, pane.id);
+    }
     return true;
   }
 }

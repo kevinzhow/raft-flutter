@@ -5,6 +5,7 @@ import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_pla
 import 'package:webview_flutter/webview_flutter.dart' show WebViewPlatform;
 
 import '../data/workspace_controller.dart';
+import '../workspace/workspace_object_routing.dart';
 import '../platform/macos_voice_over.dart';
 import '../platform/raft_deployment_links.dart';
 import 'artifacts/artifact_frame_bridge.dart';
@@ -315,6 +316,20 @@ bool openWebPreviewBeside(
   if (target == null) return false;
   final host = webPreviewConversationHost(w, conversationId);
   if (host == null) return false;
+  // Link preferences and first-time choice have already been resolved by the
+  // caller. Layout alone is decided here, for both flag states.
+  if (WorkspaceObjectRouting.open(
+    w,
+    ObjectRef('page', {'url': target.toString()}),
+    OpenOptions(
+      source: OpenSource.conversation,
+      conversationId: conversationId,
+      inRaft: true,
+      objectWindow: w.navigation.objectWindow,
+    ),
+  )) {
+    return true;
+  }
   if (desktopBrowserAvailable(w)) {
     store.browserTabs.open(host, target, onClose: onBrowserClose);
     return true;

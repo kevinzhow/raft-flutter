@@ -59112,6 +59112,12 @@
         "owner": "#380 dialog cover",
         "reason": "Source census candidate (#380: an Artifact clicked in a task's dialog covers the dialog's card, Web ArtifactCoverViewer); no paint of its own beyond the panel surface, the viewer is ArtifactWorkspaceViewer. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/artifacts/artifact_place.dart#function:openWorkspaceArtifact": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "#414 workspace object routing",
+        "reason": "Routes an Artifact open to the registered shell or the existing place table; no paint of its own. Mounted widget routing coverage does not establish native or visual acceptance."
+      },
       "apps/raft_flutter/lib/features/artifacts/artifact_place.dart#function:_channelColumn": {
         "role": "unresolved",
         "familyRefs": [],

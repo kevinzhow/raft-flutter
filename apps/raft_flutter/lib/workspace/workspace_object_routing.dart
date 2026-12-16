@@ -6,6 +6,10 @@ import '../features/server_rollout_flags.dart';
 import '../features/attachment_preview_gate.dart';
 import '../features/attachment_preview_dialog.dart' show attachmentPreviewKind;
 import 'object_modules.dart';
+import 'page_object.dart';
+import '../data/rail_places.dart';
+import '../features/rail_places_store.dart';
+import '../features/channel_side_web_preview.dart';
 import 'open_object.dart';
 import 'workspace_panes.dart';
 
@@ -23,12 +27,36 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
     watchWorkspace();
   }
   static final _owners = Expando<WorkspaceObjectRouting>();
+  static final _testRouters = Expando<OpenObjectRouter>();
+  @visibleForTesting
+  static void debugRouter(WorkspaceController w, OpenObjectRouter? router) {
+    assert(() {
+      _testRouters[w] = router;
+      return true;
+    }());
+  }
+
   static WorkspaceObjectRouting of(WorkspaceController w) =>
       _owners[w] ??= WorkspaceObjectRouting._(w);
   @override
   List<String> get rolloutKeys => const [RaftFeatureFlags.workspaceTabs];
   @override
   bool get canEvaluateRollouts => _developerTabs;
+
+  /// A mounted shell registers only while it can present model contents.
+  /// Identity-checked disposal protects a replacement mount from stale cleanup.
+  Object? _mount;
+  VoidCallback registerShell({required bool Function(String) visible}) {
+    final token = Object();
+    _mount = token;
+    router.visible = visible;
+    return () {
+      if (identical(_mount, token)) {
+        _mount = null;
+        _router?.registered = false;
+      }
+    };
+  }
 
   OpenObjectRouter? _router;
   String? _authority;
@@ -40,9 +68,33 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
         '${w.client.origin}\n${w.client.user?.id}\n${w.server?.id}';
     if (_authority != authority) {
       _authority = authority;
-      _router = OpenObjectRouter(WorkspacePanes(workspaceObjectModules()));
+      final pages = PageObjects(desktop: desktopBrowserAvailable(w));
+      _router = OpenObjectRouter(
+        WorkspacePanes(workspaceObjectModules(pages: pages)),
+        pages: pages,
+      );
     }
     _router!.setAuthority(authority);
+    final pages = _router!.pages;
+    pages.apps.clear();
+    for (final app
+        in RailPlacesStore.of(w)
+                .snapshot(RailPlacesList.desktop)
+                ?.placeableApps ??
+            const <RailPlaceApp>[]) {
+      final url = PageObjects.normalize(app.homepageUrl);
+      if (url != null) {
+        pages.apps[Uri.parse(url).origin] = (
+          clientId: app.clientId,
+          startUrl: app.homepageUrl,
+        );
+      }
+    }
+    pages.shownInMain.clear();
+    final anchor = workspaceAnchorOf(w.location.uri.path);
+    if (anchor != null && anchor.startsWith('app:')) {
+      pages.shownInMain.add(anchor.substring(4));
+    }
     _router!.fileCanTab = (ref, asTab) {
       if (knownAttachmentPreviewGate(w) != true) return false;
       final file = ref.fields['file'];
@@ -58,11 +110,13 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
       ..enabled =
           _developerTabs &&
           (rolloutValue(RaftFeatureFlags.workspaceTabs) ?? false)
-      ..registered = _developerTabs;
+      ..registered = _developerTabs && _mount != null;
   }
 
   /// Same fallback contract as Web openObjectInShell: the call site's legacy
   /// body runs unchanged if the mounted router declines the open.
   static bool open(WorkspaceController w, ObjectRef ref, OpenOptions options) =>
-      _developerTabs && of(w).router.openInShell(ref, options);
+      (kDebugMode && _testRouters[w] != null)
+      ? _testRouters[w]!.openInShell(ref, options)
+      : _developerTabs && of(w).router.openInShell(ref, options);
 }

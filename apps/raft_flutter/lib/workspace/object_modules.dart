@@ -1,10 +1,15 @@
 import 'workspace_panes.dart';
+import 'page_object.dart';
 
 /// Identity-only adapters. Bodies and live availability belong to module hosts.
 class ObjectModule extends WorkspaceTabModule {
-  ObjectModule(this.kind);
+  ObjectModule(this.kind, {this.pages});
+  final PageObjects? pages;
   @override
   final String kind;
+  @override
+  bool restores(ObjectRef ref) =>
+      (kind != 'page' || (pages?.desktop ?? false)) && super.restores(ref);
   @override
   String? key(ObjectRef ref) {
     String? value(String field) {
@@ -36,16 +41,14 @@ class ObjectModule extends WorkspaceTabModule {
             ? '$channel:$panel'
             : null;
       case 'page':
-        // Only a domain-validated identity supplied by the page adapter counts.
-        return value('identity') ??
-            (value('url') == null ? null : 'url:${value('url')}');
+        return (pages ?? PageObjects()).key(ref);
       default:
         return null;
     }
   }
 }
 
-ModuleRegistry workspaceObjectModules() => ModuleRegistry([
+ModuleRegistry workspaceObjectModules({PageObjects? pages}) => ModuleRegistry([
   for (final kind in [
     'page',
     'artifact',
@@ -55,5 +58,5 @@ ModuleRegistry workspaceObjectModules() => ModuleRegistry([
     'panel',
     'newTab',
   ])
-    ObjectModule(kind),
+    ObjectModule(kind, pages: pages),
 ]);

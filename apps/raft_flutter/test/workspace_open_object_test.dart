@@ -26,7 +26,7 @@ void main() {
       'artifact:a',
       'panel:c:tasks',
       'newTab:n',
-      'page:url:https://example.org',
+      'page:url:https://example.org/',
     ]);
     for (final ref in refs) {
       for (final source in OpenSource.values) {
