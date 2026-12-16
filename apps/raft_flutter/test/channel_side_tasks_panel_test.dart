@@ -373,7 +373,7 @@ void main() {
     w.channels = [];
     await _pump(t, w, tab: true);
     expect(find.text('Task 1'), findsNothing);
-    expect(find.text('This channel is not available.'), findsOneWidget);
+    expect(find.text('Channel is no longer available'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
   final tasks = [

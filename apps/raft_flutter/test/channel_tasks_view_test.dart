@@ -70,7 +70,7 @@ void main() {
       });
       await t.pumpAndSettle();
       expect(find.text('Late private title'), findsNothing);
-      expect(find.text('This channel is not available.'), findsOneWidget);
+      expect(find.text('Channel is no longer available'), findsOneWidget);
       expect(
         transport.calls.where((r) => r.path == '/tasks/channel/c1'),
         hasLength(1),
