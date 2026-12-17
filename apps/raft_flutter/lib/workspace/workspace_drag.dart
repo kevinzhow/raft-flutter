@@ -482,9 +482,14 @@ class _WorkspaceDragRegionState extends State<WorkspaceDragRegion> {
     super.dispose();
   }
 
+  // One key for the child, so an owner that appears after an async restore
+  // (and the Listener it brings) moves the attachment or card underneath
+  // instead of re-creating it. No owner (gate off): no Listener.
+  final _childKey = GlobalKey();
+
   @override
   Widget build(BuildContext context) => owner == null
-      ? widget.child
+      ? KeyedSubtree(key: _childKey, child: widget.child)
       : Listener(
           onPointerDown: (e) {
             if (widget.object case final ref?) {
@@ -493,6 +498,6 @@ class _WorkspaceDragRegionState extends State<WorkspaceDragRegion> {
               owner?.arm(id, e);
             }
           },
-          child: widget.child,
+          child: KeyedSubtree(key: _childKey, child: widget.child),
         );
 }

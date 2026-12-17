@@ -46,7 +46,7 @@ void main() {
           content: (_, _) => const SizedBox(),
           child: WorkspaceDragRegion(
             object: ref,
-            child: const Center(child: Text('source')),
+            child: const Center(child: _InitProbe()),
           ),
         ),
       ),
@@ -62,6 +62,9 @@ void main() {
     await g.up();
     await t.pumpAndSettle();
     expect(router.panes.tabOf('a', m.registry.key(ref)!), isNotNull);
+    // The attachment/card under the region keeps its state when the owner
+    // (and its Listener) arrives after the restore.
+    expect(_InitProbe.inits, 1);
     await t.pumpWidget(const SizedBox());
   });
   testWidgets('B3 pointer cancel restores keyboard activation', (t) async {
@@ -209,4 +212,22 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
   }
+}
+
+class _InitProbe extends StatefulWidget {
+  const _InitProbe();
+  static int inits = 0;
+  @override
+  State<_InitProbe> createState() => _InitProbeState();
+}
+
+class _InitProbeState extends State<_InitProbe> {
+  @override
+  void initState() {
+    super.initState();
+    _InitProbe.inits++;
+  }
+
+  @override
+  Widget build(BuildContext context) => const Text('source');
 }
