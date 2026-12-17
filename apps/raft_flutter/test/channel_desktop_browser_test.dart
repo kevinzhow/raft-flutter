@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/workspace/workspace_object_routing.dart';
 import 'package:raft_flutter/features/artifacts/artifact_models.dart';
 import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
 import 'package:raft_flutter/features/channel_artifact_place.dart';
@@ -121,6 +122,14 @@ void main() {
       () => webPreviewFixture(os: 'linux', desktopBrowser: true),
     ))!;
     addTearDown(workspace.dispose);
+    // With the debug tabs gate on, the shell mount's rollout asks the server
+    // as it is made: let that finish outside the fake clock.
+    if (WorkspaceObjectRouting.developerGate) {
+      await tester.runAsync(() async {
+        WorkspaceObjectRouting.of(workspace);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+    }
     final tabs = WebPreviewStore.of(workspace).browserTabs
       ..open('c1', Uri.parse('https://example.test/'))
       ..open('c1', Uri.parse('https://example.test/other'));

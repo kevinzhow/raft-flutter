@@ -50,6 +50,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   Object? _restoreTicket;
   bool _restored = false;
 
+  /// Anchors shown in this session (Web `mounted[anchor]`). Restored tabs of
+  /// anchors not visited yet stay unmounted: no body, no load.
+  final _visitedAnchors = <String>{};
+
+  /// Keeps the conversation's state when tabs open, fold or go away (Web
+  /// keeps the anchor mounted under its panes).
+  final _childKey = GlobalKey();
+  Widget get _conversation => KeyedSubtree(key: _childKey, child: widget.child);
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +95,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         old.persistence != widget.persistence) {
       _detach(old.router);
       _restoreTicket = null;
+      _visitedAnchors.clear();
       if (old.router != r) {
         for (final node in _nodes.values) {
           node.dispose();
@@ -298,7 +308,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   Widget build(BuildContext context) {
     if (!widget.enabled || !_restored || r.anchor == null) {
       if (_mount != null) _detach(r);
-      return widget.child;
+      return _conversation;
     }
     return LayoutBuilder(
       builder: (context, box) {
@@ -307,9 +317,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             box.maxWidth <= 0 ||
             box.maxHeight <= 0) {
           if (_mount != null) _detach(r);
-          return widget.child;
+          return _conversation;
         }
         _attach();
+        _visitedAnchors.add(r.anchor!);
         final e = model.entry(r.anchor!);
         final p = displayPanes(
           e,
@@ -361,34 +372,46 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           _nodes.remove(id)!.dispose();
           _keys.remove(id);
         }
+        final conversationBeside =
+            widget.keepConversation && p.layout != TabLayout.phone;
         return Focus(
           onKeyEvent: _escape,
           child: Stack(
             fit: StackFit.expand,
             children: [
               for (final tab in model.tabs.values)
-                if (!laidOut.contains(tab.id)) _body(tab.id, p),
-              columns.isEmpty
-                  ? widget.child
-                  : Row(
-                      children: [
-                        if (widget.keepConversation &&
-                            p.layout != TabLayout.phone)
-                          Expanded(child: widget.child),
-                        for (final col in columns)
-                          Expanded(
-                            child: Column(
-                              children: [
-                                for (final pane in col)
-                                  if (p.folded.contains(pane.id))
-                                    _pane(pane, p)
-                                  else
-                                    Expanded(child: _pane(pane, p)),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
+                if (!laidOut.contains(tab.id) &&
+                    _visitedAnchors.contains(tab.anchor))
+                  _body(tab.id, p),
+              if (columns.isEmpty)
+                _conversation
+              else if (!conversationBeside)
+                // A phone covers the conversation with its tab; keep it
+                // alive (scroll, drafts) without ticking or taking focus.
+                Offstage(
+                  child: TickerMode(
+                    enabled: false,
+                    child: ExcludeFocus(child: _conversation),
+                  ),
+                ),
+              if (columns.isNotEmpty)
+                Row(
+                  children: [
+                    if (conversationBeside) Expanded(child: _conversation),
+                    for (final col in columns)
+                      Expanded(
+                        child: Column(
+                          children: [
+                            for (final pane in col)
+                              if (p.folded.contains(pane.id))
+                                _pane(pane, p)
+                              else
+                                Expanded(child: _pane(pane, p)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
             ],
           ),
         );

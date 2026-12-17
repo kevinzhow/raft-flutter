@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import '../data/raft_location.dart';
 import '../data/source_task_bucket.dart';
 import '../data/workspace_controller.dart';
 import '../features/artifacts/artifact_models.dart';
@@ -153,16 +152,9 @@ class _WorkspaceContentHostState extends State<WorkspaceContentHost> {
   void openTask(Map<String, dynamic> row, Future<void> Function() refresh) =>
       routeTaskOpen(widget.workspace, row, source: OpenSource.conversation);
 
-  void viewBilling() {
-    final w = widget.workspace;
-    w.navigation.navigate(
-      RaftLocation.at(
-        serverSlug: w.location.serverSlug,
-        route: RaftRoute.settings,
-        settingsPath: const ['billing'],
-      ),
-    );
-  }
+  /// As the workspace view's own billing entries: the section switch checks
+  /// [WorkspaceController.canVisitSection] and notifies the view.
+  void viewBilling() => widget.workspace.setSection('billing');
 
   @override
   Widget build(BuildContext context) {

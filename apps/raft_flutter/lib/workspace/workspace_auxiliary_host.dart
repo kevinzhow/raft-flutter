@@ -16,7 +16,7 @@ import '../features/desktop_browser_address.dart';
 import '../features/desktop_browser_panel.dart';
 import '../features/desktop_browser_session.dart';
 import '../features/desktop_browser_tabs.dart';
-import 'open_object.dart';
+import 'workspace_object_routing.dart';
 import 'workspace_new_tab.dart';
 import 'page_object.dart';
 import 'workspace_panes.dart';
@@ -121,10 +121,7 @@ class _WorkspaceAuxiliaryHostState extends State<WorkspaceAuxiliaryHost> {
           authorized: (_) => authorized,
           context: () => context,
         );
-        final html =
-            '${metadata['mimeType']}'.split(';').first == 'text/html' ||
-            '${metadata['filename']}'.toLowerCase().endsWith('.html');
-        if (html) {
+        if (WorkspaceObjectRouting.isHtmlFile(metadata)) {
           return HtmlAttachmentPreviewDialog(
             controller: w,
             metadata: metadata,

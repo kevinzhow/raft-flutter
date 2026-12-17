@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/workspace/workspace_object_routing.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/raft_navigation_history.dart';
@@ -103,6 +104,8 @@ Future<AreaRig> pumpArea(
   // the fake clock.
   await t.runAsync(() async {
     ChannelSideFlags.of(w);
+    // With the debug tabs gate on, the shell mount's rollout asks too.
+    if (WorkspaceObjectRouting.developerGate) WorkspaceObjectRouting.of(w);
     await Future<void>.delayed(const Duration(milliseconds: 20));
   });
   final store = ChannelSideStore.of(w);

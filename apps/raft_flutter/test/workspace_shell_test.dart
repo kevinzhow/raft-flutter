@@ -300,6 +300,69 @@ void main() {
     expect(find.byKey(const ValueKey('shell')), findsNothing);
     expect(r.openInShell(task('a'), options), false);
   });
+
+  // PR #982 R1 B5: opening a tab must not dispose or re-create the
+  // conversation (scroll position, drafts), on a phone or beside the panes.
+  for (final size in [const Size(390, 844), const Size(1280, 800)]) {
+    testWidgets('conversation survives the first tab at $size', (t) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      _Probe.inits = _Probe.disposes = 0;
+      final r = router();
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: WorkspaceShell(
+            router: r,
+            enabled: true,
+            keepConversation: true,
+            label: (_) => 'Task',
+            content: (_, state) => const Text('task content'),
+            child: const _Probe(),
+          ),
+        ),
+      );
+      r.openInShell(task('a'), options);
+      await t.pump();
+      await t.pump();
+      expect(find.text('task content'), findsOneWidget);
+      r.panes.close(r.panes.tabs.keys.single);
+      r.onChanged?.call(true);
+      await t.pump();
+      expect((_Probe.inits, _Probe.disposes), (1, 0));
+    });
+  }
+
+  // PR #982 R1 B4: a restored tab of an anchor not visited this session is
+  // not mounted (Web mounts only `mounted[anchor]`).
+  testWidgets('restored tabs of unvisited anchors stay unmounted', (t) async {
+    final built = <String>[];
+    final r = router();
+    r.panes.open('channel:other', task('elsewhere'));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: WorkspaceShell(
+          router: r,
+          enabled: true,
+          label: (_) => 'Task',
+          content: (_, state) {
+            built.add(state.tab.ref.fields['taskId'] as String);
+            return const SizedBox();
+          },
+          child: const Text('legacy'),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(built, isEmpty);
+    r.anchor = 'channel:other';
+    r.onChanged?.call(true);
+    await t.pump();
+    expect(built, contains('elsewhere'));
+  });
 }
 
 class MemoryPaneStorage implements PaneDeviceStorage {
@@ -310,4 +373,28 @@ class MemoryPaneStorage implements PaneDeviceStorage {
   Future<void> write(PaneScope scope, String record) async {
     value = record;
   }
+}
+
+class _Probe extends StatefulWidget {
+  const _Probe();
+  static int inits = 0, disposes = 0;
+  @override
+  State<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends State<_Probe> {
+  @override
+  void initState() {
+    super.initState();
+    _Probe.inits++;
+  }
+
+  @override
+  void dispose() {
+    _Probe.disposes++;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const Text('conversation');
 }

@@ -23,8 +23,10 @@ class WorkspaceShellMount extends StatelessWidget {
     if (!WorkspaceObjectRouting.developerGate) return child;
     final routing = WorkspaceObjectRouting.of(workspace);
     return ListenableBuilder(
-      listenable: routing,
+      listenable: Listenable.merge([routing, workspace]),
       builder: (context, _) {
+        // Rollout off: no router (it loads rail places and starts requests).
+        if (!routing.tabsRolloutOn) return child;
         final router = routing.router;
         if (!router.enabled || router.anchor == null) return child;
         return WorkspaceShell(

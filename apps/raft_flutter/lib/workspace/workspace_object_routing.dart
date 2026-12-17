@@ -53,6 +53,10 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
   @override
   bool get canEvaluateRollouts => _developerTabs;
 
+  /// The `workspace_tabs_v0` rollout as last evaluated (false until known).
+  bool get tabsRolloutOn =>
+      rolloutValue(RaftFeatureFlags.workspaceTabs) == true;
+
   /// A mounted shell registers only while it can present model contents.
   /// Identity-checked disposal protects a replacement mount from stale cleanup.
   Object? _mount;
@@ -95,23 +99,34 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
       return true;
     };
     _router!.openOwnPage = (url) {
-      final uri = Uri.parse(url);
-      final next = RaftLocation.parse(
-        uri.path + (uri.hasQuery ? '?${uri.query}' : ''),
-      );
+      final uri = Uri.tryParse(url);
+      if (uri == null) return false;
+      final RaftLocation next;
+      try {
+        next = RaftLocation.parse(
+          uri.path + (uri.hasQuery ? '?${uri.query}' : ''),
+        );
+      } on FormatException {
+        // Not a /s/<slug> workspace address (`/`, `/channels`, `/docs`):
+        // decline, so the New tab keeps its own page.
+        return false;
+      }
       if (next.serverSlug != w.location.serverSlug ||
           next.route == RaftRoute.unknown) {
         openBrowserExternal(uri);
         return true;
       }
       w.navigation.navigate(next);
+      // Navigation state is not a ChangeNotifier; the workspace view
+      // rebuilds from the controller.
+      w.notifyListeners();
       return true;
     };
     final pages = _router!.pages;
     pages.apps.clear();
     for (final app
-        in RailPlacesStore.of(w)
-                .snapshot(RailPlacesList.desktop)
+        in RailPlacesStore.existing(w)
+                ?.snapshot(RailPlacesList.desktop)
                 ?.placeableApps ??
             const <RailPlaceApp>[]) {
       final url = PageObjects.normalize(app.homepageUrl);
@@ -132,11 +147,7 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
       final file = ref.fields['file'];
       if (file is! Map<String, dynamic>) return false;
       final kind = attachmentPreviewKind(file);
-      final html =
-          '${file['mimeType']}'.split(';').first.trim().toLowerCase() ==
-              'text/html' ||
-          _htmlFileName.hasMatch('${file['filename'] ?? ''}');
-      return html ||
+      return isHtmlFile(file) ||
           kind == 'pdf' ||
           kind == 'document' ||
           (asTab && (kind != null || attachmentIsInlineImage(file)));
@@ -148,6 +159,13 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
           (rolloutValue(RaftFeatureFlags.workspaceTabs) ?? false)
       ..registered = _developerTabs && _mount != null;
   }
+
+  /// Whether a file's metadata is an HTML page (by MIME type or name). The
+  /// tab host and [OpenObjectRouter.fileCanTab] must agree on this.
+  static bool isHtmlFile(Map<String, dynamic> file) =>
+      '${file['mimeType']}'.split(';').first.trim().toLowerCase() ==
+          'text/html' ||
+      _htmlFileName.hasMatch('${file['filename'] ?? ''}');
 
   /// Same fallback contract as Web openObjectInShell: the call site's legacy
   /// body runs unchanged if the mounted router declines the open.

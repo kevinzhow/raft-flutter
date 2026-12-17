@@ -19,6 +19,7 @@
 //      Profile heads.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/workspace/workspace_object_routing.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
@@ -188,6 +189,8 @@ Future<_Rig> _pumpArea(
   );
   await t.runAsync(() async {
     ChannelSideFlags.of(w);
+    // With the debug tabs gate on, the shell mount's rollout asks too.
+    if (WorkspaceObjectRouting.developerGate) WorkspaceObjectRouting.of(w);
     await Future<void>.delayed(const Duration(milliseconds: 20));
   });
   final profile = ValueNotifier(false);

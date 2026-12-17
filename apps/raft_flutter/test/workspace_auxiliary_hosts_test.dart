@@ -5,11 +5,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/workspace/workspace_object_routing.dart';
 import 'package:raft_flutter/workspace/workspace_content_host.dart';
 import 'package:raft_flutter/workspace/workspace_shell.dart';
 import 'package:raft_flutter/workspace/workspace_panes.dart';
 import 'package:raft_flutter/workspace/object_modules.dart';
-import 'package:raft_flutter/workspace/open_object.dart';
 import 'package:raft_flutter/features/attachment_preview_dialog.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/features/channel_side_tasks_panel.dart';
@@ -43,6 +43,25 @@ void main() {
     }
   });
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  // PR #982 R1 B6: the tab host and fileCanTab share one HTML check, so a
+  // `.htm` / `TEXT/HTML; charset=utf-8` file the router tabs is shown as a
+  // page, not sent to the preview dialog that cannot show it.
+  test('HTML files are recognised by MIME type or name, any case', () {
+    for (final file in [
+      {'filename': 'index.htm', 'mimeType': 'TEXT/HTML; charset=utf-8'},
+      {'filename': 'index.HTML', 'mimeType': 'application/octet-stream'},
+      {'filename': 'page', 'mimeType': ' text/html '},
+    ]) {
+      expect(WorkspaceObjectRouting.isHtmlFile(file), isTrue, reason: '$file');
+    }
+    expect(
+      WorkspaceObjectRouting.isHtmlFile({
+        'filename': 'notes.txt',
+        'mimeType': 'text/plain',
+      }),
+      isFalse,
+    );
+  });
   for (final dark in [false, true]) {
     for (final size in [const Size(390, 844), const Size(1280, 800)]) {
       testWidgets('real shell bodies $size dark=$dark', (t) async {

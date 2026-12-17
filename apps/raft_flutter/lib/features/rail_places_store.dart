@@ -77,6 +77,10 @@ class RailPlacesStore extends ChangeNotifier {
   static RailPlacesStore of(WorkspaceController w) =>
       _owners[w] ??= RailPlacesStore._(w);
 
+  /// The store if the rail already made it; never creates one (and so never
+  /// starts its rollout and places requests).
+  static RailPlacesStore? existing(WorkspaceController w) => _owners[w];
+
   final WorkspaceController w;
   final RailPlacesFlag _flag;
   StreamSubscription<RaftEvent>? _events;

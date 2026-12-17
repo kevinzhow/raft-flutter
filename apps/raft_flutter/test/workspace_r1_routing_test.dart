@@ -38,6 +38,8 @@ Future<WorkspaceObjectRouting> mountRouting(
   );
   final routing = (await t.runAsync(() async {
     final value = WorkspaceObjectRouting.of(w);
+    // A mounted shell may already have evaluated before the test's routes.
+    value.reevaluate();
     addTearDown(value.registerShell(visible: (_) => true));
     await Future<void>.delayed(const Duration(milliseconds: 30));
     return value;
@@ -146,6 +148,38 @@ void main() {
         focusUnread: true,
       );
       expect(model.tabs[id]!.ref.fields['focusedMessageId'], 'reply');
+      await t.pumpWidget(const SizedBox());
+    },
+    skip: !const bool.fromEnvironment('RAFT_WORKSPACE_TABS'),
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+  // PR #982 R1 B1: an own-origin address outside /s/<slug> is declined
+  // without throwing; a workspace address navigates and notifies the view.
+  testWidgets(
+    'own Raft page: non-workspace path declined, workspace path notifies',
+    (t) async {
+      final (w, _) = await pageFixture(t, section: 'chat');
+      final routing = await mountRouting(t, w);
+      final router = routing.router;
+      for (final url in [
+        'https://app.raft.build/',
+        'https://app.raft.build/channels',
+        'https://app.raft.build/docs',
+      ]) {
+        expect(router.openOwnPage(url), isFalse, reason: url);
+      }
+      var notified = 0;
+      void count() => notified++;
+      w.addListener(count);
+      final next = RaftLocation.at(
+        serverSlug: 'demo',
+        route: RaftRoute.channel,
+        entityId: 'c2',
+      );
+      expect(router.openOwnPage('https://app.raft.build$next'), isTrue);
+      w.removeListener(count);
+      expect(w.location.entityId, 'c2');
+      expect(notified, greaterThan(0));
       await t.pumpWidget(const SizedBox());
     },
     skip: !const bool.fromEnvironment('RAFT_WORKSPACE_TABS'),

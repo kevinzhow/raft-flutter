@@ -5,7 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/workspace/workspace_content_host.dart';
 import 'package:raft_flutter/workspace/workspace_object_routing.dart';
 import 'package:raft_flutter/workspace/workspace_shell.dart';
@@ -283,9 +282,14 @@ void main() {
     );
     expect(surface.onTask, isNotNull);
     expect(surface.onViewBilling, isNotNull);
+    var notified = 0;
+    void count() => notified++;
+    w.addListener(count);
     chat.onViewBilling!();
-    expect(w.location.route, RaftRoute.settings);
-    expect(w.location.settingsPath, ['billing']);
+    w.removeListener(count);
+    // The view rebuilds from the controller: the switch must notify.
+    expect(w.section, 'billing');
+    expect(notified, greaterThan(0));
     await t.pumpWidget(const SizedBox());
     w.dispose();
   });
