@@ -100,6 +100,54 @@
     },
 
     {
+      "id": "workspace.tabs-shell.resize",
+      "title": "Workspace shell resize",
+      "webEntry": "packages/web/src/workspace/shell/ShellPane.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/workspace/workspace_pane_axis.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "no",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Local pane resize has no loading, empty, error or partial UI. Behaviour tests cover 1280x800 and 1920x1080, persisted sizes, maximize/restore and phone exclusion. Paired Web visual acceptance remains pending."
+        },
+        {
+          "state": "empty",
+          "web": "yes",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Local pane resize has no loading, empty, error or partial UI. Behaviour tests cover 1280x800 and 1920x1080, persisted sizes, maximize/restore and phone exclusion. Paired Web visual acceptance remains pending."
+        },
+        {
+          "state": "error",
+          "web": "no",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Local pane resize has no loading, empty, error or partial UI. Behaviour tests cover 1280x800 and 1920x1080, persisted sizes, maximize/restore and phone exclusion. Paired Web visual acceptance remains pending."
+        },
+        {
+          "state": "partial",
+          "web": "yes",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Local pane resize has no loading, empty, error or partial UI. Behaviour tests cover 1280x800 and 1920x1080, persisted sizes, maximize/restore and phone exclusion. Paired Web visual acceptance remains pending."
+        }
+      ]
+    },
+    {
       "id": "workspace.tabs-shell.overflow",
       "title": "Workspace shell overflow",
       "webEntry": "packages/web/src/workspace/shell/ShellPane.tsx",
@@ -61783,6 +61831,16 @@
       }
     },
     "entries": {
+      "workspace.tabs-shell.resize": {
+        "kind": "route_or_panel_candidate",
+        "mountStatus": "source_reviewed",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/workspace/workspace_pane_axis.dart#class:WorkspacePaneAxis"
+        ],
+        "lifecycleScreenId": "workspace.tabs-shell.resize",
+        "owner": "#414 workspace shell",
+        "reason": "Existing mount gate only; widget behaviour covered, paired Web captures pending."
+      },
       "workspace.tabs-shell.overflow": {
         "kind": "route_or_panel_candidate",
         "mountStatus": "source_reviewed",

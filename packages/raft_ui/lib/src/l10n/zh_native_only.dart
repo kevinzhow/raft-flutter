@@ -1,6 +1,8 @@
 // Chinese (zh) strings, see the catalog header in ../localization.dart.
 // English source text is the key. Part of `raftChinese` (merged by the generated zh_index.g.dart).
 const Map<String, String> zhCatalogNativeOnly = <String, String>{
+  "Resize column": "调整列宽",
+  "Resize panes": "调整窗格大小",
   "More workspace tabs": "更多工作区标签页",
   "Maximize": "最大化",
   "Minimize window": "最小化窗口",
