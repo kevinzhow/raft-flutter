@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -163,6 +164,121 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   void _close(String id) {
     model.close(id);
     _changed(true);
+  }
+
+  int _newTabSerial = 0;
+
+  // Web shellKeys.ts / shortcut registry: bubble after the focused content,
+  // and only in this mounted shell. A modal route owns its own focus tree.
+  KeyEventResult _shellKey(FocusNode node, KeyEvent event) {
+    if (event.logicalKey == LogicalKeyboardKey.escape) {
+      return _escape(node, event);
+    }
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final anchor = r.anchor;
+    if (anchor == null || ModalRoute.of(context)?.isCurrent == false) {
+      return KeyEventResult.ignored;
+    }
+    final primary = FocusManager.instance.primaryFocus;
+    final editable = primary?.context
+        ?.findAncestorStateOfType<EditableTextState>();
+    if (editable?.widget.controller.value.composing.isValid ?? false) {
+      return KeyEventResult.ignored;
+    }
+    final hardware = HardwareKeyboard.instance;
+    final mac = Theme.of(context).platform == TargetPlatform.macOS;
+    final desktop = switch (Theme.of(context).platform) {
+      TargetPlatform.linux ||
+      TargetPlatform.windows ||
+      TargetPlatform.macOS => true,
+      _ => false,
+    };
+    final mod = mac ? hardware.isMetaPressed : hardware.isControlPressed;
+    final otherMod = mac ? hardware.isControlPressed : hardware.isMetaPressed;
+    final shift = hardware.isShiftPressed;
+    final alt = hardware.isAltPressed;
+    final key = event.logicalKey;
+    final e = model.entry(anchor);
+    final panes = e.columns.values
+        .expand((c) => c)
+        .where((p) => _shownFront.containsKey(p.id))
+        .toList();
+    final pane =
+        panes
+            .where((p) => p.id == (e.maximized ?? e.last ?? e.focused))
+            .firstOrNull ??
+        panes.firstOrNull;
+    if (mod && !otherMod && !alt && !shift && key == LogicalKeyboardKey.enter) {
+      if (editable != null) return KeyEventResult.ignored;
+      final focused = _paneNodes.entries
+          .where((p) => p.value.hasFocus)
+          .firstOrNull
+          ?.key;
+      if (focused == null) return KeyEventResult.ignored;
+      model.maximize(anchor, e.maximized == focused ? null : focused);
+      _changed(false);
+      return KeyEventResult.handled;
+    }
+    if (!desktop || kIsWeb) return KeyEventResult.ignored;
+    if (!mod && !otherMod && !alt && key == LogicalKeyboardKey.f6) {
+      if (panes.isEmpty) return KeyEventResult.ignored;
+      final at = panes.indexWhere((p) => p.id == (e.focused ?? e.last));
+      final to = at < 0
+          ? (shift ? panes.length - 1 : 0)
+          : (at + (shift ? -1 : 1)) % panes.length;
+      model.focus(anchor, panes[to].id);
+      _changed(true);
+      return KeyEventResult.handled;
+    }
+    final controlTab =
+        hardware.isControlPressed &&
+        !hardware.isMetaPressed &&
+        !alt &&
+        key == LogicalKeyboardKey.tab;
+    final macArrow =
+        mac &&
+        mod &&
+        !otherMod &&
+        alt &&
+        !shift &&
+        (key == LogicalKeyboardKey.arrowLeft ||
+            key == LogicalKeyboardKey.arrowRight);
+    if (controlTab || macArrow) {
+      if (pane == null || pane.tabs.isEmpty) return KeyEventResult.ignored;
+      final backwards = macArrow ? key == LogicalKeyboardKey.arrowLeft : shift;
+      final at = pane.tabs.indexOf(pane.front ?? '');
+      final hadFocus = _paneNodes[pane.id]?.hasFocus ?? false;
+      model.front(pane.tabs[(at + (backwards ? -1 : 1)) % pane.tabs.length]);
+      _changed(hadFocus);
+      return KeyEventResult.handled;
+    }
+    if (!mod || otherMod || alt) return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.keyW && !shift) {
+      final front = pane == null ? null : _shownFront[pane.id];
+      if (front != null && pane != null) {
+        final hadFocus = _paneNodes[pane.id]?.hasFocus ?? false;
+        model.close(front);
+        _changed(hadFocus);
+      }
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.keyT) {
+      if (shift) {
+        model.reopen(anchor);
+      } else {
+        model.open(
+          anchor,
+          ObjectRef('newTab', {
+            'id':
+                'key-${DateTime.now().microsecondsSinceEpoch}-${_newTabSerial++}',
+          }),
+          paneId: pane?.id,
+        );
+      }
+      _changed(true);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   KeyEventResult _escape(FocusNode node, KeyEvent event) {
@@ -423,7 +539,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             !e.panes.any((pane) => pane.id == e.maximized) &&
             p.layout != TabLayout.phone;
         return Focus(
-          onKeyEvent: _escape,
+          onKeyEvent: _shellKey,
           child: Stack(
             fit: StackFit.expand,
             children: [
