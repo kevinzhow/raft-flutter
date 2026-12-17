@@ -24,6 +24,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'message_presentation_test.dart' show fixture;
 import 'task_surface_test.dart' show flush, taskRoutes, modernTask;
 
+/// Set RAFT_SHELL_SHOTS to a directory to keep the rendered screenshots.
+final shotsDir = Platform.environment['RAFT_SHELL_SHOTS'];
+
 void main() {
   setUpAll(() async {
     for (final family in [
@@ -126,11 +129,13 @@ void main() {
             () => image.toByteData(format: ui.ImageByteFormat.png),
           );
           image.dispose();
-          await t.runAsync(
-            () => File(
-              '/mnt/data/tmp/cindy/414-b4/shell/shots/s2-${ref.fields['panel'] ?? ref.kind}-${dark ? 'dark' : 'light'}-${size.width.toInt()}x${size.height.toInt()}.png',
-            ).writeAsBytes(bytes!.buffer.asUint8List()),
-          );
+          if (shotsDir != null) {
+            await t.runAsync(
+              () => File(
+                '$shotsDir/s2-${ref.fields['panel'] ?? ref.kind}-${dark ? 'dark' : 'light'}-${size.width.toInt()}x${size.height.toInt()}.png',
+              ).writeAsBytes(bytes!.buffer.asUint8List()),
+            );
+          }
         }
         expect(t.takeException(), isNull);
         await t.ensureVisible(find.text('tasks').first);

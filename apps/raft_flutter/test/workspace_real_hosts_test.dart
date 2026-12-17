@@ -5,11 +5,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/workspace/workspace_content_host.dart';
+import 'package:raft_flutter/workspace/workspace_object_routing.dart';
 import 'package:raft_flutter/workspace/workspace_shell.dart';
 import 'package:raft_flutter/workspace/workspace_panes.dart';
 import 'package:raft_flutter/workspace/object_modules.dart';
-import 'package:raft_flutter/workspace/open_object.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
@@ -19,6 +20,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'message_presentation_test.dart' show fixture;
 import 'message_context_transition_test.dart' show row;
 import 'task_surface_test.dart' show flush, taskRoutes, modernTask;
+
+/// Set RAFT_SHELL_SHOTS to a directory to keep the rendered screenshots.
+final shotsDir = Platform.environment['RAFT_SHELL_SHOTS'];
 
 void main() {
   setUpAll(() async {
@@ -109,11 +113,13 @@ void main() {
             () => image.toByteData(format: ui.ImageByteFormat.png),
           );
           image.dispose();
-          await t.runAsync(
-            () => File(
-              '/mnt/data/tmp/cindy/414-b4/shell/shots/s1-${ref.kind}-${dark ? 'dark' : 'light'}-${size.width.toInt()}x${size.height.toInt()}.png',
-            ).writeAsBytes(bytes!.buffer.asUint8List()),
-          );
+          if (shotsDir != null) {
+            await t.runAsync(
+              () => File(
+                '$shotsDir/s1-${ref.kind}-${dark ? 'dark' : 'light'}-${size.width.toInt()}x${size.height.toInt()}.png',
+              ).writeAsBytes(bytes!.buffer.asUint8List()),
+            );
+          }
         }
         expect(
           find.byType(SourceTaskSurface, skipOffstage: false),
@@ -214,4 +220,73 @@ void main() {
       });
     }
   }
+
+  // TapTargetRegistry 'workspace-tab-hosts': a thread tab's and a task tab's
+  // conversation get real task/billing handlers, not silent dead taps.
+  testWidgets('tab conversations open tasks as tabs and billing in settings', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final (w, api) = (await t.runAsync(() => fixture('owner')))!;
+    taskRoutes(api, modernTask);
+    api.routes['GET /messages/channel/task-thread'] = (_) => {
+      'messages': [row('reply-1', 'task-thread', 2)],
+    };
+    final r = OpenObjectRouter(WorkspacePanes(workspaceObjectModules()))
+      ..anchor = 'channel:c1'
+      ..enabled = true;
+    WorkspaceObjectRouting.debugRouter(w, r);
+    addTearDown(() => WorkspaceObjectRouting.debugRouter(w, null));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Material(
+          child: WorkspaceShell(
+            router: r,
+            enabled: true,
+            label: (tab) => tab.ref.kind,
+            content: (_, state) => WorkspaceContentHost(
+              workspace: w,
+              state: state,
+              onClose: () {},
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    r.openInShell(
+      ObjectRef('thread', {
+        'parentMessageId': 'task-parent',
+        'messageId': 'task-parent',
+        'channelId': 'c1',
+        'threadChannelId': 'task-thread',
+      }),
+      const OpenOptions(source: OpenSource.conversation, asTab: true),
+    );
+    await flush(t);
+    final chat = t.widget<RaftChatView>(
+      find.byType(RaftChatView, skipOffstage: false).first,
+    );
+    expect(chat.onTask, isNotNull);
+    expect(chat.onViewBilling, isNotNull);
+    chat.onTask!(modernTask, () async {});
+    await flush(t);
+    expect(
+      r.panes.tabs.values.where((tab) => tab.ref.kind == 'task'),
+      hasLength(1),
+    );
+    final surface = t.widget<SourceTaskSurface>(
+      find.byType(SourceTaskSurface, skipOffstage: false),
+    );
+    expect(surface.onTask, isNotNull);
+    expect(surface.onViewBilling, isNotNull);
+    chat.onViewBilling!();
+    expect(w.location.route, RaftRoute.settings);
+    expect(w.location.settingsPath, ['billing']);
+    await t.pumpWidget(const SizedBox());
+    w.dispose();
+  });
 }

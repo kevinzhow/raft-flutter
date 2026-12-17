@@ -350,6 +350,12 @@ abstract final class TapTargetRegistry {
     TapContainer('task-discussion', 'features/task_surface.dart', [
       'RaftChatView',
     ], 'task_discussion_navigation_test.dart (mounted profiles and links)'),
+    TapContainer(
+      'workspace-tab-hosts',
+      'workspace/workspace_content_host.dart',
+      ['RaftChatView'],
+      'workspace_real_hosts_test.dart (tab conversations open tasks as tabs and billing in settings)',
+    ),
     TapContainer('public-server', 'features/public_server_view.dart', [
       'RaftMessageTile',
       'RaftThreadRepliesBadge',

@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../data/raft_location.dart';
 import '../data/source_task_bucket.dart';
 import '../data/workspace_controller.dart';
 import '../features/artifacts/artifact_models.dart';
 import '../features/artifacts/artifact_session.dart';
 import '../features/artifacts/artifact_viewer_page.dart';
 import '../features/chat_view.dart';
+import '../features/task_content_slot.dart';
 import '../features/task_surface.dart';
 import '../features/task_surface_controller.dart';
 import '../features/workspace_channel_access.dart';
@@ -146,14 +148,30 @@ class _WorkspaceContentHostState extends State<WorkspaceContentHost> {
     super.dispose();
   }
 
+  /// A task card in a tab's conversation opens the task as another tab, as
+  /// Web's openObject does from a shell pane.
+  void openTask(Map<String, dynamic> row, Future<void> Function() refresh) =>
+      routeTaskOpen(widget.workspace, row, source: OpenSource.conversation);
+
+  void viewBilling() {
+    final w = widget.workspace;
+    w.navigation.navigate(
+      RaftLocation.at(
+        serverSlug: w.location.serverSlug,
+        route: RaftRoute.settings,
+        settingsPath: const ['billing'],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (task != null) {
       return SourceTaskSurface(
         owner: task!,
         onClose: widget.onClose,
-        onTask: null,
-        onViewBilling: null,
+        onTask: openTask,
+        onViewBilling: viewBilling,
         page: true,
         inPlace: true,
         presented: widget.state.visible,
@@ -174,7 +192,12 @@ class _WorkspaceContentHostState extends State<WorkspaceContentHost> {
               wide: widget.state.layout != TabLayout.phone,
             );
           }
-          return RaftChatView(controller: thread!, thread: true);
+          return RaftChatView(
+            controller: thread!,
+            thread: true,
+            onTask: openTask,
+            onViewBilling: viewBilling,
+          );
         },
       );
     }

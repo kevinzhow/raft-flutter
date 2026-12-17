@@ -290,6 +290,7 @@ chips). The rest are OK or SAME.
 | workspace-hosts | `lib/features/workspace_view.dart` | RaftChatView | tap_target_matrix_test.dart (thread panel, Activity / Search detail) |
 | channel-panel | `lib/features/conversation_panel.dart` | RaftChatView | tap_target_matrix_test.dart (chat, Activity, Search hosts) |
 | task-discussion | `lib/features/task_surface.dart` | RaftChatView | task_discussion_navigation_test.dart (mounted profiles and links) |
+| workspace-tab-hosts | `lib/workspace/workspace_content_host.dart` | RaftChatView | workspace_real_hosts_test.dart (tab conversations open tasks as tabs and billing in settings) |
 | public-server | `lib/features/public_server_view.dart` | RaftMessageTile, RaftThreadRepliesBadge | public_server_view_test.dart (reply badge opens the thread) |
 | activity-saved-rows | `lib/features/saved_page_rows.dart` | RaftConversationCard | tap_target_matrix_test.dart (Saved rows); saved_page_w24_test.dart |
 | search-rows | `lib/features/search_entity_row.dart` | RaftSearchResultSurface | desktop_preview_single_location_test.dart |
