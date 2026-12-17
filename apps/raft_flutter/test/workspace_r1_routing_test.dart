@@ -1,6 +1,8 @@
 // The mounted production gate is enabled with
 // --dart-define=RAFT_WORKSPACE_TABS=true for these routing regressions.
 import 'package:flutter/material.dart';
+import 'package:raft_ui/raft_ui.dart';
+import 'package:raft_flutter/workspace/workspace_shell.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/source_channel_files_store.dart';
 import 'package:raft_flutter/features/source_channel_files_actions.dart';
@@ -51,6 +53,86 @@ Future<WorkspaceObjectRouting> mountRouting(
 }
 
 void main() {
+  testWidgets(
+    'accepted thread retires legacy slot; declined thread preserves it',
+    (t) async {
+      final (w, api) = await pageFixture(t, section: 'chat');
+      api.routes['POST /feature-flags/evaluate'] = (_) => {
+        'evaluations': [
+          {'key': 'workspace_tabs_v0', 'enabled': true},
+        ],
+      };
+      final routing = await mountRouting(t, w);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: WorkspaceShell(
+            router: routing.router,
+            enabled: true,
+            register: routing.registerVisible,
+            label: (_) => 'Thread',
+            content: (_, state) => const Text('thread tab'),
+            child: const Text('conversation'),
+          ),
+        ),
+      );
+      await t.runAsync(() async {
+        openThreadReplies(
+          t.element(find.text('conversation')),
+          w,
+          RaftMessage({'id': 'parent', 'channelId': 'c1'}),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      });
+      final ref = ObjectRef('thread', {
+        'parentMessageId': 'parent',
+        'channelId': 'c1',
+      });
+      expect(
+        WorkspaceObjectRouting.open(
+          w,
+          ref,
+          const OpenOptions(source: OpenSource.conversation),
+        ),
+        false,
+      );
+      expect(w.location.thread, isNotNull);
+      expect(
+        WorkspaceObjectRouting.open(
+          w,
+          ref,
+          const OpenOptions(source: OpenSource.conversation, asTab: true),
+        ),
+        true,
+      );
+      expect(routing.router.panes.tabs.values.single.ref.kind, 'thread');
+      expect(w.location.thread, isNull);
+      openThreadReplies(
+        t.element(find.text('conversation')),
+        w,
+        RaftMessage({'id': 'parent', 'channelId': 'c1'}),
+      );
+      expect(w.location.thread, isNull);
+      await t.pump();
+      expect(find.text('thread tab'), findsOneWidget);
+      final profile = ObjectRef('panel', {
+        'panel': 'memberDetails',
+        'channelId': 'c1',
+        'memberType': 'user',
+        'memberId': 'u1',
+      });
+      expect(
+        WorkspaceObjectRouting.open(
+          w,
+          profile,
+          const OpenOptions(source: OpenSource.conversation),
+        ),
+        false,
+      );
+    },
+    skip: !const bool.fromEnvironment('RAFT_WORKSPACE_TABS'),
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
   testWidgets(
     'R1 fileCanTab uses real preview eligibility',
     (t) async {

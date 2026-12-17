@@ -172,7 +172,10 @@ class WorkspacePanes {
       final tab = tabs[existing]!;
       tab.ref = ref;
       tab.openSeq++;
-      if (!background) front(existing);
+      if (!background) {
+        front(existing);
+        focus(anchor, paneOf(existing)!.id);
+      }
       return existing;
     }
     // List-beside is a replaceable slot, not the side pane's retained tabs.
@@ -199,6 +202,7 @@ class WorkspacePanes {
     pane.tabs.add(id);
     if (!background || pane.front == null) pane.front = id;
     if (!background) {
+      focus(anchor, pane.id);
       if (e.maximized != pane.id) e.maximized = null;
       _use(pane.id);
     }

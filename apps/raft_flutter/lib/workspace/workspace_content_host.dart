@@ -62,6 +62,10 @@ class _WorkspaceContentHostState extends State<WorkspaceContentHost> {
   @override
   void didUpdateWidget(WorkspaceContentHost oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.workspace != widget.workspace) {
+      oldWidget.workspace.foregroundChanges.removeListener(updatePresentation);
+      widget.workspace.foregroundChanges.addListener(updatePresentation);
+    }
     consume();
     updatePresentation();
   }

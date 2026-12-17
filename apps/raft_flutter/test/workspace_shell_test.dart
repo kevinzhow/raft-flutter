@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_flutter/workspace/workspace_panes.dart';
 import 'package:raft_flutter/workspace/open_object.dart';
@@ -139,6 +140,94 @@ void main() {
     await t.pump();
     expect(find.text('conversation content'), findsOneWidget);
     expect(find.text('task content'), findsOneWidget);
+  });
+  for (final language in ['en', 'zh']) {
+    testWidgets('shell control tooltips localized $language', (t) async {
+      final r = router();
+      final id = r.panes.open('channel:a', task('a'));
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          locale: Locale(language),
+          supportedLocales: const [Locale('en'), Locale('zh')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: WorkspaceShell(
+            router: r,
+            enabled: true,
+            label: (_) => 'Task',
+            content: (_, state) => const Text('body'),
+            child: const Text('legacy'),
+          ),
+        ),
+      );
+      expect(find.byTooltip(language == 'zh' ? '关闭' : 'Close'), findsOneWidget);
+      await t.tap(find.byTooltip(language == 'zh' ? '最大化' : 'Maximize'));
+      await t.pump();
+      expect(
+        find.byTooltip(language == 'zh' ? '恢复' : 'Restore'),
+        findsOneWidget,
+      );
+      await t.tap(find.byKey(ValueKey('shell-close-$id')));
+      await t.pump();
+      expect(r.panes.tabs, isEmpty);
+    });
+  }
+  testWidgets('single pane maximize covers conversation and restores', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final r = router();
+    r.panes.open('channel:a', task('a'));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: WorkspaceShell(
+          router: r,
+          enabled: true,
+          keepConversation: true,
+          label: (_) => 'Task',
+          content: (_, state) => const Text('body'),
+          child: const Text('conversation'),
+        ),
+      ),
+    );
+    await t.tap(find.byTooltip('Maximize'));
+    await t.pump();
+    expect(find.text('conversation'), findsNothing);
+    expect(t.getSize(find.text('body')).width, 1280);
+    await t.tap(find.byTooltip('Restore'));
+    await t.pump();
+    expect(find.text('conversation'), findsOneWidget);
+  });
+  testWidgets('stale maximize callback ignores missing anchor', (t) async {
+    final r = router();
+    r.panes.open('channel:a', task('a'));
+    await t.pumpWidget(host(r));
+    final button = t.widget<RaftButton>(
+      find.byKey(
+        ValueKey(
+          'shell-maximize-${r.panes.paneOf(r.panes.tabs.keys.single)!.id}',
+        ),
+      ),
+    );
+    r.anchor = null;
+    expect(() => button.onPressed!(), returnsNormally);
+  });
+  test('foreground open focuses destination including reused tabs', () {
+    final r = router()..registered = true;
+    final a = r.panes.open('channel:a', task('a'));
+    final b = r.panes.open('channel:a', task('b'));
+    r.panes.move(b, PaneDrop.split('right', of: r.panes.paneOf(a)!.id));
+    final other = r.panes.paneOf(b)!.id;
+    r.panes.focus('channel:a', other);
+    r.openInShell(task('c'), const OpenOptions(source: OpenSource.panel));
+    final destination = r.panes.paneOf(r.panes.tabs.keys.last)!.id;
+    expect(r.panes.entry('channel:a').focused, destination);
+    r.panes.focus('channel:a', other);
+    r.openInShell(task('c'), options);
+    expect(r.panes.entry('channel:a').focused, destination);
   });
   testWidgets('mount, foreground/background, visibility and disposal', (
     t,

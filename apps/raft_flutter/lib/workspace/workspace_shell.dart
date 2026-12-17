@@ -261,6 +261,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   Widget _pane(ShellPane pane, DisplayPanes p) {
+    final paneAnchor = r.anchor;
+    if (paneAnchor == null) return const SizedBox.shrink();
     final tokens = RaftTokens.of(context);
     final ids = [...pane.tabs, ...?p.merged[pane.id]];
     final shown = p.shown[pane.id];
@@ -300,14 +302,16 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     variant: RaftControlVariant.ghost,
                     size: RaftButtonRecipeSize.iconMd,
                     key: ValueKey('shell-maximize-${pane.id}'),
-                    tooltip: model.entry(r.anchor!).maximized == pane.id
+                    tooltip: model.entry(paneAnchor).maximized == pane.id
                         ? raftText(context, 'Restore')
                         : raftText(context, 'Maximize'),
                     glyph: RaftGlyph.maximize,
                     onPressed: () {
+                      final anchor = r.anchor;
+                      if (anchor == null) return;
                       model.maximize(
-                        r.anchor!,
-                        model.entry(r.anchor!).maximized == pane.id
+                        anchor,
+                        model.entry(anchor).maximized == pane.id
                             ? null
                             : pane.id,
                       );
@@ -345,9 +349,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           if (_mount != null) _detach(r);
           return _conversation;
         }
+        final anchor = r.anchor;
+        if (anchor == null) return _conversation;
         _attach();
-        _visitedAnchors.add(r.anchor!);
-        final e = model.entry(r.anchor!);
+        _visitedAnchors.add(anchor);
+        final e = model.entry(anchor);
         final p = displayPanes(
           e,
           width: box.maxWidth,
@@ -406,7 +412,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           _paneNodes.remove(id)!.dispose();
         }
         final conversationBeside =
-            widget.keepConversation && p.layout != TabLayout.phone;
+            widget.keepConversation &&
+            e.maximized == null &&
+            p.layout != TabLayout.phone;
         return Focus(
           onKeyEvent: _escape,
           child: Stack(

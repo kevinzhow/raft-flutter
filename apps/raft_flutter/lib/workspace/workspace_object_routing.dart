@@ -173,6 +173,9 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
     final accepted = (kDebugMode && _testRouters[w] != null)
         ? _testRouters[w]!.openInShell(ref, options)
         : _developerTabs && of(w).router.openInShell(ref, options);
+    if (accepted && ref.kind == 'thread') {
+      w.closeThread();
+    }
     if (accepted && ref.kind == 'panel') {
       // Retire a previously opened legacy card only after the shell accepts.
       // A declined open must keep the existing side-stack behaviour intact.

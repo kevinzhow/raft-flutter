@@ -220,6 +220,52 @@ void main() {
     }
   }
 
+  testWidgets('host rebinds foreground listener on workspace replacement', (
+    t,
+  ) async {
+    final (a, _) = (await t.runAsync(() => fixture('owner')))!;
+    final (b, _) = (await t.runAsync(() => fixture('owner')))!;
+    final model = WorkspacePanes(workspaceObjectModules());
+    final id = model.open('channel:c1', ObjectRef('newTab', {'id': 'new'}));
+    final state = WorkspaceTabState(
+      tab: model.tabs[id]!,
+      layout: TabLayout.wide,
+      beside: false,
+      front: true,
+      visible: true,
+      paneFocused: true,
+      maximized: false,
+    );
+    Widget host(w) => MaterialApp(
+      theme: raftTheme(),
+      home: Material(
+        child: WorkspaceContentHost(
+          router: OpenObjectRouter(model),
+          workspace: w,
+          state: state,
+          onClose: () {},
+        ),
+      ),
+    );
+    // ignore: invalid_use_of_protected_member -- Verify host listener ownership.
+    final beforeA = a.foregroundChanges.hasListeners;
+    // ignore: invalid_use_of_protected_member -- Verify host listener ownership.
+    final beforeB = b.foregroundChanges.hasListeners;
+    await t.pumpWidget(host(a));
+    // ignore: invalid_use_of_protected_member -- Verify host listener ownership.
+    expect(a.foregroundChanges.hasListeners, true);
+    await t.pumpWidget(host(b));
+    // ignore: invalid_use_of_protected_member -- Verify host listener ownership.
+    expect(a.foregroundChanges.hasListeners, beforeA);
+    // ignore: invalid_use_of_protected_member -- Verify host listener ownership.
+    expect(b.foregroundChanges.hasListeners, true);
+    await t.pumpWidget(const SizedBox());
+    // ignore: invalid_use_of_protected_member -- Verify host listener ownership.
+    expect(b.foregroundChanges.hasListeners, beforeB);
+    a.dispose();
+    b.dispose();
+  });
+
   // TapTargetRegistry 'workspace-tab-hosts': a thread tab's and a task tab's
   // conversation get real task/billing handlers, not silent dead taps.
   testWidgets('tab conversations open tasks as tabs and billing in settings', (
