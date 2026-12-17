@@ -1,3 +1,6 @@
+import '../../workspace/workspace_drag.dart';
+import '../../workspace/workspace_panes.dart';
+
 // The cards under a message for the Artifacts its text links to.
 //
 // Source: packages/web/src/apps/artifacts/{ArtifactMessageRefs,
@@ -214,11 +217,13 @@ class ArtifactMessageCard extends StatelessWidget {
       line: 16,
     ).copyWith(color: ui.foregroundHint);
     final openLabel = raftText(context, 'Open in browser');
-    return _CardBox(
+    final body = _CardBox(
       key: ValueKey(
         'artifact-card-${card.id}@${card.pinned ? card.version : 'latest'}',
       ),
-      onTap: onOpen,
+      onTap: () {
+        if (!WorkspaceDragRegion.consumed(context)) onOpen();
+      },
       semanticLabel: card.title,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -417,6 +422,13 @@ class ArtifactMessageCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+    return WorkspaceDragRegion(
+      object: ObjectRef('artifact', {
+        'artifactId': card.id,
+        'version': card.pinned ? card.version : null,
+      }),
+      child: body,
     );
   }
 }

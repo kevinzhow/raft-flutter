@@ -627,6 +627,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             p.layout != TabLayout.phone;
         return WorkspaceDrag(
           model: model,
+          resolveObject: r.draggedObject,
           anchor: anchor,
           changed: () => _changed(true),
           child: Focus(
@@ -639,7 +640,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                       _visitedAnchors.contains(tab.anchor))
                     _body(tab.id, p),
                 if (columns.isEmpty)
-                  _conversation
+                  WorkspaceDragRegion(child: _conversation)
                 else if (!conversationBeside)
                   // A phone covers the conversation with its tab; keep it
                   // alive (scroll, drafts) without ticking or taking focus.

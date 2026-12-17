@@ -1,3 +1,4 @@
+import '../workspace/workspace_drag.dart';
 import '../workspace/workspace_object_routing.dart';
 
 import 'dart:async';
@@ -672,6 +673,7 @@ class _AttachmentViewState extends State<AttachmentView> {
   Future<void> download() => transfers.download();
 
   Future<void> open() async {
+    if (WorkspaceDragRegion.consumed(context)) return;
     if (!authorized || opening || previewRoute?.isActive == true) return;
     if (WorkspaceObjectRouting.open(
       w,
@@ -1036,7 +1038,15 @@ class _AttachmentViewState extends State<AttachmentView> {
 
   @override
   Widget build(BuildContext context) {
-    return buildAttachment(context);
+    return WorkspaceDragRegion(
+      object: widget.exportMode || widget.messageId == null
+          ? null
+          : ObjectRef('file', {
+              'fileId': widget.metadata['id'],
+              'file': widget.metadata,
+            }),
+      child: buildAttachment(context),
+    );
   }
 
   Widget buildAttachment(BuildContext context) {

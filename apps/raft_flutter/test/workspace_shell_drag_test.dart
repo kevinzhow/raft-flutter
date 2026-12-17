@@ -1,3 +1,5 @@
+import 'package:raft_flutter/workspace/workspace_drag.dart';
+
 import 'workspace_panes_test.dart' show MemoryStorage;
 
 import 'dart:ui' show PointerDeviceKind;
@@ -71,6 +73,56 @@ void main() {
   }
 
   for (final size in [const Size(1280, 800), const Size(1920, 1080)]) {
+    for (final existing in [false, true]) {
+      testWidgets('message object drop existing=$existing at $size', (t) async {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final m = WorkspacePanes(workspaceObjectModules());
+        final ref = ObjectRef('task', {'taskId': 'message'});
+        final target = m.open('a', ObjectRef('task', {'taskId': 'target'}));
+        final prior = existing ? m.open('a', ref) : null;
+        final r = OpenObjectRouter(m)
+          ..anchor = 'a'
+          ..enabled = true;
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: WorkspaceShell(
+              router: r,
+              enabled: true,
+              keepConversation: true,
+              label: (tab) => tab.ref.fields['taskId']! as String,
+              content: (_, _) => const SizedBox.expand(),
+              child: WorkspaceDragRegion(
+                object: ref,
+                child: const Center(child: Text('message source')),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        final g = await t.startGesture(
+          t.getCenter(find.text('message source')),
+          kind: PointerDeviceKind.mouse,
+        );
+        await g.moveBy(const Offset(10, 0));
+        await g.moveTo(
+          t.getCenter(
+            find.byKey(ValueKey('shell-drop-pane-${m.paneOf(target)!.id}')),
+          ),
+        );
+        await t.pump();
+        await g.up();
+        await t.pumpAndSettle();
+        final id = m.tabOf('a', m.registry.key(ref)!);
+        expect(id, isNotNull);
+        if (existing) expect(id, prior);
+        expect(m.paneOf(id!)!.front, id);
+        expect(m.tabs.length, 2);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
     for (final kind in [
       'reorder',
       'center',

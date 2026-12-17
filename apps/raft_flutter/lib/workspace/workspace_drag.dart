@@ -20,7 +20,9 @@ class WorkspaceDrag extends StatefulWidget {
     required this.anchor,
     required this.changed,
     required this.child,
+    this.resolveObject,
   });
+  final ObjectRef? Function(ObjectRef)? resolveObject;
   final WorkspacePanes model;
   final String anchor;
   final VoidCallback changed;
@@ -34,6 +36,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
   Timer? hold;
   int? pointer;
   String? tab;
+  ObjectRef? object;
   Offset? start;
   bool ready = false, dragging = false, consumed = false;
   PaneDrop? drop;
@@ -68,11 +71,34 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     if (!ready) hold = Timer(_hold, () => ready = true);
   }
 
+  void armObject(ObjectRef ref, PointerDownEvent e) {
+    if (widget.resolveObject != null) {
+      final resolved = widget.resolveObject!(ref);
+      if (resolved == null) return;
+      ref = resolved;
+    }
+    final keys = HardwareKeyboard.instance;
+    if (pointer == e.pointer ||
+        e.kind != PointerDeviceKind.mouse ||
+        keys.isControlPressed ||
+        keys.isMetaPressed ||
+        keys.isAltPressed ||
+        keys.isShiftPressed ||
+        widget.model.registry.key(ref) == null)
+      return;
+    arm(
+      widget.model.tabOf(widget.anchor, widget.model.registry.key(ref)!) ?? '',
+      e,
+    );
+    object = ref;
+  }
+
   void cancel() {
     hold?.cancel();
     hold = null;
     pointer = null;
     tab = null;
+    object = null;
     start = null;
     ready = false;
     if (dragging || shade != null) {
@@ -102,7 +128,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
       final rect = region.rect;
       if (rect == null || !rect.contains(e.position)) continue;
       final w = region.widget;
-      if (w.tab != null) continue;
+      if (w.tab != null || w.object != null) continue;
       if (w.pane == null) {
         next = const PaneDrop.split('conversation');
         area = Rect.fromLTRB(rect.center.dx, rect.top, rect.right, rect.bottom);
@@ -206,8 +232,10 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
           }
         }
       }
-      if (next != null && m.refusal(widget.anchor, next, tabId: id) != null) {
-        refused = m.refusal(widget.anchor, next, tabId: id);
+      if (next != null &&
+          m.refusal(widget.anchor, next, tabId: id.isEmpty ? null : id) !=
+              null) {
+        refused = m.refusal(widget.anchor, next, tabId: id.isEmpty ? null : id);
         next = null;
         area = null;
       }
@@ -226,7 +254,10 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     if (pointer != e.pointer) return;
     final id = tab, landing = drop;
     if (dragging && id != null && landing != null) {
-      widget.model.move(id, landing);
+      final moving = object == null
+          ? id
+          : widget.model.open(widget.anchor, object!, paneId: landing.into);
+      widget.model.move(moving, landing);
       widget.changed();
     }
     cancel();
@@ -320,9 +351,11 @@ class WorkspaceDragRegion extends StatefulWidget {
     super.key,
     this.pane,
     this.tab,
+    this.object,
     required this.child,
   });
   final String? pane, tab;
+  final ObjectRef? object;
   final Widget child;
   @override
   State<WorkspaceDragRegion> createState() => _WorkspaceDragRegionState();
@@ -355,9 +388,13 @@ class _WorkspaceDragRegionState extends State<WorkspaceDragRegion> {
 
   @override
   Widget build(BuildContext context) => Listener(
-    onPointerDown: widget.tab == null
-        ? null
-        : (e) => owner?.arm(widget.tab!, e),
+    onPointerDown: (e) {
+      if (widget.object case final ref?) {
+        owner?.armObject(ref, e);
+      } else if (widget.tab case final id?) {
+        owner?.arm(id, e);
+      }
+    },
     child: widget.child,
   );
 }
