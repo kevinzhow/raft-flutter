@@ -97,20 +97,65 @@ void main() {
       expect(controller.rangesText, 'typed');
     });
   }
-  for (final operation in ['load', 'allow', 'remove']) {
-    for (final status in [403, 404]) {
-      test('$operation $status hides', () async {
-        await controller.load();
-        client.answer = () async =>
-            throw RaftApiException('hidden', status: status);
-        if (operation == 'load') await controller.load();
-        if (operation == 'allow') {
-          await controller.allow('https://example.com', []);
+  for (final status in [403, 404]) {
+    test('load $status hides', () async {
+      await controller.load();
+      client.answer = () async =>
+          throw RaftApiException('hidden', status: status);
+      await controller.load();
+      expect(controller.view, null);
+      expect(controller.settled, true);
+    });
+    test('409 reload $status hides', () async {
+      await controller.load();
+      controller.setRangesText('typed');
+      client.answer = () async {
+        if (client.calls.last.memberName == #request) {
+          throw const RaftApiException('conflict', status: 409);
         }
-        if (operation == 'remove') await controller.remove();
-        expect(controller.view, null);
-      });
-    }
+        throw RaftApiException('hidden', status: status);
+      };
+      expect(
+        await controller.allow('https://example.com', []),
+        AppPrivateNetworkOutcome.gone,
+      );
+      expect(controller.view, null);
+      expect(controller.rangesText, 'typed');
+    });
+    test('allow $status rethrows and preserves view and draft', () async {
+      await controller.load();
+      final previous = controller.view;
+      controller.setRangesText('100.64.0.0/10');
+      client.answer = () async =>
+          throw RaftApiException('forbidden', status: status);
+      await expectLater(
+        controller.allow('https://example.com', ['100.64.0.0/10']),
+        throwsA(
+          isA<RaftApiException>().having((e) => e.status, 'status', status),
+        ),
+      );
+      expect(controller.view, same(previous));
+      expect(controller.rangesText, '100.64.0.0/10');
+      expect(controller.busy, false);
+    });
+    test('remove $status rethrows and preserves view and draft', () async {
+      await controller.load();
+      final previous = controller.view;
+      controller.setRangesText('100.64.0.0/10');
+      client.answer = () async =>
+          throw RaftApiException('forbidden', status: status);
+      await expectLater(
+        controller.remove(),
+        throwsA(
+          isA<RaftApiException>().having((e) => e.status, 'status', status),
+        ),
+      );
+      expect(controller.view, same(previous));
+      expect(controller.rangesText, '100.64.0.0/10');
+      expect(controller.busy, false);
+    });
+  }
+  for (final operation in ['load', 'allow', 'remove']) {
     test('$operation unreadable hides', () async {
       await controller.load();
       client.answer = () async => {};
@@ -177,4 +222,203 @@ void main() {
     expect(controller.refusal, null);
     expect(controller.busy, false);
   });
+  test(
+    'load after auth change before updateIdentity does not leak prior session',
+    () async {
+      await controller.load();
+      controller.setRangesText('100.64.0.0/10');
+      client.answer = () async => throw RaftApiException.response(
+        'Range must be private.',
+        status: 400,
+        body: const {'error': 'Range must be private.'},
+      );
+      await controller.allow('https://example.com', []);
+      expect(controller.refusal, 'Range must be private.');
+      client.calls.clear();
+
+      client.auth++;
+      expect(controller.view, null);
+      expect(controller.settled, false);
+      expect(controller.rangesText, '');
+      expect(controller.refusal, null);
+
+      await controller.load();
+      expect(client.calls, isEmpty);
+      expect(controller.view, null);
+      expect(controller.settled, false);
+      expect(controller.rangesText, '');
+      expect(controller.refusal, null);
+
+      controller.updateIdentity(
+        client: client,
+        appId: 'a',
+        server: 's',
+        account: 'u',
+        role: 'admin',
+      );
+      client.answer = () async => body('https://fresh.example.com');
+      await controller.load();
+      expect(controller.view?.manifestOrigin, 'https://fresh.example.com');
+      expect(controller.rangesText, '');
+      expect(controller.refusal, null);
+    },
+  );
+  test('in-flight load does not drop typing or block allow', () async {
+    final pendingLoad = Completer<dynamic>();
+    client.answer = () => pendingLoad.future;
+    final loadFuture = controller.load();
+    expect(controller.loading, true);
+    expect(controller.busy, false);
+
+    controller.setRangesText('100.64.0.0/10');
+    expect(controller.rangesText, '100.64.0.0/10');
+
+    client.answer = () async => body('https://allowed.example.com');
+    expect(
+      await controller.allow('https://example.com', ['100.64.0.0/10']),
+      AppPrivateNetworkOutcome.allowed,
+    );
+    expect(controller.view?.manifestOrigin, 'https://allowed.example.com');
+    expect(controller.loading, false);
+
+    pendingLoad.complete(body('https://stale.example.com'));
+    await loadFuture;
+    expect(controller.view?.manifestOrigin, 'https://allowed.example.com');
+  });
+  test(
+    'concurrent load during suspended step-up does not abort allow',
+    () async {
+      final stepUpGate = Completer<void>();
+      final pendingLoad = Completer<dynamic>();
+      bool? acceptsAfterLoad;
+      controller.dispose();
+      controller = AppPrivateNetworkAccessController(
+        client: client,
+        stepUp: (request, {required reason, required accepts}) async {
+          await stepUpGate.future;
+          acceptsAfterLoad = accepts();
+          return request();
+        },
+      );
+      controller.updateIdentity(
+        client: client,
+        appId: 'a',
+        server: 's',
+        account: 'u',
+        role: 'admin',
+      );
+
+      client.answer = () async => body('https://after-allow.example.com');
+      final allowFuture = controller.allow('https://example.com', [
+        '100.64.0.0/10',
+      ]);
+      expect(controller.busy, true);
+
+      client.answer = () => pendingLoad.future;
+      final loadFuture = controller.load();
+
+      client.answer = () async => body('https://after-allow.example.com');
+      stepUpGate.complete();
+      expect(await allowFuture, AppPrivateNetworkOutcome.allowed);
+      expect(acceptsAfterLoad, true);
+      expect(
+        controller.view?.manifestOrigin,
+        'https://after-allow.example.com',
+      );
+
+      pendingLoad.complete(body('https://stale-load.example.com'));
+      await loadFuture;
+      expect(
+        controller.view?.manifestOrigin,
+        'https://after-allow.example.com',
+      );
+      expect(controller.loading, false);
+    },
+  );
+  test(
+    'allow clears prior refusal on retry and 400 clears changedOrigin',
+    () async {
+      client.answer = () async {
+        if (client.calls.last.memberName == #request) {
+          throw const RaftApiException('conflict', status: 409);
+        }
+        return body('https://moved.example.com');
+      };
+      expect(
+        await controller.allow('https://example.com', []),
+        AppPrivateNetworkOutcome.originChanged,
+      );
+      expect(controller.changedOrigin, 'https://moved.example.com');
+
+      client.answer = () async => throw RaftApiException.response(
+        'Range is not private.',
+        status: 400,
+        body: const {'error': 'Range is not private.'},
+      );
+      expect(
+        await controller.allow('https://moved.example.com', []),
+        AppPrivateNetworkOutcome.rangesRefused,
+      );
+      expect(controller.refusal, 'Range is not private.');
+      expect(controller.changedOrigin, null);
+
+      final pending = Completer<dynamic>();
+      client.answer = () => pending.future;
+      final nextAllow = controller.allow('https://moved.example.com', []);
+      expect(controller.refusal, null);
+      pending.complete(body('https://moved.example.com'));
+      expect(await nextAllow, AppPrivateNetworkOutcome.allowed);
+    },
+  );
+  test('remove clears prior refusal and changedOrigin on success', () async {
+    client.answer = () async => throw RaftApiException.response(
+      'Range is not private.',
+      status: 400,
+      body: const {'error': 'Range is not private.'},
+    );
+    await controller.allow('https://example.com', []);
+    expect(controller.refusal, 'Range is not private.');
+
+    client.answer = () async => body();
+    await controller.remove();
+    expect(controller.refusal, null);
+    expect(controller.changedOrigin, null);
+  });
+  test(
+    '500 and network errors on allow and remove rethrow and keep draft',
+    () async {
+      await controller.load();
+      final previous = controller.view;
+      controller.setRangesText('100.64.0.0/10');
+      client.answer = () async =>
+          throw const RaftApiException('server down', status: 500);
+      await expectLater(
+        controller.allow('https://example.com', ['100.64.0.0/10']),
+        throwsA(isA<RaftApiException>().having((e) => e.status, 'status', 500)),
+      );
+      expect(controller.view, same(previous));
+      expect(controller.rangesText, '100.64.0.0/10');
+      expect(controller.busy, false);
+
+      client.answer = () async => throw StateError('offline');
+      await expectLater(controller.remove(), throwsStateError);
+      expect(controller.view, same(previous));
+      expect(controller.rangesText, '100.64.0.0/10');
+      expect(controller.busy, false);
+    },
+  );
+  test(
+    'concurrent allow and remove double-tap is ignored while mutating',
+    () async {
+      final pending = Completer<dynamic>();
+      client.answer = () => pending.future;
+      final first = controller.allow('https://example.com', ['100.64.0.0/10']);
+      final second = controller.allow('https://example.com', ['100.64.0.0/10']);
+      await controller.remove();
+      expect(await second, AppPrivateNetworkOutcome.gone);
+      expect(client.calls.length, 1);
+      pending.complete(body());
+      expect(await first, AppPrivateNetworkOutcome.allowed);
+    },
+  );
 }
