@@ -86,7 +86,7 @@ namespace record_windows
         HRESULT hr = m_pSource->Pause();
         if (FAILED(hr)) return hr;
         for (;;) {
-            hr = m_pReader->ReadSample(MF_SOURCE_READER_FIRST_AUDIO_STREAM,
+            hr = m_pReader->ReadSample(static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM),
                 MF_SOURCE_READER_CONTROLF_DRAIN, nullptr, nullptr, nullptr, nullptr);
             if (FAILED(hr)) return hr;
             auto pending = m_pReaderCallback->WaitSample();
