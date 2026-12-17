@@ -7,6 +7,7 @@ import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/recipes.dart';
 
 import 'open_object.dart';
+import 'pane_highlight.dart';
 import 'workspace_panes.dart';
 import 'workspace_tab_strip.dart';
 
@@ -476,28 +477,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   Widget _paneHighlight(String id, Widget child) {
-    final located = _locatedPane == id;
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    return TweenAnimationBuilder<double>(
-      key: ValueKey('pane-highlight-$id-$_locatedSeq'),
-      tween: Tween(begin: located ? 1 : 0, end: 0),
-      duration: located ? raftLocatedDuration : Duration.zero,
-      curve: const Interval(.6, 1, curve: Curves.easeOut),
-      builder: (context, value, child) => ColoredBox(
-        key: located && (value > 0 || reduced)
-            ? ValueKey('shell-located-$id')
-            : null,
-        color: RaftTokens.of(context).ui['info-soft']
-            .withValues(alpha: located && reduced ? 1 : value),
-        child: child,
-      ),
-      onEnd: located
-          ? () {
-              if (mounted && _locatedPane == id) {
-                setState(() => _locatedPane = null);
-              }
-            }
-          : null,
+    return PaneHighlight(
+      id: id,
+      sequence: _locatedPane == id ? _locatedSeq : 0,
       child: child,
     );
   }
