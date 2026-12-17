@@ -70,6 +70,229 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  for (final width in [1280.0, 1920.0]) {
+    for (final command in [
+      'close',
+      'new',
+      'reopen',
+      'next',
+      'previous',
+      'mac-next',
+      'mac-previous',
+      'pane-next',
+      'pane-previous',
+      'maximize',
+    ]) {
+      testWidgets('independent $command at $width', (t) async {
+        t.view.physicalSize = Size(width, width == 1280 ? 800 : 1080);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final model = WorkspacePanes(workspaceObjectModules());
+        final r = OpenObjectRouter(model)
+          ..anchor = 'channel:a'
+          ..enabled = true;
+        final a = model.open(r.anchor!, ObjectRef('task', {'taskId': 'a'}));
+        final b = model.open(r.anchor!, ObjectRef('task', {'taskId': 'b'}));
+        final c = model.open(r.anchor!, ObjectRef('task', {'taskId': 'c'}));
+        model.move(c, PaneDrop.split('right', of: model.paneOf(a)!.id));
+        final d = model.open(
+          r.anchor!,
+          ObjectRef('task', {'taskId': 'd'}),
+          paneId: model.paneOf(a)!.id,
+        );
+
+        if (command == 'reopen') model.close(b);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme().copyWith(platform: TargetPlatform.macOS),
+            home: WorkspaceShell(
+              router: r,
+              enabled: true,
+              label: (tab) => tab.id,
+              content: (_, state) => Text('body-${state.tab.id}'),
+              child: const Text('conversation'),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        await t.tap(find.text(command == 'reopen' ? a : b));
+        await t.pumpAndSettle();
+        final first = model.paneOf(a)!.id;
+        final second = model.paneOf(c)!.id;
+        final beforeCount = model.tabs.length;
+        final modifiers = <LogicalKeyboardKey>[];
+        LogicalKeyboardKey key;
+        switch (command) {
+          case 'close':
+            key = LogicalKeyboardKey.keyW;
+            modifiers.add(LogicalKeyboardKey.metaLeft);
+          case 'new':
+            key = LogicalKeyboardKey.keyT;
+            modifiers.add(LogicalKeyboardKey.metaLeft);
+          case 'reopen':
+            key = LogicalKeyboardKey.keyT;
+            modifiers.addAll([
+              LogicalKeyboardKey.metaLeft,
+              LogicalKeyboardKey.shiftLeft,
+            ]);
+          case 'next':
+            key = LogicalKeyboardKey.tab;
+            modifiers.add(LogicalKeyboardKey.controlLeft);
+          case 'previous':
+            key = LogicalKeyboardKey.tab;
+            modifiers.addAll([
+              LogicalKeyboardKey.controlLeft,
+              LogicalKeyboardKey.shiftLeft,
+            ]);
+          case 'mac-next':
+            key = LogicalKeyboardKey.arrowRight;
+            modifiers.addAll([
+              LogicalKeyboardKey.metaLeft,
+              LogicalKeyboardKey.altLeft,
+            ]);
+          case 'mac-previous':
+            key = LogicalKeyboardKey.arrowLeft;
+            modifiers.addAll([
+              LogicalKeyboardKey.metaLeft,
+              LogicalKeyboardKey.altLeft,
+            ]);
+          case 'pane-next':
+            key = LogicalKeyboardKey.f6;
+          case 'pane-previous':
+            key = LogicalKeyboardKey.f6;
+            modifiers.add(LogicalKeyboardKey.shiftLeft);
+          default:
+            key = LogicalKeyboardKey.enter;
+            modifiers.add(LogicalKeyboardKey.metaLeft);
+        }
+        for (final modifier in modifiers) {
+          await t.sendKeyDownEvent(modifier);
+        }
+        await t.sendKeyEvent(key);
+        for (final modifier in modifiers.reversed) {
+          await t.sendKeyUpEvent(modifier);
+        }
+        await t.pump();
+        if (command == 'pane-next' || command == 'pane-previous') {
+          expect(find.byKey(ValueKey('shell-located-$second')), findsOneWidget);
+        }
+        await t.pumpAndSettle();
+        if (command == 'pane-next' || command == 'pane-previous') {
+          expect(find.byKey(ValueKey('shell-located-$second')), findsNothing);
+        }
+        switch (command) {
+          case 'close':
+            expect(model.tabs.containsKey(b), false);
+          case 'new':
+            expect(model.tabs.length, beforeCount + 1);
+            expect(model.tabs.values.last.ref.kind, 'newTab');
+          case 'reopen':
+            expect(model.tabs.containsKey(b), true);
+          case 'next' || 'mac-next':
+            expect(model.paneOf(a)!.front, d);
+          case 'previous' || 'mac-previous':
+            expect(model.paneOf(a)!.front, a);
+          case 'pane-next' || 'pane-previous':
+            expect(model.entry(r.anchor!).focused, second);
+            expect(FocusManager.instance.primaryFocus?.debugLabel, 'shell-$c');
+          default:
+            expect(model.entry(r.anchor!).maximized, first);
+        }
+        expect(t.takeException(), isNull);
+      });
+    }
+  }
+  for (final width in [1280.0, 1920.0]) {
+    for (final mode in ['folded', 'merged', 'maximized', 'open']) {
+      testWidgets('$mode pane focus at $width', (t) async {
+        t.view.physicalSize = Size(width, width == 1280 ? 800 : 1080);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final model = WorkspacePanes(workspaceObjectModules());
+        final r = OpenObjectRouter(model)
+          ..anchor = 'channel:a'
+          ..enabled = true;
+        final a = model.open(r.anchor!, ObjectRef('task', {'taskId': 'a'}));
+        final b = model.open(r.anchor!, ObjectRef('task', {'taskId': 'b'}));
+        model.move(
+          b,
+          PaneDrop.split(
+            mode == 'folded' ? 'bottom' : 'right',
+            of: model.paneOf(a)!.id,
+          ),
+        );
+        final c = model.open(r.anchor!, ObjectRef('task', {'taskId': 'c'}));
+        if (mode == 'merged') {
+          model.move(c, PaneDrop.split('right', of: model.paneOf(b)!.id));
+          final d = model.open(r.anchor!, ObjectRef('task', {'taskId': 'd'}));
+          model.move(d, PaneDrop.split('right', of: model.paneOf(c)!.id));
+        }
+        model.front(a);
+        model.focus(r.anchor!, model.paneOf(a)!.id);
+        if (mode == 'maximized') model.maximize(r.anchor!, model.paneOf(a)!.id);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(size: Size(mode == 'merged' ? 639 : width, 800)),
+              child: child!,
+            ),
+            home: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: mode == 'merged' ? 639 : width,
+                height: mode == 'folded' ? 250 : 800,
+                child: WorkspaceShell(
+                  router: r,
+                  enabled: true,
+                  label: (tab) => tab.id,
+                  content: (_, state) => Text('body-${state.tab.id}'),
+                  child: const Text('conversation'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        await t.tap(find.text(a));
+        final first = model.paneOf(a)!.id;
+        final second = model.paneOf(b)!.id;
+        if (mode == 'merged') {
+          expect(find.text(b).hitTestable(), findsOneWidget);
+        }
+        if (mode == 'open') {
+          model.open(
+            r.anchor!,
+            ObjectRef('task', {'taskId': 'd'}),
+            paneId: second,
+          );
+          expect(model.entry(r.anchor!).focused, first);
+        } else {
+          await t.sendKeyEvent(LogicalKeyboardKey.f6);
+          await t.pumpAndSettle();
+          expect(
+            model.entry(r.anchor!).focused,
+            mode == 'maximized' ? first : second,
+          );
+          if (mode == 'folded') {
+            expect(find.text('body-$b').hitTestable(), findsOneWidget);
+            expect(FocusManager.instance.primaryFocus?.debugLabel, 'shell-$b');
+          }
+          if (mode == 'merged') {
+            await t.sendKeyEvent(LogicalKeyboardKey.f6);
+            await t.pumpAndSettle();
+            expect(model.entry(r.anchor!).focused, model.paneOf(c)!.id);
+            await t.sendKeyEvent(LogicalKeyboardKey.f6);
+            await t.pumpAndSettle();
+            expect(model.entry(r.anchor!).focused, first);
+          }
+        }
+        expect(t.takeException(), isNull);
+      });
+    }
+  }
   for (final width in [1280.0, 1920.0]) {
     for (final platform in [TargetPlatform.linux, TargetPlatform.macOS]) {
       testWidgets('shell keys $width $platform', (t) async {
