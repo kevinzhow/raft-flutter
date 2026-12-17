@@ -7266,6 +7266,36 @@
           "owner": "task surface",
           "reason": "Updates existing discussion visibility admission when a retained shell tab is shown or hidden."
         },
+        "apps/raft_flutter/lib/workspace/pane_highlight.dart#class:PaneHighlight": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Retains pane content during the existing info-soft located animation; token alpha and strip identity covered by widget regression. Paired Web visual acceptance remains pending."
+        },
+        "apps/raft_flutter/lib/workspace/pane_highlight.dart#class:_PaneHighlightState": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Retains pane content during the existing info-soft located animation; token alpha and strip identity covered by widget regression. Paired Web visual acceptance remains pending."
+        },
+        "apps/raft_flutter/lib/workspace/pane_highlight.dart#method:PaneHighlight.createState": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Retains pane content during the existing info-soft located animation; token alpha and strip identity covered by widget regression. Paired Web visual acceptance remains pending."
+        },
+        "apps/raft_flutter/lib/workspace/pane_highlight.dart#method:_PaneHighlightState.build": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Retains pane content during the existing info-soft located animation; token alpha and strip identity covered by widget regression. Paired Web visual acceptance remains pending."
+        },
+        "apps/raft_flutter/lib/workspace/pane_highlight.dart#method:_PaneHighlightState.didUpdateWidget": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Retains pane content during the existing info-soft located animation; token alpha and strip identity covered by widget regression. Paired Web visual acceptance remains pending."
+        },
         "apps/raft_flutter/lib/workspace/workspace_shell.dart#class:WorkspaceShell": {
           "role": "unresolved",
           "familyRefs": [],
