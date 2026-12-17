@@ -1,0 +1,162 @@
+import 'package:flutter/widgets.dart';
+import 'package:raft_ui/raft_ui.dart';
+
+/// TabBar's measured overflow: partially clipped tabs belong in More too.
+class WorkspaceTabStrip extends StatefulWidget {
+  const WorkspaceTabStrip({
+    super.key,
+    required this.ids,
+    required this.selected,
+    required this.label,
+    required this.select,
+    required this.close,
+  });
+  final List<String> ids;
+  final String? selected;
+  final String Function(String) label;
+  final ValueChanged<String> select, close;
+  @override
+  State<WorkspaceTabStrip> createState() => _WorkspaceTabStripState();
+}
+
+class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
+  final _scroll = ScrollController();
+  final _viewport = GlobalKey();
+  final _tabs = <String, GlobalKey>{};
+  List<String> _hidden = [];
+  bool _pending = false;
+  bool _reveal = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_measureLater);
+  }
+
+  @override
+  void didUpdateWidget(WorkspaceTabStrip old) {
+    super.didUpdateWidget(old);
+    _reveal = _reveal || old.selected != widget.selected;
+    _tabs.removeWhere((id, _) => !widget.ids.contains(id));
+  }
+
+  void _measureLater() {
+    if (_pending) return;
+    _pending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pending = false;
+      if (!mounted || !_scroll.hasClients) return;
+      final viewport =
+          _viewport.currentContext?.findRenderObject() as RenderBox?;
+      if (viewport == null || !viewport.hasSize) return;
+      final front = _tabs[widget.selected]?.currentContext?.findRenderObject();
+      if (_reveal && front != null) {
+        _reveal = false;
+        _scroll.position.ensureVisible(front, alignment: 0.5);
+      }
+      final left = viewport.localToGlobal(Offset.zero).dx;
+      final right = left + viewport.size.width;
+      final hidden = <String>[];
+      for (final id in widget.ids) {
+        final box = _tabs[id]?.currentContext?.findRenderObject() as RenderBox?;
+        if (box == null || !box.hasSize) continue;
+        final x = box.localToGlobal(Offset.zero).dx;
+        if (x < left - 0.5 || x + box.size.width > right + 0.5) hidden.add(id);
+      }
+      if (hidden.join('\n') != _hidden.join('\n')) {
+        setState(() => _hidden = hidden);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.removeListener(_measureLater);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _measureLater();
+    final more = raftText(context, 'More workspace tabs');
+    return Row(
+      children: [
+        Expanded(
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (_) {
+              _measureLater();
+              return false;
+            },
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                key: _viewport,
+                controller: _scroll,
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final id in widget.ids)
+                      IntrinsicWidth(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            key: _tabs.putIfAbsent(id, GlobalKey.new),
+                            children: [
+                              Flexible(
+                                child: RaftTabButton(
+                                  fitLabel: true,
+                                  label: widget.label(id),
+                                  selected: widget.selected == id,
+                                  onPressed: () => widget.select(id),
+                                ),
+                              ),
+                              RaftButton(
+                                variant: RaftControlVariant.ghost,
+                                size: RaftButtonRecipeSize.iconMd,
+                                key: ValueKey('shell-close-$id'),
+                                tooltip: raftText(context, 'Close'),
+                                glyph: RaftGlyph.x,
+                                onPressed: () => widget.close(id),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_hidden.isNotEmpty)
+          RaftDropdownMenu(
+            key: const ValueKey('shell-more-tabs'),
+            label: more,
+            surfaceKey: const ValueKey('shell-more-tabs-menu'),
+            kind: RaftMenuKind.dropdownMenu,
+            entries: [
+              for (final id in _hidden)
+                RaftMenuEntry(
+                  label: widget.label(id),
+                  onPressed: () {
+                    _reveal = true;
+                    widget.select(id);
+                  },
+                ),
+            ],
+            triggerBuilder: (context, focus, press) => RaftButton(
+              variant: RaftControlVariant.ghost,
+              size: RaftButtonRecipeSize.iconMd,
+              focusNode: focus,
+              tooltip: more,
+              glyph: RaftGlyph.chevronDown,
+              onPressed: press,
+            ),
+          ),
+      ],
+    );
+  }
+}

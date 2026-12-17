@@ -34,6 +34,84 @@ void main() {
           child: const Text('legacy'),
         ),
       );
+  for (final size in [const Size(390, 844), const Size(1280, 800)]) {
+    testWidgets('hidden tabs menu activates and reveals at $size', (t) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final r = router();
+      final ids = [
+        for (var i = 0; i < 24; i++)
+          r.panes.open('channel:a', task('Long workspace task $i')),
+      ];
+      await t.pumpWidget(host(r));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('shell-more-tabs')), findsOneWidget);
+      await t.tap(find.byTooltip('More workspace tabs'));
+      await t.pumpAndSettle();
+      final menu = find.byKey(const ValueKey('shell-more-tabs-menu'));
+      expect(menu, findsOneWidget);
+      await t.tap(
+        find.descendant(of: menu, matching: find.text('Long workspace task 0')),
+      );
+      await t.pumpAndSettle();
+      expect(r.visible(ids.first), true);
+      expect(
+        find.byKey(ValueKey('shell-close-${ids.first}')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('shell-more-tabs-menu')), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+  }
+  testWidgets('tab Escape closes right neighbour then last selects left', (
+    t,
+  ) async {
+    final r = router();
+    final ids = [
+      for (final id in ['a', 'b', 'c']) r.panes.open('channel:a', task(id)),
+    ];
+    r.panes.front(ids[1]);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: WorkspaceShell(
+          router: r,
+          enabled: true,
+          label: (tab) => tab.ref.fields['taskId'] as String,
+          escape: (id) {
+            r.panes.close(id);
+            r.onChanged?.call(true);
+            return true;
+          },
+          content: (_, state) => const Material(child: TextField()),
+          child: const Text('legacy'),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    // Strip focus still targets the pane's front tab, as Web does.
+    await t.tap(
+      find.ancestor(of: find.text('b'), matching: find.byType(RaftTabButton)),
+    );
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(r.panes.tabs.containsKey(ids[1]), false);
+    expect(r.visible(ids[2]), true);
+    await t.tap(find.byKey(ValueKey('shell-close-${ids[2]}')));
+    await t.pumpAndSettle();
+    expect(r.visible(ids[0]), true);
+  });
+  testWidgets('unclaimed Escape preserves active tab', (t) async {
+    final r = router();
+    r.panes.open('channel:a', task('a'));
+    await t.pumpWidget(host(r));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('body-a')));
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pump();
+    expect(r.panes.tabs.length, 1);
+  });
   testWidgets('production shell keeps conversation beside opened content', (
     t,
   ) async {

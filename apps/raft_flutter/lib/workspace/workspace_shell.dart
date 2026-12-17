@@ -7,6 +7,7 @@ import 'package:raft_ui/recipes.dart';
 
 import 'open_object.dart';
 import 'workspace_panes.dart';
+import 'workspace_tab_strip.dart';
 
 /// Presentation boundary for Web WorkspaceShell / ShellPane / TabHost. The
 /// session supplies real module bodies; registration must wait for their readiness.
@@ -162,9 +163,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       return KeyEventResult.ignored;
     }
     final e = model.entry(r.anchor!);
-    final focused = _visible
-        .where((id) => _nodes[id]?.hasFocus ?? false)
-        .firstOrNull;
+    final focused =
+        _visible.where((id) => _nodes[id]?.hasFocus ?? false).firstOrNull ??
+        _visible.where((id) => model.paneOf(id)?.id == e.focused).firstOrNull;
     if (focused != null && (widget.escape?.call(focused) ?? false)) {
       return KeyEventResult.handled;
     }
@@ -248,27 +249,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             child: Row(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final id in ids) ...[
-                          RaftTabButton(
-                            label: _label(id),
-                            selected: shown == id,
-                            onPressed: () => _select(id),
-                          ),
-                          RaftButton(
-                            variant: RaftControlVariant.ghost,
-                            size: RaftButtonRecipeSize.iconMd,
-                            key: ValueKey('shell-close-$id'),
-                            tooltip: 'Close',
-                            glyph: RaftGlyph.x,
-                            onPressed: () => _close(id),
-                          ),
-                        ],
-                      ],
-                    ),
+                  child: WorkspaceTabStrip(
+                    key: ValueKey('shell-tabs-${pane.id}'),
+                    ids: ids,
+                    selected: shown,
+                    label: _label,
+                    select: _select,
+                    close: _close,
                   ),
                 ),
                 RaftButton(
@@ -276,8 +263,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   size: RaftButtonRecipeSize.iconMd,
                   key: ValueKey('shell-maximize-${pane.id}'),
                   tooltip: model.entry(r.anchor!).maximized == pane.id
-                      ? 'Restore'
-                      : 'Maximize',
+                      ? raftText(context, 'Restore')
+                      : raftText(context, 'Maximize'),
                   glyph: RaftGlyph.maximize,
                   onPressed: () {
                     model.maximize(

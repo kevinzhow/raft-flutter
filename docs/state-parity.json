@@ -100,6 +100,102 @@
     },
 
     {
+      "id": "workspace.tabs-shell.overflow",
+      "title": "Workspace shell overflow",
+      "webEntry": "packages/web/src/workspace/shell/ShellPane.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/workspace/workspace_tab_strip.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "no",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+        },
+        {
+          "state": "empty",
+          "web": "yes",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+        },
+        {
+          "state": "error",
+          "web": "no",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+        },
+        {
+          "state": "partial",
+          "web": "yes",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+        }
+      ]
+    },
+    {
+      "id": "workspace.tabs-shell.close",
+      "title": "Workspace shell close",
+      "webEntry": "packages/web/src/workspace/shell/ShellPane.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/workspace/workspace_tab_strip.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "no",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+        },
+        {
+          "state": "empty",
+          "web": "yes",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+        },
+        {
+          "state": "error",
+          "web": "no",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+        },
+        {
+          "state": "partial",
+          "web": "yes",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "S",
+          "gapKind": "case-missing",
+          "justification": "Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+        }
+      ]
+    },
+    {
       "id": "drafts.list",
       "title": "Drafts",
       "webEntry": "packages/web/src/components/drafts/DraftsPanel.tsx",
@@ -7044,6 +7140,36 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/workspace/workspace_tab_strip.dart#class:WorkspaceTabStrip": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "workspace tabs shell",
+        "reason": "Composes canonical TabButton, Button and DropdownMenu. Measures clipped tabs and reveals selection; paired Web visual acceptance remains pending."
+      },
+      "apps/raft_flutter/lib/workspace/workspace_tab_strip.dart#class:_WorkspaceTabStripState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "workspace tabs shell",
+        "reason": "Composes canonical TabButton, Button and DropdownMenu. Measures clipped tabs and reveals selection; paired Web visual acceptance remains pending."
+      },
+      "apps/raft_flutter/lib/workspace/workspace_tab_strip.dart#method:WorkspaceTabStrip.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "workspace tabs shell",
+        "reason": "Composes canonical TabButton, Button and DropdownMenu. Measures clipped tabs and reveals selection; paired Web visual acceptance remains pending."
+      },
+      "apps/raft_flutter/lib/workspace/workspace_tab_strip.dart#method:_WorkspaceTabStripState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "workspace tabs shell",
+        "reason": "Composes canonical TabButton, Button and DropdownMenu. Measures clipped tabs and reveals selection; paired Web visual acceptance remains pending."
+      },
+      "apps/raft_flutter/lib/workspace/workspace_tab_strip.dart#method:_WorkspaceTabStripState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "workspace tabs shell",
+        "reason": "Composes canonical TabButton, Button and DropdownMenu. Measures clipped tabs and reveals selection; paired Web visual acceptance remains pending."
+      },
         "apps/raft_flutter/lib/workspace/workspace_auxiliary_host.dart#class:WorkspaceAuxiliaryHost": {
           "role": "entry_composition",
           "familyRefs": [],
@@ -61603,6 +61729,26 @@
       }
     },
     "entries": {
+      "workspace.tabs-shell.overflow": {
+        "kind": "route_or_panel_candidate",
+        "mountStatus": "source_reviewed",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/workspace/workspace_tab_strip.dart#class:WorkspaceTabStrip"
+        ],
+        "lifecycleScreenId": "workspace.tabs-shell.overflow",
+        "owner": "#414 workspace shell",
+        "reason": "Existing mount gate only; widget behaviour covered, paired Web captures pending."
+      },
+      "workspace.tabs-shell.close": {
+        "kind": "route_or_panel_candidate",
+        "mountStatus": "source_reviewed",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/workspace/workspace_tab_strip.dart#class:WorkspaceTabStrip"
+        ],
+        "lifecycleScreenId": "workspace.tabs-shell.close",
+        "owner": "#414 workspace shell",
+        "reason": "Existing mount gate only; widget behaviour covered, paired Web captures pending."
+      },
       "workspace.new-tab": {
         "kind": "route_or_panel_candidate",
         "mountStatus": "unresolved",

@@ -1,3 +1,4 @@
+import 'close_registry_workspace_tabs.dart';
 import 'close_registry_account_deletion.dart';
 import 'close_registry_action_cards.dart';
 import 'close_registry_app_links.dart';
@@ -37,6 +38,7 @@ import 'close_surface.dart';
 
 /// Every closable surface, across the family registries.
 List<CloseSurface> get allCloseSurfaces => [
+  ...workspaceTabSurfaces,
   ...panelSurfaces,
   ...communitySurfaces,
   ...channelAnnouncementSurfaces,
