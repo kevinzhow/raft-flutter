@@ -550,6 +550,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           used: model.used,
           bar: 56,
         );
+        // Before the focus fallback below: it resolves hosts in this frame.
+        _hostOf = p.hostOf;
         _visible = {
           for (final pair in p.shown.entries)
             if (!p.folded.contains(pair.key) && pair.value != null) pair.value!,
@@ -605,7 +607,6 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           _retire(_nodes.remove(id)!);
           _keys.remove(id);
         }
-        _hostOf = p.hostOf;
         _shownFront = p.shown;
         for (final id
             in _paneNodes.keys
