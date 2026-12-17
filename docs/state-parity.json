@@ -7326,7 +7326,25 @@
           "owner": "#414 workspace shell",
           "reason": "Mounts the workspace shell behind workspace_tabs_v0 and the developer gate; gate off leaves today's tree. No visual acceptance yet."
         },
-        "apps/raft_flutter/lib/workspace/workspace_shell_mount.dart#method:WorkspaceShellMount.build": {
+        "apps/raft_flutter/lib/workspace/workspace_shell_mount.dart#class:_WorkspaceShellMountState": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Mounts the workspace shell behind workspace_tabs_v0 and the developer gate; gate off leaves today's tree. No visual acceptance yet."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell_mount.dart#method:WorkspaceShellMount.createState": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Mounts the workspace shell behind workspace_tabs_v0 and the developer gate; gate off leaves today's tree. No visual acceptance yet."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell_mount.dart#method:_WorkspaceShellMountState.build": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Mounts the workspace shell behind workspace_tabs_v0 and the developer gate; gate off leaves today's tree. No visual acceptance yet."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell_mount.dart#method:_WorkspaceShellMountState.didUpdateWidget": {
           "role": "unresolved",
           "familyRefs": [],
           "owner": "#414 workspace shell",
