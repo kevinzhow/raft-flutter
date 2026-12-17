@@ -11975,6 +11975,48 @@
         "owner": "WP-LINK",
         "reason": "Paint and semantics composed by the app link card family."
       },
+      "apps/raft_flutter/lib/features/administration_state_reads_section.dart#class:AdminAgentStateReadsSection": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "#414 B5-09",
+        "reason": "Administration Agent state history read-only audit section composing canonical RaftAdminSection/RaftListRowGroup/RaftBanner/RaftSpinner/RaftSettingsRecipeButton primitives; widget and controller tests pass, paired Web visual acceptance pending."
+      },
+      "apps/raft_flutter/lib/features/administration_state_reads_section.dart#class:_AdminAgentStateReadsCard": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "#414 B5-09",
+        "reason": "Administration Agent state history read-only audit section composing canonical RaftAdminSection/RaftListRowGroup/RaftBanner/RaftSpinner/RaftSettingsRecipeButton primitives; widget and controller tests pass, paired Web visual acceptance pending."
+      },
+      "apps/raft_flutter/lib/features/administration_state_reads_section.dart#class:_AdminAgentStateReadsCardState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "#414 B5-09",
+        "reason": "Administration Agent state history read-only audit section composing canonical RaftAdminSection/RaftListRowGroup/RaftBanner/RaftSpinner/RaftSettingsRecipeButton primitives; widget and controller tests pass, paired Web visual acceptance pending."
+      },
+      "apps/raft_flutter/lib/features/administration_state_reads_section.dart#method:AdminAgentStateReadsSection.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "#414 B5-09",
+        "reason": "Administration Agent state history read-only audit section composing canonical RaftAdminSection/RaftListRowGroup/RaftBanner/RaftSpinner/RaftSettingsRecipeButton primitives; widget and controller tests pass, paired Web visual acceptance pending."
+      },
+      "apps/raft_flutter/lib/features/administration_state_reads_section.dart#method:_AdminAgentStateReadsCard.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "#414 B5-09",
+        "reason": "Administration Agent state history read-only audit section composing canonical RaftAdminSection/RaftListRowGroup/RaftBanner/RaftSpinner/RaftSettingsRecipeButton primitives; widget and controller tests pass, paired Web visual acceptance pending."
+      },
+      "apps/raft_flutter/lib/features/administration_state_reads_section.dart#method:_AdminAgentStateReadsCardState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "#414 B5-09",
+        "reason": "Administration Agent state history read-only audit section composing canonical RaftAdminSection/RaftListRowGroup/RaftBanner/RaftSpinner/RaftSettingsRecipeButton primitives; widget and controller tests pass, paired Web visual acceptance pending."
+      },
+      "apps/raft_flutter/lib/features/administration_state_reads_section.dart#method:_AdminAgentStateReadsCardState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "#414 B5-09",
+        "reason": "Administration Agent state history read-only audit section composing canonical RaftAdminSection/RaftListRowGroup/RaftBanner/RaftSpinner/RaftSettingsRecipeButton primitives; widget and controller tests pass, paired Web visual acceptance pending."
+      },
       "apps/raft_flutter/lib/features/administration_context_grants.dart#class:AdminContextViewGrantsSection": {
         "role": "unresolved",
         "familyRefs": [],

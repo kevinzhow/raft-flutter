@@ -10,6 +10,7 @@ import '../platform/content_links.dart';
 import 'administration_context_grants.dart';
 import 'administration_model.dart';
 import 'administration_onboarding_section.dart';
+import 'administration_state_reads_section.dart';
 import 'administration_support.dart';
 import 'administration_switch_sections.dart';
 import 'agent_detail_view.dart' show agentTimeFormatter;
@@ -35,6 +36,7 @@ import 'management_support.dart'
 /// | Product analytics | editServerSettings | GET .../product-analytics-settings |
 /// | Member Permissions | (server); edit needs editServerSettings | server `hideHumansFromMembers` |
 /// | Context access | owner/admin + `agent_context_view_v0` | GET .../agent-context-view-grants |
+/// | Agent state history | owner/admin | GET .../agent-state-history/reads |
 ///
 /// Revisits paint each section's last accepted reads (in-memory page
 /// snapshots under [pageIdentity]) and revalidate in place.
@@ -103,6 +105,7 @@ class AdministrationView extends StatelessWidget {
             _ProductAnalyticsSection(w: w),
           AdminMemberPermissionsSection(w: w),
           AdminContextViewGrantsSection(w: w),
+          AdminAgentStateReadsSection(w: w),
         ],
       ),
     );
