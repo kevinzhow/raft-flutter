@@ -73,6 +73,44 @@ void main() {
   }
 
   for (final size in [const Size(1280, 800), const Size(1920, 1080)]) {
+    testWidgets('tab keyboard move menu at $size', (t) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final m = WorkspacePanes(workspaceObjectModules());
+      final a = m.open('a', ObjectRef('task', {'taskId': 'a'}));
+      m.open('a', ObjectRef('task', {'taskId': 'b'}));
+      final source = m.paneOf(a)!.id;
+      final r = OpenObjectRouter(m)
+        ..anchor = 'a'
+        ..enabled = true;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: WorkspaceShell(
+            router: r,
+            enabled: true,
+            label: (tab) => tab.ref.fields['taskId']! as String,
+            content: (_, _) => const SizedBox.expand(),
+            child: const SizedBox(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('a'));
+      await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.f10);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await t.pumpAndSettle();
+      expect(find.text('Move to another pane'), findsOneWidget);
+      await t.tap(find.text('Move to another pane'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Split right'));
+      await t.pumpAndSettle();
+      expect(m.paneOf(a)!.id, isNot(source));
+      expect(m.entry('a').panes.length, 2);
+      await t.pumpWidget(const SizedBox());
+    });
     for (final existing in [false, true]) {
       testWidgets('message object drop existing=$existing at $size', (t) async {
         t.view.physicalSize = size;

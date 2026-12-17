@@ -176,6 +176,43 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     _changed(true);
   }
 
+  List<RaftMenuEntry> _moves(BuildContext context, String id) {
+    final pane = model.paneOf(id), anchor = r.anchor;
+    if (pane == null || anchor == null) return const [];
+    final columns = model.entry(anchor).columns.values.toList();
+    final at = columns.indexWhere((c) => c.contains(pane));
+    RaftMenuEntry item(String label, PaneDrop? drop) => RaftMenuEntry(
+      label: label,
+      onPressed: drop == null || model.refusal(anchor, drop, tabId: id) != null
+          ? null
+          : () {
+              model.move(id, drop);
+              _changed(true);
+            },
+    );
+    return [
+      item(
+        raftText(context, 'Move to the left pane'),
+        at > 0 ? PaneDrop.into(columns[at - 1].first.id) : null,
+      ),
+      item(
+        raftText(context, 'Move to the right pane'),
+        at >= 0 && at + 1 < columns.length
+            ? PaneDrop.into(columns[at + 1].first.id)
+            : null,
+      ),
+      const RaftMenuEntry.separator(),
+      item(
+        raftText(context, 'Split right'),
+        PaneDrop.split('right', of: pane.id),
+      ),
+      item(
+        raftText(context, 'Split down'),
+        PaneDrop.split('bottom', of: pane.id),
+      ),
+    ];
+  }
+
   int _newTabSerial = 0;
 
   // Web shellKeys.ts / shortcut registry: bubble after the focused content,
@@ -478,6 +515,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                           label: _label,
                           select: _select,
                           close: _close,
+                          moves: _moves,
                         ),
                       ),
                       RaftButton(

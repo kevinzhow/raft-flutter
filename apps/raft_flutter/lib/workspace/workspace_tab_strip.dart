@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'workspace_drag.dart';
@@ -12,7 +13,9 @@ class WorkspaceTabStrip extends StatefulWidget {
     required this.label,
     required this.select,
     required this.close,
+    required this.moves,
   });
+  final List<RaftMenuEntry> Function(BuildContext, String) moves;
   final List<String> ids;
   final String? selected;
   final String Function(String) label;
@@ -128,19 +131,46 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
                               Flexible(
                                 child: WorkspaceDragRegion(
                                   tab: id,
-                                  child: Builder(
-                                    builder: (context) => RaftTabButton(
-                                      fitLabel: true,
-                                      label: widget.label(id),
-                                      selected: widget.selected == id,
-                                      onPressed: () {
-                                        if (!WorkspaceDragRegion.consumed(
-                                          context,
-                                        )) {
-                                          widget.select(id);
-                                        }
-                                      },
+                                  child: RaftDropdownMenu(
+                                    label: raftText(
+                                      context,
+                                      'Move to another pane',
                                     ),
+                                    kind: RaftMenuKind.dropdownMenu,
+                                    entries: [
+                                      RaftMenuEntry(
+                                        label: raftText(
+                                          context,
+                                          'Move to another pane',
+                                        ),
+                                        submenu: widget.moves(context, id),
+                                      ),
+                                    ],
+                                    triggerBuilder: (context, focus, press) =>
+                                        CallbackShortcuts(
+                                          bindings: {
+                                            const SingleActivator(
+                                              LogicalKeyboardKey.f10,
+                                              shift: true,
+                                            ): () =>
+                                                press?.call(),
+                                          },
+                                          child: GestureDetector(
+                                            onSecondaryTap: () => press?.call(),
+                                            child: RaftTabButton(
+                                              focusNode: focus,
+                                              fitLabel: true,
+                                              label: widget.label(id),
+                                              selected: widget.selected == id,
+                                              onPressed: () {
+                                                if (!WorkspaceDragRegion.consumed(
+                                                  context,
+                                                ))
+                                                  widget.select(id);
+                                              },
+                                            ),
+                                          ),
+                                        ),
                                   ),
                                 ),
                               ),
