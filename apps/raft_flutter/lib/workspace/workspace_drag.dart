@@ -269,10 +269,9 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     final suppressTap = consumed;
     final id = tab, landing = drop;
     if (dragging && id != null && landing != null) {
-      final moving = object == null
-          ? id
-          : widget.model.open(widget.anchor, object!, paneId: landing.into);
-      final pane = widget.model.move(moving, landing);
+      final pane = object == null
+          ? widget.model.move(id, landing)
+          : widget.model.dropObject(widget.anchor, object!, landing);
       if (pane != null) {
         widget.model.focus(widget.anchor, widget.hostOf[pane] ?? pane);
       }

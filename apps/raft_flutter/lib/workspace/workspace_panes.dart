@@ -338,6 +338,23 @@ class WorkspacePanes {
     return first.length == 1 && first.first == p;
   }
 
+  /// Land a dragged object without opening it in an intermediate pane.
+  String? dropObject(String anchor, ObjectRef ref, PaneDrop drop) {
+    final key = registry.key(ref);
+    if (key == null) return null;
+    final existing = tabOf(anchor, key);
+    if (refusal(anchor, drop, tabId: existing) != null) return null;
+    if (existing != null) {
+      final tab = tabs[existing]!;
+      tab.ref = ref;
+      tab.openSeq++;
+      return move(existing, drop);
+    }
+    final id = _id();
+    tabs[id] = PaneTab(id, anchor, key, ref);
+    return _land(entry(anchor), id, drop);
+  }
+
   String? move(String id, PaneDrop drop) {
     final tab = tabs[id];
     if (tab == null || refusal(tab.anchor, drop, tabId: id) != null) {
@@ -351,6 +368,10 @@ class WorkspacePanes {
           ? null
           : source.tabs[at.clamp(0, source.tabs.length - 1)];
     }
+    return _land(e, id, drop);
+  }
+
+  String _land(AnchorPanes e, String id, PaneDrop drop) {
     ShellPane target;
     if (drop.into != null) {
       target = e.panes.firstWhere((p) => p.id == drop.into);
