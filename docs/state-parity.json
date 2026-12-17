@@ -14773,6 +14773,12 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/attachment_view.dart#method:_AttachmentViewState.open": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "#414 workspace shell",
+        "reason": "Opens the attachment; ignores the tap that ends a workspace drag (WorkspaceDragRegion.consumed). Inert without a mounted shell."
+      },
       "apps/raft_flutter/lib/features/attachment_view.dart#method:_AttachmentViewState.card": {
         "role": "unresolved",
         "familyRefs": [],

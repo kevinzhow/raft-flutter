@@ -606,6 +606,7 @@ void main() {
                     label: (id) => 'A fairly long tab title $id',
                     select: (_) {},
                     close: (_) {},
+                    moves: (_, _) => const [],
                   ),
                 ),
               );
