@@ -484,4 +484,58 @@ void main() {
     expect(queries, callsBefore);
     expect(accepted, 1);
   });
+
+  test('non-resetting load cancelling in-flight loadMore clears loadingMore even on failure', () async {
+    final staleMore = Completer<dynamic>();
+    var moreCalls = 0;
+    final seeded = AgentStateReadLogPage(
+      reads: [_entry('r1')],
+      nextBefore: const AgentStateReadLogCursor(
+        readAt: '2026-12-03T08:00:00.000Z',
+        id: 'r1',
+      ),
+    );
+    final controller = AgentStateReadLogController(
+      query: (path, {query}) {
+        if (query?['before'] == null) {
+          return Future.error(const RaftApiException('down', status: 500));
+        }
+        moreCalls++;
+        if (moreCalls == 1) return staleMore.future;
+        return Future.value({
+          'reads': [_rawRead('r2')],
+          'nextBefore': null,
+        });
+      },
+      serverId: 's1',
+      readScopeIdentity: () => 'scope-1',
+      initialPage: seeded,
+    );
+    addTearDown(controller.dispose);
+
+    final fStaleMore = controller.loadMore();
+    expect((controller.state as AgentStateReadLogReady).loadingMore, true);
+
+    await controller.load();
+    expect((controller.state as AgentStateReadLogReady).loadingMore, false);
+
+    staleMore.complete({
+      'reads': [_rawRead('stale')],
+      'nextBefore': null,
+    });
+    await fStaleMore;
+    expect(
+      (controller.state as AgentStateReadLogReady).reads
+          .map((r) => r.id)
+          .toList(),
+      ['r1'],
+    );
+    expect((controller.state as AgentStateReadLogReady).loadingMore, false);
+
+    await controller.loadMore();
+    final after = controller.state as AgentStateReadLogReady;
+    expect(after.reads.map((r) => r.id).toList(), ['r1', 'r2']);
+    expect(after.next, isNull);
+    expect(after.loadingMore, false);
+  });
 }

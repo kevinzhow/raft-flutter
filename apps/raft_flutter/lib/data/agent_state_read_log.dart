@@ -350,10 +350,14 @@ class AgentStateReadLogController extends ChangeNotifier {
     _moreEpoch++;
     final scope = _scope;
     final boundIdentity = _boundIdentity;
+    final current = _state;
     final keepReadyOnFailure =
-        !resetToLoading && _state is AgentStateReadLogReady;
-    if (resetToLoading || _state is! AgentStateReadLogReady) {
+        !resetToLoading && current is AgentStateReadLogReady;
+    if (resetToLoading || current is! AgentStateReadLogReady) {
       _state = const AgentStateReadLogLoading();
+      notifyListeners();
+    } else if (current.loadingMore) {
+      _state = current.copyWith(loadingMore: false);
       notifyListeners();
     }
     try {
