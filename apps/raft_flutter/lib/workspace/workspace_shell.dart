@@ -628,6 +628,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         return WorkspaceDrag(
           model: model,
           resolveObject: r.draggedObject,
+          label: _label,
           anchor: anchor,
           changed: () => _changed(true),
           child: Focus(

@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
+import 'package:raft_ui/recipes.dart';
 
 import 'workspace_panes.dart';
 
@@ -21,8 +22,10 @@ class WorkspaceDrag extends StatefulWidget {
     required this.changed,
     required this.child,
     this.resolveObject,
+    required this.label,
   });
   final ObjectRef? Function(ObjectRef)? resolveObject;
+  final String Function(String) label;
   final WorkspacePanes model;
   final String anchor;
   final VoidCallback changed;
@@ -37,7 +40,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
   int? pointer;
   String? tab;
   ObjectRef? object;
-  Offset? start;
+  Offset? start, position;
   bool ready = false, dragging = false, consumed = false;
   PaneDrop? drop;
   Rect? shade;
@@ -65,7 +68,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     if (e.buttons != kPrimaryButton) return;
     pointer = e.pointer;
     tab = id;
-    start = e.position;
+    start = position = e.position;
     consumed = false;
     ready = e.kind == PointerDeviceKind.mouse;
     if (!ready) hold = Timer(_hold, () => ready = true);
@@ -120,6 +123,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     }
     if (!dragging && (e.position - origin).distance < _pickupDistance) return;
     consumed = dragging = true;
+    position = e.position;
     PaneDrop? next;
     String? refused;
     Rect? area;
@@ -289,6 +293,11 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = RaftTokens.of(context);
+    final recipe = RaftPaneDropOverlayRecipe.resolve(
+      tokens: tokens.recipeTokens,
+    );
+    final lift = RaftDragRecipe.resolve(tokens: tokens.recipeTokens);
     final box = root.currentContext?.findRenderObject() as RenderBox?;
     final local = shade == null || box == null
         ? null
@@ -328,13 +337,44 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
               Positioned.fromRect(
                 rect: local,
                 child: IgnorePointer(
-                  child: ColoredBox(
+                  child: RaftRecipeBox(
+                    style: recipe.place,
+                    tokens: tokens.recipeTokens,
                     key: const ValueKey('shell-drop-highlight'),
-                    color: RaftTokens.of(context).accentSoft
-                        .withValues(alpha: .5),
                     child: drop?.into != null
                         ? null
                         : Center(child: Text(_label(context))),
+                  ),
+                ),
+              ),
+            if (dragging && position != null && box != null)
+              Positioned(
+                left: box.globalToLocal(position!).dx,
+                top: box.globalToLocal(position!).dy,
+                child: IgnorePointer(
+                  child: RaftRecipeBox(
+                    key: const ValueKey('shell-drag-lift'),
+                    style: lift.lift,
+                    tokens: tokens.recipeTokens,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: RaftSpace.x2_5,
+                        vertical: RaftSpace.x1_5,
+                      ),
+                      child: Text(
+                        object == null
+                            ? widget.label(tab!)
+                            : (object!.fields['title'] ??
+                                      object!.fields['taskId'] ??
+                                      object!.fields['artifactId'] ??
+                                      object!.fields['fileId'] ??
+                                      object!.fields['url'] ??
+                                      '')
+                                  .toString(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
                 ),
               ),

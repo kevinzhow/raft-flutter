@@ -190,6 +190,7 @@ void main() {
           find.byKey(const ValueKey('shell-drop-highlight')),
           findsOneWidget,
         );
+        expect(find.byKey(const ValueKey('shell-drag-lift')), findsOneWidget);
         await g.up();
         await t.pumpAndSettle();
         final landed = m.paneOf(a)!;
