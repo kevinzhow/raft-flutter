@@ -212,6 +212,70 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
   }
+
+  // #988 R2-B1 (Martin): an open object dropped back on its own pane, with
+  // another tab in it, stays where it is (no reorder); on its own tab bar the
+  // highlight is the thin insertion line, not the whole pane.
+  for (final target in ['centre', 'bar']) {
+    testWidgets('open object dropped on its own pane $target stays', (t) async {
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final m = WorkspacePanes(workspaceObjectModules());
+      final ref = ObjectRef('task', {'taskId': 'objA'});
+      final a = m.open('a', ref);
+      final b = m.open('a', ObjectRef('task', {'taskId': 'objB'}));
+      final pane = m.paneOf(a)!;
+      expect(pane.front, b);
+      final router = OpenObjectRouter(m)
+        ..anchor = 'a'
+        ..enabled = true;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: WorkspaceShell(
+            router: router,
+            enabled: true,
+            keepConversation: true,
+            label: (tab) => tab.ref.fields['taskId']! as String,
+            content: (_, _) => const SizedBox.expand(),
+            child: WorkspaceDragRegion(
+              object: ref,
+              child: const Center(child: Text('source')),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final g = await t.startGesture(
+        t.getCenter(find.text('source')),
+        kind: PointerDeviceKind.mouse,
+      );
+      await g.moveBy(const Offset(20, 0));
+      if (target == 'centre') {
+        await g.moveTo(
+          t.getCenter(find.byKey(ValueKey('shell-drop-pane-${pane.id}'))),
+        );
+      } else {
+        final tabB = t.getRect(find.text('objB').first);
+        await g.moveTo(Offset(tabB.left + 2, tabB.center.dy));
+        await t.pump();
+        final highlight = t.getRect(
+          find.byKey(const ValueKey('shell-drop-highlight')),
+        );
+        expect(highlight.width, lessThan(8));
+      }
+      await t.pump();
+      await g.up();
+      await t.pumpAndSettle();
+      expect(m.paneOf(a)!.tabs, [a, b]);
+      if (target == 'centre') {
+        expect(m.paneOf(a)!.front, a);
+        expect(m.tabs[a]!.openSeq, 2);
+      }
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 }
 
 class _InitProbe extends StatefulWidget {

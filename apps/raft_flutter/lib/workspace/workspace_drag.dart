@@ -133,6 +133,9 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     PaneDrop? next;
     String? refused;
     Rect? area;
+    // A tab-bar slot keeps its thin insertion line and its index; the
+    // whole-pane "stays" substitution below is only for the pane body.
+    var inBar = false;
     final m = widget.model;
     for (final region in regions.toList()) {
       final rect = region.rect;
@@ -169,6 +172,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
             )
             .toList();
         if (bar.isNotEmpty) {
+          inBar = true;
           final before = bar
               .where(
                 (s) => s.widget.tab != id && e.position.dx < s.rect!.center.dx,
@@ -244,11 +248,16 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
           }
         }
       }
-      if (object != null && next != null && m.changesNothing(id, next)) {
+      if (object != null &&
+          next != null &&
+          !inBar &&
+          m.changesNothing(id, next)) {
         final own = m.paneOf(id)!;
         if (m.refusal(widget.anchor, PaneDrop.into(own.id), tabId: id) ==
             null) {
-          next = PaneDrop.into(own.id);
+          // Keep the tab's index: a null index would read as a move to the
+          // end, so dropObject would reorder instead of staying (Web stays).
+          next = PaneDrop.into(own.id, index: own.tabs.indexOf(id));
           area = regions
               .where((r) => r.widget.pane == own.id && r.widget.tab == null)
               .firstOrNull
