@@ -343,11 +343,22 @@ class WorkspacePanes {
     final key = registry.key(ref);
     if (key == null) return null;
     final existing = tabOf(anchor, key);
-    if (refusal(anchor, drop, tabId: existing) != null) return null;
+    final own = existing == null ? null : paneOf(existing);
+    final stays =
+        existing != null &&
+        own != null &&
+        changesNothing(existing, drop) &&
+        refusal(anchor, PaneDrop.into(own.id), tabId: existing) == null;
+    if (!stays && refusal(anchor, drop, tabId: existing) != null) return null;
     if (existing != null) {
       final tab = tabs[existing]!;
       tab.ref = ref;
       tab.openSeq++;
+      if (stays) {
+        front(existing);
+        focus(anchor, own.id);
+        return own.id;
+      }
       return move(existing, drop);
     }
     final id = _id();
@@ -357,6 +368,13 @@ class WorkspacePanes {
 
   String? move(String id, PaneDrop drop) {
     final tab = tabs[id];
+    if (tab != null &&
+        changesNothing(id, drop) &&
+        refusal(tab.anchor, PaneDrop.into(paneOf(id)!.id), tabId: id) == null) {
+      front(id);
+      focus(tab.anchor, paneOf(id)!.id);
+      return paneOf(id)!.id;
+    }
     if (tab == null || refusal(tab.anchor, drop, tabId: id) != null) {
       return null;
     }

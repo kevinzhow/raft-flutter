@@ -244,6 +244,17 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
           }
         }
       }
+      if (object != null && next != null && m.changesNothing(id, next)) {
+        final own = m.paneOf(id)!;
+        if (m.refusal(widget.anchor, PaneDrop.into(own.id), tabId: id) ==
+            null) {
+          next = PaneDrop.into(own.id);
+          area = regions
+              .where((r) => r.widget.pane == own.id && r.widget.tab == null)
+              .firstOrNull
+              ?.rect;
+        }
+      }
       if (next != null && object == null && m.changesNothing(id, next)) {
         next = null;
         area = null;
@@ -295,7 +306,10 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     'top' => raftText(context, 'Split above'),
     'bottom' => raftText(context, 'Split below'),
     'conversation' => raftText(context, 'Split right of the conversation'),
-    _ => raftText(context, 'Move to this pane'),
+    _ =>
+      object != null && tab == ''
+          ? raftText(context, 'Open in this pane')
+          : raftText(context, 'Move to this pane'),
   };
 
   @override
