@@ -113,7 +113,7 @@
           "status": "gap",
           "size": "M",
           "gapKind": "impl-diff",
-          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. Message object pickup, full Web lift/refusal presentation and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
+          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. File and Artifact card pickup, recipe lift/shade, Shift+F10 move submenu and last-tab refusal now have initial coverage. Inline object/link pickup, full Web lift/refusal presentation, merged-host acceptance and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
         },
         {
           "state": "empty",
@@ -123,7 +123,7 @@
           "status": "gap",
           "size": "M",
           "gapKind": "impl-diff",
-          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. Message object pickup, full Web lift/refusal presentation and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
+          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. File and Artifact card pickup, recipe lift/shade, Shift+F10 move submenu and last-tab refusal now have initial coverage. Inline object/link pickup, full Web lift/refusal presentation, merged-host acceptance and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
         },
         {
           "state": "error",
@@ -133,7 +133,7 @@
           "status": "gap",
           "size": "M",
           "gapKind": "impl-diff",
-          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. Message object pickup, full Web lift/refusal presentation and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
+          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. File and Artifact card pickup, recipe lift/shade, Shift+F10 move submenu and last-tab refusal now have initial coverage. Inline object/link pickup, full Web lift/refusal presentation, merged-host acceptance and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
         },
         {
           "state": "partial",
@@ -143,7 +143,7 @@
           "status": "gap",
           "size": "M",
           "gapKind": "impl-diff",
-          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. Message object pickup, full Web lift/refusal presentation and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
+          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. File and Artifact card pickup, recipe lift/shade, Shift+F10 move submenu and last-tab refusal now have initial coverage. Inline object/link pickup, full Web lift/refusal presentation, merged-host acceptance and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
         }
       ]
     },

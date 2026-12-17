@@ -73,6 +73,58 @@ void main() {
   }
 
   for (final size in [const Size(1280, 800), const Size(1920, 1080)]) {
+    for (final landing in ['center', 'edge', 'conversation']) {
+      testWidgets('last tab refuses $landing at $size', (t) async {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final m = WorkspacePanes(workspaceObjectModules());
+        final a = m.open('a', ObjectRef('task', {'taskId': 'alone'}));
+        final pane = m.paneOf(a)!;
+        final r = OpenObjectRouter(m)
+          ..anchor = 'a'
+          ..enabled = true;
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: WorkspaceShell(
+              router: r,
+              enabled: true,
+              keepConversation: true,
+              label: (_) => 'alone',
+              content: (_, _) => const SizedBox.expand(),
+              child: const Center(child: Text('conversation')),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        final rect = t.getRect(
+          find.byKey(ValueKey('shell-drop-pane-${pane.id}')),
+        );
+        final g = await t.startGesture(
+          t.getCenter(find.text('alone')),
+          kind: PointerDeviceKind.mouse,
+        );
+        await g.moveBy(const Offset(10, 0));
+        await g.moveTo(
+          landing == 'conversation'
+              ? t.getCenter(find.text('conversation'))
+              : landing == 'edge'
+              ? Offset(rect.right - 2, rect.center.dy)
+              : rect.center,
+        );
+        await t.pump();
+        expect(
+          find.byKey(const ValueKey('shell-drop-highlight')),
+          findsNothing,
+        );
+        await g.up();
+        await t.pumpAndSettle();
+        expect(m.paneOf(a), same(pane));
+        expect(m.entry('a').panes.length, 1);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
     testWidgets('tab keyboard move menu at $size', (t) async {
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1;

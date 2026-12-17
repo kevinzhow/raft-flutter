@@ -165,8 +165,9 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
                                               onPressed: () {
                                                 if (!WorkspaceDragRegion.consumed(
                                                   context,
-                                                ))
+                                                )) {
                                                   widget.select(id);
+                                                }
                                               },
                                             ),
                                           ),

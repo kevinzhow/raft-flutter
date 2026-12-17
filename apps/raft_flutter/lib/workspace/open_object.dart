@@ -81,20 +81,23 @@ class OpenObjectRouter {
   /// Same plain-conversation admission as routeOpen, without opening on pickup.
   ObjectRef? draggedObject(ObjectRef ref) {
     final own = ownPage(ref);
-    if (own.artifact != null)
+    if (own.artifact != null) {
       ref = own.artifact!;
-    else if (own.raft)
+    } else if (own.raft) {
       return null;
+    }
     if (!enabled ||
         !registered ||
         anchor == null ||
-        panes.registry.key(ref) == null)
+        panes.registry.key(ref) == null) {
       return null;
+    }
     if (!['artifact', 'task', 'file', 'page'].contains(ref.kind)) return null;
     if (ref.kind == 'file' && !fileCanTab(ref, false)) return null;
     if (ref.kind == 'page' &&
-        pages.placement(ref, 'conversation', false) != TabPlacement.tab)
+        pages.placement(ref, 'conversation', false) != TabPlacement.tab) {
       return null;
+    }
     return ref;
   }
 

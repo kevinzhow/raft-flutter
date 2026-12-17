@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:raft_previews/previews.dart';
 import 'package:raft_flutter/workspace/workspace_shell.dart';
+import 'package:raft_flutter/workspace/workspace_drag.dart';
 import 'package:raft_flutter/workspace/workspace_panes.dart';
 import 'package:raft_flutter/workspace/open_object.dart';
 import 'package:raft_flutter/workspace/object_modules.dart';
@@ -45,7 +46,10 @@ class _DragPreviewState extends State<_DragPreview> {
       label: (tab) => tab.ref.fields['taskId']?.toString() ?? '',
       content: (_, state) =>
           Center(child: Text('Task ${state.tab.ref.fields['taskId']}')),
-      child: const Center(child: Text('Conversation')),
+      child: WorkspaceDragRegion(
+        object: ObjectRef('task', {'taskId': 'Message task'}),
+        child: const Center(child: Text('Message task')),
+      ),
     ),
   );
 }

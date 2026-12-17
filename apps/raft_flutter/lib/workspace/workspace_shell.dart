@@ -186,7 +186,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       onPressed: drop == null || model.refusal(anchor, drop, tabId: id) != null
           ? null
           : () {
-              model.move(id, drop);
+              final pane = model.move(id, drop);
+              if (pane != null) model.focus(anchor, _host(pane));
               _changed(true);
             },
     );
@@ -666,6 +667,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         return WorkspaceDrag(
           model: model,
           resolveObject: r.draggedObject,
+          hostOf: p.hostOf,
           label: _label,
           anchor: anchor,
           changed: () => _changed(true),

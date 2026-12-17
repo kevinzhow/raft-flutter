@@ -23,8 +23,10 @@ class WorkspaceDrag extends StatefulWidget {
     required this.child,
     this.resolveObject,
     required this.label,
+    this.hostOf = const {},
   });
   final ObjectRef? Function(ObjectRef)? resolveObject;
+  final Map<String, String> hostOf;
   final String Function(String) label;
   final WorkspacePanes model;
   final String anchor;
@@ -87,8 +89,9 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
         keys.isMetaPressed ||
         keys.isAltPressed ||
         keys.isShiftPressed ||
-        widget.model.registry.key(ref) == null)
+        widget.model.registry.key(ref) == null) {
       return;
+    }
     arm(
       widget.model.tabOf(widget.anchor, widget.model.registry.key(ref)!) ?? '',
       e,
@@ -230,11 +233,15 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
             ),
             _ => rect,
           };
-          if (m.changesNothing(id, next)) {
+          if (object == null && m.changesNothing(id, next)) {
             next = null;
             area = null;
           }
         }
+      }
+      if (next != null && object == null && m.changesNothing(id, next)) {
+        next = null;
+        area = null;
       }
       if (next != null &&
           m.refusal(widget.anchor, next, tabId: id.isEmpty ? null : id) !=
@@ -261,7 +268,10 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
       final moving = object == null
           ? id
           : widget.model.open(widget.anchor, object!, paneId: landing.into);
-      widget.model.move(moving, landing);
+      final pane = widget.model.move(moving, landing);
+      if (pane != null) {
+        widget.model.focus(widget.anchor, widget.hostOf[pane] ?? pane);
+      }
       widget.changed();
     }
     cancel();
