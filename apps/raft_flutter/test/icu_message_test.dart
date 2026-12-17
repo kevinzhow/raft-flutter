@@ -94,7 +94,8 @@ void main() {
       await t.pumpAndSettle();
     }
     expect(read['en'], '30,784 turns');
-    expect(read['pt_BR'], '30.784 turns');
+    // Grouped the pt-BR way; Web v1.71.2's catalog also translates the noun.
+    expect(read['pt_BR'], '30.784 turnos');
   });
 
   test('simple placeholders and an unknown one are kept', () {
