@@ -996,10 +996,10 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
     return Semantics(
       label: widget.label,
       value: '${widget.value.round()} px',
-      increasedValue: '${widget.value.round() + 16} px',
-      decreasedValue: '${widget.value.round() - 16} px',
-      onIncrease: () => change(16),
-      onDecrease: () => change(-16),
+      increasedValue: '${(widget.value + widget.keyboardStep).round()} px',
+      decreasedValue: '${(widget.value - widget.keyboardStep).round()} px',
+      onIncrease: () => change(widget.keyboardStep),
+      onDecrease: () => change(-widget.keyboardStep),
       child: Focus(
         onFocusChange: (value) => setState(() => focused = value),
         onKeyEvent: (_, event) {
@@ -1036,7 +1036,10 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
           return KeyEventResult.ignored;
         },
         child: RaftHoverRegion(
-          cursor: SystemMouseCursors.resizeColumn,
+          // A row seam is drawn rotated; the platform cursor is not.
+          cursor: widget.verticalKeys
+              ? SystemMouseCursors.resizeRow
+              : SystemMouseCursors.resizeColumn,
           onEnter: (_) => setState(() => hovering = true),
           onExit: (_) => setState(() => hovering = false),
           child: GestureDetector(
@@ -1054,7 +1057,7 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
             },
             onHorizontalDragEnd: (_) => end(),
             onHorizontalDragCancel: end,
-            onDoubleTap: widget.defaultValue == null
+            onDoubleTap: widget.defaultValue == null && widget.onReset == null
                 ? null
                 : () {
                     if (widget.onReset != null) {

@@ -614,10 +614,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 .toList()) {
           _retire(_paneNodes.remove(id)!);
         }
+        // A stale maximized id is no maximized pane (pane_squeeze.dart).
+        final hasMaximized = e.panes.any((pane) => pane.id == e.maximized);
         final conversationBeside =
             widget.keepConversation &&
-            // A stale maximized id is no maximized pane (pane_squeeze.dart).
-            !e.panes.any((pane) => pane.id == e.maximized) &&
+            !hasMaximized &&
             p.layout != TabLayout.phone;
         return Focus(
           onKeyEvent: _shellKey,
@@ -647,7 +648,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     for (final col in columns) col.first.column,
                   ],
                   saved: e.columnSizes,
-                  enabled: p.layout != TabLayout.phone && e.maximized == null,
+                  enabled: p.layout != TabLayout.phone && !hasMaximized,
                   label: raftText(context, 'Resize column'),
                   onResizeEnd: () => _changed(false),
                   onReset: (id) {
@@ -669,8 +670,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                           for (final pane in col)
                             if (p.folded.contains(pane.id)) pane.id: 56,
                         },
-                        enabled:
-                            p.layout != TabLayout.phone && e.maximized == null,
+                        enabled: p.layout != TabLayout.phone && !hasMaximized,
                         label: raftText(context, 'Resize panes'),
                         onResizeEnd: () => _changed(false),
                         onResize: (sizes) {
