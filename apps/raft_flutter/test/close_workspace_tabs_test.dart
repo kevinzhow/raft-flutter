@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/workspace/object_modules.dart';
@@ -31,12 +32,16 @@ void main() {
               ..anchor = 'channel:c1'
               ..enabled = true;
         final menu = surface.id == 'workspace-tabs-menu';
-        final kind = surface.id.replaceFirst('workspace-tab-', '');
+        final drag = surface.id == 'workspace-tab-drag';
+        final moveMenu = surface.id == 'workspace-tab-move-menu';
+        final kind = menu || drag || moveMenu
+            ? 'task'
+            : surface.id.replaceFirst('workspace-tab-', '');
         final ids = [
-          for (var i = 0; i < (menu ? 14 : 1); i++)
+          for (var i = 0; i < (menu ? 14 : (drag || moveMenu ? 2 : 1)); i++)
             r.panes.open(
               'channel:c1',
-              ObjectRef(menu ? 'task' : kind, {
+              ObjectRef(kind, {
                 'taskId': 'task-$i',
                 'id': 'new-$i',
                 'artifactId': 'artifact-$i',
@@ -63,6 +68,37 @@ void main() {
           ),
         );
         await frames(tester);
+        if (drag) {
+          // Lift a tab with the mouse; Escape cancels the drag.
+          final g = await tester.startGesture(
+            tester.getCenter(find.textContaining(ids.last).first),
+            kind: PointerDeviceKind.mouse,
+          );
+          addTearDown(() async {
+            await g.up();
+          });
+          await g.moveBy(const Offset(12, 0));
+          await g.moveBy(const Offset(40, 40));
+          await tester.pump();
+          return SurfaceProbe(
+            isOpen: () => find
+                .byKey(const ValueKey('shell-drag-lift'))
+                .evaluate()
+                .isNotEmpty,
+          );
+        }
+        if (moveMenu) {
+          // The tab's move menu (Shift+F10 or a secondary click).
+          await tester.tap(
+            find.textContaining(ids.last).first,
+            buttons: kSecondaryButton,
+          );
+          await frames(tester);
+          return SurfaceProbe(
+            isOpen: () =>
+                find.text('Move to another pane').evaluate().isNotEmpty,
+          );
+        }
         if (menu) {
           await tester.tap(find.byKey(const ValueKey('shell-more-tabs')));
           await frames(tester);
