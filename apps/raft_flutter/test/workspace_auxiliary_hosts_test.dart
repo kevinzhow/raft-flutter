@@ -285,4 +285,70 @@ void main() {
       });
     }
   }
+
+  // PR #983 R1 B5: in a New tab, Escape with text clears it; on an empty
+  // field it goes on to the shell and a maximized pane restores (Web
+  // NewTabPage + escape.ts).
+  testWidgets('New tab Escape clears, then restores a maximized pane', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final (w, api) = (await t.runAsync(() => fixture('owner')))!;
+    api.routes['GET /search'] = (_) => {'groups': []};
+    final pages = PageObjects(desktop: true);
+    final r =
+        OpenObjectRouter(
+            WorkspacePanes(workspaceObjectModules(pages: pages)),
+            pages: pages,
+          )
+          ..anchor = 'channel:c1'
+          ..enabled = true;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Material(
+          child: WorkspaceShell(
+            router: r,
+            enabled: true,
+            label: (tab) => tab.ref.kind,
+            content: (_, state) => WorkspaceContentHost(
+              workspace: w,
+              router: r,
+              state: state,
+              onClose: () {},
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    r.openInShell(
+      ObjectRef('newTab', {'id': 'new-1'}),
+      const OpenOptions(source: OpenSource.conversation, asTab: true),
+    );
+    await flush(t);
+    final tab = r.panes.tabs.values.single;
+    final pane = r.panes.paneOf(tab.id)!.id;
+    r.panes.maximize('channel:c1', pane);
+    r.onChanged?.call(false);
+    await flush(t);
+    final field = find.descendant(
+      of: find.byType(WorkspaceContentHost),
+      matching: find.byType(EditableText),
+    );
+    await t.tap(field.first);
+    await t.enterText(field.first, 'hello');
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pump();
+    expect(t.widget<EditableText>(field.first).controller.text, isEmpty);
+    expect(r.panes.entry('channel:c1').maximized, pane);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pump();
+    expect(r.panes.entry('channel:c1').maximized, isNull);
+    await t.pumpWidget(const SizedBox());
+    w.dispose();
+  });
 }

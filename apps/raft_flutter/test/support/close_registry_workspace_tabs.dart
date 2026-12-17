@@ -7,7 +7,6 @@ final workspaceTabSurfaces = <CloseSurface>[
     'thread',
     'artifact',
     'panel',
-    'profile',
     'page',
     'file',
     'newTab',
@@ -24,4 +23,14 @@ final workspaceTabSurfaces = <CloseSurface>[
         'lib/workspace/workspace_tab_strip.dart',
       ],
     ),
+  CloseSurface(
+    'workspace-tabs-menu',
+    kind: SurfaceKind.popup,
+    web: 'raft-ui tab-bar.mjs: the More menu of tabs that do not fit is a dropdown; Escape and an outside press dismiss it.',
+    webOutside: WebOutside.closes,
+    phone: {Affordance.esc, Affordance.scrim, Affordance.systemBack},
+    fold: {Affordance.esc, Affordance.scrim, Affordance.systemBack},
+    desktop: {Affordance.esc, Affordance.scrim, Affordance.systemBack},
+    files: ['lib/workspace/workspace_tab_strip.dart'],
+  ),
 ];

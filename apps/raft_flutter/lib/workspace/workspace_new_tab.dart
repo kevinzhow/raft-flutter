@@ -175,12 +175,20 @@ class _WorkspaceNewTabState extends State<WorkspaceNewTab> {
   }
 
   @override
-  Widget build(BuildContext context) => CallbackShortcuts(
-    bindings: {
-      const SingleActivator(LogicalKeyboardKey.escape): () {
-        text.clear();
-        changed('');
-      },
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    // Web NewTabPage: Escape with text clears it; on an empty field it does
+    // nothing of its own and goes on to the shell (a maximized pane restores).
+    onKeyEvent: (node, event) {
+      if (event is! KeyDownEvent ||
+          event.logicalKey != LogicalKeyboardKey.escape ||
+          text.text.isEmpty) {
+        return KeyEventResult.ignored;
+      }
+      text.clear();
+      changed('');
+      return KeyEventResult.handled;
     },
     child: Padding(
       padding: const EdgeInsets.all(RaftSpace.x4),

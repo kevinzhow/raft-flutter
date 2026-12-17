@@ -22,6 +22,7 @@ class WorkspaceTabStrip extends StatefulWidget {
 class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
   final _scroll = ScrollController();
   final _viewport = GlobalKey();
+  final _moreKey = GlobalKey();
   final _tabs = <String, GlobalKey>{};
   List<String> _hidden = [];
   bool _pending = false;
@@ -38,6 +39,12 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
     super.didUpdateWidget(old);
     _reveal = _reveal || old.selected != widget.selected;
     _tabs.removeWhere((id, _) => !widget.ids.contains(id));
+    // A closed tab leaves the More list at once (an open menu included).
+    _hidden = [
+      for (final id in _hidden)
+        if (widget.ids.contains(id)) id,
+    ];
+    _measureLater();
   }
 
   void _measureLater() {
@@ -56,7 +63,18 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
       }
       final left = viewport.localToGlobal(Offset.zero).dx;
       final right = left + viewport.size.width;
+      // Web fit-tabs: the More button's own width counts as room. When every
+      // tab fits in the strip plus that width, the button goes away (and the
+      // strip gets the width back), so widening or closing never leaves it.
+      final more = _moreKey.currentContext?.findRenderObject() as RenderBox?;
+      final moreWidth = more != null && more.hasSize ? more.size.width : 0.0;
+      final content =
+          _scroll.position.maxScrollExtent + _scroll.position.viewportDimension;
       final hidden = <String>[];
+      if (content <= viewport.size.width + moreWidth + 0.5) {
+        if (_hidden.isNotEmpty) setState(() => _hidden = const []);
+        return;
+      }
       for (final id in widget.ids) {
         final box = _tabs[id]?.currentContext?.findRenderObject() as RenderBox?;
         if (box == null || !box.hasSize) continue;
@@ -132,28 +150,33 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
           ),
         ),
         if (_hidden.isNotEmpty)
-          RaftDropdownMenu(
-            key: const ValueKey('shell-more-tabs'),
-            label: more,
-            surfaceKey: const ValueKey('shell-more-tabs-menu'),
-            kind: RaftMenuKind.dropdownMenu,
-            entries: [
-              for (final id in _hidden)
-                RaftMenuEntry(
-                  label: widget.label(id),
-                  onPressed: () {
-                    _reveal = true;
-                    widget.select(id);
-                  },
-                ),
-            ],
-            triggerBuilder: (context, focus, press) => RaftButton(
-              variant: RaftControlVariant.ghost,
-              size: RaftButtonRecipeSize.iconMd,
-              focusNode: focus,
-              tooltip: more,
-              glyph: RaftGlyph.chevronDown,
-              onPressed: press,
+          KeyedSubtree(
+            key: _moreKey,
+            child: RaftDropdownMenu(
+              key: const ValueKey('shell-more-tabs'),
+              label: more,
+              surfaceKey: const ValueKey('shell-more-tabs-menu'),
+              // raft-ui tab-bar: the More menu opens aligned to its end.
+              align: RaftDropdownAlign.end,
+              kind: RaftMenuKind.dropdownMenu,
+              entries: [
+                for (final id in _hidden)
+                  RaftMenuEntry(
+                    label: widget.label(id),
+                    onPressed: () {
+                      _reveal = true;
+                      widget.select(id);
+                    },
+                  ),
+              ],
+              triggerBuilder: (context, focus, press) => RaftButton(
+                variant: RaftControlVariant.ghost,
+                size: RaftButtonRecipeSize.iconMd,
+                focusNode: focus,
+                tooltip: more,
+                glyph: RaftGlyph.chevronDown,
+                onPressed: press,
+              ),
             ),
           ),
       ],

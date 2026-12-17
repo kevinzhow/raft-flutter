@@ -10,6 +10,7 @@ import 'package:raft_flutter/workspace/workspace_panes.dart';
 import 'package:raft_flutter/workspace/open_object.dart';
 import 'package:raft_flutter/workspace/object_modules.dart';
 import 'package:raft_flutter/workspace/workspace_shell.dart';
+import 'package:raft_flutter/workspace/workspace_tab_strip.dart';
 import 'package:raft_flutter/workspace/tab_escape.dart';
 
 void main() {
@@ -64,44 +65,45 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
-  testWidgets('tab Escape closes right neighbour then last selects left', (
-    t,
-  ) async {
-    final r = router();
-    final ids = [
-      for (final id in ['a', 'b', 'c']) r.panes.open('channel:a', task(id)),
-    ];
-    r.panes.front(ids[1]);
-    await t.pumpWidget(
-      MaterialApp(
-        theme: raftTheme(),
-        home: WorkspaceShell(
-          router: r,
-          enabled: true,
-          label: (tab) => tab.ref.fields['taskId'] as String,
-          escape: (id) {
-            r.panes.close(id);
-            r.onChanged?.call(true);
-            return true;
-          },
-          content: (_, state) => const Material(child: TextField()),
-          child: const Text('legacy'),
+  testWidgets(
+    'a tab Escape handler that closes its tab selects right, then left',
+    (t) async {
+      final r = router();
+      final ids = [
+        for (final id in ['a', 'b', 'c']) r.panes.open('channel:a', task(id)),
+      ];
+      r.panes.front(ids[1]);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: WorkspaceShell(
+            router: r,
+            enabled: true,
+            label: (tab) => tab.ref.fields['taskId'] as String,
+            escape: (id) {
+              r.panes.close(id);
+              r.onChanged?.call(true);
+              return true;
+            },
+            content: (_, state) => const Material(child: TextField()),
+            child: const Text('legacy'),
+          ),
         ),
-      ),
-    );
-    await t.pumpAndSettle();
-    // Strip focus still targets the pane's front tab, as Web does.
-    await t.tap(
-      find.ancestor(of: find.text('b'), matching: find.byType(RaftTabButton)),
-    );
-    await t.sendKeyEvent(LogicalKeyboardKey.escape);
-    await t.pumpAndSettle();
-    expect(r.panes.tabs.containsKey(ids[1]), false);
-    expect(r.visible(ids[2]), true);
-    await t.tap(find.byKey(ValueKey('shell-close-${ids[2]}')));
-    await t.pumpAndSettle();
-    expect(r.visible(ids[0]), true);
-  });
+      );
+      await t.pumpAndSettle();
+      // Strip focus still targets the pane's front tab, as Web does.
+      await t.tap(
+        find.ancestor(of: find.text('b'), matching: find.byType(RaftTabButton)),
+      );
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+      expect(r.panes.tabs.containsKey(ids[1]), false);
+      expect(r.visible(ids[2]), true);
+      await t.tap(find.byKey(ValueKey('shell-close-${ids[2]}')));
+      await t.pumpAndSettle();
+      expect(r.visible(ids[0]), true);
+    },
+  );
   testWidgets('unclaimed Escape preserves active tab', (t) async {
     final r = router();
     r.panes.open('channel:a', task('a'));
@@ -440,6 +442,134 @@ void main() {
     r.onChanged?.call(true);
     await t.pump();
     expect(built, contains('elsewhere'));
+  });
+  // PR #983 R1 B1: closing a tab while the More menu is open takes its row
+  // away (no empty row left to tap into a missing pane).
+  testWidgets('More menu drops a tab closed while it is open', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final r = router();
+    final ids = [
+      for (var i = 0; i < 10; i++) r.panes.open('channel:a', task('t$i')),
+    ];
+    await t.pumpWidget(host(r));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('shell-more-tabs')));
+    await t.pumpAndSettle();
+    final menu = find.byKey(const ValueKey('shell-more-tabs-menu'));
+    final rows = find.descendant(of: menu, matching: find.byType(RaftMenuItem));
+    expect(
+      find.descendant(of: menu, matching: find.text('t0')),
+      findsOneWidget,
+    );
+    r.panes.close(ids.first);
+    r.onChanged?.call(true);
+    // One frame: the strip re-measures only after it (Martin's repro).
+    await t.pump();
+    // Every row still names an open tab: none is empty, none is t0.
+    final open = {
+      for (final tab in r.panes.tabs.values) tab.ref.fields['taskId'],
+    };
+    for (var i = 0; i < rows.evaluate().length; i++) {
+      final text = t
+          .widgetList<RichText>(
+            find.descendant(of: rows.at(i), matching: find.byType(RichText)),
+          )
+          .map((w) => w.text.toPlainText())
+          .join()
+          .trim();
+      expect(open, contains(text), reason: 'row $i: "$text"');
+    }
+    expect(t.takeException(), isNull);
+  });
+
+  // PR #983 R1 B2: the More button goes away again when the window widens
+  // to where every tab fits without it (Web fit-tabs counts its width).
+  testWidgets('More button leaves when the strip widens again', (t) async {
+    t.view.physicalSize = const Size(2400, 600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    double width = 2000;
+    late StateSetter resize;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Material(
+          child: StatefulBuilder(
+            builder: (context, set) {
+              resize = set;
+              return Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: width,
+                  child: WorkspaceTabStrip(
+                    ids: const ['a', 'b'],
+                    selected: 'a',
+                    label: (id) => 'A fairly long tab title $id',
+                    select: (_) {},
+                    close: (_) {},
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final more = find.byKey(const ValueKey('shell-more-tabs'));
+    expect(more, findsNothing);
+    final left = t.getTopLeft(find.byType(WorkspaceTabStrip)).dx;
+    final fits =
+        t.getTopRight(find.byKey(const ValueKey('shell-close-b'))).dx -
+        left +
+        1;
+    resize(() => width = fits - 40);
+    await t.pumpAndSettle();
+    expect(more, findsOneWidget);
+    resize(() => width = fits);
+    await t.pumpAndSettle();
+    expect(more, findsNothing);
+  });
+
+  // PR #983 R1 B3: Escape pressed in the conversation beside the panes is
+  // not a pane's Escape (Web escapeTab: focus in no pane, no tab).
+  testWidgets('Escape in the conversation does not reach a pane', (t) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final r = router();
+    final calls = <String>[];
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: WorkspaceShell(
+          router: r,
+          enabled: true,
+          keepConversation: true,
+          label: (_) => 'Task',
+          escape: (id) {
+            calls.add(id);
+            return true;
+          },
+          content: (_, state) => const Material(child: Text('task body')),
+          child: const Material(
+            child: TextField(key: ValueKey('conversation-input')),
+          ),
+        ),
+      ),
+    );
+    r.openInShell(task('a'), options);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('conversation-input')));
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pump();
+    expect(calls, isEmpty);
   });
 }
 

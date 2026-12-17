@@ -41,6 +41,11 @@ class WorkspaceShell extends StatefulWidget {
 
 class _WorkspaceShellState extends State<WorkspaceShell> {
   final _nodes = <String, FocusNode>{};
+
+  /// One per pane (strip and body): Escape pressed anywhere in a pane is that
+  /// pane's (Web escapeTab), and [_shownFront] names the tab it goes to.
+  final _paneNodes = <String, FocusNode>{};
+  Map<String, String?> _shownFront = const {};
   final _keys = <String, GlobalKey>{};
   Set<String> _visible = {};
   VoidCallback? _unregister;
@@ -147,8 +152,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   void _select(String id) {
+    // A menu row can outlive its tab by a frame.
+    final anchor = r.anchor, pane = model.paneOf(id);
+    if (anchor == null || pane == null || !model.tabs.containsKey(id)) return;
     model.front(id);
-    model.focus(r.anchor!, model.paneOf(id)!.id);
+    model.focus(anchor, pane.id);
     _changed(true);
   }
 
@@ -162,15 +170,34 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         event.logicalKey != LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;
     }
-    final e = model.entry(r.anchor!);
-    final focused =
+    final anchor = r.anchor;
+    if (anchor == null) return KeyEventResult.ignored;
+    final e = model.entry(anchor);
+    // Web escapeTab: the tab of the pane the key was pressed in; the focused
+    // pane only when focus is nowhere in particular (here: on the shell
+    // itself). Focus in the conversation or anywhere else is not a pane's
+    // Escape, and the shell takes no step for it either.
+    final inPane =
         _visible.where((id) => _nodes[id]?.hasFocus ?? false).firstOrNull ??
-        _visible.where((id) => model.paneOf(id)?.id == e.focused).firstOrNull;
-    if (focused != null && (widget.escape?.call(focused) ?? false)) {
+        _paneNodes.entries
+            .where((pane) => pane.value.hasFocus)
+            .map((pane) => _shownFront[pane.key])
+            .nonNulls
+            .firstOrNull;
+    final nowhere = FocusManager.instance.primaryFocus == node;
+    final focused =
+        inPane ??
+        (nowhere
+            ? _visible
+                  .where((id) => model.paneOf(id)?.id == e.focused)
+                  .firstOrNull
+            : null);
+    if (focused == null) return KeyEventResult.ignored;
+    if (widget.escape?.call(focused) ?? false) {
       return KeyEventResult.handled;
     }
     if (e.maximized != null) {
-      model.maximize(r.anchor!, null);
+      model.maximize(anchor, null);
       _changed(false);
       return KeyEventResult.handled;
     }
@@ -181,7 +208,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   void dispose() {
     _restoreTicket = null;
     _detach(r);
-    for (final node in _nodes.values) {
+    for (final node in [..._nodes.values, ..._paneNodes.values]) {
       node.dispose();
     }
     super.dispose();
@@ -238,55 +265,67 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final ids = [...pane.tabs, ...?p.merged[pane.id]];
     final shown = p.shown[pane.id];
     final folded = p.folded.contains(pane.id);
-    return RaftRecipeBox(
-      style: RaftPaneRecipe.resolve(tokens: tokens.recipeTokens).root,
-      tokens: tokens.recipeTokens,
-      child: Column(
-        children: [
-          RaftRecipeBox(
-            style: RaftTabBarRecipe.resolve(tokens: tokens.recipeTokens).root,
-            tokens: tokens.recipeTokens,
-            child: Row(
-              children: [
-                Expanded(
-                  child: WorkspaceTabStrip(
-                    key: ValueKey('shell-tabs-${pane.id}'),
-                    ids: ids,
-                    selected: shown,
-                    label: _label,
-                    select: _select,
-                    close: _close,
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      focusNode: _paneNodes.putIfAbsent(
+        pane.id,
+        () => FocusNode(
+          debugLabel: 'shell-pane-${pane.id}',
+          canRequestFocus: false,
+          skipTraversal: true,
+        ),
+      ),
+      child: RaftRecipeBox(
+        style: RaftPaneRecipe.resolve(tokens: tokens.recipeTokens).root,
+        tokens: tokens.recipeTokens,
+        child: Column(
+          children: [
+            RaftRecipeBox(
+              style: RaftTabBarRecipe.resolve(tokens: tokens.recipeTokens).root,
+              tokens: tokens.recipeTokens,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: WorkspaceTabStrip(
+                      key: ValueKey('shell-tabs-${pane.id}'),
+                      ids: ids,
+                      selected: shown,
+                      label: _label,
+                      select: _select,
+                      close: _close,
+                    ),
                   ),
-                ),
-                RaftButton(
-                  variant: RaftControlVariant.ghost,
-                  size: RaftButtonRecipeSize.iconMd,
-                  key: ValueKey('shell-maximize-${pane.id}'),
-                  tooltip: model.entry(r.anchor!).maximized == pane.id
-                      ? raftText(context, 'Restore')
-                      : raftText(context, 'Maximize'),
-                  glyph: RaftGlyph.maximize,
-                  onPressed: () {
-                    model.maximize(
-                      r.anchor!,
-                      model.entry(r.anchor!).maximized == pane.id
-                          ? null
-                          : pane.id,
-                    );
-                    _changed(true);
-                  },
-                ),
-              ],
-            ),
-          ),
-          if (!folded)
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [for (final id in ids) _body(id, p)],
+                  RaftButton(
+                    variant: RaftControlVariant.ghost,
+                    size: RaftButtonRecipeSize.iconMd,
+                    key: ValueKey('shell-maximize-${pane.id}'),
+                    tooltip: model.entry(r.anchor!).maximized == pane.id
+                        ? raftText(context, 'Restore')
+                        : raftText(context, 'Maximize'),
+                    glyph: RaftGlyph.maximize,
+                    onPressed: () {
+                      model.maximize(
+                        r.anchor!,
+                        model.entry(r.anchor!).maximized == pane.id
+                            ? null
+                            : pane.id,
+                      );
+                      _changed(true);
+                    },
+                  ),
+                ],
               ),
             ),
-        ],
+            if (!folded)
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [for (final id in ids) _body(id, p)],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -358,6 +397,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                 .toList()) {
           _nodes.remove(id)!.dispose();
           _keys.remove(id);
+        }
+        _shownFront = p.shown;
+        for (final id
+            in _paneNodes.keys
+                .where((id) => !p.shown.containsKey(id))
+                .toList()) {
+          _paneNodes.remove(id)!.dispose();
         }
         final conversationBeside =
             widget.keepConversation && p.layout != TabLayout.phone;
