@@ -18,6 +18,9 @@ class WorkspaceShellMount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Gate off: today's tree, and no router (it would start rollout and rail
+    // place requests for a shell that can never be shown).
+    if (!WorkspaceObjectRouting.developerGate) return child;
     final routing = WorkspaceObjectRouting.of(workspace);
     return ListenableBuilder(
       listenable: routing,

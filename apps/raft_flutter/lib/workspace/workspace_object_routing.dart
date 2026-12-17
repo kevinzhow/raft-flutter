@@ -29,6 +29,10 @@ const _developerTabs =
     bool.fromEnvironment('RAFT_WORKSPACE_TABS', defaultValue: false);
 
 class WorkspaceObjectRouting extends ServerRolloutFlags {
+  /// Whether this build can mount the shell at all. When false, callers must
+  /// not create the router: it evaluates rollouts and loads rail places.
+  static bool get developerGate => _developerTabs;
+
   WorkspaceObjectRouting._(super.w) {
     watchWorkspace();
   }
