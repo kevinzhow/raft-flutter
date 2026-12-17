@@ -64,4 +64,47 @@ void main() {
     expect(router.panes.tabOf('a', m.registry.key(ref)!), isNotNull);
     await t.pumpWidget(const SizedBox());
   });
+  testWidgets('B3 pointer cancel restores keyboard activation', (t) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final m = WorkspacePanes(workspaceObjectModules());
+    final a = m.open('a', ObjectRef('task', {'taskId': 'a'}));
+    final b = m.open('a', ObjectRef('task', {'taskId': 'b'}));
+    m.front(a);
+    final router = OpenObjectRouter(m)
+      ..anchor = 'a'
+      ..enabled = true;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: WorkspaceShell(
+          router: router,
+          enabled: true,
+          label: (tab) => tab.ref.fields['taskId']! as String,
+          content: (_, _) => const SizedBox(),
+          child: const SizedBox(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final g = await t.startGesture(
+      t.getCenter(find.text('a')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await g.moveBy(const Offset(20, 0));
+    await t.pump();
+    await g.cancel();
+    await t.pump();
+    final button = find.ancestor(
+      of: find.text('b'),
+      matching: find.byType(RaftTabButton),
+    );
+    t.widget<RaftTabButton>(button).focusNode!.requestFocus();
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(m.paneOf(b)!.front, b);
+    await t.pumpWidget(const SizedBox());
+  });
 }

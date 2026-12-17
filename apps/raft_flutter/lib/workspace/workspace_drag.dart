@@ -56,6 +56,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
   }
 
   KeyEventResult _key(KeyEvent event) {
+    if (event is KeyDownEvent) consumed = false;
     if (dragging &&
         event is KeyDownEvent &&
         event.logicalKey == LogicalKeyboardKey.escape) {
@@ -77,6 +78,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
   }
 
   void armObject(ObjectRef ref, PointerDownEvent e) {
+    if (e.buttons != kPrimaryButton) return;
     if (widget.resolveObject != null) {
       final resolved = widget.resolveObject!(ref);
       if (resolved == null) return;
@@ -100,6 +102,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
   }
 
   void cancel() {
+    consumed = false;
     hold?.cancel();
     hold = null;
     pointer = null;
@@ -260,9 +263,8 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
   }
 
   void end(PointerUpEvent e) {
-    // ignore: raft_lints/avoid_unreviewed_idle_work -- One microtask per physical release lets the ending tap finish before re-enabling keyboard activation; never reschedules.
-    scheduleMicrotask(() => consumed = false);
     if (pointer != e.pointer) return;
+    final suppressTap = consumed;
     final id = tab, landing = drop;
     if (dragging && id != null && landing != null) {
       final moving = object == null
@@ -275,6 +277,13 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
       widget.changed();
     }
     cancel();
+    if (suppressTap) {
+      consumed = true;
+      // ignore: raft_lints/avoid_unreviewed_idle_work -- One microtask after a consumed physical release suppresses its tap; never reschedules.
+      scheduleMicrotask(() {
+        if (pointer == null) consumed = false;
+      });
+    }
   }
 
   String _label(BuildContext context) => switch (refusal ?? drop?.side) {
