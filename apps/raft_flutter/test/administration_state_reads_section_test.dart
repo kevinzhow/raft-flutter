@@ -19,6 +19,10 @@ class _Client extends RaftClient {
 
   final Map<String, _Route> routes;
   final calls = <(String, Map<String, dynamic>?)>[];
+  int authGen = 0;
+
+  @override
+  int get authenticationGeneration => authGen;
 
   @override
   void connect() {}
@@ -374,6 +378,96 @@ void main() {
       find.byKey(const ValueKey('admin-section-agent-state-reads')),
       findsNothing,
     );
+  });
+
+  testWidgets(
+    'revisit refuses cached snapshot after authenticationGeneration bumps',
+    (t) async {
+      var hang = false;
+      final revisitGate = Completer<Object?>();
+      final client = _Client({
+        'GET /agents': (_) => const [],
+        'GET /servers/s1/agent-state-history/reads': (_) {
+          if (hang) return revisitGate.future;
+          return {
+            'reads': [
+              _readRow('r1', readerName: 'old-session-bot', targetName: 't1'),
+            ],
+            'nextBefore': null,
+          };
+        },
+      });
+      final w = _controller(client);
+      addTearDown(w.dispose);
+
+      await t.pumpWidget(_host(AdminAgentStateReadsSection(w: w)));
+      await t.pumpAndSettle();
+      expect(find.text('old-session-bot → t1'), findsOneWidget);
+
+      await t.pumpWidget(_host(const SizedBox()));
+      await t.pump();
+
+      client.authGen++;
+      hang = true;
+      await t.pumpWidget(_host(AdminAgentStateReadsSection(w: w)));
+      await t.pump();
+      expect(find.text('old-session-bot → t1'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('state-history-reads-loading')),
+        findsOneWidget,
+      );
+
+      revisitGate.complete({
+        'reads': [
+          _readRow('r2', readerName: 'new-session-bot', targetName: 't2'),
+        ],
+        'nextBefore': null,
+      });
+      await t.pumpAndSettle();
+      expect(find.text('new-session-bot → t2'), findsOneWidget);
+    },
+  );
+
+  testWidgets('workspace end clears live audit rows and drops late response', (
+    t,
+  ) async {
+    final lateMore = Completer<Object?>();
+    final client = _Client({
+      'GET /agents': (_) => const [],
+      'GET /servers/s1/agent-state-history/reads': (query) {
+        if (query?['before'] == null) {
+          return {
+            'reads': [_readRow('r1', readerName: 'live-bot', targetName: 't1')],
+            'nextBefore': {'readAt': '2026-12-03T08:00:00.000Z', 'id': 'r1'},
+          };
+        }
+        return lateMore.future;
+      },
+    });
+    final w = _controller(client);
+    addTearDown(w.dispose);
+
+    await t.pumpWidget(_host(AdminAgentStateReadsSection(w: w)));
+    await t.pumpAndSettle();
+    expect(find.text('live-bot → t1'), findsOneWidget);
+
+    await t.tap(find.byKey(const ValueKey('state-history-reads-more')));
+    await t.pump();
+
+    client.selectServer('s2');
+    await t.pump();
+    expect(find.text('live-bot → t1'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('state-history-reads-loading')),
+      findsOneWidget,
+    );
+
+    lateMore.complete({
+      'reads': [_readRow('r2', readerName: 'late-bot', targetName: 't2')],
+      'nextBefore': null,
+    });
+    await t.pump();
+    expect(find.text('late-bot → t2'), findsNothing);
   });
 
   testWidgets('mounted inside AdministrationView for owner', (t) async {

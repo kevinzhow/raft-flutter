@@ -232,18 +232,19 @@ final class AgentStateReadLogForbidden extends AgentStateReadLogState {
 typedef _StateReadScope = ({
   AgentStateReadsQuery query,
   String serverId,
-  Object identity,
+  Object Function() readIdentity,
   String? agentId,
 });
 
 /// Fenced read-log controller for one server (and optional target agent).
 /// Revalidates in place on revisit when seeded with a snapshot, hides on 403,
-/// and drops any in-flight page after a scope change or disposal.
+/// isolates page-1 loads from pagination, and drops any in-flight page after a
+/// live scope/auth change, workspace end, or disposal.
 class AgentStateReadLogController extends ChangeNotifier {
   AgentStateReadLogController({
     required AgentStateReadsQuery query,
     required String serverId,
-    required Object scopeIdentity,
+    required Object Function() readScopeIdentity,
     String? agentId,
     this.pageSize = agentStateReadsPageSize,
     AgentStateReadLogPage? initialPage,
@@ -252,9 +253,10 @@ class AgentStateReadLogController extends ChangeNotifier {
   }) : _scope = (
          query: query,
          serverId: serverId,
-         identity: scopeIdentity,
+         readIdentity: readScopeIdentity,
          agentId: agentId,
        ),
+       _boundIdentity = readScopeIdentity(),
        _state = initialPage == null
            ? const AgentStateReadLogLoading()
            : AgentStateReadLogReady(
@@ -268,15 +270,35 @@ class AgentStateReadLogController extends ChangeNotifier {
   final void Function(Object identity)? onForbidden;
 
   _StateReadScope _scope;
+  Object _boundIdentity;
   AgentStateReadLogState _state;
   int _scopeEpoch = 0;
   int _loadEpoch = 0;
+  int _moreEpoch = 0;
   bool _disposed = false;
 
-  AgentStateReadLogState get state => _state;
+  bool get _scopeCurrent =>
+      !_disposed && _scope.readIdentity() == _boundIdentity;
 
-  bool _isCurrent(int scopeEpoch, int loadEpoch) =>
-      !_disposed && scopeEpoch == _scopeEpoch && loadEpoch == _loadEpoch;
+  AgentStateReadLogState get state =>
+      _scopeCurrent ? _state : const AgentStateReadLogLoading();
+
+  bool _isLoadCurrent(int scopeEpoch, int loadEpoch) =>
+      _scopeCurrent && scopeEpoch == _scopeEpoch && loadEpoch == _loadEpoch;
+
+  bool _isMoreCurrent(int scopeEpoch, int moreEpoch) =>
+      _scopeCurrent && scopeEpoch == _scopeEpoch && moreEpoch == _moreEpoch;
+
+  /// Invalidates all in-flight reads and clears visible audit state immediately
+  /// (e.g. when `RaftClient.whenWorkspaceEnds` fires before a rebuild).
+  void invalidate() {
+    if (_disposed) return;
+    _scopeEpoch++;
+    _loadEpoch++;
+    _moreEpoch++;
+    _state = const AgentStateReadLogLoading();
+    notifyListeners();
+  }
 
   /// Rebinds the controller when server, account, role, or auth generation
   /// changes, cancelling any in-flight reads from the prior scope. Returns
@@ -284,26 +306,29 @@ class AgentStateReadLogController extends ChangeNotifier {
   bool updateScope({
     required AgentStateReadsQuery query,
     required String serverId,
-    required Object scopeIdentity,
+    required Object Function() readScopeIdentity,
     String? agentId,
     AgentStateReadLogPage? initialPage,
   }) {
     if (_disposed) return false;
+    final nextIdentity = readScopeIdentity();
     final nextScope = (
       query: query,
       serverId: serverId,
-      identity: scopeIdentity,
+      readIdentity: readScopeIdentity,
       agentId: agentId,
     );
     if (serverId == _scope.serverId &&
         agentId == _scope.agentId &&
-        scopeIdentity == _scope.identity) {
+        nextIdentity == _boundIdentity) {
       _scope = nextScope;
       return false;
     }
     _scopeEpoch++;
     _loadEpoch++;
+    _moreEpoch++;
     _scope = nextScope;
+    _boundIdentity = nextIdentity;
     _state = initialPage == null
         ? const AgentStateReadLogLoading()
         : AgentStateReadLogReady(
@@ -316,12 +341,15 @@ class AgentStateReadLogController extends ChangeNotifier {
 
   /// Loads page 1. On cold load or explicit [resetToLoading], enters loading
   /// before fetching; on revisit revalidation, keeps cached rows until an
-  /// answer or 403 arrives.
+  /// answer or 403 arrives. Bumps `_moreEpoch` so no stale pagination can
+  /// merge into or error against the refreshed page.
   Future<void> load({bool resetToLoading = false}) async {
-    if (_disposed) return;
+    if (!_scopeCurrent) return;
     final scopeEpoch = _scopeEpoch;
     final loadEpoch = ++_loadEpoch;
+    _moreEpoch++;
     final scope = _scope;
+    final boundIdentity = _boundIdentity;
     final keepReadyOnFailure =
         !resetToLoading && _state is AgentStateReadLogReady;
     if (resetToLoading || _state is! AgentStateReadLogReady) {
@@ -335,15 +363,17 @@ class AgentStateReadLogController extends ChangeNotifier {
         agentId: scope.agentId,
         limit: pageSize,
       );
-      if (!_isCurrent(scopeEpoch, loadEpoch)) return;
+      if (!_isLoadCurrent(scopeEpoch, loadEpoch)) return;
+      _moreEpoch++;
       _state = AgentStateReadLogReady(reads: page.reads, next: page.nextBefore);
-      onPageAccepted?.call(page, scope.identity);
+      onPageAccepted?.call(page, boundIdentity);
       notifyListeners();
     } catch (error) {
-      if (!_isCurrent(scopeEpoch, loadEpoch)) return;
+      if (!_isLoadCurrent(scopeEpoch, loadEpoch)) return;
       if (agentStateReadFailure(error) == AgentStateReadFailure.forbidden) {
+        _moreEpoch++;
         _state = const AgentStateReadLogForbidden();
-        onForbidden?.call(scope.identity);
+        onForbidden?.call(boundIdentity);
         notifyListeners();
         return;
       }
@@ -356,9 +386,10 @@ class AgentStateReadLogController extends ChangeNotifier {
   Future<void> reload() => load(resetToLoading: true);
 
   /// Appends the next page after [AgentStateReadLogReady.next]. No-ops if a
-  /// page is already loading or no cursor remains.
+  /// page is already loading or no cursor remains. Cancels any in-flight
+  /// background page-1 revalidation so it cannot clobber the paginated list.
   Future<void> loadMore() async {
-    if (_disposed) return;
+    if (!_scopeCurrent) return;
     final current = _state;
     if (current is! AgentStateReadLogReady ||
         current.loadingMore ||
@@ -367,8 +398,10 @@ class AgentStateReadLogController extends ChangeNotifier {
     }
     final cursor = current.next!;
     final scopeEpoch = _scopeEpoch;
-    final loadEpoch = _loadEpoch;
+    _loadEpoch++;
+    final moreEpoch = ++_moreEpoch;
     final scope = _scope;
+    final boundIdentity = _boundIdentity;
     _state = current.copyWith(loadingMore: true, moreFailed: false);
     notifyListeners();
     try {
@@ -379,7 +412,7 @@ class AgentStateReadLogController extends ChangeNotifier {
         before: cursor,
         limit: pageSize,
       );
-      if (!_isCurrent(scopeEpoch, loadEpoch)) return;
+      if (!_isMoreCurrent(scopeEpoch, moreEpoch)) return;
       final now = _state;
       if (now is! AgentStateReadLogReady) return;
       final merged = appendStateReads(now.reads, page.reads);
@@ -391,10 +424,10 @@ class AgentStateReadLogController extends ChangeNotifier {
       );
       notifyListeners();
     } catch (error) {
-      if (!_isCurrent(scopeEpoch, loadEpoch)) return;
+      if (!_isMoreCurrent(scopeEpoch, moreEpoch)) return;
       if (agentStateReadFailure(error) == AgentStateReadFailure.forbidden) {
         _state = const AgentStateReadLogForbidden();
-        onForbidden?.call(scope.identity);
+        onForbidden?.call(boundIdentity);
         notifyListeners();
         return;
       }
@@ -410,6 +443,7 @@ class AgentStateReadLogController extends ChangeNotifier {
     _disposed = true;
     _scopeEpoch++;
     _loadEpoch++;
+    _moreEpoch++;
     super.dispose();
   }
 }

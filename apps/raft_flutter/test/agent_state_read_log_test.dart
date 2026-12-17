@@ -158,7 +158,7 @@ void main() {
           return page2.future;
         },
         serverId: 's1',
-        scopeIdentity: ('s1', 'u1', 'owner', 0),
+        readScopeIdentity: () => ('s1', 'u1', 'owner', 0),
       );
       addTearDown(controller.dispose);
 
@@ -210,7 +210,7 @@ void main() {
           throw const RaftApiException('forbidden', status: 403);
         },
         serverId: 's1',
-        scopeIdentity: 'scope-1',
+        readScopeIdentity: () => 'scope-1',
         onForbidden: (_) => forbiddenCount++,
       );
       addTearDown(controller.dispose);
@@ -250,7 +250,7 @@ void main() {
           return Future.error(const RaftApiException('down', status: 503));
         },
         serverId: 's1',
-        scopeIdentity: 'scope-1',
+        readScopeIdentity: () => 'scope-1',
         initialPage: cached,
       );
 
@@ -263,7 +263,7 @@ void main() {
       final changed = controller.updateScope(
         query: (path, {query}) => pending2.future,
         serverId: 's2',
-        scopeIdentity: 'scope-2',
+        readScopeIdentity: () => 'scope-2',
       );
       expect(changed, true);
       expect(controller.state, isA<AgentStateReadLogLoading>());
@@ -291,7 +291,7 @@ void main() {
         query: (path, {query}) async =>
             throw const RaftApiException('down', status: 503),
         serverId: 's2',
-        scopeIdentity: 'scope-2',
+        readScopeIdentity: () => 'scope-2',
         initialPage: cached,
       );
       await revalController.load();
@@ -306,7 +306,7 @@ void main() {
       final disposable = AgentStateReadLogController(
         query: (path, {query}) => late.future,
         serverId: 's1',
-        scopeIdentity: 'scope-1',
+        readScopeIdentity: () => 'scope-1',
       );
       final inflight = disposable.load();
       disposable.dispose();
@@ -319,4 +319,169 @@ void main() {
       controller.dispose();
     },
   );
+
+  test('revisit load and loadMore race: neither completion order drops rows or wipes page 2', () async {
+    // Order 1: revisit load resolves BEFORE loadMore -> load dropped, no gap.
+    final reval1 = Completer<dynamic>();
+    final more1 = Completer<dynamic>();
+    final seeded = AgentStateReadLogPage(
+      reads: [_entry('r2'), _entry('r3')],
+      nextBefore: const AgentStateReadLogCursor(
+        readAt: '2026-12-03T08:00:00.000Z',
+        id: 'r3',
+      ),
+    );
+    final c1 = AgentStateReadLogController(
+      query: (path, {query}) =>
+          query?['before'] == null ? reval1.future : more1.future,
+      serverId: 's1',
+      readScopeIdentity: () => 'scope-1',
+      initialPage: seeded,
+    );
+    addTearDown(c1.dispose);
+
+    final fReval1 = c1.load();
+    final fMore1 = c1.loadMore();
+    reval1.complete({
+      'reads': [_rawRead('r1'), _rawRead('r2')],
+      'nextBefore': {'readAt': '2026-12-03T08:30:00.000Z', 'id': 'r2'},
+    });
+    await fReval1;
+    expect((c1.state as AgentStateReadLogReady).loadingMore, true);
+    expect(
+      (c1.state as AgentStateReadLogReady).reads.map((r) => r.id).toList(),
+      ['r2', 'r3'],
+    );
+
+    more1.complete({
+      'reads': [_rawRead('r4')],
+      'nextBefore': null,
+    });
+    await fMore1;
+    final after1 = c1.state as AgentStateReadLogReady;
+    expect(after1.reads.map((r) => r.id).toList(), ['r2', 'r3', 'r4']);
+    expect(after1.next, isNull);
+    expect(after1.loadingMore, false);
+
+    // Order 2: loadMore resolves BEFORE revisit load -> late load dropped.
+    final reval2 = Completer<dynamic>();
+    final more2 = Completer<dynamic>();
+    final c2 = AgentStateReadLogController(
+      query: (path, {query}) =>
+          query?['before'] == null ? reval2.future : more2.future,
+      serverId: 's1',
+      readScopeIdentity: () => 'scope-1',
+      initialPage: seeded,
+    );
+    addTearDown(c2.dispose);
+
+    final fReval2 = c2.load();
+    final fMore2 = c2.loadMore();
+    more2.complete({
+      'reads': [_rawRead('r4')],
+      'nextBefore': null,
+    });
+    await fMore2;
+    expect(
+      (c2.state as AgentStateReadLogReady).reads.map((r) => r.id).toList(),
+      ['r2', 'r3', 'r4'],
+    );
+
+    reval2.complete({
+      'reads': [_rawRead('r1'), _rawRead('r2')],
+      'nextBefore': {'readAt': '2026-12-03T08:30:00.000Z', 'id': 'r2'},
+    });
+    await fReval2;
+    expect(
+      (c2.state as AgentStateReadLogReady).reads.map((r) => r.id).toList(),
+      ['r2', 'r3', 'r4'],
+    );
+  });
+
+  test('reload ending with next=null drops stale loadMore failure without stuck banner', () async {
+    final staleMore = Completer<dynamic>();
+    final reloadPage = Completer<dynamic>();
+    final seeded = AgentStateReadLogPage(
+      reads: [_entry('r1')],
+      nextBefore: const AgentStateReadLogCursor(
+        readAt: '2026-12-03T08:00:00.000Z',
+        id: 'r1',
+      ),
+    );
+    final controller = AgentStateReadLogController(
+      query: (path, {query}) =>
+          query?['before'] != null ? staleMore.future : reloadPage.future,
+      serverId: 's1',
+      readScopeIdentity: () => 'scope-1',
+      initialPage: seeded,
+    );
+    addTearDown(controller.dispose);
+
+    final fMore = controller.loadMore();
+    final fReload = controller.reload();
+    reloadPage.complete({
+      'reads': [_rawRead('r-only')],
+      'nextBefore': null,
+    });
+    await fReload;
+
+    staleMore.completeError(const RaftApiException('boom', status: 500));
+    await fMore;
+
+    final state = controller.state as AgentStateReadLogReady;
+    expect(state.reads.map((r) => r.id).toList(), ['r-only']);
+    expect(state.next, isNull);
+    expect(state.moreFailed, false);
+    expect(state.loadingMore, false);
+  });
+
+  test('live authGeneration change hides stale state and drops in-flight and new reads', () async {
+    var authGen = 1;
+    var accepted = 0;
+    var queries = 0;
+    final inflight = Completer<dynamic>();
+    final controller = AgentStateReadLogController(
+      query: (path, {query}) {
+        queries++;
+        if (queries == 1) {
+          return Future.value({
+            'reads': [_rawRead('secret-audit')],
+            'nextBefore': {'readAt': '2026-12-03T08:00:00.000Z', 'id': 's1'},
+          });
+        }
+        return inflight.future;
+      },
+      serverId: 's1',
+      readScopeIdentity: () => ('s1', 'u1', 'owner', authGen),
+      onPageAccepted: (_, _) => accepted++,
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    expect(accepted, 1);
+    expect(
+      (controller.state as AgentStateReadLogReady).reads.first.id,
+      'secret-audit',
+    );
+
+    final pendingMore = controller.loadMore();
+    authGen++;
+
+    // Immediately masked without waiting for updateScope.
+    expect(controller.state, isA<AgentStateReadLogLoading>());
+
+    inflight.complete({
+      'reads': [_rawRead('late-page-2')],
+      'nextBefore': null,
+    });
+    await pendingMore;
+    expect(controller.state, isA<AgentStateReadLogLoading>());
+
+    // New load/loadMore calls are blocked until updateScope rebinds.
+    final callsBefore = queries;
+    await controller.load();
+    await controller.loadMore();
+    expect(queries, callsBefore);
+    expect(accepted, 1);
+  });
 }

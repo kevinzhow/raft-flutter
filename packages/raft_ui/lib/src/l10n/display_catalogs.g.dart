@@ -7183,6 +7183,7 @@ const displayKeyed = <(String, String), List<String?>>{
   ("Status", "agentContextView.notice.field.status"): ["Estado", "Status", "Статус", "상태", "ステータス", "狀態"],
   ("Succeeded", "agentContextView.step.succeeded"): ["Correcto", "Bem-sucedido", "Успешно", "성공", "成功", "成功"],
   ("System", "agentContextView.role.system"): ["Sistema", "Sistema", "Система", "시스템", "システム", "系統"],
+  ("Try again", "agent.stateHistory.retry"): ["Reintentar", "Tentar novamente", "Повторить", "다시 시도", "再試行", "重試"],
   ("Unknown", "agentContextView.unknown"): ["Desconocido", "Desconhecido", "Неизвестно", "알 수 없음", "不明", "未知"],
   ("Unread", "agentContextView.notice.field.unread"): ["Sin leer", "Não lidas", "Непрочитанных", "읽지 않음", "未読", "未讀"],
   ("something went wrong", "message.failedTurn.reason.runtime"): ["algo salió mal", "algo deu errado", "что-то пошло не так", "문제가 발생했어요", "問題が発生しました", "出了點問題"],

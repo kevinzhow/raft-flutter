@@ -47,24 +47,39 @@ class _AdminAgentStateReadsCardState extends State<_AdminAgentStateReadsCard> {
   WorkspaceController get w => widget.w;
   WorkspaceEntityDirectory get directory => w.services.entityDirectory;
   late final AgentStateReadLogController _controller;
+  void Function()? _stopWorkspaceEnds;
 
   Object _scopeIdentity() =>
       (pageIdentity(w), w.client.authenticationGeneration);
 
   AgentStateReadLogPage? _readCachedPage() {
     final snapshot = readPageSnapshot(w, _snapshotKey);
+    if (snapshot?['authGeneration'] != w.client.authenticationGeneration) {
+      return null;
+    }
     final page = snapshot?['page'];
     return page is AgentStateReadLogPage ? page : null;
   }
 
   void _writeCachedPage(AgentStateReadLogPage page, Object identity) {
     if (identity != _scopeIdentity()) return;
-    writePageSnapshot(w, _snapshotKey, pageIdentity(w), {'page': page});
+    writePageSnapshot(w, _snapshotKey, pageIdentity(w), {
+      'page': page,
+      'authGeneration': w.client.authenticationGeneration,
+    });
   }
 
   void _clearCachedPage(Object identity) {
     if (identity != _scopeIdentity()) return;
     writePageSnapshot(w, _snapshotKey, pageIdentity(w), const {});
+  }
+
+  void _bindWorkspaceEnds() {
+    _stopWorkspaceEnds?.call();
+    _stopWorkspaceEnds = w.client.whenWorkspaceEnds(() {
+      _controller.invalidate();
+      if (mounted) _bindWorkspaceEnds();
+    });
   }
 
   @override
@@ -75,28 +90,31 @@ class _AdminAgentStateReadsCardState extends State<_AdminAgentStateReadsCard> {
     _controller = AgentStateReadLogController(
       query: (path, {query}) => w.query(path, query: query),
       serverId: widget.serverId,
-      scopeIdentity: _scopeIdentity(),
+      readScopeIdentity: _scopeIdentity,
       initialPage: _readCachedPage(),
       onPageAccepted: _writeCachedPage,
       onForbidden: _clearCachedPage,
     )..addListener(_changed);
+    _bindWorkspaceEnds();
     unawaited(_controller.load());
   }
 
   @override
   void didUpdateWidget(covariant _AdminAgentStateReadsCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final nextIdentity = _scopeIdentity();
     if (oldWidget.serverId != widget.serverId ||
         !identical(oldWidget.w, widget.w)) {
       oldWidget.w.services.entityDirectory.removeListener(_changed);
       directory.addListener(_changed);
       directory.ensure(const [WorkspaceEntityKind.agents]);
     }
+    if (!identical(oldWidget.w.client, widget.w.client)) {
+      _bindWorkspaceEnds();
+    }
     final changed = _controller.updateScope(
       query: (path, {query}) => w.query(path, query: query),
       serverId: widget.serverId,
-      scopeIdentity: nextIdentity,
+      readScopeIdentity: _scopeIdentity,
       initialPage: _readCachedPage(),
     );
     if (changed) {
@@ -106,6 +124,7 @@ class _AdminAgentStateReadsCardState extends State<_AdminAgentStateReadsCard> {
 
   @override
   void dispose() {
+    _stopWorkspaceEnds?.call();
     directory.removeListener(_changed);
     _controller
       ..removeListener(_changed)
@@ -117,14 +136,15 @@ class _AdminAgentStateReadsCardState extends State<_AdminAgentStateReadsCard> {
     if (mounted) setState(() {});
   }
 
-  String _agentLabel(AgentStateReadAgentRef ref) {
-    for (final agent in directory.authorAgents) {
-      if (agent['id'] != ref.id) continue;
-      final display = agent['displayName'];
-      if (display is String && display.isNotEmpty) return display;
-      final name = agent['name'];
-      if (name is String && name.isNotEmpty) return name;
-    }
+  String _agentLabel(
+    Map<String, Map<String, dynamic>> agentsById,
+    AgentStateReadAgentRef ref,
+  ) {
+    final agent = agentsById[ref.id];
+    final display = agent?['displayName'];
+    if (display is String && display.isNotEmpty) return display;
+    final name = agent?['name'];
+    if (name is String && name.isNotEmpty) return name;
     return ref.name;
   }
 
@@ -135,6 +155,10 @@ class _AdminAgentStateReadsCardState extends State<_AdminAgentStateReadsCard> {
       return const SizedBox.shrink();
     }
     final formatter = agentTimeFormatter(context, w);
+    final agentsById = {
+      for (final agent in directory.authorAgents)
+        if (agent['id'] is String) agent['id'] as String: agent,
+    };
     return RaftAdminSection(
       regionKey: adminRegion('agent-state-reads'),
       label: 'Agent state history',
@@ -185,15 +209,20 @@ class _AdminAgentStateReadsCardState extends State<_AdminAgentStateReadsCard> {
                                 ),
                               ),
                             if (state is AgentStateReadLogLoading)
-                              const Padding(
-                                padding: EdgeInsets.only(top: RaftSpace.x2),
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: RaftSpace.x2,
+                                ),
                                 child: Align(
                                   alignment: AlignmentDirectional.centerStart,
-                                  child: RaftSpinner(
-                                    key: ValueKey(
-                                      'state-history-reads-loading',
+                                  child: Semantics(
+                                    label: raftText(context, 'Loading…'),
+                                    child: const RaftSpinner(
+                                      key: ValueKey(
+                                        'state-history-reads-loading',
+                                      ),
+                                      size: 16,
                                     ),
-                                    size: 16,
                                   ),
                                 ),
                               ),
@@ -208,15 +237,16 @@ class _AdminAgentStateReadsCardState extends State<_AdminAgentStateReadsCard> {
                                   ),
                                   status: RaftBannerRecipeStatus.warning,
                                   size: RaftBannerRecipeSize.sm,
-                                  description: raftText(
-                                    context,
-                                    "Couldn't load the read log.",
-                                  ),
+                                  description: "Couldn't load the read log.",
                                   action: RaftSettingsRecipeButton(
                                     key: const ValueKey(
                                       'state-history-reads-retry',
                                     ),
-                                    label: 'Try again',
+                                    label: raftTextKeyed(
+                                      context,
+                                      'Try again',
+                                      'agent.stateHistory.retry',
+                                    ),
                                     variant: RaftButtonRecipeVariant.default_,
                                     size: RaftButtonRecipeSize.md,
                                     onPressed: _controller.reload,
@@ -238,8 +268,14 @@ class _AdminAgentStateReadsCardState extends State<_AdminAgentStateReadsCard> {
                               children: [
                                 RaftListRowTitle(
                                   raftFormat(context, '{reader} → {target}', {
-                                    'reader': _agentLabel(read.reader),
-                                    'target': _agentLabel(read.target),
+                                    'reader': _agentLabel(
+                                      agentsById,
+                                      read.reader,
+                                    ),
+                                    'target': _agentLabel(
+                                      agentsById,
+                                      read.target,
+                                    ),
                                   }),
                                   localize: false,
                                 ),
@@ -267,16 +303,13 @@ class _AdminAgentStateReadsCardState extends State<_AdminAgentStateReadsCard> {
                   ],
                 ),
                 if (state is AgentStateReadLogReady && state.moreFailed)
-                  Padding(
-                    padding: const EdgeInsets.only(top: RaftSpace.x2),
+                  const Padding(
+                    padding: EdgeInsets.only(top: RaftSpace.x2),
                     child: RaftBanner(
-                      key: const ValueKey('state-history-reads-more-failed'),
+                      key: ValueKey('state-history-reads-more-failed'),
                       status: RaftBannerRecipeStatus.warning,
                       size: RaftBannerRecipeSize.sm,
-                      description: raftText(
-                        context,
-                        "Couldn't load more reads.",
-                      ),
+                      description: "Couldn't load more reads.",
                     ),
                   ),
                 if (state is AgentStateReadLogReady && state.next != null)
