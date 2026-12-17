@@ -7344,6 +7344,18 @@
           "owner": "#414 workspace shell",
           "reason": "Retains pane content during the existing info-soft located animation; token alpha and strip identity covered by widget regression. Paired Web visual acceptance remains pending."
         },
+        "apps/raft_flutter/lib/workspace/workspace_pane_axis.dart#class:WorkspacePaneAxis": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Pane column/row resize seams for the workspace shell (Web v1.71.2 paneLayout/ShellPane), behind workspace_tabs_v0 and the developer gate. No visual acceptance yet."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_pane_axis.dart#method:WorkspacePaneAxis.build": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Pane column/row resize seams for the workspace shell (Web v1.71.2 paneLayout/ShellPane), behind workspace_tabs_v0 and the developer gate. No visual acceptance yet."
+        },
         "apps/raft_flutter/lib/workspace/workspace_shell.dart#class:WorkspaceShell": {
           "role": "unresolved",
           "familyRefs": [],

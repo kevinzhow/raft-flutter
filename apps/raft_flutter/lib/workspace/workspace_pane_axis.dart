@@ -143,12 +143,13 @@ class WorkspacePaneAxis extends StatelessWidget {
         handles.add(
           Positioned(
             key: ValueKey('shell-${vertical ? 'row' : 'column'}-seam-$i'),
-            left: vertical ? 0 : offset - 4,
-            top: vertical ? offset - 4 : 0,
+            // The shared w-2 hit strip, centred on the seam (Web MainLayout).
+            left: vertical ? 0 : offset - RaftPanelResizeHandle.hitExtent / 2,
+            top: vertical ? offset - RaftPanelResizeHandle.hitExtent / 2 : 0,
             right: vertical ? 0 : null,
             bottom: vertical ? null : 0,
-            width: vertical ? null : 8,
-            height: vertical ? 8 : null,
+            width: vertical ? null : RaftPanelResizeHandle.hitExtent,
+            height: vertical ? RaftPanelResizeHandle.hitExtent : null,
             child: vertical
                 ? RotatedBox(quarterTurns: 1, child: handle)
                 : handle,
