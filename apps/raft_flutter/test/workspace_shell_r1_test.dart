@@ -22,6 +22,51 @@ Future<void> key(
 }
 
 void main() {
+  for (final reopen in [false, true]) {
+    testWidgets('B4 conversation focus reopen=$reopen', (t) async {
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final m = WorkspacePanes(workspaceObjectModules());
+      final r = OpenObjectRouter(m)
+        ..anchor = 'channel:a'
+        ..enabled = true;
+      final a = m.open(r.anchor!, ObjectRef('task', {'taskId': 'a'}));
+      final b = m.open(r.anchor!, ObjectRef('task', {'taskId': 'b'}));
+      m.move(b, PaneDrop.split('right', of: m.paneOf(a)!.id));
+      m.focus(r.anchor!, m.paneOf(a)!.id);
+      m.focus(r.anchor!, null);
+      var saves = 0;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+          home: WorkspaceShell(
+            router: r,
+            enabled: true,
+            keepConversation: true,
+            onSave: () => saves++,
+            label: (tab) => tab.id,
+            content: (_, state) => Text('body-${state.tab.id}'),
+            child: const Material(child: TextField()),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byType(TextField));
+      final before = FocusManager.instance.primaryFocus;
+      await key(t, LogicalKeyboardKey.keyT, ctrl: true, shift: reopen);
+      if (reopen) {
+        expect(FocusManager.instance.primaryFocus, same(before));
+        expect(saves, 0);
+      } else {
+        expect(m.entry(r.anchor!).focused, m.paneOf(m.tabs.keys.last)!.id);
+        expect(
+          FocusManager.instance.primaryFocus?.debugLabel,
+          'shell-${m.tabs.keys.last}',
+        );
+      }
+    });
+  }
   for (final command in [
     'close',
     'new',
