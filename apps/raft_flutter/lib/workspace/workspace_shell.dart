@@ -269,10 +269,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.keyT) {
+      String? opened;
       if (shift) {
-        model.reopen(anchor);
+        opened = model.reopen(anchor);
+        if (opened == null) return KeyEventResult.handled;
       } else {
-        model.open(
+        opened = model.open(
           anchor,
           ObjectRef('newTab', {
             'id':
@@ -281,6 +283,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           paneId: pane?.id,
         );
       }
+      model.focus(anchor, _host(model.paneOf(opened)?.id));
       _changed(true);
       return KeyEventResult.handled;
     }
