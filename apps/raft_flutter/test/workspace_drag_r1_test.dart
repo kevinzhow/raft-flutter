@@ -1,0 +1,67 @@
+import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_ui/raft_ui.dart';
+import 'package:raft_flutter/workspace/workspace_drag.dart';
+import 'package:raft_flutter/workspace/workspace_shell.dart';
+import 'package:raft_flutter/workspace/workspace_panes.dart';
+import 'package:raft_flutter/workspace/object_modules.dart';
+import 'package:raft_flutter/workspace/open_object.dart';
+
+class DelayedStorage implements PaneDeviceStorage {
+  final loaded = Completer<String?>();
+  @override
+  Future<String?> read(PaneScope scope) => loaded.future;
+  @override
+  Future<void> write(PaneScope scope, String value) async {}
+}
+
+void main() {
+  testWidgets('B2 mounted object drags after asynchronous restore', (t) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final storage = DelayedStorage();
+    final m = WorkspacePanes(workspaceObjectModules());
+    final router = OpenObjectRouter(m)
+      ..anchor = 'a'
+      ..enabled = true;
+    final ref = ObjectRef('task', {'taskId': 'message'});
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: WorkspaceShell(
+          router: router,
+          enabled: true,
+          keepConversation: true,
+          persistence: PanePersistence(storage, (
+            origin: 'test',
+            principal: 'p',
+            server: 's',
+          )),
+          label: (_) => 'tab',
+          content: (_, _) => const SizedBox(),
+          child: WorkspaceDragRegion(
+            object: ref,
+            child: const Center(child: Text('source')),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    storage.loaded.complete(null);
+    await t.pumpAndSettle();
+    final g = await t.startGesture(
+      t.getCenter(find.text('source')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await g.moveBy(const Offset(20, 0));
+    await g.up();
+    await t.pumpAndSettle();
+    expect(router.panes.tabOf('a', m.registry.key(ref)!), isNotNull);
+    await t.pumpWidget(const SizedBox());
+  });
+}

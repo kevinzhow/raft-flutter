@@ -312,87 +312,97 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     final local = shade == null || box == null
         ? null
         : shade!.shift(-box.localToGlobal(Offset.zero));
-    return Focus(
-      onKeyEvent: (_, event) {
-        if (dragging &&
-            event is KeyDownEvent &&
-            event.logicalKey == LogicalKeyboardKey.escape) {
-          cancel();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Listener(
-        onPointerMove: move,
-        onPointerUp: end,
-        onPointerCancel: (_) => cancel(),
-        child: Stack(
-          key: root,
-          fit: StackFit.expand,
-          children: [
-            widget.child,
-            if (refusal != null)
-              Align(
-                alignment: Alignment.topRight,
-                child: IgnorePointer(
-                  child: RaftCard(
-                    child: Padding(
-                      padding: const EdgeInsets.all(RaftSpace.x2),
-                      child: Text(_label(context)),
-                    ),
-                  ),
-                ),
-              ),
-            if (local != null)
-              Positioned.fromRect(
-                rect: local,
-                child: IgnorePointer(
-                  child: RaftRecipeBox(
-                    style: recipe.place,
-                    tokens: tokens.recipeTokens,
-                    key: const ValueKey('shell-drop-highlight'),
-                    child: drop?.into != null
-                        ? null
-                        : Center(child: Text(_label(context))),
-                  ),
-                ),
-              ),
-            if (dragging && position != null && box != null)
-              Positioned(
-                left: box.globalToLocal(position!).dx,
-                top: box.globalToLocal(position!).dy,
-                child: IgnorePointer(
-                  child: RaftRecipeBox(
-                    key: const ValueKey('shell-drag-lift'),
-                    style: lift.lift,
-                    tokens: tokens.recipeTokens,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: RaftSpace.x2_5,
-                        vertical: RaftSpace.x1_5,
-                      ),
-                      child: Text(
-                        object == null
-                            ? widget.label(tab!)
-                            : (object!.fields['title'] ??
-                                      object!.fields['taskId'] ??
-                                      object!.fields['artifactId'] ??
-                                      object!.fields['fileId'] ??
-                                      object!.fields['url'] ??
-                                      '')
-                                  .toString(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+    return _WorkspaceDragScope(
+      owner: this,
+      child: Focus(
+        onKeyEvent: (_, event) {
+          if (dragging &&
+              event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.escape) {
+            cancel();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: Listener(
+          onPointerMove: move,
+          onPointerUp: end,
+          onPointerCancel: (_) => cancel(),
+          child: Stack(
+            key: root,
+            fit: StackFit.expand,
+            children: [
+              widget.child,
+              if (refusal != null)
+                Align(
+                  alignment: Alignment.topRight,
+                  child: IgnorePointer(
+                    child: RaftCard(
+                      child: Padding(
+                        padding: const EdgeInsets.all(RaftSpace.x2),
+                        child: Text(_label(context)),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+              if (local != null)
+                Positioned.fromRect(
+                  rect: local,
+                  child: IgnorePointer(
+                    child: RaftRecipeBox(
+                      style: recipe.place,
+                      tokens: tokens.recipeTokens,
+                      key: const ValueKey('shell-drop-highlight'),
+                      child: drop?.into != null
+                          ? null
+                          : Center(child: Text(_label(context))),
+                    ),
+                  ),
+                ),
+              if (dragging && position != null && box != null)
+                Positioned(
+                  left: box.globalToLocal(position!).dx,
+                  top: box.globalToLocal(position!).dy,
+                  child: IgnorePointer(
+                    child: RaftRecipeBox(
+                      key: const ValueKey('shell-drag-lift'),
+                      style: lift.lift,
+                      tokens: tokens.recipeTokens,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: RaftSpace.x2_5,
+                          vertical: RaftSpace.x1_5,
+                        ),
+                        child: Text(
+                          object == null
+                              ? widget.label(tab!)
+                              : (object!.fields['title'] ??
+                                        object!.fields['taskId'] ??
+                                        object!.fields['artifactId'] ??
+                                        object!.fields['fileId'] ??
+                                        object!.fields['url'] ??
+                                        '')
+                                    .toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _WorkspaceDragScope extends InheritedWidget {
+  const _WorkspaceDragScope({required this.owner, required super.child});
+  final _WorkspaceDragState owner;
+  @override
+  bool updateShouldNotify(_WorkspaceDragScope old) => owner != old.owner;
 }
 
 /// A visible pane, conversation, or tab. Hidden/merged pane bodies never register.
@@ -426,7 +436,9 @@ class _WorkspaceDragRegionState extends State<WorkspaceDragRegion> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     owner?.regions.remove(this);
-    owner = context.findAncestorStateOfType<_WorkspaceDragState>();
+    owner = context
+        .dependOnInheritedWidgetOfExactType<_WorkspaceDragScope>()
+        ?.owner;
     owner?.regions.add(this);
   }
 
@@ -437,14 +449,16 @@ class _WorkspaceDragRegionState extends State<WorkspaceDragRegion> {
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: (e) {
-      if (widget.object case final ref?) {
-        owner?.armObject(ref, e);
-      } else if (widget.tab case final id?) {
-        owner?.arm(id, e);
-      }
-    },
-    child: widget.child,
-  );
+  Widget build(BuildContext context) => owner == null
+      ? widget.child
+      : Listener(
+          onPointerDown: (e) {
+            if (widget.object case final ref?) {
+              owner?.armObject(ref, e);
+            } else if (widget.tab case final id?) {
+              owner?.arm(id, e);
+            }
+          },
+          child: widget.child,
+        );
 }
