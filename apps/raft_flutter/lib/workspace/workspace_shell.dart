@@ -46,6 +46,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   /// One per pane (strip and body): Escape pressed anywhere in a pane is that
   /// pane's (Web escapeTab), and [_shownFront] names the tab it goes to.
   final _paneNodes = <String, FocusNode>{};
+  Map<String, String> _hostOf = const {};
+  String? _host(String? id) => _hostOf[id] ?? id;
   Map<String, String?> _shownFront = const {};
   final _keys = <String, GlobalKey>{};
   Set<String> _visible = {};
@@ -159,7 +161,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final anchor = r.anchor, pane = model.paneOf(id);
     if (anchor == null || pane == null || !model.tabs.containsKey(id)) return;
     model.front(id);
-    model.focus(anchor, pane.id);
+    model.focus(anchor, _host(pane.id));
     _changed(true);
   }
 
@@ -207,7 +209,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         .toList();
     final pane =
         panes
-            .where((p) => p.id == (e.maximized ?? e.last ?? e.focused))
+            .where((p) => p.id == _host(e.maximized ?? e.last ?? e.focused))
             .firstOrNull ??
         panes.firstOrNull;
     if (mod && !otherMod && !alt && !shift && key == LogicalKeyboardKey.enter) {
@@ -224,7 +226,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     if (!desktop || kIsWeb) return KeyEventResult.ignored;
     if (!mod && !otherMod && !alt && key == LogicalKeyboardKey.f6) {
       if (panes.isEmpty) return KeyEventResult.ignored;
-      final at = panes.indexWhere((p) => p.id == (e.focused ?? e.last));
+      final at = panes.indexWhere((p) => p.id == _host(e.focused ?? e.last));
       final to = at < 0
           ? (shift ? panes.length - 1 : 0)
           : (at + (shift ? -1 : 1)) % panes.length;
@@ -571,6 +573,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           _nodes.remove(id)!.dispose();
           _keys.remove(id);
         }
+        _hostOf = p.hostOf;
         _shownFront = p.shown;
         for (final id
             in _paneNodes.keys
