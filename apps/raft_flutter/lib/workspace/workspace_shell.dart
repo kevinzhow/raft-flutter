@@ -219,7 +219,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           .firstOrNull
           ?.key;
       if (focused == null) return KeyEventResult.ignored;
-      model.maximize(anchor, e.maximized == focused ? null : focused);
+      _maximizeShowing(anchor, focused);
       _changed(false);
       return KeyEventResult.handled;
     }
@@ -382,6 +382,15 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     );
   }
 
+  void _maximizeShowing(String anchor, String host) {
+    final e = model.entry(anchor);
+    final shown = _shownFront[host];
+    final owner = shown == null ? null : model.paneOf(shown);
+    final target = e.maximized == null ? owner?.id ?? host : host;
+    if (e.maximized == null && shown != null) model.front(shown);
+    model.maximize(anchor, e.maximized == target ? null : target);
+  }
+
   String _label(String id) {
     final tab = model.tabs[id];
     return tab == null ? '' : widget.label(tab);
@@ -442,12 +451,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                       onPressed: () {
                         final anchor = r.anchor;
                         if (anchor == null) return;
-                        model.maximize(
-                          anchor,
-                          model.entry(anchor).maximized == pane.id
-                              ? null
-                              : pane.id,
-                        );
+                        _maximizeShowing(anchor, pane.id);
                         _changed(true);
                       },
                     ),

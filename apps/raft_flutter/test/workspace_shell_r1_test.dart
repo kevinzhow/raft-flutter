@@ -22,7 +22,14 @@ Future<void> key(
 }
 
 void main() {
-  for (final command in ['close', 'new', 'next', 'previous-pane']) {
+  for (final command in [
+    'close',
+    'new',
+    'next',
+    'previous-pane',
+    'maximize',
+    'maximize-button',
+  ]) {
     testWidgets('B2 merged owner $command', (t) async {
       t.view.physicalSize = const Size(639, 800);
       t.view.devicePixelRatio = 1;
@@ -64,6 +71,16 @@ void main() {
       if (command == 'previous-pane') {
         await key(t, LogicalKeyboardKey.f6, shift: true);
         expect(m.entry(r.anchor!).focused, m.paneOf(ids[1])!.id);
+      } else if (command.startsWith('maximize')) {
+        final owner = m.paneOf(ids.last)!.id;
+        if (command == 'maximize') {
+          await key(t, LogicalKeyboardKey.enter, ctrl: true);
+        } else {
+          await t.tap(find.byKey(ValueKey('shell-maximize-$host')));
+          await t.pumpAndSettle();
+        }
+        expect(m.entry(r.anchor!).maximized, owner);
+        expect(find.text('body-${ids.last}').hitTestable(), findsOneWidget);
       } else if (command == 'close') {
         await key(t, LogicalKeyboardKey.keyW, ctrl: true);
         expect(m.tabs.containsKey(ids.last), false);
