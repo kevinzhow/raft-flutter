@@ -107,4 +107,45 @@ void main() {
     expect(m.paneOf(b)!.front, b);
     await t.pumpWidget(const SizedBox());
   });
+  testWidgets('B4 overflowing left strip cannot claim right strip', (t) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final m = WorkspacePanes(workspaceObjectModules());
+    final ids = [
+      for (var i = 0; i < 13; i++)
+        m.open('a', ObjectRef('task', {'taskId': 'tab$i'})),
+    ];
+    final left = m.paneOf(ids.first)!;
+    m.move(ids.last, PaneDrop.split('right', of: left.id));
+    final right = m.paneOf(ids.last)!;
+    m.front(ids.first);
+    final router = OpenObjectRouter(m)
+      ..anchor = 'a'
+      ..enabled = true;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: WorkspaceShell(
+          router: router,
+          enabled: true,
+          label: (tab) => tab.ref.fields['taskId']! as String,
+          content: (_, _) => const SizedBox(),
+          child: const SizedBox(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final g = await t.startGesture(
+      t.getCenter(find.text('tab0').first),
+      kind: PointerDeviceKind.mouse,
+    );
+    await g.moveBy(const Offset(20, 0));
+    await g.moveTo(t.getCenter(find.text('tab12').first));
+    await t.pump();
+    await g.up();
+    await t.pumpAndSettle();
+    expect(m.paneOf(ids.first), same(right));
+    await t.pumpWidget(const SizedBox());
+  });
 }

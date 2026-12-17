@@ -8,6 +8,7 @@ import 'workspace_drag.dart';
 class WorkspaceTabStrip extends StatefulWidget {
   const WorkspaceTabStrip({
     super.key,
+    this.paneId,
     required this.ids,
     required this.selected,
     required this.label,
@@ -16,6 +17,7 @@ class WorkspaceTabStrip extends StatefulWidget {
     required this.moves,
   });
   final List<RaftMenuEntry> Function(BuildContext, String) moves;
+  final String? paneId;
   final List<String> ids;
   final String? selected;
   final String Function(String) label;
@@ -131,6 +133,17 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
                               Flexible(
                                 child: WorkspaceDragRegion(
                                   tab: id,
+                                  pane: widget.paneId,
+                                  viewport: () {
+                                    final box =
+                                        _viewport.currentContext
+                                                ?.findRenderObject()
+                                            as RenderBox?;
+                                    return box != null && box.hasSize
+                                        ? box.localToGlobal(Offset.zero) &
+                                              box.size
+                                        : null;
+                                  },
                                   child: RaftDropdownMenu(
                                     label: raftText(
                                       context,

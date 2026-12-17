@@ -154,6 +154,8 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
                 .where(
                   (r) =>
                       r.widget.tab != null &&
+                      r.widget.pane == pane.id &&
+                      r.visible &&
                       r.rect != null &&
                       rect.contains(r.rect!.center),
                 )
@@ -421,10 +423,12 @@ class WorkspaceDragRegion extends StatefulWidget {
     this.pane,
     this.tab,
     this.object,
+    this.viewport,
     required this.child,
   });
   final String? pane, tab;
   final ObjectRef? object;
+  final Rect? Function()? viewport;
   final Widget child;
   @override
   State<WorkspaceDragRegion> createState() => _WorkspaceDragRegionState();
@@ -434,6 +438,14 @@ class WorkspaceDragRegion extends StatefulWidget {
 
 class _WorkspaceDragRegionState extends State<WorkspaceDragRegion> {
   _WorkspaceDragState? owner;
+  bool get visible {
+    final bounds = rect, viewport = widget.viewport?.call();
+    return bounds != null &&
+        viewport != null &&
+        bounds.left >= viewport.left - .5 &&
+        bounds.right <= viewport.right + .5;
+  }
+
   Rect? get rect {
     final box = context.findRenderObject() as RenderBox?;
     return box != null && box.attached && box.hasSize

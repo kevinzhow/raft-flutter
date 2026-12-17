@@ -511,6 +511,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                       Expanded(
                         child: WorkspaceTabStrip(
                           key: ValueKey('shell-tabs-${pane.id}'),
+                          paneId: pane.id,
                           ids: ids,
                           selected: shown,
                           label: _label,
