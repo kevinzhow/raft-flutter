@@ -7182,6 +7182,18 @@
           "owner": "#414 workspace shell",
           "reason": "Isolated unmounted shell checkpoint. No native or visual acceptance."
         },
+        "apps/raft_flutter/lib/workspace/workspace_shell_mount.dart#class:WorkspaceShellMount": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Mounts the workspace shell behind workspace_tabs_v0 and the developer gate; gate off leaves today's tree. No visual acceptance yet."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell_mount.dart#method:WorkspaceShellMount.build": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Mounts the workspace shell behind workspace_tabs_v0 and the developer gate; gate off leaves today's tree. No visual acceptance yet."
+        },
       "apps/raft_flutter/lib/features/received_quote_prose.dart#function:receivedQuoteProse": {
         "role": "entry_composition",
         "familyRefs": [
