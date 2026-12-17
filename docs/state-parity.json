@@ -113,7 +113,7 @@
           "status": "gap",
           "size": "S",
           "gapKind": "case-missing",
-          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts: independent shortcut dispatch, F6 located highlight, folded/merged/maximized focus, and opening without focus movement (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
         },
         {
           "state": "empty",
@@ -123,7 +123,7 @@
           "status": "gap",
           "size": "S",
           "gapKind": "case-missing",
-          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts: independent shortcut dispatch, F6 located highlight, folded/merged/maximized focus, and opening without focus movement (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
         },
         {
           "state": "error",
@@ -133,7 +133,7 @@
           "status": "gap",
           "size": "S",
           "gapKind": "case-missing",
-          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts: independent shortcut dispatch, F6 located highlight, folded/merged/maximized focus, and opening without focus movement (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
         },
         {
           "state": "partial",
@@ -143,7 +143,7 @@
           "status": "gap",
           "size": "S",
           "gapKind": "case-missing",
-          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts: independent shortcut dispatch, F6 located highlight, folded/merged/maximized focus, and opening without focus movement (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
         }
       ]
     },
@@ -161,7 +161,7 @@
           "status": "gap",
           "size": "S",
           "gapKind": "case-missing",
-          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts: independent shortcut dispatch, F6 located highlight, folded/merged/maximized focus, and opening without focus movement (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
         },
         {
           "state": "empty",
@@ -171,7 +171,7 @@
           "status": "gap",
           "size": "S",
           "gapKind": "case-missing",
-          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts: independent shortcut dispatch, F6 located highlight, folded/merged/maximized focus, and opening without focus movement (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
         },
         {
           "state": "error",
@@ -181,7 +181,7 @@
           "status": "gap",
           "size": "S",
           "gapKind": "case-missing",
-          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts: independent shortcut dispatch, F6 located highlight, folded/merged/maximized focus, and opening without focus movement (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
         },
         {
           "state": "partial",
@@ -191,7 +191,7 @@
           "status": "gap",
           "size": "S",
           "gapKind": "case-missing",
-          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
+          "justification": "Keyboard behaviour follows v1.71.2 shellKeys.ts: independent shortcut dispatch, F6 located highlight, folded/merged/maximized focus, and opening without focus movement (workspace_shell_keys_test.dart); no new loading, empty, error or partial surface. Gated shell widget behaviour covered in workspace_shell_test.dart; paired Web captures remain pending. No asynchronous loading/error surface in this local tab strip."
         }
       ]
     },
@@ -7295,6 +7295,12 @@
           "familyRefs": [],
           "owner": "#414 workspace shell",
           "reason": "Isolated unmounted shell checkpoint. No native or visual acceptance."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_shell.dart#method:_WorkspaceShellState._paneHighlight": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Pane located state follows raft-ui info-soft timing; behavioural F6 coverage at both desktop sizes. Paired Web light/dark visual acceptance remains pending; no new text or closable surface."
         },
         "apps/raft_flutter/lib/workspace/workspace_shell.dart#method:_WorkspaceShellState._pane": {
           "role": "unresolved",

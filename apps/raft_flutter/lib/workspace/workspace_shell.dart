@@ -53,6 +53,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   OpenObjectRouter get r => widget.router;
   WorkspacePanes get model => r.panes;
   bool _focusPending = false;
+  String? _locatedPane;
+  int _locatedSeq = 0;
   Object? _mount;
   Object? _restoreTicket;
   bool _restored = false;
@@ -227,6 +229,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           ? (shift ? panes.length - 1 : 0)
           : (at + (shift ? -1 : 1)) % panes.length;
       model.focus(anchor, panes[to].id);
+      _locatedPane = panes[to].id;
+      _locatedSeq++;
       _changed(true);
       return KeyEventResult.handled;
     }
@@ -350,7 +354,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             child: Focus(
               focusNode: focus,
               onFocusChange: (value) {
-                if (value) model.focus(tab.anchor, pane.id);
+                if (value) {
+                  model.focus(
+                    tab.anchor,
+                    projection.hostOf[pane.id] ?? pane.id,
+                  );
+                }
               },
               child: widget.content(
                 context,
@@ -397,59 +406,90 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       child: RaftRecipeBox(
         style: RaftPaneRecipe.resolve(tokens: tokens.recipeTokens).root,
         tokens: tokens.recipeTokens,
-        child: Column(
-          children: [
-            RaftRecipeBox(
-              style: RaftTabBarRecipe.resolve(tokens: tokens.recipeTokens).root,
-              tokens: tokens.recipeTokens,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: WorkspaceTabStrip(
-                      key: ValueKey('shell-tabs-${pane.id}'),
-                      ids: ids,
-                      selected: shown,
-                      label: _label,
-                      select: _select,
-                      close: _close,
+        child: _paneHighlight(
+          pane.id,
+          Column(
+            children: [
+              RaftRecipeBox(
+                style: RaftTabBarRecipe.resolve(tokens: tokens.recipeTokens)
+                    .root,
+                tokens: tokens.recipeTokens,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: WorkspaceTabStrip(
+                        key: ValueKey('shell-tabs-${pane.id}'),
+                        ids: ids,
+                        selected: shown,
+                        label: _label,
+                        select: _select,
+                        close: _close,
+                      ),
                     ),
-                  ),
-                  RaftButton(
-                    variant: RaftControlVariant.ghost,
-                    size: RaftButtonRecipeSize.iconMd,
-                    key: ValueKey('shell-maximize-${pane.id}'),
-                    tooltip: model.entry(paneAnchor).maximized == pane.id
-                        ? raftText(context, 'Restore')
-                        : raftText(context, 'Maximize'),
-                    // Web ShellPane: Minimize2 while maximized, else Maximize2.
-                    glyph: model.entry(paneAnchor).maximized == pane.id
-                        ? RaftGlyph.minimize2
-                        : RaftGlyph.maximize2,
-                    onPressed: () {
-                      final anchor = r.anchor;
-                      if (anchor == null) return;
-                      model.maximize(
-                        anchor,
-                        model.entry(anchor).maximized == pane.id
-                            ? null
-                            : pane.id,
-                      );
-                      _changed(true);
-                    },
-                  ),
-                ],
-              ),
-            ),
-            if (!folded)
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [for (final id in ids) _body(id, p)],
+                    RaftButton(
+                      variant: RaftControlVariant.ghost,
+                      size: RaftButtonRecipeSize.iconMd,
+                      key: ValueKey('shell-maximize-${pane.id}'),
+                      tooltip: model.entry(paneAnchor).maximized == pane.id
+                          ? raftText(context, 'Restore')
+                          : raftText(context, 'Maximize'),
+                      // Web ShellPane: Minimize2 while maximized, else Maximize2.
+                      glyph: model.entry(paneAnchor).maximized == pane.id
+                          ? RaftGlyph.minimize2
+                          : RaftGlyph.maximize2,
+                      onPressed: () {
+                        final anchor = r.anchor;
+                        if (anchor == null) return;
+                        model.maximize(
+                          anchor,
+                          model.entry(anchor).maximized == pane.id
+                              ? null
+                              : pane.id,
+                        );
+                        _changed(true);
+                      },
+                    ),
+                  ],
                 ),
               ),
-          ],
+              if (!folded)
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [for (final id in ids) _body(id, p)],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _paneHighlight(String id, Widget child) {
+    final located = _locatedPane == id;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('pane-highlight-$id-$_locatedSeq'),
+      tween: Tween(begin: located ? 1 : 0, end: 0),
+      duration: located ? raftLocatedDuration : Duration.zero,
+      curve: const Interval(.6, 1, curve: Curves.easeOut),
+      builder: (context, value, child) => ColoredBox(
+        key: located && (value > 0 || reduced)
+            ? ValueKey('shell-located-$id')
+            : null,
+        color: RaftTokens.of(context).ui['info-soft']
+            .withValues(alpha: located && reduced ? 1 : value),
+        child: child,
+      ),
+      onEnd: located
+          ? () {
+              if (mounted && _locatedPane == id) {
+                setState(() => _locatedPane = null);
+              }
+            }
+          : null,
+      child: child,
     );
   }
 
@@ -492,7 +532,12 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           final token = _mount;
           final candidate =
               _visible
-                  .where((id) => model.paneOf(id)?.id == e.focused)
+                  .where(
+                    (id) =>
+                        (p.hostOf[model.paneOf(id)?.id] ??
+                            model.paneOf(id)?.id) ==
+                        e.focused,
+                  )
                   .firstOrNull ??
               _visible.lastOrNull;
           WidgetsBinding.instance.addPostFrameCallback((_) {
