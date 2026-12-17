@@ -680,9 +680,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                             for (final pane in col)
                               if (p.folded.contains(pane.id)) pane.id: 56,
                           },
-                          enabled:
-                              p.layout != TabLayout.phone &&
-                              e.maximized == null,
+                          enabled: p.layout != TabLayout.phone && !hasMaximized,
                           label: raftText(context, 'Resize panes'),
                           onResizeEnd: () => _changed(false),
                           onResize: (sizes) {
