@@ -34,6 +34,10 @@ enum StepUpReason {
   agentAccess(
     'Letting an app act as an agent needs a sign-in that passed the second step.',
   ),
+  // Web settings.twoStep.stepUpPrivateNetworkDescription.
+  privateNetwork(
+    'Letting agents reach a private address needs a sign-in that passed the second step.',
+  ),
   secret(
     'Creating a new secret needs a fresh second step. It lasts 10 minutes.',
   ),
@@ -44,13 +48,10 @@ enum StepUpReason {
   dataExport(
     'Exporting your data needs a fresh second step. It lasts 10 minutes.',
   ),
-  privateNetwork,
   other('This needs a fresh second step. It lasts 10 minutes.');
 
-  const StepUpReason([this._description]);
-  final String? _description;
-  // Private-network copy belongs to the editor UI slice (B5-08).
-  String get description => _description ?? StepUpReason.other.description;
+  const StepUpReason(this.description);
+  final String description;
 }
 
 /// "Verify it's you" was closed: callers do nothing and show no error.

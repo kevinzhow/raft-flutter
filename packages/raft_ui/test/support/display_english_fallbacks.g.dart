@@ -713,6 +713,7 @@ const _sharedEnglishFallbacks = <String>{
   "Leave workspace",
   "Leave {server}. A new invitation is required to return.",
   "Let agents authenticate to this App with a five-minute JWT, without a browser callback. The App must be configured to verify Raft JWTs.",
+  "Letting agents reach a private address needs a sign-in that passed the second step.",
   "Linear",
   "Linux → your desktop environment's notification settings",
   "List view",

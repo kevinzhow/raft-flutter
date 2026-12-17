@@ -44,6 +44,9 @@ const Map<String, String> zhCatalogUpstream124 = <String, String>{
   "This action needs your second step first.": "执行这个操作前，需要先通过第二步验证。",
   "This needs a fresh second step. It lasts 10 minutes.":
       "这个操作需要重新验证一次，10 分钟内有效。",
+  // Web v1.71.2 settings.twoStep.stepUpPrivateNetworkDescription (zh-cn.ts).
+  "Letting agents reach a private address needs a sign-in that passed the second step.":
+      "允许 Agent 访问私有地址前，这次登录需要先通过第二步验证。",
   "That code didn't work. Check the time on your phone is set automatically, then try the newest code.":
       "验证码不对。请确认手机时间设为自动，然后试试最新的验证码。",
   "Too many wrong codes. Try again after {time}.": "验证码输错次数太多。请在 {time} 之后再试。",
