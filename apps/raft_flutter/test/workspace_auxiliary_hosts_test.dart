@@ -34,12 +34,7 @@ void main() {
       'GeistMono',
     ]) {
       await (FontLoader('packages/raft_ui/$family')..addFont(
-            Future.value(
-              ByteData.sublistView(
-                File('packages/raft_ui/assets/fonts/$family.ttf')
-                    .readAsBytesSync(),
-              ),
-            ),
+            rootBundle.load('packages/raft_ui/assets/fonts/$family.ttf'),
           ))
           .load();
     }
