@@ -22,35 +22,39 @@ class WorkspaceShellMount extends StatelessWidget {
     // place requests for a shell that can never be shown).
     if (!WorkspaceObjectRouting.developerGate) return child;
     final routing = WorkspaceObjectRouting.of(workspace);
+    // The anchor follows the workspace; the rollout follows the routing.
     return ListenableBuilder(
-      listenable: Listenable.merge([routing, workspace]),
-      builder: (context, _) {
-        // Rollout off: no router (it loads rail places and starts requests).
-        if (!routing.tabsRolloutOn) return child;
-        final router = routing.router;
-        if (!router.enabled || router.anchor == null) return child;
-        return WorkspaceShell(
-          key: ValueKey(WorkspacePaneSession.scopeOf(workspace)),
-          router: router,
-          enabled: true,
-          keepConversation: true,
-          register: routing.registerVisible,
-          persistence: WorkspacePaneSession.of(workspace).persistence,
-          label: (tab) =>
-              '${tab.ref.fields['title'] ?? tab.ref.fields['panel'] ?? tab.ref.kind}',
-          content: (context, state) => WorkspaceContentHost(
-            key: ValueKey(state.tab.id),
-            workspace: workspace,
-            state: state,
+      listenable: workspace,
+      builder: (context, _) => ListenableBuilder(
+        listenable: routing,
+        builder: (context, _) {
+          // Rollout off: no router (it loads rail places and starts requests).
+          if (!routing.tabsRolloutOn) return child;
+          final router = routing.router;
+          if (!router.enabled || router.anchor == null) return child;
+          return WorkspaceShell(
+            key: ValueKey(WorkspacePaneSession.scopeOf(workspace)),
             router: router,
-            onClose: () {
-              router.panes.close(state.tab.id);
-              router.onChanged?.call(true);
-            },
-          ),
-          child: child,
-        );
-      },
+            enabled: true,
+            keepConversation: true,
+            register: routing.registerVisible,
+            persistence: WorkspacePaneSession.of(workspace).persistence,
+            label: (tab) =>
+                '${tab.ref.fields['title'] ?? tab.ref.fields['panel'] ?? tab.ref.kind}',
+            content: (context, state) => WorkspaceContentHost(
+              key: ValueKey(state.tab.id),
+              workspace: workspace,
+              state: state,
+              router: router,
+              onClose: () {
+                router.panes.close(state.tab.id);
+                router.onChanged?.call(true);
+              },
+            ),
+            child: child,
+          );
+        },
+      ),
     );
   }
 }

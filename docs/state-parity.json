@@ -7158,6 +7158,12 @@
           "owner": "#414 workspace shell",
           "reason": "Isolated unmounted shell checkpoint. No native or visual acceptance."
         },
+        "apps/raft_flutter/lib/workspace/workspace_shell.dart#method:_WorkspaceShellState._conversation": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Keeps the anchor conversation under one key so opening, folding or closing tabs never re-creates it."
+        },
         "apps/raft_flutter/lib/workspace/workspace_shell.dart#method:_WorkspaceShellState._body": {
           "role": "unresolved",
           "familyRefs": [],
