@@ -58,16 +58,13 @@ class _PaneHighlightState extends State<PaneHighlight>
         return Stack(
           fit: StackFit.passthrough,
           children: [
-            child!,
-            if (active)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: ColoredBox(
-                    key: ValueKey('shell-located-${widget.id}'),
-                    color: base.withValues(alpha: base.a * alpha),
-                  ),
-                ),
+            Positioned.fill(
+              child: ColoredBox(
+                key: active ? ValueKey('shell-located-${widget.id}') : null,
+                color: base.withValues(alpha: base.a * alpha),
               ),
+            ),
+            child!,
           ],
         );
       },
