@@ -9,6 +9,7 @@ class WorkspaceTabStrip extends StatefulWidget {
   const WorkspaceTabStrip({
     super.key,
     this.paneId,
+    this.canMove = true,
     required this.ids,
     required this.selected,
     required this.label,
@@ -18,6 +19,7 @@ class WorkspaceTabStrip extends StatefulWidget {
   });
   final List<RaftMenuEntry> Function(BuildContext, String) moves;
   final String? paneId;
+  final bool canMove;
   final List<String> ids;
   final String? selected;
   final String Function(String) label;
@@ -156,7 +158,9 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
                                           context,
                                           'Move to another pane',
                                         ),
-                                        submenu: widget.moves(context, id),
+                                        submenu: widget.canMove
+                                            ? widget.moves(context, id)
+                                            : const [],
                                       ),
                                     ],
                                     triggerBuilder: (context, focus, press) =>

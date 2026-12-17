@@ -7392,6 +7392,24 @@
           "owner": "#414 workspace shell",
           "reason": "Retains pane content during the existing info-soft located animation; token alpha and strip identity covered by widget regression. Paired Web visual acceptance remains pending."
         },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#class:_WorkspaceDragScope": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Live pointer owner registration across async restore; Completer widget regression. Paired Web and native acceptance pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#method:_WorkspaceDragRegionState.didChangeDependencies": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Live pointer owner registration across async restore; Completer widget regression. Paired Web and native acceptance pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#method:_WorkspaceDragScope.updateShouldNotify": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Live pointer owner registration across async restore; Completer widget regression. Paired Web and native acceptance pending."
+        },
         "apps/raft_flutter/lib/workspace/workspace_drag.dart#class:WorkspaceDrag": {
           "role": "unresolved",
           "familyRefs": [],

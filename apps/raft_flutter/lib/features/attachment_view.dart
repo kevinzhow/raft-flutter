@@ -679,6 +679,7 @@ class _AttachmentViewState extends State<AttachmentView> {
       w,
       ObjectRef('file', {
         'fileId': widget.metadata['id'],
+        'title': name,
         'file': widget.metadata,
       }),
       OpenOptions(
@@ -1043,6 +1044,7 @@ class _AttachmentViewState extends State<AttachmentView> {
           ? null
           : ObjectRef('file', {
               'fileId': widget.metadata['id'],
+              'title': name,
               'file': widget.metadata,
             }),
       child: buildAttachment(context),

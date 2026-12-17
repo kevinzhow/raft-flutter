@@ -512,6 +512,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                         child: WorkspaceTabStrip(
                           key: ValueKey('shell-tabs-${pane.id}'),
                           paneId: pane.id,
+                          canMove:
+                              widget.router.panes
+                                  .entry(widget.router.anchor!)
+                                  .maximized ==
+                              null,
                           ids: ids,
                           selected: shown,
                           label: _label,

@@ -148,4 +148,65 @@ void main() {
     expect(m.paneOf(ids.first), same(right));
     await t.pumpWidget(const SizedBox());
   });
+  for (final maximized in [false, true]) {
+    testWidgets('object drop stays or preserves maximized=$maximized', (
+      t,
+    ) async {
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final m = WorkspacePanes(workspaceObjectModules());
+      final ref = ObjectRef('task', {'taskId': 'object'});
+      final a = m.open('a', ref);
+      var target = m.paneOf(a)!;
+      if (maximized) {
+        final b = m.open('a', ObjectRef('task', {'taskId': 'other'}));
+        m.move(b, PaneDrop.split('right', of: target.id));
+        target = m.paneOf(b)!;
+        m.maximize('a', target.id);
+      }
+      final router = OpenObjectRouter(m)
+        ..anchor = 'a'
+        ..enabled = true;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: WorkspaceShell(
+            router: router,
+            enabled: true,
+            label: (tab) => tab.ref.fields['taskId']! as String,
+            content: (_, _) => WorkspaceDragRegion(
+              object: ref,
+              child: const Center(child: Text('source')),
+            ),
+            child: const SizedBox(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final rect = t.getRect(
+        find.byKey(ValueKey('shell-drop-pane-${target.id}')),
+      );
+      final g = await t.startGesture(
+        t.getCenter(find.text('source')),
+        kind: PointerDeviceKind.mouse,
+      );
+      await g.moveBy(const Offset(20, 0));
+      await g.moveTo(
+        maximized ? rect.center : Offset(rect.right - 3, rect.center.dy),
+      );
+      await t.pump();
+      expect(find.byType(RaftCard), findsNothing);
+      expect(
+        find.byKey(const ValueKey('shell-drop-highlight')),
+        findsOneWidget,
+      );
+      await g.up();
+      await t.pumpAndSettle();
+      expect(m.paneOf(a), same(target));
+      expect(m.tabs[a]!.openSeq, 2);
+      expect(m.entry('a').maximized, maximized ? target.id : null);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 }

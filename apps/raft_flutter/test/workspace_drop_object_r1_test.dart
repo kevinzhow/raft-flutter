@@ -34,4 +34,17 @@ void main() {
       expect(m.entry('a').paneSizes, {p.id: 700});
     });
   }
+  test('B7 object lands in maximized pane without restoring layout', () {
+    final m = WorkspacePanes(workspaceObjectModules());
+    final a = m.open('a', ref('a'));
+    final b = m.open('a', ref('b'));
+    final p1 = m.paneOf(a)!;
+    m.move(b, PaneDrop.split('right', of: p1.id));
+    final p2 = m.paneOf(b)!;
+    m.maximize('a', p2.id);
+    expect(drop(m, ref('a'), PaneDrop.into(p2.id)), p2.id);
+    expect(m.entry('a').maximized, p2.id);
+    expect(m.paneOf(a), same(p2));
+    expect(m.tabs[a]!.openSeq, 2);
+  });
 }

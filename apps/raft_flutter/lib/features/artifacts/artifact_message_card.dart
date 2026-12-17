@@ -426,6 +426,7 @@ class ArtifactMessageCard extends StatelessWidget {
     return WorkspaceDragRegion(
       object: ObjectRef('artifact', {
         'artifactId': card.id,
+        'title': card.title,
         'version': card.pinned ? card.version : null,
       }),
       child: body,
