@@ -44,10 +44,13 @@ enum StepUpReason {
   dataExport(
     'Exporting your data needs a fresh second step. It lasts 10 minutes.',
   ),
+  privateNetwork,
   other('This needs a fresh second step. It lasts 10 minutes.');
 
-  const StepUpReason(this.description);
-  final String description;
+  const StepUpReason([this._description]);
+  final String? _description;
+  // Private-network copy belongs to the editor UI slice (B5-08).
+  String get description => _description ?? StepUpReason.other.description;
 }
 
 /// "Verify it's you" was closed: callers do nothing and show no error.
