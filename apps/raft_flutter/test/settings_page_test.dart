@@ -12,6 +12,7 @@ import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/account_settings.dart';
 import 'package:raft_flutter/features/settings_page.dart';
+import 'package:raft_flutter/features/settings_search.dart';
 
 class _Client extends RaftClient {
   _Client()
@@ -19,6 +20,7 @@ class _Client extends RaftClient {
         origin: 'https://fixture.invalid',
         sessionStore: MemorySessionStore(),
       );
+  bool voiceEnabled = false;
   Completer<dynamic>? acknowledgement;
   final patches = <Map<String, dynamic>>[];
   @override
@@ -35,6 +37,13 @@ class _Client extends RaftClient {
     bool acceptServerExit = false,
     Duration? receiveTimeout,
   }) async {
+    if (path == '/feature-flags/evaluate') {
+      return {
+        'evaluations': [
+          {'key': 'voice_dictation_v1', 'enabled': voiceEnabled},
+        ],
+      };
+    }
     if (method == 'PATCH') {
       patches.add(Map<String, dynamic>.from(data));
       return acknowledgement?.future ?? {};
@@ -52,43 +61,58 @@ class _Client extends RaftClient {
 }
 
 void main() {
-  testWidgets(
-    'R1 denied administration falls back to account with dictionary off',
-    (t) async {
-      final client = _Client()..serverId = 's';
-      client.user = RaftRecord({'id': 'u', 'username': 'fixture'});
-      final w = WorkspaceController(client)
-        ..server = RaftRecord({'id': 's', 'slug': 's', 'role': 'member'});
-      addTearDown(() async {
-        await t.pumpWidget(const SizedBox());
-        w.dispose();
-        await client.dispose();
-      });
-      await t.pumpWidget(
-        MaterialApp(
-          theme: raftTheme(dark: false),
-          home: withAppServices(
-            Material(
-              child: WorkspaceSettings(
-                controller: w,
-                appearance: const RaftAppearance(mode: ThemeMode.light),
-                onAppearance: (_) {},
-                presentation: PersonalPresentationStore(),
-                initialTab: 'administration',
-                mobileRoot: false,
+  for (final (role, enabled) in [('member', false), ('guest', true)]) {
+    testWidgets(
+      'denied administration and dictionary search hidden role=$role voice=$enabled',
+      (t) async {
+        final client = _Client()
+          ..serverId = 's'
+          ..voiceEnabled = enabled;
+        client.user = RaftRecord({'id': 'u', 'username': 'fixture'});
+        final w = WorkspaceController(client)
+          ..server = RaftRecord({'id': 's', 'slug': 's', 'role': role});
+        addTearDown(() async {
+          await t.pumpWidget(const SizedBox());
+          w.dispose();
+          await client.dispose();
+        });
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(dark: false),
+            home: withAppServices(
+              Material(
+                child: WorkspaceSettings(
+                  controller: w,
+                  appearance: const RaftAppearance(mode: ThemeMode.light),
+                  onAppearance: (_) {},
+                  presentation: PersonalPresentationStore(),
+                  initialTab: 'administration',
+                  mobileRoot: false,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await t.pumpAndSettle();
-      final page = t.widget<RaftSettingsPage>(find.byType(RaftSettingsPage));
-      expect(page.destinations.first.id, 'account');
-      expect(page.destinations.any((d) => d.id == 'voice-dictation'), false);
-      expect(find.byType(AccountSettings), findsOneWidget);
-      expect(t.takeException(), isNull);
-    },
-  );
+        );
+        await t.pumpAndSettle();
+        final page = t.widget<RaftSettingsPage>(find.byType(RaftSettingsPage));
+        expect(page.destinations.first.id, 'account');
+        expect(page.destinations.any((d) => d.id == 'voice-dictation'), false);
+        expect(find.byType(AccountSettings), findsOneWidget);
+        await t.enterText(
+          find.byKey(SettingsSearchField.fieldKey),
+          'dictionary',
+        );
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(
+            SettingsSearchResults.rowKey('voice-dictation-personal-dictionary'),
+          ),
+          findsNothing,
+        );
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
   testWidgets('settings content follows narrow and wide input insets', (
     tester,
   ) async {

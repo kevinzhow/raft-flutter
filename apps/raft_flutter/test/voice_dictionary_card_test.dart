@@ -1,11 +1,14 @@
 import 'dart:ui' show PointerDeviceKind;
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:raft_flutter/features/settings_page.dart';
+import 'package:raft_flutter/features/settings_search.dart';
+import 'package:raft_flutter/features/settings_anchor.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'package:raft_flutter/data/voice_dictionary_store.dart';
@@ -41,6 +44,113 @@ class _Adapter implements HttpClientAdapter {
 }
 
 void main() {
+  for (final late in [false, true]) {
+    testWidgets(
+      'dictionary search keyboard jump late=$late and retained Back',
+      (t) async {
+        final client = RaftClient(
+          origin: 'https://example.invalid',
+          sessionStore: MemorySessionStore(),
+          transport: Dio()
+            ..httpClientAdapter = _Adapter(
+              (_) => (
+                200,
+                {
+                  'settings': {'enabled': true, 'autoLearnEnabled': true},
+                  'entries': [],
+                },
+              ),
+            ),
+        );
+        final store = VoiceDictionaryStore(client);
+        final visible = ValueNotifier(!late);
+        addTearDown(() async {
+          await t.pumpWidget(const SizedBox());
+          visible.dispose();
+          store.dispose();
+          await client.dispose();
+        });
+        t.view.physicalSize = const Size(390, 844);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: Scaffold(
+              body: RaftSettingsPage(
+                mobileRoot: true,
+                search: SettingsSearchHost(
+                  open: (_, _, {required fromKeyboard}) {},
+                  searchEverywhere: (_) {},
+                ),
+                destinations: [
+                  RaftSettingsDestination(
+                    'voice-dictation',
+                    'Voice dictation',
+                    RaftGlyph.mic,
+                    (_) => ValueListenableBuilder<bool>(
+                      valueListenable: visible,
+                      builder: (_, show, _) => Column(
+                        children: [
+                          const SizedBox(height: 1500),
+                          if (show)
+                            VoiceDictionaryCard(
+                              store: store,
+                              flagEnabled: true,
+                            ),
+                          const SizedBox(height: 1500),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        final field = find.byKey(SettingsSearchField.fieldKey);
+        await t.enterText(field, 'dictionary');
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(
+            SettingsSearchResults.rowKey('voice-dictation-personal-dictionary'),
+          ),
+          findsOneWidget,
+        );
+        await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await t.pump();
+        await t.sendKeyEvent(LogicalKeyboardKey.enter);
+        await t.pumpAndSettle();
+        if (late) {
+          expect(find.byType(VoiceDictionaryCard), findsNothing);
+          await t.pump(const Duration(seconds: 1));
+          visible.value = true;
+          await t.pumpAndSettle();
+        }
+        final anchor = find.byWidgetPredicate(
+          (w) =>
+              w is RaftSettingsAnchor &&
+              w.id == 'voice-dictation-personal-dictionary',
+        );
+        expect(anchor, findsOneWidget);
+        expect(t.getTopLeft(anchor).dy, lessThan(200));
+        expect(
+          FocusManager.instance.primaryFocus?.debugLabel,
+          'settings-anchor',
+        );
+        await t.tap(find.byKey(const Key('mobile-settings-back')));
+        await t.pumpAndSettle();
+        expect(t.widget<TextField>(field).controller!.text, 'dictionary');
+        expect(
+          find.byKey(
+            SettingsSearchResults.rowKey('voice-dictation-personal-dictionary'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+  }
   for (final scenario in [
     'sibling',
     'revisit',
