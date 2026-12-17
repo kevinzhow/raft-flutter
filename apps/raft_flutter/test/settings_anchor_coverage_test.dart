@@ -37,10 +37,6 @@ const pending = <String, List<String>>{
     'public-access',
     'leave-server',
   ],
-  // Native device microphone controls are not implemented; opens the tab.
-  'voice-dictation (voice_dictionary_settings.dart)': [
-    'voice-dictation-microphone',
-  ],
   'billing (billing_view.dart)': ['plan'],
   'administration (administration_view.dart)': [
     'invite-links',

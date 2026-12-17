@@ -268,20 +268,6 @@ const settingsSearchIndex = <SettingsSearchEntry>[
     aliasesZh: ['消息列通知', '关注的消息列', '任务回复', '只通知@我', '所有设备'],
   ),
   SettingsSearchEntry(
-    id: 'voice-dictation-microphone',
-    page: 'voice-dictation',
-    name: 'Microphone',
-    section: 'This device',
-    aliases: [
-      'mic',
-      'microphone',
-      'voice dictation',
-      'audio input',
-      'speech to text',
-    ],
-    aliasesZh: ['麦克风', '语音输入', '语音听写', '输入设备'],
-  ),
-  SettingsSearchEntry(
     id: 'voice-dictation-personal-dictionary',
     page: 'voice-dictation',
     name: 'Personal dictionary',

@@ -22,7 +22,9 @@ DEFAULT_SRC = pathlib.Path.home() / '.cache/raft-flutter/raft-source-7745d78334d
 
 # The Web's entries this app does not list: the desktop app card is for browsers only, and this app is
 # the desktop app (useSettingsSearchSettings `desktop-app: !desktopApp`).
-SKIPPED = {'desktop-app'}
+# The microphone card (choosing this device's input) is not built yet (#414 B4 follow-up, the device
+# settings card); listing it would land on a page without the control. Remove it from here with that card.
+SKIPPED = {'desktop-app', 'voice-dictation-microphone'}
 
 _PAIR = re.compile(r'^\s*"([\w.\-]+)":\s*("(?:[^"\\]|\\.)*")\s*,?\s*$', re.M)
 _PAIR_NEXT = re.compile(r'^\s*"([\w.\-]+)":\s*\n\s*("(?:[^"\\]|\\.)*")\s*,?\s*$', re.M)
