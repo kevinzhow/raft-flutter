@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'workspace_drag.dart';
+
 /// TabBar's measured overflow: partially clipped tabs belong in More too.
 class WorkspaceTabStrip extends StatefulWidget {
   const WorkspaceTabStrip({
@@ -124,11 +126,21 @@ class _WorkspaceTabStripState extends State<WorkspaceTabStrip> {
                             key: _tabs.putIfAbsent(id, GlobalKey.new),
                             children: [
                               Flexible(
-                                child: RaftTabButton(
-                                  fitLabel: true,
-                                  label: widget.label(id),
-                                  selected: widget.selected == id,
-                                  onPressed: () => widget.select(id),
+                                child: WorkspaceDragRegion(
+                                  tab: id,
+                                  child: Builder(
+                                    builder: (context) => RaftTabButton(
+                                      fitLabel: true,
+                                      label: widget.label(id),
+                                      selected: widget.selected == id,
+                                      onPressed: () {
+                                        if (!WorkspaceDragRegion.consumed(
+                                          context,
+                                        ))
+                                          widget.select(id);
+                                      },
+                                    ),
+                                  ),
                                 ),
                               ),
                               RaftButton(

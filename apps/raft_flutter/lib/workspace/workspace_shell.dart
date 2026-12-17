@@ -11,6 +11,7 @@ import 'pane_highlight.dart';
 import 'workspace_panes.dart';
 import 'workspace_pane_axis.dart';
 import 'workspace_tab_strip.dart';
+import 'workspace_drag.dart';
 
 /// Presentation boundary for Web WorkspaceShell / ShellPane / TabHost. The
 /// session supplies real module bodies; registration must wait for their readiness.
@@ -442,69 +443,73 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     final ids = [...pane.tabs, ...?p.merged[pane.id]];
     final shown = p.shown[pane.id];
     final folded = p.folded.contains(pane.id);
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      focusNode: _paneNodes.putIfAbsent(
-        pane.id,
-        () => FocusNode(
-          debugLabel: 'shell-pane-${pane.id}',
-          canRequestFocus: false,
-          skipTraversal: true,
-        ),
-      ),
-      child: RaftRecipeBox(
-        style: RaftPaneRecipe.resolve(tokens: tokens.recipeTokens).root,
-        tokens: tokens.recipeTokens,
-        child: _paneHighlight(
+    return WorkspaceDragRegion(
+      key: ValueKey('shell-drop-pane-${pane.id}'),
+      pane: pane.id,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        focusNode: _paneNodes.putIfAbsent(
           pane.id,
-          Column(
-            children: [
-              RaftRecipeBox(
-                style: RaftTabBarRecipe.resolve(tokens: tokens.recipeTokens)
-                    .root,
-                tokens: tokens.recipeTokens,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: WorkspaceTabStrip(
-                        key: ValueKey('shell-tabs-${pane.id}'),
-                        ids: ids,
-                        selected: shown,
-                        label: _label,
-                        select: _select,
-                        close: _close,
+          () => FocusNode(
+            debugLabel: 'shell-pane-${pane.id}',
+            canRequestFocus: false,
+            skipTraversal: true,
+          ),
+        ),
+        child: RaftRecipeBox(
+          style: RaftPaneRecipe.resolve(tokens: tokens.recipeTokens).root,
+          tokens: tokens.recipeTokens,
+          child: _paneHighlight(
+            pane.id,
+            Column(
+              children: [
+                RaftRecipeBox(
+                  style: RaftTabBarRecipe.resolve(tokens: tokens.recipeTokens)
+                      .root,
+                  tokens: tokens.recipeTokens,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: WorkspaceTabStrip(
+                          key: ValueKey('shell-tabs-${pane.id}'),
+                          ids: ids,
+                          selected: shown,
+                          label: _label,
+                          select: _select,
+                          close: _close,
+                        ),
                       ),
-                    ),
-                    RaftButton(
-                      variant: RaftControlVariant.ghost,
-                      size: RaftButtonRecipeSize.iconMd,
-                      key: ValueKey('shell-maximize-${pane.id}'),
-                      tooltip: model.entry(paneAnchor).maximized == pane.id
-                          ? raftText(context, 'Restore')
-                          : raftText(context, 'Maximize'),
-                      // Web ShellPane: Minimize2 while maximized, else Maximize2.
-                      glyph: model.entry(paneAnchor).maximized == pane.id
-                          ? RaftGlyph.minimize2
-                          : RaftGlyph.maximize2,
-                      onPressed: () {
-                        final anchor = r.anchor;
-                        if (anchor == null) return;
-                        _maximizeShowing(anchor, pane.id);
-                        _changed(true);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              if (!folded)
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [for (final id in ids) _body(id, p)],
+                      RaftButton(
+                        variant: RaftControlVariant.ghost,
+                        size: RaftButtonRecipeSize.iconMd,
+                        key: ValueKey('shell-maximize-${pane.id}'),
+                        tooltip: model.entry(paneAnchor).maximized == pane.id
+                            ? raftText(context, 'Restore')
+                            : raftText(context, 'Maximize'),
+                        // Web ShellPane: Minimize2 while maximized, else Maximize2.
+                        glyph: model.entry(paneAnchor).maximized == pane.id
+                            ? RaftGlyph.minimize2
+                            : RaftGlyph.maximize2,
+                        onPressed: () {
+                          final anchor = r.anchor;
+                          if (anchor == null) return;
+                          _maximizeShowing(anchor, pane.id);
+                          _changed(true);
+                        },
+                      ),
+                    ],
                   ),
                 ),
-            ],
+                if (!folded)
+                  Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [for (final id in ids) _body(id, p)],
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -620,68 +625,76 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             widget.keepConversation &&
             !hasMaximized &&
             p.layout != TabLayout.phone;
-        return Focus(
-          onKeyEvent: _shellKey,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              for (final tab in model.tabs.values)
-                if (!laidOut.contains(tab.id) &&
-                    _visitedAnchors.contains(tab.anchor))
-                  _body(tab.id, p),
-              if (columns.isEmpty)
-                _conversation
-              else if (!conversationBeside)
-                // A phone covers the conversation with its tab; keep it
-                // alive (scroll, drafts) without ticking or taking focus.
-                Offstage(
-                  child: TickerMode(
-                    enabled: false,
-                    child: ExcludeFocus(child: _conversation),
+        return WorkspaceDrag(
+          model: model,
+          anchor: anchor,
+          changed: () => _changed(true),
+          child: Focus(
+            onKeyEvent: _shellKey,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                for (final tab in model.tabs.values)
+                  if (!laidOut.contains(tab.id) &&
+                      _visitedAnchors.contains(tab.anchor))
+                    _body(tab.id, p),
+                if (columns.isEmpty)
+                  _conversation
+                else if (!conversationBeside)
+                  // A phone covers the conversation with its tab; keep it
+                  // alive (scroll, drafts) without ticking or taking focus.
+                  Offstage(
+                    child: TickerMode(
+                      enabled: false,
+                      child: ExcludeFocus(child: _conversation),
+                    ),
                   ),
-                ),
-              if (columns.isNotEmpty)
-                WorkspacePaneAxis(
-                  axis: Axis.horizontal,
-                  ids: [
-                    if (conversationBeside) 'conversation',
-                    for (final col in columns) col.first.column,
-                  ],
-                  saved: e.columnSizes,
-                  enabled: p.layout != TabLayout.phone && !hasMaximized,
-                  label: raftText(context, 'Resize column'),
-                  onResizeEnd: () => _changed(false),
-                  onReset: (id) {
-                    e.columnSizes.remove(id);
-                    _changed(false);
-                  },
-                  onResize: (sizes) {
-                    model.resize(anchor, columns: sizes);
-                    _changed(false, persist: false);
-                  },
-                  children: [
-                    if (conversationBeside) _conversation,
-                    for (final col in columns)
-                      WorkspacePaneAxis(
-                        axis: Axis.vertical,
-                        ids: [for (final pane in col) pane.id],
-                        saved: e.paneSizes,
-                        fixed: {
-                          for (final pane in col)
-                            if (p.folded.contains(pane.id)) pane.id: 56,
-                        },
-                        enabled: p.layout != TabLayout.phone && !hasMaximized,
-                        label: raftText(context, 'Resize panes'),
-                        onResizeEnd: () => _changed(false),
-                        onResize: (sizes) {
-                          model.resize(anchor, panes: sizes);
-                          _changed(false, persist: false);
-                        },
-                        children: [for (final pane in col) _pane(pane, p)],
-                      ),
-                  ],
-                ),
-            ],
+                if (columns.isNotEmpty)
+                  WorkspacePaneAxis(
+                    axis: Axis.horizontal,
+                    ids: [
+                      if (conversationBeside) 'conversation',
+                      for (final col in columns) col.first.column,
+                    ],
+                    saved: e.columnSizes,
+                    enabled: p.layout != TabLayout.phone && !hasMaximized,
+                    label: raftText(context, 'Resize column'),
+                    onResizeEnd: () => _changed(false),
+                    onReset: (id) {
+                      e.columnSizes.remove(id);
+                      _changed(false);
+                    },
+                    onResize: (sizes) {
+                      model.resize(anchor, columns: sizes);
+                      _changed(false, persist: false);
+                    },
+                    children: [
+                      if (conversationBeside)
+                        WorkspaceDragRegion(child: _conversation),
+                      for (final col in columns)
+                        WorkspacePaneAxis(
+                          axis: Axis.vertical,
+                          ids: [for (final pane in col) pane.id],
+                          saved: e.paneSizes,
+                          fixed: {
+                            for (final pane in col)
+                              if (p.folded.contains(pane.id)) pane.id: 56,
+                          },
+                          enabled:
+                              p.layout != TabLayout.phone &&
+                              e.maximized == null,
+                          label: raftText(context, 'Resize panes'),
+                          onResizeEnd: () => _changed(false),
+                          onResize: (sizes) {
+                            model.resize(anchor, panes: sizes);
+                            _changed(false, persist: false);
+                          },
+                          children: [for (final pane in col) _pane(pane, p)],
+                        ),
+                    ],
+                  ),
+              ],
+            ),
           ),
         );
       },

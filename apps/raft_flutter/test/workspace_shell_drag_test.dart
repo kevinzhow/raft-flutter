@@ -1,0 +1,142 @@
+import 'workspace_panes_test.dart' show MemoryStorage;
+
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_ui/raft_ui.dart';
+import 'package:raft_flutter/workspace/workspace_shell.dart';
+import 'package:raft_flutter/workspace/workspace_panes.dart';
+import 'package:raft_flutter/workspace/object_modules.dart';
+import 'package:raft_flutter/workspace/open_object.dart';
+
+void main() {
+  for (final size in [const Size(1280, 800), const Size(1920, 1080)]) {
+    for (final kind in [
+      'reorder',
+      'center',
+      'left',
+      'right',
+      'top',
+      'bottom',
+      'conversation',
+    ]) {
+      testWidgets('$kind pointer drop at $size', (t) async {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final m = WorkspacePanes(workspaceObjectModules());
+        final a = m.open('a', ObjectRef('task', {'taskId': 'a'}));
+        final b = m.open('a', ObjectRef('task', {'taskId': 'b'}));
+        final c = m.open('a', ObjectRef('task', {'taskId': 'c'}));
+        final source = m.paneOf(a)!;
+        m.move(c, PaneDrop.split('right', of: source.id));
+        final target = m.paneOf(c)!;
+        final persistence = PanePersistence(MemoryStorage(), (
+          origin: 'test',
+          principal: 'p',
+          server: 's',
+        ));
+        final r = OpenObjectRouter(m)
+          ..anchor = 'a'
+          ..enabled = true;
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: WorkspaceShell(
+              persistence: persistence,
+              router: r,
+              enabled: true,
+              keepConversation: true,
+              label: (tab) => tab.ref.fields['taskId']! as String,
+              content: (_, s) => Center(child: Text('body-${s.tab.id}')),
+              child: const Center(child: Text('conversation')),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        final pane = t.getRect(
+          find.byKey(ValueKey('shell-drop-pane-${target.id}')),
+        );
+        final landing = switch (kind) {
+          'reorder' =>
+            t.getTopRight(find.text('b').first) + const Offset(1, 10),
+          'left' => Offset(pane.left + 4, pane.center.dy),
+          'right' => Offset(pane.right - 4, pane.center.dy),
+          'top' => Offset(pane.center.dx, pane.top + pane.height * .15),
+          'bottom' => Offset(pane.center.dx, pane.bottom - 4),
+          'conversation' => t.getCenter(find.text('conversation')),
+          _ => pane.center,
+        };
+        final g = await t.startGesture(
+          t.getCenter(find.text('a').first),
+          kind: PointerDeviceKind.mouse,
+        );
+        await g.moveBy(const Offset(10, 0));
+        await g.moveTo(landing);
+        await t.pump();
+        expect(
+          find.byKey(const ValueKey('shell-drop-highlight')),
+          findsOneWidget,
+        );
+        await g.up();
+        await t.pumpAndSettle();
+        final landed = m.paneOf(a)!;
+        if (kind == 'reorder') {
+          expect(source.tabs, [b, a]);
+        } else if (kind == 'center') {
+          expect(landed.id, target.id);
+        } else {
+          expect(landed.id, isNot(source.id));
+          expect(landed.id, isNot(target.id));
+          expect(
+            landed.column == target.column,
+            kind == 'top' || kind == 'bottom',
+          );
+        }
+        expect(
+          find.byKey(const ValueKey('shell-drop-highlight')),
+          findsNothing,
+        );
+        expect(t.takeException(), isNull);
+        final expected = [
+          for (final p in m.entry('a').panes)
+            [
+              p.id,
+              p.column,
+              p.front,
+              [...p.tabs],
+            ],
+        ];
+        await t.pumpWidget(const SizedBox());
+        final restarted = OpenObjectRouter(WorkspacePanes(m.registry))
+          ..anchor = 'a'
+          ..enabled = true;
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: WorkspaceShell(
+              router: restarted,
+              enabled: true,
+              persistence: persistence,
+              label: (tab) => tab.ref.fields['taskId']! as String,
+              content: (_, __) => const SizedBox.expand(),
+              child: const SizedBox(),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect([
+          for (final p in restarted.panes.entry('a').panes)
+            [
+              p.id,
+              p.column,
+              p.front,
+              [...p.tabs],
+            ],
+        ], expected);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
+  }
+}
