@@ -1135,6 +1135,8 @@ const _sharedEnglishFallbacks = <String>{
   "Resend Invitations",
   "Resending…",
   "Reset Session",
+  "Resize column",
+  "Resize panes",
   "Resize profile",
   "Resolved ({count})",
   "Resolved or closed feedback lives under “Ended”.",

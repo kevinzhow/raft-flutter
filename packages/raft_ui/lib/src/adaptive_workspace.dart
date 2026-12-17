@@ -899,6 +899,10 @@ class RaftPanelResizeHandle extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.reversed = false,
+    this.verticalKeys = false,
+    this.keyboardStep = 16,
+    this.keyboardLargeStep = 64,
+    this.onReset,
     this.onChangeStart,
     this.onChangeEnd,
     this.hairline = false,
@@ -915,6 +919,9 @@ class RaftPanelResizeHandle extends StatefulWidget {
   final double? min, max, defaultValue;
   final ValueChanged<double> onChanged;
   final bool reversed;
+  final bool verticalKeys;
+  final double keyboardStep, keyboardLargeStep;
+  final VoidCallback? onReset;
 
   /// A drag began (Web's `handleResizeStart`).
   final VoidCallback? onChangeStart;
@@ -998,12 +1005,20 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
         onKeyEvent: (_, event) {
           if (event is KeyDownEvent || event is KeyRepeatEvent) {
             // Shift: the large step (Web KEYBOARD_STEP_LARGE).
-            final step = HardwareKeyboard.instance.isShiftPressed ? 64.0 : 16.0;
-            if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+            final step = HardwareKeyboard.instance.isShiftPressed
+                ? widget.keyboardLargeStep
+                : widget.keyboardStep;
+            if (event.logicalKey ==
+                (widget.verticalKeys
+                    ? LogicalKeyboardKey.arrowUp
+                    : LogicalKeyboardKey.arrowLeft)) {
               change(widget.reversed ? step : -step);
               return KeyEventResult.handled;
             }
-            if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+            if (event.logicalKey ==
+                (widget.verticalKeys
+                    ? LogicalKeyboardKey.arrowDown
+                    : LogicalKeyboardKey.arrowRight)) {
               change(widget.reversed ? -step : step);
               return KeyEventResult.handled;
             }
@@ -1041,7 +1056,13 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
             onHorizontalDragCancel: end,
             onDoubleTap: widget.defaultValue == null
                 ? null
-                : () => change(widget.defaultValue! - widget.value),
+                : () {
+                    if (widget.onReset != null) {
+                      widget.onReset!();
+                    } else {
+                      change(widget.defaultValue! - widget.value);
+                    }
+                  },
             // A [seamLine] handle lights its seam on hover and drag (Web
             // SEAM_CLASS); the others paint nothing there, only the cursor
             // changes. A keyboard-focused seam is 2px in foreground ink.

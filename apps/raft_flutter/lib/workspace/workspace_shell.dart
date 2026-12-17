@@ -9,6 +9,7 @@ import 'package:raft_ui/recipes.dart';
 import 'open_object.dart';
 import 'pane_highlight.dart';
 import 'workspace_panes.dart';
+import 'workspace_pane_axis.dart';
 import 'workspace_tab_strip.dart';
 
 /// Presentation boundary for Web WorkspaceShell / ShellPane / TabHost. The
@@ -142,10 +143,11 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     r.registered = true;
   }
 
-  void _changed(bool foreground) {
+  void _changed(bool foreground, {bool persist = true}) {
     if (!mounted) return;
     _focusPending = _focusPending || foreground;
     setState(() {});
+    if (!persist) return;
     widget.onSave?.call();
     final anchor = r.anchor;
     if (anchor != null && widget.persistence != null) {
@@ -546,6 +548,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           height: box.maxHeight,
           phone: box.maxWidth < raftBreakpointWidth(context),
           used: model.used,
+          bar: 56,
         );
         _visible = {
           for (final pair in p.shown.entries)
@@ -636,20 +639,44 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                   ),
                 ),
               if (columns.isNotEmpty)
-                Row(
+                WorkspacePaneAxis(
+                  axis: Axis.horizontal,
+                  ids: [
+                    if (conversationBeside) 'conversation',
+                    for (final col in columns) col.first.column,
+                  ],
+                  saved: e.columnSizes,
+                  enabled: p.layout != TabLayout.phone && e.maximized == null,
+                  label: raftText(context, 'Resize column'),
+                  onResizeEnd: () => _changed(false),
+                  onReset: (id) {
+                    e.columnSizes.remove(id);
+                    _changed(false);
+                  },
+                  onResize: (sizes) {
+                    model.resize(anchor, columns: sizes);
+                    _changed(false, persist: false);
+                  },
                   children: [
-                    if (conversationBeside) Expanded(child: _conversation),
+                    if (conversationBeside) _conversation,
                     for (final col in columns)
-                      Expanded(
-                        child: Column(
-                          children: [
-                            for (final pane in col)
-                              if (p.folded.contains(pane.id))
-                                _pane(pane, p)
-                              else
-                                Expanded(child: _pane(pane, p)),
-                          ],
-                        ),
+                      WorkspacePaneAxis(
+                        axis: Axis.vertical,
+                        ids: [for (final pane in col) pane.id],
+                        saved: e.paneSizes,
+                        fixed: {
+                          for (final pane in col)
+                            if (p.folded.contains(pane.id)) pane.id: 56,
+                        },
+                        enabled:
+                            p.layout != TabLayout.phone && e.maximized == null,
+                        label: raftText(context, 'Resize panes'),
+                        onResizeEnd: () => _changed(false),
+                        onResize: (sizes) {
+                          model.resize(anchor, panes: sizes);
+                          _changed(false, persist: false);
+                        },
+                        children: [for (final pane in col) _pane(pane, p)],
                       ),
                   ],
                 ),
