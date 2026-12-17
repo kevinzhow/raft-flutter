@@ -28,7 +28,8 @@ void main() {
       _keyed('ru', ('Feedback', 'settings.about.feedbackTitle')),
       'Обратная связь',
     );
-    expect(_keyed('zh-tw', ('Account', 'settings.tabs.account')), '帳號');
+    // Web v1.71.2 zh-tw.ts settings.tabs.account (was 帳號 in v1.45).
+    expect(_keyed('zh-tw', ('Account', 'settings.tabs.account')), '帳戶');
 
     // Thirteen Web keys say "Dismiss": closing a failed migration notice is
     // the one Russian calls Скрыть (the other twelve are Закрыть), and the
