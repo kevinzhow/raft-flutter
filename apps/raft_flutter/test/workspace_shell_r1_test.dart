@@ -6,6 +6,7 @@ import 'package:raft_flutter/workspace/workspace_panes.dart';
 import 'package:raft_flutter/workspace/object_modules.dart';
 import 'package:raft_flutter/workspace/open_object.dart';
 import 'package:raft_flutter/workspace/workspace_shell.dart';
+import 'package:raft_flutter/workspace/workspace_tab_strip.dart';
 
 Future<void> key(
   WidgetTester t,
@@ -22,6 +23,44 @@ Future<void> key(
 }
 
 void main() {
+  testWidgets('B3 dark F6 preserves strips and token alpha', (t) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final m = WorkspacePanes(workspaceObjectModules());
+    final r = OpenObjectRouter(m)
+      ..anchor = 'channel:a'
+      ..enabled = true;
+    final a = m.open(r.anchor!, ObjectRef('task', {'taskId': 'a'}));
+    final b = m.open(r.anchor!, ObjectRef('task', {'taskId': 'b'}));
+    m.move(b, PaneDrop.split('right', of: m.paneOf(a)!.id));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(dark: true).copyWith(platform: TargetPlatform.linux),
+        home: WorkspaceShell(
+          router: r,
+          enabled: true,
+          label: (tab) => tab.id,
+          content: (_, state) => Text('body-${state.tab.id}'),
+          child: const Text('conversation'),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text(a));
+    await t.pumpAndSettle();
+    final strips = t.stateList(find.byType(WorkspaceTabStrip)).toList();
+    await t.sendKeyEvent(LogicalKeyboardKey.f6);
+    await t.pump();
+    final mark = find.byKey(ValueKey('shell-located-${m.paneOf(b)!.id}'));
+    final base = RaftTokens.of(t.element(mark)).ui['info-soft'];
+    expect(t.widget<ColoredBox>(mark).color.a, closeTo(base.a, .001));
+    final after = t.stateList(find.byType(WorkspaceTabStrip)).toList();
+    for (var i = 0; i < strips.length; i++) {
+      expect(after[i], same(strips[i]));
+    }
+    await t.pumpAndSettle();
+  });
   for (final reopen in [false, true]) {
     testWidgets('B4 conversation focus reopen=$reopen', (t) async {
       t.view.physicalSize = const Size(1280, 800);
