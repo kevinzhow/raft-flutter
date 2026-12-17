@@ -305,7 +305,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                     tooltip: model.entry(paneAnchor).maximized == pane.id
                         ? raftText(context, 'Restore')
                         : raftText(context, 'Maximize'),
-                    glyph: RaftGlyph.maximize,
+                    // Web ShellPane: Minimize2 while maximized, else Maximize2.
+                    glyph: model.entry(paneAnchor).maximized == pane.id
+                        ? RaftGlyph.minimize2
+                        : RaftGlyph.maximize2,
                     onPressed: () {
                       final anchor = r.anchor;
                       if (anchor == null) return;
@@ -350,7 +353,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           return _conversation;
         }
         final anchor = r.anchor;
-        if (anchor == null) return _conversation;
+        if (anchor == null) {
+          if (_mount != null) _detach(r);
+          return _conversation;
+        }
         _attach();
         _visitedAnchors.add(anchor);
         final e = model.entry(anchor);
@@ -413,7 +419,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
         }
         final conversationBeside =
             widget.keepConversation &&
-            e.maximized == null &&
+            // A stale maximized id is no maximized pane (pane_squeeze.dart).
+            !e.panes.any((pane) => pane.id == e.maximized) &&
             p.layout != TabLayout.phone;
         return Focus(
           onKeyEvent: _escape,

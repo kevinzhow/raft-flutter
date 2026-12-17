@@ -133,6 +133,74 @@ void main() {
     skip: !const bool.fromEnvironment('RAFT_WORKSPACE_TABS'),
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
+  // PR #984 R1 B1 (Web ThreadHeadTabMenu): a thread opened as a tab retires
+  // the legacy side panel only when it is that same thread, opened in front.
+  testWidgets(
+    'thread tab leaves an unrelated or background legacy thread open',
+    (t) async {
+      final (w, api) = await pageFixture(t, section: 'chat');
+      api.routes['POST /feature-flags/evaluate'] = (_) => {
+        'evaluations': [
+          {'key': 'workspace_tabs_v0', 'enabled': true},
+        ],
+      };
+      final routing = await mountRouting(t, w);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: WorkspaceShell(
+            router: routing.router,
+            enabled: true,
+            register: routing.registerVisible,
+            label: (_) => 'Thread',
+            content: (_, state) => const Text('thread tab'),
+            child: const Text('conversation'),
+          ),
+        ),
+      );
+      Future<void> legacy(String id) => t.runAsync(() async {
+        openThreadReplies(
+          t.element(find.text('conversation')),
+          w,
+          RaftMessage({'id': id, 'channelId': 'c1'}),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      });
+      ObjectRef thread(String id) =>
+          ObjectRef('thread', {'parentMessageId': id, 'channelId': 'c1'});
+      // 1. Legacy shows B; A opens as a tab in front: B stays.
+      await legacy('parentB');
+      expect(w.messageDomain.threadParentMessageId, 'parentB');
+      expect(
+        WorkspaceObjectRouting.open(
+          w,
+          thread('parentA'),
+          const OpenOptions(source: OpenSource.conversation, asTab: true),
+        ),
+        true,
+      );
+      expect(w.messageDomain.threadParentMessageId, 'parentB');
+      // 2. Legacy shows C; C opens as a background tab: C stays.
+      await legacy('parentC');
+      expect(w.messageDomain.threadParentMessageId, 'parentC');
+      expect(
+        WorkspaceObjectRouting.open(
+          w,
+          thread('parentC'),
+          const OpenOptions(
+            source: OpenSource.conversation,
+            asTab: true,
+            background: true,
+          ),
+        ),
+        true,
+      );
+      expect(w.messageDomain.threadParentMessageId, 'parentC');
+      await t.pumpWidget(const SizedBox());
+    },
+    skip: !const bool.fromEnvironment('RAFT_WORKSPACE_TABS'),
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
   testWidgets(
     'R1 fileCanTab uses real preview eligibility',
     (t) async {

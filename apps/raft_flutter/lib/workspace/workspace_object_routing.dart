@@ -173,8 +173,18 @@ class WorkspaceObjectRouting extends ServerRolloutFlags {
     final accepted = (kDebugMode && _testRouters[w] != null)
         ? _testRouters[w]!.openInShell(ref, options)
         : _developerTabs && of(w).router.openInShell(ref, options);
-    if (accepted && ref.kind == 'thread') {
-      w.closeThread();
+    // Web (ThreadHeadTabMenu "Open as tab"): only the same thread, opened in
+    // front, leaves the legacy side panel; an unrelated thread there or a
+    // background open keeps it.
+    if (accepted &&
+        ref.kind == 'thread' &&
+        !options.background &&
+        !options.middle &&
+        !options.backgroundModifier) {
+      final legacy = w.messageDomain.threadParentMessageId;
+      if (legacy != null && legacy == ref.fields['parentMessageId']) {
+        w.closeThread();
+      }
     }
     if (accepted && ref.kind == 'panel') {
       // Retire a previously opened legacy card only after the shell accepts.

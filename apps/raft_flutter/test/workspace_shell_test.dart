@@ -215,7 +215,10 @@ void main() {
     r.anchor = null;
     expect(() => button.onPressed!(), returnsNormally);
   });
-  test('foreground open focuses destination including reused tabs', () {
+  // Web v1.71.2 workspaceShellState.test.ts (routeOpen a3/a4/a5): opening a
+  // tab never moves the focused pane, so the next conversation open still
+  // lands in the pane the user focused (PR #984 R1 B2).
+  test('opening a tab elsewhere keeps the focused pane', () {
     final r = router()..registered = true;
     final a = r.panes.open('channel:a', task('a'));
     final b = r.panes.open('channel:a', task('b'));
@@ -223,11 +226,14 @@ void main() {
     final other = r.panes.paneOf(b)!.id;
     r.panes.focus('channel:a', other);
     r.openInShell(task('c'), const OpenOptions(source: OpenSource.panel));
-    final destination = r.panes.paneOf(r.panes.tabs.keys.last)!.id;
-    expect(r.panes.entry('channel:a').focused, destination);
-    r.panes.focus('channel:a', other);
+    final c = r.panes.tabs.keys.last;
+    expect(r.panes.paneOf(c)!.id, isNot(other));
+    expect(r.panes.entry('channel:a').focused, other);
+    r.openInShell(task('d'), options);
+    expect(r.panes.paneOf(r.panes.tabs.keys.last)!.id, other);
+    // Reopening an existing tab in front does not move the focus either.
     r.openInShell(task('c'), options);
-    expect(r.panes.entry('channel:a').focused, destination);
+    expect(r.panes.entry('channel:a').focused, other);
   });
   testWidgets('mount, foreground/background, visibility and disposal', (
     t,
