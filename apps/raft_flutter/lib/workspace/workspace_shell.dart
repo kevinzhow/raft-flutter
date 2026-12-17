@@ -120,6 +120,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   }
 
   void _detach(OpenObjectRouter router) {
+    FocusManager.instance.removeLateKeyEventHandler(_globalKey);
     _mount = null;
     _unregister?.call();
     _unregister = null;
@@ -134,6 +135,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
   void _attach() {
     if (_mount != null) return;
     _mount = Object();
+    FocusManager.instance.addLateKeyEventHandler(_globalKey);
     r.onChanged = _changed;
     r.visible = (id) => mounted && _visible.contains(id);
     _unregister = widget.register?.call(r.visible);
@@ -175,7 +177,32 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   // Web shellKeys.ts / shortcut registry: bubble after the focused content,
   // and only in this mounted shell. A modal route owns its own focus tree.
+  KeyEventResult _globalKey(KeyEvent event) {
+    if (!mounted ||
+        _mount == null ||
+        event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    return _shellKey(FocusManager.instance.rootScope, event);
+  }
+
+  LogicalKeyboardKey? _takenKey;
   KeyEventResult _shellKey(FocusNode node, KeyEvent event) {
+    if (event is KeyRepeatEvent) {
+      return event.logicalKey == _takenKey
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
+    }
+    if (event is KeyUpEvent && event.logicalKey == _takenKey) _takenKey = null;
+    final result = _dispatchKey(node, event);
+    if (event is KeyDownEvent && result == KeyEventResult.handled) {
+      _takenKey = event.logicalKey;
+    }
+    return result;
+  }
+
+  KeyEventResult _dispatchKey(FocusNode node, KeyEvent event) {
     if (event.logicalKey == LogicalKeyboardKey.escape) {
       return _escape(node, event);
     }
@@ -185,8 +212,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       return KeyEventResult.ignored;
     }
     final primary = FocusManager.instance.primaryFocus;
-    final editable = primary?.context
-        ?.findAncestorStateOfType<EditableTextState>();
+    final focusContext = primary?.context;
+    final editable = focusContext != null && focusContext.mounted
+        ? focusContext.findAncestorStateOfType<EditableTextState>()
+        : null;
     if (editable?.widget.controller.value.composing.isValid ?? false) {
       return KeyEventResult.ignored;
     }
@@ -328,6 +357,10 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
+  }
+
+  void _retire(FocusNode node) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => node.dispose());
   }
 
   @override
@@ -530,7 +563,14 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
                         e.focused,
                   )
                   .firstOrNull ??
-              _visible.lastOrNull;
+              _visible
+                  .where(
+                    (id) =>
+                        _host(model.paneOf(id)?.id) ==
+                        _host(e.maximized ?? e.last ?? e.focused),
+                  )
+                  .firstOrNull ??
+              _visible.firstOrNull;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted &&
                 identical(token, _mount) &&
@@ -559,7 +599,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             in _nodes.keys
                 .where((id) => !model.tabs.containsKey(id))
                 .toList()) {
-          _nodes.remove(id)!.dispose();
+          _retire(_nodes.remove(id)!);
           _keys.remove(id);
         }
         _hostOf = p.hostOf;
@@ -568,7 +608,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             in _paneNodes.keys
                 .where((id) => !p.shown.containsKey(id))
                 .toList()) {
-          _paneNodes.remove(id)!.dispose();
+          _retire(_paneNodes.remove(id)!);
         }
         final conversationBeside =
             widget.keepConversation &&

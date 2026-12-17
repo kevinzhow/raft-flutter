@@ -23,6 +23,70 @@ Future<void> key(
 }
 
 void main() {
+  for (final outside in [false, true]) {
+    testWidgets('B1 last close reopen outside=$outside', (t) async {
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final m = WorkspacePanes(workspaceObjectModules());
+      final r = OpenObjectRouter(m)
+        ..anchor = 'channel:a'
+        ..enabled = true;
+      final id = m.open(r.anchor!, ObjectRef('task', {'taskId': 'a'}));
+      final sidebar = FocusNode(debugLabel: 'sidebar');
+      addTearDown(sidebar.dispose);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+          home: Row(
+            children: [
+              Focus(focusNode: sidebar, child: const Text('sidebar')),
+              Expanded(
+                child: WorkspaceShell(
+                  router: r,
+                  enabled: true,
+                  label: (tab) => tab.id,
+                  content: (_, state) => Text('body-${state.tab.id}'),
+                  child: const Text('conversation'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text(id));
+      await t.pumpAndSettle();
+      if (outside) {
+        sidebar.requestFocus();
+        await t.pump();
+      }
+      await key(t, LogicalKeyboardKey.keyW, ctrl: true);
+      expect(m.tabs, isEmpty);
+      expect(t.takeException(), isNull);
+      await key(t, LogicalKeyboardKey.keyT, ctrl: true, shift: true);
+      expect(m.tabs.containsKey(id), true);
+      expect(t.takeException(), isNull);
+      sidebar.requestFocus();
+      await t.pump();
+      await key(t, LogicalKeyboardKey.enter, ctrl: true);
+      expect(m.entry(r.anchor!).maximized, isNull);
+      await key(t, LogicalKeyboardKey.f6);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'shell-$id');
+      sidebar.requestFocus();
+      await t.pump();
+      await key(t, LogicalKeyboardKey.keyT, ctrl: true);
+      final added = m.tabs.keys.last;
+      sidebar.requestFocus();
+      await t.pump();
+      await key(t, LogicalKeyboardKey.tab, ctrl: true);
+      expect(m.paneOf(id)!.front, id);
+      await key(t, LogicalKeyboardKey.tab, ctrl: true, shift: true);
+      expect(m.paneOf(id)!.front, added);
+      await key(t, LogicalKeyboardKey.f6, shift: true);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'shell-$added');
+    });
+  }
   testWidgets('B3 dark F6 preserves strips and token alpha', (t) async {
     t.view.physicalSize = const Size(1280, 800);
     t.view.devicePixelRatio = 1;
@@ -125,8 +189,9 @@ void main() {
       final ids = <String>[];
       for (var i = 0; i < 4; i++) {
         final id = m.open(r.anchor!, ObjectRef('task', {'taskId': '$i'}));
-        if (ids.isNotEmpty)
+        if (ids.isNotEmpty) {
           m.move(id, PaneDrop.split('right', of: m.paneOf(ids.last)!.id));
+        }
         ids.add(id);
       }
       m.front(ids.last);
