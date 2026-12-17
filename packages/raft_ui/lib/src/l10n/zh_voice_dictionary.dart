@@ -1,5 +1,4 @@
 const Map<String, String> zhCatalogVoiceDictionary = {
-  "Microphone": "麦克风",
   "Only this browser.": "仅退出当前浏览器。",
   "Only you see it.": "只有你看得到。",
   "Personal dictionary": "个人词典",
