@@ -1,6 +1,14 @@
 // Chinese (zh) strings, see the catalog header in ../localization.dart.
 // English source text is the key. Part of `raftChinese` (merged by the generated zh_index.g.dart).
 const Map<String, String> zhCatalogNativeOnly = <String, String>{
+  "Up to 4 panes side by side": "最多并排 4 个窗格",
+  "Restore the layout first": "请先还原布局",
+  "Split left": "向左拆分",
+  "Split right": "向右拆分",
+  "Split above": "向上拆分",
+  "Split below": "向下拆分",
+  "Split right of the conversation": "在对话右侧拆分",
+  "Move to this pane": "移至此窗格",
   "Resize column": "调整列宽",
   "Resize panes": "调整窗格大小",
   "More workspace tabs": "更多工作区标签页",

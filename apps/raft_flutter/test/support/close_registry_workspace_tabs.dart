@@ -2,6 +2,15 @@ import 'close_surface.dart';
 
 // Escape is delegated to content layers; it is not a tab-strip close shortcut.
 final workspaceTabSurfaces = <CloseSurface>[
+  CloseSurface(
+    'workspace-tab-drag',
+    kind: SurfaceKind.popup,
+    web: 'shellDrag.tsx: Escape cancels the active drag; release/cancel clears the shade without closing the tab.',
+    phone: {Affordance.esc},
+    fold: {Affordance.esc},
+    desktop: {Affordance.esc},
+    files: ['lib/workspace/workspace_drag.dart'],
+  ),
   for (final kind in [
     'task',
     'thread',

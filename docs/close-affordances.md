@@ -64,6 +64,7 @@ in `apps/raft_flutter`.
 <!-- close-table:start -->
 | surface | kind | phone 390 | foldable 816 | desktop 1280 | Web | status | fix |
 |---|---|---|---|---|---|---|---|
+| `workspace-tab-drag` | popup | esc | esc | esc | shellDrag.tsx: Escape cancels the active drag; release/cancel clears the shade without closing the tab. | ok |  |
 | `workspace-tab-task` | panel | x | x | x | workspace/shell/ShellPane.tsx, tabsStore.ts closeWorkspaceTab: X closes; right neighbour then left. escape.ts delegates to content, then restores maximization; unclaimed Escape keeps the tab. | ok |  |
 | `workspace-tab-thread` | panel | x | x | x | workspace/shell/ShellPane.tsx, tabsStore.ts closeWorkspaceTab: X closes; right neighbour then left. escape.ts delegates to content, then restores maximization; unclaimed Escape keeps the tab. | ok |  |
 | `workspace-tab-artifact` | panel | x | x | x | workspace/shell/ShellPane.tsx, tabsStore.ts closeWorkspaceTab: X closes; right neighbour then left. escape.ts delegates to content, then restores maximization; unclaimed Escape keeps the tab. | ok |  |

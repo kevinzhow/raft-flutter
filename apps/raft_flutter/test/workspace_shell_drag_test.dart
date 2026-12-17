@@ -3,6 +3,7 @@ import 'workspace_panes_test.dart' show MemoryStorage;
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_flutter/workspace/workspace_shell.dart';
@@ -11,6 +12,64 @@ import 'package:raft_flutter/workspace/object_modules.dart';
 import 'package:raft_flutter/workspace/open_object.dart';
 
 void main() {
+  for (final scenario in [
+    'empty source',
+    'Escape',
+    'touch scroll',
+    'touch hold',
+  ]) {
+    testWidgets('drag boundary: $scenario', (t) async {
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final m = WorkspacePanes(workspaceObjectModules());
+      final a = m.open('a', ObjectRef('task', {'taskId': 'a'}));
+      final b = m.open('a', ObjectRef('task', {'taskId': 'b'}));
+      final source = m.paneOf(a)!;
+      m.move(b, PaneDrop.split('right', of: source.id));
+      final target = m.paneOf(b)!;
+      final r = OpenObjectRouter(m)
+        ..anchor = 'a'
+        ..enabled = true;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: WorkspaceShell(
+            router: r,
+            enabled: true,
+            label: (tab) => tab.ref.fields['taskId']! as String,
+            content: (_, _) => const SizedBox.expand(),
+            child: const SizedBox(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final g = await t.startGesture(
+        t.getCenter(find.text('a')),
+        kind: scenario.startsWith('touch')
+            ? PointerDeviceKind.touch
+            : PointerDeviceKind.mouse,
+      );
+      if (scenario == 'touch hold') {
+        await t.pump(const Duration(milliseconds: 501));
+      }
+      await g.moveBy(const Offset(10, 0));
+      await g.moveTo(
+        t.getCenter(find.byKey(ValueKey('shell-drop-pane-${target.id}'))),
+      );
+      await t.pump();
+      if (scenario == 'Escape') await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await g.up();
+      await t.pumpAndSettle();
+      final moved = scenario == 'empty source' || scenario == 'touch hold';
+      expect(m.paneOf(a)!.id, moved ? target.id : source.id);
+      expect(m.entry('a').panes.length, moved ? 1 : 2);
+      expect(m.entry('a').closed, isEmpty);
+      expect(find.byKey(const ValueKey('shell-drop-highlight')), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
   for (final size in [const Size(1280, 800), const Size(1920, 1080)]) {
     for (final kind in [
       'reorder',
@@ -120,7 +179,7 @@ void main() {
               enabled: true,
               persistence: persistence,
               label: (tab) => tab.ref.fields['taskId']! as String,
-              content: (_, __) => const SizedBox.expand(),
+              content: (_, _) => const SizedBox.expand(),
               child: const SizedBox(),
             ),
           ),

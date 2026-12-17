@@ -38,6 +38,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
   bool ready = false, dragging = false, consumed = false;
   PaneDrop? drop;
   Rect? shade;
+  String? refusal;
   final root = GlobalKey();
 
   @override
@@ -74,12 +75,14 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     tab = null;
     start = null;
     ready = false;
-    if (dragging || shade != null)
+    if (dragging || shade != null) {
       setState(() {
         dragging = false;
         shade = null;
         drop = null;
+        refusal = null;
       });
+    }
   }
 
   void move(PointerMoveEvent e) {
@@ -92,6 +95,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     if (!dragging && (e.position - origin).distance < _pickupDistance) return;
     consumed = dragging = true;
     PaneDrop? next;
+    String? refused;
     Rect? area;
     final m = widget.model;
     for (final region in regions.toList()) {
@@ -203,6 +207,7 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
         }
       }
       if (next != null && m.refusal(widget.anchor, next, tabId: id) != null) {
+        refused = m.refusal(widget.anchor, next, tabId: id);
         next = null;
         area = null;
       }
@@ -210,11 +215,14 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     }
     setState(() {
       drop = next;
+      refusal = refused;
       shade = area;
     });
   }
 
   void end(PointerUpEvent e) {
+    // ignore: raft_lints/avoid_unreviewed_idle_work -- One microtask per physical release lets the ending tap finish before re-enabling keyboard activation; never reschedules.
+    scheduleMicrotask(() => consumed = false);
     if (pointer != e.pointer) return;
     final id = tab, landing = drop;
     if (dragging && id != null && landing != null) {
@@ -223,6 +231,17 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
     }
     cancel();
   }
+
+  String _label(BuildContext context) => switch (refusal ?? drop?.side) {
+    'columns' => raftText(context, 'Up to 4 panes side by side'),
+    'maximized' => raftText(context, 'Restore the layout first'),
+    'left' => raftText(context, 'Split left'),
+    'right' => raftText(context, 'Split right'),
+    'top' => raftText(context, 'Split above'),
+    'bottom' => raftText(context, 'Split below'),
+    'conversation' => raftText(context, 'Split right of the conversation'),
+    _ => raftText(context, 'Move to this pane'),
+  };
 
   @override
   void didUpdateWidget(WorkspaceDrag old) {
@@ -262,14 +281,29 @@ class _WorkspaceDragState extends State<WorkspaceDrag> {
           fit: StackFit.expand,
           children: [
             widget.child,
+            if (refusal != null)
+              Align(
+                alignment: Alignment.topRight,
+                child: IgnorePointer(
+                  child: RaftCard(
+                    child: Padding(
+                      padding: const EdgeInsets.all(RaftSpace.x2),
+                      child: Text(_label(context)),
+                    ),
+                  ),
+                ),
+              ),
             if (local != null)
               Positioned.fromRect(
                 rect: local,
                 child: IgnorePointer(
                   child: ColoredBox(
                     key: const ValueKey('shell-drop-highlight'),
-                    color: Theme.of(context).colorScheme.primary
-                        .withValues(alpha: .2),
+                    color: RaftTokens.of(context).accentSoft
+                        .withValues(alpha: .5),
+                    child: drop?.into != null
+                        ? null
+                        : Center(child: Text(_label(context))),
                   ),
                 ),
               ),

@@ -100,6 +100,54 @@
     },
 
     {
+      "id": "workspace.tabs-shell.drag",
+      "title": "Workspace tab drag targets",
+      "webEntry": "packages/web/src/workspace/shell/shellDrag.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/workspace/workspace_drag.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "no",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "M",
+          "gapKind": "impl-diff",
+          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. Message object pickup, full Web lift/refusal presentation and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
+        },
+        {
+          "state": "empty",
+          "web": "no",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "M",
+          "gapKind": "impl-diff",
+          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. Message object pickup, full Web lift/refusal presentation and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
+        },
+        {
+          "state": "error",
+          "web": "no",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "M",
+          "gapKind": "impl-diff",
+          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. Message object pickup, full Web lift/refusal presentation and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
+        },
+        {
+          "state": "partial",
+          "web": "no",
+          "flutter": "partial",
+          "parityCase": [],
+          "status": "gap",
+          "size": "M",
+          "gapKind": "impl-diff",
+          "justification": "Tab pointer drops and restart covered at 1280x800 and 1920x1080. Message object pickup, full Web lift/refusal presentation and native visual acceptance remain pending. No asynchronous lifecycle state in this interaction."
+        }
+      ]
+    },
+    {
       "id": "workspace.tabs-shell.resize",
       "title": "Workspace shell resize",
       "webEntry": "packages/web/src/workspace/shell/ShellPane.tsx",
@@ -7343,6 +7391,60 @@
           "familyRefs": [],
           "owner": "#414 workspace shell",
           "reason": "Retains pane content during the existing info-soft located animation; token alpha and strip identity covered by widget regression. Paired Web visual acceptance remains pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#class:WorkspaceDrag": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Tab pointer drop geometry and highlight; widget coverage only. Paired Web and native acceptance pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#class:WorkspaceDragRegion": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Tab pointer drop geometry and highlight; widget coverage only. Paired Web and native acceptance pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#class:_WorkspaceDragRegionState": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Tab pointer drop geometry and highlight; widget coverage only. Paired Web and native acceptance pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#class:_WorkspaceDragState": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Tab pointer drop geometry and highlight; widget coverage only. Paired Web and native acceptance pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#method:WorkspaceDrag.createState": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Tab pointer drop geometry and highlight; widget coverage only. Paired Web and native acceptance pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#method:WorkspaceDragRegion.createState": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Tab pointer drop geometry and highlight; widget coverage only. Paired Web and native acceptance pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#method:_WorkspaceDragRegionState.build": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Tab pointer drop geometry and highlight; widget coverage only. Paired Web and native acceptance pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#method:_WorkspaceDragState.build": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Tab pointer drop geometry and highlight; widget coverage only. Paired Web and native acceptance pending."
+        },
+        "apps/raft_flutter/lib/workspace/workspace_drag.dart#method:_WorkspaceDragState.didUpdateWidget": {
+          "role": "unresolved",
+          "familyRefs": [],
+          "owner": "#414 workspace shell",
+          "reason": "Tab pointer drop geometry and highlight; widget coverage only. Paired Web and native acceptance pending."
         },
         "apps/raft_flutter/lib/workspace/workspace_pane_axis.dart#class:WorkspacePaneAxis": {
           "role": "unresolved",
@@ -61843,6 +61945,16 @@
       }
     },
     "entries": {
+      "workspace.tabs-shell.drag": {
+        "kind": "route_or_panel_candidate",
+        "mountStatus": "source_reviewed",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/workspace/workspace_drag.dart#class:WorkspaceDrag"
+        ],
+        "lifecycleScreenId": "workspace.tabs-shell.drag",
+        "owner": "#414 workspace shell",
+        "reason": "Existing shell gates; widget coverage only, no native or paired visual acceptance."
+      },
       "workspace.tabs-shell.resize": {
         "kind": "route_or_panel_candidate",
         "mountStatus": "source_reviewed",
