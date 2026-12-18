@@ -306,7 +306,7 @@ void main() {
     expect(f.workspace(t).location.uri.path, '/s/alpha/settings/applications');
     expect(find.text('No link previews yet'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('link-preview-consents-card')),
+      find.byKey(const ValueKey('link-preview-switches-empty')),
       findsOneWidget,
     );
     expect(find.byKey(const Key('apps-page')), findsNothing);

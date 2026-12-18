@@ -36,7 +36,7 @@ import 'composer_send_key_setting.dart';
 import 'billing_view.dart';
 import 'im_bridges_view.dart';
 import 'integrations_views.dart';
-import 'link_preview_consents.dart';
+import 'link_preview_switches.dart';
 import 'labs_view.dart';
 import 'locale_settings_page.dart';
 import 'feedback_unread.dart';
@@ -442,7 +442,7 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
               'Apps',
               RaftGlyph.appWindow,
               (_) => guest
-                  ? LinkPreviewConsents(workspace: w, guest: true)
+                  ? LinkPreviewSwitches(workspace: w)
                   : IntegrationsView(controller: w),
               group: WorkspaceSettings.workspace,
               scroll: guest,

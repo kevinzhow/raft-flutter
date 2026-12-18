@@ -601,4 +601,116 @@ void main() {
     expect(find.text('me@acme.com'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'link previews render above connected accounts, toggle inline, and open multi-domain popover',
+    (tester) async {
+      var alphaAllowed = true;
+      var failBeta = false;
+      final client = _Server((method, path, _) {
+        if (path == flagPath) return flag(on: true);
+        if (path == '/mcp/accounts') return adminAccounts();
+        if ((method, path) == ('GET', '/integrations/link-preview-consents')) {
+          return {
+            'allowed': [
+              if (alphaAllowed)
+                {
+                  'app': {'id': 'app-alpha', 'name': 'Hands', 'icon': null},
+                  'origin': 'https://hands.build',
+                  'additional_origins': [
+                    'https://docs.hands.build',
+                    'https://hands.build',
+                    'not-a-url',
+                    'https://status.hands.build',
+                  ],
+                  'granted_at': '2026-12-01T10:00:00.000Z',
+                },
+            ],
+            'declined': [
+              if (!alphaAllowed)
+                {
+                  'app': {'id': 'app-alpha', 'name': 'Hands', 'icon': null},
+                  'origin': 'https://hands.build',
+                  'additional_origins': [
+                    'https://docs.hands.build',
+                    'https://status.hands.build',
+                  ],
+                  'declined_at': '2026-12-01T10:00:00.000Z',
+                },
+              {
+                'app': {'id': 'app-beta', 'name': 'Acme', 'icon': null},
+                'origin': 'https://acme.test',
+                'declined_at': '2026-12-02T10:00:00.000Z',
+              },
+            ],
+          };
+        }
+        if ((method, path) ==
+            ('POST', '/integrations/clients/app-alpha/link-preview-decline')) {
+          alphaAllowed = false;
+          return {'ok': true};
+        }
+        if ((method, path) ==
+            ('POST', '/integrations/clients/app-beta/link-preview-consent')) {
+          if (failBeta) {
+            throw const RaftApiException('gone', status: 409);
+          }
+          return {'ok': true};
+        }
+        return const <Object>[];
+      });
+
+      await mount(tester, client);
+
+      // Link previews sit above Connected accounts.
+      final previewsRect = tester.getRect(key('link-previews'));
+      final accountsRect = tester.getRect(key('app-authorizations-accounts'));
+      expect(previewsRect.bottom, lessThanOrEqualTo(accountsRect.top));
+
+      // Rows are sorted alphabetically: Acme before Hands.
+      expect(
+        tester.getTopLeft(find.text('Acme')).dy,
+        lessThan(tester.getTopLeft(find.text('Hands')).dy),
+      );
+      expect(
+        find.text('acme.test links show only the address'),
+        findsOneWidget,
+      );
+
+      // Multi-origin trigger opens popover listing primary + additional hosts.
+      expect(find.text('2 more domains'), findsOneWidget);
+      await tap(tester, key('link-preview-more-sites-app-alpha'));
+      expect(key('link-preview-sites-app-alpha'), findsOneWidget);
+      expect(find.text('hands.build'), findsOneWidget);
+      expect(find.text('docs.hands.build'), findsOneWidget);
+      expect(find.text('status.hands.build'), findsOneWidget);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+
+      // Turning Hands off sends decline and keeps Hands below Acme.
+      await tap(tester, key('link-preview-switch-app-alpha'));
+      expect(
+        client.writes.any(
+          (w) =>
+              w[0] == 'POST' &&
+              w[1] == '/integrations/clients/app-alpha/link-preview-decline',
+        ),
+        isTrue,
+      );
+      expect(
+        tester.getTopLeft(find.text('Acme')).dy,
+        lessThan(tester.getTopLeft(find.text('Hands')).dy),
+      );
+
+      // A 409 unavailable refusal reverts the switch and shows the status line.
+      failBeta = true;
+      await tap(tester, key('link-preview-switch-app-beta'));
+      expect(key('link-preview-switch-status-app-beta'), findsOneWidget);
+      expect(
+        find.text('Acme can’t show link previews on this server.'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

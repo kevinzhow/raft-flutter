@@ -10,15 +10,48 @@ import '../data/feature_flag_client_facts.dart';
 import '../data/workspace_controller.dart';
 import 'app_link_models.dart';
 
-enum AppLinkChoice { allowing, declining, allowed, declined, failed }
+enum AppLinkChoice {
+  allowing,
+  declining,
+  allowed,
+  declined,
+  unavailable,
+  failed,
+}
 
 typedef AppLinkConsentRow = ({
   String id,
   String name,
   String? icon,
+  String? origin,
+  List<String> additionalOrigins,
   DateTime date,
   bool allowed,
 });
+
+String? _originHost(String origin) {
+  final uri = Uri.tryParse(origin);
+  if (uri == null || !uri.hasAuthority || uri.host.isEmpty) return null;
+  return uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
+}
+
+/// Web `linkPreviewChoiceSite` (linkPreviewChoicesStore.ts): host of the App's
+/// registration origin, or the App's name when missing or unparseable.
+String linkPreviewChoiceSite(AppLinkConsentRow row) =>
+    (row.origin != null ? _originHost(row.origin!) : null) ?? row.name;
+
+/// Web `linkPreviewChoiceMoreSites`: deduplicated hosts of additionalOrigins in
+/// server order, excluding invalid URLs and the primary site.
+List<String> linkPreviewChoiceMoreSites(AppLinkConsentRow row) {
+  final site = linkPreviewChoiceSite(row);
+  final seen = <String>{site};
+  final hosts = <String>[];
+  for (final origin in row.additionalOrigins) {
+    final host = _originHost(origin);
+    if (host != null && seen.add(host)) hosts.add(host);
+  }
+  return hosts;
+}
 
 enum AppLinkPhase { refreshing, preparing, holding, executing, pending }
 
@@ -256,6 +289,15 @@ class AppLinkStore {
                     final String icon => icon,
                     _ => null,
                   },
+                  origin: switch (row['origin']) {
+                    final String origin => origin,
+                    _ => null,
+                  },
+                  additionalOrigins: [
+                    if (row['additional_origins'] case final List extra)
+                      for (final item in extra)
+                        if (item is String) item,
+                  ],
                   date: date,
                   allowed: key == 'allowed',
                 ),
@@ -293,11 +335,17 @@ class AppLinkStore {
     await chooseApp(prompt.app.id, allow: allow);
   }
 
-  Future<bool> chooseApp(String app, {required bool allow}) async {
+  Future<bool> chooseApp(String app, {required bool allow}) async =>
+      await answerApp(app, allow: allow) != AppLinkChoice.failed;
+
+  /// Records the viewer's allow/decline choice for [app] and returns the
+  /// resulting [AppLinkChoice] (`allowed`, `declined`, `unavailable` on
+  /// 404/409, or `failed`).
+  Future<AppLinkChoice> answerApp(String app, {required bool allow}) async {
     if (!current ||
         choice(app) == AppLinkChoice.allowing ||
         choice(app) == AppLinkChoice.declining) {
-      return false;
+      return AppLinkChoice.failed;
     }
     _choices[app] = allow ? AppLinkChoice.allowing : AppLinkChoice.declining;
     _notify();
@@ -306,7 +354,7 @@ class AppLinkStore {
       await client.post(
         '/integrations/clients/$id/link-preview-${allow ? 'consent' : 'decline'}',
       );
-      if (!current) return false;
+      if (!current) return AppLinkChoice.failed;
       _choices[app] = allow ? AppLinkChoice.allowed : AppLinkChoice.declined;
       for (final message in {..._cache.values, ..._mounted}) {
         final affected = message.links.values.any((link) => link.app.id == app);
@@ -332,16 +380,16 @@ class AppLinkStore {
         }
       }
     } on RaftApiException catch (error) {
-      if (!current) return false;
-      _choices[app] = error.status == 404
-          ? AppLinkChoice.declined
+      if (!current) return AppLinkChoice.failed;
+      _choices[app] = error.status == 404 || error.status == 409
+          ? AppLinkChoice.unavailable
           : AppLinkChoice.failed;
     } catch (_) {
-      if (!current) return false;
+      if (!current) return AppLinkChoice.failed;
       _choices[app] = AppLinkChoice.failed;
     }
     _notify();
-    return choice(app) != AppLinkChoice.failed;
+    return choice(app) ?? AppLinkChoice.failed;
   }
 
   void _notify() {
@@ -477,6 +525,7 @@ class AppLinkMessage extends ChangeNotifier {
       for (final link in parsed.links.values) {
         final choice = store.choice(link.app.id);
         if (choice == AppLinkChoice.declined ||
+            choice == AppLinkChoice.unavailable ||
             link is AppLinkConsent && choice == AppLinkChoice.allowed) {
           continue;
         }

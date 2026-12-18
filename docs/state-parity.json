@@ -58285,6 +58285,104 @@
         "owner": "WP-APPS",
         "reason": "Apps mount or composition of existing Raft controls."
       },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#class:LinkPreviewSwitches": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch",
+          "button",
+          "popover"
+        ],
+        "owner": "414-B5-12b",
+        "reason": "Web v1.71.2 LinkPreviewSwitches section in Settings > App authorizations."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#class:_LinkPreviewSwitchesState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "button"
+        ],
+        "owner": "414-B5-12b",
+        "reason": "Manages LinkPreviewSwitches readback and sorted row list."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#method:LinkPreviewSwitches.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "414-B5-12b",
+        "reason": "Creates _LinkPreviewSwitchesState."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#method:_LinkPreviewSwitchesState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "button"
+        ],
+        "owner": "414-B5-12b",
+        "reason": "Renders Link previews section header and loading/error/empty/switch rows."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#class:_LinkPreviewSwitchRow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch"
+        ],
+        "owner": "414-B5-12b",
+        "reason": "One App's inline link preview switch row."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#class:_LinkPreviewSwitchRowState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch"
+        ],
+        "owner": "414-B5-12b",
+        "reason": "Tracks immediate-save state and optimistic flip for a link preview switch."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#method:_LinkPreviewSwitchRow.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "414-B5-12b",
+        "reason": "Creates _LinkPreviewSwitchRowState."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#method:_LinkPreviewSwitchRowState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "switch"
+        ],
+        "owner": "414-B5-12b",
+        "reason": "Renders App logo, title, site description, immediate save status, and RaftSwitch."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#class:_LinkPreviewSitesDescription": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover"
+        ],
+        "owner": "414-B5-12b",
+        "reason": "Displays primary link preview domain and optional multi-domain popover trigger."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#class:_LinkPreviewSitesDescriptionState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover"
+        ],
+        "owner": "414-B5-12b",
+        "reason": "Owns RaftPopoverController and anchor key for multi-domain popover."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#method:_LinkPreviewSitesDescription.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "414-B5-12b",
+        "reason": "Creates _LinkPreviewSitesDescriptionState."
+      },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#method:_LinkPreviewSitesDescriptionState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover"
+        ],
+        "owner": "414-B5-12b",
+        "reason": "Renders site copy and RaftPopoverAnchor listing all registered domains."
+      },
       "apps/raft_flutter/lib/features/slack_bridge_recovery.dart#class:SlackBridgeRecovery": {
         "role": "entry_composition",
         "familyRefs": [],

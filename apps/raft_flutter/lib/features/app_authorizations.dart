@@ -15,7 +15,7 @@ import '../data/mcp_accounts.dart';
 import '../data/mcp_agent_accounts.dart' show mcpConnectionOwner;
 import '../data/workspace_controller.dart';
 import 'integrations_views.dart' show integrationInitials;
-import 'link_preview_consents.dart';
+import 'link_preview_switches.dart';
 import 'management_support.dart';
 import 'mcp_account_agents_dialog.dart';
 import 'mcp_account_words.dart';
@@ -193,32 +193,40 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
   @override
   Widget build(BuildContext context) {
     final accounts = this.accounts;
+    final accountChildren = <Widget>[
+      if (accountsOn == true) ...[
+        if (accounts == null && error != null)
+          RaftLoadError(
+            "Couldn't load the accounts.",
+            expand: false,
+            onRetry: reload,
+          )
+        else if (accounts == null)
+          const Center(child: RaftSpinner())
+        else if (accounts.personalAccounts) ...[
+          if (error case final message?) RaftErrorBanner(message, small: true),
+          ..._parts(accounts),
+        ],
+      ],
+    ];
     return RaftGapColumn(
       key: const ValueKey('app-authorizations-page'),
       gap: RaftSpace.x6,
       children: [
-        // Nothing for the accounts until the flag is known on: no spinner
-        // above the link previews on a server without them.
-        if (accountsOn == true) ...[
-          if (accounts == null && error != null)
-            RaftLoadError(
-              "Couldn't load the accounts.",
-              expand: false,
-              onRetry: reload,
-            )
-          else if (accounts == null)
-            const Center(child: RaftSpinner())
-          else if (accounts.personalAccounts) ...[
-            if (error case final message?)
-              RaftErrorBanner(message, small: true),
-            ..._parts(accounts),
-          ],
-        ],
-        LinkPreviewConsents(
-          key: ValueKey(('link-preview-consents', authority)),
+        LinkPreviewSwitches(
+          key: ValueKey(('link-preview-switches', authority)),
           workspace: w,
-          guest: true,
         ),
+        if (accountChildren.isNotEmpty)
+          Column(
+            key: const ValueKey('app-authorizations-accounts'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const RaftSeparator(),
+              const SizedBox(height: RaftSpace.x3),
+              RaftGapColumn(gap: RaftSpace.x6, children: accountChildren),
+            ],
+          ),
       ],
     );
   }

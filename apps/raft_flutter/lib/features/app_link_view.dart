@@ -402,7 +402,10 @@ class AppLinkPrompt extends StatelessWidget {
     listenable: message,
     builder: (context, _) {
       final choice = message.store.choice(link.app.id);
-      if (choice == AppLinkChoice.declined) return const SizedBox.shrink();
+      if (choice == AppLinkChoice.declined ||
+          choice == AppLinkChoice.unavailable) {
+        return const SizedBox.shrink();
+      }
       final failed = choice == AppLinkChoice.failed;
       final content = choice == AppLinkChoice.allowed
           ? RaftAppLinkSkeleton(
@@ -459,7 +462,9 @@ class AppLinkPrompt extends StatelessWidget {
     );
     await message.store.choose(link, allow: allow);
     if (allow || !message.current) return;
-    if (message.store.choice(link.app.id) == AppLinkChoice.declined) {
+    final result = message.store.choice(link.app.id);
+    if (result == AppLinkChoice.declined ||
+        result == AppLinkChoice.unavailable) {
       toast?.show(declined, tone: RaftToastRecipeTone.info);
     } else {
       toast?.show(failed, tone: RaftToastRecipeTone.error);
