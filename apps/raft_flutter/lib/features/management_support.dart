@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/device_preferences.dart';
 import '../data/resource_snapshot_cache.dart';
+import '../data/managed_mcp_apps.dart' show isMcpLegacyWriteRetired;
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'second_factor_step_up.dart';
@@ -319,6 +320,8 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
     } catch (e) {
       // Closing "Verify it's you" is not a failure: nothing was sent again.
       if (isSecondFactorStepUpCancelled(e)) return;
+      // A retired older MCP write already showed the global toast notice.
+      if (isMcpLegacyWriteRetired(e)) return;
       if (accepts(generation) && authority == sourceAuthority) {
         invalidateDeniedMutation(e);
         setState(

@@ -21,6 +21,7 @@ import 'composer_send_key_setting.dart';
 import '../platform/system_bars.dart';
 import 'private_app_invite.dart';
 import 'download_notices.dart';
+import 'mcp_legacy_write_retired_host.dart';
 
 /// Shared application viewport scopes. Navigation, account and update-service
 /// ownership stay above this presentation-only composition in the app root;
@@ -51,10 +52,14 @@ Widget buildAppViewport({
                   child: KeyboardInsetGuard(
                     imeVisible: platformImeVisibility,
                     child: AttachmentDownloadsHost(
-                      child: PrivateAppInviteScope(
-                        coordinator: coordinator,
-                        onOpen: openLocation,
-                        child: child,
+                      child: McpLegacyWriteRetiredHost(
+                        workspace: workspace,
+                        openLocation: openLocation,
+                        child: PrivateAppInviteScope(
+                          coordinator: coordinator,
+                          onOpen: openLocation,
+                          child: child,
+                        ),
                       ),
                     ),
                   ),

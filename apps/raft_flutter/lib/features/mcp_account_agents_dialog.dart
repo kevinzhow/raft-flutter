@@ -83,7 +83,7 @@ class _McpAccountAgentsState extends State<McpAccountAgentsDialog> {
       final rows = await api.accountAgents(widget.appId);
       if (live) setState(() => agents = rows);
     } catch (failure) {
-      if (live) setState(() => error = mcpAppError(failure));
+      if (live) setState(() => error = mcpAppErrorOrNull(failure));
     }
   }
 
@@ -112,7 +112,7 @@ class _McpAccountAgentsState extends State<McpAccountAgentsDialog> {
       }
       widget.onSaved();
     } catch (failure) {
-      if (live) setState(() => error = mcpAppError(failure));
+      if (live) setState(() => error = mcpAppErrorOrNull(failure));
     } finally {
       if (live) setState(() => saving = false);
     }

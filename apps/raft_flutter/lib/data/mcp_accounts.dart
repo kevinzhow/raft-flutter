@@ -272,7 +272,11 @@ class McpAccountsApi {
       );
     } on RaftApiException catch (error) {
       if (error.status == 404) return McpAccounts(const {});
-      if (error.status == 401 || error.status == 403) rethrow;
+      if (error.status == 401 ||
+          error.status == 403 ||
+          isMcpLegacyWriteRetired(error)) {
+        rethrow;
+      }
       throw RaftUserError(mcpAppError(error));
     }
   }
@@ -316,7 +320,11 @@ class McpAccountsApi {
       );
     } on RaftApiException catch (error) {
       if (error.status == 404) return;
-      if (error.status == 401 || error.status == 403) rethrow;
+      if (error.status == 401 ||
+          error.status == 403 ||
+          isMcpLegacyWriteRetired(error)) {
+        rethrow;
+      }
       throw RaftUserError(mcpAppError(error));
     }
   }

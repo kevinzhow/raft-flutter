@@ -58003,6 +58003,42 @@
         "owner": "WP-APPS",
         "reason": "Switches the subscription on a workspace change."
       },
+      "apps/raft_flutter/lib/features/mcp_legacy_write_retired_host.dart#class:McpLegacyWriteRetiredHost": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Mounts the global 409 managed_mcp_legacy_write_retired toast listener inside the app viewport (Web App.tsx:installMcpLegacyWriteRetiredNotice)."
+      },
+      "apps/raft_flutter/lib/features/mcp_legacy_write_retired_host.dart#class:_McpLegacyWriteRetiredHostState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Owns the client event subscription for retired older MCP writes."
+      },
+      "apps/raft_flutter/lib/features/mcp_legacy_write_retired_host.dart#method:McpLegacyWriteRetiredHost.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Creates the retired-MCP-write listener state."
+      },
+      "apps/raft_flutter/lib/features/mcp_legacy_write_retired_host.dart#method:_McpLegacyWriteRetiredHostState.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Returns the wrapped viewport child unchanged."
+      },
+      "apps/raft_flutter/lib/features/mcp_legacy_write_retired_host.dart#method:_McpLegacyWriteRetiredHostState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Rebinds the event subscription when the active client changes."
+      },
+      "apps/raft_flutter/lib/features/mcp_legacy_write_retired_host.dart#method:_McpLegacyWriteRetiredHostState._onEvent": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Composes the shared toast portal info notice with an Open accounts action when the server answers 409 managed_mcp_legacy_write_retired."
+      },
       "apps/raft_flutter/lib/features/apps_route.dart#class:AppsRoute": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -64170,6 +64206,15 @@
           "apps/raft_flutter/lib/features/download_notices.dart#function:showDownloadProgress"
         ]
       },
+      "surface:apps/raft_flutter/lib/features/mcp_legacy_write_retired_host.dart#method:_McpLegacyWriteRetiredHostState._onEvent": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Shows an info toast with an Open accounts action whenever an authorized request receives 409 managed_mcp_legacy_write_retired.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/mcp_legacy_write_retired_host.dart#method:_McpLegacyWriteRetiredHostState._onEvent"
+        ]
+      },
       "surface:apps/raft_flutter/lib/features/download_notices.dart#function:saveThroughDownloads": {
         "owner": "T398",
         "kind": "surface_factory",
@@ -68216,6 +68261,12 @@
         "applicability": "required",
         "owner": "T398",
         "reason": "Every download from a card, row, files panel, preview, public page or Artifact mounts the notice at desktop and phone widths, at 1.0x and 3.1x text."
+      },
+      "surface:apps/raft_flutter/lib/features/mcp_legacy_write_retired_host.dart#method:_McpLegacyWriteRetiredHostState._onEvent:applicability": {
+        "entryId": "surface:apps/raft_flutter/lib/features/mcp_legacy_write_retired_host.dart#method:_McpLegacyWriteRetiredHostState._onEvent",
+        "applicability": "required",
+        "owner": "WP-APPS",
+        "reason": "Mounts through the shared toast portal at desktop and phone widths whenever a retired older MCP write returns 409 managed_mcp_legacy_write_retired."
       },
       "surface:apps/raft_flutter/lib/features/download_notices.dart#function:saveThroughDownloads:applicability": {
         "entryId": "surface:apps/raft_flutter/lib/features/download_notices.dart#function:saveThroughDownloads",

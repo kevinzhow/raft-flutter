@@ -50,6 +50,15 @@ class MemorySessionStore implements SessionStore {
   }
 }
 
+/// Refusal code the server answers for retired older MCP writes while
+/// `mcp_account_model` is on (Web `MCP_LEGACY_WRITE_RETIRED_CODE`).
+const mcpLegacyWriteRetiredCode = 'managed_mcp_legacy_write_retired';
+
+/// Event emitted on [RaftClient.events] whenever an authorized request is
+/// refused with 409 [mcpLegacyWriteRetiredCode]; its payload carries
+/// `{'path': path}`.
+const mcpLegacyWriteRetiredEventName = 'mcp:legacy-write-retired';
+
 class RaftApiException implements Exception {
   const RaftApiException(this.message, {this.status, this.retryAfter})
     : details = const {},
@@ -2736,6 +2745,16 @@ class RaftClient {
         _noteSsoRequired('${body['error'] ?? ''}');
       }
       if (authorized) accountDeletion.noteRefusal(status, body);
+      if (authorized &&
+          status == 409 &&
+          requestGeneration == generation() &&
+          authentication == _authenticationGeneration &&
+          body is Map &&
+          (body['code'] == mcpLegacyWriteRetiredCode ||
+              (body['code'] == null &&
+                  body['error'] == mcpLegacyWriteRetiredCode))) {
+        _emit(RaftEvent(mcpLegacyWriteRetiredEventName, {'path': path}));
+      }
       throw RaftApiException.response(
         body is Map
             ? (body['error'] ?? body['message'] ?? 'Request failed').toString()
