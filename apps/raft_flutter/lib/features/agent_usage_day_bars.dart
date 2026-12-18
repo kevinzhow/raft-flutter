@@ -205,6 +205,12 @@ class _AgentUsageDayBarsState extends State<AgentUsageDayBars> {
       mono: true,
       color: tokens.ui.foregroundMuted,
     );
+    final plotHeight =
+        _stackHeight +
+        math.max(
+          _plotHeight - _stackHeight,
+          scaler.scale(_amountFontSize) * (mono.height ?? 1.3) + RaftSpace.x1,
+        );
     final label = style.copyWith(
       fontSize: _weekdayFontSize,
       height: _labelLineHeight,
@@ -244,7 +250,7 @@ class _AgentUsageDayBarsState extends State<AgentUsageDayBars> {
               builder: (context, bounds) {
                 final slot = _slotWidth(bounds.maxWidth);
                 return SizedBox(
-                  height: _plotHeight + captionHeight,
+                  height: plotHeight + captionHeight,
                   child: ListView.builder(
                     controller: _scroll,
                     reverse: true,
@@ -285,7 +291,7 @@ class _AgentUsageDayBarsState extends State<AgentUsageDayBars> {
                         builder: (_, state) => Column(
                           children: [
                             SizedBox(
-                              height: _plotHeight,
+                              height: plotHeight,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
                                   color: picked == index

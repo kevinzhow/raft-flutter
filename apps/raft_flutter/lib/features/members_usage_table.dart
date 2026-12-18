@@ -27,6 +27,85 @@ enum MembersUsageColumn {
   final double width;
 }
 
+num? membersUsageColumnValue(
+  AgentUsageFigures figures,
+  MembersUsageColumn column, {
+  required bool withCacheReads,
+  required int? total,
+}) {
+  if (figures.noData || !figures.supported) return null;
+  final counts = figures.counts;
+  final tokens = counts.total(withCacheReads: withCacheReads);
+  final allTokens = counts.total();
+  final reading = figures.context;
+  final compared = figures.compared;
+  final base = figures.base;
+  return switch (column) {
+    MembersUsageColumn.agent => null,
+    MembersUsageColumn.tokens => tokens,
+    MembersUsageColumn.share =>
+      tokens != null && (total ?? 0) > 0 ? tokens / total! : null,
+    MembersUsageColumn.perTurn =>
+      counts.turns == 0 || allTokens == null
+          ? null
+          : (allTokens / counts.turns).round(),
+    MembersUsageColumn.context =>
+      reading == null ? null : reading.used / reading.window,
+    MembersUsageColumn.change =>
+      compared == null || base == null || base <= 0
+          ? null
+          : (compared - base) / base,
+  };
+}
+
+List<(MemberPageEntry, AgentUsageFigures)> sortMembersUsageRows({
+  required List<MemberPageEntry> agents,
+  required AgentUsageReport report,
+  required AgentUsagePeriod period,
+  required String? selectedDay,
+  required bool withCacheReads,
+  required int? total,
+  required MembersUsageColumn sort,
+  required bool ascending,
+}) =>
+    [
+      for (final agent in agents)
+        (
+          agent,
+          report.figures(
+            period,
+            agentId: agent.target.id,
+            selectedDay: selectedDay,
+            withCacheReads: withCacheReads,
+          ),
+        ),
+    ]..sort((first, second) {
+      if (sort != MembersUsageColumn.agent) {
+        final left = membersUsageColumnValue(
+          first.$2,
+          sort,
+          withCacheReads: withCacheReads,
+          total: total,
+        );
+        final right = membersUsageColumnValue(
+          second.$2,
+          sort,
+          withCacheReads: withCacheReads,
+          total: total,
+        );
+        if (left == null && right != null) return 1;
+        if (right == null && left != null) return -1;
+        if (left != null && right != null) {
+          final order = left.compareTo(right);
+          if (order != 0) return ascending ? order : -order;
+        }
+      }
+      final byName = first.$1.name.toLowerCase().compareTo(
+        second.$1.name.toLowerCase(),
+      );
+      return sort == MembersUsageColumn.agent && !ascending ? -byName : byName;
+    });
+
 class MembersUsageTable extends StatefulWidget {
   const MembersUsageTable({
     super.key,
@@ -95,73 +174,33 @@ class _MembersUsageTableState extends State<MembersUsageTable> {
     return true;
   }
 
-  num? _value(AgentUsageFigures figures, MembersUsageColumn column) {
-    if (figures.noData || !figures.supported) return null;
-    final counts = figures.counts;
-    final tokens = counts.total(withCacheReads: widget.withCacheReads);
-    final total = counts.total();
-    final reading = figures.context;
-    final compared = figures.compared;
-    final base = figures.base;
-    return switch (column) {
-      MembersUsageColumn.agent => null,
-      MembersUsageColumn.tokens => tokens,
-      MembersUsageColumn.share =>
-        tokens != null && (widget.total ?? 0) > 0
-            ? tokens / widget.total!
-            : null,
-      MembersUsageColumn.perTurn =>
-        counts.turns == 0 || total == null
-            ? null
-            : (total / counts.turns).round(),
-      MembersUsageColumn.context =>
-        reading == null ? null : reading.used / reading.window,
-      MembersUsageColumn.change =>
-        compared == null || base == null || base <= 0
-            ? null
-            : (compared - base) / base,
-    };
-  }
+  num? _value(AgentUsageFigures figures, MembersUsageColumn column) =>
+      membersUsageColumnValue(
+        figures,
+        column,
+        withCacheReads: widget.withCacheReads,
+        total: widget.total,
+      );
 
   void _project() {
     _groups = [
       for (final (heading, agents) in widget.groups)
-        if (agents.isNotEmpty) (heading, _sortedRows(agents)),
-    ];
-  }
-
-  List<(MemberPageEntry, AgentUsageFigures)> _sortedRows(
-    List<MemberPageEntry> agents,
-  ) =>
-      [
-        for (final agent in agents)
+        if (agents.isNotEmpty)
           (
-            agent,
-            widget.report.figures(
-              widget.period,
-              agentId: agent.target.id,
+            heading,
+            sortMembersUsageRows(
+              agents: agents,
+              report: widget.report,
+              period: widget.period,
               selectedDay: widget.selectedDay,
               withCacheReads: widget.withCacheReads,
+              total: widget.total,
+              sort: _sort,
+              ascending: _ascending,
             ),
           ),
-      ]..sort((first, second) {
-        if (_sort != MembersUsageColumn.agent) {
-          final left = _value(first.$2, _sort);
-          final right = _value(second.$2, _sort);
-          if (left == null && right != null) return 1;
-          if (right == null && left != null) return -1;
-          if (left != null && right != null) {
-            final order = left.compareTo(right);
-            if (order != 0) return _ascending ? order : -order;
-          }
-        }
-        final byName = first.$1.name.toLowerCase().compareTo(
-          second.$1.name.toLowerCase(),
-        );
-        return _sort == MembersUsageColumn.agent && !_ascending
-            ? -byName
-            : byName;
-      });
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {

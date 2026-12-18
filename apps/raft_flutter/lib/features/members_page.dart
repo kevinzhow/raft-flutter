@@ -105,15 +105,13 @@ class _MembersPageState extends State<MembersPage>
   @override
   WorkspaceController get usageWorkspace => widget.workspace;
   @override
-  bool get mayReadUsage =>
-      !widget.mobile &&
-      agents.any(
-        (agent) => canViewAgentPrivateSurfaces(
-          agent.record,
-          usageWorkspace.client.user?.id,
-          usageWorkspace.can('editAgents'),
-        ),
-      );
+  bool get mayReadUsage => agents.any(
+    (agent) => canViewAgentPrivateSurfaces(
+      agent.record,
+      usageWorkspace.client.user?.id,
+      usageWorkspace.can('editAgents'),
+    ),
+  );
 
   @override
   void initState() {
@@ -193,10 +191,11 @@ class _MembersPageState extends State<MembersPage>
         if (value != _Grouping.creator || widget.showHumans)
           RaftSelectItem(value: value, label: raftText(context, value.label)),
     ];
-    final canSwitch = scope == _Scope.agent && usageEnabled;
+    final canSwitch = !widget.mobile && scope == _Scope.agent && usageEnabled;
+    final toolbarUsage = !widget.mobile && showUsage;
     final search = raftText(context, 'Search members');
     return RaftFitToolbar(
-      wrap: showUsage,
+      wrap: toolbarUsage,
       semanticLabel: raftText(context, 'Members'),
       children: [
         RaftFitGroup(
@@ -235,7 +234,7 @@ class _MembersPageState extends State<MembersPage>
         if (usageFilter != null)
           RaftFitGroup(wrapOrder: 30, scroll: true, items: [usageFilter]),
         RaftFitGroup(
-          firstLine: showUsage,
+          firstLine: toolbarUsage,
           moreOrder: 60,
           moreItem: [
             if (canSwitch) ...[
@@ -431,6 +430,37 @@ class _MembersPageState extends State<MembersPage>
               ),
             ),
           ),
+          if (widget.mobile && scope == _Scope.agent && usageEnabled)
+            Padding(
+              padding: const EdgeInsets.only(
+                left: RaftSpace.x5,
+                top: RaftSpace.x3,
+                right: RaftSpace.x5,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: RaftSegmentedControl<bool>(
+                  key: const ValueKey('members-view-switch'),
+                  label: raftText(context, 'Agents view'),
+                  value: showUsage,
+                  items: [
+                    RaftSegmentedOption(
+                      value: false,
+                      label: raftText(context, 'Details'),
+                      glyph: RaftGlyph.tableProperties,
+                      itemKey: const ValueKey('members-view-details'),
+                    ),
+                    RaftSegmentedOption(
+                      value: true,
+                      label: raftText(context, 'Usage'),
+                      glyph: RaftGlyph.chartColumn,
+                      itemKey: const ValueKey('members-view-usage'),
+                    ),
+                  ],
+                  onChanged: (value) => setState(() => _usage = value),
+                ),
+              ),
+            ),
           if (widget.failed)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x5)
@@ -490,6 +520,7 @@ class _MembersPageState extends State<MembersPage>
                     workspace: usageWorkspace,
                     agents: agents,
                     toolbar: controls,
+                    phone: widget.mobile,
                     agentGroups: _agentGroups(
                       context,
                       agents.where((entry) => entry.matches(_query)).toList(),

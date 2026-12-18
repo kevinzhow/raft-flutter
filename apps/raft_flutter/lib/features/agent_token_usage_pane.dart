@@ -16,6 +16,7 @@ import 'icu_message.dart';
 import 'management_support.dart';
 import 'members_page_entries.dart';
 import 'members_usage_filter.dart';
+import 'members_usage_phone.dart';
 import 'members_usage_table.dart';
 
 mixin AgentUsageFlag<T extends StatefulWidget> on State<T> {
@@ -107,6 +108,7 @@ class AgentTokenUsagePane extends StatefulWidget {
     this.onOpenComputer,
     this.onOpenAgent,
     this.toolbar,
+    this.phone = false,
   });
 
   final WorkspaceController workspace;
@@ -118,10 +120,11 @@ class AgentTokenUsagePane extends StatefulWidget {
   final ValueChanged<String>? onOpenAgent;
   final Widget Function(
     RaftFitItem? filter,
-    Widget range,
+    Widget? range,
     List<RaftMenuEntry> periods,
   )?
   toolbar;
+  final bool phone;
 
   @override
   State<AgentTokenUsagePane> createState() => _AgentTokenUsagePaneState();
@@ -264,26 +267,35 @@ class _AgentTokenUsagePaneState extends State<AgentTokenUsagePane> {
                     : null,
                 listedIds: listedIds,
                 selectedIds: filtered ? keptIds : null,
+                phoneRange: widget.phone ? range : null,
               )
             else if (!ready)
               if (report == null)
-                RaftPanelSection(
-                  topBorder: false,
-                  horizontal: widget.toolbar == null
-                      ? detailInset
-                      : RaftSpace.x5,
-                  children: const [
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: RaftSkeleton(
-                        variant: RaftSkeletonVariant.line,
-                        width: 96,
-                        fromRecipe: true,
+                widget.phone
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: RaftSpace.x2,
+                          vertical: RaftSpace.x3,
+                        ),
+                        child: RaftSidebarRowsSkeleton(rows: 6),
+                      )
+                    : RaftPanelSection(
+                        topBorder: false,
+                        horizontal: widget.toolbar == null
+                            ? detailInset
+                            : RaftSpace.x5,
+                        children: const [
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: RaftSkeleton(
+                              variant: RaftSkeletonVariant.line,
+                              width: 96,
+                              fromRecipe: true,
+                            ),
+                          ),
+                          RaftSkeleton(height: 132, fromRecipe: true),
+                        ],
                       ),
-                    ),
-                    RaftSkeleton(height: 132, fromRecipe: true),
-                  ],
-                ),
           ])
             SliverToBoxAdapter(child: child),
           if (emptyDetail)
@@ -292,33 +304,65 @@ class _AgentTokenUsagePaneState extends State<AgentTokenUsagePane> {
               child: _emptyState(context, noFigures.supported),
             ),
           if (report != null && single == null && widget.onOpenAgent != null)
-            MembersUsageTable(
-              groups: [
-                for (final (heading, agents) in widget.agentGroups)
-                  (
-                    heading,
-                    agents
-                        .where((agent) => visibleIds.contains(agent.target.id))
-                        .toList(),
-                  ),
-              ],
-              report: report,
-              period: _period,
-              selectedDay: _selectedDay,
-              withCacheReads: _includeCache,
-              visibleCount: listedIds.length,
-              total: report
-                  .figures(
-                    _period,
-                    listedAgents: listedIds,
+            widget.phone
+                ? MembersUsagePhoneList(
+                    groups: [
+                      for (final (heading, agents) in widget.agentGroups)
+                        (
+                          heading,
+                          agents
+                              .where(
+                                (agent) => visibleIds.contains(agent.target.id),
+                              )
+                              .toList(),
+                        ),
+                    ],
+                    report: report,
+                    period: _period,
                     selectedDay: _selectedDay,
                     withCacheReads: _includeCache,
+                    visibleCount: listedIds.length,
+                    total: report
+                        .figures(
+                          _period,
+                          listedAgents: listedIds,
+                          selectedDay: _selectedDay,
+                          withCacheReads: _includeCache,
+                        )
+                        .counts
+                        .total(withCacheReads: _includeCache),
+                    origin: _workspace.client.origin,
+                    onOpen: widget.onOpenAgent!,
                   )
-                  .counts
-                  .total(withCacheReads: _includeCache),
-              origin: _workspace.client.origin,
-              onOpen: widget.onOpenAgent!,
-            ),
+                : MembersUsageTable(
+                    groups: [
+                      for (final (heading, agents) in widget.agentGroups)
+                        (
+                          heading,
+                          agents
+                              .where(
+                                (agent) => visibleIds.contains(agent.target.id),
+                              )
+                              .toList(),
+                        ),
+                    ],
+                    report: report,
+                    period: _period,
+                    selectedDay: _selectedDay,
+                    withCacheReads: _includeCache,
+                    visibleCount: listedIds.length,
+                    total: report
+                        .figures(
+                          _period,
+                          listedAgents: listedIds,
+                          selectedDay: _selectedDay,
+                          withCacheReads: _includeCache,
+                        )
+                        .counts
+                        .total(withCacheReads: _includeCache),
+                    origin: _workspace.client.origin,
+                    onOpen: widget.onOpenAgent!,
+                  ),
           SliverPadding(padding: raftScrollPadding(context, EdgeInsets.zero)),
         ],
       );
@@ -328,22 +372,25 @@ class _AgentTokenUsagePaneState extends State<AgentTokenUsagePane> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                toolbar(
-                  options.isEmpty
-                      ? null
-                      : MembersUsageFilter(
-                          key: const ValueKey('members-usage-filter'),
-                          label: raftText(context, 'Agents'),
-                          options: options,
-                          selected: _filters,
-                          onToggle: (id) => setState(() {
-                            if (!_filters.remove(id)) _filters.add(id);
-                          }),
-                          onClear: () => setState(_filters.clear),
-                        ),
-                  range,
-                  periodEntries,
-                ),
+                if (widget.phone)
+                  toolbar(null, null, const [])
+                else
+                  toolbar(
+                    options.isEmpty
+                        ? null
+                        : MembersUsageFilter(
+                            key: const ValueKey('members-usage-filter'),
+                            label: raftText(context, 'Agents'),
+                            options: options,
+                            selected: _filters,
+                            onToggle: (id) => setState(() {
+                              if (!_filters.remove(id)) _filters.add(id);
+                            }),
+                            onClear: () => setState(_filters.clear),
+                          ),
+                    range,
+                    periodEntries,
+                  ),
                 Expanded(child: scroll),
               ],
             );
@@ -465,6 +512,7 @@ class _AgentTokenUsagePaneState extends State<AgentTokenUsagePane> {
     required MemberPageEntry? filteredAgent,
     required Set<String> listedIds,
     required Set<String>? selectedIds,
+    Widget? phoneRange,
   }) {
     final figures = report.figures(
       _period,
@@ -643,18 +691,26 @@ class _AgentTokenUsagePaneState extends State<AgentTokenUsagePane> {
         ? null
         : (compared - base) / base;
     final heading = RaftSectionEyebrow(
-      icuText(
-        context,
-        selectedIds == null
-            ? '{count, plural, one {# agent you can see} other {# agents you can see}} · {period}'
-            : 'Selected agents · {count} · {period}',
-        {
-          'count': (selectedIds ?? listedIds).length,
-          'period': _selectedDay == null
-              ? icuText(context, _days, {'count': _period.days})
-              : dayName(_selectedDay!),
-        },
-      ),
+      phoneRange != null
+          ? icuText(
+              context,
+              selectedIds == null
+                  ? '{count, plural, one {# agent you can see} other {# agents you can see}}'
+                  : 'Selected agents · {count}',
+              {'count': (selectedIds ?? listedIds).length},
+            )
+          : icuText(
+              context,
+              selectedIds == null
+                  ? '{count, plural, one {# agent you can see} other {# agents you can see}} · {period}'
+                  : 'Selected agents · {count} · {period}',
+              {
+                'count': (selectedIds ?? listedIds).length,
+                'period': _selectedDay == null
+                    ? icuText(context, _days, {'count': _period.days})
+                    : dayName(_selectedDay!),
+              },
+            ),
     );
     final headline = Text(
       format(shownTotal),
@@ -718,7 +774,7 @@ class _AgentTokenUsagePaneState extends State<AgentTokenUsagePane> {
       return [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x5)
-              .copyWith(top: RaftSpace.x3),
+              .copyWith(top: phoneRange != null ? RaftSpace.x2 : RaftSpace.x3),
           child: RaftCard(
             key: const ValueKey('members-usage-summary'),
             padding: const EdgeInsets.all(RaftSpace.x4),
@@ -731,7 +787,10 @@ class _AgentTokenUsagePaneState extends State<AgentTokenUsagePane> {
                       spacing: RaftSpace.x4,
                       runSpacing: RaftSpace.x1,
                       crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [heading, _cacheReadSwitch(context)],
+                      children: [
+                        heading,
+                        phoneRange ?? _cacheReadSwitch(context),
+                      ],
                     ),
                     Wrap(
                       spacing: RaftSpace.x3,
@@ -748,24 +807,26 @@ class _AgentTokenUsagePaneState extends State<AgentTokenUsagePane> {
                         comparison ?? Text('—', style: meta),
                       ],
                     ),
-                    Column(
-                      spacing: RaftSpace.x2,
-                      children: [
-                        kindFact(AgentUsageKind.inputNew),
-                        if (counts.cacheWrite != null)
-                          kindFact(AgentUsageKind.cacheWrite),
-                        kindFact(AgentUsageKind.output),
-                        kindFact(AgentUsageKind.cacheRead),
-                        fact('Agents reporting', figures.reporting),
-                      ],
-                    ),
+                    if (phoneRange == null)
+                      Column(
+                        spacing: RaftSpace.x2,
+                        children: [
+                          kindFact(AgentUsageKind.inputNew),
+                          if (counts.cacheWrite != null)
+                            kindFact(AgentUsageKind.cacheWrite),
+                          kindFact(AgentUsageKind.output),
+                          kindFact(AgentUsageKind.cacheRead),
+                          fact('Agents reporting', figures.reporting),
+                        ],
+                      ),
                     ...freshness,
                   ],
                 );
-                if (bounds.maxWidth <
-                    _summaryDetailsWidth +
-                        _summaryGap +
-                        _summaryChartMinWidth) {
+                if (phoneRange != null ||
+                    bounds.maxWidth <
+                        _summaryDetailsWidth +
+                            _summaryGap +
+                            _summaryChartMinWidth) {
                   return RaftGapColumn(gap: 16, children: [details, chart]);
                 }
                 return Row(
