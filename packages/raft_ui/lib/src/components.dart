@@ -852,9 +852,11 @@ class RaftNavItem extends StatelessWidget {
     this.trailing,
     this.leading,
     this.description,
+    this.descriptionChild,
     this.descriptionMono = false,
     this.labelSuffix,
     this.tag,
+    this.titleTrailing,
     this.role = RaftNavItemRole.generic,
     this.precededByEntry = false,
     this.viewportHeight,
@@ -890,7 +892,7 @@ class RaftNavItem extends StatelessWidget {
   final bool selected;
   final bool accentSelection;
   final int unread;
-  final Widget? trailing, leading;
+  final Widget? trailing, leading, descriptionChild, titleTrailing;
   final String? description, labelSuffix;
   final bool descriptionMono;
 
@@ -1135,55 +1137,73 @@ class RaftNavItem extends StatelessWidget {
                 ? (DefaultTextStyle.of(context).style.color)
                 : _titleColor(context, t),
           );
+      final rosterTitle = Row(
+        mainAxisSize: titleTrailing != null
+            ? MainAxisSize.max
+            : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        spacing: RaftSpace.x1,
+        children: [
+          Flexible(
+            child: _title(
+              t,
+              t.scale(
+                RaftTypeScale.body,
+                weight: FontWeight.w600,
+                color: selected ? _titleColor(context, t) : null,
+              ),
+            ),
+          ),
+          ?tag,
+        ],
+      );
       final text = rosterRow
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              spacing: RaftSpace.x1,
-              children: [
-                Flexible(
-                  child: _title(
-                    t,
-                    t.scale(
-                      RaftTypeScale.body,
-                      weight: FontWeight.w600,
-                      color: selected ? _titleColor(context, t) : null,
-                    ),
-                  ),
-                ),
-                ?tag,
-              ],
-            )
+          ? titleTrailing != null
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Expanded(child: rosterTitle),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: RaftSpace.x2,
+                        ),
+                        child: titleTrailing!,
+                      ),
+                    ],
+                  )
+                : rosterTitle
           : RaftSidebarText(label, style: style);
-      if (description == null) return text;
+      if (description == null && descriptionChild == null) return text;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           text,
           if (!rosterRow) const SizedBox(height: 2),
-          RaftSidebarText(
-            description,
-            maxLines: rosterRow && !RaftScaled.grows(context) ? 1 : null,
-            overflow: rosterRow && !RaftScaled.grows(context)
-                ? TextOverflow.ellipsis
-                : null,
-            style: rosterRow
-                ? t.scale(
-                    descriptionMono
-                        ? RaftTypeScale.monoMeta
-                        : RaftTypeScale.footnote,
-                    mono: descriptionMono,
-                    color: t.ui.foregroundMuted,
-                  )
-                : RaftTypography.heading(
-                    t,
-                    size: 12,
-                    line: 15,
-                    weight: FontWeight.w500,
-                  ).copyWith(color: t.colors['foreground-muted']),
-          ),
+          descriptionChild ??
+              RaftSidebarText(
+                description!,
+                maxLines: rosterRow && !RaftScaled.grows(context) ? 1 : null,
+                overflow: rosterRow && !RaftScaled.grows(context)
+                    ? TextOverflow.ellipsis
+                    : null,
+                style: rosterRow
+                    ? t.scale(
+                        descriptionMono
+                            ? RaftTypeScale.monoMeta
+                            : RaftTypeScale.footnote,
+                        mono: descriptionMono,
+                        color: t.ui.foregroundMuted,
+                      )
+                    : RaftTypography.heading(
+                        t,
+                        size: 12,
+                        line: 15,
+                        weight: FontWeight.w500,
+                      ).copyWith(color: t.colors['foreground-muted']),
+              ),
         ],
       );
     }
