@@ -44,6 +44,7 @@ class BillingOverviewModel {
       appsumoBillingReserved: b?.appsumoBillingReserved ?? false,
       plan: plan,
       subscriptionStatus: b?.subscription?.status,
+      stripePortal: b?.stripePortal ?? false,
     );
     isFree = plan == 'free' && appsumo == null;
     isPro = plan == 'pro' && appsumo == null;
@@ -79,6 +80,8 @@ class BillingOverviewModel {
     uploadQuota = q != null && q.limited && q.limitBytes > 0 ? q : null;
     uploadUsed = uploadQuota == null
         ? 0
+        : appsumo != null
+        ? uploadQuota!.usedBytes + uploadQuota!.reservedBytes
         : math.min<num>(
             uploadQuota!.limitBytes,
             math.max<num>(
