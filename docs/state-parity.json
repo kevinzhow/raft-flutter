@@ -58320,6 +58320,12 @@
         "owner": "414-B5-12b",
         "reason": "Renders Link previews section header and loading/error/empty/switch rows."
       },
+      "apps/raft_flutter/lib/features/link_preview_switches.dart#method:_LinkPreviewSwitchesState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "414-B5-12b",
+        "reason": "Rebinds AppLinkStore when the workspace controller or scope changes."
+      },
       "apps/raft_flutter/lib/features/link_preview_switches.dart#class:_LinkPreviewSwitchRow": {
         "role": "entry_composition",
         "familyRefs": [

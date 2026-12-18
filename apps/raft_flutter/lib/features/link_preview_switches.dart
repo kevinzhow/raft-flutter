@@ -10,6 +10,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
 import 'app_link_store.dart';
+import 'icu_message.dart';
 import 'immediate_save.dart';
 import 'integrations_views.dart' show integrationInitials;
 
@@ -31,29 +32,108 @@ class LinkPreviewSwitches extends StatefulWidget {
 }
 
 class _LinkPreviewSwitchesState extends State<LinkPreviewSwitches> {
-  late final AppLinkStore store = AppLinkStore.of(widget.workspace);
-  late final Listenable _listenable = Listenable.merge([
-    store.consentChoices,
-    store.consentChoicesFailed,
-  ]);
+  AppLinkStore? _store;
+  VoidCallback? _endWorkspace;
+  int _scopeEpoch = 0;
   List<AppLinkConsentRow>? _cachedSource;
   List<AppLinkConsentRow> _sorted = const [];
 
   @override
   void initState() {
     super.initState();
-    _syncRows();
-    store.consentChoices.addListener(_syncRows);
-    unawaited(store.readConsentChoices());
+    widget.workspace.addListener(_onWorkspaceChanged);
+    _bindClient();
+    _attachCurrentStore(read: true);
+  }
+
+  @override
+  void didUpdateWidget(LinkPreviewSwitches oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.workspace, widget.workspace)) {
+      oldWidget.workspace.removeListener(_onWorkspaceChanged);
+      widget.workspace.addListener(_onWorkspaceChanged);
+      _bindClient();
+      _resetScope();
+    } else if (_store == null || _store!.disposed || !_store!.current) {
+      _resetScope();
+    }
   }
 
   @override
   void dispose() {
-    store.consentChoices.removeListener(_syncRows);
+    widget.workspace.removeListener(_onWorkspaceChanged);
+    _endWorkspace?.call();
+    _endWorkspace = null;
+    _detachStore();
     super.dispose();
   }
 
+  void _bindClient() {
+    _endWorkspace?.call();
+    _endWorkspace = widget.workspace.client.whenWorkspaceEnds(() {
+      if (!mounted) return;
+      _bindClient();
+      // Drop the ending workspace's rows/popovers immediately; the next build
+      // attaches after `selectServer`/`logout` finishes updating all fields.
+      _resetScope();
+      setState(() {});
+    });
+  }
+
+  void _onWorkspaceChanged() {
+    if (!mounted) return;
+    final current = _store;
+    if (current != null && !current.disposed && current.current) return;
+    _resetScope();
+    setState(() {});
+  }
+
+  void _resetScope() {
+    _detachStore();
+    _scopeEpoch++;
+    _cachedSource = null;
+    _sorted = const [];
+  }
+
+  void _detachStore() {
+    final store = _store;
+    _store = null;
+    if (store != null && !store.disposed) {
+      store.consentChoices.removeListener(_onStoreChanged);
+      store.consentChoicesFailed.removeListener(_onStoreChanged);
+    }
+  }
+
+  AppLinkStore _attachCurrentStore({required bool read}) {
+    final existing = _store;
+    if (existing != null && !existing.disposed && existing.current) {
+      return existing;
+    }
+    _resetScope();
+    final next = AppLinkStore.of(widget.workspace);
+    _store = next;
+    next.consentChoices.addListener(_onStoreChanged);
+    next.consentChoicesFailed.addListener(_onStoreChanged);
+    _syncRows();
+    if (read && next.hasViewer) {
+      unawaited(next.readConsentChoices());
+    }
+    return next;
+  }
+
+  void _onStoreChanged() {
+    if (!mounted) return;
+    _syncRows();
+    setState(() {});
+  }
+
   void _syncRows() {
+    final store = _store;
+    if (store == null || store.disposed) {
+      _cachedSource = null;
+      _sorted = const [];
+      return;
+    }
     final rows = store.consentChoices.value;
     if (identical(rows, _cachedSource)) return;
     _cachedSource = rows;
@@ -70,98 +150,102 @@ class _LinkPreviewSwitchesState extends State<LinkPreviewSwitches> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _listenable,
-    builder: (context, _) {
-      if (!store.current) return const SizedBox.shrink();
-      final failed = store.consentChoicesFailed.value;
-      final rows = store.consentChoices.value;
-      final Widget body;
-      if (failed) {
-        body = RaftListRowGroup(
-          children: [
-            RaftListRow(
-              variant: RaftListRowVariant.plain,
-              interactive: false,
-              children: [
-                const RaftListRowBody(
-                  children: [
-                    RaftListRowDescription(
-                      'Couldn’t load your link preview choices.',
-                      wrap: true,
-                    ),
-                  ],
-                ),
-                RaftButton(
-                  label: raftText(context, 'Retry'),
-                  uiSize: RaftButtonSize.md,
-                  uiVariant: RaftButtonVariant.standard,
-                  onPressed: () => unawaited(store.readConsentChoices()),
-                ),
-              ],
-            ),
-          ],
-        );
-      } else if (rows == null) {
-        body = const RaftListRowGroup(
-          key: ValueKey('link-preview-switches-loading'),
-          children: [
-            RaftListRowSkeleton(
-              variant: RaftListRowVariant.plain,
-              index: 0,
-              leading: true,
-              description: true,
-            ),
-            RaftListRowSkeleton(
-              variant: RaftListRowVariant.plain,
-              index: 1,
-              leading: true,
-              description: true,
-            ),
-          ],
-        );
-      } else if (_sorted.isEmpty) {
-        body = const RaftListRowGroup(
-          key: ValueKey('link-preview-switches-empty'),
-          children: [
-            RaftListRow(
-              variant: RaftListRowVariant.plain,
-              interactive: false,
-              children: [
-                RaftListRowBody(
-                  children: [
-                    RaftListRowDescription('No link previews yet', wrap: true),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        );
-      } else {
-        body = RaftListRowGroup(
-          children: [
-            for (final choice in _sorted)
-              _LinkPreviewSwitchRow(
-                key: ValueKey('link-preview-switch-row-${choice.id}'),
-                store: store,
-                choice: choice,
-              ),
-          ],
-        );
-      }
-      return RaftGapColumn(
-        key: const ValueKey('link-previews'),
-        gap: RaftSpace.x3,
+  Widget build(BuildContext context) {
+    final store = _attachCurrentStore(read: true);
+    if (store.disposed || !store.current || !store.hasViewer) {
+      return const SizedBox.shrink();
+    }
+    final failed = store.consentChoicesFailed.value;
+    final rows = store.consentChoices.value;
+    final Widget body;
+    if (failed) {
+      body = RaftListRowGroup(
         children: [
-          RaftDescribedSectionHeader(
-            label: raftText(context, 'Link previews'),
-            description: raftText(context, _sectionDescription),
+          RaftListRow(
+            variant: RaftListRowVariant.plain,
+            interactive: false,
+            children: [
+              const RaftListRowBody(
+                children: [
+                  RaftListRowDescription(
+                    'Couldn’t load your link preview choices.',
+                    wrap: true,
+                  ),
+                ],
+              ),
+              RaftButton(
+                label: raftText(context, 'Retry'),
+                uiSize: RaftButtonSize.md,
+                uiVariant: RaftButtonVariant.standard,
+                onPressed: () => unawaited(store.readConsentChoices()),
+              ),
+            ],
           ),
-          body,
         ],
       );
-    },
-  );
+    } else if (rows == null) {
+      body = const RaftListRowGroup(
+        key: ValueKey('link-preview-switches-loading'),
+        children: [
+          RaftListRowSkeleton(
+            variant: RaftListRowVariant.plain,
+            index: 0,
+            leading: true,
+            description: true,
+          ),
+          RaftListRowSkeleton(
+            variant: RaftListRowVariant.plain,
+            index: 1,
+            leading: true,
+            description: true,
+          ),
+        ],
+      );
+    } else if (_sorted.isEmpty) {
+      body = const RaftListRowGroup(
+        key: ValueKey('link-preview-switches-empty'),
+        children: [
+          RaftListRow(
+            variant: RaftListRowVariant.plain,
+            interactive: false,
+            children: [
+              RaftListRowBody(
+                children: [
+                  RaftListRowDescription('No link previews yet', wrap: true),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+    } else {
+      body = RaftListRowGroup(
+        children: [
+          for (final choice in _sorted)
+            _LinkPreviewSwitchRow(
+              key: ValueKey((
+                'link-preview-switch-row',
+                _scopeEpoch,
+                choice.id,
+              )),
+              store: store,
+              choice: choice,
+            ),
+        ],
+      );
+    }
+    return RaftGapColumn(
+      key: const ValueKey('link-previews'),
+      gap: RaftSpace.x3,
+      children: [
+        RaftDescribedSectionHeader(
+          label: raftText(context, 'Link previews'),
+          description: raftText(context, _sectionDescription),
+        ),
+        body,
+      ],
+    );
+  }
 }
 
 class _LinkPreviewSwitchRow extends StatefulWidget {
@@ -217,7 +301,7 @@ class _LinkPreviewSwitchRowState extends State<_LinkPreviewSwitchRow> {
           ? unavailableText
           : failedText,
     );
-    if (!mounted) return;
+    if (!mounted || widget.store.disposed) return;
     final now = widget.store.consentChoices.value
         ?.where((row) => row.id == choice.id)
         .firstOrNull;
@@ -290,6 +374,32 @@ class _LinkPreviewSitesDescriptionState
     extends State<_LinkPreviewSitesDescription> {
   final _popup = MenuController();
   final _anchor = GlobalKey();
+  ScrollPosition? _scrollPosition;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = Scrollable.maybeOf(context)?.position;
+    if (!identical(next, _scrollPosition)) {
+      _scrollPosition?.isScrollingNotifier.removeListener(_closeOnScroll);
+      _scrollPosition = next;
+      _scrollPosition?.isScrollingNotifier.addListener(_closeOnScroll);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollPosition?.isScrollingNotifier.removeListener(_closeOnScroll);
+    _scrollPosition = null;
+    if (_popup.isOpen) _popup.close();
+    super.dispose();
+  }
+
+  void _closeOnScroll() {
+    if (_scrollPosition?.isScrollingNotifier.value == true && _popup.isOpen) {
+      _popup.close();
+    }
+  }
 
   void _toggle() {
     if (_popup.isOpen) {
@@ -320,9 +430,11 @@ class _LinkPreviewSitesDescriptionState
       RaftTypeScale.footnote,
       color: t.ui.foregroundMuted,
     );
-    final moreLabel = more.length == 1
-        ? raftText(context, '1 more domain')
-        : raftFormat(context, '{count} more domains', {'count': more.length});
+    final moreLabel = icuText(
+      context,
+      '{count, plural, one {# more domain} other {# more domains}}',
+      {'count': more.length},
+    );
     final siteAndMore = raftText(context, '{site} and {more}');
     final combined = template.replaceAll('{site}', siteAndMore);
     final marker = combined.indexOf('{more}');
@@ -340,45 +452,44 @@ class _LinkPreviewSitesDescriptionState
       controller: _popup,
       anchorKey: _anchor,
       gap: 6,
-      collisionPadding: 8,
+      collisionPadding: 16,
       builder: (_, _, child) => child!,
       popup: RaftDismissScope(
         onDismiss: _popup.close,
         takeFocus: true,
-        child: RaftPopoverSurface(
+        child: RaftPopoverSurface.item(
           key: ValueKey('link-preview-sites-${widget.choice.id}'),
           padding: const EdgeInsets.all(RaftSpace.x3),
-          child: IntrinsicWidth(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: RaftSpace.x2,
-              children: [
-                Text(
-                  popoverTitle,
-                  style: t.scale(
-                    RaftTypeScale.subhead,
-                    weight: FontWeight.w600,
-                    color: t.ui.foreground,
-                  ),
+          maxWidth: RaftPopoverSurface.compactWidth,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: RaftSpace.x2,
+            children: [
+              Text(
+                popoverTitle,
+                style: t.scale(
+                  RaftTypeScale.subhead,
+                  weight: FontWeight.w600,
+                  color: t.ui.foreground,
                 ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: RaftSpace.x1,
-                  children: [
-                    for (final host in domains)
-                      Text(
-                        host,
-                        style: t.scale(
-                          RaftTypeScale.monoCode,
-                          color: t.ui.foreground,
-                        ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: RaftSpace.x1,
+                children: [
+                  for (final host in domains)
+                    Text(
+                      host,
+                      style: t.scale(
+                        RaftTypeScale.monoCode,
+                        color: t.ui.foreground,
                       ),
-                  ],
-                ),
-              ],
-            ),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

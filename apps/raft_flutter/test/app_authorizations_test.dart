@@ -4,10 +4,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/app_authorizations.dart';
+import 'package:raft_flutter/features/app_link_models.dart';
+import 'package:raft_flutter/features/app_link_store.dart';
+import 'package:raft_flutter/features/app_link_view.dart';
+import 'package:raft_flutter/features/link_preview_switches.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'parity/cases/screens/screen_fixture.dart';
@@ -711,6 +716,315 @@ void main() {
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  test('linkPreviewChoiceSite and MoreSites match WHATWG URL.host rules', () {
+    AppLinkConsentRow row(String? origin, [List<String> extra = const []]) => (
+      id: 'app-1',
+      name: 'FallbackApp',
+      icon: null,
+      origin: origin,
+      additionalOrigins: extra,
+      date: DateTime.utc(2026, 12, 1),
+      allowed: true,
+    );
+
+    expect(linkPreviewChoiceSite(row('//hands.build')), 'FallbackApp');
+    expect(
+      linkPreviewChoiceSite(row('https://hands.build:443')),
+      'hands.build',
+    );
+    expect(linkPreviewChoiceSite(row('http://hands.build:80')), 'hands.build');
+    expect(
+      linkPreviewChoiceSite(row('https://hands.build:8443')),
+      'hands.build:8443',
+    );
+    expect(linkPreviewChoiceSite(row('https://[::1]:8080')), '[::1]:8080');
+    expect(linkPreviewChoiceSite(row('https://[::1]:443')), '[::1]');
+    expect(
+      linkPreviewChoiceMoreSites(
+        row('https://hands.build:443', [
+          'https://hands.build',
+          '//docs.hands.build',
+          'http://docs.hands.build:80',
+          'https://[::1]:8080',
+          'https://[::1]:8080',
+        ]),
+      ),
+      ['docs.hands.build', '[::1]:8080'],
+    );
+  });
+
+  testWidgets(
+    'logout sends zero link-preview GETs and guest server switch rebinds cleanly',
+    (tester) async {
+      var consentReads = 0;
+      final client = _Server((method, path, _) {
+        if (path == flagPath) return flag(on: false);
+        if ((method, path) == ('GET', '/integrations/link-preview-consents')) {
+          consentReads++;
+          final serverId = path;
+          return {
+            'allowed': [
+              {
+                'app': {
+                  'id': 'app-$consentReads',
+                  'name': 'App $consentReads',
+                  'icon': null,
+                },
+                'origin': 'https://s$consentReads.example',
+                'granted_at': '2026-12-01T10:00:00.000Z',
+              },
+            ],
+            'declined': <Object>[],
+            '_s': serverId,
+          };
+        }
+        return const <Object>[];
+      });
+      final workspace = WorkspaceController(client)
+        ..server = RaftRecord({
+          'id': 'server',
+          'name': 'Garden',
+          'role': 'guest',
+          'slug': 'garden',
+        });
+      addTearDown(workspace.dispose);
+      addTearDown(client.dispose);
+
+      // Mount an unkeyed LinkPreviewSwitches (as a reused guest tab) and switch servers.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: LinkPreviewSwitches(workspace: workspace),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('App 1'), findsOneWidget);
+      expect(consentReads, 1);
+
+      // Simulate another caller switching server and touching AppLinkStore.of(workspace) first.
+      client.selectServer('server-2');
+      workspace.server = RaftRecord({
+        'id': 'server-2',
+        'name': 'Orchard',
+        'role': 'guest',
+        'slug': 'orchard',
+      });
+      AppLinkStore.of(workspace);
+      workspace.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(find.text('App 2'), findsOneWidget);
+      expect(consentReads, 2);
+
+      // Logout must immediately hide the section and issue ZERO new GETs.
+      await client.logout();
+      workspace.server = null;
+      workspace.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(key('link-previews'), findsNothing);
+      expect(consentReads, 2);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'popover has real padding and 280px max width at 390px 2x scale, and localizes ICU plural',
+    (tester) async {
+      final client = _Server((method, path, _) {
+        if (path == flagPath) return flag(on: false);
+        if ((method, path) == ('GET', '/integrations/link-preview-consents')) {
+          return {
+            'allowed': [
+              {
+                'app': {'id': 'app-long', 'name': 'Hands', 'icon': null},
+                'origin': 'https://hands.build',
+                'additional_origins': [
+                  'https://very-long-subdomain-for-testing-bounds.hands.build',
+                  'https://another-domain.hands.build',
+                ],
+                'granted_at': '2026-12-01T10:00:00.000Z',
+              },
+            ],
+            'declined': <Object>[],
+          };
+        }
+        return const <Object>[];
+      });
+
+      final workspace = WorkspaceController(client)
+        ..server = RaftRecord({
+          'id': 'server',
+          'name': 'Garden',
+          'role': 'member',
+          'slug': 'garden',
+        });
+      addTearDown(workspace.dispose);
+      addTearDown(client.dispose);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          locale: const Locale('ja'),
+          supportedLocales: const [Locale('en'), Locale('ja')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2.0)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: LinkPreviewSwitches(workspace: workspace),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Japanese display catalog translates the ICU plural key (not English fallback).
+      expect(find.text('2 more domains'), findsNothing);
+      expect(find.text('2 件のドメイン'), findsOneWidget);
+      await tap(tester, key('link-preview-more-sites-app-long'));
+      final surface = key('link-preview-sites-app-long');
+      expect(surface, findsOneWidget);
+      final surfaceRect = tester.getRect(surface);
+      final hostRect = tester.getRect(find.text('hands.build'));
+      expect(surfaceRect.width, lessThanOrEqualTo(280 + 2));
+      expect(surfaceRect.width, lessThanOrEqualTo(390 - 32));
+      expect(hostRect.left - surfaceRect.left, greaterThanOrEqualTo(11));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'link previews show loading skeleton, failed retry, and 500 toggle rollback',
+    (tester) async {
+      final initial = Completer<Object?>();
+      var reads = 0;
+      final client = _Server((method, path, _) {
+        if (path == flagPath) return flag(on: false);
+        if ((method, path) == ('GET', '/integrations/link-preview-consents')) {
+          reads++;
+          if (reads == 1) return initial.future;
+          if (reads == 2) throw const RaftApiException('down', status: 500);
+          return {
+            'allowed': <Object>[],
+            'declined': [
+              {
+                'app': {'id': 'app-err', 'name': 'Flaky', 'icon': null},
+                'origin': 'https://flaky.test',
+                'declined_at': '2026-12-01T10:00:00.000Z',
+              },
+            ],
+          };
+        }
+        if ((method, path) ==
+            ('POST', '/integrations/clients/app-err/link-preview-consent')) {
+          throw const RaftApiException('boom', status: 500);
+        }
+        return const <Object>[];
+      });
+
+      await mount(tester, client, settle: false);
+      await tester.pump();
+      expect(key('link-preview-switches-loading'), findsOneWidget);
+
+      initial.completeError(const RaftApiException('down', status: 500));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Couldn’t load your link preview choices.'),
+        findsOneWidget,
+      );
+
+      // Retry #1 still fails (reads == 2); Retry #2 succeeds (reads == 3).
+      await tap(tester, find.text('Retry'));
+      expect(
+        find.text('Couldn’t load your link preview choices.'),
+        findsOneWidget,
+      );
+      await tap(tester, find.text('Retry'));
+      expect(find.text('Flaky'), findsOneWidget);
+
+      // Toggle fails with 500 -> switch reverts to false and shows allow failure text.
+      await tap(tester, key('link-preview-switch-app-err'));
+      expect(
+        tester.widget<RaftSwitch>(key('link-preview-switch-app-err')).value,
+        isFalse,
+      );
+      expect(
+        find.text('Couldn’t allow Flaky. Check your connection and try again.'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'AppLinkPrompt shows unavailable info toast on both Allow and Decline 409',
+    (tester) async {
+      for (final allow in [true, false]) {
+        final client = _Server((method, path, _) {
+          if (method == 'POST' && path.contains('/link-preview-')) {
+            throw const RaftApiException('scopes', status: 409);
+          }
+          return const <Object>[];
+        });
+        final workspace = WorkspaceController(client)
+          ..server = RaftRecord({
+            'id': 'server',
+            'name': 'Garden',
+            'role': 'member',
+            'slug': 'garden',
+          });
+        final store = AppLinkStore.of(workspace);
+        final msg = store.message(
+          RaftMessage({
+            'id': 'm1',
+            'channelId': 'c1',
+            'content': 'https://gone.test/1',
+            'createdAt': '2026-12-01T10:00:00.000Z',
+          }),
+          'en',
+        );
+        const prompt = AppLinkConsent('https://gone.test/1', (
+          id: 'app-gone',
+          name: 'GoneApp',
+          icon: null,
+        ));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: RaftToastHost(
+              child: Scaffold(
+                body: AppLinkPrompt(message: msg, link: prompt),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tap(tester, find.text(allow ? 'Allow' : 'Don’t allow'));
+        expect(
+          find.text('GoneApp can’t show link previews on this server.'),
+          findsOneWidget,
+          reason: 'allow=$allow should show unavailable toast on 409',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        workspace.dispose();
+        await client.dispose();
+      }
     },
   );
 }

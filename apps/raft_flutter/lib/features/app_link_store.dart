@@ -31,8 +31,14 @@ typedef AppLinkConsentRow = ({
 
 String? _originHost(String origin) {
   final uri = Uri.tryParse(origin);
-  if (uri == null || !uri.hasAuthority || uri.host.isEmpty) return null;
-  return uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
+  if (uri == null || !uri.hasScheme || !uri.hasAuthority || uri.host.isEmpty) {
+    return null;
+  }
+  final host = uri.host.contains(':') ? '[${uri.host}]' : uri.host;
+  final isDefaultPort =
+      (uri.scheme == 'http' && uri.port == 80) ||
+      (uri.scheme == 'https' && uri.port == 443);
+  return uri.hasPort && !isDefaultPort ? '$host:${uri.port}' : host;
 }
 
 /// Web `linkPreviewChoiceSite` (linkPreviewChoicesStore.ts): host of the App's
@@ -177,6 +183,12 @@ class AppLinkStore {
     ]);
   }
 
+  bool get disposed => _disposed;
+
+  /// Web `useLinkPreviewViewer`: known only when both a viewer and an active
+  /// server are present (prevents unauthenticated reads after logout).
+  bool get hasViewer => client.user?.id != null && client.serverId != null;
+
   void _dispose() {
     _disposed = true;
     unawaited(_hints?.cancel());
@@ -260,7 +272,7 @@ class AppLinkStore {
   AppLinkChoice? choice(String app) => _choices[app];
 
   Future<void> readConsentChoices() async {
-    if (!current) return;
+    if (!current || !hasViewer) return;
     final ticket = ++_consentRead;
     bool latest() => current && ticket == _consentRead;
     consentChoicesFailed.value = false;
@@ -331,12 +343,13 @@ class AppLinkStore {
     }
   }
 
-  Future<void> choose(AppLinkConsent prompt, {required bool allow}) async {
-    await chooseApp(prompt.app.id, allow: allow);
-  }
+  Future<AppLinkChoice> choose(AppLinkConsent prompt, {required bool allow}) =>
+      answerApp(prompt.app.id, allow: allow);
 
-  Future<bool> chooseApp(String app, {required bool allow}) async =>
-      await answerApp(app, allow: allow) != AppLinkChoice.failed;
+  Future<bool> chooseApp(String app, {required bool allow}) async {
+    final result = await answerApp(app, allow: allow);
+    return result == AppLinkChoice.allowed || result == AppLinkChoice.declined;
+  }
 
   /// Records the viewer's allow/decline choice for [app] and returns the
   /// resulting [AppLinkChoice] (`allowed`, `declined`, `unavailable` on

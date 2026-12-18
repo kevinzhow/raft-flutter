@@ -442,7 +442,10 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
               'Apps',
               RaftGlyph.appWindow,
               (_) => guest
-                  ? LinkPreviewSwitches(workspace: w)
+                  ? LinkPreviewSwitches(
+                      key: ValueKey(('link-preview-switches', pageIdentity(w))),
+                      workspace: w,
+                    )
                   : IntegrationsView(controller: w),
               group: WorkspaceSettings.workspace,
               scroll: guest,

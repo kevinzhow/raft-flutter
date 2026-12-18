@@ -5,8 +5,8 @@ const Map<String, String> zhCatalogLinkPreviewsV171 = {
   '{site} links expand into cards': '{site} 的链接展开成卡片',
   '{site} links show only the address': '{site} 的链接只显示网址',
   '{site} and {more}': '{site} 和{more}',
-  '1 more domain': '另外 1 个域名',
-  '{count} more domains': '另外 {count} 个域名',
+  '{count, plural, one {# more domain} other {# more domains}}':
+      '{count, plural, other {另外 # 个域名}}',
   'Link previews from {app}': '展开 {app} 的链接预览',
   'Domains': '域名',
 };

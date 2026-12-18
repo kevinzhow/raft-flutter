@@ -62,15 +62,22 @@ class RaftPopoverSurface extends StatelessWidget {
     this.padding,
     this.snapShadowToDevicePixels = false,
   }) : _item = false,
+       maxWidth = null,
        assert(recipe == null || surfaceStyle == null);
 
+  /// Compact popover width matching Web `w-[280px]`.
+  static const double compactWidth = 280;
+
   /// The item PopoverContent recipe. The anchor supplies collision bounds.
-  const RaftPopoverSurface.item({super.key, required this.child})
-    : recipe = null,
-      surfaceStyle = null,
-      padding = null,
-      snapShadowToDevicePixels = false,
-      _item = true;
+  const RaftPopoverSurface.item({
+    super.key,
+    this.padding,
+    this.maxWidth,
+    required this.child,
+  }) : recipe = null,
+       surfaceStyle = null,
+       snapShadowToDevicePixels = false,
+       _item = true;
 
   final Widget child;
   final RaftPopoverSurfaceRecipe? recipe;
@@ -81,6 +88,9 @@ class RaftPopoverSurface extends StatelessWidget {
 
   /// Explicit product inset override for a resolved source surface.
   final EdgeInsets? padding;
+
+  /// Optional maximum width constraint for `.item` popovers.
+  final double? maxWidth;
   final bool snapShadowToDevicePixels;
   @override
   Widget build(BuildContext context) {
@@ -94,7 +104,7 @@ class RaftPopoverSurface extends StatelessWidget {
         : surfaceStyle;
     if (style != null) {
       final rt = style.tokens ?? tokens.recipeTokens;
-      return RaftRecipeBox(
+      final box = RaftRecipeBox(
         style: style,
         tokens: rt,
         clip: true,
@@ -106,6 +116,12 @@ class RaftPopoverSurface extends StatelessWidget {
           child: child,
         ),
       );
+      return maxWidth == null
+          ? box
+          : ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth!),
+              child: box,
+            );
     }
     final r = recipe ?? RaftPopoverSurfaceRecipe(tokens);
     return CustomPaint(

@@ -230,15 +230,21 @@ class _LinkPreviewChoicesState extends State<_LinkPreviewChoices> {
       issue.clear();
     });
     try {
-      final ok = await widget.store.chooseApp(row.id, allow: allow);
+      final result = await widget.store.answerApp(row.id, allow: allow);
       if (!mounted || !widget.store.current) return;
-      if (ok) {
+      if (result == AppLinkChoice.allowed || result == AppLinkChoice.declined) {
         await widget.store.readConsentChoices();
         if (allow && hadFocus) _restoreFocus(row.id);
       } else {
+        if (result == AppLinkChoice.unavailable) {
+          await widget.store.readConsentChoices();
+          if (!mounted || !widget.store.current) return;
+        }
         final text = raftFormat(
           context,
-          allow
+          result == AppLinkChoice.unavailable
+              ? '{app} can’t show link previews on this server.'
+              : allow
               ? 'Couldn’t allow {app}. Check your connection and try again.'
               : 'Couldn’t revoke {app}. Check your connection and try again.',
           {'app': row.name},

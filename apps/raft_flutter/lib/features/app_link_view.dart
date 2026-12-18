@@ -455,16 +455,24 @@ class AppLinkPrompt extends StatelessWidget {
       '{app} links stay as they are. You can change this in Settings.',
       {'app': link.app.name},
     );
+    final unavailable = raftFormat(
+      context,
+      '{app} can’t show link previews on this server.',
+      {'app': link.app.name},
+    );
     final failed = raftFormat(
       context,
       'Couldn’t save your choice for {app}. Check your connection and try again.',
       {'app': link.app.name},
     );
-    await message.store.choose(link, allow: allow);
-    if (allow || !message.current) return;
-    final result = message.store.choice(link.app.id);
-    if (result == AppLinkChoice.declined ||
-        result == AppLinkChoice.unavailable) {
+    final result = await message.store.choose(link, allow: allow);
+    if (!message.current) return;
+    if (result == AppLinkChoice.unavailable) {
+      toast?.show(unavailable, tone: RaftToastRecipeTone.info);
+      return;
+    }
+    if (allow) return;
+    if (result == AppLinkChoice.declined) {
       toast?.show(declined, tone: RaftToastRecipeTone.info);
     } else {
       toast?.show(failed, tone: RaftToastRecipeTone.error);
