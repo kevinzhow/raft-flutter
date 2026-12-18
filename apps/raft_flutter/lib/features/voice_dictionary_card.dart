@@ -5,6 +5,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/voice_dictionary_store.dart';
+import 'immediate_save.dart';
 import 'settings_anchor.dart';
 
 // Web PersonalDictionaryVoiceDictationCard ScrollArea max-h-[216px].
@@ -26,31 +27,115 @@ class VoiceDictionaryCard extends StatefulWidget {
 
 class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
   final draft = TextEditingController();
-  bool busy = false;
+  late final ImmediateSave<bool> enabledSave = ImmediateSave<bool>(_refresh);
+  late final ImmediateSave<bool> autoLearnSave = ImmediateSave<bool>(_refresh);
+  bool _adding = false;
+  final Set<String> _deletingIds = {};
+  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared on draft edit, successful remove/clear, and workspace reset.
+  String? _addError;
+  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared on the next add, remove, clear, and workspace reset.
+  String? _actionError;
+  late int _lastResetCount = widget.store.resetCount;
+
   @override
   void initState() {
     super.initState();
+    widget.store.addListener(_onStoreChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(widget.store.load(force: true));
     });
   }
 
   @override
+  void didUpdateWidget(VoiceDictionaryCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.store != oldWidget.store) {
+      oldWidget.store.removeListener(_onStoreChanged);
+      _resetLocalState();
+      _lastResetCount = widget.store.resetCount;
+      widget.store.addListener(_onStoreChanged);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(widget.store.load(force: true));
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    widget.store.removeListener(_onStoreChanged);
     draft.dispose();
     super.dispose();
   }
 
-  Future<void> run(Future<void> Function() action) async {
-    setState(() => busy = true);
-    try {
-      await action();
-    } finally {
-      if (mounted) setState(() => busy = false);
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  void _resetLocalState() {
+    enabledSave.reset();
+    autoLearnSave.reset();
+    _adding = false;
+    _deletingIds.clear();
+    _addError = null;
+    _actionError = null;
+  }
+
+  void _onStoreChanged() {
+    if (widget.store.resetCount != _lastResetCount) {
+      _lastResetCount = widget.store.resetCount;
+      _resetLocalState();
     }
+    _refresh();
+  }
+
+  Future<void> _toggleEnabled(bool value) async {
+    final resetAtStart = widget.store.resetCount;
+    await enabledSave.run(
+      value,
+      () async {
+        final refusal = await widget.store.update(enabled: value);
+        if (refusal != null && widget.store.resetCount == resetAtStart) {
+          throw refusal;
+        }
+      },
+      (error) {
+        if (!mounted) return '';
+        return error is VoiceDictionaryRefusal
+            ? _problem(
+                context,
+                error,
+                fallback: 'Couldn’t save changes. Try again.',
+              )
+            : raftText(context, 'Couldn’t save changes. Try again.');
+      },
+    );
+  }
+
+  Future<void> _toggleAutoLearn(bool value) async {
+    final resetAtStart = widget.store.resetCount;
+    await autoLearnSave.run(
+      value,
+      () async {
+        final refusal = await widget.store.update(autoLearnEnabled: value);
+        if (refusal != null && widget.store.resetCount == resetAtStart) {
+          throw refusal;
+        }
+      },
+      (error) {
+        if (!mounted) return '';
+        return error is VoiceDictionaryRefusal
+            ? _problem(
+                context,
+                error,
+                fallback: 'Couldn’t save changes. Try again.',
+              )
+            : raftText(context, 'Couldn’t save changes. Try again.');
+      },
+    );
   }
 
   Future<void> clear() async {
+    setState(() => _actionError = null);
     final failure = raftText(context, 'Couldn’t remove this term. Try again.');
     await RaftConfirmDialog.show(
       context,
@@ -66,9 +151,13 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
         initialFocusCancel: true,
         confirmVariant: RaftButtonRecipeVariant.danger,
         onConfirm: () async {
-          await widget.store.clear();
-          if (widget.store.error != null) {
-            throw RaftUserError(failure);
+          final refusal = await widget.store.clear();
+          if (refusal != null) throw RaftUserError(failure);
+          if (mounted) {
+            setState(() {
+              _addError = null;
+              _actionError = null;
+            });
           }
         },
       ),
@@ -76,19 +165,79 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
     widget.store.clearError();
   }
 
-  Future<void> add() => run(() async {
-    if (draft.text.trim().isEmpty) return;
-    await widget.store.add(draft.text);
-    if (mounted && widget.store.error == null) {
-      draft.clear();
-      setState(() {});
+  Future<void> _add() async {
+    if (_adding) return;
+    final raw = draft.text;
+    if (raw.trim().isEmpty) {
+      setState(() {
+        _actionError = null;
+        _addError = raftText(context, 'Enter a term to add.');
+      });
+      return;
     }
-  });
+    final s = widget.store;
+    final limit = s.limits?.maxEntries;
+    if (limit != null && !s.containsTerm(raw) && s.entries.length >= limit) {
+      setState(() {
+        _actionError = null;
+        _addError = raftFormat(
+          context,
+          'Your dictionary is full ({limit} terms). Remove some to add more.',
+          {'limit': limit},
+        );
+      });
+      return;
+    }
+    final resetAtStart = s.resetCount;
+    setState(() {
+      _adding = true;
+      _actionError = null;
+      _addError = null;
+    });
+    final refusal = await s.add(raw);
+    if (!mounted || s.resetCount != resetAtStart) return;
+    setState(() {
+      _adding = false;
+      if (refusal != null) {
+        _addError = _problem(
+          context,
+          refusal,
+          fallback: 'Couldn’t add this term. Try again.',
+        );
+      } else {
+        draft.clear();
+      }
+    });
+  }
 
-  String problem(
+  Future<void> _remove(String id) async {
+    if (_deletingIds.contains(id)) return;
+    final s = widget.store;
+    final resetAtStart = s.resetCount;
+    setState(() {
+      _actionError = null;
+      _deletingIds.add(id);
+    });
+    final refusal = await s.remove(id);
+    if (!mounted || s.resetCount != resetAtStart) return;
+    setState(() {
+      _deletingIds.remove(id);
+      if (refusal != null) {
+        _actionError = raftText(
+          context,
+          'Couldn’t remove this term. Try again.',
+        );
+      } else {
+        _addError = null;
+      }
+    });
+  }
+
+  String _problem(
     BuildContext context,
-    VoiceDictionaryRefusal e,
-  ) => switch (e.kind) {
+    VoiceDictionaryRefusal e, {
+    required String fallback,
+  }) => switch (e.kind) {
     VoiceDictionaryRefusalKind.invalidTerm => switch (e.reason) {
       VoiceDictionaryInvalidReason.empty => raftText(
         context,
@@ -129,145 +278,279 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
       context,
       'The personal dictionary is turned off for now.',
     ),
-    _ => raftText(context, 'Couldn’t save changes. Try again.'),
+    _ => raftText(context, fallback),
   };
+
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.store,
-    builder: (context, _) {
-      final s = widget.store;
-      if (!widget.flagEnabled && s.entries.isEmpty) {
-        return Text(
-          raftText(context, 'The personal dictionary is turned off for now.'),
-        );
-      }
-      final disabled = busy || !s.ready;
-      return RaftSettingsAnchor(
-        id: 'voice-dictation-personal-dictionary',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const RaftSettingsSectionHeader(label: 'Personal dictionary'),
-            Text(
-              raftText(
-                context,
-                widget.flagEnabled
-                    ? 'Add names, projects and terms you say often, and dictation will get them right.'
-                    : 'The personal dictionary is turned off for now. You can still remove saved terms.',
+  Widget build(BuildContext context) {
+    final s = widget.store;
+    final t = RaftTokens.of(context);
+    if (!widget.flagEnabled && s.entries.isEmpty) {
+      return Text(
+        raftText(context, 'The personal dictionary is turned off for now.'),
+      );
+    }
+    final loadingInitial = s.loading && s.entries.isEmpty;
+    final loadFailed =
+        !s.ready && !s.loading && s.loadError != null && s.entries.isEmpty;
+    final noteStyle = t.scale(
+      RaftTypeScale.footnote,
+      color: t.ui.foregroundMuted,
+    );
+    final dangerStyle = t.scale(
+      RaftTypeScale.footnote,
+      color: t.colors['danger-strong'] ?? t.strong,
+    );
+    return RaftSettingsAnchor(
+      id: 'voice-dictation-personal-dictionary',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: RaftSpace.x3,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: RaftSpace.x1,
+            children: [
+              const RaftSettingsSectionHeader(label: 'Personal dictionary'),
+              Text(
+                raftText(
+                  context,
+                  widget.flagEnabled
+                      ? 'Add names, projects and terms you say often, and dictation will get them right.'
+                      : 'The personal dictionary is turned off for now. You can still remove saved terms.',
+                ),
+                style: noteStyle,
               ),
-            ),
-            RaftSettingsRowGroup(
-              rows: [
-                if (widget.flagEnabled) ...[
-                  RaftSettingsRowSpec(
-                    title: 'Use personal dictionary',
-                    control: RaftSwitch(
-                      value: s.settings?.enabled ?? false,
-                      onChanged: disabled
-                          ? null
-                          : (value) => run(() => s.update(enabled: value)),
-                    ),
-                  ),
-                  RaftSettingsRowSpec(
-                    title: 'Learn automatically',
-                    description: 'Gets more accurate the more you use it.',
-                    control: RaftSwitch(
-                      value: s.settings?.autoLearnEnabled ?? false,
-                      onChanged: disabled
-                          ? null
-                          : (value) =>
-                                run(() => s.update(autoLearnEnabled: value)),
-                    ),
-                  ),
-                ],
+            ],
+          ),
+          RaftSettingsRowGroup(
+            rows: [
+              if (widget.flagEnabled) ...[
                 RaftSettingsRowSpec(
-                  title: 'Saved terms',
-                  body: [
-                    if (s.limits != null)
-                      Text(
+                  title: 'Use personal dictionary',
+                  wrapNarrow: false,
+                  status: enabledSave.state.failure == null
+                      ? null
+                      : RaftSaveStatus(
+                          enabledSave.state.failure!,
+                          key: const ValueKey(
+                            'voice-dictation-dictionary-enabled-status',
+                          ),
+                        ),
+                  control: RaftSwitch(
+                    key: const ValueKey(
+                      'voice-dictation-dictionary-enabled-switch',
+                    ),
+                    value: enabledSave.pending ?? s.settings?.enabled ?? false,
+                    onChanged:
+                        loadingInitial || !s.ready || enabledSave.state.saving
+                        ? null
+                        : _toggleEnabled,
+                  ),
+                ),
+                RaftSettingsRowSpec(
+                  title: 'Learn automatically',
+                  description: 'Gets more accurate the more you use it.',
+                  wrapNarrow: false,
+                  status: autoLearnSave.state.failure == null
+                      ? null
+                      : RaftSaveStatus(
+                          autoLearnSave.state.failure!,
+                          key: const ValueKey(
+                            'voice-dictation-dictionary-autolearn-status',
+                          ),
+                        ),
+                  control: RaftSwitch(
+                    key: const ValueKey(
+                      'voice-dictation-dictionary-autolearn-switch',
+                    ),
+                    value:
+                        autoLearnSave.pending ??
+                        s.settings?.autoLearnEnabled ??
+                        false,
+                    onChanged:
+                        loadingInitial || !s.ready || autoLearnSave.state.saving
+                        ? null
+                        : _toggleAutoLearn,
+                  ),
+                ),
+              ],
+              RaftSettingsRowSpec(
+                title: 'Saved terms',
+                titleTrailing: s.limits == null
+                    ? null
+                    : Text(
                         raftFormat(context, '{count} / {limit}', {
                           'count': s.entries.length,
                           'limit': s.limits!.maxEntries,
                         }),
+                        key: const ValueKey('voice-dictation-dictionary-count'),
+                        style: noteStyle,
                       ),
-                    if (widget.flagEnabled) ...[
-                      RaftTextInput(
-                        controller: draft,
-                        semanticLabel: raftText(context, 'Add a term'),
-                        hintText: 'Name, project or term',
-                        onChanged: (_) {
-                          s.clearError();
-                          setState(() {});
-                        },
-                        onSubmitted: (_) {
-                          if (!disabled && draft.text.trim().isNotEmpty) {
-                            unawaited(add());
-                          }
-                        },
-                      ),
-                      RaftButton(
-                        label: 'Add',
-                        onPressed: disabled || draft.text.trim().isEmpty
-                            ? null
-                            : add,
-                      ),
-                    ],
-                    if (s.loading) Text(raftText(context, 'Loading…')),
-                    if (s.ready && s.entries.isEmpty)
-                      Text(raftText(context, 'No terms yet.')),
-                    if (s.entries.isNotEmpty)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxHeight: _termsViewportHeight,
+                control: s.entries.isEmpty
+                    ? null
+                    : RaftButton(
+                        key: const ValueKey(
+                          'voice-dictation-dictionary-clear-button',
                         ),
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: s.entries.length,
-                          itemBuilder: (context, i) {
-                            final e = s.entries[i];
-                            return Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(e.term),
-                                RaftButton(
-                                  label: raftFormat(context, 'Remove {term}', {
-                                    'term': e.term,
-                                  }),
-                                  onPressed: busy
-                                      ? null
-                                      : () => run(() => s.remove(e.id)),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    if (s.entries.isNotEmpty)
-                      RaftButton(
                         label: 'Clear dictionary',
-                        onPressed: busy ? null : clear,
+                        uiVariant: RaftButtonVariant.ghost,
+                        uiSize: RaftButtonSize.sm,
+                        onPressed: clear,
                       ),
-                    if (s.error != null)
-                      Text(
-                        !s.ready
-                            ? raftText(
-                                context,
-                                'Couldn’t load your personal dictionary. Try again.',
-                              )
-                            : problem(context, s.error!),
+                body: [
+                  if (widget.flagEnabled)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: RaftSpace.x1_5,
+                      children: [
+                        Row(
+                          spacing: RaftSpace.x2,
+                          children: [
+                            Expanded(
+                              child: RaftTextInput(
+                                controller: draft,
+                                enabled: !_adding,
+                                invalid: _addError != null,
+                                semanticLabel: raftText(context, 'Add a term'),
+                                hintText: 'Name, project or term',
+                                onChanged: (_) {
+                                  s.clearError();
+                                  if (_addError != null) {
+                                    setState(() => _addError = null);
+                                  } else {
+                                    setState(() {});
+                                  }
+                                },
+                                onSubmitted: (_) {
+                                  if (!loadingInitial &&
+                                      s.ready &&
+                                      !_adding &&
+                                      draft.text.trim().isNotEmpty) {
+                                    unawaited(_add());
+                                  }
+                                },
+                              ),
+                            ),
+                            RaftButton(
+                              key: const ValueKey(
+                                'voice-dictation-dictionary-add-button',
+                              ),
+                              label: 'Add',
+                              uiVariant: RaftButtonVariant.outline,
+                              uiSize: RaftButtonSize.md,
+                              leading: _adding
+                                  ? const RaftSpinner(
+                                      recipeSize: RaftSpinnerRecipeSize.xs,
+                                    )
+                                  : null,
+                              onPressed:
+                                  loadingInitial ||
+                                      !s.ready ||
+                                      _adding ||
+                                      draft.text.trim().isEmpty
+                                  ? null
+                                  : _add,
+                            ),
+                          ],
+                        ),
+                        if (_addError case final err?)
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              err,
+                              key: const ValueKey(
+                                'voice-dictation-dictionary-add-error',
+                              ),
+                              style: dangerStyle,
+                            ),
+                          ),
+                      ],
+                    ),
+                  if (_actionError case final err?)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        err,
+                        key: const ValueKey(
+                          'voice-dictation-dictionary-action-error',
+                        ),
+                        style: dangerStyle,
                       ),
-                    if (!s.ready && !s.loading)
-                      RaftButton(
-                        label: 'Retry',
-                        onPressed: () => s.load(force: true),
+                    ),
+                  if (loadingInitial)
+                    Text(raftText(context, 'Loading…'), style: noteStyle)
+                  else if (s.entries.isEmpty)
+                    Text(raftText(context, 'No terms yet.'), style: noteStyle)
+                  else
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxHeight: _termsViewportHeight,
                       ),
-                  ],
+                      child: SingleChildScrollView(
+                        child: Wrap(
+                          key: const ValueKey(
+                            'voice-dictation-dictionary-list',
+                          ),
+                          spacing: RaftSpace.x1_5,
+                          runSpacing: RaftSpace.x1_5,
+                          children: [
+                            for (final e in s.entries)
+                              RaftBadge(
+                                key: ValueKey(
+                                  'voice-dictation-dictionary-chip-${e.id}',
+                                ),
+                                label: e.term,
+                                appearance: RaftBadgeRecipeAppearance.outline,
+                                variant: RaftBadgeRecipeVariant.default_,
+                                wrap: true,
+                                trailing: RaftButton(
+                                  key: ValueKey(
+                                    'voice-dictation-dictionary-remove-${e.id}',
+                                  ),
+                                  glyph: RaftGlyph.x,
+                                  uiVariant: RaftButtonVariant.ghost,
+                                  uiSize: RaftButtonSize.iconXs,
+                                  semanticLabel: raftFormat(
+                                    context,
+                                    'Remove {term}',
+                                    {'term': e.term},
+                                  ),
+                                  onPressed: _deletingIds.contains(e.id)
+                                      ? null
+                                      : () => unawaited(_remove(e.id)),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          if (loadFailed)
+            RaftBanner(
+              key: const ValueKey('voice-dictation-dictionary-load-error'),
+              status: RaftBannerRecipeStatus.warning,
+              size: RaftBannerRecipeSize.sm,
+              glyph: RaftGlyph.alertTriangle,
+              description: 'Couldn’t load your personal dictionary. Try again.',
+              action: RaftButton(
+                key: const ValueKey('voice-dictation-dictionary-retry-button'),
+                label: raftTextKeyed(
+                  context,
+                  'Retry',
+                  'settings.voiceDictation.dictionary.retryAction',
+                  simplifiedChinese: '重试',
                 ),
-              ],
+                uiVariant: RaftButtonVariant.outline,
+                uiSize: RaftButtonSize.md,
+                onPressed: () => unawaited(s.load(force: true)),
+              ),
             ),
-          ],
-        ),
-      );
-    },
-  );
+        ],
+      ),
+    );
+  }
 }

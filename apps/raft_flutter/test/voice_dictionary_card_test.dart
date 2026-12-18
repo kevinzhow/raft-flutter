@@ -436,7 +436,9 @@ void main() {
         Future<void> press(String label) async {
           await t.pump();
           final button = find.byWidgetPredicate(
-            (w) => w is RaftButton && w.label == label,
+            (w) =>
+                w is RaftButton &&
+                (w.label == label || w.semanticLabel == label),
           );
           await t.ensureVisible(button);
           await t.tap(
@@ -484,4 +486,336 @@ void main() {
       });
     }
   }
+
+  group('B5-03 immediate save, error isolation, and recovery', () {
+    testWidgets(
+      'toggle failure shows per-row SaveStatus, reverts value, leaves other controls usable, and clears on retry',
+      (t) async {
+        var failNextPatch = true;
+        var enabled = true, autoLearn = true;
+        final adapter = _Adapter((r) {
+          if (r.method == 'PATCH') {
+            if (failNextPatch) return (500, {'error': 'patch failed'});
+            final patch = r.data as Map;
+            enabled = patch['enabled'] as bool? ?? enabled;
+            autoLearn = patch['autoLearnEnabled'] as bool? ?? autoLearn;
+            return (
+              200,
+              {
+                'settings': {'enabled': enabled, 'autoLearnEnabled': autoLearn},
+              },
+            );
+          }
+          return (
+            200,
+            {
+              'settings': {'enabled': enabled, 'autoLearnEnabled': autoLearn},
+              'entries': [],
+              'limits': {
+                'maxEntries': 7,
+                'maxTermCodePoints': 12,
+                'hotwordMaxCodePoints': 8,
+                'maxInjectedHot': 3,
+                'maxInjectedTerms': 5,
+              },
+            },
+          );
+        });
+        final client = RaftClient(
+          origin: 'https://example.invalid',
+          sessionStore: MemorySessionStore(),
+          transport: Dio()..httpClientAdapter = adapter,
+        );
+        final store = VoiceDictionaryStore(client);
+        addTearDown(() async {
+          await t.pumpWidget(const SizedBox());
+          store.dispose();
+          await client.dispose();
+        });
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: VoiceDictionaryCard(store: store, flagEnabled: true),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+
+        final enabledSwitch = find.byKey(
+          const ValueKey('voice-dictation-dictionary-enabled-switch'),
+        );
+        final autoLearnSwitch = find.byKey(
+          const ValueKey('voice-dictation-dictionary-autolearn-switch'),
+        );
+
+        // Toggle enabled fails -> inline SaveStatus on enabled row only; switch reverts to true.
+        await t.tap(enabledSwitch);
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(
+            const ValueKey('voice-dictation-dictionary-enabled-status'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(
+            const ValueKey('voice-dictation-dictionary-autolearn-status'),
+          ),
+          findsNothing,
+        );
+        expect(find.text('Couldn’t save changes. Try again.'), findsOneWidget);
+        expect(t.widget<RaftSwitch>(enabledSwitch).value, isTrue);
+
+        // Retry succeeds -> SaveStatus clears and value updates.
+        failNextPatch = false;
+        await t.tap(enabledSwitch);
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(
+            const ValueKey('voice-dictation-dictionary-enabled-status'),
+          ),
+          findsNothing,
+        );
+        expect(t.widget<RaftSwitch>(enabledSwitch).value, isFalse);
+
+        // Auto-learn toggle fails independently without affecting enabled row.
+        failNextPatch = true;
+        await t.tap(autoLearnSwitch);
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(
+            const ValueKey('voice-dictation-dictionary-autolearn-status'),
+          ),
+          findsOneWidget,
+        );
+        expect(t.widget<RaftSwitch>(autoLearnSwitch).value, isTrue);
+
+        // Workspace switch clears local SaveStatus immediately.
+        client.serverId = 'other-server';
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(
+            const ValueKey('voice-dictation-dictionary-autolearn-status'),
+          ),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'delete failure shows deleteFailed, full limit blocks non-duplicate add, and load retry recovers',
+      (t) async {
+        var failLoad = true;
+        var failDelete = true;
+        var posts = 0;
+        final adapter = _Adapter((r) {
+          if (r.method == 'GET') {
+            if (failLoad) return (500, {'error': 'down'});
+            return (
+              200,
+              {
+                'settings': {'enabled': true, 'autoLearnEnabled': true},
+                'entries': [
+                  {
+                    'id': 'e1',
+                    'term': 'Raft',
+                    'source': 'manual',
+                    'createdAt': 'now',
+                    'updatedAt': 'now',
+                  },
+                ],
+                'limits': {
+                  'maxEntries': 1,
+                  'maxTermCodePoints': 12,
+                  'hotwordMaxCodePoints': 8,
+                  'maxInjectedHot': 3,
+                  'maxInjectedTerms': 5,
+                },
+              },
+            );
+          }
+          if (r.method == 'DELETE') {
+            if (failDelete) return (500, {'error': 'cannot delete'});
+            return (200, {'deletedCount': 1});
+          }
+          if (r.method == 'POST') {
+            posts++;
+            return (
+              201,
+              {
+                'entry': {
+                  'id': 'e1',
+                  'term': (r.data as Map)['term'],
+                  'source': 'manual',
+                  'createdAt': 'now',
+                  'updatedAt': 'now',
+                },
+                'created': false,
+              },
+            );
+          }
+          return (200, {});
+        });
+        final client = RaftClient(
+          origin: 'https://example.invalid',
+          sessionStore: MemorySessionStore(),
+          transport: Dio()..httpClientAdapter = adapter,
+        );
+        final store = VoiceDictionaryStore(client);
+        addTearDown(() async {
+          await t.pumpWidget(const SizedBox());
+          store.dispose();
+          await client.dispose();
+        });
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: VoiceDictionaryCard(store: store, flagEnabled: true),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+
+        // Load failure shows warning banner with Retry action.
+        expect(
+          find.byKey(const ValueKey('voice-dictation-dictionary-load-error')),
+          findsOneWidget,
+        );
+        failLoad = false;
+        await t.tap(
+          find.byKey(const ValueKey('voice-dictation-dictionary-retry-button')),
+        );
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('voice-dictation-dictionary-load-error')),
+          findsNothing,
+        );
+        expect(find.text('Raft'), findsOneWidget);
+
+        // Full limit (1/1): adding a new distinct term fails locally without POST.
+        await t.enterText(find.byType(RaftTextInput), 'Other');
+        await t.pump();
+        await t.tap(
+          find.byKey(const ValueKey('voice-dictation-dictionary-add-button')),
+        );
+        await t.pumpAndSettle();
+        expect(posts, 0);
+        expect(
+          find.text(
+            'Your dictionary is full (1 terms). Remove some to add more.',
+          ),
+          findsOneWidget,
+        );
+
+        // Duplicate term at full limit is still allowed to upsert.
+        await t.enterText(find.byType(RaftTextInput), 'raft');
+        await t.pump();
+        await t.tap(
+          find.byKey(const ValueKey('voice-dictation-dictionary-add-button')),
+        );
+        await t.pumpAndSettle();
+        expect(posts, 1);
+
+        // Delete failure shows deleteFailed message specifically.
+        await t.tap(
+          find.byKey(const ValueKey('voice-dictation-dictionary-remove-e1')),
+        );
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('voice-dictation-dictionary-action-error')),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Couldn’t remove this term. Try again.'),
+          findsOneWidget,
+        );
+
+        // Successful delete clears action error and removes chip.
+        failDelete = false;
+        await t.tap(
+          find.byKey(const ValueKey('voice-dictation-dictionary-remove-e1')),
+        );
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('voice-dictation-dictionary-action-error')),
+          findsNothing,
+        );
+        expect(store.entries, isEmpty);
+      },
+    );
+
+    testWidgets('flag-off with saved terms retains remove and clear only', (
+      t,
+    ) async {
+      final adapter = _Adapter((r) {
+        if (r.method == 'DELETE') return (200, {'deletedCount': 1});
+        return (
+          200,
+          {
+            'settings': {'enabled': true, 'autoLearnEnabled': true},
+            'entries': [
+              {
+                'id': 'e1',
+                'term': 'LegacyTerm',
+                'source': 'manual',
+                'createdAt': 'now',
+                'updatedAt': 'now',
+              },
+            ],
+            'limits': {
+              'maxEntries': 7,
+              'maxTermCodePoints': 12,
+              'hotwordMaxCodePoints': 8,
+              'maxInjectedHot': 3,
+              'maxInjectedTerms': 5,
+            },
+          },
+        );
+      });
+      final client = RaftClient(
+        origin: 'https://example.invalid',
+        sessionStore: MemorySessionStore(),
+        transport: Dio()..httpClientAdapter = adapter,
+      );
+      final store = VoiceDictionaryStore(client);
+      addTearDown(() async {
+        await t.pumpWidget(const SizedBox());
+        store.dispose();
+        await client.dispose();
+      });
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: VoiceDictionaryCard(store: store, flagEnabled: false),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(RaftSwitch), findsNothing);
+      expect(find.byType(RaftTextInput), findsNothing);
+      expect(find.text('LegacyTerm'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('voice-dictation-dictionary-clear-button')),
+        findsOneWidget,
+      );
+      await t.tap(
+        find.byKey(const ValueKey('voice-dictation-dictionary-remove-e1')),
+      );
+      await t.pumpAndSettle();
+      expect(store.entries, isEmpty);
+      expect(
+        find.text('The personal dictionary is turned off for now.'),
+        findsOneWidget,
+      );
+    });
+  });
 }

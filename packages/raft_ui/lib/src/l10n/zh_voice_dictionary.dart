@@ -23,6 +23,7 @@ const Map<String, String> zhCatalogVoiceDictionary = {
   "Couldn’t load your personal dictionary. Try again.": "暂时无法加载个人词典，请重试。",
   "Couldn’t save changes. Try again.": "暂时无法保存更改，请重试。",
   "Couldn’t remove this term. Try again.": "暂时无法删除该词条，请重试。",
+  "Couldn’t add this term. Try again.": "暂时无法添加该词条，请重试。",
   "Enter a term to add.": "请输入要添加的词条。",
   "Terms can be up to {maxChars} characters.": "词条最多 {maxChars} 个字符。",
   "Terms can’t include line breaks or control characters.": "词条不能包含换行或控制字符。",

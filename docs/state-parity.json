@@ -62100,6 +62100,12 @@
         "owner": "Cindy #414 B4-D1",
         "reason": "Composes canonical settings rows, switches, input, button and confirmation dialog; native/Web visual comparison remains pending."
       },
+      "apps/raft_flutter/lib/features/voice_dictionary_card.dart#method:_VoiceDictionaryCardState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "414-B5-03",
+        "reason": "Re-binds VoiceDictionaryStore listener and resets per-row immediate-save and action errors on store replacement; draws nothing."
+      },
       "apps/raft_flutter/lib/features/voice_dictionary_settings.dart#class:VoiceDictionarySettingsSection": {
         "role": "entry_composition",
         "familyRefs": [],
