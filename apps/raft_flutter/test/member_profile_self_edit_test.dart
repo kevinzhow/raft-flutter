@@ -79,6 +79,17 @@ class _Workspace extends WorkspaceController {
       return {
         'computers': computers,
         'computerNames': [if (computers > 0) 'Dev box'],
+        'blocking': computers > 0,
+        'attachedComputers': [
+          if (computers > 0)
+            {
+              'id': 'c-dev',
+              'machineId': 'm-dev',
+              'name': 'Dev box',
+              'agentCount': 1,
+              'othersAgentCount': 0,
+            },
+        ],
       };
     }
     if (path.endsWith('/members')) return [profile, _anotherOwner];

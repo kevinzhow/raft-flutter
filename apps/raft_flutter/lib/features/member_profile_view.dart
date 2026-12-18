@@ -233,11 +233,19 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
         serverId: server,
         memberId: id,
         name: name,
-        onConfirm: () async {
+        onConfirm: (revokeComputerIds) async {
           if (!mounted || source != authority) {
             throw const RaftUserError('This action is no longer available.');
           }
-          await w.command('DELETE', '/servers/$server/members/$id');
+          if (revokeComputerIds.isEmpty) {
+            await w.command('DELETE', '/servers/$server/members/$id');
+          } else {
+            await w.command(
+              'DELETE',
+              '/servers/$server/members/$id',
+              data: {'revokeComputers': true, 'computerIds': revokeComputerIds},
+            );
+          }
           if (mounted && source == authority) {
             unawaited(
               w.entityDirectory.refresh(
