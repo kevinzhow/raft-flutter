@@ -24,6 +24,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'computer_delete_dialog.dart';
 import 'computer_handover.dart';
 import 'computer_owner.dart';
+import 'computer_private_network_section.dart';
 import 'computer_proc_jobs.dart';
 import 'computer_worker_runtimes.dart';
 import 'computers_rack/computers_rack_actions.dart'
@@ -1112,7 +1113,14 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
         m['isComputer'] == true && computerHandoverHasNotice(handover.state)
         ? ComputerHandoverNotice(controller: w, handover: handover)
         : null,
-    afterInfo: ComputerWorkerRuntimesSection(controller: w, machine: m),
+    afterInfo: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ComputerWorkerRuntimesSection(controller: w, machine: m),
+        ComputerPrivateNetworkSection(controller: w, machine: m),
+      ],
+    ),
     agentFooter: (agentId) => procJobsRow(
       jobs: procJobs,
       agentId: agentId,

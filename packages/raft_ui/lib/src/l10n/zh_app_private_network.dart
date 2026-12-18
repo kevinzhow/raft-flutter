@@ -38,4 +38,9 @@ const Map<String, String> zhCatalogAppPrivateNetwork = {
   "Remove private network access?": "移除私有网络访问？",
   "Agents on this server's self-hosted Computers will no longer reach {app} at a private address.":
       "本服务器自托管 Computer 上的 Agent 将不再能通过私有地址访问 {app}。",
+  "Agents on this Computer can reach these Apps at private addresses, because its Owner is an owner or admin of this server.":
+      "这台 Computer 的所有者是本服务器的所有者或管理员，因此其上的 Agent 可以通过私有地址访问这些应用。",
+  "Agents on this Computer can't reach these Apps at private addresses. That needs an Owner, set on this page, who is an owner or admin of this server.":
+      "这台 Computer 上的 Agent 不能通过私有地址访问这些应用。需要它的所有者（在本页设置）是本服务器的所有者或管理员。",
+  "Address ranges: {ranges}": "地址范围：{ranges}",
 };

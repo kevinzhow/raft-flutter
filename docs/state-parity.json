@@ -8323,6 +8323,42 @@
         "owner": "W45-07-05",
         "reason": "The row that names who can change them, with Make it mine beside it, or under it when large text leaves the line too little room."
       },
+      "apps/raft_flutter/lib/features/computer_private_network_section.dart#class:ComputerPrivateNetworkSection": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "414-B5-08b",
+        "reason": "Web v1.71.2 MachinePrivateNetworkSection: read-only list of private-network grants in force on this Server for a Computer."
+      },
+      "apps/raft_flutter/lib/features/computer_private_network_section.dart#method:ComputerPrivateNetworkSection.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "414-B5-08b",
+        "reason": "Creates the Computer private-network section state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/computer_private_network_section.dart#class:_ComputerPrivateNetworkSectionState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "414-B5-08b",
+        "reason": "Loads GET /integrations/private-network-grants for Computers only, reloads when Owner changes, and clears on workspace end."
+      },
+      "apps/raft_flutter/lib/features/computer_private_network_section.dart#method:_ComputerPrivateNetworkSectionState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "414-B5-08b",
+        "reason": "Renders RaftDescribedSectionHeader and RaftListRowGroup of grants in force, or nothing when empty/unreadable/raw daemon."
+      },
+      "apps/raft_flutter/lib/features/computer_private_network_section.dart#method:_ComputerPrivateNetworkSectionState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "414-B5-08b",
+        "reason": "Re-binds WorkspaceController listeners and re-reads grants when the Computer or its Owner changes; draws nothing."
+      },
       "apps/raft_flutter/lib/features/computer_proc_jobs.dart#function:procJobsRow": {
         "role": "entry_composition",
         "familyRefs": [
