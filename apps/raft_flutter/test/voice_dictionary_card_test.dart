@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 import 'dart:convert';
 
@@ -817,5 +818,331 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'first frame shows Loading instead of flashing No terms yet, and desktop Clear dictionary stays in header without narrowing input',
+      (t) async {
+        final entries = <Map<String, dynamic>>[];
+        final adapter = _Adapter((r) {
+          if (r.method == 'POST') {
+            final entry = {
+              'id': 'e${entries.length + 1}',
+              'term': (r.data as Map)['term'],
+              'source': 'manual',
+              'createdAt': 'now',
+              'updatedAt': 'now',
+            };
+            entries.add(entry);
+            return (201, {'entry': entry, 'created': true});
+          }
+          return (
+            200,
+            {
+              'settings': {'enabled': true, 'autoLearnEnabled': true},
+              'entries': [...entries],
+              'limits': {
+                'maxEntries': 7,
+                'maxTermCodePoints': 64,
+                'hotwordMaxCodePoints': 8,
+                'maxInjectedHot': 3,
+                'maxInjectedTerms': 5,
+              },
+            },
+          );
+        });
+        final client = RaftClient(
+          origin: 'https://example.invalid',
+          sessionStore: MemorySessionStore(),
+          transport: Dio()..httpClientAdapter = adapter,
+        );
+        final store = VoiceDictionaryStore(client);
+        addTearDown(() async {
+          await t.pumpWidget(const SizedBox());
+          store.dispose();
+          await client.dispose();
+        });
+        t.view
+          ..physicalSize = const Size(1280, 800)
+          ..devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: VoiceDictionaryCard(store: store, flagEnabled: true),
+              ),
+            ),
+          ),
+        );
+        // Very first frame before post-frame load() runs: shows Loading, not empty text.
+        expect(find.text('Loading…'), findsOneWidget);
+        expect(find.text('No terms yet.'), findsNothing);
+
+        await t.pumpAndSettle();
+        expect(find.text('No terms yet.'), findsOneWidget);
+        final inputWidthBefore = t.getSize(find.byType(RaftTextInput)).width;
+
+        // Add a 60-char term -> Clear dictionary appears on top header row, input keeps full width.
+        final longTerm = List.filled(6, 'abcdefghij').join('');
+        await t.enterText(find.byType(RaftTextInput), longTerm);
+        await t.pump();
+        await t.tap(
+          find.byKey(const ValueKey('voice-dictation-dictionary-add-button')),
+        );
+        await t.pumpAndSettle();
+
+        final inputWidthAfter = t.getSize(find.byType(RaftTextInput)).width;
+        expect(inputWidthAfter, closeTo(inputWidthBefore, 0.5));
+        final clearTop = t
+            .getTopLeft(
+              find.byKey(
+                const ValueKey('voice-dictation-dictionary-clear-button'),
+              ),
+            )
+            .dy;
+        final inputTop = t.getTopLeft(find.byType(RaftTextInput)).dy;
+        expect(clearTop, lessThan(inputTop));
+        expect(find.text(longTerm), findsOneWidget);
+        expect(t.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'swapping store mid-flight clears draft and drops stale in-flight add/remove results',
+      (t) async {
+        final addCompleter = Completer<(int, Map<String, dynamic>)>();
+        final adapterA = _AsyncAdapter((r) async {
+          if (r.method == 'POST') return addCompleter.future;
+          return (
+            200,
+            {
+              'settings': {'enabled': true, 'autoLearnEnabled': true},
+              'entries': [],
+              'limits': {
+                'maxEntries': 7,
+                'maxTermCodePoints': 12,
+                'hotwordMaxCodePoints': 8,
+                'maxInjectedHot': 3,
+                'maxInjectedTerms': 5,
+              },
+            },
+          );
+        });
+        final adapterB = _Adapter((r) {
+          return (
+            200,
+            {
+              'settings': {'enabled': true, 'autoLearnEnabled': true},
+              'entries': [
+                {
+                  'id': 'b1',
+                  'term': 'StoreB',
+                  'source': 'manual',
+                  'createdAt': 'now',
+                  'updatedAt': 'now',
+                },
+              ],
+              'limits': {
+                'maxEntries': 7,
+                'maxTermCodePoints': 12,
+                'hotwordMaxCodePoints': 8,
+                'maxInjectedHot': 3,
+                'maxInjectedTerms': 5,
+              },
+            },
+          );
+        });
+        final clientA = RaftClient(
+          origin: 'https://a.invalid',
+          sessionStore: MemorySessionStore(),
+          transport: Dio()..httpClientAdapter = adapterA,
+        );
+        final clientB = RaftClient(
+          origin: 'https://b.invalid',
+          sessionStore: MemorySessionStore(),
+          transport: Dio()..httpClientAdapter = adapterB,
+        );
+        final storeA = VoiceDictionaryStore(clientA);
+        final storeB = VoiceDictionaryStore(clientB);
+        final activeStore = ValueNotifier<VoiceDictionaryStore>(storeA);
+        addTearDown(() async {
+          await t.pumpWidget(const SizedBox());
+          activeStore.dispose();
+          storeA.dispose();
+          storeB.dispose();
+          await clientA.dispose();
+          await clientB.dispose();
+        });
+
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ValueListenableBuilder<VoiceDictionaryStore>(
+                  valueListenable: activeStore,
+                  builder: (_, s, _) =>
+                      VoiceDictionaryCard(store: s, flagEnabled: true),
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+
+        await t.enterText(find.byType(RaftTextInput), 'OldDraft');
+        await t.pump();
+        await t.tap(
+          find.byKey(const ValueKey('voice-dictation-dictionary-add-button')),
+        );
+        await t.pump();
+
+        // Swap to storeB while storeA's POST is still in flight.
+        activeStore.value = storeB;
+        await t.pumpAndSettle();
+        expect(find.text('StoreB'), findsOneWidget);
+        expect(
+          t.widget<RaftTextInput>(find.byType(RaftTextInput)).controller!.text,
+          isEmpty,
+        );
+
+        // User starts typing into storeB, then storeA's POST finishes with an error.
+        await t.enterText(find.byType(RaftTextInput), 'NewDraft');
+        await t.pump();
+        addCompleter.complete((500, {'error': 'late failure'}));
+        await t.pumpAndSettle();
+
+        // storeB keeps NewDraft and shows no error from storeA.
+        expect(
+          t.widget<RaftTextInput>(find.byType(RaftTextInput)).controller!.text,
+          'NewDraft',
+        );
+        expect(
+          find.byKey(const ValueKey('voice-dictation-dictionary-add-error')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets('concurrent delete of two terms removes both independently', (
+      t,
+    ) async {
+      final del1 = Completer<void>();
+      final del2 = Completer<void>();
+      final deleted = <String>[];
+      final adapter = _AsyncAdapter((r) async {
+        if (r.method == 'DELETE') {
+          if (r.path.endsWith('/e1')) {
+            await del1.future;
+            deleted.add('e1');
+          } else if (r.path.endsWith('/e2')) {
+            await del2.future;
+            deleted.add('e2');
+          }
+          return (200, {'deletedCount': 1});
+        }
+        return (
+          200,
+          {
+            'settings': {'enabled': true, 'autoLearnEnabled': true},
+            'entries': [
+              {
+                'id': 'e1',
+                'term': 'First',
+                'source': 'manual',
+                'createdAt': 'now',
+                'updatedAt': 'now',
+              },
+              {
+                'id': 'e2',
+                'term': 'Second',
+                'source': 'manual',
+                'createdAt': 'now',
+                'updatedAt': 'now',
+              },
+            ],
+            'limits': {
+              'maxEntries': 7,
+              'maxTermCodePoints': 12,
+              'hotwordMaxCodePoints': 8,
+              'maxInjectedHot': 3,
+              'maxInjectedTerms': 5,
+            },
+          },
+        );
+      });
+      final client = RaftClient(
+        origin: 'https://example.invalid',
+        sessionStore: MemorySessionStore(),
+        transport: Dio()..httpClientAdapter = adapter,
+      );
+      final store = VoiceDictionaryStore(client);
+      addTearDown(() async {
+        await t.pumpWidget(const SizedBox());
+        store.dispose();
+        await client.dispose();
+      });
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: VoiceDictionaryCard(store: store, flagEnabled: true),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+
+      await t.tap(
+        find.byKey(const ValueKey('voice-dictation-dictionary-remove-e1')),
+      );
+      await t.pump();
+      // While e1 is deleting, e2's remove button is still enabled.
+      final btn1 = t.widget<RaftButton>(
+        find.byKey(const ValueKey('voice-dictation-dictionary-remove-e1')),
+      );
+      final btn2 = t.widget<RaftButton>(
+        find.byKey(const ValueKey('voice-dictation-dictionary-remove-e2')),
+      );
+      expect(btn1.onPressed, isNull);
+      expect(btn2.onPressed, isNotNull);
+
+      await t.tap(
+        find.byKey(const ValueKey('voice-dictation-dictionary-remove-e2')),
+      );
+      await t.pump();
+      del1.complete();
+      del2.complete();
+      await t.pumpAndSettle();
+      expect(deleted, ['e1', 'e2']);
+      expect(store.entries, isEmpty);
+    });
   });
+}
+
+class _AsyncAdapter implements HttpClientAdapter {
+  _AsyncAdapter(this.respond);
+  final Future<(int, Map<String, dynamic>)> Function(RequestOptions) respond;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? stream,
+    Future<void>? cancel,
+  ) async {
+    final (status, body) = await respond(options);
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      status,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }

@@ -29,11 +29,12 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
   final draft = TextEditingController();
   late final ImmediateSave<bool> enabledSave = ImmediateSave<bool>(_refresh);
   late final ImmediateSave<bool> autoLearnSave = ImmediateSave<bool>(_refresh);
+  int _stateGeneration = 0;
   bool _adding = false;
   final Set<String> _deletingIds = {};
-  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared on draft edit, successful remove/clear, and workspace reset.
+  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared on draft edit, successful remove/clear, store swap, and workspace reset.
   String? _addError;
-  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared on the next add, remove, clear, and workspace reset.
+  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared on the next add, remove, clear, store swap, and workspace reset.
   String? _actionError;
   late int _lastResetCount = widget.store.resetCount;
 
@@ -71,7 +72,15 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
     if (mounted) setState(() {});
   }
 
+  bool _stillCurrent(int gen, VoiceDictionaryStore s, int resetAtStart) =>
+      mounted &&
+      gen == _stateGeneration &&
+      identical(widget.store, s) &&
+      s.resetCount == resetAtStart;
+
   void _resetLocalState() {
+    _stateGeneration++;
+    draft.clear();
     enabledSave.reset();
     autoLearnSave.reset();
     _adding = false;
@@ -88,53 +97,44 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
     _refresh();
   }
 
+  /// Raw English catalog key for [RaftSaveStatus] so live locale changes
+  /// re-localize toggle failures without double-translating.
+  String _toggleFailureKey(Object error) => switch (error) {
+    VoiceDictionaryRefusal(kind: VoiceDictionaryRefusalKind.rateLimited) =>
+      'Too many requests. Try again in a moment.',
+    VoiceDictionaryRefusal(kind: VoiceDictionaryRefusalKind.disabled) =>
+      'The personal dictionary is turned off for now.',
+    _ => 'Couldn’t save changes. Try again.',
+  };
+
   Future<void> _toggleEnabled(bool value) async {
-    final resetAtStart = widget.store.resetCount;
-    await enabledSave.run(
-      value,
-      () async {
-        final refusal = await widget.store.update(enabled: value);
-        if (refusal != null && widget.store.resetCount == resetAtStart) {
-          throw refusal;
-        }
-      },
-      (error) {
-        if (!mounted) return '';
-        return error is VoiceDictionaryRefusal
-            ? _problem(
-                context,
-                error,
-                fallback: 'Couldn’t save changes. Try again.',
-              )
-            : raftText(context, 'Couldn’t save changes. Try again.');
-      },
-    );
+    final gen = _stateGeneration;
+    final s = widget.store;
+    final resetAtStart = s.resetCount;
+    await enabledSave.run(value, () async {
+      final refusal = await s.update(enabled: value);
+      if (refusal != null && _stillCurrent(gen, s, resetAtStart)) {
+        throw refusal;
+      }
+    }, _toggleFailureKey);
   }
 
   Future<void> _toggleAutoLearn(bool value) async {
-    final resetAtStart = widget.store.resetCount;
-    await autoLearnSave.run(
-      value,
-      () async {
-        final refusal = await widget.store.update(autoLearnEnabled: value);
-        if (refusal != null && widget.store.resetCount == resetAtStart) {
-          throw refusal;
-        }
-      },
-      (error) {
-        if (!mounted) return '';
-        return error is VoiceDictionaryRefusal
-            ? _problem(
-                context,
-                error,
-                fallback: 'Couldn’t save changes. Try again.',
-              )
-            : raftText(context, 'Couldn’t save changes. Try again.');
-      },
-    );
+    final gen = _stateGeneration;
+    final s = widget.store;
+    final resetAtStart = s.resetCount;
+    await autoLearnSave.run(value, () async {
+      final refusal = await s.update(autoLearnEnabled: value);
+      if (refusal != null && _stillCurrent(gen, s, resetAtStart)) {
+        throw refusal;
+      }
+    }, _toggleFailureKey);
   }
 
   Future<void> clear() async {
+    final gen = _stateGeneration;
+    final s = widget.store;
+    final resetAtStart = s.resetCount;
     setState(() => _actionError = null);
     final failure = raftText(context, 'Couldn’t remove this term. Try again.');
     await RaftConfirmDialog.show(
@@ -145,15 +145,15 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
         message: raftFormat(
           context,
           'This deletes all {count} terms on all your devices. You can’t undo this.',
-          {'count': widget.store.entries.length},
+          {'count': s.entries.length},
         ),
         confirmLabel: 'Clear all terms',
         initialFocusCancel: true,
         confirmVariant: RaftButtonRecipeVariant.danger,
         onConfirm: () async {
-          final refusal = await widget.store.clear();
+          final refusal = await s.clear();
           if (refusal != null) throw RaftUserError(failure);
-          if (mounted) {
+          if (_stillCurrent(gen, s, resetAtStart)) {
             setState(() {
               _addError = null;
               _actionError = null;
@@ -162,7 +162,7 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
         },
       ),
     );
-    widget.store.clearError();
+    s.clearError();
   }
 
   Future<void> _add() async {
@@ -175,6 +175,7 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
       });
       return;
     }
+    final gen = _stateGeneration;
     final s = widget.store;
     final limit = s.limits?.maxEntries;
     if (limit != null && !s.containsTerm(raw) && s.entries.length >= limit) {
@@ -195,7 +196,7 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
       _addError = null;
     });
     final refusal = await s.add(raw);
-    if (!mounted || s.resetCount != resetAtStart) return;
+    if (!_stillCurrent(gen, s, resetAtStart)) return;
     setState(() {
       _adding = false;
       if (refusal != null) {
@@ -212,6 +213,7 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
 
   Future<void> _remove(String id) async {
     if (_deletingIds.contains(id)) return;
+    final gen = _stateGeneration;
     final s = widget.store;
     final resetAtStart = s.resetCount;
     setState(() {
@@ -219,7 +221,7 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
       _deletingIds.add(id);
     });
     final refusal = await s.remove(id);
-    if (!mounted || s.resetCount != resetAtStart) return;
+    if (!_stillCurrent(gen, s, resetAtStart)) return;
     setState(() {
       _deletingIds.remove(id);
       if (refusal != null) {
@@ -290,7 +292,8 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
         raftText(context, 'The personal dictionary is turned off for now.'),
       );
     }
-    final loadingInitial = s.loading && s.entries.isEmpty;
+    final loadingInitial =
+        (s.loading || (!s.ready && s.loadError == null)) && s.entries.isEmpty;
     final loadFailed =
         !s.ready && !s.loading && s.loadError != null && s.entries.isEmpty;
     final noteStyle = t.scale(
@@ -376,29 +379,51 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
                 ),
               ],
               RaftSettingsRowSpec(
-                title: 'Saved terms',
-                titleTrailing: s.limits == null
-                    ? null
-                    : Text(
-                        raftFormat(context, '{count} / {limit}', {
-                          'count': s.entries.length,
-                          'limit': s.limits!.maxEntries,
-                        }),
-                        key: const ValueKey('voice-dictation-dictionary-count'),
-                        style: noteStyle,
-                      ),
-                control: s.entries.isEmpty
-                    ? null
-                    : RaftButton(
-                        key: const ValueKey(
-                          'voice-dictation-dictionary-clear-button',
-                        ),
-                        label: 'Clear dictionary',
-                        uiVariant: RaftButtonVariant.ghost,
-                        uiSize: RaftButtonSize.sm,
-                        onPressed: clear,
-                      ),
                 body: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: RaftSpace.x2,
+                      runSpacing: RaftSpace.x1,
+                      children: [
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: RaftSpace.x2,
+                          runSpacing: RaftSpace.x1,
+                          children: [
+                            const RaftListRowTitle('Saved terms'),
+                            if (s.limits != null)
+                              Text(
+                                raftFormat(context, '{count} / {limit}', {
+                                  'count': s.entries.length,
+                                  'limit': s.limits!.maxEntries,
+                                }),
+                                key: const ValueKey(
+                                  'voice-dictation-dictionary-count',
+                                ),
+                                style: noteStyle.copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                        if (s.entries.isNotEmpty)
+                          RaftButton(
+                            key: const ValueKey(
+                              'voice-dictation-dictionary-clear-button',
+                            ),
+                            label: 'Clear dictionary',
+                            uiVariant: RaftButtonVariant.ghost,
+                            uiSize: RaftButtonSize.sm,
+                            onPressed: clear,
+                          ),
+                      ],
+                    ),
+                  ),
                   if (widget.flagEnabled)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

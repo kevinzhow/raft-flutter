@@ -208,9 +208,86 @@ void main() {
     addTearDown(client.dispose);
     addTearDown(store.dispose);
     store.error = const VoiceDictionaryRefusal(VoiceDictionaryRefusalKind.full);
+    final before = store.resetCount;
     client.serverId = 'another';
+    expect(store.resetCount, before + 1);
     expect(store.error, isNull);
+    expect(store.loadError, isNull);
     expect(store.entries, isEmpty);
     expect(store.limits, isNull);
+  });
+  test('containsTerm normalizes NFC, whitespace, and case; loadError & return values stay isolated', () async {
+    var failGet = true;
+    var failPost = true;
+    final adapter = _DeferredAdapter((r) async {
+      if (r.method == 'GET') {
+        if (failGet) {
+          throw DioException(
+            requestOptions: r,
+            response: Response(requestOptions: r, statusCode: 500, data: {}),
+            type: DioExceptionType.badResponse,
+          );
+        }
+        return {
+          ..._snapshot,
+          'entries': [
+            {
+              'id': 'e1',
+              'term': 'Café   Project',
+              'source': 'manual',
+              'createdAt': 'now',
+              'updatedAt': 'now',
+            },
+          ],
+        };
+      }
+      if (r.method == 'POST' && failPost) {
+        throw DioException(
+          requestOptions: r,
+          response: Response(
+            requestOptions: r,
+            statusCode: 429,
+            data: {'code': 'dictionary_rate_limited'},
+          ),
+          type: DioExceptionType.badResponse,
+        );
+      }
+      return {
+        'entry': {
+          'id': 'e2',
+          'term': 'New',
+          'source': 'manual',
+          'createdAt': 'now',
+          'updatedAt': 'now',
+        },
+        'created': true,
+      };
+    });
+    final client = RaftClient(
+      origin: 'https://example.invalid',
+      sessionStore: MemorySessionStore(),
+      transport: Dio()..httpClientAdapter = adapter,
+    );
+    final store = VoiceDictionaryStore(client);
+    addTearDown(client.dispose);
+    addTearDown(store.dispose);
+
+    await store.load(force: true);
+    expect(store.loadError, isNotNull);
+    expect(store.ready, false);
+
+    failGet = false;
+    await store.load(force: true);
+    expect(store.loadError, isNull);
+    expect(store.ready, true);
+    expect(store.containsTerm('  cafe\u0301 project '), true);
+    expect(store.containsTerm('unrelated'), false);
+
+    final refusal = await store.add('Other');
+    expect(refusal?.kind, VoiceDictionaryRefusalKind.rateLimited);
+    expect(store.loadError, isNull);
+
+    failPost = false;
+    expect(await store.add('New'), isNull);
   });
 }

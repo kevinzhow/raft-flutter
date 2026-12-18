@@ -177,6 +177,7 @@ class VoiceDictionaryStore extends ChangeNotifier {
     if (_disposed) return;
     _disposed = true;
     _epoch++;
+    _resetCount++;
     _unbind?.call();
     _endSession?.call();
     super.dispose();
