@@ -18121,6 +18121,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/message_agent_presentation.dart#function:messageSenderSubtitle": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "414-B5-04a",
+        "reason": "Pure message author subtitle helper applying showSenderDescription without hiding external bridge labels or human roles."
+      },
       "apps/raft_flutter/lib/features/message_history_gaps.dart#class:HistoryGapNotice": {
         "role": "unresolved",
         "familyRefs": [],
@@ -56019,6 +56025,24 @@
         "familyRefs": [],
         "owner": "WP-COMPOSE",
         "reason": "Account-scoped composer send key and keyboard settings. Family/state visual review is pending."
+      },
+      "apps/raft_flutter/lib/features/composer_send_key_setting.dart#method:_ComposerSendKeySettingState.didUpdateWidget": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "414-B5-04a",
+        "reason": "Resets stale saving/failed state when switching client or account."
+      },
+      "apps/raft_flutter/lib/features/composer_send_key_setting.dart#method:_ComposerSendKeySettingState.dispose": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "414-B5-04a",
+        "reason": "Unsubscribes workspace-end listener on dispose."
+      },
+      "apps/raft_flutter/lib/features/composer_send_key_setting.dart#method:_ComposerSendKeySettingState.initState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "414-B5-04a",
+        "reason": "Captures initial client authority and registers workspace-end reset listener."
       },
       "apps/raft_flutter/lib/features/desktop_drafts_page.dart#class:DraftsPage": {
         "role": "unresolved",

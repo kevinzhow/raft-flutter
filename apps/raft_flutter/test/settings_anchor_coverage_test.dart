@@ -11,14 +11,6 @@ import 'package:raft_flutter/features/settings_search_index.dart';
 /// owns the file the row is in (the rows there are not this package's files):
 /// a result for one of these opens its page at the top.
 const pending = <String, List<String>>{
-  'appearance (appearance_section.dart)': [
-    'message-font-size',
-    'live-agent-activity',
-    'show-agent-model',
-    'show-sender-description',
-    'hide-empty-sidebar-sections',
-    'send-with',
-  ],
   'notifications (notification_settings_cards.dart)': [
     'push-notifications',
     'pause-notifications',

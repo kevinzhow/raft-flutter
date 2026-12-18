@@ -8,10 +8,16 @@ import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_flutter/data/search_memory.dart';
 import 'package:raft_flutter/data/personal_presentation.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/agent_metadata_projection.dart';
 import 'package:raft_flutter/features/appearance_section.dart';
 import 'package:raft_flutter/features/chat_agent_presentation.dart';
+import 'package:raft_flutter/features/composer_send_key_setting.dart';
+import 'package:raft_flutter/features/message_agent_presentation.dart';
 import 'package:raft_flutter/features/message_reference_directory.dart';
+import 'package:raft_flutter/features/settings_anchor.dart';
 import 'package:raft_flutter/features/working_agents.dart';
+
+import 'support/integ_fixture.dart';
 
 class _Storage implements SearchMemoryStorage {
   final values = <String, String>{};
@@ -36,10 +42,15 @@ class _Workspace extends WorkspaceController {
   List<Map<String, dynamic>> agents = [
     {'id': 'a', 'name': 'Cindy', 'model': 'actual-model', 'runtime': 'codex'},
   ];
+  List<Map<String, dynamic>> members = const [];
   Completer<dynamic>? pendingAgents;
   @override
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) async =>
-      path == '/agents' ? pendingAgents?.future ?? agents : [];
+      path == '/agents'
+      ? pendingAgents?.future ?? agents
+      : path.endsWith('/members')
+      ? members
+      : [];
 }
 
 void main() {
@@ -270,6 +281,7 @@ void main() {
     for (final name in [
       'appearance-live-activity',
       'appearance-agent-model',
+      'appearance-sender-description',
       'appearance-hide-empty',
     ]) {
       final finder = find.byKey(ValueKey(name));
@@ -279,6 +291,7 @@ void main() {
     }
     expect(store.value.liveActivity, isFalse);
     expect(store.value.modelName, isFalse);
+    expect(store.value.showSenderDescription, isFalse);
     expect(store.value.hideEmptySections, isTrue);
     final old = t
         .widget<RaftSwitch>(
@@ -288,10 +301,300 @@ void main() {
     await store.bind('https://fixture.invalid', 'next');
     old(false);
     expect(store.value.modelName, isTrue);
+    expect(store.value.showSenderDescription, isTrue);
     await t.pumpWidget(const SizedBox());
     await store.writes;
     store.dispose();
   });
+
+  test(
+    'showSenderDescription persists per account and defaults to true',
+    () async {
+      final storage = _Storage();
+      final store = PersonalPresentationStore(storage: storage);
+      await store.bind('https://fixture.invalid', 'u1');
+      expect(store.value.showSenderDescription, isTrue);
+      expect(store.update(store.key, showSenderDescription: false), isTrue);
+      await store.writes;
+
+      // Account u2 keeps default true; reopening u1 restores false.
+      final reopened = PersonalPresentationStore(storage: storage);
+      await reopened.bind('https://fixture.invalid', 'u2');
+      expect(reopened.value.showSenderDescription, isTrue);
+      await reopened.bind('https://fixture.invalid', 'u1');
+      expect(reopened.value.showSenderDescription, isFalse);
+      await reopened.writes;
+      store.dispose();
+      reopened.dispose();
+    },
+  );
+
+  testWidgets(
+    'messageSenderSubtitle hides member and agent descriptions when off, '
+    'while keeping external bridge labels and human server roles',
+    (t) async {
+      final client = RaftClient(
+        origin: 'https://fixture.invalid',
+        sessionStore: MemorySessionStore(),
+      )..user = RaftRecord({'id': 'u'});
+      client.selectServer('s');
+      final w = _Workspace(client)
+        ..server = RaftRecord({'id': 's', 'role': 'owner'})
+        ..members = [
+          {
+            'userId': 'h1',
+            'name': 'Ada',
+            'description': 'Systems lead',
+            'role': 'admin',
+          },
+          {'userId': 'h2', 'name': 'Bo', 'description': 'Designer'},
+        ];
+      final directory = MessageReferenceDirectory(w);
+      final store = PersonalPresentationStore(storage: _Storage());
+      try {
+        await t.pump();
+        await store.bind(client.origin, 'u');
+
+        final agentMsg = RaftMessage({
+          'id': 'm1',
+          'senderId': 'a',
+          'senderType': 'agent',
+          'senderDescription': 'Builds releases',
+        });
+        final humanAdminMsg = RaftMessage({
+          'id': 'm2',
+          'senderId': 'h1',
+          'senderType': 'human',
+          'senderDescription': 'Systems lead',
+        });
+        final humanPlainMsg = RaftMessage({
+          'id': 'm3',
+          'senderId': 'h2',
+          'senderType': 'human',
+          'senderDescription': 'Designer',
+        });
+        final externalMsg = RaftMessage({
+          'id': 'm4',
+          'senderId': 'ext',
+          'senderType': 'external_projection',
+          'externalAuthor': {'provider': 'slack', 'displayName': 'Slack user'},
+        });
+        const agentIdentity = AgentPresentationIdentity(
+          id: 'a',
+          status: 'active',
+          description: 'Builds releases',
+        );
+
+        late BuildContext ctx;
+        await t.pumpWidget(
+          MaterialApp(
+            theme: raftTheme(),
+            home: PersonalPresentationScope(
+              store: store,
+              child: Builder(
+                builder: (context) {
+                  ctx = context;
+                  return const SizedBox();
+                },
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          messageSenderSubtitle(
+            ctx,
+            workspace: w,
+            directory: directory,
+            message: agentMsg,
+            agent: agentIdentity,
+          ),
+          'Builds releases',
+        );
+        expect(
+          messageSenderSubtitle(
+            ctx,
+            workspace: w,
+            directory: directory,
+            message: humanAdminMsg,
+            agent: null,
+          ),
+          'Systems lead',
+        );
+        expect(
+          messageSenderSubtitle(
+            ctx,
+            workspace: w,
+            directory: directory,
+            message: humanPlainMsg,
+            agent: null,
+          ),
+          'Designer',
+        );
+        expect(
+          messageSenderSubtitle(
+            ctx,
+            workspace: w,
+            directory: directory,
+            message: externalMsg,
+            agent: null,
+          ),
+          'slack',
+        );
+        expect(store.value.visibleDescription('Systems lead'), 'Systems lead');
+
+        store.update(store.key, showSenderDescription: false);
+        await t.pump();
+
+        expect(
+          messageSenderSubtitle(
+            ctx,
+            workspace: w,
+            directory: directory,
+            message: agentMsg,
+            agent: agentIdentity,
+          ),
+          isNull,
+        );
+        expect(
+          messageSenderSubtitle(
+            ctx,
+            workspace: w,
+            directory: directory,
+            message: humanAdminMsg,
+            agent: null,
+          ),
+          'Admin',
+        );
+        expect(
+          messageSenderSubtitle(
+            ctx,
+            workspace: w,
+            directory: directory,
+            message: humanPlainMsg,
+            agent: null,
+          ),
+          isNull,
+        );
+        expect(
+          messageSenderSubtitle(
+            ctx,
+            workspace: w,
+            directory: directory,
+            message: externalMsg,
+            agent: null,
+          ),
+          'slack',
+        );
+        expect(store.value.visibleDescription('Systems lead'), '');
+
+        await t.pumpWidget(const SizedBox());
+      } finally {
+        directory.dispose();
+        w.dispose();
+        await client.dispose();
+        await store.writes;
+        store.dispose();
+      }
+    },
+  );
+
+  testWidgets(
+    'ComposerSendKeySetting registers send-with anchor and resets error on logout',
+    (t) async {
+      final (w, a) = (await t.runAsync(() => integFixture('owner')))!;
+      addTearDown(w.dispose);
+      a.routes['PATCH /auth/me'] = (_) =>
+          const IntegReply(400, {'error': 'bad_request'});
+      final anchors = SettingsAnchorRegistry();
+
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: SettingsAnchorScope(
+              registry: anchors,
+              child: ComposerSendKeySetting(client: w.client),
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+
+      expect(find.byType(RaftSettingsAnchor), findsOneWidget);
+      await t.tap(find.text('Ctrl+Enter'));
+      await t.pumpAndSettle();
+      expect(
+        find.text('Couldn’t change how messages send. Try again.'),
+        findsOneWidget,
+      );
+
+      await t.runAsync(() => w.client.logout());
+      await t.pumpAndSettle();
+      expect(
+        find.text('Couldn’t change how messages send. Try again.'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'Appearance section registers all appearance anchors and fits narrow 2x text scale',
+    (t) async {
+      final (w, _) = (await t.runAsync(() => integFixture('owner')))!;
+      addTearDown(w.dispose);
+      final store = PersonalPresentationStore(storage: _Storage());
+      addTearDown(store.dispose);
+      await store.bind('https://fixture.invalid', 'u');
+      final anchors = SettingsAnchorRegistry();
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(dark: true),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              textScaler: TextScaler.linear(2.0),
+            ),
+            child: Scaffold(
+              body: SettingsAnchorScope(
+                registry: anchors,
+                child: SingleChildScrollView(
+                  child: RaftAppearanceSection(
+                    appearance: const RaftAppearance(),
+                    onAppearance: (_) {},
+                    presentation: store,
+                    keyboard: ComposerSendKeySetting(client: w.client),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+
+      final ids = t
+          .widgetList<RaftSettingsAnchor>(find.byType(RaftSettingsAnchor))
+          .map((a) => a.id)
+          .toSet();
+      expect(
+        ids,
+        containsAll([
+          'message-font-size',
+          'live-agent-activity',
+          'show-agent-model',
+          'show-sender-description',
+          'hide-empty-sidebar-sections',
+          'send-with',
+        ]),
+      );
+      expect(t.takeException(), isNull);
+    },
+  );
   testWidgets(
     'accepted real work summary hides on preference change and immediate authority revocation',
     (t) async {

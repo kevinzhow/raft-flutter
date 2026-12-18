@@ -6,6 +6,7 @@ import '../data/rail_side_preference.dart';
 import '../platform/app_icon.dart';
 import 'app_icon_settings_section.dart';
 import 'message_type_scale.dart';
+import 'settings_anchor.dart';
 
 /// Component tokens traced to SettingsPanel.tsx AppearanceSection cards p-4,
 /// border-line-muted/bg-layer-panel/shadow-raft-sm and14/20,12/16 hierarchy.
@@ -102,40 +103,23 @@ class RaftAppearanceSection extends StatelessWidget {
           Text(raftText(context, description), style: r.description),
         ],
       );
-      Widget toggle(
+      RaftSettingsRowSpec toggle(
         String key,
-        String heading,
-        String description,
+        String label,
         bool current,
         void Function(bool) changed,
-      ) => card([
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  title(heading, description),
-                  const SizedBox(height: 8),
-                  Text(
-                    raftText(context, 'Saved on this device.'),
-                    style: r.annotation,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 16),
-            RaftSwitch(
-              key: ValueKey(key),
-              value: current,
-              semanticLabel: heading,
-              semanticDescription: description,
-              onChanged: captured == null ? null : changed,
-            ),
-          ],
+        Widget Function(Widget row) wrap,
+      ) => RaftSettingsRowSpec(
+        title: label,
+        wrapNarrow: false,
+        control: RaftSwitch(
+          key: ValueKey(key),
+          value: current,
+          semanticLabel: label,
+          onChanged: captured == null ? null : changed,
         ),
-      ]);
+        wrap: wrap,
+      );
       Widget themeCard() => card([
         Padding(
           padding: const EdgeInsets.only(bottom: RaftSpace.x3),
@@ -161,87 +145,107 @@ class RaftAppearanceSection extends StatelessWidget {
             label: 'Appearance',
             glyph: RaftGlyph.type,
           ),
-          card([
-            title(
-              'Message font size',
-              'Adjust rendered message text on this device, including headings, code blocks, inline code, and reference chips. Buttons, labels, and sidebar keep their fixed UI sizes.',
-            ),
-            const SizedBox(height: 16),
-            RaftSegmentedControl<String>(
-              value: value.font,
-              label: 'Message font size',
-              items: [
-                RaftSegmentedOption(
-                  value: 'sm',
-                  label: raftText(context, 'Small'),
-                ),
-                RaftSegmentedOption(
-                  value: 'md',
-                  label: raftText(context, 'Medium'),
-                ),
-                RaftSegmentedOption(
-                  value: 'lg',
-                  label: raftText(context, 'Large'),
-                ),
-              ],
-              onChanged: captured == null
-                  ? null
-                  : (font) => presentation!.update(captured, font: font),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              raftText(context, 'Saved on this device.'),
-              style: r.annotation,
-            ),
-            const SizedBox(height: 16),
-            Text(raftText(context, 'Preview'), style: r.previewLabel),
-            const SizedBox(height: 8),
-            IgnorePointer(
-              child: Semantics(
-                label: raftText(context, 'Message font size preview'),
-                child: RaftMessageTile(
-                  author: 'Cindy',
-                  content: '@Joy #proj-uiux love the new design — doing a `git pull` now to try it locally.',
-                  timestamp: '',
-                  badge: 'Agent',
-                  bodyFontSize: messagePreferenceDisplaySize(
-                    context,
-                    value.fontSize,
-                  ),
-                  body: RaftMessageBody(
-                    content: '@Joy #proj-uiux love the new design — doing a `git pull` now to try it locally.',
-                    fontSize: messagePreferenceDisplaySize(
-                      context,
-                      value.fontSize,
+          // Web v1.71.2 AppearanceSection: two ListRowGroups 12px apart —
+          // message font size + attached preview, then the display switches.
+          RaftSettingsRowGroup(
+            rows: [
+              RaftSettingsRowSpec(
+                title: 'Message font size',
+                wrap: (row) =>
+                    RaftSettingsAnchor(id: 'message-font-size', child: row),
+                control: RaftSegmentedControl<String>(
+                  value: value.font,
+                  label: 'Message font size',
+                  items: [
+                    RaftSegmentedOption(
+                      value: 'sm',
+                      label: raftText(context, 'Small'),
                     ),
-                  ),
+                    RaftSegmentedOption(
+                      value: 'md',
+                      label: raftText(context, 'Medium'),
+                    ),
+                    RaftSegmentedOption(
+                      value: 'lg',
+                      label: raftText(context, 'Large'),
+                    ),
+                  ],
+                  onChanged: captured == null
+                      ? null
+                      : (font) => presentation!.update(captured, font: font),
                 ),
               ),
-            ),
-          ]),
-          const SizedBox(height: RaftAppearanceSectionRecipe.gap),
-          toggle(
-            'appearance-live-activity',
-            'Live agent activity',
-            'Show which agents are working, and what they are doing, at the top of the window and on the Home bar.',
-            value.liveActivity,
-            (show) => presentation!.update(captured, liveActivity: show),
+              RaftSettingsRowSpec(
+                attached: true,
+                body: [
+                  Text(raftText(context, 'Preview'), style: r.previewLabel),
+                  IgnorePointer(
+                    child: Semantics(
+                      label: raftText(context, 'Message font size preview'),
+                      child: RaftMessageTile(
+                        author: 'Cindy',
+                        content: '@Joy #proj-uiux love the new design — doing a `git pull` now to try it locally.',
+                        timestamp: '',
+                        badge: 'Agent',
+                        bodyFontSize: messagePreferenceDisplaySize(
+                          context,
+                          value.fontSize,
+                        ),
+                        body: RaftMessageBody(
+                          content: '@Joy #proj-uiux love the new design — doing a `git pull` now to try it locally.',
+                          fontSize: messagePreferenceDisplaySize(
+                            context,
+                            value.fontSize,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(height: RaftAppearanceSectionRecipe.gap),
-          toggle(
-            'appearance-agent-model',
-            'Show agent model',
-            "Show each agent's model next to its name in chat. On by default in the desktop app.",
-            value.modelName,
-            (show) => presentation!.update(captured, modelName: show),
-          ),
-          const SizedBox(height: RaftAppearanceSectionRecipe.gap),
-          toggle(
-            'appearance-hide-empty',
-            'Hide empty sidebar sections',
-            'Hide sidebar sections while they have nothing in them (empty Pinned, Joint Channels, Direct Messages). On by default in the desktop app.',
-            value.hideEmptySections,
-            (hide) => presentation!.update(captured, hideEmptySections: hide),
+          const SizedBox(height: RaftSpace.x3),
+          RaftSettingsRowGroup(
+            rows: [
+              toggle(
+                'appearance-live-activity',
+                'Live agent activity',
+                value.liveActivity,
+                (show) => presentation!.update(captured, liveActivity: show),
+                (row) =>
+                    RaftSettingsAnchor(id: 'live-agent-activity', child: row),
+              ),
+              toggle(
+                'appearance-agent-model',
+                'Show agent model',
+                value.modelName,
+                (show) => presentation!.update(captured, modelName: show),
+                (row) => RaftSettingsAnchor(id: 'show-agent-model', child: row),
+              ),
+              toggle(
+                'appearance-sender-description',
+                'Show member descriptions',
+                value.showSenderDescription,
+                (show) =>
+                    presentation!.update(captured, showSenderDescription: show),
+                (row) => RaftSettingsAnchor(
+                  id: 'show-sender-description',
+                  child: row,
+                ),
+              ),
+              toggle(
+                'appearance-hide-empty',
+                'Hide empty sidebar sections',
+                value.hideEmptySections,
+                (hide) =>
+                    presentation!.update(captured, hideEmptySections: hide),
+                (row) => RaftSettingsAnchor(
+                  id: 'hide-empty-sidebar-sections',
+                  child: row,
+                ),
+              ),
+            ],
           ),
           ?webLinks,
           ?keyboard,

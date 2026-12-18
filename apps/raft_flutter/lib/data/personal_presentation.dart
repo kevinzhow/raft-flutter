@@ -9,24 +9,29 @@ class PersonalPresentation {
     this.font = 'md',
     this.liveActivity = true,
     this.modelName = true,
+    this.showSenderDescription = true,
     this.hideEmptySections = false,
   });
   final String font;
-  final bool liveActivity, modelName, hideEmptySections;
+  final bool liveActivity, modelName, showSenderDescription, hideEmptySections;
   double get fontSize => font == 'sm'
       ? 12
       : font == 'lg'
       ? 16
       : 14;
+  String visibleDescription(Object? raw) =>
+      showSenderDescription ? '${raw ?? ''}' : '';
   PersonalPresentation copyWith({
     String? font,
     bool? liveActivity,
     bool? modelName,
+    bool? showSenderDescription,
     bool? hideEmptySections,
   }) => PersonalPresentation(
     font: font ?? this.font,
     liveActivity: liveActivity ?? this.liveActivity,
     modelName: modelName ?? this.modelName,
+    showSenderDescription: showSenderDescription ?? this.showSenderDescription,
     hideEmptySections: hideEmptySections ?? this.hideEmptySections,
   );
 }
@@ -110,6 +115,9 @@ class PersonalPresentationStore extends ChangeNotifier {
               ? raw['liveActivity']
               : true,
           modelName: raw['modelName'] is bool ? raw['modelName'] : true,
+          showSenderDescription: raw['showSenderDescription'] is bool
+              ? raw['showSenderDescription'] as bool
+              : true,
           hideEmptySections: raw['hideEmptySections'] is bool
               ? raw['hideEmptySections']
               : false,
@@ -126,6 +134,7 @@ class PersonalPresentationStore extends ChangeNotifier {
     String? font,
     bool? liveActivity,
     bool? modelName,
+    bool? showSenderDescription,
     bool? hideEmptySections,
   }) {
     if (ended || captured == null || captured != key) return false;
@@ -139,6 +148,7 @@ class PersonalPresentationStore extends ChangeNotifier {
           : 'md',
       liveActivity: liveActivity,
       modelName: modelName,
+      showSenderDescription: showSenderDescription,
       hideEmptySections: hideEmptySections,
     );
     notifyListeners();
@@ -151,6 +161,7 @@ class PersonalPresentationStore extends ChangeNotifier {
       'font': fontChosen ? accepted.font : null,
       'liveActivity': accepted.liveActivity,
       'modelName': accepted.modelName,
+      'showSenderDescription': accepted.showSenderDescription,
       'hideEmptySections': accepted.hideEmptySections,
     });
     writes = writes.then((_) async {

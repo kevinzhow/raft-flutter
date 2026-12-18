@@ -1824,49 +1824,13 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           );
   }
 
-  String? senderSubtitle(RaftMessage message) {
-    if (message.json['sourceServerId'] != null &&
-        message.json['sourceServerId'] != w.server?.id) {
-      return null;
-    }
-    if (message.string('senderType') == 'external_projection') {
-      return externalSenderSubtitle(message);
-    }
-    final carried = message.json['senderDescription'];
-    final agent = senderAgent(message);
-    if (agent != null) {
-      return agentPresentationSubtitle(agent) ??
-          (carried is String && carried.isNotEmpty ? carried : null);
-    }
-    final kind = messageSenderIdentityKind(message);
-    if (kind == 'agent') {
-      // First paint (or no directory access) uses the message-carried field.
-      return carried is String && carried.isNotEmpty ? carried : null;
-    }
-    if (kind != 'human') return null;
-    if (referenceDirectory.scope != directoryAuthority(w)) {
-      return humanPresentationSubtitle(
-        description: carried is String ? carried : null,
-      );
-    }
-    final member = referenceDirectory.members
-        .where((row) => (row['userId'] ?? row['id']) == message.senderId)
-        .firstOrNull;
-    final description =
-        member?['description'] ?? message.json['senderDescription'];
-    final role = member?['role'];
-    return humanPresentationSubtitle(
-      description: description is String ? description : null,
-      localizedRole: role is String
-          ? raftText(context, switch (role) {
-              'owner' => 'Owner',
-              'admin' => 'Admin',
-              'guest' => 'Guest',
-              _ => 'Member',
-            })
-          : null,
-    );
-  }
+  String? senderSubtitle(RaftMessage message) => messageSenderSubtitle(
+    context,
+    workspace: w,
+    directory: referenceDirectory,
+    message: message,
+    agent: senderAgent(message),
+  );
 
   VoidCallback? senderMention(RaftMessage message) {
     if (senderDepartureLabel(message) != null) return null;

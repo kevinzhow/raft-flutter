@@ -3672,9 +3672,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
     final scope = mobileAuthority;
     final peer = dmPeer(c);
     final agent = peer.agent, name = peer.name;
-    final description = agent
-        ? '${peer.profile?['description'] ?? ''}'
-        : c.string('peerDescription');
+    final description = presentation.value.visibleDescription(
+      agent ? (peer.profile?['description']) : c.json['peerDescription'],
+    );
     final source = peer.avatar;
     final reads = SidebarRowReads.of(w, c);
     return RaftNavItem(

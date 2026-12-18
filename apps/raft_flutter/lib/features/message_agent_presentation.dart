@@ -11,6 +11,8 @@ import '../data/workspace_agent_presence.dart';
 import 'agent_metadata_projection.dart';
 import 'agent_profile_rules.dart' show isRemoteJointAgent;
 import 'agent_status_state.dart' show agentBlockedStateOf;
+import 'message_presentation.dart'
+    show externalSenderSubtitle, messageSenderIdentityKind;
 import 'message_reference_directory.dart';
 import 'model_label_catalog.dart';
 import 'private_route_guard.dart';
@@ -281,5 +283,62 @@ String? messageAgentModelLabel(
     scope: scope,
     identity: identity,
     showModelName: show,
+  );
+}
+
+/// Web `MessageItem` `senderDescriptionText` / `senderSubtitle`: member and
+/// agent descriptions follow `showSenderDescription` (on by default); external
+/// bridge labels and human server roles stay visible when descriptions are off.
+String? messageSenderSubtitle(
+  BuildContext context, {
+  required WorkspaceController workspace,
+  required MessageReferenceDirectory directory,
+  required RaftMessage message,
+  required AgentPresentationIdentity? agent,
+}) {
+  if (message.json['sourceServerId'] != null &&
+      message.json['sourceServerId'] != workspace.server?.id) {
+    return null;
+  }
+  if (message.string('senderType') == 'external_projection') {
+    return externalSenderSubtitle(message);
+  }
+  final showDescription =
+      PersonalPresentationScope.maybeOf(context)?.value.showSenderDescription ??
+      true;
+  final carried = message.json['senderDescription'];
+  if (agent != null) {
+    if (!showDescription) return null;
+    return agentPresentationSubtitle(agent) ??
+        (carried is String && carried.isNotEmpty ? carried : null);
+  }
+  final kind = messageSenderIdentityKind(message);
+  if (kind == 'agent') {
+    if (!showDescription) return null;
+    // First paint (or no directory access) uses the message-carried field.
+    return carried is String && carried.isNotEmpty ? carried : null;
+  }
+  if (kind != 'human') return null;
+  if (directory.scope != directoryAuthority(workspace)) {
+    return humanPresentationSubtitle(
+      description: showDescription && carried is String ? carried : null,
+    );
+  }
+  final member = directory.members
+      .where((row) => (row['userId'] ?? row['id']) == message.senderId)
+      .firstOrNull;
+  final description =
+      member?['description'] ?? message.json['senderDescription'];
+  final role = member?['role'];
+  return humanPresentationSubtitle(
+    description: showDescription && description is String ? description : null,
+    localizedRole: role is String
+        ? raftText(context, switch (role) {
+            'owner' => 'Owner',
+            'admin' => 'Admin',
+            'guest' => 'Guest',
+            _ => 'Member',
+          })
+        : null,
   );
 }
