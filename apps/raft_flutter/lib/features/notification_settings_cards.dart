@@ -17,6 +17,7 @@ import '../data/workspace_controller.dart';
 import '../platform/device_timezone.dart';
 import 'icu_message.dart';
 import 'notification_level_menu.dart';
+import 'settings_anchor.dart';
 
 /// `max-w-60` (the custom pause time) and `w-36` (a quiet-hours time).
 const double _customInputWidth = 240, _timeInputWidth = 144;
@@ -211,6 +212,8 @@ class _PauseScheduleCardState extends State<PauseScheduleCard> {
             RaftSettingsRowSpec(
               key: const ValueKey('pause-notifications'),
               title: 'Pause notifications',
+              wrap: (row) =>
+                  RaftSettingsAnchor(id: 'pause-notifications', child: row),
               description: paused == null
                   ? null
                   : raftFormat(
@@ -302,6 +305,7 @@ class _PauseScheduleCardState extends State<PauseScheduleCard> {
             RaftSettingsRowSpec(
               key: const ValueKey('quiet-hours'),
               title: 'Quiet hours',
+              wrap: (row) => RaftSettingsAnchor(id: 'quiet-hours', child: row),
               description: raftFormat(
                 context,
                 'Every day between these times, nothing alerts on any of your devices; badges still update. Time zone: {timeZone}.',
@@ -477,6 +481,8 @@ class NotificationContentCard extends StatelessWidget {
               RaftSettingsRowSpec(
                 key: const ValueKey('notification-preview'),
                 title: 'Notification preview',
+                wrap: (row) =>
+                    RaftSettingsAnchor(id: 'notification-preview', child: row),
                 control: RaftSettingsSelect<NotificationPreviewMode>(
                   key: const ValueKey('notification-preview-select'),
                   label: raftText(context, 'Notification preview'),
@@ -502,7 +508,6 @@ class NotificationContentCard extends StatelessWidget {
                 key: const ValueKey('notification-mobile-delay'),
                 title: 'Phone alerts',
                 description: 'Active means you used Raft on a computer in the last 3 minutes.',
-                controlBelow: true,
                 control: RaftSettingsSelect<NotificationMobileDelay>(
                   key: const ValueKey('notification-mobile-delay-select'),
                   label: raftText(context, 'Phone alerts'),
@@ -531,9 +536,11 @@ class NotificationContentCard extends StatelessWidget {
                 key: const ValueKey('notification-sound'),
                 title: 'Sound',
                 wrapNarrow: false,
+                wrap: (row) =>
+                    RaftSettingsAnchor(id: 'notification-sound', child: row),
                 control: RaftSwitch(
                   key: const ValueKey('notification-sound-switch'),
-                  value: account?.sound != false,
+                  value: account != null && account.sound != false,
                   semanticLabel: raftText(context, 'Sound'),
                   onChanged: disabled
                       ? null
@@ -546,6 +553,10 @@ class NotificationContentCard extends StatelessWidget {
                   title: 'Replies in threads I follow',
                   description: 'Off: a reply in a thread or task you follow notifies you only when it @mentions you. The thread stays in Activity.',
                   wrapNarrow: false,
+                  wrap: (row) => RaftSettingsAnchor(
+                    id: 'notification-followed-thread-replies',
+                    child: row,
+                  ),
                   control: RaftSwitch(
                     key: const ValueKey(
                       'notification-followed-thread-replies-switch',
@@ -801,7 +812,9 @@ class _NotificationServersCardState extends State<NotificationServersCard> {
             ),
         ],
       );
-      if (widget.only) return group;
+      if (widget.only) {
+        return RaftSettingsAnchor(id: 'mute-server', child: group);
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -23,6 +23,7 @@ import '../platform/battery_optimization.dart';
 import '../platform/desktop_server_notifications.dart';
 import '../platform/native_notifications.dart';
 import 'notification_settings_cards.dart';
+import 'settings_anchor.dart';
 import 'windows_tray_settings.dart';
 
 class NotificationSettingsView extends StatefulWidget {
@@ -452,16 +453,19 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
       key: const ValueKey('notification-settings-section'),
       gap: RaftSpace.x6,
       children: [
-        Column(
-          key: const ValueKey('push-notifications'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const RaftSettingsSectionHeader(
-              label: 'This device',
-              glyph: RaftGlyph.bell,
-            ),
-            phone ? phoneCard(context) : desktopCard(context),
-          ],
+        RaftSettingsAnchor(
+          id: 'push-notifications',
+          child: Column(
+            key: const ValueKey('push-notifications'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const RaftSettingsSectionHeader(
+                label: 'This device',
+                glyph: RaftGlyph.bell,
+              ),
+              phone ? phoneCard(context) : desktopCard(context),
+            ],
+          ),
         ),
         if (!phone && widget.service.platform == TargetPlatform.windows)
           const WindowsTraySettings(),

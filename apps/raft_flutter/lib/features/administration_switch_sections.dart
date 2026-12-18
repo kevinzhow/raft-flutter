@@ -11,6 +11,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/workspace_controller.dart';
 import 'administration_immediate.dart';
 import 'administration_support.dart';
+import 'settings_anchor.dart';
 
 /// Rebuild helper: a `setState` that survives an unmounted state.
 mixin _Refresh<T extends StatefulWidget> on State<T> {
@@ -171,19 +172,22 @@ class _MemberPermissionsState extends State<AdminMemberPermissionsSection>
   Widget build(BuildContext context) {
     if (w.server == null) return const SizedBox.shrink();
     final canEdit = w.can('editServerSettings');
-    return RaftAdminSection(
-      regionKey: adminRegion('member-permissions'),
-      label: 'Member permissions',
-      glyph: RaftGlyph.users,
-      child: RaftAdminImmediateSwitchRow(
-        switchKey: const ValueKey('admin-hide-humans'),
-        title: 'Hide human directory and counts from members',
-        description: 'Member role users cannot see server-wide human lists or human counts.',
-        checked: pending ?? stored,
-        onChanged: !canEdit || hideHumansSave.saving
-            ? null
-            : (value) => unawaited(changed(value)),
-        failure: hideHumansSave.failure,
+    return RaftSettingsAnchor(
+      id: 'member-permissions',
+      child: RaftAdminSection(
+        regionKey: adminRegion('member-permissions'),
+        label: 'Member permissions',
+        glyph: RaftGlyph.users,
+        child: RaftAdminImmediateSwitchRow(
+          switchKey: const ValueKey('admin-hide-humans'),
+          title: 'Hide human directory and counts from members',
+          description: 'Member role users cannot see server-wide human lists or human counts.',
+          checked: pending ?? stored,
+          onChanged: !canEdit || hideHumansSave.saving
+              ? null
+              : (value) => unawaited(changed(value)),
+          failure: hideHumansSave.failure,
+        ),
       ),
     );
   }

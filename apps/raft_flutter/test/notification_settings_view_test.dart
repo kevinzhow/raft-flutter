@@ -18,6 +18,7 @@ import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/notification_level_menu.dart';
 import 'package:raft_flutter/features/notification_settings_view.dart';
+import 'package:raft_flutter/features/settings_anchor.dart';
 import 'package:raft_flutter/features/workspace_settings_shell.dart';
 import 'package:raft_flutter/platform/battery_optimization.dart';
 import 'package:raft_flutter/platform/native_notifications.dart';
@@ -759,4 +760,77 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets(
+    'Sound switch stays off while loading and notifications register all anchors',
+    (t) async {
+      final gate = Completer<Reply>();
+      final (w, a) = await fixture(t);
+      final original = a.routes['GET /me/notification-settings']!;
+      a.routes['GET /me/notification-settings'] = (_) => gate.future;
+      final anchors = SettingsAnchorRegistry();
+
+      await t.pumpWidget(
+        SettingsAnchorScope(
+          registry: anchors,
+          child: host(w, Service(platform: TargetPlatform.linux)),
+        ),
+      );
+      await t.pump();
+
+      final loadingSound = t.widget<RaftSwitch>(
+        find.byKey(const ValueKey('notification-sound-switch')),
+      );
+      expect(loadingSound.value, isFalse);
+      expect(loadingSound.onChanged, isNull);
+
+      gate.complete(
+        await original(RequestOptions(path: '/me/notification-settings')),
+      );
+      await settle(t);
+
+      final loadedSound = t.widget<RaftSwitch>(
+        find.byKey(const ValueKey('notification-sound-switch')),
+      );
+      expect(loadedSound.value, isTrue);
+      expect(loadedSound.onChanged, isNotNull);
+
+      final ids = t
+          .widgetList<RaftSettingsAnchor>(find.byType(RaftSettingsAnchor))
+          .map((e) => e.id)
+          .toSet();
+      expect(
+        ids,
+        containsAll([
+          'push-notifications',
+          'pause-notifications',
+          'quiet-hours',
+          'notification-preview',
+          'notification-sound',
+          'notification-followed-thread-replies',
+        ]),
+      );
+
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: SettingsAnchorScope(
+              registry: anchors,
+              child: SingleChildScrollView(
+                child: ServerNotificationSettingsView(controller: w),
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(t);
+      expect(
+        t
+            .widgetList<RaftSettingsAnchor>(find.byType(RaftSettingsAnchor))
+            .map((e) => e.id),
+        contains('mute-server'),
+      );
+    },
+  );
 }

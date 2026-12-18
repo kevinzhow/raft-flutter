@@ -11,30 +11,8 @@ import 'package:raft_flutter/features/settings_search_index.dart';
 /// owns the file the row is in (the rows there are not this package's files):
 /// a result for one of these opens its page at the top.
 const pending = <String, List<String>>{
-  'notifications (notification_settings_cards.dart)': [
-    'push-notifications',
-    'pause-notifications',
-    'quiet-hours',
-    'notification-preview',
-    'notification-sound',
-    'notification-followed-thread-replies',
-  ],
-  'theme / server-notifications (WP-THEME, WP-NOTIF)': [
-    'theme',
-    'server-theme',
-    'mute-server',
-  ],
-  'server (server_views.dart)': [
-    'server-name',
-    'public-access',
-    'leave-server',
-  ],
-  'billing (billing_view.dart)': ['plan'],
-  'administration (administration_view.dart)': [
-    'invite-links',
-    'single-sign-on',
-    'member-permissions',
-  ],
+  'theme (WP-THEME)': ['theme', 'server-theme'],
+  'administration (enterprise SSO excluded)': ['single-sign-on'],
 };
 
 Set<String> anchoredIds() {

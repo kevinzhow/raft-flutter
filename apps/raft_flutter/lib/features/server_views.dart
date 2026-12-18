@@ -17,6 +17,7 @@ import 'invite_accept_view.dart';
 import 'public_avatar_url.dart';
 import 'public_visibility_view.dart';
 import 'delete_server_confirm.dart';
+import 'settings_anchor.dart';
 
 class WorkspaceActions {
   static Future<void> create(
@@ -343,19 +344,22 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
                 ),
                 const SizedBox(height: RaftSpace.x3),
               ],
-              RaftSettingsField(
-                label: 'Name',
-                child: canEdit
-                    ? RaftRecipeInput(
-                        fieldKey: const Key('server-profile-name-input'),
-                        controller: name,
-                        onChanged: (_) => setState(() => saved = false),
-                        onSubmitted: (_) => save(),
-                      )
-                    : RaftSettingsReadonlyValue(
-                        key: const Key('server-profile-name-readonly'),
-                        value: server.name,
-                      ),
+              RaftSettingsAnchor(
+                id: 'server-name',
+                child: RaftSettingsField(
+                  label: 'Name',
+                  child: canEdit
+                      ? RaftRecipeInput(
+                          fieldKey: const Key('server-profile-name-input'),
+                          controller: name,
+                          onChanged: (_) => setState(() => saved = false),
+                          onSubmitted: (_) => save(),
+                        )
+                      : RaftSettingsReadonlyValue(
+                          key: const Key('server-profile-name-readonly'),
+                          value: server.name,
+                        ),
+                ),
               ),
               const SizedBox(height: RaftSpace.x3),
               RaftSettingsField(
@@ -421,14 +425,17 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
         ),
         // An owner can't leave and only an owner deletes: one row or the other.
         if (canLeave)
-          RaftDangerActionRow(
-            key: const Key('server-danger-leave-card'),
-            title: 'Leave server',
-            description: "You will lose access to this server's channels and DMs. You can rejoin if invited again.",
-            actionLabel: 'Leave server',
-            warning: true,
-            actionKey: const Key('server-danger-leave-button'),
-            onAction: confirmLeave,
+          RaftSettingsAnchor(
+            id: 'leave-server',
+            child: RaftDangerActionRow(
+              key: const Key('server-danger-leave-card'),
+              title: 'Leave server',
+              description: "You will lose access to this server's channels and DMs. You can rejoin if invited again.",
+              actionLabel: 'Leave server',
+              warning: true,
+              actionKey: const Key('server-danger-leave-button'),
+              onAction: confirmLeave,
+            ),
           ),
         if (role == 'owner')
           RaftDangerActionRow(

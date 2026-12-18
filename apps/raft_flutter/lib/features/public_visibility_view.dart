@@ -16,6 +16,7 @@ import 'management_support.dart'
         readPageSnapshot,
         rememberServerFlag,
         writePageSnapshot;
+import 'settings_anchor.dart';
 
 /// Settings > Server Profile: SettingsPanel.tsx PublicVisibilitySection.
 /// Owner only, behind `public_server_v0`. GET/PATCH
@@ -213,27 +214,30 @@ class _PublicVisibilitySectionState extends State<PublicVisibilitySection> {
         ? '${widget.webOrigin}/s/${r?['slug'] ?? w.server!.string('slug')}'
         : null;
     final idle = !loading && !saving && r != null;
-    return RaftAdminSection(
-      regionKey: const ValueKey('public-visibility-section'),
-      label: 'Public access',
-      glyph: RaftGlyph.globe2,
-      child: RaftPublicVisibilityCard(
-        publiclyVisible: visible,
-        onPublic: idle
-            ? (on) {
-                if (on) {
-                  makePublic();
-                } else {
-                  setVisibility(false).catchError((_) {});
+    return RaftSettingsAnchor(
+      id: 'public-access',
+      child: RaftAdminSection(
+        regionKey: const ValueKey('public-visibility-section'),
+        label: 'Public access',
+        glyph: RaftGlyph.globe2,
+        child: RaftPublicVisibilityCard(
+          publiclyVisible: visible,
+          onPublic: idle
+              ? (on) {
+                  if (on) {
+                    makePublic();
+                  } else {
+                    setVisibility(false).catchError((_) {});
+                  }
                 }
-              }
-            : null,
-        publicUrl: url,
-        copied: copied,
-        onCopy: url == null ? null : () => copy(url),
-        loading: loading,
-        channels: channels,
-        error: error,
+              : null,
+          publicUrl: url,
+          copied: copied,
+          onCopy: url == null ? null : () => copy(url),
+          loading: loading,
+          channels: channels,
+          error: error,
+        ),
       ),
     );
   }

@@ -17,6 +17,7 @@ import 'agent_detail_view.dart' show agentTimeFormatter;
 import 'data_export_section.dart';
 import 'member_removal_impact.dart';
 import 'server_data_privacy_section.dart';
+import 'settings_anchor.dart';
 import 'management_support.dart'
     show managementMap, managementRows, pageIdentity;
 
@@ -551,30 +552,33 @@ class _JoinLinksState extends State<_JoinLinksSection>
       return '$uses · $expiry';
     }
 
-    return RaftAdminSection(
-      regionKey: adminRegion('join-links'),
-      label: 'Invite links',
-      glyph: RaftGlyph.link2,
-      count: links.isEmpty ? null : links.length,
-      child: RaftAdminJoinLinksCard(
-        maxUses: maxUses,
-        expiresAt: expiresAt,
-        onExpiresAt: (value) => setState(() => expiresAt = value),
-        onCreate: create,
-        creating: creating,
-        loading: loading,
-        createError: createError,
-        links: [
-          for (final link in links)
-            RaftAdminJoinLink(
-              id: '${link['id']}',
-              url: url(link['token']),
-              meta: meta(link),
-              copied: copiedId == '${link['id']}',
-              onCopy: () => copy(link),
-              onRevoke: () => revoke(link),
-            ),
-        ],
+    return RaftSettingsAnchor(
+      id: 'invite-links',
+      child: RaftAdminSection(
+        regionKey: adminRegion('join-links'),
+        label: 'Invite links',
+        glyph: RaftGlyph.link2,
+        count: links.isEmpty ? null : links.length,
+        child: RaftAdminJoinLinksCard(
+          maxUses: maxUses,
+          expiresAt: expiresAt,
+          onExpiresAt: (value) => setState(() => expiresAt = value),
+          onCreate: create,
+          creating: creating,
+          loading: loading,
+          createError: createError,
+          links: [
+            for (final link in links)
+              RaftAdminJoinLink(
+                id: '${link['id']}',
+                url: url(link['token']),
+                meta: meta(link),
+                copied: copiedId == '${link['id']}',
+                onCopy: () => copy(link),
+                onRevoke: () => revoke(link),
+              ),
+          ],
+        ),
       ),
     );
   }
