@@ -128,7 +128,7 @@ class _McpAppConnectionsState extends ManagementState<McpAppConnections> {
         // was, and the switch on the server's answer.
       }
     } catch (failure) {
-      if (live) _membersNotice.raise(mcpAppError(failure));
+      if (live) _membersNotice.raise(mcpAppErrorOrNull(failure));
     } finally {
       if (mounted) setState(() => membersPending = null);
     }
