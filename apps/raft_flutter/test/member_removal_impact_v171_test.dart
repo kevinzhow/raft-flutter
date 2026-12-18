@@ -315,4 +315,90 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets(
+    'LeaveServerConfirmDialog stacks Delete computer cleanly at 390px and 2.0x text scale',
+    (tester) async {
+      final client = ScreenFixtureClient(
+        (method, path, query) {
+          if (method == 'GET' &&
+              path == '/servers/s1/members/u-me/removal-impact') {
+            return {
+              'computers': 1,
+              'agents': 2,
+              'othersAgents': 1,
+              'computerNames': ['Studio Mac mini'],
+              'blocking': true,
+              'attachedComputers': [
+                {
+                  'id': 'c-1',
+                  'machineId': 'm-1',
+                  'name': 'Studio Mac mini',
+                  'agentCount': 2,
+                  'othersAgentCount': 1,
+                },
+              ],
+            };
+          }
+          return <String, dynamic>{};
+        },
+        user: {'id': 'u-me', 'name': 'me'},
+        server: 's1',
+      );
+      final server = RaftRecord({
+        'id': 's1',
+        'name': 'Alpha',
+        'slug': 'alpha',
+        'role': 'member',
+      });
+      final workspace = WorkspaceController(client)
+        ..servers = [server]
+        ..server = server;
+      addTearDown(workspace.dispose);
+
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+
+      String? openedMachine;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const [Locale('en'), Locale('zh')],
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2.0)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: LeaveServerConfirmDialog(
+              workspace: workspace,
+              serverId: 's1',
+              serverName: 'Alpha',
+              isGuest: false,
+              onConfirm: () async {},
+              onOpenComputer: (id) => openedMachine = id,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final link = find.byKey(
+        const ValueKey('member-removal-impact-delete-computer-c-1'),
+      );
+      expect(link, findsOneWidget);
+      expect(
+        tester.widget<RaftTextLink>(link).variant,
+        RaftTextLinkVariant.muted,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(openedMachine, 'm-1');
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }
