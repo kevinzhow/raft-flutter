@@ -41,12 +41,11 @@ class _ComposerSendKeySettingState extends State<ComposerSendKeySetting> {
       failed = false;
       return;
     }
-    if (saving != null || failed) {
-      setState(() {
-        saving = null;
-        failed = false;
-      });
-    }
+    _bindClient();
+    setState(() {
+      saving = null;
+      failed = false;
+    });
   }
 
   void _syncAuthority() {

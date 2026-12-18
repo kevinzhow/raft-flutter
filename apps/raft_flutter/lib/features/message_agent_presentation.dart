@@ -286,9 +286,16 @@ String? messageAgentModelLabel(
   );
 }
 
+String? _nonBlank(Object? raw) {
+  if (raw is! String) return null;
+  final trimmed = raw.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
 /// Web `MessageItem` `senderDescriptionText` / `senderSubtitle`: member and
 /// agent descriptions follow `showSenderDescription` (on by default); external
-/// bridge labels and human server roles stay visible when descriptions are off.
+/// bridge labels and same-server Guest labels stay visible when descriptions
+/// are off. Blank directory descriptions fall back to `senderDescription`.
 String? messageSenderSubtitle(
   BuildContext context, {
   required WorkspaceController workspace,
@@ -306,39 +313,41 @@ String? messageSenderSubtitle(
   final showDescription =
       PersonalPresentationScope.maybeOf(context)?.value.showSenderDescription ??
       true;
-  final carried = message.json['senderDescription'];
+  final carried = _nonBlank(message.json['senderDescription']);
   if (agent != null) {
     if (!showDescription) return null;
-    return agentPresentationSubtitle(agent) ??
-        (carried is String && carried.isNotEmpty ? carried : null);
+    return _nonBlank(agentPresentationSubtitle(agent)) ?? carried;
   }
   final kind = messageSenderIdentityKind(message);
   if (kind == 'agent') {
     if (!showDescription) return null;
     // First paint (or no directory access) uses the message-carried field.
-    return carried is String && carried.isNotEmpty ? carried : null;
+    return carried;
   }
   if (kind != 'human') return null;
   if (directory.scope != directoryAuthority(workspace)) {
     return humanPresentationSubtitle(
-      description: showDescription && carried is String ? carried : null,
+      description: showDescription ? carried : null,
     );
   }
   final member = directory.members
       .where((row) => (row['userId'] ?? row['id']) == message.senderId)
       .firstOrNull;
-  final description =
-      member?['description'] ?? message.json['senderDescription'];
+  final description = showDescription
+      ? (_nonBlank(member?['description']) ?? carried)
+      : null;
   final role = member?['role'];
+  final localizedRole = role == 'guest'
+      ? raftText(context, 'Guest')
+      : (showDescription && role is String
+            ? raftText(context, switch (role) {
+                'owner' => 'Owner',
+                'admin' => 'Admin',
+                _ => 'Member',
+              })
+            : null);
   return humanPresentationSubtitle(
-    description: showDescription && description is String ? description : null,
-    localizedRole: role is String
-        ? raftText(context, switch (role) {
-            'owner' => 'Owner',
-            'admin' => 'Admin',
-            'guest' => 'Guest',
-            _ => 'Member',
-          })
-        : null,
+    description: description,
+    localizedRole: localizedRole,
   );
 }

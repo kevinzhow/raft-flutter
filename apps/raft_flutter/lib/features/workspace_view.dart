@@ -3587,7 +3587,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       agents: [agent],
       members: const [],
     );
-    final description = '${agent['description'] ?? ''}';
+    final d = presentation.value.visibleDescription(agent['description']);
     return RaftNavItem(
       key: ValueKey('sidebar-${entry.key}'),
       label: entry.label,
@@ -3603,7 +3603,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       onContextMenu: (at) =>
           sidebarMenus.openAgentMenu(at, agent, entry.channel),
       contextMenuOnLongPress: !reorderable,
-      description: description.isEmpty ? null : description,
+      description: d.isEmpty ? null : d,
       // What a working agent is doing takes the place of its runtime.
       activityText: liveActivities.rowText('${agent['id']}'),
       quietActivity: liveActivities.rowWorkers('${agent['id']}'),

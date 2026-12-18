@@ -115,7 +115,7 @@ class RaftAppearanceSection extends StatelessWidget {
         control: RaftSwitch(
           key: ValueKey(key),
           value: current,
-          semanticLabel: label,
+          semanticLabel: raftText(context, label),
           onChanged: captured == null ? null : changed,
         ),
         wrap: wrap,

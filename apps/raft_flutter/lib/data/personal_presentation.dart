@@ -20,7 +20,7 @@ class PersonalPresentation {
       ? 16
       : 14;
   String visibleDescription(Object? raw) =>
-      showSenderDescription ? '${raw ?? ''}' : '';
+      showSenderDescription && raw is String ? raw.trim() : '';
   PersonalPresentation copyWith({
     String? font,
     bool? liveActivity,
