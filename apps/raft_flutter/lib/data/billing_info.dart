@@ -28,6 +28,7 @@ RaftBillingControls billingControls({
   bool appsumoBillingReserved = false,
   String? plan,
   String? subscriptionStatus,
+  bool stripePortal = false,
 }) {
   final prepaid = source == 'prepaid';
   final internal =
@@ -42,7 +43,7 @@ RaftBillingControls billingControls({
     hasEntitlingSubscription: entitling,
     canCheckout: !entitling && !internal && !prepaid,
     canUpdatePacks: entitling && plan == 'pro',
-    canOpenPortal: entitling,
+    canOpenPortal: entitling || (!internal && stripePortal),
   );
 }
 
@@ -92,10 +93,12 @@ class BillingUploadQuota {
     required this.limited,
     required this.limitBytes,
     required this.remainingBytes,
+    this.usedBytes = 0,
+    this.reservedBytes = 0,
   });
   final String? month;
   final bool limited;
-  final num limitBytes, remainingBytes;
+  final num limitBytes, remainingBytes, usedBytes, reservedBytes;
 }
 
 /// `BillingInfo`: the part of GET /billing/subscription the overview reads.
@@ -124,6 +127,7 @@ class BillingInfo {
     required this.hasPrice,
     required this.subscription,
     required this.stripeConfigured,
+    this.stripePortal = false,
     required this.canReadBillingSummary,
     required this.canManageBilling,
   });
@@ -181,6 +185,8 @@ class BillingInfo {
               limited: quota['limited'] == true,
               limitBytes: _num(quota['limitBytes']) ?? 0,
               remainingBytes: _num(quota['remainingBytes']) ?? 0,
+              usedBytes: _num(quota['usedBytes']) ?? 0,
+              reservedBytes: _num(quota['reservedBytes']) ?? 0,
             ),
       priceInterval: price?['billingInterval'] as String?,
       monthlyUsd: _num(price?['monthlyUsd']),
@@ -195,6 +201,7 @@ class BillingInfo {
               cancelAtPeriodEnd: sub['cancelAtPeriodEnd'] == true,
             ),
       stripeConfigured: json['stripeConfigured'] == true,
+      stripePortal: json['stripePortal'] == true,
       canReadBillingSummary: perms?['canReadBillingSummary'] == true,
       canManageBilling: perms?['canManageBilling'] == true,
     );
@@ -221,5 +228,8 @@ class BillingInfo {
   final num? monthlyUsd, annualUsd;
   final bool hasPrice;
   final BillingSubscription? subscription;
-  final bool stripeConfigured, canReadBillingSummary, canManageBilling;
+  final bool stripeConfigured,
+      stripePortal,
+      canReadBillingSummary,
+      canManageBilling;
 }

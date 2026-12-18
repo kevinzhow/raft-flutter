@@ -4,6 +4,8 @@
 // subscription are banners at the top. The app only shows this: every button
 // that would pay, change seats, open Stripe or cancel opens the Web Plan &
 // Billing page instead ([BillingOverview.onOpenWeb]).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -11,6 +13,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/billing_plans.dart';
 import 'billing_overview_model.dart';
 import 'billing_payment_method.dart';
+import 'icu_message.dart';
 import 'seats_breakdown.dart';
 import 'settings_anchor.dart';
 import '../platform/web_billing.dart' show WebBillingGate;
@@ -72,6 +75,8 @@ class BillingOverview extends StatelessWidget {
     final days = RaftBillingPlans.freeMessageHistoryDays;
     final freeUpload = bytes(RaftBillingPlans.freeMonthlyFileUploadLimitBytes);
     final freePerFile = bytes(RaftBillingPlans.freeSingleFileUploadLimitBytes);
+    final proSingleFileLimit =
+        '${RaftBillingPlans.proSingleFileUploadLimitBytes ~/ (1024 * 1024)}\u00A0MB';
     final periodEnd = m.periodEnd == null ? null : date(m.periodEnd!);
     final prepaid = m.prepaid;
     final prepaidEnd = prepaid == null ? null : date(prepaid.endsAt);
@@ -231,15 +236,31 @@ class BillingOverview extends StatelessWidget {
             status: warn,
             glyph: RaftGlyph.triangleAlert,
             title: fmt('{server} is on Free now', {'server': serverName}),
-            description: m.owner
-                ? fmt(
-                    "Messages over {days} days old are hidden, and Free limits apply again. Upgrade to lift them.",
-                    {'days': days},
-                  )
-                : fmt(
-                    "Messages over {days} days old are hidden, and Free limits apply again.",
-                    {'days': days},
+            body: (style) => RaftGapColumn(
+              gap: RaftSpace.x2,
+              children: [
+                Text(
+                  m.owner
+                      ? fmt(
+                          "Messages over {days} days old are hidden, and Free limits apply again. Upgrade to lift them.",
+                          {'days': days},
+                        )
+                      : fmt(
+                          "Messages over {days} days old are hidden, and Free limits apply again.",
+                          {'days': days},
+                        ),
+                  style: style,
+                ),
+                Text(
+                  fmt(
+                    "On Free, file uploads are limited to {upload} a month and {perFile} per file, the server can be in 1 external channel, and agents can't move between computers.",
+                    {'upload': freeUpload, 'perFile': freePerFile},
                   ),
+                  key: const ValueKey('billing-downgraded-limits'),
+                  style: style,
+                ),
+              ],
+            ),
           ),
         ),
       if (b != null && b.appsumoBillingReserved && m.appsumo == null)
@@ -483,15 +504,30 @@ class BillingOverview extends StatelessWidget {
             ],
           )
         : null;
-    RaftMeter allowance(String label, num used, num max) => RaftMeter(
-      label: label,
-      used: used,
-      max: max < 0.0001 ? 0.0001 : max,
-      valueText: fmt('{used} of {total} used', {
-        'used': NumberFormat.decimalPattern(locale).format(used),
-        'total': NumberFormat.decimalPattern(locale).format(max),
-      }),
-    );
+    Widget allowance(String label, num used, num max) {
+      if (max == -1) {
+        return RaftDescriptionList(
+          entries: [
+            RaftDescriptionEntry(
+              label,
+              icuText(context, '{count, number} used · Unlimited', {
+                'count': used,
+              }),
+            ),
+          ],
+        );
+      }
+      return RaftMeter(
+        label: label,
+        used: used,
+        max: max < 0.0001 ? 0.0001 : max,
+        valueText: fmt('{used} of {total} used', {
+          'used': NumberFormat.decimalPattern(locale).format(used),
+          'total': NumberFormat.decimalPattern(locale).format(max),
+        }),
+      );
+    }
+
     final quota = m.uploadQuota;
     final month = quota?.month;
     final resets =
@@ -517,23 +553,38 @@ class BillingOverview extends StatelessWidget {
         ),
       ],
       if ((m.isFree || m.appsumo != null) && quota != null)
-        RaftMeter(
-          key: const ValueKey('billing-upload-meter'),
-          label: tr('File uploads this month'),
-          used: m.uploadUsed,
-          max: quota.limitBytes,
-          valueText: resets != null
-              ? quota.remainingBytes <= 0
-                    ? fmt('Used up · resets {date}', {'date': resets})
-                    : fmt('{used} of {limit} used · resets {date}', {
-                        'used': bytes(m.uploadUsed),
-                        'limit': bytes(quota.limitBytes),
-                        'date': resets,
-                      })
-              : fmt('{used} of {total} used', {
-                  'used': bytes(m.uploadUsed),
-                  'total': bytes(quota.limitBytes),
-                }),
+        RaftGapColumn(
+          gap: RaftSpace.x1_5,
+          children: [
+            RaftMeter(
+              key: const ValueKey('billing-upload-meter'),
+              label: tr(
+                m.appsumo != null ? 'Storage' : 'File uploads this month',
+              ),
+              used: m.uploadUsed,
+              max: quota.limitBytes,
+              valueText: m.appsumo == null && resets != null
+                  ? quota.remainingBytes <= 0
+                        ? fmt('Used up · resets {date}', {'date': resets})
+                        : fmt('{used} of {limit} used · resets {date}', {
+                            'used': bytes(m.uploadUsed),
+                            'limit': bytes(quota.limitBytes),
+                            'date': resets,
+                          })
+                  : fmt('{used} of {total} used', {
+                      'used': bytes(m.uploadUsed),
+                      'total': bytes(quota.limitBytes),
+                    }),
+            ),
+            RaftCssText(
+              tr('Counts files people and agents upload, Artifacts included.'),
+              key: const ValueKey('billing-upload-includes'),
+              style: RaftTokens.of(context).scale(
+                RaftTypeScale.footnote,
+                color: RaftTokens.of(context).ui.foregroundMuted,
+              ),
+            ),
+          ],
         ),
       // Free, and any plan without a seat count (founder, partner, or
       // billing that came back partial).
@@ -596,10 +647,31 @@ class BillingOverview extends StatelessWidget {
               const SizedBox(height: RaftSpace.x4),
               _ProAdds(
                 items: [
-                  tr('Unlimited message history'),
-                  tr('Higher file upload limits'),
-                  tr('Agent migration'),
-                  tr('Use external channels'),
+                  (
+                    key: 'history',
+                    label: tr('Unlimited message history'),
+                    note: null,
+                  ),
+                  (
+                    key: 'files',
+                    label: fmt(
+                      'No monthly file limit, {proSingleFileLimit} per file',
+                      {'proSingleFileLimit': proSingleFileLimit},
+                    ),
+                    note: null,
+                  ),
+                  (
+                    key: 'joint',
+                    label: tr('Unlimited external channels'),
+                    note: tr(
+                      'Channels you share with people outside your server',
+                    ),
+                  ),
+                  (
+                    key: 'migration',
+                    label: tr('Move agents between computers'),
+                    note: null,
+                  ),
                 ],
               ),
               const SizedBox(height: RaftSpace.x4),
@@ -672,7 +744,7 @@ class BillingOverview extends StatelessWidget {
               }(),
             ],
             footer: m.owner
-                ? tr('Invoices, receipts and the payment method are in Stripe.')
+                ? null
                 : tr('Only server owners can change billing or see invoices.'),
           )
         : null;
@@ -852,7 +924,7 @@ class _BillingCard extends StatelessWidget {
 /// What Pro adds over Free: a check and a line each, two columns when wide.
 class _ProAdds extends StatelessWidget {
   const _ProAdds({required this.items});
-  final List<String> items;
+  final List<({String key, String label, String? note})> items;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -867,6 +939,7 @@ class _ProAdds extends StatelessWidget {
           children: [
             for (final item in items)
               SizedBox(
+                key: ValueKey('billing-upgrade-benefit-${item.key}'),
                 width: width,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -880,13 +953,116 @@ class _ProAdds extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: RaftSpace.x2),
-                    Expanded(child: RaftCssText(item, style: style)),
+                    Expanded(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        spacing: RaftSpace.x1,
+                        children: [
+                          Flexible(
+                            child: RaftCssText(item.label, style: style),
+                          ),
+                          if (item.note != null)
+                            _BenefitInfoPopover(
+                              triggerKey: ValueKey(
+                                'billing-upgrade-benefit-${item.key}-info',
+                              ),
+                              note: item.note!,
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
           ],
         );
       },
+    );
+  }
+}
+
+class _BenefitInfoPopover extends StatefulWidget {
+  const _BenefitInfoPopover({required this.triggerKey, required this.note});
+
+  final Key triggerKey;
+  final String note;
+
+  @override
+  State<_BenefitInfoPopover> createState() => _BenefitInfoPopoverState();
+}
+
+class _BenefitInfoPopoverState extends State<_BenefitInfoPopover> {
+  final _menu = MenuController();
+  final _anchor = GlobalKey();
+  Timer? _hoverTimer;
+
+  @override
+  void dispose() {
+    _hoverTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onHoverEnter() {
+    _hoverTimer?.cancel();
+    _hoverTimer = Timer(const Duration(milliseconds: 200), () {
+      if (mounted && !_menu.isOpen) _menu.open();
+    });
+  }
+
+  void _onHoverExit() {
+    _hoverTimer?.cancel();
+    if (mounted && _menu.isOpen) _menu.close();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    return RaftPopoverAnchor(
+      controller: _menu,
+      anchorKey: _anchor,
+      collisionPadding: RaftSpace.x2,
+      builder: (_, _, child) => child!,
+      popup: RaftPopoverSurface(
+        key: const ValueKey('billing-upgrade-benefit-popover'),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: RaftMetrics.conversationStatusPopoverWidth,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(RaftSpace.x4),
+            child: RaftCssText(
+              widget.note,
+              style: t.scale(
+                RaftTypeScale.callout,
+                color: t.ui.foregroundMuted,
+              ),
+            ),
+          ),
+        ),
+      ),
+      child: MouseRegion(
+        onEnter: (_) => _onHoverEnter(),
+        onExit: (_) => _onHoverExit(),
+        child: KeyedSubtree(
+          key: _anchor,
+          child: RaftButton(
+            key: widget.triggerKey,
+            glyph: RaftGlyph.info,
+            semanticLabel: widget.note,
+            tone: RaftButtonRecipeVariant.ghost,
+            size: RaftButtonRecipeSize.iconMd,
+            onPressed: () {
+              _hoverTimer?.cancel();
+              if (_menu.isOpen) {
+                _menu.close();
+              } else {
+                _menu.open();
+              }
+            },
+          ),
+        ),
+      ),
     );
   }
 }

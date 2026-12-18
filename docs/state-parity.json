@@ -50785,6 +50785,36 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
+      "apps/raft_flutter/lib/features/billing_overview.dart#class:_BenefitInfoPopover": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "button"
+        ],
+        "owner": "WP-BILLING",
+        "reason": "Info popover explaining Pro benefits (e.g. external channels) on hover or tap."
+      },
+      "apps/raft_flutter/lib/features/billing_overview.dart#class:_BenefitInfoPopoverState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "button"
+        ],
+        "owner": "WP-BILLING"
+      },
+      "apps/raft_flutter/lib/features/billing_overview.dart#method:_BenefitInfoPopover.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-BILLING"
+      },
+      "apps/raft_flutter/lib/features/billing_overview.dart#method:_BenefitInfoPopoverState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "popover",
+          "button"
+        ],
+        "owner": "WP-BILLING"
+      },
       "apps/raft_flutter/lib/features/billing_overview.dart#local-function:CLASS:BillingOverview/METHOD:build/FUNCTION:allowance": {
         "role": "unresolved",
         "familyRefs": [],
