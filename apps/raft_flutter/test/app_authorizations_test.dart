@@ -1027,4 +1027,80 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'remounting LinkPreviewSwitches after a 500 failure does not call setState during build',
+    (tester) async {
+      var reads = 0;
+      final client = _Server((method, path, _) {
+        if (path == flagPath) return flag(on: false);
+        if ((method, path) == ('GET', '/integrations/link-preview-consents')) {
+          reads++;
+          if (reads <= 2) throw const RaftApiException('down', status: 500);
+          return {
+            'allowed': [
+              {
+                'app': {'id': 'app-ok', 'name': 'Recovered', 'icon': null},
+                'origin': 'https://recovered.test',
+                'granted_at': '2026-12-01T10:00:00.000Z',
+              },
+            ],
+            'declined': <Object>[],
+          };
+        }
+        return const <Object>[];
+      });
+      final workspace = WorkspaceController(client)
+        ..server = RaftRecord({
+          'id': 'server',
+          'name': 'Garden',
+          'role': 'member',
+          'slug': 'garden',
+        });
+      addTearDown(workspace.dispose);
+      addTearDown(client.dispose);
+
+      Widget harness({bool two = false}) => MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                LinkPreviewSwitches(workspace: workspace),
+                if (two) LinkPreviewSwitches(workspace: workspace),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      // First mount hits 500 -> store.consentChoicesFailed.value == true.
+      await tester.pumpWidget(harness());
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Couldn’t load your link preview choices.'),
+        findsOneWidget,
+      );
+      expect(AppLinkStore.of(workspace).consentChoicesFailed.value, isTrue);
+      expect(tester.takeException(), isNull);
+
+      // Mounting a sibling while the first is listening to the failed store
+      // must not call setState during build (reads == 2 also fails).
+      await tester.pumpWidget(harness(two: true));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(AppLinkStore.of(workspace).consentChoicesFailed.value, isTrue);
+
+      // Unmount and remount on the same failed workspace (reads == 3 succeeds).
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(harness());
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Recovered'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

@@ -33,6 +33,7 @@ class LinkPreviewSwitches extends StatefulWidget {
 
 class _LinkPreviewSwitchesState extends State<LinkPreviewSwitches> {
   AppLinkStore? _store;
+  AppLinkStore? _readScheduledFor;
   VoidCallback? _endWorkspace;
   int _scopeEpoch = 0;
   List<AppLinkConsentRow>? _cachedSource;
@@ -90,6 +91,7 @@ class _LinkPreviewSwitchesState extends State<LinkPreviewSwitches> {
 
   void _resetScope() {
     _detachStore();
+    _readScheduledFor = null;
     _scopeEpoch++;
     _cachedSource = null;
     _sorted = const [];
@@ -116,9 +118,22 @@ class _LinkPreviewSwitchesState extends State<LinkPreviewSwitches> {
     next.consentChoicesFailed.addListener(_onStoreChanged);
     _syncRows();
     if (read && next.hasViewer) {
-      unawaited(next.readConsentChoices());
+      _scheduleRead(next);
     }
     return next;
+  }
+
+  void _scheduleRead(AppLinkStore store) {
+    if (identical(_readScheduledFor, store)) return;
+    _readScheduledFor = store;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (identical(_readScheduledFor, store)) {
+        _readScheduledFor = null;
+      }
+      if (!mounted || !identical(_store, store)) return;
+      if (store.disposed || !store.current || !store.hasViewer) return;
+      unawaited(store.readConsentChoices());
+    });
   }
 
   void _onStoreChanged() {
