@@ -10,6 +10,8 @@ import '../data/app_install_expectation.dart';
 import '../data/feature_flag_client_facts.dart' show RaftFeatureFlags;
 import '../data/cause_notice.dart';
 import '../data/managed_mcp_apps.dart';
+import '../data/mcp_account_model_view.dart'
+    show mcpModelAccountParam, mcpModelAppParam;
 import '../data/raft_location.dart' show RaftProfileKind;
 import '../data/raft_navigation_history.dart';
 import '../data/user_error.dart';
@@ -193,6 +195,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   List<Map<String, dynamic>> apps = [], marketplace = [], access = [];
   List<Map<String, dynamic>> mcpApps = [];
   Future<void>? mcpLoad;
+  bool mcpLoaded = false;
   bool mcpFailed = false;
   RaftConnectedAppsTab tab = RaftConnectedAppsTab.yours;
   final search = TextEditingController();
@@ -324,6 +327,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     access = [];
     mcpApps = [];
     mcpLoad = null;
+    mcpLoaded = false;
     mcpFailed = false;
     marketplaceTotal = null;
     savingId = null;
@@ -404,12 +408,28 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     final listingId = w.location.query('marketplace_app')?.trim();
     final installedId = w.location.query('installed_app')?.trim();
     final botClientId = w.location.query('app_bot')?.trim();
+    final mcpAppId = w.location.query(mcpModelAppParam)?.trim();
+    final mcpAccountParam = w.location.query(mcpModelAccountParam)?.trim();
     // `?tab=`: the scope a link names, the old tab names included (Web
     // useAppsScopeLink), used once and removed.
     final scopeParam = w.location.query(appsScopeParam);
     final scope = appsScopeFromTab(scopeParam);
+    final mcpApp = mcpAppId != null && mcpAppId.isNotEmpty
+        ? mcpApps.where((row) => '${row['id']}' == mcpAppId).firstOrNull
+        : null;
+    if (mcpAppId != null &&
+        mcpAppId.isNotEmpty &&
+        !canManage &&
+        mcpApp == null &&
+        !mcpLoaded) {
+      return;
+    }
     final consumesLink =
-        botClientId != null || installedId != null || scopeParam != null;
+        botClientId != null ||
+        installedId != null ||
+        scopeParam != null ||
+        mcpAppId != null ||
+        mcpAccountParam != null;
     if (!review && listingId == null && !consumesLink) return;
     final listing = projection.listings
         .where(
@@ -439,6 +459,8 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
           w.location.withQuery({
             'installed_app': null,
             'app_bot': null,
+            mcpModelAppParam: null,
+            mcpModelAccountParam: null,
             appsScopeParam: null,
           }),
           kind: RaftNavigationKind.replace,
@@ -461,6 +483,14 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
         }
       } else if (review) {
         showUpdates();
+      } else if (mcpAppId != null && mcpAppId.isNotEmpty) {
+        selectTab(RaftConnectedAppsTab.yours);
+        _clearFilters();
+        if (canManage) {
+          unawaited(_openMcpEditor(mcpAppId));
+        } else if (mcpApp != null) {
+          unawaited(_openMcpDetail(mcpApp));
+        }
       } else if (installed != null) {
         selectTab(RaftConnectedAppsTab.yours);
         _clearFilters();
@@ -478,12 +508,18 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       if (!mounted || source != authority) return;
       setState(() {
         mcpApps = managementRows(managementMap(raw)['apps']);
+        mcpLoaded = true;
         mcpFailed = false;
       });
       if (!loading) saveSnapshot();
+      _openLocationTarget();
     } on RaftApiException catch (error) {
       if (!mounted || source != authority) return;
-      setState(() => mcpFailed = error.status != 404);
+      setState(() {
+        mcpLoaded = true;
+        mcpFailed = error.status != 404;
+      });
+      _openLocationTarget();
     }
   }
 

@@ -216,28 +216,62 @@ class ManagedMcpAppsApi {
         ),
       );
     } on RaftApiException catch (error) {
-      if (error.status == 401 || error.status == 403) rethrow;
+      if (error.status == 401 ||
+          error.status == 403 ||
+          isMcpLegacyWriteRetired(error)) {
+        rethrow;
+      }
       throw RaftUserError(mcpAppError(error));
     }
   }
 }
 
-String mcpAppError(Object error) => switch (error) {
-  RaftUserError(:final message) => message,
-  RaftApiException(
-    :final details,
-    :final status,
-    :final structured,
-    :final message,
-  ) =>
-    _mcpAppErrors[details['code']] ??
-        (status == 429
-            ? 'Too many attempts. Wait a minute and try again.'
-            : null) ??
-        (structured && message.trim().isNotEmpty ? message : null) ??
-        (status == 403 ? "You don't have permission to do this." : _generic),
-  _ => _generic,
-};
+/// Extracts a server refusal code from [error] in both shapes (Web
+/// `refusalCodeOf`): `details['code']`, else the structured `error` message.
+String? mcpRefusalCode(Object error) {
+  if (error is! RaftApiException) return null;
+  if (error.code case final code?) return code;
+  if (error.structured && error.message.trim().isNotEmpty) {
+    return error.message;
+  }
+  return null;
+}
+
+/// Whether a failed request is a retired older MCP write (409
+/// `managed_mcp_legacy_write_retired`, Web `isMcpLegacyWriteRetired`).
+bool isMcpLegacyWriteRetired(Object error) =>
+    error is RaftApiException &&
+    error.status == 409 &&
+    mcpRefusalCode(error) == mcpLegacyWriteRetiredCode;
+
+String mcpAppError(Object error) {
+  // A retired older write already says where it went via the global notice
+  // (Web `mcpAppApi.ts`: no error line of its own).
+  if (isMcpLegacyWriteRetired(error)) return '';
+  return switch (error) {
+    RaftUserError(:final message) => message,
+    RaftApiException(
+      :final details,
+      :final status,
+      :final structured,
+      :final message,
+    ) =>
+      _mcpAppErrors[details['code']] ??
+          (status == 429
+              ? 'Too many attempts. Wait a minute and try again.'
+              : null) ??
+          (structured && message.trim().isNotEmpty ? message : null) ??
+          (status == 403 ? "You don't have permission to do this." : _generic),
+    _ => _generic,
+  };
+}
+
+/// Same as [mcpAppError], returning null when [error] is silent (e.g. a
+/// retired older MCP write already handled by the global notice).
+String? mcpAppErrorOrNull(Object error) {
+  final message = mcpAppError(error);
+  return message.isEmpty ? null : message;
+}
 
 const _generic = 'Something went wrong. Try again.';
 const _mcpAppErrors = {

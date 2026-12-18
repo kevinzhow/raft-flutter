@@ -184,7 +184,7 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
       }
       if (live) widget.onSaved();
     } catch (failure) {
-      if (live) setState(() => error = mcpAppError(failure));
+      if (live) setState(() => error = mcpAppErrorOrNull(failure));
     } finally {
       if (live) setState(() => saving = false);
     }
@@ -207,7 +207,7 @@ class _AgentMcpAccessState extends State<AgentMcpAccess> {
       );
       if (live) widget.onSaved();
     } catch (failure) {
-      if (live) setState(() => error = mcpAppError(failure));
+      if (live) setState(() => error = mcpAppErrorOrNull(failure));
     } finally {
       if (live) setState(() => saving = false);
     }
