@@ -12336,6 +12336,52 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/member_removal_impact.dart#class:MemberRemovalImpactNote": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "list_row"
+        ],
+        "owner": "WP-MEMBERS",
+        "reason": "Displays blocking attached Computers, legacy offline Computers, loading and failure states for Leave and Remove dialogs."
+      },
+      "apps/raft_flutter/lib/features/member_removal_impact.dart#method:MemberRemovalImpactNote.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "list_row"
+        ],
+        "owner": "WP-MEMBERS"
+      },
+      "apps/raft_flutter/lib/features/member_removal_impact.dart#class:_BlockingComputerList": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "WP-MEMBERS"
+      },
+      "apps/raft_flutter/lib/features/member_removal_impact.dart#method:_BlockingComputerList.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row"
+        ],
+        "owner": "WP-MEMBERS"
+      },
+      "apps/raft_flutter/lib/features/member_removal_impact.dart#class:HandedOverComputersNote": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "WP-MEMBERS",
+        "reason": "Warns about runtime sign-ins on handed-over Computers in the Leave server dialog."
+      },
+      "apps/raft_flutter/lib/features/member_removal_impact.dart#method:HandedOverComputersNote.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "WP-MEMBERS"
+      },
       "apps/raft_flutter/lib/features/sso_required_page.dart#class:SsoRequiredPage": {
         "role": "unresolved",
         "familyRefs": [],
@@ -60316,12 +60362,36 @@
         "familyRefs": [],
         "owner": "WP-MEMBERS"
       },
-      "apps/raft_flutter/lib/features/members_page_remove.dart#method:_RemoveMemberDialogState._impact": {
+      "apps/raft_flutter/lib/features/members_page_remove.dart#method:_RemoveMemberDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "WP-MEMBERS"
+      },
+      "apps/raft_flutter/lib/features/members_page_remove.dart#class:LeaveServerConfirmDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner",
+          "list_row"
+        ],
+        "owner": "WP-MEMBERS",
+        "reason": "Leave server confirmation showing blocking Computers and handed-over Computers impact."
+      },
+      "apps/raft_flutter/lib/features/members_page_remove.dart#class:_LeaveServerConfirmDialogState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "WP-MEMBERS"
+      },
+      "apps/raft_flutter/lib/features/members_page_remove.dart#method:LeaveServerConfirmDialog.createState": {
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "WP-MEMBERS"
       },
-      "apps/raft_flutter/lib/features/members_page_remove.dart#method:_RemoveMemberDialogState.build": {
+      "apps/raft_flutter/lib/features/members_page_remove.dart#method:_LeaveServerConfirmDialogState.build": {
         "role": "entry_composition",
         "familyRefs": [
           "dialog"

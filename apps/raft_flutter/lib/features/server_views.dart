@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/raft_location.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
@@ -11,6 +12,7 @@ import '../platform/content_links.dart';
 import 'account_onboarding.dart' show AccountMediaActions, PickedAvatar;
 import 'archived_channels_section.dart';
 import 'archived_agents_section.dart';
+import 'members_page_remove.dart';
 import 'orphaned_joint_channels_section.dart';
 import 'member_profile_rules.dart';
 import 'invite_accept_view.dart';
@@ -260,28 +262,33 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
 
   Future<void> confirmDelete() => confirmDeleteServer(context, w);
 
-  /// DangerZoneSection `LeaveServerConfirmDialog` (without the Computers
-  /// impact note, which WP-MEMBERS owns): Leave runs in the dialog, which keeps
-  /// its error on a failure.
+  /// DangerZoneSection `LeaveServerConfirmDialog`: reads removal impact for
+  /// non-Guests, blocks leaving while live Computers are attached, warns about
+  /// handed-over Computers, and keeps errors in the dialog.
   Future<void> confirmLeave() async {
     final server = w.server;
     if (server == null) return;
-    await RaftConfirmDialog.show(
-      context,
-      RaftConfirmDialog(
-        title: 'Leave server',
-        message: raftFormat(
-          context,
-          "You'll lose access to {serverName} and all of its channels. You can be re-invited later.",
-          {'serverName': server.name},
-        ),
-        confirmLabel: 'Leave',
-        cancelLabel: 'Cancel',
-        loadingLabel: 'Leaving…',
-        surfaceKey: const ValueKey('server-danger-dialog'),
-        confirmVariant: RaftButtonRecipeVariant.warning,
-        confirmKey: const Key('server-leave-confirm-button'),
+    await showRaftDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => LeaveServerConfirmDialog(
+        workspace: w,
+        serverId: server.id,
+        serverName: server.name,
+        isGuest: server.string('role') == 'guest',
         onConfirm: () => exitServer(delete: false),
+        onOpenComputer: (machineId) {
+          w.navigation.navigate(
+            RaftLocation.at(
+              serverSlug: w.location.serverSlug,
+              route: RaftRoute.computer,
+              entityId: machineId,
+            ),
+          );
+          w.closeThread(navigate: false);
+          // perf-allow: opening a new workspace surface changes the navigation tree.
+          w.notifyListeners();
+        },
       ),
     );
   }

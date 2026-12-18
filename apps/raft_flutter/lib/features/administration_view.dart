@@ -280,7 +280,11 @@ class _AdminsSectionState extends State<_AdminsSection> {
         effectiveRole == 'owner' &&
         selected != null &&
         !selected.agent;
-    impact.sync(w.server?.id, grantsOwner ? w.client.user?.id : null);
+    impact.sync(
+      w.server?.id,
+      grantsOwner ? w.client.user?.id : null,
+      skip: !grantsOwner,
+    );
     return RaftAdminSection(
       regionKey: adminRegion('admins'),
       label: 'Owners & admins',
