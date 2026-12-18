@@ -60532,6 +60532,52 @@
         "familyRefs": [],
         "owner": "WP-MEMBERS"
       },
+      "apps/raft_flutter/lib/features/members_usage_phone.dart#class:MembersUsagePhoneList": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "picker_trigger"
+        ],
+        "owner": "WP-MEMBERS",
+        "reason": "Phone Members Usage list with sort dropdown and share-bar sidebar rows (Web v1.71.2 MembersAgentUsagePhone)."
+      },
+      "apps/raft_flutter/lib/features/members_usage_phone.dart#class:_MembersUsagePhoneListState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "picker_trigger"
+        ],
+        "owner": "WP-MEMBERS"
+      },
+      "apps/raft_flutter/lib/features/members_usage_phone.dart#method:MembersUsagePhoneList.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-MEMBERS"
+      },
+      "apps/raft_flutter/lib/features/members_usage_phone.dart#method:_MembersUsagePhoneListState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "list_row",
+          "picker_trigger"
+        ],
+        "owner": "WP-MEMBERS"
+      },
+      "apps/raft_flutter/lib/features/members_usage_phone.dart#method:_MembersUsagePhoneListState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-MEMBERS"
+      },
+      "apps/raft_flutter/lib/features/members_usage_phone.dart#class:_UsageShareBar": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-MEMBERS",
+        "reason": "Draws the agent's token share bar matching Web MembersAgentUsagePhone ShareBar."
+      },
+      "apps/raft_flutter/lib/features/members_usage_phone.dart#method:_UsageShareBar.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-MEMBERS"
+      },
       "apps/raft_flutter/lib/features/workspace_menu_invite.dart#method:_InviteDialogState.confirmLinkChange": {
         "role": "entry_composition",
         "familyRefs": [
